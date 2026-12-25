@@ -67,7 +67,7 @@ const clip = (name: string) => model.animations.find((a) => a.name === name)!;
 const steps = new WalkAnimator(hero, { idle: clip('Idle_Loop'), walk: clip('Walk_Loop'), legs: HUMANOID_LEGS });
 
 // Um objeto na mão: entra na engine como qualquer outro e depois vai para o osso.
-const carried = torch(5, { length: 0.46, grip: 0.16, thick: 0.7, intensity: 3.4, distance: 5 });
+const carried = torch(5, { length: 0.46, grip: 0.16, intensity: 3.4, distance: 5 });
 engine.add(carried.object, { layer: 'character', material: (_mesh, source) => source.name, castShadow: false });
 holdInHand(hero, carried.object);
 lights.push(carried);

@@ -1,32 +1,31 @@
-/** Lampiões e tochas feitos por código, cada um com a sua luz. */
-import {
-  type BufferGeometry, CatmullRomCurve3, CylinderGeometry, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, PointLight,
-  TubeGeometry, Vector3,
-} from 'three';
+/** Lampiões, braseiros e tochas feitos por código, cada um com a sua luz. */
+import { type BufferGeometry, CylinderGeometry, Group, LatheGeometry, Mesh, MeshBasicMaterial, PointLight, Quaternion, Vector2, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { AsciiMaterialDef } from 'glifo3d';
+import { Kit } from './kit';
 
 /** Materiais usados pelas malhas deste arquivo; o nome da malha é o nome do material. */
 export const LAMP_MATERIALS: Record<string, AsciiMaterialDef> = {
   // Peça fina não leva contorno: seriam dois traços com um vazio no meio.
   estaca: { glyphs: 'HMWN#E3I][!i:', color: '#94684a', ink: [0.3, 0.95], variety: 0.7, contour: 0, detail: { size: [0.05, 0.22, 0.05], strength: 0.5 } },
-  ferro: { glyphs: 'HMWN#8%I][=!i:', color: '#7d8088', ink: [0.32, 0.95], variety: 0.35, contour: 0 },
-  cesta: { glyphs: '#%&8XxH=+', color: '#86777a', ink: [0.35, 1], variety: 0.5, contour: 1.3, crease: 0 },
-  telhado: { glyphs: '#%&8XZ=+~', color: '#8b8e97', ink: [0.4, 1], variety: 0.3, contour: 1.35, crease: 0 },
-  'vidro-quente': { glyphs: '@#8%&0', color: '#ff9a3c', core: '#fff0b8', ink: [0.85, 1], variety: 0.25, contour: 1.2, crease: 0, glow: 1.6 },
-  'vidro-frio': { glyphs: '@#8%&0', color: '#4fb8ff', core: '#e6fbff', ink: [0.85, 1], variety: 0.25, contour: 1.2, crease: 0, glow: 1.6 },
-  'vidro-apagado': { glyphs: 'xs=+:', color: '#8d9299', ink: [0.25, 0.8], variety: 0.2, crease: 0 },
+  poste: { glyphs: 'HMWN#I][!i:', color: '#a87650', ink: [0.36, 0.95], variety: 0.5, contour: 0, crease: 0, detail: { size: [0.1, 0.3, 0.1], strength: 0.45 } },
+  soco: { glyphs: '8%&#0S$oxs=+:', color: '#9b9a94', ink: [0.3, 0.95], variety: 0.8, contour: 0, crease: 0 },
+  ferro: { glyphs: 'HMWN#8%X=+!i:', color: '#80848e', ink: [0.35, 0.95], variety: 0.35, contour: 0, crease: 0 },
+  pano: { glyphs: '#%&8XZ=+~:', color: '#a08a72', ink: [0.3, 0.95], variety: 0.4, contour: 0, crease: 0 },
+  'vidro-quente': { glyphs: '@#8%&0', color: '#ffab4a', core: '#fff2c0', ink: [0.88, 1], variety: 0.25, contour: 0, crease: 0, glow: 1.5 },
+  'vidro-frio': { glyphs: '@#8%&0', color: '#5cc0ff', core: '#e8fbff', ink: [0.88, 1], variety: 0.25, contour: 0, crease: 0, glow: 1.5 },
+  'vidro-apagado': { glyphs: 'xs=+:', color: '#8397a6', ink: [0.25, 0.8], variety: 0.2, contour: 0, crease: 0 },
   // Pouco `hold`: o fogo precisa trocar de glifo, ou congela.
   chama: {
-    glyphs: '@8&S$s*o+^~:', color: '#ff5a16', core: '#ffe68a', ink: [0.62, 1], gamma: 1.1, variety: 0.5, contour: 1.2, crease: 0, hold: 0.3, glow: 0.55,
-    detail: { size: [0.07, 0.13, 0.07], strength: 0.75, flow: [0, 0.75, 0] },
+    glyphs: '@8&S$s*o+^~:', color: '#ff5414', core: '#ffe07a', ink: [0.66, 1], gamma: 1.1, variety: 0.5, contour: 0, crease: 0, hold: 0.3, glow: 1.15,
+    detail: { size: [0.06, 0.11, 0.06], strength: 0.6, flow: [0, 0.75, 0] },
   },
 };
 
 const nameOf = (mesh: Mesh) => (mesh.material as MeshBasicMaterial).name;
 /** Fogo e vidro aceso não fazem sombra: a luz está dentro deles. */
 const GLOWING = new Set(['vidro-quente', 'vidro-frio', 'chama']);
-export const castsShadow = (mesh: Mesh) => !GLOWING.has(nameOf(mesh));
+export const castsShadow = (mesh: Mesh) => !GLOWING.has(nameOf(mesh)) && !mesh.userData.open;
 
 export interface LightSource {
   object: Group;
@@ -39,23 +38,42 @@ export interface LightSource {
 
 const part = (geometry: BufferGeometry, material: string) => new Mesh(geometry, Object.assign(new MeshBasicMaterial(), { name: material }));
 const tube = (top: number, bottom: number, height: number, y: number, sides = 10) => new CylinderGeometry(top, bottom, height, sides).translate(0, y, 0);
+/** Vara reta entre dois pontos. */
+const rod = (a: Vector3, b: Vector3, radius: number, sides = 6) => {
+  const along = b.clone().sub(a);
+  return new CylinderGeometry(radius, radius, along.length(), sides).applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), along.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+};
 
-/** Lampião pendurado num braço para o lado +x: assim o poste não faz sombra no próprio pé da luz. */
-export function lamp(height: number, glass: 'vidro-quente' | 'vidro-frio', color: string, intensity = 3.4, distance = 4.6): LightSource {
-  const REACH = 0.46, hang = height - 0.46, object = new Group();
-  const hook = new CatmullRomCurve3([new Vector3(0, height - 0.24, 0), new Vector3(0.03, height - 0.03, 0), new Vector3(0.14, height, 0), new Vector3(REACH, height, 0)]);
-  const post = part(mergeGeometries([
-    tube(0.05, 0.055, height - 0.2, (height - 0.2) / 2), tube(0.075, 0.12, 0.16, 0.08), tube(0.08, 0.08, 0.07, height * 0.52), new TubeGeometry(hook, 16, 0.045, 8),
-  ]), 'ferro');
-  const roof = part(mergeGeometries([tube(0.05, 0.23, 0.15, 0.26, 14), tube(0.05, 0.05, 0.1, 0.37, 8)]), 'telhado');
-  const base = part(tube(0.17, 0.1, 0.09, -0.2, 14), 'telhado');
-  const lit = part(new CylinderGeometry(0.19, 0.15, 0.36, 14), glass), dark = part(lit.geometry, 'vidro-apagado');
-  const light = new PointLight(color, intensity, distance, 1.4);
+/**
+ * Lanterna quadrada pendurada num poste de madeira com mão-francesa. `height` é a altura da lanterna. O braço
+ * vai para o lado +x: assim o poste não faz sombra no próprio pé da luz.
+ */
+export function lamp(height: number, glass: 'vidro-quente' | 'vidro-frio', color: string, intensity = 2.5, distance = 5.6): LightSource {
+  const REACH = 0.5, top = height + 0.62, k = new Kit(), object = new Group();
+  k.taper('soco', 0, 0, 0, 0.17, 0.2, 0.12);
+  k.box('poste', -0.065, 0.2, -0.065, 0.065, top, 0.065);
+  k.taper('ferro', 0, 0, top, 0.095, top + 0.11, 0.02);
+  k.box('poste', -0.14, top - 0.2, -0.045, REACH + 0.09, top - 0.1, 0.045);
+  k.beam('poste', 0.03, top - 0.56, 0.31, top - 0.17, -0.035, 0.07, 0.07);
+  k.box('ferro', REACH - 0.016, height + 0.36, -0.016, REACH + 0.016, top - 0.2, 0.016);
+  const hood = new Kit();
+  hood.taper('ferro', 0, 0, 0.17, 0.21, 0.2, 0.21);
+  hood.taper('ferro', 0, 0, 0.2, 0.19, 0.36, 0.035);
+  hood.taper('ferro', 0, 0, -0.21, 0.14, -0.17, 0.16);
+  // As quinas da armação ficam em volta da luz: fariam quatro riscos de sombra no chão.
+  const frame = new Kit();
+  for (const x of [-0.13, 0.13]) for (const z of [-0.13, 0.13]) frame.taper('ferro', x, z, -0.17, 0.02, 0.17, 0.02);
+  const bars = frame.build();
+  for (const m of bars) m.userData.open = true;
+  const pane = new Kit();
+  pane.taper(glass, 0, 0, -0.17, 0.115, 0.17, 0.125);
+  const lit = pane.build()[0]!, dark = part(lit.geometry, 'vidro-apagado');
+  const light = new PointLight(color, intensity, distance, 1.3);
   light.castShadow = true;
   const lantern = new Group();
-  lantern.position.set(REACH, hang, 0);
-  lantern.add(roof, base, lit, dark, light);
-  object.add(post, lantern);
+  lantern.position.set(REACH, height, 0);
+  lantern.add(...hood.build(), ...bars, lit, dark, light);
+  object.add(...k.build(), lantern);
   const set = (on: boolean) => { lit.visible = light.visible = on; dark.visible = !on; };
   set(true);
   return { object, light, set, burn() {} };
@@ -64,49 +82,82 @@ export function lamp(height: number, glass: 'vidro-quente' | 'vidro-frio', color
 /** Soma de ondas sem período curto: treme sem parecer um laço. */
 const flutter = (t: number, seed: number) => (Math.sin(t * 9.1 + seed) + Math.sin(t * 14.7 + seed * 2.3) * 0.6 + Math.sin(t * 23.3 + seed * 4.1) * 0.4) / 2;
 
-/** Língua de fogo: bojuda embaixo, em ponta em cima. A base fica em y = 0 e a altura é 1. */
-function tongue(radius: number) {
-  const g = new IcosahedronGeometry(1, 5), p = g.getAttribute('position'), normal = g.getAttribute('normal'), v = new Vector3();
+/** Língua de fogo de altura 1, com o pé em y = 0: barriga embaixo, ponta fina em cima e corpo torto. */
+function tongue(radius: number, bend: number, phase: number) {
+  const RINGS = 16, profile = Array.from({ length: RINGS + 1 }, (_, i) => {
+    const t = i / RINGS;
+    return new Vector2(Math.max(1e-3, radius * 2.05 * Math.sqrt(t) * (1 - t) ** 0.95), t);
+  });
+  const g = new LatheGeometry(profile, 10), p = g.getAttribute('position'), normal = g.getAttribute('normal'), v = new Vector3();
   for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i).normalize();
-    const t = (v.y + 1) / 2, slim = radius * (1 - t ** 1.6 * 0.82);
-    p.setXYZ(i, v.x * slim, t, v.z * slim);
+    const t = p.getY(i);
+    v.set(normal.getX(i), 0, normal.getZ(i)).normalize();
     // O alto olha para baixo, longe da câmera: ali o brilho esfria para a cor da borda.
-    v.y = 0.35 - 1.5 * t * t;
+    v.y = 0.9 - 2.6 * t * t;
     v.normalize();
     normal.setXYZ(i, v.x, v.y, v.z);
+    const sway = bend * t * Math.sin(t * 4.2 + phase);
+    p.setX(i, p.getX(i) + sway * Math.cos(phase * 1.7));
+    p.setZ(i, p.getZ(i) + sway * Math.sin(phase * 1.7));
   }
   return g;
 }
 
-/**
- * Tocha com `length` de cabo e `thick` de grossura. A origem é o pé do cabo; `grip` sobe a origem até onde
- * a mão segura.
- */
-export function torch(seed: number, { length = 1.15, grip = 0, thick = 1, intensity = 3.2, distance = 4.6 } = {}): LightSource {
-  const object = new Group(), body = new Group();
-  body.position.y = -grip;
-  const handle = part(tube(0.052 * thick, 0.042 * thick, length, length / 2, 8), 'estaca');
-  // A cesta abre para cima e segura o fogo; o anel embaixo separa o ferro da madeira.
-  const basket = part(mergeGeometries([tube(0.15 * thick, 0.07 * thick, 0.17, length + 0.045), tube(0.085 * thick, 0.085 * thick, 0.05, length - 0.09)]), 'cesta');
-  const fire = new Group(), tall = (1 + thick) / 2;
-  fire.position.y = length + 0.06;
-  const tongues = [0.15, 0.09, 0.085].map((r) => part(tongue(r * thick), 'chama'));
-  fire.add(...tongues);
-  const light = new PointLight('#ff9b4a', intensity, distance, 1.4);
-  light.position.y = length + 0.34 * tall;
-  light.castShadow = true;
-  body.add(handle, basket, fire, light);
-  object.add(body);
+/** Fogueira pequena: uma língua alta no meio, outras menores em volta e fagulhas que sobem e somem. */
+function fire(seed: number, spread: number, tall: number, small: number) {
+  const object = new Group();
+  const flames = Array.from({ length: small + 1 }, (_, i) => part(tongue(spread * (i ? 0.52 : 0.82), spread * (i ? 0.45 : 0.7), seed + i * 1.9), 'chama'));
+  const sparks = [0, 1, 2].map(() => part(tube(0.012, 0.012, 0.035, 0, 4), 'chama'));
+  object.add(...flames, ...sparks);
   const burn = (time: number) => {
-    tongues.forEach((flame, i) => {
-      const s = seed * 1.7 + i * 2.1, a = seed + i * 2.4, away = i ? 0.085 * thick : 0;
-      flame.scale.set(1, (i ? 0.33 : 0.54) * tall * (1 + 0.22 * flutter(time, s)), 1);
+    flames.forEach((flame, i) => {
+      const s = seed * 1.7 + i * 2.1, a = seed + (i * 2 * Math.PI) / small, away = i ? spread * 0.62 : 0;
+      flame.scale.set(1, tall * (i ? 0.5 + 0.12 * Math.sin(seed * 3 + i * 5) : 1) * (1 + 0.24 * flutter(time, s)), 1);
       flame.position.set(Math.cos(a) * away, 0, Math.sin(a) * away);
-      flame.rotation.set(0.22 * flutter(time * 0.7, s + 1), 0, 0.22 * flutter(time * 0.7, s + 5));
+      flame.rotation.set(0.2 * flutter(time * 0.7, s + 1) + (i ? Math.sin(a) * 0.18 : 0), 0.9 * flutter(time * 0.31, s + 3), 0.2 * flutter(time * 0.7, s + 5) - (i ? Math.cos(a) * 0.18 : 0));
     });
+    sparks.forEach((spark, i) => {
+      const life = time * 0.55 + i * 0.37 + seed * 0.13, t = life % 1, turn = Math.floor(life) * 2.4 + i * 2;
+      spark.visible = t < 0.85;
+      spark.position.set(Math.cos(turn + t * 2) * spread * (0.4 + t), tall * (0.7 + t * 0.9), Math.sin(turn + t * 2) * spread * (0.4 + t));
+    });
+  };
+  return { object, burn };
+}
+
+/** Junta corpo, fogo e luz, que é o que muda entre um braseiro e uma tocha. */
+function burning(seed: number, body: readonly Mesh[], at: number, spread: number, tall: number, small: number, intensity: number, distance: number): LightSource {
+  const object = new Group(), flames = fire(seed, spread, tall, small), light = new PointLight('#ff9b4a', intensity, distance, 1.3);
+  flames.object.position.y = at;
+  light.position.y = at + tall * 0.55;
+  light.castShadow = true;
+  object.add(...body, flames.object, light);
+  const burn = (time: number) => {
+    flames.burn(time);
     light.intensity = intensity * (1 + 0.1 * flutter(time * 0.7, seed));
   };
   burn(0);
-  return { object, light, burn, set(on) { fire.visible = light.visible = on; } };
+  return { object, light, burn, set(on) { flames.object.visible = light.visible = on; } };
+}
+
+/** Braseiro: bacia de ferro em três pés, com lenha e fogo. */
+export function brazier(seed: number, { height = 0.62, intensity = 2.5, distance = 5.4 } = {}): LightSource {
+  const around = (i: number, n: number, r: number, y: number) => new Vector3(Math.cos(seed + (i * 2 * Math.PI) / n) * r, y, Math.sin(seed + (i * 2 * Math.PI) / n) * r);
+  const iron = mergeGeometries([
+    tube(0.25, 0.12, 0.17, height - 0.085, 12), tube(0.28, 0.28, 0.045, height, 12), tube(0.06, 0.1, 0.05, height - 0.19, 8),
+    ...[0, 1, 2].map((i) => rod(around(i, 3, 0.27, 0), around(i, 3, 0.15, height - 0.06), 0.027)),
+    ...[0, 1, 2].map((i) => rod(around(i, 3, 0.23, height * 0.36), around(i + 1, 3, 0.23, height * 0.36), 0.016)),
+  ]);
+  const wood = mergeGeometries([0, 1, 2, 3].map((i) => rod(around(i, 4, 0.24, height + 0.02), around(i + 2, 4, 0.02, height + 0.2), 0.034)));
+  return burning(seed, [part(iron, 'ferro'), part(wood, 'estaca')], height + 0.05, 0.17, 0.62, 5, intensity, distance);
+}
+
+/** Tocha de mão: vara com a ponta enrolada em pano. A origem é onde a mão segura, a `grip` do pé da vara. */
+export function torch(seed: number, { length = 0.5, grip = 0.16, intensity = 2.6, distance = 5.4 } = {}): LightSource {
+  const cloth = mergeGeometries([0, 1, 2, 3].map((i) => tube(0.05 + 0.008 * (i % 2), 0.052 + 0.008 * ((i + 1) % 2), 0.042, length - 0.13 + i * 0.04, 9)));
+  const body = [part(tube(0.03, 0.024, length, length / 2, 7), 'estaca'), part(cloth, 'pano'), part(tube(0.046, 0.046, 0.025, length - 0.17, 8), 'ferro')];
+  const source = burning(seed, body, length - 0.05, 0.1, 0.44, 2, intensity, distance), object = new Group();
+  source.object.position.y = -grip;
+  object.add(source.object);
+  return { ...source, object };
 }

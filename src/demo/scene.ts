@@ -3,7 +3,7 @@ import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AsciiEngine, type CellSize, DEFAULT_CELL, WalkAnimator } from '../engine';
 import { holdInHand, HUMANOID_LEGS, TORCH_ARM } from '../models/humanoid';
 import { BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house } from '../models/buildings';
-import { castsShadow, lamp, LAMP_MATERIALS, type LightSource, torch } from '../models/lamps';
+import { brazier, castsShadow, lamp, LAMP_MATERIALS, type LightSource, torch } from '../models/lamps';
 import { bush, grass, NATURE_MATERIALS, pine, rocks, tree } from '../models/nature';
 import { GROUND_MATERIALS, groundWithPond } from './props';
 import { ROUTE_SECONDS, routeAt, type RouteStep, Walker } from './walker';
@@ -127,9 +127,9 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   };
   stand(lamp(1.5, 'vidro-quente', '#ffb066'), -3.4, 0.35);
   stand(lamp(1.65, 'vidro-frio', '#5cc4ff'), 3.75, 0.6, Math.PI);
-  stand(torch(1), -0.35, 3.75);
-  stand(torch(2), 2.55, -2.2);
-  stand(torch(3), -1.15, 1.75);
+  stand(brazier(1), -0.35, 3.75);
+  stand(brazier(2), 2.55, -2.2);
+  stand(brazier(3), -1.15, 1.75);
   // Menor que uma célula e meia de altura, ele piscaria ao passar entre duas células.
   const firefly = new Mesh(new IcosahedronGeometry(0.08, 1), new MeshBasicMaterial());
   const glow = new PointLight('#b8ff70', 1.1, 2.4, 1.4);
@@ -161,7 +161,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   const walker = new Walker(animator.naturalSpeed);
 
   // A tocha da mão: acompanha o osso, e o clipe dela levanta só o braço.
-  const carried = torch(5, { length: 0.46, grip: 0.16, thick: 0.7, intensity: 3.4, distance: 5 });
+  const carried = torch(5);
   engine.add(carried.object, { layer: 'character', material: byName, castShadow: false });
   holdInHand(humanoid, carried.object);
   const arm = animator.addOverlay(clip('Idle_Torch_Loop'), TORCH_ARM, 0);
