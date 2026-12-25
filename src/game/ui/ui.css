@@ -68,44 +68,12 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 
 #hud { pointer-events: none; animation: none; transition: opacity .3s; } #hud.fora { opacity: 0; }
 /* Só noite, sem moldura: o chão claro não pode disputar com as letras. */
-#hud::before { content: ""; position: absolute; inset: auto 0 0; height: 15rem; background: radial-gradient(46rem 13rem at 0 100%, rgb(6 9 21 / .88), transparent), radial-gradient(42rem 14rem at 100% 100%, rgb(6 9 21 / .88), transparent); }
-.minha { position: absolute; left: 3.6rem; bottom: 2.6rem; display: flex; align-items: center; gap: 1.1rem; }
-.lanterna { width: 3.7rem; overflow: visible; fill: #cbb079; filter: drop-shadow(0 0 .3rem var(--noite)); --chama: 1; }
-.lanterna .fio { fill: none; stroke: #cbb079; stroke-width: 2; }
-.lanterna .chama { fill: color-mix(in srgb, #f6f9ff calc(var(--chama) * 100%), #35508f); transform-origin: 24px 51px; scale: calc(.5 + .5 * var(--chama)); transition: scale .15s, fill .15s; filter: drop-shadow(0 0 .5rem rgb(140 175 255 / .8)); }
-.lanterna.cheia .chama { animation: arde 1.1s ease-in-out infinite alternate; } @keyframes arde { to { filter: drop-shadow(0 0 1.1rem rgb(170 198 255 / 1)); } }
-.barra { position: relative; width: max-content; padding: .22rem .1rem; font-size: 1.45rem; line-height: 1; letter-spacing: -.12em; white-space: pre; }
-/* Dois fios que somem nas pontas, com um losango no fim: a moldura inteira é isso. */
-.barra::before { content: ""; position: absolute; inset: 0; border: solid transparent; border-width: 1px 0; border-image: linear-gradient(90deg, rgb(203 176 121 / .75), rgb(150 170 226 / .6) 45%, rgb(150 170 226 / .3)) 1; background: linear-gradient(90deg, rgb(6 9 21 / .82), rgb(6 9 21 / .6)); }
-.barra::after { content: ""; position: absolute; right: -.34rem; top: 50%; width: .42rem; height: .42rem; translate: 0 -50%; rotate: 45deg; background: #b9a26f; }
-.barra i, .barra s, .barra b { position: relative; display: block; font: inherit; font-weight: 500; text-decoration: none; padding: .06rem .12em .06rem .1rem; } .barra s, .barra b { position: absolute; left: .1rem; top: .22rem; }
-.barra i { color: rgb(130 146 196 / .22); } .barra s { color: #ff8b98; background: rgb(150 26 46 / .75); }
-.vida b { color: rgb(255 255 255 / .62); background: linear-gradient(90deg, #5f78bd, #a9bdec); }
-.vida.fraca b { color: #ffd5da; background: linear-gradient(90deg, #7d1a2e, #d0405a); animation: pulso .7s ease-in-out infinite alternate; } @keyframes pulso { to { opacity: .6; } }
-.barra.lua { font-size: .92rem; margin-top: .55rem; } .barra.lua b { color: rgb(190 210 255 / .6); background: linear-gradient(90deg, #22408f, #4a74e0); }
-.poderes { position: absolute; right: 3.8rem; bottom: 2rem; display: flex; gap: 1.25rem; align-items: flex-end; }
-#hud .poder { width: 4.3rem; text-align: center; font-size: .9rem; line-height: 1.5; color: var(--apagado); white-space: nowrap; }
-#hud .poder:last-child { width: 5.4rem; }
-.poder svg { display: block; width: 100%; margin-bottom: .5rem; overflow: visible; fill: #6274a8; transition: fill .15s; }
-.poder .fundo { fill: rgb(8 12 28 / .86); stroke: rgb(185 162 111 / .55); stroke-width: .9; }
-.poder .pontas { fill: #8f7f58; }
-.poder .trilho { fill: none; stroke: rgb(130 146 196 / .16); stroke-width: 1.3; }
-.poder .anel { fill: none; stroke: #5e7ccb; stroke-width: 1.3; rotate: -90deg; transform-origin: 24px 24px; }
-.poder .fio { fill: none; stroke: #6274a8; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.poder .sinal { transform-origin: 24px 24px; scale: .9; }
-#hud .poder.pronto { color: var(--claro); } .pronto svg { fill: #f2f5ff; } .pronto .fundo { fill: rgb(16 26 62 / .9); stroke: #cbb079; } .pronto .pontas { fill: #d9bf86; } .pronto .fio { stroke: #a9c1ff; } .pronto .anel { stroke: #9db8ff; } .pronto .sinal { filter: drop-shadow(0 0 .35rem rgb(126 166 255 / .6)); }
-.poder.vivo svg { fill: #fff; } .vivo .fundo { fill: rgb(38 62 140 / .9); } .vivo .fio, .vivo .anel { stroke: #fff; } #hud .poder.vivo { color: var(--claro); }
-.acende svg { animation: acende .4s cubic-bezier(.2, 1.4, .4, 1); } @keyframes acende { from { scale: 1.2; filter: brightness(1.8); } }
-#hud .dona { position: absolute; left: 0; right: 0; top: 0; padding-top: 1.9rem; height: 9rem; display: grid; justify-items: center; align-content: start; gap: .7rem; font-size: 3rem; background: radial-gradient(48rem 8.5rem at 50% 0, rgb(6 9 21 / .8), transparent); opacity: 0; transition: opacity .6s; } #hud .dona.on { opacity: 1; }
-.dona em { font-style: normal; color: var(--gelo); }
-.barra.inimiga { font-size: 1.25rem; } .barra.inimiga b { color: #f2fbff; background: linear-gradient(90deg, #2f6f9e, #8fd0f2); } .barra.inimiga::before { border-image: linear-gradient(90deg, transparent, rgb(203 176 121 / .8) 18% 82%, transparent) 1; } .barra.inimiga::after { display: none; }
-#hud .golpes { position: absolute; right: 5rem; top: 36%; text-align: right; opacity: 0; transition: opacity .35s; } #hud .golpes.on { opacity: 1; }
-.golpes b { display: inline-block; font-size: 7.4rem; } .golpes b.bate { animation: bate .2s cubic-bezier(.2, 1.6, .4, 1); } @keyframes bate { from { scale: 1.45; } }
-.golpes span { display: block; color: var(--lua); }
-.aviso { position: absolute; left: 0; right: 0; bottom: 21%; text-align: center; white-space: pre-line; opacity: 0; transition: opacity .4s; } .aviso.on { opacity: 1; }
-.aviso .gotica { font-size: 3.6rem; }
-.grito-curto { position: absolute; left: 0; right: 0; top: 27%; text-align: center; font-size: 4.4rem; animation: curto 1s both; }
-@keyframes curto { 0% { opacity: 0; letter-spacing: .5em; } 18% { opacity: 1; letter-spacing: .04em; } 70% { opacity: 1; } 100% { opacity: 0; letter-spacing: .08em; } }
+#hud::before { content: ""; position: absolute; inset: auto 0 0; height: 17rem; background: radial-gradient(46rem 13rem at 0 100%, rgb(6 9 21 / .88), transparent), radial-gradient(50rem 16rem at 100% 100%, rgb(6 9 21 / .95) 30%, transparent); }
+/* O desenho do painel é a folha de células; aqui ficam só as palavras, na letra do mundo. */
+#hud .poder { position: absolute; text-align: center; font-size: .95rem; line-height: 1.4; white-space: nowrap; color: var(--apagado); transition: color .15s; } #hud .poder.pronto { color: var(--claro); }
+#hud .dona { position: absolute; text-align: center; font-size: 1.1rem; letter-spacing: .5em; text-indent: .5em; text-transform: uppercase; color: var(--gelo); opacity: 0; transition: opacity .6s; } #hud .dona.on { opacity: 1; }
+#hud .golpes { position: absolute; text-align: right; letter-spacing: .2em; color: var(--lua); opacity: 0; transition: opacity .3s; } #hud .golpes.on { opacity: 1; }
+.aviso { position: absolute; left: 0; right: 0; bottom: 21%; text-align: center; white-space: pre; line-height: 1.9; opacity: 0; transition: opacity .4s; } .aviso.on { opacity: 1; }
 #hud .quadro { position: absolute; right: 1.4rem; top: 1.2rem; text-align: right; white-space: pre; font-size: .8rem; color: var(--apagado); }
 #boot { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: var(--noite); color: var(--lua); transition: opacity .7s; white-space: pre; text-align: center; }
 #boot.on { opacity: 0; pointer-events: none; }

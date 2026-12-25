@@ -5,5 +5,3 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = ''
   if (html) e.innerHTML = html;
   return e;
 }
-/** Recomeça a animação de uma classe. */
-export function again(e: HTMLElement, name: string): void { e.classList.remove(name); void e.offsetWidth; e.classList.add(name); }
