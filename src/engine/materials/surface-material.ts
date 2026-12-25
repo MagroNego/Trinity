@@ -85,6 +85,7 @@ void main() {
     grain += (valueNoise(p) * 0.65 + valueNoise(p * 2.7 + 11.0) * 0.35 - 0.5) * 2.0 * uDetailStrength;
   }
   vec3 color = ${water ? 'waterColor(vWorld, toCamera)' : 'uAlbedo * diffuseLight(vWorld, n)'} * grain;
+  if (!uOcclude) color *= contactShade(vWorld, n);
   color += mix(uAlbedo, uCore, smoothstep(0.3, 0.8, abs(dot(n, toCamera)))) * uGlow * grain;
   vec4 seen = applyFog(color, vWorld, toCamera.y);
   oColor = vec4(seen.rgb, 1.0);

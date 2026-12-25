@@ -6,7 +6,7 @@ import { GridCamera, type GridFrame } from './camera/grid-camera';
 import { MaterialLibrary } from './materials/library';
 import { createSurfaceMaterial, type OcclusionUniforms } from './materials/surface-material';
 import { FrameStats } from './metrics/frame-stats';
-import { LightRig, MAX_POINT } from './scene/lights';
+import { type Contact, LightRig, MAX_POINT } from './scene/lights';
 import { RainField } from './scene/rain';
 import { PointShadows } from './scene/point-shadow';
 import { createDepthMaterial, ShadowMap } from './scene/shadow';
@@ -105,6 +105,7 @@ export class AsciiEngine {
   private readonly strangers = new WeakSet<Object3D>();
   /** Malhas visíveis que fazem sombra neste quadro. */
   private readonly casters: Mesh[] = [];
+  private contacts: Contact[] = [];
   /** Há algo visível na grade `detail`? Sem nada, ela não roda. */
   private detailed = false;
   private readonly occlusion: Record<LayerName, OcclusionUniforms>;
@@ -198,10 +199,24 @@ export class AsciiEngine {
     return object;
   }
 
+  /**
+   * Assenta no chão algo das grades finas (`detail` e `character`), que não escurecem o cenário sozinhas:
+   * o que está perto de `object` fica mais escuro. `radius` é mais ou menos a metade da largura do que
+   * encosta no chão, e `height` a altura do centro acima do objeto. Num personagem, use os pés e o quadril.
+   */
+  contact(object: Object3D, radius: number, height = radius * 0.6): void {
+    const old = this.contacts.find((c) => c.object === object);
+    if (old) Object.assign(old, { radius, height });
+    else this.contacts.push({ object, radius, height });
+  }
+
   /** Tira da cena e devolve os materiais originais. Geometrias e texturas continuam sendo do jogo. */
   remove(object: Object3D): void {
     object.removeFromParent();
     this.release(object);
+    const gone = new Set<Object3D>();
+    object.traverse((o) => void gone.add(o));
+    this.contacts = this.contacts.filter((c) => !gone.has(c.object));
     if (this.characterAnchor === object) this.characterAnchor = null;
   }
 
@@ -230,7 +245,9 @@ export class AsciiEngine {
     this.scene.matrixWorldAutoUpdate = false; // já está em dia; são várias passadas por quadro
     this.casters.length = 0;
     this.detailed = false;
-    this.lights.collect(this.scene, this.camera.view(this.width, this.height), this.inspect);
+    const view = this.camera.view(this.width, this.height);
+    this.lights.collect(this.scene, view, this.inspect);
+    this.lights.collectContacts(this.contacts, view);
     this.weather.update(this.materials);
     this.castShadows();
 
