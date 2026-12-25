@@ -9,27 +9,27 @@ import { Kit } from './kit';
 
 /** Materiais usados pelas malhas deste arquivo; o nome da malha é o nome do material. */
 export const BUILDING_MATERIALS: Record<string, AsciiMaterialDef> = {
-  alvenaria: { glyphs: '8%&#0S$963oxs=+:;.', color: '#9b9a94', ink: [0.24, 0.95], gamma: 1.2, variety: 1, contour: 1.1, crease: 0.5, pattern: { kind: 'stones', size: [0.42, 0.24], strength: 0.95, relief: 0.7, tint: '#8b7b68' } },
-  reboco: { glyphs: '.,:;~=+cosaS$', color: '#f0dfba', ink: [0.36, 1], gamma: 1.25, variety: 0.7, contour: 1.1, crease: 0, detail: { size: [0.7, 0.45, 0.7], strength: 0.3 } },
-  chamine: { glyphs: '8%&#0S$963oxs=+:;.', color: '#a39c92', ink: [0.24, 0.95], gamma: 1.2, variety: 1, contour: 1.1, crease: 0.9, pattern: { kind: 'stones', size: [0.36, 0.22], strength: 0.95, relief: 0.7, tint: '#8b6f5c' } },
-  viga: { glyphs: 'HMWN#I][!i:', color: '#633a20', ink: [0.3, 0.7], variety: 0.5, contour: 0, crease: 0, detail: { size: [0.16, 0.16, 0.16], strength: 0.4 } },
-  travessa: { glyphs: 'HM#%8=+~:', color: '#a87a4c', ink: [0.34, 0.86], variety: 0.4, contour: 0, crease: 0 },
-  tabua: { glyphs: 'HMN#%8I][}{!i:;', color: '#8f6540', ink: [0.24, 0.9], gamma: 1.15, variety: 1, contour: 0, crease: 0, pattern: { kind: 'planks', size: [0.2, 1.7], strength: 0.95, relief: 0.4, tint: '#6d5846' } },
+  alvenaria: { glyphs: '8%&#0S$963oxs=+:;.', color: '#9a9a97', ink: [0.24, 0.95], gamma: 1.2, variety: 1, contour: 1.1, crease: 0.5, pattern: { kind: 'stones', size: [0.42, 0.24], strength: 0.95, relief: 0.7, tint: '#857c73' } },
+  reboco: { glyphs: '.,:;~=+cosaS$', color: '#e9e0cd', ink: [0.36, 1], gamma: 1.25, variety: 0.7, contour: 1.1, crease: 0, detail: { size: [0.7, 0.45, 0.7], strength: 0.3 } },
+  chamine: { glyphs: '8%&#0S$963oxs=+:;.', color: '#a09c97', ink: [0.24, 0.95], gamma: 1.2, variety: 1, contour: 1.1, crease: 0.9, pattern: { kind: 'stones', size: [0.36, 0.22], strength: 0.95, relief: 0.7, tint: '#817269' } },
+  viga: { glyphs: 'HMWN#I][!i:', color: '#564034', ink: [0.3, 0.7], variety: 0.5, contour: 0, crease: 0, detail: { size: [0.16, 0.16, 0.16], strength: 0.4 } },
+  travessa: { glyphs: 'HM#%8=+~:', color: '#988069', ink: [0.34, 0.86], variety: 0.4, contour: 0, crease: 0 },
+  tabua: { glyphs: 'HMN#%8I][}{!i:;', color: '#806a58', ink: [0.24, 0.9], gamma: 1.15, variety: 1, contour: 0, crease: 0, pattern: { kind: 'planks', size: [0.2, 1.7], strength: 0.95, relief: 0.4, tint: '#655a51' } },
   // Pintada e de ripas deitadas: separa da viga, que é marrom e em pé, pela cor e pelo ritmo.
-  veneziana: { glyphs: '#=+~:', color: '#58805c', ink: [0.32, 0.78], variety: 0.2, contour: 0, crease: 0 },
-  porta: { glyphs: 'HMN#%8I][i:', color: '#5f8c66', ink: [0.36, 0.86], variety: 0.6, contour: 0, crease: 0, pattern: { kind: 'planks', size: [0.2, 1.7], strength: 0.8, relief: 0.4, tint: '#4c7058' } },
+  veneziana: { glyphs: '#=+~:', color: '#677b68', ink: [0.32, 0.78], variety: 0.2, contour: 0, crease: 0 },
+  porta: { glyphs: 'HMN#%8I][i:', color: '#708672', ink: [0.36, 0.86], variety: 0.6, contour: 0, crease: 0, pattern: { kind: 'planks', size: [0.2, 1.7], strength: 0.8, relief: 0.4, tint: '#5a6b5f' } },
   // Tábua sem pintura, cinza de sol e chuva: separa a parede da estrutura escura.
-  'tabua-velha': { glyphs: 'HMN#%8I][}{!i:;', color: '#a8957c', ink: [0.3, 0.95], gamma: 1.05, variety: 1, contour: 0, crease: 0, pattern: { kind: 'planks', size: [0.24, 1.5], strength: 0.95, relief: 0.4, tint: '#8a8784' } },
-  telha: { glyphs: '#%&8UuOo0nmC=+:;.', color: '#b85a3e', ink: [0.3, 0.98], gamma: 1.05, variety: 1, contour: 1.2, crease: 0.9, pattern: { kind: 'tiles', size: [0.3, 0.27], strength: 0.95, relief: 0.6, tint: '#7c4f48' } },
-  ferragem: { glyphs: '#%8X=+:', color: '#6f7580', ink: [0.35, 1], variety: 0.3, contour: 0 },
+  'tabua-velha': { glyphs: 'HMN#%8I][}{!i:;', color: '#a0978a', ink: [0.3, 0.95], gamma: 1.05, variety: 1, contour: 0, crease: 0, pattern: { kind: 'planks', size: [0.24, 1.5], strength: 0.95, relief: 0.4, tint: '#898786' } },
+  telha: { glyphs: '#%&8UuOo0nmC=+:;.', color: '#9c6b5d', ink: [0.3, 0.98], gamma: 1.05, variety: 1, contour: 1.2, crease: 0.9, pattern: { kind: 'tiles', size: [0.3, 0.27], strength: 0.95, relief: 0.6, tint: '#6e5652' } },
+  ferragem: { glyphs: '#%8X=+:', color: '#72757b', ink: [0.35, 1], variety: 0.3, contour: 0 },
   // De noite a janela acende; de dia o vidro só reflete o céu.
   'janela-acesa': { glyphs: '@#8%&0', color: '#ffbf5e', core: '#ffefb4', ink: [0.85, 1], variety: 0.4, contour: 0, crease: 0, glow: 2.4 },
-  'janela-apagada': { glyphs: '~=+xoa', color: '#8fc0e0', ink: [0.5, 0.95], variety: 0.3, contour: 0, crease: 0 },
-  lenha: { glyphs: 'HM#%8&I][!i:', color: '#7b5a42', ink: [0.3, 0.9], variety: 0.8, contour: 0, crease: 0 },
+  'janela-apagada': { glyphs: '~=+xoa', color: '#a4bdcd', ink: [0.5, 0.95], variety: 0.3, contour: 0, crease: 0 },
+  lenha: { glyphs: 'HM#%8&I][!i:', color: '#705e52', ink: [0.3, 0.9], variety: 0.8, contour: 0, crease: 0 },
   // A ponta serrada é clara: é ela que diz que aquilo é um monte de lenha.
-  cerne: { glyphs: '@0Oo8Qe', color: '#d9b07a', ink: [0.5, 1], variety: 0.4, contour: 0.8, crease: 0 },
-  fumaca: { glyphs: ' .:~oOa', color: '#a3a9b8', ink: [0.12, 0.6], gamma: 1.2, variety: 0.6, contour: 0, crease: 0, hold: 0.6 },
-  escuro: { glyphs: ' .:', color: '#2b2420', ink: [0.1, 0.4], contour: 0, crease: 0 },
+  cerne: { glyphs: '@0Oo8Qe', color: '#c9b499', ink: [0.5, 1], variety: 0.4, contour: 0.8, crease: 0 },
+  fumaca: { glyphs: ' .:~oOa', color: '#a6a9b1', ink: [0.12, 0.6], gamma: 1.2, variety: 0.6, contour: 0, crease: 0, hold: 0.6 },
+  escuro: { glyphs: ' .:', color: '#282523', ink: [0.1, 0.4], contour: 0, crease: 0 },
 };
 
 export interface Opening { kind: 'door' | 'window'; /** Centro, ao longo da parede. */ x: number; width: number; bottom: number; height: number }

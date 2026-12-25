@@ -12,20 +12,20 @@ import type { AsciiMaterialDef } from 'glifo3d';
 
 /** Materiais usados pelas malhas deste arquivo; o nome da malha é o nome do material. */
 export const NATURE_MATERIALS: Record<string, AsciiMaterialDef> = {
-  pedra: { glyphs: '8@%&#0S$B9653ZXox=+:;', color: '#a4a7ad', ink: [0.24, 0.95], variety: 1, pattern: { kind: 'cells', size: [0.34, 0.26], strength: 0.6, relief: 0.45, grain: 0.45, tint: '#8f9484' } },
-  tronco: { glyphs: '8%&#HMWN$E3IJ!][}{i:;', color: '#8a6647', ink: [0.26, 0.9], variety: 0.9, pattern: { kind: 'planks', size: [0.13, 0.55], strength: 0.9, relief: 0.5, tint: '#6d5a48' } },
-  folha: { glyphs: '@&%8#S$oxc*v"~+^:;', color: '#6f9a54', ink: [0.2, 0.92], variety: 1, crease: 0, inner: 0, pattern: { kind: 'cells', size: [0.36, 0.3], strength: 0.75, relief: 0.8, grain: 0.5, tint: '#94a34a' } },
-  pinheiro: { glyphs: '&%@8#$AMWXYVvy*+^:;', color: '#4f8468', ink: [0.2, 0.9], variety: 1, crease: 0, contour: 0.75, inner: 0, pattern: { kind: 'planks', size: [0.2, 0.42], strength: 0.42, relief: 0.4, grain: 0.35, tint: '#3f7a72' } },
-  arbusto: { glyphs: '@&%8#S$oxc*v"~+^:;', color: '#8fa24a', ink: [0.2, 0.92], variety: 1, crease: 0, inner: 0, pattern: { kind: 'cells', size: [0.2, 0.17], strength: 0.75, relief: 0.8, grain: 0.5, tint: '#b0a04a' } },
-  capim: { glyphs: 'WYVvy*+^:;,', color: '#a3ad5c', ink: [0.3, 0.9], variety: 0.6, crease: 0 },
-  junco: { glyphs: 'WYVvy*+^:;,', color: '#7fa65a', ink: [0.3, 0.9], variety: 0.6, crease: 0 },
-  taboa: { glyphs: '#8%MH', color: '#a0683c', ink: [0.5, 0.95], variety: 0.4, contour: 0 },
-  ninfeia: { glyphs: 'oOQCUucn', color: '#5f9a4e', ink: [0.4, 0.9], variety: 0.8, contour: 0.8, crease: 0 },
-  'flor-branca': { glyphs: '+*', color: '#e6e1ee', ink: [0.32, 0.95], variety: 1, contour: 0, crease: 0 },
-  'flor-amarela': { glyphs: '+*', color: '#ecc24e', ink: [0.32, 0.95], variety: 1, contour: 0, crease: 0 },
-  'flor-roxa': { glyphs: '+*', color: '#b283e0', ink: [0.32, 0.95], variety: 1, contour: 0, crease: 0 },
-  seixo: { glyphs: '.,:;coO0', color: '#a89a8a', ink: [0.3, 0.95], variety: 1, contour: 0, crease: 0 },
-  fruta: { glyphs: '@0o*', color: '#e0604c', ink: [0.7, 1], variety: 0, contour: 0 },
+  pedra: { glyphs: '8@%&#0S$B9653ZXox=+:;', color: '#a5a7aa', ink: [0.24, 0.95], variety: 1, pattern: { kind: 'cells', size: [0.34, 0.26], strength: 0.6, relief: 0.45, grain: 0.45, tint: '#90938a' } },
+  tronco: { glyphs: '8%&#HMWN$E3IJ!][}{i:;', color: '#7d6a5b', ink: [0.26, 0.9], variety: 0.9, pattern: { kind: 'planks', size: [0.13, 0.55], strength: 0.9, relief: 0.5, tint: '#665c53' } },
+  folha: { glyphs: '@&%8#S$oxc*v"~+^:;', color: '#7d9471', ink: [0.2, 0.92], variety: 1, crease: 0, inner: 0, pattern: { kind: 'cells', size: [0.36, 0.3], strength: 0.75, relief: 0.8, grain: 0.5, tint: '#969f75' } },
+  pinheiro: { glyphs: '&%@8#$AMWXYVvy*+^:;', color: '#647e6f', ink: [0.2, 0.9], variety: 1, crease: 0, contour: 0.75, inner: 0, pattern: { kind: 'planks', size: [0.2, 0.42], strength: 0.42, relief: 0.4, grain: 0.35, tint: '#597470' } },
+  arbusto: { glyphs: '@&%8#S$oxc*v"~+^:;', color: '#939e74', ink: [0.2, 0.92], variety: 1, crease: 0, inner: 0, pattern: { kind: 'cells', size: [0.2, 0.17], strength: 0.75, relief: 0.8, grain: 0.5, tint: '#a8a078' } },
+  capim: { glyphs: 'WYVvy*+^:;,', color: '#a4aa82', ink: [0.3, 0.9], variety: 0.6, crease: 0 },
+  junco: { glyphs: 'WYVvy*+^:;,', color: '#8ba07a', ink: [0.3, 0.9], variety: 0.6, crease: 0 },
+  taboa: { glyphs: '#8%MH', color: '#8d705b', ink: [0.5, 0.95], variety: 0.4, contour: 0 },
+  ninfeia: { glyphs: 'oOQCUucn', color: '#75926c', ink: [0.4, 0.9], variety: 0.8, contour: 0.8, crease: 0 },
+  'flor-branca': { glyphs: '+*', color: '#e5e2e9', ink: [0.32, 0.95], variety: 1, contour: 0, crease: 0 },
+  'flor-amarela': { glyphs: '+*', color: '#dac691', ink: [0.32, 0.95], variety: 1, contour: 0, crease: 0 },
+  'flor-roxa': { glyphs: '+*', color: '#a790c0', ink: [0.32, 0.95], variety: 1, contour: 0, crease: 0 },
+  seixo: { glyphs: '.,:;coO0', color: '#a29b93', ink: [0.3, 0.95], variety: 1, contour: 0, crease: 0 },
+  fruta: { glyphs: '@0o*', color: '#bc7a6e', ink: [0.7, 1], variety: 0, contour: 0 },
 };
 
 const UP = new Vector3(0, 1, 0);

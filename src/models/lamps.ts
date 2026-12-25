@@ -7,16 +7,16 @@ import { Kit } from './kit';
 /** Materiais usados pelas malhas deste arquivo; o nome da malha é o nome do material. */
 export const LAMP_MATERIALS: Record<string, AsciiMaterialDef> = {
   // Peça fina não leva contorno: seriam dois traços com um vazio no meio.
-  estaca: { glyphs: 'HMWN#E3I][!i:', color: '#94684a', ink: [0.3, 0.95], variety: 0.7, contour: 0, detail: { size: [0.05, 0.22, 0.05], strength: 0.5 } },
-  poste: { glyphs: 'HMWN#I][!i:', color: '#a87650', ink: [0.36, 0.95], variety: 0.5, contour: 0, crease: 0, detail: { size: [0.1, 0.3, 0.1], strength: 0.45 } },
-  soco: { glyphs: '8%&#0S$oxs=+:', color: '#9b9a94', ink: [0.3, 0.95], variety: 0.8, contour: 0, crease: 0 },
-  ferro: { glyphs: 'HMWN#8%X=+!i:', color: '#80848e', ink: [0.35, 0.95], variety: 0.35, contour: 0, crease: 0 },
+  estaca: { glyphs: 'HMWN#E3I][!i:', color: '#856e5f', ink: [0.3, 0.95], variety: 0.7, contour: 0, detail: { size: [0.05, 0.22, 0.05], strength: 0.5 } },
+  poste: { glyphs: 'HMWN#I][!i:', color: '#977d6a', ink: [0.36, 0.95], variety: 0.5, contour: 0, crease: 0, detail: { size: [0.1, 0.3, 0.1], strength: 0.45 } },
+  soco: { glyphs: '8%&#0S$oxs=+:', color: '#9a9a97', ink: [0.3, 0.95], variety: 0.8, contour: 0, crease: 0 },
+  ferro: { glyphs: 'HMWN#8%X=+!i:', color: '#828489', ink: [0.35, 0.95], variety: 0.35, contour: 0, crease: 0 },
   // A bacia é a única peça larga de ferro: com contorno, a boca redonda aparece.
-  bacia: { glyphs: '#%&8X=+:', color: '#757b88', ink: [0.4, 0.95], variety: 0.15, contour: 1.15, crease: 0 },
-  pano: { glyphs: '#%&8XZ=+~:', color: '#a08a72', ink: [0.3, 0.95], variety: 0.4, contour: 0, crease: 0 },
+  bacia: { glyphs: '#%&8X=+:', color: '#787b82', ink: [0.4, 0.95], variety: 0.15, contour: 1.15, crease: 0 },
+  pano: { glyphs: '#%&8XZ=+~:', color: '#988c80', ink: [0.3, 0.95], variety: 0.4, contour: 0, crease: 0 },
   'vidro-quente': { glyphs: '@#8%&0', color: '#ffab4a', core: '#fff2c0', ink: [0.88, 1], variety: 0.25, contour: 0, crease: 0, glow: 1.5 },
   'vidro-frio': { glyphs: '@#8%&0', color: '#5cc0ff', core: '#e8fbff', ink: [0.88, 1], variety: 0.25, contour: 0, crease: 0, glow: 1.5 },
-  'vidro-apagado': { glyphs: 'xs=+:', color: '#8397a6', ink: [0.25, 0.8], variety: 0.2, contour: 0, crease: 0 },
+  'vidro-apagado': { glyphs: 'xs=+:', color: '#8b969d', ink: [0.25, 0.8], variety: 0.2, contour: 0, crease: 0 },
   // Brasa acesa mesmo sem chama: de dia é ela que diz que aquilo é um braseiro.
   brasa: { glyphs: '@%#8&*o', color: '#e0451c', core: '#ffb347', ink: [0.6, 1], variety: 1, contour: 0, crease: 0, glow: 0.75, detail: { size: [0.07, 0.07, 0.07], strength: 0.75 } },
   // Pouco `hold`: o fogo precisa trocar de glifo, ou congela.
