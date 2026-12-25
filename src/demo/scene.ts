@@ -39,6 +39,8 @@ export interface DemoScene {
   walker: Walker;
   /** Move o personagem um passo de tempo. */
   step(dt: number, order: RouteStep): void;
+  /** Passa o tempo do mundo (fogo, água, vento) sem mexer no personagem. */
+  wait(dt: number): void;
   /** Volta o personagem ao ponto de partida, parado. */
   restart(): void;
   /** Roda o percurso de demonstração do início até `t`, sempre em passos de 1/60 s. */
@@ -179,6 +181,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   return {
     engine, humanoid, animator, walker, step, restart, setMood,
     get mood() { return mood; },
+    wait: (dt) => clock(engine.weather.time + dt),
     playRoute(t) {
       const frame = Math.round(t * 60);
       if (frame < played) restart();
