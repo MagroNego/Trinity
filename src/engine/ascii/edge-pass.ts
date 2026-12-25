@@ -5,6 +5,7 @@ import { FullscreenPass } from './fullscreen';
  * Marca, na resolução das amostras, onde existe contorno ou dobra de verdade.
  *   r: silhueta — salto de profundidade maior que a inclinação da superfície explica
  *   g: dobra    — quina entre normais, sem confundir com a curvatura suave
+ *   b: oclusão  — quanto a amostra está encaixada num canto ou logo atrás de algo
  * Só o lado da frente é marcado; por isso o traço tem uma amostra de espessura e a cor
  * do objeto dono da borda.
  */
@@ -20,6 +21,9 @@ uniform bool uOcclude;
 uniform sampler2D tOccluder;
 uniform vec2 uOccluderScale;
 uniform vec2 uOccluderShift;
+uniform float uReach;
+uniform float uShade;
+uniform ivec2 uCellSamples;
 
 vec4 fetchAt(ivec2 p) {
   ivec2 size = textureSize(tNormalDepth, 0);
@@ -28,11 +32,33 @@ vec4 fetchAt(ivec2 p) {
 }
 float bend(vec4 a, vec4 b) { return (a.w > 0.0 && b.w > 0.0) ? 1.0 - dot(a.xyz, b.xyz) : 0.0; }
 
+/**
+ * Procura em volta o que sai do plano desta amostra em direção à câmera. O que está encostado
+ * escurece como um canto; o que está bem na frente, como um halo, que solta um objeto do outro.
+ */
+float shade(ivec2 p, vec4 me) {
+  // Giro fixo por lugar na célula: a célula inteira soma direções variadas e nada treme com a câmera.
+  ivec2 c = p % uCellSamples;
+  float turn = float((c.x * 3 + c.y * 5) & 7) * 0.7854, sum = 0.0;
+  for (int i = 0; i < 16; i++) {
+    float r = sqrt((float(i) + 0.5) / 16.0), a = float(i) * 2.39996 + turn;
+    vec2 d = r * uReach * vec2(cos(a), sin(a));
+    vec4 other = fetchAt(p + ivec2(round(d / uSampleWorld)));
+    if (other.w <= 0.0) continue;
+    vec3 v = vec3(d, me.w - other.w);
+    float far = length(v), above = max(0.0, dot(me.xyz, v) / far - 0.15);
+    float halo = smoothstep(0.7, 1.6, far / uReach);
+    sum += above * mix(1.0 - 0.4 * far / uReach, 0.9 * (1.0 - r), halo);
+  }
+  return clamp(sum / 16.0 * 2.6, 0.0, 1.0);
+}
+
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   vec4 me = texelFetch(tNormalDepth, p, 0);
   oEdge = vec4(0.0);
   if (me.w <= 0.0) return;
+  if (uShade > 0.0) oEdge.b = shade(p, me) * uShade;
   float slope = length(me.xy) / max(me.z, 0.2);
 
   for (int i = 0; i < 4; i++) {
@@ -72,5 +98,8 @@ export function createEdgePass() {
     tOccluder: { value: null as Texture | null },
     uOccluderScale: { value: new Vector2(1, 1) },
     uOccluderShift: { value: new Vector2() },
+    uReach: { value: 0.3 },
+    uShade: { value: 0 },
+    uCellSamples: { value: new Vector2(1, 1) },
   });
 }

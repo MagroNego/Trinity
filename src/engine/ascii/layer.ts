@@ -18,8 +18,25 @@ export interface LayerOptions {
   depthThreshold: number;
 }
 
+/** Sombra de canto (0..1, e o alcance em unidades) e o quanto o fundo se apaga além do foco. */
+export interface DepthCues { occlusion: number; reach: number; fade: number; focus: number; range: number }
+
 /** Camada já desenhada que pode tapar esta, e o deslocamento, em pixels, desta grade para a dela. */
 export interface Occluder { layer: AsciiLayer; shift: { x: number; y: number } }
+
+export interface LayerPass {
+  renderer: WebGLRenderer;
+  scene: Scene;
+  camera: Camera;
+  frame: GridFrame;
+  pixelsPerUnit: number;
+  library: MaterialLibrary;
+  cues: DepthCues;
+  /** Grade maior que pode tapar esta, amostra por amostra. */
+  occluder: Occluder | null;
+  /** Grade de células iguais que pode tapar esta, célula por célula. */
+  detail?: Occluder | null;
+}
 
 /** Uma grade de caracteres completa: passe de cena, bordas, escolha do glifo e histórico. */
 export class AsciiLayer {
@@ -35,6 +52,8 @@ export class AsciiLayer {
   private previous: { x: number; y: number } | null = null;
   cols = 0;
   rows = 0;
+  /** Entrou no último quadro? */
+  active = false;
   /** Desligado só para medir o ganho do histórico. */
   useHistory = true;
 
@@ -64,7 +83,14 @@ export class AsciiLayer {
 
   invalidateHistory(): void { this.previous = null; }
 
-  render(renderer: WebGLRenderer, scene: Scene, camera: Camera, frame: GridFrame, pixelsPerUnit: number, library: MaterialLibrary, occluder: Occluder | null): void {
+  /** Fora deste quadro: o que ficou guardado já não serve de histórico para o próximo. */
+  skip(): void {
+    this.active = false;
+    this.previous = null;
+  }
+
+  render({ renderer, scene, camera, frame, pixelsPerUnit, library, cues, occluder, detail = null }: LayerPass): void {
+    this.active = true;
     const { samplesX, samplesY, cellWidth, cellHeight } = this.options;
     const cols = frame.x.count, rows = frame.y.count;
     if (cols !== this.cols || rows !== this.rows) {
@@ -89,6 +115,9 @@ export class AsciiLayer {
     const e = this.edgePass.uniforms;
     e.tNormalDepth.value = this.gbuffer.normalDepth;
     e.uSampleWorld.value.set(cellWidth / samplesX, cellHeight / samplesY).divideScalar(pixelsPerUnit);
+    e.uShade.value = cues.occlusion;
+    e.uReach.value = cues.reach;
+    e.uCellSamples.value.set(samplesX, samplesY);
     e.uOcclude.value = occluder !== null;
     if (occluder) {
       e.tOccluder.value = occluder.layer.gbuffer.normalDepth;
@@ -108,6 +137,9 @@ export class AsciiLayer {
     // Mesma célula no quadro anterior: soma o quanto a câmera andou em relação à grade.
     if (this.previous) s.uHistoryShift.value.set(world.x - this.previous.x, world.y - this.previous.y);
     s.tHistory.value = this.cells[0].textures[0]!;
+    s.uFade.value = cues.fade;
+    s.uFocus.value = cues.focus;
+    s.uFadeRange.value = cues.range;
     s.uHasParent.value = occluder !== null;
     if (occluder) {
       const { layer, shift } = occluder;
@@ -116,6 +148,13 @@ export class AsciiLayer {
       s.uParentShift.value.set(shift.x, shift.y);
       s.tParentGlyph.value = layer.glyphs;
       s.tParentInk.value = layer.ink;
+    }
+    s.uHasDetail.value = detail !== null;
+    if (detail) {
+      s.uCellPx.value.set(cellWidth, cellHeight);
+      s.uDetailShift.value.set(detail.shift.x, detail.shift.y);
+      s.tDetailGlyph.value = detail.layer.glyphs;
+      s.tDetailInk.value = detail.layer.ink;
     }
     this.selectPass.render(renderer, this.cells[1]);
     this.cells = [this.cells[1], this.cells[0]];

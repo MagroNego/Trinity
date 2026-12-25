@@ -1,21 +1,20 @@
 /**
- * Gera os .glb de teste a partir dos pacotes originais CC0.
+ * Gera o humanoide de teste a partir do pacote original CC0.
  * Fontes, commits e licenças: assets/CREDITOS.md
  *
- * Uso: node tools/prepare-models.mjs <pasta-ual> <pasta-kenney>
+ * Uso: node tools/prepare-models.mjs <pasta-ual>
  *
- * O que muda no humanoide: mantém só as animações pedidas e remove UVs sem uso
- * (o modelo não tem textura). Pedra e árvore são copiadas byte a byte.
+ * O que muda: mantém só as animações pedidas e remove UVs sem uso (o modelo não tem textura).
  */
-import { copyFileSync, statSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { NodeIO } from '@gltf-transform/core';
 import { prune, resample } from '@gltf-transform/functions';
 
-const [ual, kenney] = process.argv.slice(2);
-if (!ual || !kenney) throw new Error('uso: node tools/prepare-models.mjs <pasta-ual> <pasta-kenney>');
+const [ual] = process.argv.slice(2);
+if (!ual) throw new Error('uso: node tools/prepare-models.mjs <pasta-ual>');
 const outDir = new URL('../assets/models/', import.meta.url).pathname;
-const KEEP = new Set(['Idle_Loop', 'Walk_Loop']);
+const KEEP = new Set(['Idle_Loop', 'Walk_Loop', 'Idle_Torch_Loop']);
 
 const io = new NodeIO();
 const doc = await io.read(join(ual, 'glTF/AnimationLibrary_Godot_Standard.gltf'));
@@ -30,6 +29,4 @@ const [mainBuffer, ...extraBuffers] = doc.getRoot().listBuffers();
 for (const a of doc.getRoot().listAccessors()) a.setBuffer(mainBuffer);
 for (const b of extraBuffers) b.dispose();
 await io.write(join(outDir, 'humanoide.glb'), doc);
-copyFileSync(join(kenney, '3d/nature/rock_largeC.glb'), join(outDir, 'pedra.glb'));
-copyFileSync(join(kenney, '3d/nature/tree_detailed.glb'), join(outDir, 'arvore.glb'));
-for (const f of ['humanoide.glb', 'pedra.glb', 'arvore.glb']) console.log(f, statSync(join(outDir, f)).size, 'bytes');
+console.log('humanoide.glb', statSync(join(outDir, 'humanoide.glb')).size, 'bytes');

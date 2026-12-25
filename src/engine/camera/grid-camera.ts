@@ -55,6 +55,15 @@ export class GridCamera {
   private readonly back = new Vector3();
   private readonly basis = new Matrix4();
 
+  /**
+   * Direção no chão que, na tela, aponta para (x, y): (1, 0) é direita e (0, 1) é para cima. Tem
+   * comprimento 1, ou 0 se x e y forem 0. Serve para ligar teclas ou direcional ao movimento.
+   */
+  groundDirection(x: number, y: number, target = new Vector3()): Vector3 {
+    const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
+    return target.set(x * cos - y * sin, 0, -x * sin - y * cos).normalize();
+  }
+
   /** @internal O que aparece na tela, sem o encaixe na grade. */
   view(viewportW: number, viewportH: number) {
     const { right, up, back, target, pixelsPerUnit: ppu } = this;

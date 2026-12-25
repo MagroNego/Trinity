@@ -62,6 +62,9 @@ void main() {
 }`;
 const fragmentShader = 'precision mediump float; layout(location = 0) out vec4 o; void main() { o = vec4(1.0); }';
 
+/** Desenha só a profundidade, com ossos e instâncias. */
+export const createDepthMaterial = () => new ShaderMaterial({ name: 'ascii:shadow', glslVersion: GLSL3, vertexShader, fragmentShader, side: DoubleSide });
+
 /** Mapa de sombra da luz direcional principal. */
 export class ShadowMap {
   /** Leva um ponto do mundo a (u, v, profundidade), tudo de 0 a 1. */
@@ -70,9 +73,8 @@ export class ShadowMap {
   offset = 0;
   private readonly camera = new OrthographicCamera();
   private readonly target: WebGLRenderTarget;
-  private readonly material = new ShaderMaterial({ name: 'ascii:shadow', glslVersion: GLSL3, vertexShader, fragmentShader, side: DoubleSide });
 
-  constructor(casterLayer: number, size = SHADOW_SIZE) {
+  constructor(casterLayer: number, private readonly material: ShaderMaterial, size = SHADOW_SIZE) {
     const depth = new DepthTexture(size, size, FloatType);
     depth.compareFunction = LessEqualCompare;
     depth.minFilter = depth.magFilter = LinearFilter; // a GPU mistura quatro comparações
@@ -102,5 +104,5 @@ export class ShadowMap {
     try { renderer.render(scene, c); } finally { scene.overrideMaterial = null; }
   }
 
-  dispose(): void { this.target.dispose(); this.target.depthTexture?.dispose(); this.material.dispose(); }
+  dispose(): void { this.target.dispose(); this.target.depthTexture?.dispose(); }
 }

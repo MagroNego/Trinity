@@ -95,3 +95,19 @@ describe('GridCamera', () => {
     expect(seen.size).toBe(1);
   });
 });
+
+describe('direção da tela no chão', () => {
+  it.each([[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1]])('(%i, %i) aponta para lá na imagem, com qualquer giro', (x, y) => {
+    for (const yaw of [Math.PI / 4, 0, 2.1, -1.3]) {
+      const cam = new GridCamera();
+      cam.yaw = yaw;
+      const d = cam.groundDirection(x, y), { right, up } = cam.view(100, 100);
+      expect(d.length()).toBeCloseTo(1, 10);
+      expect(d.y).toBe(0);
+      const sx = d.dot(right), sy = d.dot(up) / Math.sin(cam.pitch); // a inclinação achata o eixo vertical
+      expect(sx).toBeCloseTo(x / Math.hypot(x, y), 10);
+      expect(sy).toBeCloseTo(y / Math.hypot(x, y), 10);
+    }
+  });
+  it('sem tecla, sem direção', () => expect(new GridCamera().groundDirection(0, 0).length()).toBe(0));
+});

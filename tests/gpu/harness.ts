@@ -8,6 +8,7 @@ import { createSelectPass } from '../../src/engine/ascii/select-pass';
 import { MaterialLibrary } from '../../src/engine/materials/library';
 import { half, readCanvas, readCells } from './cells';
 import { fog, pointLight, rain, shadow, water } from './weather-harness';
+import * as depth from './depth-harness';
 import { type CellResult, EMPTY_CELL, type Sample, selectGlyph } from '../select-reference';
 
 function random(seed: number) {
@@ -114,14 +115,21 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
   engine.render();
   const image = readCanvas(engine), cells = readCells(engine);
   const { cellWidth: cw, cellHeight: ch } = engine.layers.scenery.options;
-  const frame = engine.frames.scenery, own = engine.frames.character;
-  // Células do cenário tocadas por qualquer pixel de uma célula ocupada do personagem.
-  const touched = new Uint8Array(cells.scenery.cols * cells.scenery.rows);
-  for (let y = 0; y < cells.character.rows * (ch / 2); y++) for (let x = 0; x < cells.character.cols * (cw / 2); x++) {
-    if (!cells.character.glyph[(Math.floor(y / (ch / 2)) * cells.character.cols + Math.floor(x / (cw / 2))) * 4 + 1]) continue;
-    const sx = Math.floor((x - own.x.offset + frame.x.offset) / cw), sy = Math.floor((y - own.y.offset + frame.y.offset) / ch);
-    if (sx >= 0 && sy >= 0 && sx < cells.scenery.cols && sy < cells.scenery.rows) touched[sy * cells.scenery.cols + sx] = 1;
-  }
+  const frame = engine.frames.scenery, own = engine.frames.character, small = engine.frames.detail;
+  type Grid = { cells: (typeof cells)['scenery']; at: typeof frame; w: number; h: number };
+  const S: Grid = { cells: cells.scenery, at: frame, w: cw, h: ch }, A: Grid = { cells: cells.character, at: own, w: cw / 2, h: ch / 2 };
+  const D: Grid | null = cells.detail ? { cells: cells.detail, at: small, w: cw / 2, h: ch / 2 } : null;
+  // Células de uma grade tocadas por qualquer pixel de uma célula ocupada da outra.
+  const touchedBy = (over: Grid, under: Grid) => {
+    const out = new Uint8Array(under.cells.cols * under.cells.rows);
+    for (let y = 0; y < over.cells.rows * over.h; y++) for (let x = 0; x < over.cells.cols * over.w; x++) {
+      if (!over.cells.glyph[(Math.floor(y / over.h) * over.cells.cols + Math.floor(x / over.w)) * 4 + 1]) continue;
+      const sx = Math.floor((x - over.at.x.offset + under.at.x.offset) / under.w), sy = Math.floor((y - over.at.y.offset + under.at.y.offset) / under.h);
+      if (sx >= 0 && sy >= 0 && sx < under.cells.cols && sy < under.cells.rows) out[sy * under.cells.cols + sx] = 1;
+    }
+    return out;
+  };
+  const byActor = touchedBy(A, S), byDetail = D && touchedBy(D, S), detailByActor = D && touchedBy(A, D);
   const bg = [0x07, 0x08, 0x0b].map((v) => v / 255);
   // A chuva troca a célula do cenário quando é mais clara que ela, menos nos contornos.
   let raindrops = 0;
@@ -133,7 +141,7 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
     seen.glyph.set(wet.glyph.subarray(i, i + 4), i);
     seen.ink.set(wet.ink.subarray(i, i + 4), i);
   }
-  let maxDiff = 0, actorPixels = 0;
+  let maxDiff = 0, actorPixels = 0, detailPixels = 0;
   const wrong = { contourInVolume: 0, volumeInContour: 0 };
   for (const c of Object.values(cells)) for (let i = 0; i < c.cols * c.rows; i++) {
     const contour = CONTOUR_GLYPHS.includes(CHARSET[c.glyph[i * 4]!]!), mode = c.glyph[i * 4 + 1];
@@ -141,21 +149,29 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
     if (mode === MODE.contour && !contour) wrong.volumeInContour++;
   }
   for (let y = 0; y < image.h; y++) for (let x = 0; x < image.w; x++) {
-    const actor = touched[Math.floor((y + frame.y.offset) / ch) * cells.scenery.cols + Math.floor((x + frame.x.offset) / cw)]!;
-    const layer = actor ? cells.character : seen, w = actor ? cw / 2 : cw, h = actor ? ch / 2 : ch;
-    const px = x + (actor ? own : frame).x.offset, py = y + (actor ? own : frame).y.offset;
-    const at = (Math.floor(py / h) * layer.cols + Math.floor(px / w)) * 4;
-    const ink = layer.atlas.bitmapOf(layer.glyph[at]!)[(py % h) * w + (px % w)]! / 255;
-    if (actor) actorPixels++;
+    const cellAt = (g: Grid) => Math.floor((y + g.at.y.offset) / g.h) * g.cells.cols + Math.floor((x + g.at.x.offset) / g.w);
+    const place = cellAt(S), actor = byActor[place]!, detail = byDetail?.[place];
+    // Personagem primeiro; depois o detalhe que ele não toca; o resto de uma célula tocada é fundo.
+    let grid: Grid | null = { ...S, cells: seen };
+    if (actor || detail) grid = A.cells.glyph[cellAt(A) * 4 + 1] ? A : D && D.cells.glyph[cellAt(D) * 4 + 1] && !detailByActor![cellAt(D)] ? D : null;
+    const layer = (grid ?? S).cells, at = cellAt(grid ?? S) * 4;
+    let ink = 0;
+    if (grid) ink = layer.atlas.bitmapOf(layer.glyph[at]!)[((y + grid.at.y.offset) % grid.h) * grid.w + ((x + grid.at.x.offset) % grid.w)]! / 255;
+    if (grid === A) actorPixels++;
+    if (grid === D && D) detailPixels++;
     for (let k = 0; k < 3; k++) {
       const expected = 255 * (bg[k]! * (1 - ink) + half(layer.ink[at + k]!) * ink);
       maxDiff = Math.max(maxDiff, Math.abs(expected - image.px[(y * image.w + x) * 4 + k]!));
     }
   }
-  return { maxDiff, actorPixels, raindrops, ...wrong };
+  return { maxDiff, actorPixels, detailPixels, raindrops, ...wrong };
 }
 
-/** Move a câmera N pixels exatos e confere se a imagem nova é a antiga deslocada. */
+/**
+ * Move a câmera N pixels exatos e confere se a imagem nova é a antiga deslocada. A sombra de canto
+ * olha os vizinhos; numa faixa junto à borda da tela, do tamanho do alcance dela, parte deles ainda
+ * não foi desenhada, então `border` mede só essa faixa e `inside`, o resto.
+ */
 function pan(size: string, moves: [number, number][], mood = 'limpo') {
   const { engine } = stage, { camera } = engine;
   stage.setMood(parseMood(mood));
@@ -164,7 +180,8 @@ function pan(size: string, moves: [number, number][], mood = 'limpo') {
   stage.hideBehindTree(false);
   stage.walkCamera(0);
   engine.render();
-  let before = readCanvas(engine), worst = 1;
+  let before = readCanvas(engine);
+  const worst = { inside: 1, border: 1 }, band = Math.ceil(0.34 * camera.pixelsPerUnit) + 26; // mais uma célula da maior grade
   const yaw = camera.yaw, pitch = camera.pitch;
   const start = camera.target.clone();
   for (const [dx, dy] of moves) {
@@ -174,13 +191,15 @@ function pan(size: string, moves: [number, number][], mood = 'limpo') {
     camera.target.z += (-Math.sin(yaw) * dx - Math.cos(yaw) * Math.sin(pitch) * dy) * s;
     engine.render();
     const now = readCanvas(engine);
-    let same = 0, total = 0;
+    const same = [0, 0], total = [0, 0];
     for (let y = Math.max(0, -dy); y < Math.min(now.h, now.h - dy); y++) for (let x = Math.max(0, -dx); x < Math.min(now.w, now.w - dx); x++) {
       const a = (y * now.w + x) * 4, b = ((y + dy) * now.w + x + dx) * 4;
-      total++;
-      if (Math.abs(now.px[a]! - before.px[b]!) + Math.abs(now.px[a + 1]! - before.px[b + 1]!) + Math.abs(now.px[a + 2]! - before.px[b + 2]!) <= 3) same++;
+      const edge = Math.min(x, y, now.w - 1 - x, now.h - 1 - y, x + dx, y + dy, now.w - 1 - x - dx, now.h - 1 - y - dy) < band ? 1 : 0;
+      total[edge]!++;
+      if (Math.abs(now.px[a]! - before.px[b]!) + Math.abs(now.px[a + 1]! - before.px[b + 1]!) + Math.abs(now.px[a + 2]! - before.px[b + 2]!) <= 3) same[edge]!++;
     }
-    worst = Math.min(worst, same / total);
+    worst.inside = Math.min(worst.inside, same[0]! / total[0]!);
+    worst.border = Math.min(worst.border, same[1]! / total[1]!);
     before = now;
   }
   camera.target.copy(start);
@@ -312,5 +331,5 @@ function glide(anchored: boolean, followed: boolean) {
 }
 
 declare global { interface Window { gpuTests: Record<string, (...a: never[]) => unknown>; gpuReady: boolean } }
-window.gpuTests = { parity, reconstruct, pan, occlusion, glide, rain, fog, pointLight, shadow, water };
+window.gpuTests = { parity, reconstruct, pan, occlusion, glide, rain, fog, pointLight, shadow, water, ...depth };
 window.gpuReady = true;

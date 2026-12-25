@@ -46,8 +46,9 @@ describe('imagem final', () => {
   }, 60_000);
 
   it.each(['p', 'm', 'g'])('célula %s: mover a câmera desloca a imagem sem trocar glifos', async (size) => {
-    const same = await call<number>('pan', size, [[1, 0], [7, -3], [-23, 11], [40, 40], [-5, -61]]);
-    expect(same).toBeGreaterThan(0.999);
+    const same = await call<{ inside: number; border: number }>('pan', size, [[1, 0], [7, -3], [-23, 11], [40, 40], [-5, -61]]);
+    expect(same.inside).toBeGreaterThan(0.9999);
+    expect(same.border).toBeGreaterThan(0.99);
   }, 60_000);
 });
 

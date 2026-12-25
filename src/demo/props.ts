@@ -1,8 +1,5 @@
-/** Lago e lamparinas do demo, montados com geometria simples: sem modelo nem licença de terceiros. */
-import {
-  BufferAttribute, BufferGeometry, CylinderGeometry, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, Path,
-  PointLight, Shape, ShapeGeometry, Vector2,
-} from 'three';
+/** Chão com lago do demo, montado com geometria simples: sem modelo nem licença de terceiros. */
+import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, Path, Shape, ShapeGeometry, Vector2 } from 'three';
 
 const plain = (name: string) => Object.assign(new MeshBasicMaterial(), { name });
 
@@ -42,21 +39,4 @@ export function groundWithPond(x: number, z: number, radiusX: number, radiusZ: n
   bank.computeVertexNormals();
   group.add(new Mesh(bank, plain('margem')));
   return group;
-}
-
-export interface Lamp { object: Group; set(on: boolean): void }
-
-/** Poste com uma lâmpada em cima. Materiais `poste`, `vidro-apagado` e o nome dado para o vidro aceso. */
-export function lamp(height: number, glass: string, color: string, intensity: number, distance: number): Lamp {
-  const object = new Group();
-  const pole = new Mesh(new CylinderGeometry(0.035, 0.05, height, 8), plain('poste'));
-  pole.position.y = height / 2;
-  const cap = new Mesh(new CylinderGeometry(0.03, 0.17, 0.1, 8), plain('poste'));
-  cap.position.y = height + 0.27;
-  const lit = new Mesh(new IcosahedronGeometry(0.12, 2), plain(glass)), dark = new Mesh(lit.geometry, plain('vidro-apagado'));
-  lit.position.y = dark.position.y = height + 0.11;
-  const light = new PointLight(color, intensity, distance, 1.4);
-  light.position.set(0, height + 0.11, 0);
-  object.add(pole, cap, lit, dark, light);
-  return { object, set(on) { lit.visible = light.visible = on; dark.visible = !on; } };
 }

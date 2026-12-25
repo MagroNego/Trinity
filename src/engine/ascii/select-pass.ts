@@ -34,7 +34,13 @@ uniform ivec2 uWorldCell;
 uniform bool uHasParent;
 uniform ivec2 uCellPx, uParentCellPx, uParentShift;
 uniform sampler2D tParentGlyph, tParentInk;
+// E onde cai na grade de detalhes, que tem células do mesmo tamanho.
+uniform bool uHasDetail;
+uniform ivec2 uDetailShift;
+uniform sampler2D tDetailGlyph, tDetailInk;
 uniform float uParentBias;
+// O que está além do foco vai se apagando.
+uniform float uFade, uFocus, uFadeRange;
 
 float brightness(vec3 c) {
   float y = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -69,6 +75,15 @@ vec3 inkFor(vec3 c, vec4 style, float boost) {
   return pow(c / max(max(c.r, max(c.g, c.b)), 1e-5), vec3(1.0 / 2.2)) * v;
 }
 
+/** Alguma célula de outra grade está na frente desta, em qualquer pixel dela? */
+bool behind(sampler2D glyphs, sampler2D inks, ivec2 size, ivec2 low, float depth) {
+  ivec2 from = max(low, ivec2(0)) / size, to = min(max(low + uCellPx - 1, ivec2(0)) / size, textureSize(glyphs, 0) - 1);
+  for (int y = from.y; y <= to.y; y++) for (int x = from.x; x <= to.x; x++) {
+    if (texelFetch(glyphs, ivec2(x, y), 0).g > 0.0 && texelFetch(inks, ivec2(x, y), 0).a < depth - uParentBias) return true;
+  }
+  return false;
+}
+
 void main() {
   ivec2 cell = ivec2(gl_FragCoord.xy);
   ivec2 base = cell * ivec2(SX, SY);
@@ -90,14 +105,17 @@ void main() {
   for (int i = 0; i < NS; i++) {
     ivec2 s = base + ivec2(i % SX, i / SX);
     vec4 c = texelFetch(tColor, s, 0);
-    color[i] = c.rgb; light[i] = 0.0; edge[i] = 0.0; depth[i] = 0.0; key[i] = -1;
+    light[i] = 0.0; edge[i] = 0.0; depth[i] = 0.0; key[i] = -1;
+    color[i] = c.rgb;
     if (c.a < 0.5) continue;
     covered++;
+    vec3 e = texelFetch(tEdge, s, 0).rgb;
+    c.rgb *= 1.0 - e.b;
+    color[i] = c.rgb;
     ivec3 id = ivec3(texelFetch(tId, s, 0).rgb * 255.0 + 0.5);
     key[i] = id.r + id.g * 256;
     light[i] = brightness(c.rgb);
     depth[i] = texelFetch(tNormalDepth, s, 0).a;
-    vec2 e = texelFetch(tEdge, s, 0).rg;
     edge[i] = e.r;
     if (e.g > 0.0 && e.r == 0.0) edge[i] = texelFetch(tMaterials, ivec2(2, id.r), 0).x;
     mass += edge[i];
@@ -181,17 +199,12 @@ void main() {
     ink = inkFor(ink, style, 1.0);
   }
 
-  // 3. Célula inteira do cenário na frente do personagem: ela vence, sem glifo cortado.
-  if (uHasParent) {
-    ivec2 low = cell * uCellPx + uParentShift, high = low + uCellPx - 1;
-    ivec2 last = textureSize(tParentGlyph, 0) - 1;
-    ivec2 from = max(low, ivec2(0)) / uParentCellPx, to = min(max(high, ivec2(0)) / uParentCellPx, last);
-    for (int y = from.y; y <= to.y; y++) for (int x = from.x; x <= to.x; x++) {
-      if (texelFetch(tParentGlyph, ivec2(x, y), 0).g > 0.0 && texelFetch(tParentInk, ivec2(x, y), 0).a < cellDepth - uParentBias) return;
-    }
-  }
+  // 3. Célula inteira de outra grade na frente desta: ela vence, sem glifo cortado.
+  if (uHasParent && behind(tParentGlyph, tParentInk, uParentCellPx, cell * uCellPx + uParentShift, cellDepth)) return;
+  if (uHasDetail && behind(tDetailGlyph, tDetailInk, uCellPx, cell * uCellPx + uDetailShift, cellDepth)) return;
   oGlyph = vec4(float(glyph), float(mode), float(owner & 255), float((owner >> 8) & 255)) / 255.0;
-  oInk = vec4(ink, cellDepth);
+  // Só a tinta: o glifo não pode depender de onde a câmera está, ou trocaria com ela andando.
+  oInk = vec4(ink * (1.0 - uFade * smoothstep(0.0, uFadeRange, cellDepth - uFocus)), cellDepth);
 }`;
 
 function table(data: Float32Array, width: number, height: number): DataTexture {
@@ -234,6 +247,8 @@ export function createSelectPass(atlas: GlyphAtlas) {
     uParentCellPx: { value: new Vector2(1, 1) },
     uParentShift: { value: new Vector2() },
     tParentGlyph: tex(), tParentInk: tex(),
+    uHasDetail: { value: false }, uDetailShift: { value: new Vector2() }, tDetailGlyph: tex(), tDetailInk: tex(),
     uParentBias: { value: 0.2 },
+    uFade: { value: 0 }, uFocus: { value: 0 }, uFadeRange: { value: 1 },
   });
 }

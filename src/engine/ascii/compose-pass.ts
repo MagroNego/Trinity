@@ -13,31 +13,45 @@ precision highp int;
 precision highp sampler2D;
 layout(location = 0) out vec4 oColor;
 uniform sampler2D tSceneGlyph, tSceneInk, tSceneAtlas;
-uniform sampler2D tActorGlyph, tActorInk, tActorAtlas;
+uniform sampler2D tActorGlyph, tActorInk;
+uniform bool uDetailed;
+uniform sampler2D tDetailGlyph, tDetailInk;
+uniform sampler2D tFineAtlas; // o mesmo para detalhes e personagens
 uniform bool uRaining;
 uniform sampler2D tRainGlyph, tRainInk;
-uniform ivec2 uOffset, uCell, uActorOffset, uActorCell;
+uniform ivec2 uOffset, uCell, uFine, uActorOffset, uDetailOffset;
 uniform vec3 uBackground;
 ${toDefines('MODE', MODE, true)}
+
+/** Há célula fina ocupada no retângulo que começa em \`low\`, em pixels da grade dela? */
+bool occupied(sampler2D glyphs, ivec2 low, ivec2 size) {
+  ivec2 from = max(low, ivec2(0)) / uFine, to = min(max(low + size - 1, ivec2(0)) / uFine, textureSize(glyphs, 0) - 1);
+  for (int y = from.y; y <= to.y; y++) for (int x = from.x; x <= to.x; x++) {
+    if (texelFetch(glyphs, ivec2(x, y), 0).g > 0.0) return true;
+  }
+  return false;
+}
+/** Tinta e cor do glifo de uma grade fina no pixel \`q\` dela. */
+float fine(sampler2D glyphs, sampler2D inks, ivec2 q, out vec3 color) {
+  ivec2 at = q / uFine;
+  int g = int(texelFetch(glyphs, at, 0).r * 255.0 + 0.5);
+  color = texelFetch(inks, at, 0).rgb;
+  return texelFetch(tFineAtlas, ivec2(g * uFine.x, 0) + q - at * uFine, 0).r;
+}
 
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy) + uOffset;
   ivec2 cell = p / uCell;
   ivec2 local = p - cell * uCell;
-  // Uma célula do cenário tocada pelo personagem some por inteiro: nada de glifo cortado.
-  bool actor = false;
-  ivec2 low = cell * uCell + uActorOffset - uOffset, high = low + uCell - 1;
-  ivec2 from = max(low, ivec2(0)) / uActorCell, to = min(max(high, ivec2(0)) / uActorCell, textureSize(tActorGlyph, 0) - 1);
-  for (int y = from.y; y <= to.y; y++) for (int x = from.x; x <= to.x; x++) {
-    actor = actor || texelFetch(tActorGlyph, ivec2(x, y), 0).g > 0.0;
-  }
-  float ink; vec3 color;
-  if (actor) {
-    ivec2 q = ivec2(gl_FragCoord.xy) + uActorOffset;
-    ivec2 at = q / uActorCell;
-    int g = int(texelFetch(tActorGlyph, at, 0).r * 255.0 + 0.5);
-    ink = texelFetch(tActorAtlas, ivec2(g * uActorCell.x, 0) + q - at * uActorCell, 0).r;
-    color = texelFetch(tActorInk, at, 0).rgb;
+  // Uma célula do cenário tocada por personagem ou detalhe some por inteiro: nada de glifo cortado.
+  ivec2 corner = cell * uCell - uOffset;
+  bool actor = occupied(tActorGlyph, corner + uActorOffset, uCell), detail = uDetailed && occupied(tDetailGlyph, corner + uDetailOffset, uCell);
+  float ink = 0.0; vec3 color = vec3(0.0);
+  if (actor || detail) {
+    ivec2 q = ivec2(gl_FragCoord.xy) + uActorOffset, d = ivec2(gl_FragCoord.xy) + uDetailOffset;
+    if (actor && texelFetch(tActorGlyph, q / uFine, 0).g > 0.0) ink = fine(tActorGlyph, tActorInk, q, color);
+    // O mesmo entre as duas grades finas: detalhe tocado pelo personagem some por inteiro.
+    else if (detail && !(actor && occupied(tActorGlyph, d / uFine * uFine - uDetailOffset + uActorOffset, uFine))) ink = fine(tDetailGlyph, tDetailInk, d, color);
   } else {
     // A chuva usa a grade do cenário e nunca cobre o personagem: a silhueta dele vem primeiro.
     vec4 glyph = texelFetch(tSceneGlyph, cell, 0);
@@ -73,12 +87,15 @@ export function createComposePass() {
   const tex = () => ({ value: null as Texture | null });
   return new FullscreenPass('ascii:compose', FRAGMENT, {
     tSceneGlyph: tex(), tSceneInk: tex(), tSceneAtlas: tex(),
-    tActorGlyph: tex(), tActorInk: tex(), tActorAtlas: tex(),
+    tActorGlyph: tex(), tActorInk: tex(),
+    uDetailed: { value: false }, tDetailGlyph: tex(), tDetailInk: tex(),
+    tFineAtlas: tex(),
     uRaining: { value: false }, tRainGlyph: tex(), tRainInk: tex(),
     uOffset: { value: new Vector2() },
     uCell: { value: new Vector2() },
     uActorOffset: { value: new Vector2() },
-    uActorCell: { value: new Vector2() },
+    uDetailOffset: { value: new Vector2() },
+    uFine: { value: new Vector2() },
     uBackground: { value: new Color() },
   });
 }

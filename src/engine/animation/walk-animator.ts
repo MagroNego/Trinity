@@ -1,4 +1,4 @@
-import { type AnimationAction, type AnimationClip, AnimationMixer, type Object3D, Quaternion, Vector3 } from 'three';
+import { type AnimationAction, type AnimationClip, AnimationMixer, type Interpolant, type Object3D, PropertyBinding, Quaternion, Vector3 } from 'three';
 import { MAX_REACH, rotateWorld, solveTwoBone } from './two-bone-ik';
 
 export interface LegBones { thigh: string; shin: string; foot: string; toe: string }
@@ -9,6 +9,14 @@ export interface WalkAnimatorOptions {
   walk: AnimationClip;
   legs: readonly [LegBones, LegBones];
 }
+
+/** Um clipe tocado só em parte do corpo, por cima da caminhada. */
+export interface PoseOverlay {
+  /** 0 não muda nada; 1, vale só o clipe. O jogo pode variar aos poucos, para o braço subir e descer. */
+  weight: number;
+}
+
+interface Overlay extends PoseOverlay { time: number; duration: number; tracks: { bone: Object3D; curve: Interpolant }[] }
 
 /** O que o clipe de caminhada revela sobre um pé. Fases de 0 a 1. */
 export interface FootTiming { contactStart: number; contactEnd: number; speed: number }
@@ -76,6 +84,7 @@ export class WalkAnimator {
   private readonly idle: AnimationAction;
   private readonly walk: AnimationAction;
   private readonly animated: { bone: Object3D; rotation: Quaternion }[];
+  private readonly overlays: Overlay[] = [];
   private readonly lastPosition = new Vector3();
   private lastYaw = 0;
   /** @internal Quanto faltou de perna, no pior quadro desde o início. */
@@ -109,6 +118,27 @@ export class WalkAnimator {
     this.pose(0, 0);
   }
 
+  /**
+   * Toca `clip` só no osso `part` e nos que saem dele: o braço que segura uma tocha, por exemplo,
+   * enquanto o resto anda. Usa apenas as rotações do clipe.
+   */
+  addOverlay(clip: AnimationClip, part: string, weight = 1): PoseOverlay {
+    const top = this.root.getObjectByName(part);
+    if (!top) throw new Error(`WalkAnimator: osso "${part}" não existe no modelo`);
+    const bones = new Set<Object3D>();
+    top.traverse((o) => void bones.add(o));
+    const overlay: Overlay = { weight, time: 0, duration: clip.duration, tracks: [] };
+    for (const track of clip.tracks) {
+      const { nodeName, propertyName } = PropertyBinding.parseTrackName(track.name), bone = this.root.getObjectByName(nodeName);
+      if (propertyName !== 'quaternion' || !bone || !bones.has(bone)) continue;
+      overlay.tracks.push({ bone, curve: (track as unknown as { createInterpolant(): Interpolant }).createInterpolant() });
+      if (!this.animated.some((e) => e.bone === bone)) this.animated.push({ bone, rotation: bone.quaternion.clone() });
+    }
+    if (!overlay.tracks.length) throw new Error(`WalkAnimator: o clipe "${clip.name}" não gira nada em "${part}"`);
+    this.overlays.push(overlay);
+    return overlay;
+  }
+
   /** Volta à pose parada, com os pés onde o corpo está agora. Use depois de teletransportar. */
   reset(): void {
     this.root.updateWorldMatrix(true, false);
@@ -136,6 +166,7 @@ export class WalkAnimator {
     if (!this.started || travelled > TELEPORT) { this.reset(); return; }
     if (dt <= 0) return;
     const yaw = this.yaw();
+    for (const o of this.overlays) o.time = (o.time + dt) % o.duration;
     const speed = travelled / dt, turned = wrapAngle(yaw - this.lastYaw);
     this.spin += (turned / dt - this.spin) * Math.min(1, dt * 12);
     this.lastPosition.copy(p);
@@ -169,6 +200,9 @@ export class WalkAnimator {
     this.walk.setEffectiveWeight(weight);
     this.mixer.update(0);
     for (const entry of this.animated) entry.rotation.copy(entry.bone.quaternion);
+    for (const o of this.overlays) if (o.weight > 0) {
+      for (const { bone, curve } of o.tracks) bone.quaternion.slerp(spin.fromArray(curve.evaluate(o.time)), Math.min(1, o.weight));
+    }
     this.root.updateMatrixWorld(true);
   }
 
