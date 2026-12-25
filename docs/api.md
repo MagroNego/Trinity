@@ -240,11 +240,11 @@ unidades por segundo). É o `flow` que faz a chama subir.
 | `shine` | `70` | Concentração dos reflexos das luzes |
 | `current` | nenhuma | Cor dos riscos que descem com a corrente. Sem ela, a água é parada |
 | `speed` | `1` | Velocidade da corrente, em unidades por segundo |
-| `fall` | `false` | Queda d'água: fios densos na cor do material, com a cor de `current` nos vãos |
+| `fall` | `false` | Queda d'água: fios soltos na cor do material, com a cor de `current` nas beiradas. Nos vãos não há água, e aparece o que estiver atrás |
 
 Com `current`, a malha precisa do atributo `flow`, com quatro números por vértice: posição de margem a margem,
 posição rio abaixo (as duas em unidades de mundo), força da corrente e espuma (estas de 0 a 1). Onde a força é
-zero, a água volta a ter só ondas: é assim que o rio entra no lago sem emenda. A água anda com `weather.time`.
+zero, a água volta a ter só ondas: é assim que o rio entra no lago sem emenda. Numa queda, ali os fios somem. A água anda com `weather.time`.
 
 
 ```ts

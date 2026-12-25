@@ -46,7 +46,7 @@ export interface WaterDef {
   current?: ColorRepresentation;
   /** Velocidade da corrente, em unidades por segundo. Padrão 1. */
   speed?: number;
-  /** Queda d'água: fios densos na cor do material, com a cor de `current` nos vãos. */
+  /** Queda d'água: fios soltos na cor do material, com a cor de `current` nas beiradas; nos vãos se vê o que há atrás. */
   fall?: boolean;
 }
 
