@@ -1,0 +1,81 @@
+/** O jogo de verdade no navegador: teclas, enquadramento, luzes e efeitos da luta. */
+import type { Page } from 'playwright-core';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+// @ts-expect-error módulo .mjs de ferramenta, sem tipos
+import { open } from '../../tools/browser.mjs';
+
+let session: { browser: { newPage(o: object): Promise<Page> }; url: string; close(): Promise<void> };
+beforeAll(async () => { session = await open(); }, 60_000);
+afterAll(() => session?.close());
+
+const visit = async (path: string, frozen: boolean) => {
+  const page = await session.browser.newPage({ viewport: { width: 320, height: 180 } }), errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text())) errors.push(m.text()); });
+  if (frozen) await page.clock.install({ time: 0 });
+  await page.goto(session.url + path);
+  if (frozen) await page.clock.pauseAt(60_000);
+  return { page, errors };
+};
+const play = async (page: Page, seconds: number) => { for (let i = Math.round(seconds * 20); i > 0; i--) await page.clock.fastForward(50); };
+
+describe('index.html', () => {
+  let page: Page, errors: string[];
+  const state = () => page.evaluate(`(async () => {
+    const { game: { fight, engine } } = await import('/src/game/main.ts'), h = fight.hero;
+    return { x: h.x, z: h.z, act: h.act && h.act.kind, moon: h.moon, stage: fight.stage, zoom: engine.camera.pixelsPerUnit, height: document.querySelector('canvas').height };
+  })()`) as Promise<{ x: number; z: number; act: string | null; moon: number; stage: string; zoom: number; height: number }>;
+  beforeAll(async () => { ({ page, errors } = await visit('index.html', true)); await state(); await play(page, 0.1); }, 60_000);
+
+  it('anda para o lado da tecla: esquerda na tela é -x +z', async () => {
+    const a = await state();
+    await page.keyboard.down('KeyA');
+    await play(page, 1);
+    await page.keyboard.up('KeyA');
+    const b = await state();
+    expect(b.x).toBeLessThan(a.x - 1);
+    expect(b.z).toBeGreaterThan(a.z + 1);
+  }, 60_000);
+  it('espaço investe, J ataca, e o painel mostra a recarga', async () => {
+    await play(page, 0.5);
+    await page.keyboard.press('Space');
+    await play(page, 0.1);
+    expect((await state()).act).toBe('investida');
+    expect(await page.locator('#hero .dim', { hasText: 'investida' }).count()).toBe(1);
+    await play(page, 1);
+    await page.keyboard.press('KeyJ');
+    await play(page, 0.1);
+    expect((await state()).act).toBe('golpe');
+    expect(await page.locator('#hero .moon', { hasText: 'investida' }).count()).toBe(1);
+  }, 60_000);
+  it('o quadro mostra o mesmo tanto de mundo em qualquer altura de tela', async () => {
+    const a = await state();
+    await page.setViewportSize({ width: 480, height: 270 });
+    await play(page, 0.2);
+    const b = await state();
+    expect(b.height).toBe(270);
+    expect(b.zoom / 270).toBeCloseTo(a.zoom / 180, 1);
+    // Entre a casa e a arena há um trecho com nove luzes: a mais distante, já na borda da tela, fica de fora.
+    expect(errors.filter((e) => !/: 1 luz\(es\) além do limite/.test(e))).toEqual([]);
+  }, 60_000);
+});
+
+describe('a luta desenhada', () => {
+  it('zoom sem salto na passagem para a arena, luzes dentro do limite e cenário inteiro até a vitória', async () => {
+    const { page, errors } = await visit('play.html?w=320&h=180', false);
+    await page.waitForFunction('window.fightReady', null, { timeout: 50_000 });
+    // Em texto porque o Vitest reescreveria a função.
+    const seen = await page.evaluate(`(() => {
+      const { game } = window, zooms = [], stages = new Set();
+      for (const wave of [2, 3]) {
+        game.skipTo(wave);
+        for (let i = 0; i < 160 && game.fight.stage !== 'vitoria' && (wave === 3 || !game.fight.boss); i++) { window.advance(0.25); game.engine.render(); zooms.push(game.engine.camera.pixelsPerUnit); stages.add(game.fight.stage); }
+      }
+      return { low: Math.min(...zooms), high: Math.max(...zooms), stages: [...stages] };
+    })()`) as { low: number; high: number; stages: string[] };
+    expect(seen.stages).toEqual(expect.arrayContaining(['onda', 'descida', 'chefe', 'vitoria']));
+    expect(seen.low).toBeGreaterThanOrEqual(Math.round(106 / 6) - 1);
+    expect(seen.high).toBeLessThanOrEqual(Math.round(165 / 6) + 1);
+    expect(errors).toEqual([]);
+  }, 100_000);
+});

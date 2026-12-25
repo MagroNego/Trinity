@@ -88,7 +88,8 @@ export class LightRig {
         if (l.intensity <= 0) return;
         const at = new Vector3().setFromMatrixPosition(l.matrixWorld), d = this.tmp.copy(at).sub(view.center);
         const x = Math.abs(d.dot(view.right)), y = Math.abs(d.dot(view.up));
-        if (l.distance > 0 && (x > view.width / 2 + l.distance || y > view.height / 2 + l.distance)) return;
+        // O alcance é um círculo na tela: conta a distância até a borda, também nas quinas.
+        if (l.distance > 0 && Math.hypot(Math.max(0, x - view.width / 2), Math.max(0, y - view.height / 2)) >= l.distance) return;
         this.seen.push({ light: l, at, away: Math.hypot(x, y) });
       } else if ((o as HemisphereLight).isHemisphereLight) {
         const l = o as HemisphereLight;
