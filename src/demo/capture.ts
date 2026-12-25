@@ -1,5 +1,5 @@
 /** Página controlada por tools/: desenha um quadro por vez, sem relógio real. */
-import { CELL_OPTIONS, createDemoScene, type DemoScene } from './scene';
+import { CELL_OPTIONS, createDemoScene, type DemoScene, parseMood } from './scene';
 
 export interface Shot {
   size?: string;
@@ -9,6 +9,8 @@ export interface Shot {
   hidden?: boolean;
   /** Encaixa a câmera no personagem em vez de seguir com atraso. */
   snap?: boolean;
+  /** `limpo` (padrão, a cena das Etapas 1 e 2), `tudo` ou uma lista como `night,fog`. */
+  mood?: string;
 }
 declare global { interface Window { compare: () => string; draw: (o: Shot) => void; capture: (o: Shot) => string; demo: DemoScene; ready: boolean } }
 
@@ -17,7 +19,9 @@ const params = new URLSearchParams(location.search);
 const demo = await createDemoScene(canvas, Number(params.get('w') ?? 1920), Number(params.get('h') ?? 1080));
 let current = 'm';
 window.demo = demo;
-window.draw = ({ size = 'm', t = 0, mode = 'camera', hidden = false, snap = false }) => {
+demo.setMood(parseMood(params.get('mood') ?? 'limpo'));
+window.draw = ({ size = 'm', t = 0, mode = 'camera', hidden = false, snap = false, mood = params.get('mood') ?? 'limpo' }) => {
+  demo.setMood(parseMood(mood));
   if (size !== current) { demo.engine.setCell(CELL_OPTIONS.find((o) => o.key === size)!.cell); current = size; }
   if (mode === 'route') {
     demo.playRoute(t);

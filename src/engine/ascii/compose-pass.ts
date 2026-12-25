@@ -1,6 +1,7 @@
 import { Color, DataTexture, NearestFilter, RedFormat, type Texture, UnsignedByteType, Vector2 } from 'three';
 import type { GlyphAtlas } from '../atlas/glyph-atlas';
 import { FullscreenPass } from './fullscreen';
+import { MODE, toDefines } from './params';
 
 /**
  * Imagem final. As únicas entradas são: índice do glifo, cor da tinta e bitmap do atlas.
@@ -13,8 +14,11 @@ precision highp sampler2D;
 layout(location = 0) out vec4 oColor;
 uniform sampler2D tSceneGlyph, tSceneInk, tSceneAtlas;
 uniform sampler2D tActorGlyph, tActorInk, tActorAtlas;
+uniform bool uRaining;
+uniform sampler2D tRainGlyph, tRainInk;
 uniform ivec2 uOffset, uCell, uActorOffset, uActorCell;
 uniform vec3 uBackground;
+${toDefines('MODE', MODE, true)}
 
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy) + uOffset;
@@ -35,9 +39,18 @@ void main() {
     ink = texelFetch(tActorAtlas, ivec2(g * uActorCell.x, 0) + q - at * uActorCell, 0).r;
     color = texelFetch(tActorInk, at, 0).rgb;
   } else {
-    int g = int(texelFetch(tSceneGlyph, cell, 0).r * 255.0 + 0.5);
-    ink = texelFetch(tSceneAtlas, ivec2(g * uCell.x, 0) + local, 0).r;
+    // A chuva usa a grade do cenário e nunca cobre o personagem: a silhueta dele vem primeiro.
+    vec4 glyph = texelFetch(tSceneGlyph, cell, 0);
     color = texelFetch(tSceneInk, cell, 0).rgb;
+    if (uRaining) {
+      // Um risco de água só se vê contra o que é mais escuro que ele, e não fura contornos.
+      vec4 drop = texelFetch(tRainGlyph, cell, 0);
+      vec3 wet = texelFetch(tRainInk, cell, 0).rgb;
+      float behind = glyph.r > 0.0 ? max(color.r, max(color.g, color.b)) : 0.0; // glifo 0 é o espaço
+      bool contour = int(glyph.g * 255.0 + 0.5) == MODE_contour;
+      if (drop.g > 0.0 && !contour && max(wet.r, max(wet.g, wet.b)) > behind) { glyph = drop; color = wet; }
+    }
+    ink = texelFetch(tSceneAtlas, ivec2(int(glyph.r * 255.0 + 0.5) * uCell.x, 0) + local, 0).r;
   }
   oColor = vec4(mix(uBackground, color, ink), 1.0);
 }`;
@@ -61,6 +74,7 @@ export function createComposePass() {
   return new FullscreenPass('ascii:compose', FRAGMENT, {
     tSceneGlyph: tex(), tSceneInk: tex(), tSceneAtlas: tex(),
     tActorGlyph: tex(), tActorInk: tex(), tActorAtlas: tex(),
+    uRaining: { value: false }, tRainGlyph: tex(), tRainInk: tex(),
     uOffset: { value: new Vector2() },
     uCell: { value: new Vector2() },
     uActorOffset: { value: new Vector2() },

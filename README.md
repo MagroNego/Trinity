@@ -3,10 +3,10 @@
 Engine gráfica ASCII para jogos 3D, em TypeScript e WebGL2. Só a parte gráfica: cena, câmera,
 luz, animação e desenho em caracteres.
 
-**Situação:** Etapas 1 (cena, câmera e célula M, 12×20) e 2 (personagem andando) implementadas.
-A meta de 60 FPS em 1080p na RX 6650 XT ainda não foi medida.
-Detalhes, limites e o que é plano: [docs/etapa-2.md](docs/etapa-2.md) e
-[docs/etapa-1.md](docs/etapa-1.md).
+**Situação:** Etapas 1 (cena, câmera e célula M, 12×20), 2 (personagem andando) e 3 (água, chuva,
+neblina, sombras e várias luzes) implementadas. A meta de 60 FPS em 1080p na RX 6650 XT ainda não foi
+medida. Detalhes, limites e o que é plano: [etapa 3](docs/etapa-3.md), [etapa 2](docs/etapa-2.md) e
+[etapa 1](docs/etapa-1.md).
 
 ## Rodar
 
@@ -14,14 +14,15 @@ Precisa de Node 22 ou mais novo e de um navegador Chromium (Chrome, Chromium, Br
 
 ```sh
 npm ci
-npm run dev          # demo; WASD ou setas andam, Shift só gira, R volta ao percurso
+npm run dev          # demo; WASD ou setas andam, Shift só gira, R volta ao percurso, 1 a 5 ligam os efeitos
 npm test             # unidade + GPU (sobe um Chromium sem janela)
-npm run bench        # tempo de quadro em 1080p: p50, p95 e p99
+npm run bench        # tempo de quadro em 1080p, cena limpa e completa: p50, p95 e p99
 ```
 
 Outros: `npm run capture` (imagens em `saida/`; com `-- --video`, o percurso em vídeo),
 `npm run sheet` (folhas com as poses), `npm run stability` (cintilação com a câmera andando),
-`npm run stability:walk` (cintilação do personagem), `npm run demo:single` (demo em um HTML só). Se o navegador não for achado:
+`npm run stability:walk` (cintilação do personagem), `npm run stability:weather` (o que troca sozinho no
+cenário), `npm run demo:single` (demo em um HTML só). Se o navegador não for achado:
 `CHROME_PATH=/usr/bin/brave npm run bench`.
 
 ## Como a imagem nasce
@@ -34,7 +35,9 @@ Outros: `npm run capture` (imagens em `saida/`; com `-- --video`, o percurso em 
 | 4. Composição | `ascii/compose-pass.ts` | Monta a tela só com glifo, cor e fundo; não recebe nenhuma textura da cena |
 
 Personagens repetem 1 a 3 em uma grade própria, com células de metade do tamanho, presa ao corpo do
-personagem principal (`engine.characterAnchor`). Outros módulos: `atlas` (glifos e suas formas),
+personagem principal (`engine.characterAnchor`). A chuva também tem grade própria. Sombra, luzes, neblina e
+água entram no passo 1, na cor de cada amostra (`scene/shadow.ts`, `lights.ts`, `weather.ts` e
+`materials/water.ts`). Outros módulos: `atlas` (glifos e suas formas),
 `camera` (alinhamento às grades), `animation` (passada e apoio dos pés), `metrics` (tempos de quadro).
 
 ## Uso
@@ -48,7 +51,7 @@ const engine = new AsciiEngine({ canvas, width: 1920, height: 1080 }); // célul
 engine.materials.define('pedra', { glyphs: '8@%&#0S$xo=+:', color: '#a4a7ad' });
 engine.add(rochedo, { material: 'pedra' });
 engine.add(heroi, { layer: 'character', material: 'pedra' });
-engine.scene.add(sol);                 // DirectionalLight e HemisphereLight do Three.js
+engine.scene.add(sol);                 // DirectionalLight, PointLight e HemisphereLight do Three.js
 engine.camera.target.copy(heroi.position);
 engine.render();                       // uma vez por quadro
 ```
@@ -59,6 +62,16 @@ Para o personagem andar, o jogo só move e gira o objeto. A passada sai do movim
 const passos = new WalkAnimator(heroi, { idle, walk, legs }); // clipes parado e andando, e os ossos
 heroi.position.x += velocidade * dt;
 passos.update(dt);                     // depois de mover, uma vez por quadro
+```
+
+Sombra, água e clima:
+
+```ts
+sol.castShadow = true;                 // a primeira DirectionalLight com castShadow faz sombra
+engine.materials.define('agua', { glyphs: ' .`:~"^+=*', color: '#3a83a6', water: { waves: 1 } });
+engine.weather.fog.density = 1;        // 0 desliga
+engine.weather.rain.amount = 0.8;      // 0 desliga, 1 é chuva forte
+engine.weather.time += dt;             // ondas, neblina e chuva andam com este relógio
 ```
 
 Fontes e licenças de modelos e fonte: [assets/CREDITOS.md](assets/CREDITOS.md).

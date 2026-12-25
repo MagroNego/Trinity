@@ -13,6 +13,9 @@ Nenhum código, arte ou asset veio de projetos anteriores do autor.
 removidos (`tools/prepare-models.mjs`). Árvore e pedra: cópia idêntica, só com outro nome. Fonte:
 contornos dos 94 glifos ASCII convertidos em polígonos (`tools/extract-outlines.mjs`).
 
+**Feito por código.** Lago, lâmpadas e vagalume do demo saem de `src/demo/props.ts`; não há modelo de
+terceiros neles.
+
 **Observação.** O arquivo de licença do espelho do Kenney traz o cabeçalho de outro kit do mesmo
 autor (Castle Kit). A licença CC0 do Nature Kit consta na página oficial dele, no link acima.
 

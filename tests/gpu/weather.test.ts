@@ -1,0 +1,97 @@
+import type { Page } from 'playwright-core';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+// @ts-expect-error módulo .mjs de ferramenta, sem tipos
+import { open } from '../../tools/browser.mjs';
+
+// Arquivo próprio para rodar em paralelo com gpu.test.ts.
+let session: { browser: { newPage(): Promise<Page> }; url: string; close(): Promise<void> };
+let page: Page;
+const errors: string[] = [];
+const call = <T = Record<string, number>>(name: string, ...args: unknown[]) =>
+  page.evaluate(([n, a]) => window.gpuTests[n as string]!(...(a as never[])), [name, args] as const) as Promise<T>;
+
+beforeAll(async () => {
+  session = await open();
+  page = await session.browser.newPage();
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('404')) errors.push(m.text()); });
+  await page.goto(`${session.url}tests/gpu/harness.html`);
+  await page.waitForFunction(() => window.gpuReady, null, { timeout: 60_000 });
+}, 90_000);
+afterAll(() => session?.close());
+
+describe('sombra', () => {
+  it.each([0.4, 2.2])('sol a %f rad: cai onde a reta até a luz cruza o bloco, e em mais lugar nenhum', async (angle) => {
+    const r = await call('shadow', angle);
+    expect(r.inShadow).toBeGreaterThan(300);
+    expect(r.inSun).toBeGreaterThan(50_000);
+    expect(r.wrong).toBe(0);
+    expect(r.faceSamples).toBeGreaterThan(1000);
+    expect(r.faceWrong).toBe(0); // nenhuma mancha nas faces ao sol
+    expect(r.darkWithoutShadow).toBe(0); // sem castShadow, chão todo ao sol
+  }, 60_000);
+});
+
+it('luz pontual: queda da fórmula do Three.js, nada além do alcance, e a nona avisa em vez de sumir calada', async () => {
+  const r = await call('pointLight');
+  expect(r.lit).toBeGreaterThan(1000);
+  expect(r.beyond).toBeGreaterThan(1000);
+  expect(r.worst).toBeLessThan(0.005);
+  expect(r.leaked).toBe(0);
+  expect(r.warnings).toBe(1);
+  expect(r.tooBright).toBe(0);
+}, 60_000);
+
+it('neblina: bate com a conta exata, fica no chão, e os bancos andam só com o relógio', async () => {
+  const r = await call('fog');
+  expect(r.worst).toBeLessThan(0.002);
+  expect(r.low).toBeGreaterThan(0.5);
+  expect(r.high).toBeLessThan(0.05);
+  expect(r.same).toBe(0);
+  expect(r.later).toBeGreaterThan(0.3);
+  expect(r.own).toBeGreaterThan(50);
+  expect(r.bad).toBe(0);
+}, 60_000);
+
+it('chuva: não existe sem pedir, some atrás do cenário e usa só os glifos dela', async () => {
+  const r = await call<Record<'without' | 'share' | 'light' | 'sameTime' | 'otherTime' | 'strange' | 'behind' | 'half' | 'front' | 'leakedSamples' | 'leakedCells', number> & { kinds: number[] }>('rain');
+  expect(r.without).toBe(0);
+  expect(r.share).toBeGreaterThan(0.05);
+  expect(r.share).toBeLessThan(0.35); // no máximo, ainda dá para ver a cena
+  expect(r.light).toBeLessThan(0.5);
+  expect(r.sameTime).toBe(0);
+  expect(r.otherTime).toBeGreaterThan(0.5);
+  expect(r.strange).toBe(0);
+  expect(Math.min(...r.kinds)).toBeGreaterThan(50); // riscos e respingos
+  expect(r.behind).toBe(0);
+  expect(r.half).toBeGreaterThan(0.2);
+  expect(r.half).toBeLessThan(0.8);
+  expect(r.front).toBeGreaterThan(100);
+  expect(r.leakedSamples).toBe(0);
+  expect(r.leakedCells).toBe(0);
+}, 60_000);
+
+it('água: anda com o relógio, para com ele, e a chuva faz anéis', async () => {
+  const r = await call('water');
+  expect(r.sameTime).toBe(0);
+  expect(r.later).toBeGreaterThan(0.2);
+  expect(r.soon).toBeGreaterThan(0.02); // sem as cristas andando, 0,007
+  expect(r.rings).toBeGreaterThan(0.03);
+  expect(r.strange).toBe(0);
+  expect(r.used).toBeGreaterThan(2);
+}, 60_000);
+
+describe('tudo ligado ao mesmo tempo', () => {
+  it.each([['tudo', 3.2], ['shadows,rain', 8.3]])('%s em %f s: imagem só de glifos inteiros, contorno só em contorno', async (mood, t) => {
+    const r = await call('reconstruct', 'm', t, false, true, mood);
+    expect(r.actorPixels).toBeGreaterThan(1000);
+    expect(r.raindrops).toBeGreaterThan(200);
+    expect(r.maxDiff).toBeLessThanOrEqual(1.01);
+    expect(r.contourInVolume! + r.volumeInContour!).toBe(0);
+  }, 60_000);
+  it('com o relógio parado, mover a câmera desloca a imagem sem trocar glifos', async () => {
+    expect(await call<number>('pan', 'm', [[1, 0], [7, -3], [-23, 11], [40, 40], [-5, -61]], 'tudo')).toBeGreaterThan(0.999);
+  }, 60_000);
+});
+
+it('nenhum erro de shader ou de página', () => expect(errors).toEqual([]));

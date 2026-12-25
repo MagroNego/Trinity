@@ -100,6 +100,6 @@ export function selectGlyph(
     if (cost < best) { best = cost; glyph = g; }
     if (g === prev.glyph) kept = cost;
   }
-  if (prev.mode === MODE.volume && prev.key === owner && best >= kept - P.volumeMargin) glyph = prev.glyph;
+  if (prev.mode === MODE.volume && prev.key === owner && best >= kept - P.volumeMargin * m.hold) glyph = prev.glyph;
   return { glyph, mode: MODE.volume, key: owner };
 }
