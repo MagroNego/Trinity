@@ -25,37 +25,42 @@ export function holdInHand(humanoid: Object3D, object: Object3D): void {
   humanoid.getObjectByName('DEF-handL')!.add(object);
 }
 
-/** Roupa do humanoide; o nome do material na malha é a chave daqui. */
+/**
+ * Roupa do humanoide; o nome do material na malha é a chave daqui. Duas famílias só: o verde-cinza da capa e os
+ * couros. Aço, pele e lâmina são o que clareia.
+ */
 export const CLOTHES_MATERIALS: Record<string, AsciiMaterialDef> = {
-  pele: { glyphs: '0Oo8Q9Cesc=~', color: '#f2c9a2', ink: [0.5, 1], gamma: 0.9, variety: 0.2, crease: 0.55 },
-  cabelo: { glyphs: '%#&8mwnu~"', color: '#5d4a3f', ink: [0.42, 1], variety: 0.4, crease: 0.4 },
+  pele: { glyphs: '0Oo8Q9Cesc=~', color: '#dcb594', ink: [0.5, 1], gamma: 0.9, variety: 0.2, crease: 0.4 },
+  cabelo: { glyphs: '%#&8SsJ}{"~', color: '#6b4f3f', ink: [0.4, 1], variety: 0.4, contour: 0.9, crease: 0.2 },
+  barba: { glyphs: '%#&8s"', color: '#6b4f3f', ink: [0.45, 0.95], variety: 0.3, contour: 0, crease: 0 },
   olho: { glyphs: '#@', color: '#3a2a26', ink: [0.5, 1], variety: 0, contour: 0, crease: 0 },
-  tunica: { glyphs: '8&%S$B3Z5Xaxos=+:', color: '#5f86b0', ink: [0.4, 0.92], gamma: 0.95, variety: 0.3, crease: 0.3 },
-  camisa: { glyphs: '8&@S$QOaecosx=+~', color: '#e2d4b8', ink: [0.5, 1], gamma: 0.95, variety: 0.25, crease: 0.3 },
-  calca: { glyphs: 'HNMW%#XZx=+!i:', color: '#625b5a', ink: [0.3, 0.74], variety: 0.3, crease: 0.5 },
-  couro: { glyphs: '@#%&8DBX=+', color: '#7a5f4a', ink: [0.32, 0.86], variety: 0.3, crease: 0.5 },
+  // Casaco de couro batido, com a saia aberta na frente.
+  gibao: { glyphs: '8&%S$B3Z5Xaxos=+:', color: '#8a6e58', ink: [0.36, 0.92], gamma: 0.95, variety: 0.3, crease: 0.3 },
+  malha: { glyphs: '8&@0QOoec=~:', color: '#9aa4ad', ink: [0.4, 1], variety: 0.5, crease: 0.2 },
+  calca: { glyphs: 'HNMW%#XZx=+!i:', color: '#5d5a58', ink: [0.3, 0.72], variety: 0.3, crease: 0.5 },
+  couro: { glyphs: '@#%&8DBX=+', color: '#6f5443', ink: [0.34, 0.9], variety: 0.3, crease: 0.4 },
   // Mais finas que duas células: com contorno seriam só riscos. Quem as mostra é a cor.
-  correia: { glyphs: '#%&8X=+', color: '#a0713f', ink: [0.5, 1], variety: 0.1, contour: 0, crease: 0 },
-  bolsa: { glyphs: '@#%&8X=+', color: '#a58a68', ink: [0.5, 1], variety: 0.1, contour: 0, crease: 0 },
-  barra: { glyphs: '#%&8X=+', color: '#c4a771', ink: [0.5, 1], variety: 0.1, contour: 0, crease: 0 },
-  metal: { glyphs: '@8&%S$0X=+', color: '#8b95a6', ink: [0.5, 1], gamma: 0.9, variety: 0.1, contour: 0.9, crease: 0 },
-  capa: { glyphs: '8&%S$B3Z5Xaxos=+:', color: '#9a4a56', ink: [0.38, 1], variety: 0.3, crease: 0.4 },
+  correia: { glyphs: '#%&8X=+', color: '#b08d62', ink: [0.5, 1], variety: 0.1, contour: 0, crease: 0 },
+  bolsa: { glyphs: '@#%&8X=+', color: '#97785a', ink: [0.45, 1], variety: 0.1, contour: 0, crease: 0 },
+  barra: { glyphs: '#%&8X=+', color: '#a59a7c', ink: [0.45, 0.95], variety: 0.1, contour: 0, crease: 0 },
+  metal: { glyphs: '@8&%S$0X=+', color: '#9ba5ae', ink: [0.45, 1], gamma: 0.9, variety: 0.1, contour: 0.9, crease: 0 },
+  capa: { glyphs: '8&%S$B3Z5Xaxos=+:', color: '#6d8474', ink: [0.34, 0.98], variety: 0.3, crease: 0.4 },
 };
 
 /** Que peça cobre um ponto do corpo, pelo osso que mais o move e pelo lugar na pose de repouso (de braços abertos). */
 function garment(bone: string, x: number, y: number, z: number): string {
   // A câmera olha de cima: com a linha do cabelo mais baixa, a testa toda viraria cabelo e o rosto sumiria.
   if (/head/.test(bone)) return y > 1.8 || (z < -0.01 && y > 1.6) ? 'cabelo' : 'pele';
-  if (/neck/.test(bone)) return y > 1.53 ? 'pele' : 'tunica';
-  if (/shoulder|upper_arm|forearm/.test(bone)) return Math.abs(x) < 0.17 ? 'tunica' : Math.abs(x) < 0.68 ? 'camisa' : 'couro';
-  if (/spine|hips/.test(bone)) return 'tunica';
-  if (/thigh/.test(bone)) return y > 0.82 ? 'tunica' : y > 0.76 ? 'barra' : 'calca';
-  if (/shin/.test(bone)) return y > 0.36 ? 'calca' : 'couro';
+  if (/neck/.test(bone)) return y > 1.53 ? 'pele' : 'malha';
+  if (/shoulder|upper_arm|forearm/.test(bone)) return Math.abs(x) < 0.17 ? 'gibao' : Math.abs(x) < 0.5 ? 'malha' : 'couro';
+  if (/spine|hips/.test(bone)) return 'gibao';
+  if (/thigh/.test(bone)) return y > 0.9 ? 'gibao' : 'calca';
+  if (/shin/.test(bone)) return y > 0.4 ? 'calca' : 'couro';
   if (/foot|toe/.test(bone)) return 'couro';
   return 'pele';
 }
 /** Folga de cada peça sobre o corpo, em metros: é o degrau dela que aparece na silhueta. */
-const EASE: Record<string, number> = { cabelo: 0.02, tunica: 0.014, barra: 0.014, couro: 0.012, camisa: 0.01, calca: 0.006 };
+const EASE: Record<string, number> = { cabelo: 0.02, gibao: 0.014, couro: 0.012, malha: 0.012, calca: 0.004 };
 
 /**
  * Veste o manequim: separa a malha por peça de roupa, engorda um pouco cada uma e põe os acessórios. Chamar antes de
@@ -79,7 +84,7 @@ export function dress(humanoid: Object3D): Cape {
     }
     const moved = p.clone();
     for (let i = 0; i < p.count; i++) {
-      const y = p.getY(i), name = names[piece[i]!]!, skirt = (name === 'tunica' || name === 'barra') && y < 1 ? (1 - y) * 0.11 : 0, v = out.get(key(i))!.clone().normalize().multiplyScalar((EASE[name] ?? 0) + skirt);
+      const y = p.getY(i), v = out.get(key(i))!.clone().normalize().multiplyScalar(EASE[names[piece[i]!]!] ?? 0);
       if (y < 0.12) v.y = Math.max(0, v.y); // a sola não desce: afundaria no chão
       moved.setXYZ(i, p.getX(i) + v.x, y + v.y, p.getZ(i) + v.z);
     }

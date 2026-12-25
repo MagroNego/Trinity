@@ -1,17 +1,20 @@
 import { Box3, type BufferGeometry, type Group, type Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { MaterialLibrary } from '../../src/engine/materials/library';
-import { barrel, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, well, woodpile } from '../../src/models/buildings';
+import { barrel, bridge, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, well, woodpile } from '../../src/models/buildings';
 import { brazier, castsShadow, lamp, LAMP_MATERIALS, torch } from '../../src/models/lamps';
 import { crystal, MAGIC_MATERIALS, staff } from '../../src/models/magic';
+import { greatsword, SWORD_MATERIALS } from '../../src/models/greatsword';
 import { bush, flowers, grass, lilies, NATURE_MATERIALS, pebbles, pine, reeds, rocks, tree } from '../../src/models/nature';
+import { waterfall, WATERFALL_MATERIALS } from '../../src/models/waterfall';
 
 const MAKERS: Record<string, (seed: number) => Group> = {
-  tree, pine, rocks, bush: (s) => bush(s, 0.42, true), grass, flowers: (s) => flowers(s, 'roxa'), reeds, lilies, pebbles, torch: (s) => torch(s).object, brazier: (s) => brazier(s).object, crystal: (s) => crystal(s).object, staff: (s) => staff(s).object,
+  tree, pine, rocks, bush: (s) => bush(s, 0.42, true), grass, flowers: (s) => flowers(s, 'roxa'), reeds, lilies, pebbles, torch: (s) => torch(s).object, brazier: (s) => brazier(s).object, crystal: (s) => crystal(s).object, staff: (s) => staff(s).object, greatsword: () => greatsword(), bridge: () => bridge(),
+  waterfall: () => waterfall({ at: [0, 0], turn: 0, left: [[-6, -4], [-2, -1]], right: [[2, -1], [6, -4]], bed: [[0, -8, 0.6, 1], [0, 0, 0.6, 1]] }).object,
   lamp: () => lamp(1.5, 'vidro-quente', '#fff').object, house: () => house().object, shed: () => house({ skin: 'tabua', chimney: false, roof: 0.9, shutters: false }).object,
   barrel: () => barrel(), well: () => well(), woodpile: (s) => woodpile(s), fence: () => fence([[0, 0], [2, 1], [2.5, 3]]),
 };
-const ALL = { ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...BUILDING_MATERIALS, ...MAGIC_MATERIALS };
+const ALL = { ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...BUILDING_MATERIALS, ...MAGIC_MATERIALS, ...SWORD_MATERIALS, ...WATERFALL_MATERIALS };
 const meshes = (g: Group) => { const out: Mesh[] = []; g.traverse((o) => { if ((o as Mesh).isMesh) out.push(o as Mesh); }); return out; };
 const nameOf = (m: Mesh) => (m.material as { name: string }).name;
 const numbers = (g: BufferGeometry, name: string) => Array.from(g.getAttribute(name).array);
@@ -32,7 +35,8 @@ describe.each(Object.entries(MAKERS))('modelo por código: %s', (_name, make) =>
     }
   });
   it('só usa materiais definidos junto com ele', () => {
-    for (const m of meshes(make(1))) expect(ALL).toHaveProperty([nameOf(m)]);
+    // Água e grama são do jogo: a cachoeira só continua as que já existem na cena.
+    for (const m of meshes(make(1))) expect({ ...ALL, grama: 1, agua: 1 }).toHaveProperty([nameOf(m)]);
   });
 });
 
@@ -46,7 +50,7 @@ it('sementes diferentes dão formas diferentes', () => {
 it('a engine aceita todos os materiais dos modelos', () => {
   const library = new MaterialLibrary();
   for (const [name, def] of Object.entries(ALL)) library.define(name, def);
-  expect(library.all).toHaveLength(Object.keys(NATURE_MATERIALS).length + Object.keys(LAMP_MATERIALS).length + Object.keys(BUILDING_MATERIALS).length + Object.keys(MAGIC_MATERIALS).length);
+  expect(library.all).toHaveLength(Object.keys(NATURE_MATERIALS).length + Object.keys(LAMP_MATERIALS).length + Object.keys(BUILDING_MATERIALS).length + Object.keys(MAGIC_MATERIALS).length + Object.keys(SWORD_MATERIALS).length + Object.keys(WATERFALL_MATERIALS).length);
 });
 
 describe('tochas e lampiões', () => {

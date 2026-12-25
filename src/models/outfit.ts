@@ -1,6 +1,6 @@
 /** Acessórios do personagem, por código. Medidas em metros, na pose de repouso do modelo (de pé, braços abertos, de frente para +Z). */
 import {
-  BoxGeometry, BufferGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Mesh, MeshBasicMaterial, type Object3D,
+  BoxGeometry, BufferGeometry, DoubleSide, Float32BufferAttribute, Mesh, MeshBasicMaterial, type Object3D,
   Raycaster, SkinnedMesh, SphereGeometry, TorusGeometry, Uint16BufferAttribute, Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -47,13 +47,38 @@ function band(skins: readonly SkinnedMesh[], { material, center, normal, width, 
   g.setAttribute('skinIndex', new Uint16BufferAttribute(bones, 4));
   g.setAttribute('skinWeight', new Float32BufferAttribute(weight, 4));
   g.computeVertexNormals();
-  const { skeleton, bindMatrix, parent } = skins[0]!, mesh = new SkinnedMesh(g, named(material));
-  parent!.add(mesh);
-  mesh.position.copy(skins[0]!.position);
-  mesh.quaternion.copy(skins[0]!.quaternion);
-  mesh.scale.copy(skins[0]!.scale);
-  mesh.bind(skeleton, bindMatrix);
+  return bind(skins[0]!, g, material);
+}
+
+/** Malha nova que dobra com os mesmos ossos do corpo. */
+function bind(skin: SkinnedMesh, geometry: BufferGeometry, material: string): SkinnedMesh {
+  const mesh = new SkinnedMesh(geometry, named(material));
+  skin.parent!.add(mesh);
+  mesh.position.copy(skin.position);
+  mesh.quaternion.copy(skin.quaternion);
+  mesh.scale.copy(skin.scale);
+  mesh.bind(skin.skeleton, skin.bindMatrix);
   return mesh;
+}
+
+/** Saia do casaco, da cintura até acima do joelho, aberta na frente. Cada lado acompanha a coxa dele. */
+function skirt(skin: SkinnedMesh, material: string, from: number, to: number, lift = 0): SkinnedMesh {
+  const AROUND = 34, ROWS = 7, id = (name: string) => skin.skeleton.bones.findIndex((b) => b.name === name), hips = id('DEF-hips'), left = id('DEF-thighL'), right = id('DEF-thighR');
+  const position: number[] = [], bones: number[] = [], weight: number[] = [], index: number[] = [];
+  for (let r = 0; r <= ROWS; r++) for (let i = 0; i <= AROUND; i++) {
+    const t = from + ((to - from) * r) / ROWS, gap = 0.05 + 0.34 * t, a = gap + (i / AROUND) * (Math.PI * 2 - gap * 2), fold = 0.012 * t * Math.cos(a * 9);
+    const x = Math.sin(a) * (0.172 + 0.075 * t + fold + lift), z = Math.cos(a) * (0.138 + 0.085 * t + fold + lift) - 0.004;
+    position.push(x, 1.0 - 0.47 * t, z);
+    const leg = 0.85 * Math.min(1, t * 1.6), side = Math.min(1, Math.max(0, 0.5 + x / 0.16));
+    bones.push(hips, left, right, 0);
+    weight.push(1 - leg, leg * side, leg * (1 - side), 0);
+    if (r && i) { const c = r * (AROUND + 1) + i, b = c - AROUND - 1; index.push(b - 1, c - 1, b, b, c - 1, c); }
+  }
+  const g = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(position, 3)).setIndex(index);
+  g.setAttribute('skinIndex', new Uint16BufferAttribute(bones, 4));
+  g.setAttribute('skinWeight', new Float32BufferAttribute(weight, 4));
+  g.computeVertexNormals();
+  return bind(skin, g, material);
 }
 
 /** Peça dura, presa a um osso só. */
@@ -66,30 +91,42 @@ function rigid(skin: SkinnedMesh, boneName: string, material: string, geometry: 
 }
 
 const box = (x: number, y: number, z: number, w: number, h: number, d: number) => new BoxGeometry(w, h, d).translate(x, y, z);
+const ball = (x: number, y: number, z: number, w: number, h: number, d: number) => new SphereGeometry(1, 12, 9).deleteAttribute('uv').scale(w, h, d).translate(x, y, z);
 
-/** Cinto com fivela, alça com bolsa, canos das botas, punhos, ombreira e o capuz caído nas costas. */
+/** Casaco com saia, cinto, alça da espada, canos das botas, braçadeiras, ombreiras, gola com capuz, cabelo e barba. */
 export function accessories(skins: readonly SkinnedMesh[]): Object3D[] {
   const skin = skins[0]!, { bones, boneInverses } = skin.skeleton;
   /** Onde a junta fica na pose de repouso, no espaço da malha. */
   const joint = (name: string) => new Vector3().setFromMatrixPosition(boneInverses[bones.findIndex((b) => b.name === name)]!.clone().multiply(skin.bindMatrix).invert());
   const up = new Vector3(0, 1, 0), all: Object3D[] = [];
-  all.push(band(skins, { material: 'correia', center: new Vector3(0, 1.02, 0), normal: up, width: 0.075, lift: 0.02, reach: 0.3 }));
-  all.push(band(skins, { material: 'correia', center: new Vector3(-0.02, 1.26, 0), normal: new Vector3(0.86, -0.51, 0).normalize(), width: 0.055, lift: 0.016, reach: 0.34 }));
+  all.push(skirt(skin, 'gibao', 0, 0.93), skirt(skin, 'barra', 0.93, 1, 0.004));
+  all.push(band(skins, { material: 'correia', center: new Vector3(0, 1.02, 0), normal: up, width: 0.075, lift: 0.026, reach: 0.3 }));
+  all.push(band(skins, { material: 'correia', center: new Vector3(0.02, 1.26, 0), normal: new Vector3(-0.86, -0.51, 0).normalize(), width: 0.05, lift: 0.016, reach: 0.34 }));
   for (const side of ['L', 'R'] as const) {
-    const shin = joint(`DEF-shin${side}`), foot = joint(`DEF-foot${side}`), arm = joint(`DEF-forearm${side}`), hand = joint(`DEF-hand${side}`);
-    all.push(band(skins, { material: 'bolsa', center: shin.clone().lerp(foot, (shin.y - 0.38) / (shin.y - foot.y)), normal: up, width: 0.075, lift: 0.024, reach: 0.12 }));
-    all.push(band(skins, { material: 'bolsa', center: arm.clone().lerp(hand, 0.62), normal: hand.clone().sub(arm).normalize(), width: 0.06, lift: 0.018, reach: 0.12 }));
+    const shin = joint(`DEF-shin${side}`), foot = joint(`DEF-foot${side}`), arm = joint(`DEF-forearm${side}`), hand = joint(`DEF-hand${side}`), along = hand.clone().sub(arm).normalize();
+    all.push(band(skins, { material: 'bolsa', center: shin.clone().lerp(foot, (shin.y - 0.41) / (shin.y - foot.y)), normal: up, width: 0.075, lift: 0.024, reach: 0.12 }));
+    // Braçadeira: couro com um aro claro em cada ponta.
+    for (const t of [0.18, 0.86]) all.push(band(skins, { material: 'correia', center: arm.clone().lerp(hand, t), normal: along, width: 0.036, lift: 0.014, reach: 0.12 }));
   }
-  all.push(rigid(skin, 'DEF-hips', 'metal', box(0, 1.02, 0.165, 0.075, 0.075, 0.03)));
-  all.push(rigid(skin, 'DEF-hips', 'bolsa', box(-0.215, 0.925, 0.03, 0.085, 0.15, 0.16)));
-  all.push(rigid(skin, 'DEF-hips', 'correia', box(-0.22, 0.975, 0.03, 0.095, 0.065, 0.175)));
-  // Duas placas sobrepostas. De braço baixo, o alto do braço da pose de repouso vira o lado de fora.
-  const shoulder = joint('DEF-upper_armR'), plate = (away: number, r: number) =>
-    new SphereGeometry(r, 14, 6, 0, Math.PI * 2, 0, Math.PI * 0.52).deleteAttribute('uv').scale(0.85, 1, 1.05).translate(shoulder.x - away, shoulder.y - 0.005, shoulder.z);
-  all.push(rigid(skin, 'DEF-upper_armR', 'metal', mergeGeometries([plate(0.03, 0.115), plate(0.115, 0.095)])));
-  const collar = new TorusGeometry(0.1, 0.04, 8, 18).deleteAttribute('uv').rotateX(Math.PI / 2 + 0.28).scale(1.05, 1, 1).translate(0, 1.525, -0.005);
-  const hood = new SphereGeometry(0.12, 14, 9).deleteAttribute('uv').scale(1.05, 0.72, 0.72).rotateX(0.5).translate(0, 1.5, -0.125);
-  all.push(rigid(skin, 'DEF-spine003', 'capa', mergeGeometries([collar, hood])));
-  all.push(rigid(skin, 'DEF-spine003', 'metal', new CylinderGeometry(0.03, 0.03, 0.025, 10).deleteAttribute('uv').rotateX(Math.PI / 2).translate(0.03, 1.485, 0.11)));
+  all.push(rigid(skin, 'DEF-hips', 'metal', box(0, 1.02, 0.172, 0.075, 0.075, 0.03)));
+  all.push(rigid(skin, 'DEF-hips', 'bolsa', box(-0.225, 0.93, 0.03, 0.085, 0.14, 0.15)));
+  all.push(rigid(skin, 'DEF-hips', 'correia', box(-0.23, 0.975, 0.03, 0.095, 0.05, 0.165)));
+  // Duas placas sobrepostas em cada ombro. De braço baixo, o alto do braço da pose de repouso vira o lado de fora.
+  for (const s of [-1, 1]) {
+    const shoulder = joint(`DEF-upper_arm${s < 0 ? 'R' : 'L'}`), plate = (away: number, r: number) =>
+      new SphereGeometry(r, 14, 6, 0, Math.PI * 2, 0, Math.PI * 0.52).deleteAttribute('uv').scale(0.85, 1, 1.05).translate(shoulder.x + s * away, shoulder.y - 0.005, shoulder.z);
+    all.push(rigid(skin, `DEF-upper_arm${s < 0 ? 'R' : 'L'}`, 'couro', plate(0.115, 0.092)), rigid(skin, `DEF-upper_arm${s < 0 ? 'R' : 'L'}`, 'metal', plate(0.03, 0.11)));
+  }
+  const collar = new TorusGeometry(0.1, 0.04, 8, 18).deleteAttribute('uv').rotateX(Math.PI / 2 + 0.28).scale(1.05, 1, 1).translate(0, 1.5, -0.005);
+  all.push(rigid(skin, 'DEF-spine003', 'capa', mergeGeometries([collar, ball(0, 1.47, -0.13, 0.126, 0.085, 0.085)])));
+  // Broche em forma de folha, que fecha a capa.
+  all.push(rigid(skin, 'DEF-spine003', 'metal', ball(0, 1.455, 0.115, 0.024, 0.042, 0.016)));
+  // Cabelo até os ombros: massa atrás, duas mechas ao lado do rosto e o alto repartido.
+  const hair = [
+    ball(0, 1.76, -0.03, 0.105, 0.085, 0.108), ball(0, 1.66, -0.075, 0.108, 0.13, 0.062), ball(0, 1.55, -0.085, 0.112, 0.085, 0.05),
+    ...[-1, 1].flatMap((s) => [ball(s * 0.088, 1.66, 0.012, 0.026, 0.115, 0.048), ball(s * 0.092, 1.555, -0.005, 0.03, 0.07, 0.045), ball(s * 0.045, 1.795, 0.052, 0.05, 0.03, 0.05)]),
+  ];
+  all.push(rigid(skin, 'DEF-head', 'cabelo', mergeGeometries(hair)));
+  all.push(rigid(skin, 'DEF-head', 'barba', mergeGeometries([ball(0, 1.602, 0.078, 0.058, 0.036, 0.046), ball(0, 1.655, 0.114, 0.034, 0.011, 0.014)])));
   return all;
 }
