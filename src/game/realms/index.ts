@@ -33,9 +33,9 @@ export function cardOf(id: RealmId): { over: string; name: string; line: string 
 }
 
 const MOON_AIR: Air = {
-  sun: { color: '#a9c0f4', intensity: 1.9, from: [-3.6, 4.2, 3.6] }, sky: { color: '#5a78c0', ground: '#2c3350', intensity: 0.32 }, fill: { color: '#5a78c8', intensity: 0.14 },
+  sun: { color: '#a9c0f4', intensity: 2.4, from: [-3.9, 3.7, 3.1] }, sky: { color: '#5a78c0', ground: '#2c3350', intensity: 0.32 }, fill: { color: '#5a78c8', intensity: 0.14 },
   wet: 0, rain: 0, wind: [0.35, 0.1], fog: { density: 0, height: 0.4, patches: 1, color: '#c3d2e6' },
-  grade: { saturation: 1.03, contrast: 1.05, light: [1, 1, 1.02], shadow: [0, 0.004, 0.02] }, shafts: 0.4, halos: 0.7, lamp: 0.7,
+  grade: { saturation: 1.03, contrast: 1.05, light: [1, 1, 1.02], shadow: [0, 0.004, 0.02] }, shafts: 0.3, halos: 0.7, lamp: 0.5,
 };
 
 export interface Worlds {

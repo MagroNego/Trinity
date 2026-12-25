@@ -126,7 +126,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     const { root, dressed, moves: vm, weapon } = guard.id === 'valquiria' ? valkyrie(model) : guardian(model, guard.id, guard.size, ELEMENTS[guard.element].color);
     weapon.light.castShadow = false;
     engine.add(root, { layer: 'character', material: byName });
-    engine.contact(root, 0.95 * guard.size, 0.6);
+    engine.contact(root, 1.15 * guard.size, 0.75);
     const puppet = new Puppet(model, root, [vm.sweep.clip, vm.back.clip, vm.chop.clip, vm.leap.clip, vm.call, vm.kneel], vm.carry);
     puppet.animator.sway = 0.7;
     chiefs.set(guard.id, (c = { guard, root, dressed, moves: vm, weapon, puppet, cleave: effects.trail(weapon, 'gelo') }));
@@ -152,7 +152,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   const grow = (kind: FoeKind): FoeBody => {
     const actor = makers[kind](), { root } = actor;
     engine.add(root, { layer: 'character', material: byName });
-    engine.contact(root, FOES[kind].radius * 0.95, 0.35);
+    engine.contact(root, FOES[kind].radius * 1.15, 0.45);
     const b = { actor, root, puppet: new Puppet(model, root, [actor.moves.blow.clip, hit, fall], actor.moves.carry), foe: null, flash: 0 };
     Object.assign(b.puppet.animator, { sway: 0.8, grip: 0.4 });
     root.visible = false;
