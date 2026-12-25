@@ -83,30 +83,35 @@ function wear(t: Tailor): void {
   t.rigid(H, 'friso', new TorusGeometry(0.143, 0.014, 5, 18, Math.PI * 0.86).deleteAttribute('uv').rotateY(-Math.PI / 2).rotateX(-0.12).scale(1.1, 1.05, 1).translate(0, 1.705, -0.006), new CylinderGeometry(0.026, 0.04, 0.05, 8).deleteAttribute('uv').rotateX(0.2).translate(0, 1.845, 0.045));
 }
 
+/**
+ * Cada peça usa dois ou três glifos de densidade bem separada, da mesma família, e sem sorteio: metal em `o 8`, pano em `x X`,
+ * couro em `x #`. Assim a letra só muda quando a luz muda de verdade, e quem separa as peças é a cor. Com glifos de densidade
+ * parecida (`+` e `=`, ou `8`, `@` e `0`), vizinhas iguais trocavam de letra à toa e o corpo virava ruído.
+ */
 export const REAPER: Outfit = {
   materials: {
-    penacho: { glyphs: '%#&8SsJ}{"~', color: '#6f86d8', ink: [0.45, 1], variety: 0.35, contour: 0.9, crease: 0.15, glow: 0.15 },
-    'penacho-luz': { glyphs: '%#&8SsJ}{"~', color: '#4a86ff', core: '#cfe2ff', ink: [0.55, 1], variety: 0.35, contour: 0.7, crease: 0.1, glow: 0.8 },
-    'penacho-ponta': { glyphs: '*&8xo+', color: '#5b9cff', core: '#f1f7ff', ink: [0.7, 1], variety: 0.5, contour: 0.4, crease: 0, glow: 1.7 },
+    penacho: { glyphs: 'xX8', color: '#6f86d8', ink: [0.45, 1], variety: 0, contour: 0.9, crease: 0.15, glow: 0.15 },
+    'penacho-luz': { glyphs: 'X8', color: '#4a86ff', core: '#cfe2ff', ink: [0.55, 1], variety: 0, contour: 0.7, crease: 0.1, glow: 0.8 },
+    'penacho-ponta': { glyphs: 'o8', color: '#5b9cff', core: '#f1f7ff', ink: [0.7, 1], variety: 0, contour: 0.4, crease: 0, glow: 1.7 },
     olhos: { glyphs: '@#', color: '#a9ccff', core: '#ffffff', ink: [1, 1], variety: 0, contour: 0, crease: 0, glow: 2.4 },
     fresta: { glyphs: '#@', color: '#1d1b28', ink: [0.4, 0.8], variety: 0, contour: 0, crease: 0 },
-    livro: { glyphs: '#%HX8=+', color: '#7c4f6a', ink: [0.45, 1], variety: 0.1, contour: 0.8, crease: 0.3 },
-    bordado: { glyphs: '*+oX8', color: '#c9dcff', core: '#ffffff', ink: [0.7, 1], variety: 0.1, contour: 0, crease: 0, glow: 0.45 },
+    livro: { glyphs: '=x#', color: '#7c4f6a', ink: [0.45, 1], variety: 0, contour: 0.8, crease: 0.3 },
+    bordado: { glyphs: '.*', color: '#c9dcff', core: '#ffffff', ink: [0.7, 1], variety: 0, contour: 0, crease: 0, glow: 0.45 },
     // Aço escuro: o claro é dos frisos, e é a diferença entre os dois que desenha a armadura.
-    placa: { glyphs: '@8%#0S$oxs=+', color: '#a3a8ba', ink: [0.36, 1], gamma: 0.95, variety: 0.15, contour: 1, crease: 0.2 },
-    friso: { glyphs: '@8%#0o=+', color: '#f2ead8', ink: [0.72, 1], variety: 0.1, contour: 0, crease: 0 },
+    placa: { glyphs: '=o8', color: '#a3a8ba', ink: [0.36, 1], gamma: 0.95, variety: 0, contour: 1, crease: 0.2 },
+    friso: { glyphs: '=8', color: '#f2ead8', ink: [0.72, 1], variety: 0, contour: 0, crease: 0 },
     // Couro azulado e escuro no corpo; o das correias e botas é quente. É essa diferença que separa as peças de longe.
-    gibao: { glyphs: '@#%&8DBXaos=+:', color: '#58607c', ink: [0.34, 0.92], variety: 0.3, contour: 1, crease: 0.25 },
-    calca: { glyphs: '#%&8XZxs=+:', color: '#454a60', ink: [0.3, 0.8], variety: 0.3, crease: 0.25 },
-    couro: { glyphs: '@#%&8DBX=+', color: '#6e5a56', ink: [0.4, 0.95], variety: 0.3, crease: 0.3 },
-    correia: { glyphs: '#%&8X=+', color: '#a8876a', ink: [0.5, 1], variety: 0.1, contour: 0, crease: 0 },
-    tunica: { glyphs: '8&%S$B3Z5Xaxos=+:', color: '#3f4a80', ink: [0.32, 0.85], variety: 0.3, crease: 0.3 },
-    'capa-noite': { glyphs: '8&%S$B3Z5Xaxos=+:', color: '#414e8c', ink: [0.32, 0.9], variety: 0.3, crease: 0.4 },
+    gibao: { glyphs: '+xX', color: '#58607c', ink: [0.34, 0.92], variety: 0, contour: 1, crease: 0.25 },
+    calca: { glyphs: '+xX', color: '#454a60', ink: [0.3, 0.8], variety: 0, crease: 0.25 },
+    couro: { glyphs: '=x#', color: '#6e5a56', ink: [0.4, 0.95], variety: 0, crease: 0.3 },
+    correia: { glyphs: '+#', color: '#a8876a', ink: [0.5, 1], variety: 0, contour: 0, crease: 0 },
+    tunica: { glyphs: '+xX', color: '#3f4a80', ink: [0.32, 0.85], variety: 0, crease: 0.3 },
+    'capa-noite': { glyphs: '+xX', color: '#414e8c', ink: [0.32, 0.9], variety: 0, crease: 0.4 },
     // Para baixo o pano vira luz, em três passos.
-    'capa-luz': { glyphs: '8&%S$B3Z5Xaxos=+:', color: '#3f64d6', ink: [0.42, 1], variety: 0.3, contour: 0.6, crease: 0.2, glow: 0.4 },
-    'capa-brasa': { glyphs: '8&%X*+oxs=', color: '#3f7dff', core: '#a9ccff', ink: [0.55, 1], variety: 0.4, contour: 0, crease: 0, glow: 1 },
-    'barra-luz': { glyphs: '*+xo8&', color: '#4f94ff', core: '#eef6ff', ink: [0.7, 1], variety: 0.6, contour: 0, crease: 0, glow: 1.8 },
-    lua: { glyphs: '@8&*0', color: BLUE_MOON, core: '#f3f8ff', ink: [0.85, 1], variety: 0.1, contour: 0, crease: 0, glow: 1.6 },
+    'capa-luz': { glyphs: 'xX8', color: '#3f64d6', ink: [0.42, 1], variety: 0, contour: 0.6, crease: 0.2, glow: 0.4 },
+    'capa-brasa': { glyphs: 'X8', color: '#3f7dff', core: '#a9ccff', ink: [0.55, 1], variety: 0, contour: 0, crease: 0, glow: 1 },
+    'barra-luz': { glyphs: 'o8', color: '#4f94ff', core: '#eef6ff', ink: [0.7, 1], variety: 0, contour: 0, crease: 0, glow: 1.8 },
+    lua: { glyphs: '08', color: BLUE_MOON, core: '#f3f8ff', ink: [0.85, 1], variety: 0, contour: 0, crease: 0, glow: 1.6 },
   },
   garment(bone, x, y) {
     if (/head/.test(bone)) return 'fresta'; // dentro do elmo

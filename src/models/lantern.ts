@@ -9,9 +9,9 @@ import { flutter, part } from './lamps';
 
 export const LANTERN_MATERIALS: Record<string, AsciiMaterialDef> = {
   // Latão velho: é o único metal quente nele, e é isso que a separa da capa azul.
-  lanterna: { glyphs: '@8%#0o=+', color: '#d9b878', ink: [0.6, 1], variety: 0.1, contour: 0.9, crease: 0 },
+  lanterna: { glyphs: 'o8', color: '#d9b878', ink: [0.6, 1], variety: 0, contour: 0.9, crease: 0 },
   corrente: { glyphs: 'o8', color: '#d9b878', ink: [0.7, 1], variety: 0, contour: 0, crease: 0 },
-  'luar-vivo': { glyphs: '@8&0*', color: '#8fb8ff', core: '#ffffff', ink: [0.95, 1], variety: 0.1, contour: 0, crease: 0, hold: 0.5, glow: 2.5 },
+  'luar-vivo': { glyphs: '08', color: '#8fb8ff', core: '#ffffff', ink: [0.95, 1], variety: 0, contour: 0, crease: 0, hold: 0.5, glow: 2.5 },
 };
 
 /** A luz dela, mais branca que a da foice: não tinge a roupa toda de azul. */

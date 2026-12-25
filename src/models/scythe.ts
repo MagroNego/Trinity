@@ -9,16 +9,16 @@ import { choreographer, type Stance, type TowOptions } from './moves';
 export const MOONLIGHT = '#6f9bff';
 export const BLUE_MOON = '#4a86ff';
 export const SCYTHE_MATERIALS: Record<string, AsciiMaterialDef> = {
-  'lamina-lua': { glyphs: '#%8H$=+~', color: '#d9def0', ink: [0.6, 1], variety: 0.1, contour: 1, crease: 0 },
+  'lamina-lua': { glyphs: '=o8', color: '#d9def0', ink: [0.6, 1], variety: 0, contour: 1, crease: 0 },
   // O fio é o que se lê de longe: a foice inteira é um arco de luz.
-  'fio-lua': { glyphs: '@#8&*o+', color: BLUE_MOON, core: '#eef5ff', ink: [0.8, 1], variety: 0.2, contour: 0.8, crease: 0, glow: 1.9 },
+  'fio-lua': { glyphs: 'o8', color: BLUE_MOON, core: '#eef5ff', ink: [0.8, 1], variety: 0, contour: 0.8, crease: 0, glow: 1.9 },
   // Desenho gravado na lâmina: um sulco e as estrelas, acesos por dentro.
-  'gravura-lua': { glyphs: '*+x8o', color: '#3f7dff', core: '#d6e6ff', ink: [0.7, 1], variety: 0.2, contour: 0, crease: 0, glow: 1.5 },
+  'gravura-lua': { glyphs: 'o8', color: '#3f7dff', core: '#d6e6ff', ink: [0.7, 1], variety: 0, contour: 0, crease: 0, glow: 1.5 },
   // A lâmina com a luz da lanterna dentro: o aço some, fica só o arco aceso.
-  'lamina-acesa': { glyphs: '8@&0*', color: '#6f9bff', core: '#ffffff', ink: [0.85, 1], variety: 0.15, contour: 0.4, crease: 0, hold: 0.5, glow: 2.6 },
-  'fita-foice': { glyphs: '#%&8X=+', color: '#4a5796', ink: [0.45, 1], variety: 0.2, contour: 0.6, crease: 0.2 },
-  'cabo-foice': { glyphs: '#%HX=+', color: '#7d7a92', ink: [0.5, 1], variety: 0.1, contour: 0, crease: 0 },
-  'prata-foice': { glyphs: '@8%#0o=+', color: '#c3c8d8', ink: [0.55, 1], variety: 0.1, contour: 0.8, crease: 0 },
+  'lamina-acesa': { glyphs: '08', color: '#6f9bff', core: '#ffffff', ink: [0.85, 1], variety: 0, contour: 0.4, crease: 0, hold: 0.5, glow: 2.6 },
+  'fita-foice': { glyphs: '+xX', color: '#4a5796', ink: [0.45, 1], variety: 0, contour: 0.6, crease: 0.2 },
+  'cabo-foice': { glyphs: ':X', color: '#7d7a92', ink: [0.5, 1], variety: 0, contour: 0, crease: 0 },
+  'prata-foice': { glyphs: '=8', color: '#c3c8d8', ink: [0.55, 1], variety: 0, contour: 0.8, crease: 0 },
 };
 
 const bare = (g: BufferGeometry) => (g.index ? g.toNonIndexed() : g).deleteAttribute('uv') as BufferGeometry;
