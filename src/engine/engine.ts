@@ -455,7 +455,7 @@ export class AsciiEngine {
       focus: at, range, velocity, wet: Math.min(1, Math.max(0, this.weather.wet)), rain: this.weather.uniforms.uRain.value, air,
     });
     u.uAired.value = r.air !== null; u.tAir.value = r.air;
-    u.uMirrored.value = r.mirror !== null; u.tMirror.value = r.mirror;
+    u.uMirrored.value = r.mirror !== null; u.tMirror.value = r.mirror; u.tLetter.value = r.mirrored;
     u.uLensed.value = r.lens !== null; u.tLens.value = r.lens;
     u.uFocus.value.set(at, range, o.sharp, o.blur);
     u.uMixed.value = r.coarse !== null; u.tPlace.value = r.place;
