@@ -1,5 +1,5 @@
 /**
- * Quatro câmeras fixas (perto, jogo, construcao, ampla), para comparar antes e depois.
+ * Câmeras fixas (perto, jogo, construcao, ampla, lago), para comparar antes e depois.
  *
  * Uso: node tools/views.mjs                 imagens 1080p em saida/cameras
  *      node tools/views.mjs --flicker       troca de glifos com a câmera andando e o relógio parado
@@ -14,7 +14,7 @@ import { open } from './browser.mjs';
 const args = process.argv.slice(2);
 const opt = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d);
 const MOODS = { dia: 'shadows', noite: 'night,lamps,torch,shadows', chuva: 'night,lamps,torch,shadows,fog,rain' };
-const names = opt('--views', 'perto,jogo,construcao,ampla').split(','), moods = opt('--moods', 'dia;noite').split(';');
+const names = opt('--views', 'perto,jogo,construcao,ampla,lago').split(','), moods = opt('--moods', 'dia;noite').split(';');
 const out = opt('--out', 'saida/cameras'), flicker = args.includes('--flicker'), clock = args.includes('--clock'), time = args.includes('--time');
 const jobs = moods.flatMap((mood) => names.map((name) => ({ name, mood })));
 

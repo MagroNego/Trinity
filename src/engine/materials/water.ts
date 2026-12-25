@@ -35,23 +35,41 @@ vec3 raindrops(vec2 p) {
   }
   return sum;
 }
+/**
+ * Quanto a onda, neste ponto, espelha a luz de direção \`light\` para a câmera. Na água mexida o reflexo não é
+ * uma bola: estica na direção de quem olha, e as ondas o quebram em riscos.
+ */
+float glint(vec2 slope, vec3 light, vec3 toCamera) {
+  vec3 h = normalize(light + toCamera);
+  if (h.y < 0.05) return 0.0;
+  vec2 miss = slope + h.xz / h.y, ahead = normalize(toCamera.xz);
+  float along = dot(miss, ahead), across = dot(miss, vec2(-ahead.y, ahead.x));
+  return exp(-uShine * (1.5 * across * across + 0.12 * along * along));
+}
 vec3 waterColor(vec3 world, vec3 toCamera) {
   vec3 w = waves(world.xz), drops = uRain > 0.0 ? raindrops(world.xz) : vec3(0.0);
-  vec2 slope = w.xy * 0.45 + drops.xy;
+  vec2 slope = w.xy * 0.45 + drops.xy, calm = w.xy * 0.24 + drops.xy;
   vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
   float grazing = 1.0 - max(dot(n, toCamera), 0.0);
   float crest = smoothstep(-0.3, 0.6, w.z);
-  vec3 color = uAlbedo * diffuseLight(world, vec3(0.0, 1.0, 0.0)) * (0.3 + 1.5 * crest * crest + 2.2 * drops.z);
-  color += uSky * grazing * grazing * grazing * 1.6;
+  // O fundo só recebe céu e sol. Lâmpada em água não pinta, espelha: somada aqui, ela acinzentaria o azul.
+  vec3 open = uSky, mirror = vec3(0.0);
   for (int i = 0; i < uDirCount; i++) {
-    vec3 h = normalize(uDirDirection[i] + toCamera);
-    color += uDirColor[i] * pow(max(dot(n, h), 0.0), uShine) * 0.9 * sunlit(i, world, vec3(0.0, 1.0, 0.0));
+    float lit = sunlit(i, world, vec3(0.0, 1.0, 0.0));
+    open += uDirColor[i] * max(uDirDirection[i].y, 0.0) * lit;
+    mirror += uDirColor[i] * glint(calm, uDirDirection[i], toCamera) * 0.9 * lit;
   }
-  // Reflexo das lâmpadas: brilha onde a onda aponta a luz para a câmera.
   for (int i = 0; i < uPointCount; i++) {
     vec3 to = uPointPosition[i] - world;
-    float d = max(length(to), 1e-3);
-    color += uPointColor[i] * pow(max(dot(n, normalize(to / d + toCamera)), 0.0), uShine) * falloff(i, d) * lampReaches(i, world, vec3(0.0, 1.0, 0.0));
+    float d = max(length(to), 1e-3), reach = falloff(i, d), shine = glint(calm, to / d, toCamera);
+    if (reach <= 0.0) continue;
+    open += uPointColor[i] * reach * 0.12;
+    if (shine > 0.004) mirror += uPointColor[i] * shine * sqrt(reach) * 1.5 * lampReaches(i, world, vec3(0.0, 1.0, 0.0));
   }
+  vec3 color = uAlbedo * open * (0.3 + 1.2 * crest * crest + 2.2 * drops.z) + uSky * grazing * grazing * grazing * 1.6;
+  mirror *= 0.12 + 1.1 * crest * crest; // a crista brilha, o vale fica escuro: são os riscos
+  // Onde o reflexo é forte ele toma o lugar da cor da água, em vez de clarear as duas até o branco.
+  float strong = max(mirror.r, max(mirror.g, mirror.b));
+  color = color / (1.0 + 2.5 * strong) + mirror;
   return color;
 }`;
