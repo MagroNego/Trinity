@@ -4,7 +4,7 @@ import { pointShadowGlsl, shadowReach } from './point-shadow';
 import type { ShadowView } from './shadow';
 
 export const MAX_DIRECTIONAL = 4;
-export const MAX_POINT = 8;
+export const MAX_POINT = 10;
 /** Em metros: a que distância de perder o lugar uma luz começa a sumir. */
 const HANDOVER = 1.5;
 /** Sombras de contato na tela ao mesmo tempo. */

@@ -288,7 +288,7 @@ São as luzes do Three.js, com as mesmas contas de intensidade, `distance` e `de
 | Luz | Limite | Sombra |
 |---|---|---|
 | `DirectionalLight` | 4 (`MAX_DIRECTIONAL`) | Só a primeira com `castShadow = true` |
-| `PointLight` | 8 na tela (`MAX_POINT`), as mais próximas do centro | Todas que tiverem `castShadow = true` |
+| `PointLight` | 10 na tela (`MAX_POINT`), as mais próximas do centro; perto de perder a vez, a luz vai sumindo | Todas que tiverem `castShadow = true` |
 | `HemisphereLight` | sem limite | Não faz sombra. É a luz do céu e do chão |
 
 `AmbientLight`, `SpotLight` e `RectAreaLight` não iluminam. No lugar da primeira, use uma `HemisphereLight`.
