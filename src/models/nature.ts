@@ -14,9 +14,9 @@ import type { AsciiMaterialDef } from 'glifo3d';
 export const NATURE_MATERIALS: Record<string, AsciiMaterialDef> = {
   pedra: { glyphs: '8@%&#0S$B9653ZXox=+:;', color: '#a4a7ad', ink: [0.24, 0.95], variety: 1, pattern: { kind: 'cells', size: [0.34, 0.26], strength: 0.55, relief: 0.4, tint: '#8f9484' } },
   tronco: { glyphs: '8%&#HMWN$E3IJ!][}{i:;', color: '#8a6647', ink: [0.26, 0.9], variety: 0.9, pattern: { kind: 'planks', size: [0.13, 0.55], strength: 0.9, relief: 0.5, tint: '#6d5a48' } },
-  folha: { glyphs: '&%@8#S$GQ693CaeoscvY*+~^:;', color: '#6f9a54', ink: [0.2, 0.92], variety: 1, crease: 0, pattern: { kind: 'cells', size: [0.36, 0.3], strength: 0.75, relief: 0.8, tint: '#94a34a' } },
-  pinheiro: { glyphs: '&%@8#$AMWXYVvy*+^:;', color: '#4f8468', ink: [0.2, 0.9], variety: 1, crease: 0, pattern: { kind: 'planks', size: [0.2, 0.42], strength: 0.7, relief: 0.7, tint: '#3f7a72' } },
-  arbusto: { glyphs: '&%@8#S$GQ693CaeoscvY*+~^:;', color: '#8fa24a', ink: [0.2, 0.92], variety: 1, crease: 0, pattern: { kind: 'cells', size: [0.2, 0.17], strength: 0.75, relief: 0.8, tint: '#b0a04a' } },
+  folha: { glyphs: '&%@8#S$GQ693CaeoscvY*+~^:;', color: '#6f9a54', ink: [0.2, 0.92], variety: 1, crease: 0, inner: 0, pattern: { kind: 'cells', size: [0.36, 0.3], strength: 0.75, relief: 0.8, tint: '#94a34a' } },
+  pinheiro: { glyphs: '&%@8#$AMWXYVvy*+^:;', color: '#4f8468', ink: [0.2, 0.9], variety: 1, crease: 0, inner: 0, pattern: { kind: 'planks', size: [0.2, 0.42], strength: 0.7, relief: 0.7, tint: '#3f7a72' } },
+  arbusto: { glyphs: '&%@8#S$GQ693CaeoscvY*+~^:;', color: '#8fa24a', ink: [0.2, 0.92], variety: 1, crease: 0, inner: 0, pattern: { kind: 'cells', size: [0.2, 0.17], strength: 0.75, relief: 0.8, tint: '#b0a04a' } },
   capim: { glyphs: 'WYVvy*+^:;,', color: '#a3ad5c', ink: [0.3, 0.9], variety: 0.6, crease: 0 },
   fruta: { glyphs: '@0o*', color: '#e0604c', ink: [0.7, 1], variety: 0, contour: 0 },
 };

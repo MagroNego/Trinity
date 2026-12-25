@@ -52,6 +52,11 @@ export interface AsciiMaterialDef {
   /** Peso das dobras internas, 0..1. Em 0 sobra só a silhueta (folhagem, por exemplo). */
   crease?: number;
   /**
+   * Força do contorno entre partes do mesmo objeto (um tufo na frente de outro). 1 é igual ao de
+   * fora; 0 deixa só a silhueta contra outro objeto, e a luz e a densidade mostram o volume. Padrão 1.
+   */
+  inner?: number;
+  /**
    * Quanto o glifo anterior resiste à troca, 0..1. Padrão 1: superfície parada não cintila. O que se
    * move sozinho precisa de menos, ou congela; água já usa 0,25.
    */
@@ -79,6 +84,7 @@ export interface AsciiMaterialRecord {
   pattern: { kind: PatternKind; size: [number, number]; strength: number; relief: number; tint: Color | null } | null;
   contour: number;
   crease: number;
+  inner: number;
   hold: number;
   glow: number;
   core: Color;
@@ -118,6 +124,7 @@ export class MaterialLibrary {
       pattern: def.pattern ? { ...def.pattern, strength: def.pattern.strength ?? 0.8, relief: def.pattern.relief ?? 0.5, tint: def.pattern.tint === undefined ? null : new Color(def.pattern.tint) } : null,
       contour: def.contour ?? 1.2,
       crease: def.crease ?? 0.8,
+      inner: def.inner ?? 1,
       hold: def.hold ?? (def.water ? 0.25 : 1),
       glow: def.glow ?? 0,
       core: new Color(def.core ?? def.color),
@@ -155,7 +162,7 @@ export class MaterialLibrary {
       const row = m.id * width * 4;
       data.set([sorted.length, atlas.density[sorted[0]!]!, atlas.density[sorted.at(-1)!]!, m.gamma], row);
       data.set([m.ink[0], m.ink[1], m.variety, m.contour], row + 4);
-      data.set([m.crease, m.hold, 0, 0], row + 8);
+      data.set([m.crease, m.hold, m.inner, 0], row + 8);
       sorted.forEach((g, i) => data.set([g, atlas.density[g]!, 0, 0], row + (MATERIAL_HEADER + i) * 4));
     }
     const t = new DataTexture(data, width, height, RGBAFormat, FloatType);

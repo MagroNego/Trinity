@@ -10,6 +10,7 @@ const lib = new MaterialLibrary();
 lib.define('pedra', { glyphs: '8@%&#0S$B9653ZXox=+:;.', color: '#fff', variety: 0.9 });
 lib.define('liso', { glyphs: '8@%&#0S$B9653ZXox=+:;.', color: '#fff', variety: 0 });
 lib.define('sem-contorno', { glyphs: '@#+.', color: '#fff', contour: 0 });
+lib.define('folhagem', { glyphs: '8@%&#0S$B9653ZXox=+:;.', color: '#fff', inner: 0 });
 
 const at = { x: 0, y: 0 };
 type Paint = (x: number, y: number) => Partial<Sample> | null;
@@ -142,4 +143,11 @@ describe('materiais', () => {
     expect(() => l.define('b', { glyphs: '@█', color: '#fff' })).toThrow(/fora do ASCII/);
     expect(() => l.define('c', { glyphs: '@', color: '#fff' })).toThrow(/2 a/);
   });
+});
+
+it('`inner` 0 tira o traço entre partes do mesmo objeto e mantém o de fora', () => {
+  const line = (material: number, own: boolean) => pick(cell((x) => ({ material, own, silhouette: x === Math.floor(SX / 2) })));
+  expect(line(0, true).mode).toBe(MODE.contour);
+  expect(line(3, false).mode).toBe(MODE.contour);
+  expect(line(3, true).mode).toBe(MODE.volume);
 });
