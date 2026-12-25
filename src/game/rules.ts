@@ -53,6 +53,14 @@ const CHAIN = [{ light: 1, hard: 4 }, { light: 2, hard: 5 }, { light: 0, hard: 3
 const COMET = 5;
 /** A fenda que o cometa abre no chão: corre para a frente e pega quem está na linha. */
 export const RIFT = { damage: 95, speed: 26, life: 0.3, half: 0.95 } as const;
+/**
+ * O pesado, segurado. O golpe para no fim do armar (`WIND`, no tempo de cada um) e enche por `full` segundos; solto, ou depois
+ * de `most`, desce com até `bonus` a mais de dano e `reach` metros a mais. Cheio, racha o chão. Um toque curto não espera nada.
+ */
+export const CHARGE = { full: 0.75, most: 1.8, bonus: 1, reach: 0.5, turn: 7 } as const;
+const WIND: Readonly<Record<number, number>> = { 3: 0.12, 4: 0.03, 5: 0.08 };
+/** Quanto da carga já encheu, de 0 a 1. */
+export const charged = (act: { charge?: number }): number => clamp((act.charge ?? 0) / CHARGE.full, 0, 1);
 /** Golpe que sai colado numa investida: luar na lâmina. */
 export const MOONLIT = { within: 0.3, bonus: 1.5 } as const;
 export const SPELLS = {
@@ -102,13 +110,13 @@ export const BOSS = {
 // -------------------------------------------------------------------------------------------------------------- estado
 
 export type HeroAct =
-  | { kind: 'golpe'; index: number; t: number; hit: Set<object>; moonlit: boolean }
+  | { kind: 'golpe'; index: number; t: number; hit: Set<object>; moonlit: boolean; /** Segundos de carga. */ charge?: number; /** O botão ainda está apertado desde o começo. */ held?: boolean }
   | { kind: 'investida'; t: number; x: number; z: number; /** Quem o corte da investida já pegou; sem corte, nulo. */ rip: Set<object> | null; evaded: boolean }
   | { kind: 'magia'; spell: Spell; t: number; cast: boolean }
   | { kind: 'arremesso'; t: number; gone: boolean }
   | { kind: 'ferido'; t: number }
   | { kind: 'caido'; t: number };
-export interface Hero extends Spot { x: number; z: number; heading: number; speed: number; life: number; moon: number; act: HeroAct | null; /** Ninguém o acerta por mais este tempo. */ safe: number; dash: number; rest: Record<Spell, number>; /** Por quanto tempo a lâmina ainda fica acesa. */ lit: number }
+export interface Hero extends Spot { x: number; z: number; heading: number; speed: number; life: number; moon: number; act: HeroAct | null; /** Ninguém o acerta por mais este tempo. */ safe: number; dash: number; rest: Record<Spell, number>; /** Por quanto tempo a lâmina ainda fica acesa. */ lit: number; /** Para onde a mira aponta, em radianos; `null` sem mira. */ look: number | null }
 export interface Foe extends Spot { id: number; kind: FoeKind; x: number; z: number; heading: number; speed: number; life: number; state: 'nasce' | 'anda' | 'golpe' | 'ferido' | 'morto'; t: number; rest: number; struck: boolean; push: { x: number; z: number }; side: number }
 export interface Boss extends Spot { x: number; z: number; heading: number; speed: number; life: number; phase: 1 | 2; state: 'desce' | 'anda' | 'joelhos' | 'vencida' | BossMove; t: number; rest: number; struck: boolean; hurt: number; /** Altura do salto. */ y: number; jump: { from: Spot; to: Spot } | null; rains: number; rainRest: number }
 /** O que corre em linha: a crescente, no ar, e a fenda do cometa, no chão. */
@@ -123,6 +131,7 @@ export interface Thrown { id: number; x: number; z: number; heading: number; t: 
 export interface Hazard extends Spot { id: number; kind: 'estaca' | 'chuva'; radius: number; t: number; fuse: number; damage: number; done: boolean }
 
 export type GameEvent =
+  | { type: 'carregado' }
   | { type: 'golpe'; index: number; moonlit: boolean } | { type: 'investida'; from: Spot; to: Spot } | { type: 'rasgo'; x: number; z: number; heading: number } | { type: 'esquiva' } | { type: 'magia'; spell: Spell }
   | { type: 'eclipse'; well: Well } | { type: 'colapso'; well: Well } | { type: 'encanto' } | { type: 'apaga' } | { type: 'arremesso'; thrown: Thrown } | { type: 'volta' } | { type: 'fenda'; x: number; z: number; heading: number }
   | { type: 'acerto'; x: number; z: number; y: number; heading: number; damage: number; heavy: boolean; magic: boolean; target: Foe | Boss }
@@ -134,7 +143,11 @@ export type GameEvent =
   | { type: 'pancada'; x: number; z: number; radius: number } | { type: 'portao'; closed: boolean } | { type: 'onda'; index: number } | { type: 'chefe' } | { type: 'pouso'; x: number; z: number } | { type: 'furia' } | { type: 'passagem'; x: number; z: number } | { type: 'travessia' } | { type: 'joelhos' } | { type: 'vitoria' };
 
 /** Uma vez por passo. As ações são verdadeiras só no passo em que a tecla desce. */
-export interface Orders { x: number; z: number; attack?: boolean; hard?: boolean; dash?: boolean; crescente?: boolean; constelacao?: boolean; eclipse?: boolean; encanto?: boolean; lua?: boolean }
+export interface Orders { x: number; z: number; attack?: boolean; hard?: boolean; dash?: boolean; crescente?: boolean; constelacao?: boolean; eclipse?: boolean; encanto?: boolean; lua?: boolean;
+  /** O pesado continua apertado. */
+  holding?: boolean;
+  /** Onde a mira está, em metros a partir dele. Sem ela, o golpe vai para onde ele anda, puxado para o inimigo mais perto. */
+  look?: Spot }
 export type Stage = 'caminho' | 'emboscada' | 'entrada' | 'onda' | 'pausa' | 'descida' | 'chefe' | 'passagem' | 'travessia' | 'vitoria' | 'derrota';
 
 /** Quanto tempo um toque de tecla espera a vez dele. */
@@ -164,6 +177,8 @@ export class Fight {
   /** O golpe que passou, e há quanto tempo: por um instante o combo ainda continua dele. */
   private combo = { next: START as { readonly light: number; readonly hard: number }, since: 9 };
   private dashed = 9;
+  /** Está se virando, parado, para onde a mira aponta. */
+  private facing = false;
   /** Quantas investidas já saíram emendadas, e há quanto tempo saiu a última. */
   private chain = { count: 0, since: 9 };
   private frozen = 0;
@@ -175,7 +190,7 @@ export class Fight {
 
   constructor(start: Spot & { heading: number } = MOON.start, seed = 7, public place: Place = MOON) {
     this.roll = dice(seed);
-    this.hero = { x: start.x, z: start.z, heading: start.heading, speed: 0, life: HERO.life, moon: 40, act: null, safe: 0, dash: 0, rest: rested(), lit: 0 };
+    this.hero = { x: start.x, z: start.z, heading: start.heading, speed: 0, life: HERO.life, moon: 40, act: null, safe: 0, dash: 0, rest: rested(), lit: 0, look: null };
   }
 
   /** Avança `dt` segundos e devolve quanto o mundo andou: num acerto, quase nada por um instante. */
@@ -209,7 +224,7 @@ export class Fight {
     this.place = place;
     this.clear();
     const h = this.hero, { x, z, heading } = place.start;
-    Object.assign(h, { x, z, heading, speed: 0, life: HERO.life, moon: Math.max(40, h.moon), act: null, safe: 1, dash: 0, rest: rested(), lit: 0 });
+    Object.assign(h, { x, z, heading, speed: 0, life: HERO.life, moon: Math.max(40, h.moon), act: null, safe: 1, dash: 0, rest: rested(), lit: 0, look: null });
     this.closed = this.ambushed = false;
     this.wave = -1;
     this.enter('caminho');
@@ -218,7 +233,7 @@ export class Fight {
   /** Volta à entrada da arena, com vida cheia, na onda em que caiu. */
   retry(): void {
     const wave = Math.max(0, this.wave), { waves, boss, checkpoint, arena } = this.place, atBoss = boss && this.wave >= waves.length, h = this.hero;
-    Object.assign(h, { x: checkpoint.x, z: checkpoint.z, heading: toward(checkpoint, arena), speed: 0, life: HERO.life, moon: 40, act: null, safe: 1, dash: 0, rest: rested(), lit: 0 });
+    Object.assign(h, { x: checkpoint.x, z: checkpoint.z, heading: toward(checkpoint, arena), speed: 0, life: HERO.life, moon: 40, act: null, safe: 1, dash: 0, rest: rested(), lit: 0, look: null });
     this.clear();
     this.closed = true;
     this.wave = Math.min(waves.length, atBoss ? waves.length : wave) - 1;
@@ -252,14 +267,19 @@ export class Fight {
     this.pressed.dash = orders.dash ? 0 : this.pressed.dash + dt;
   }
 
-  /** Para onde o golpe vai: a direção pedida, puxada para o inimigo mais perto dela. */
+  /** O ponto da mira, a não mais de `far` metros dele. */
+  private spot({ look }: Orders, far: number): Spot | null {
+    const h = this.hero, l = look ? Math.hypot(look.x, look.z) : 0;
+    return look && l > 0.3 ? { x: h.x + look.x * Math.min(1, far / l), z: h.z + look.z * Math.min(1, far / l) } : null;
+  }
+  /** Para onde o golpe vai: a direção pedida, puxada para o inimigo mais perto dela. Com a mira, quem manda é ela: só um erro pequeno é corrigido. */
   private aim(orders: Orders, reach: number): number {
-    const h = this.hero, wish = orders.x || orders.z ? Math.atan2(orders.x, orders.z) : h.heading;
+    const h = this.hero, wish = h.look ?? (orders.x || orders.z ? Math.atan2(orders.x, orders.z) : h.heading), wide = h.look === null ? 1.7 : 0.3, pull = h.look === null ? 1.6 : 12;
     let best = wish, score = Infinity;
     for (const t of this.target) {
       const angle = toward(h, t), off = Math.abs(wrapAngle(angle - wish)), away = distance(h, t) - radiusOf(t);
-      if (away > reach || off > 1.7) continue;
-      if (away + off * 1.6 < score) { score = away + off * 1.6; best = angle; }
+      if (away > reach || off > wide) continue;
+      if (away + off * pull < score) { score = away + off * pull; best = angle; }
     }
     return best;
   }
@@ -273,13 +293,21 @@ export class Fight {
     this.combo.since += dt;
     for (const s of Object.keys(h.rest) as Spell[]) h.rest[s] = Math.max(0, h.rest[s] - dt);
     if (h.lit > 0 && (h.lit = Math.max(0, h.lit - dt)) === 0) this.events.push({ type: 'apaga' });
+    const at = this.spot(orders, 99);
+    h.look = at && toward(h, at);
     if (h.act?.kind === 'caido') { h.act.t += dt; return; }
     this.choose(orders);
     const act = h.act;
     let dx = 0, dz = 0;
     if (!act) {
       const wants = orders.x || orders.z, goal = wants ? HERO.speed : 0;
-      if (wants) h.heading = turnTo(h.heading, Math.atan2(orders.x, orders.z), HERO.turn * dt);
+      if (wants) { h.heading = turnTo(h.heading, Math.atan2(orders.x, orders.z), HERO.turn * dt); this.facing = false; }
+      else if (h.look !== null) {
+        // Parado, ele se vira para a mira; dentro de uma folga, só o olhar acompanha, e os pés ficam quietos.
+        const off = Math.abs(wrapAngle(h.look - h.heading));
+        if (off > 0.6) this.facing = true; else if (off < 0.04) this.facing = false;
+        if (this.facing) h.heading = turnTo(h.heading, h.look, HERO.turn * 0.6 * dt);
+      }
       h.speed = goal > h.speed ? Math.min(goal, h.speed + HERO.gain * dt) : Math.max(goal, h.speed - HERO.gain * 1.3 * dt);
       dx = Math.sin(h.heading) * h.speed * dt;
       dz = Math.cos(h.heading) * h.speed * dt;
@@ -287,6 +315,7 @@ export class Fight {
       h.speed = 0;
       const was = act.t;
       act.t += act.kind === 'golpe' ? dt * HASTE : dt;
+      if (act.kind === 'golpe' && act.held) act.t = this.wind(act, dt, orders);
       if (act.kind === 'investida') {
         // Sai rápido e chega freando: a distância segue uma curva, e não depende do quadro.
         const part = (t: number) => 1 - (1 - Math.min(1, t / DASH.time)) ** 1.7, go = (part(act.t) - part(was)) * DASH.distance;
@@ -304,7 +333,8 @@ export class Fight {
         // Fere em todo o trecho entre um passo e outro: com o jogo lento, a janela curta não pode ser pulada.
         if (s.again && was < s.again && act.t >= s.again) act.hit.clear();
         if (bites(s, was, act.t)) this.cut(act, s);
-        if (act.index === COMET && was < s.to && act.t >= s.to) this.crack();
+        // O cometa sempre racha o chão; cheio, abre três fendas. Os outros, só cheios.
+        if (was < s.to && act.t >= s.to) { const full = charged(act) === 1; for (const off of act.index === COMET && full ? [0, -0.5, 0.5] : act.index === COMET || full ? [0] : []) this.crack(off); }
         if (act.t >= s.end) { h.act = null; this.combo = { next: CHAIN[act.index]!, since: 0 }; }
       } else if (act.kind === 'magia') {
         const s = SPELLS[act.spell];
@@ -318,6 +348,18 @@ export class Fight {
     const to = this.stand({ x: before.x + dx, z: before.z + dz }, before);
     h.x = to.x;
     h.z = to.z;
+  }
+
+  /** Segura o golpe armado enquanto o botão estiver apertado, e devolve o tempo em que ele fica. */
+  private wind(act: HeroAct & { kind: 'golpe' }, dt: number, orders: Orders): number {
+    const h = this.hero, top = WIND[act.index]!, before = act.charge ?? 0;
+    if (act.t < top) { if (!orders.holding) act.held = false; return act.t; }
+    if (!orders.holding || before >= CHARGE.most) { act.held = false; return Math.min(act.t, top + dt * HASTE); }
+    act.charge = before + dt;
+    if (before < CHARGE.full && act.charge >= CHARGE.full) this.events.push({ type: 'carregado' });
+    const to = h.look ?? (orders.x || orders.z ? Math.atan2(orders.x, orders.z) : h.heading);
+    h.heading = turnTo(h.heading, to, CHARGE.turn * dt);
+    return top;
   }
 
   /** Onde o herói pode parar, a partir de onde estava. */
@@ -337,7 +379,7 @@ export class Fight {
     // A investida corta tudo, menos a janela em que a lâmina está ferindo.
     const cutting = act?.kind === 'golpe' && act.t >= SLASHES[act.index]!.from && act.t < lastCut(SLASHES[act.index]!);
     if (this.pressed.dash < PATIENCE && h.dash <= 0 && !cutting && act?.kind !== 'investida' && !(act?.kind === 'magia' && !act.cast) && !(act?.kind === 'arremesso' && !act.gone)) {
-      const a = orders.x || orders.z ? Math.atan2(orders.x, orders.z) : h.heading, x = Math.sin(a), z = Math.cos(a);
+      const a = orders.x || orders.z ? Math.atan2(orders.x, orders.z) : h.look ?? h.heading, x = Math.sin(a), z = Math.cos(a);
       this.pressed.dash = 9;
       h.act = { kind: 'investida', t: 0, x, z, rip: null, evaded: false };
       h.heading = a;
@@ -371,13 +413,13 @@ export class Fight {
       this.combo.since = 9;
       this.dashed = 9;
       h.heading = this.aim(orders, 4.4);
-      h.act = { kind: 'golpe', index, t: 0, hit: new Set(), moonlit };
+      h.act = { kind: 'golpe', index, t: 0, hit: new Set(), moonlit, held: hard && !!orders.holding };
       this.events.push({ type: 'golpe', index, moonlit });
     }
   }
 
   private cut(act: HeroAct & { kind: 'golpe' }, s: Slash): void {
-    const h = this.hero, reach = s.reach + (h.lit > 0 ? SPELLS.encanto.reach : 0);
+    const h = this.hero, load = charged(act), reach = s.reach + (h.lit > 0 ? SPELLS.encanto.reach : 0) + CHARGE.reach * load;
     for (const t of this.target) {
       if (act.hit.has(t) || (!isFoe(t) && t.y > 2)) continue;
       const away = distance(h, t) - radiusOf(t);
@@ -385,7 +427,7 @@ export class Fight {
       if (away > reach || (away > 0.25 && Math.abs(wrapAngle(toward(h, t) - h.heading)) > s.arc + Math.asin(Math.min(1, radiusOf(t) / Math.max(radiusOf(t), distance(h, t)))))) continue;
       act.hit.add(t);
       // No giro, cada um é jogado para longe dele, e não todos para a frente.
-      this.wound(t, s.damage * (act.moonlit ? MOONLIT.bonus : 1) * this.edge, s.arc >= Math.PI ? toward(h, t) : h.heading, s.heavy || act.moonlit, false);
+      this.wound(t, s.damage * (act.moonlit ? MOONLIT.bonus : 1) * (1 + CHARGE.bonus * load) * this.edge, s.arc >= Math.PI ? toward(h, t) : h.heading, s.heavy || act.moonlit || load === 1, false);
       h.moon = Math.min(HERO.moon, h.moon + 7);
     }
   }
@@ -393,11 +435,11 @@ export class Fight {
   /** Quanto a lâmina acesa multiplica o que ela fere. */
   private get edge(): number { return this.hero.lit > 0 ? SPELLS.encanto.power : 1; }
 
-  /** O cometa racha o chão. */
-  private crack(): void {
-    const h = this.hero, x = h.x + Math.sin(h.heading) * 1.6, z = h.z + Math.cos(h.heading) * 1.6;
-    this.shots.push({ id: ++this.ids, kind: 'fenda', x, z, heading: h.heading, t: 0, hit: new Set() });
-    this.events.push({ type: 'fenda', x, z, heading: h.heading });
+  /** Racha o chão à frente, ou `off` radianos para o lado. */
+  private crack(off: number): void {
+    const h = this.hero, heading = h.heading + off, x = h.x + Math.sin(heading) * 1.6, z = h.z + Math.cos(heading) * 1.6;
+    this.shots.push({ id: ++this.ids, kind: 'fenda', x, z, heading, t: 0, hit: new Set() });
+    this.events.push({ type: 'fenda', x, z, heading });
   }
 
   private hurl(): void {
@@ -484,7 +526,8 @@ export class Fight {
   // ----------------------------------------------------------------------------------------------------------- magias
 
   private release(spell: Spell, orders: Orders): void {
-    const h = this.hero, id = ++this.ids;
+    // Com a mira, as magias caem onde ela está.
+    const h = this.hero, id = ++this.ids, mark = this.spot(orders, 8.5), from = mark ?? h;
     if (spell === 'crescente') {
       // Com a lâmina acesa saem três, em leque.
       for (const off of h.lit > 0 ? [0, -0.42, 0.42] : [0]) {
@@ -493,7 +536,7 @@ export class Fight {
         this.events.push({ type: 'crescente', shot });
       }
     } else if (spell === 'constelacao') {
-      const s = SPELLS.constelacao, near = this.target.filter((t) => distance(h, t) - radiusOf(t) < s.reach).sort((a, b) => distance(h, a) - distance(h, b)), marks: { target: Foe | Boss; dx: number; dz: number; up: number }[] = [];
+      const s = SPELLS.constelacao, near = this.target.filter((t) => distance(h, t) - radiusOf(t) < s.reach).sort((a, b) => distance(from, a) - distance(from, b)), marks: { target: Foe | Boss; dx: number; dz: number; up: number }[] = [];
       for (const target of near.slice(0, s.most)) marks.push({ target, dx: 0, dz: 0, up: isFoe(target) ? 2.4 : 5 });
       // Num alvo só, como a chefe, a constelação inteira se fecha em volta dele.
       if (near.length === 1 && !isFoe(near[0]!)) for (let i = 0; i < 4; i++) { const a = i * 1.7 + 0.6; marks.push({ target: near[0]!, dx: Math.sin(a) * 1.9, dz: Math.cos(a) * 1.9, up: 2.4 + ((i * 7) % 4) * 0.8 }); }
@@ -506,17 +549,16 @@ export class Fight {
     } else if (spell === 'eclipse') {
       // Abre no meio de quem está junto; sem ninguém, à frente dele.
       const near = this.target.filter((t) => distance(h, t) < 9).sort((a, b) => crowd(this.target, b) - crowd(this.target, a) || distance(h, a) - distance(h, b)), first = near[0], pack = first ? this.target.filter((t) => distance(t, first) < SPELLS.eclipse.radius) : [];
-      const well: Well = pack.length ? { id, t: 0, x: pack.reduce((s, t) => s + t.x, 0) / pack.length, z: pack.reduce((s, t) => s + t.z, 0) / pack.length } : { id, t: 0, x: h.x + Math.sin(h.heading) * 3.5, z: h.z + Math.cos(h.heading) * 3.5 };
+      const well: Well = mark ? { id, t: 0, ...mark } : pack.length ? { id, t: 0, x: pack.reduce((s, t) => s + t.x, 0) / pack.length, z: pack.reduce((s, t) => s + t.z, 0) / pack.length } : { id, t: 0, x: h.x + Math.sin(h.heading) * 3.5, z: h.z + Math.cos(h.heading) * 3.5 };
       this.wells.push(well);
       this.events.push({ type: 'eclipse', well });
     } else {
       // Cai no inimigo mais perto de onde ele olha; sem nenhum, quatro metros à frente.
-      const list = this.target.filter((t) => distance(h, t) < 10).sort((a, b) => crowd(this.target, b) - crowd(this.target, a) || distance(h, a) - distance(h, b)), at = list[0] ?? { x: h.x + Math.sin(h.heading) * 4, z: h.z + Math.cos(h.heading) * 4 };
+      const list = this.target.filter((t) => distance(h, t) < 10).sort((a, b) => crowd(this.target, b) - crowd(this.target, a) || distance(h, a) - distance(h, b)), at = mark ?? list[0] ?? { x: h.x + Math.sin(h.heading) * 4, z: h.z + Math.cos(h.heading) * 4 };
       const moon = { id, x: at.x, z: at.z, t: 0 };
       this.moons.push(moon);
       this.events.push({ type: 'lua', moon });
     }
-    void orders;
   }
 
   private magic(dt: number): void {

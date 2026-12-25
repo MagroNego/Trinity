@@ -48,6 +48,36 @@ describe('index.html', () => {
     expect((await state()).act).toBe('golpe');
     expect(await page.locator('.poder[data-poder=investida].pronto').count()).toBe(1);
   }, 60_000);
+  it('o mouse mira, o botão esquerdo é o ataque normal, e o direito, segurado, carrega', async () => {
+    const hero = () => page.evaluate("import('/src/game/main.ts').then(({ game }) => ({ kind: game.fight.hero.act?.kind, index: game.fight.hero.act?.index, charge: game.fight.hero.act?.charge ?? 0, look: game.fight.hero.look, heading: game.fight.hero.heading, at: game.spot() }))") as Promise<{ kind?: string; index?: number; charge: number; look: number | null; heading: number; at: [number, number] }>;
+    await play(page, 1);
+    const { at } = await hero(), { width, height } = page.viewportSize()!, [x, y] = [at[0] * width, at[1] * height];
+    // Para a direita da tela é +x -z no chão; para baixo, +x +z.
+    await page.mouse.move(x + 90, y);
+    await play(page, 0.1);
+    expect((await hero()).look).toBeCloseTo((Math.PI * 3) / 4, 0);
+    await page.mouse.down();
+    await page.mouse.up();
+    await play(page, 0.1);
+    expect(await hero()).toMatchObject({ kind: 'golpe', index: 0 });
+    expect(Math.abs((await hero()).heading - (Math.PI * 3) / 4)).toBeLessThan(0.35);
+    await play(page, 1.2);
+    await page.mouse.move(x, y + 60);
+    await page.mouse.down({ button: 'right' });
+    await play(page, 0.6);
+    const held = await hero();
+    expect(held).toMatchObject({ kind: 'golpe', index: 3 });
+    expect(held.charge).toBeGreaterThan(0.3);
+    expect(Math.abs(held.heading - Math.PI / 4)).toBeLessThan(0.35);
+    await page.mouse.up({ button: 'right' });
+    await play(page, 1.2);
+    expect((await hero()).kind).toBeUndefined();
+    // Quem ataca pelo teclado volta a mirar para onde anda.
+    await page.keyboard.press('KeyJ');
+    await play(page, 0.1);
+    expect((await hero()).look).toBeNull();
+    await play(page, 1);
+  }, 60_000);
   it('o quadro mostra o mesmo tanto de mundo em qualquer altura de tela', async () => {
     const a = await state();
     await page.setViewportSize({ width: 480, height: 270 });
@@ -90,7 +120,7 @@ describe('menus', () => {
   it('uma tecla trocada funciona no jogo, e Esc pausa e volta', async () => {
     await press('ArrowDown', 'Enter');
     expect(await screen()).toBe('controles');
-    await press(...Array<string>(6).fill('ArrowDown'), 'Enter', 'KeyL', 'Escape', 'ArrowDown', 'Enter');
+    await press(...Array<string>(7).fill('ArrowDown'), 'Enter', 'KeyL', 'Escape', 'ArrowDown', 'Enter');
     await play(page, 2);
     expect([(await place()).id, await screen()]).toEqual(['bosque', null]);
     await page.keyboard.press('KeyL');
@@ -100,7 +130,7 @@ describe('menus', () => {
     expect(await screen()).toBe('pausa');
     await press('ArrowDown', 'Enter');
     expect(await screen()).toBe('combos');
-    expect(await page.locator('.combos .linha').first().locator('.golpe').allTextContents()).toEqual(['J', 'J', 'J']);
+    expect(await page.locator('.combos .linha').first().locator('.golpe .rato').count()).toBe(3);
     await press('Escape');
     expect(await screen()).toBe('pausa');
     const x = await page.evaluate("import('/src/game/main.ts').then(({ game }) => game.fight.since)");

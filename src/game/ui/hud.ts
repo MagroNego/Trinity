@@ -1,7 +1,7 @@
 /** Painel da luta: vida, lua, poderes com a recarga, sequência de golpes, a valquíria e o recado da hora. */
 import { BOSS, DASH, type Fight, type GameEvent, HERO, SPELLS } from '../rules';
 import { again, el } from './dom';
-import { type Action, keyName, type Settings } from './settings';
+import { type Action, keyMark, type Settings } from './settings';
 
 /** Quanto tempo a sequência espera o próximo acerto. */
 const CHAIN = 2.2;
@@ -125,7 +125,7 @@ export class Hud {
       p.e.classList.toggle('pronto', ready);
       // Enquanto a lâmina está acesa, o anel conta quanto ainda dura.
       p.e.classList.toggle('vivo', lit);
-      this.write(p.key, this.pad ? PAD[p.id]! : keyName(this.settings.keys[p.id][0]!));
+      this.write(p.key, this.pad ? PAD[p.id]! : keyMark(this.settings.keys[p.id]));
     }
     this.wait -= dt;
     if (this.wait <= 0) this.combo = 0;
@@ -139,9 +139,9 @@ export class Hud {
   private boss({ boss: b }: Fight): boolean { return !!b && b.state !== 'vencida' && b.state !== 'desce'; }
 
   private message(f: Fight): string {
-    const key = (a: Action) => (this.pad ? PAD[a] : keyName(this.settings.keys[a][0]!)), big = (s: string) => `<span class="gotica">${s}</span>`;
+    const key = (a: Action) => (this.pad ? PAD[a] : keyMark(this.settings.keys[a])), big = (s: string) => `<span class="gotica">${s}</span>`;
     switch (f.stage) {
-      case 'caminho': return !f.ambushed && f.since > 4 && f.since < 13 ? `${key('ataque')} golpe    ${key('pesado')} golpe pesado    ${key('investida')} investida\nmisture os três: a lista de combos está na pausa` : '';
+      case 'caminho': return !f.ambushed && f.since > 4 && f.since < 13 ? `${key('ataque')} golpe     ${key('pesado')} segure e solte: carregado     ${key('investida')} investida\no mouse mira; a lista de combos está na pausa` : '';
       case 'onda': return f.since < 2 ? big(`Onda ${f.wave + 1} de ${f.place.waves.length}`) : '';
       case 'passagem': return f.since > 1 ? big('A passagem abriu') : '';
       default: return '';

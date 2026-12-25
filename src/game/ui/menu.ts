@@ -6,7 +6,7 @@ import { el } from './dom';
 import { rank, type Tally } from './hud';
 import type { Input, Step } from './input';
 import { type Arch, blade, dusk, lanternLight, lanternOn, lanternShape, letters, LOOKS, moon, star, thread, wall } from './paint';
-import { type Action, DEFAULT_KEYS, keyName, rebind, save, type Settings } from './settings';
+import { type Action, DEFAULT_KEYS, keyMark, keyName, rebind, save, type Settings } from './settings';
 import type { Skin } from './skin';
 
 export type ScreenName = 'titulo' | 'capitulos' | 'opcoes' | 'controles' | 'pausa' | 'combos' | 'derrota' | 'vitoria';
@@ -34,11 +34,12 @@ const QUALITIES: readonly Quality[] = ['leve', 'equilibrado', 'cinema'];
 const SCALES = [1, 0.75, 0.6];
 const ACTIONS: readonly (readonly [Action, string, string])[] = [
   ['cima', 'Andar para cima', 'Alavanca esquerda'], ['baixo', 'Andar para baixo', 'Alavanca esquerda'], ['esquerda', 'Andar para a esquerda', 'Alavanca esquerda'], ['direita', 'Andar para a direita', 'Alavanca esquerda'],
-  ['ataque', 'Golpe', 'X'], ['pesado', 'Golpe pesado', 'Y'], ['investida', 'Investida', 'A'], ['crescente', 'Crescente', 'RB'], ['constelacao', 'Constelação', 'B'], ['eclipse', 'Eclipse', 'LT'], ['encanto', 'Lâmina acesa', 'LB'], ['lua', 'Lua cheia', 'RT'], ['pausa', 'Pausa', 'Menu'],
+  ['ataque', 'Ataque normal', 'X'], ['pesado', 'Ataque carregado', 'Y'], ['investida', 'Investida', 'A'], ['crescente', 'Crescente', 'RB'], ['constelacao', 'Constelação', 'B'], ['eclipse', 'Eclipse', 'LT'], ['encanto', 'Lâmina acesa', 'LB'], ['lua', 'Lua cheia', 'RT'], ['pausa', 'Pausa', 'Menu'],
 ];
-/** O que cada ordem de toques faz: `L` é o golpe, `P` o pesado, `I` a investida. */
+/** O que cada ordem de toques faz: `L` é o golpe normal, `P` o pesado, `S` o pesado segurado, `I` a investida. */
 const COMBOS: readonly (readonly [keys: string, name: string, about: string])[] = [
   ['LLL', 'Ceifa', 'Corte, giro e salto. O terceiro é o que mais fere.'],
+  ['S', 'Ataque carregado', 'Segure e solte. Cheio, fere o dobro e racha o chão. Vale também para o moinho e o cometa.'],
   ['LP', 'Moinho', 'Duas voltas inteiras: pega todos em volta, duas vezes.'],
   ['LLP', 'Cometa', 'Cai do alto e racha o chão; a fenda corre em linha reta.'],
   ['P', 'Ceifa que sobe', 'Um corte de baixo para cima, que abre a guarda.'],
@@ -49,7 +50,7 @@ const COMBOS: readonly (readonly [keys: string, name: string, about: string])[] 
 ];
 const ABOUT: Partial<Record<Action, string>> = {
   ataque: 'Três golpes em sequência, cada um com a sua janela curta. No meio da investida, vira um corte que pega todos no caminho.',
-  pesado: 'Sozinho, sobe. Depois de um golpe, é o moinho; depois de dois, o cometa. Logo depois da investida, arremessa a foice.',
+  pesado: 'Segure: a lanterna enche a lâmina, e ao soltar o golpe fere até o dobro e racha o chão. Num toque curto, sai na hora e vira combo.',
   investida: 'Três seguidas, depois recarrega. Sair na hora exata de um golpe deixa o mundo lento, devolve a investida e enche a lua.',
   crescente: 'Uma lua fina que atravessa todos na linha. Gasta 15 de lua.', constelacao: 'Marca até seis inimigos e estoura todos juntos. Gasta 35 de lua.',
   eclipse: 'Um sol negro que puxa todos para o meio e estoura. Gasta 45 de lua.', encanto: 'A lanterna acende a foice por sete segundos: fere mais, alcança mais, e a crescente sai em leque. Gasta 25 de lua.', lua: 'Derruba a lua inteira onde a luta está. Precisa da barra cheia.',
@@ -178,10 +179,10 @@ export class Menu {
       case 'derrota': return [{ name: 'Levantar', about: 'volta à entrada da arena, na mesma onda', go: () => host.retry() }, { name: 'Sair', about: 'volta ao título; o capítulo fica guardado', go: () => host.leave() }];
       case 'vitoria': return [{ name: 'Enfrentar de novo', about: 'a valquíria, outra vez', go: () => host.retry() }, { name: 'Capítulos', about: 'escolher outro lugar', go: () => this.push('capitulos') }, { name: 'Sair', about: 'volta ao título', go: () => host.leave() }];
       case 'capitulos': return REALMS.map((r) => ({ name: r.name, about: r.line, go: () => host.start(r.id) }));
-      case 'combos': return COMBOS.map(([keys, name, about]) => ({ name, about, value: () => [...keys].map((k) => { const a = ({ L: 'ataque', P: 'pesado', I: 'investida' } as const)[k as 'L' | 'P' | 'I']; return `<span class="golpe${k === 'P' ? ' forte' : ''}">${this.pad ? ACTIONS.find(([id]) => id === a)![2] : keyName(settings.keys[a][0]!)}</span>`; }).join('') }));
+      case 'combos': return COMBOS.map(([keys, name, about]) => ({ name, about, value: () => [...keys].map((k) => { const a = ({ L: 'ataque', P: 'pesado', S: 'pesado', I: 'investida' } as const)[k as 'L' | 'P' | 'S' | 'I']; return `${k === 'S' ? '<em class="segura">segurar</em>' : ''}<span class="golpe${a === 'pesado' ? ' forte' : ''}">${this.pad ? ACTIONS.find(([id]) => id === a)![2] : keyMark(settings.keys[a])}</span>`; }).join('') }));
       case 'opcoes': return this.options();
       case 'controles': return [
-        ...ACTIONS.map(([a, label, pad]): Row => ({ name: label, about: `${ABOUT[a] ?? ''}${ABOUT[a] ? '\n' : ''}No controle: ${pad}.`, value: () => settings.keys[a].map((k) => `<span class="tecla">${keyName(k)}</span>`).join(''), go: () => { void this.listen(a); } })),
+        ...ACTIONS.flatMap(([a, label, pad]): Row[] => [...(a === 'ataque' ? [{ name: 'Mirar', about: 'Golpes, carga e magias vão para onde o cursor aponta. Quem ataca pelo teclado mira para onde anda.\nNo controle: Alavanca direita.', value: () => '<span class="tecla">Mouse</span>' }] : []), ({ name: label, about: `${ABOUT[a] ?? ''}${ABOUT[a] ? '\n' : ''}No controle: ${pad}.`, value: () => settings.keys[a].map((k) => `<span class="tecla">${keyName(k)}</span>`).join(''), go: () => { void this.listen(a); } })]),
         { name: 'Restaurar o padrão', about: 'Volta todas as teclas ao que eram.', value: () => '', go: () => { for (const [a] of ACTIONS) settings.keys[a] = [...DEFAULT_KEYS[a]]; save(settings); this.refresh(); } }];
     }
   }
