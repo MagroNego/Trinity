@@ -13,6 +13,8 @@ export interface Sample {
   depth: number;
   silhouette: boolean;
   crease: boolean;
+  /** Peça do padrão, 1 a 255; sem padrão, 0. */
+  piece?: number;
 }
 export interface CellResult { glyph: number; mode: number; key: number }
 export const EMPTY_CELL: CellResult = { glyph: EMPTY_GLYPH, mode: MODE.empty, key: -1 };
@@ -93,10 +95,12 @@ export function selectGlyph(
   const target = Math.pow(mean, m.gamma) * (0.6 + 0.4 * (filled.length / n));
   const contrast = Math.min(1, deviation(mine) / P.shapeFullContrast);
   const shape = normalizeShape(mine);
+  const middle = samples[Math.floor(n / 2)], piece = middle && keyOf(middle) === owner ? middle.piece ?? 0 : 0;
+  const [seedX, seedY] = piece ? [piece, -1 - (owner & 255)] : [world.x, world.y];
   let best = Infinity, kept = Infinity, glyph = 0;
   for (const g of set) {
     const miss = target - (atlas.density[g]! - low) / range;
-    const cost = miss * miss - P.shapeWeight * contrast * dot(shape, atlas.shapeOf(g)) + P.varietyWeight * m.variety * worldHash(world.x, world.y, g);
+    const cost = miss * miss - P.shapeWeight * contrast * dot(shape, atlas.shapeOf(g)) + P.varietyWeight * m.variety * worldHash(seedX, seedY, g);
     if (cost < best) { best = cost; glyph = g; }
     if (g === prev.glyph) kept = cost;
   }

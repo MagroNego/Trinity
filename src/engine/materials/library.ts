@@ -1,3 +1,4 @@
+import type { PatternKind } from './patterns';
 import { Color, type ColorRepresentation, DataTexture, FloatType, NearestFilter, RGBAFormat } from 'three';
 import { CHARSET, CONTOUR_ONLY, type GlyphAtlas } from '../atlas/glyph-atlas';
 
@@ -8,6 +9,23 @@ export interface SurfaceDetail {
   strength: number;
   /** Para onde o grão corre, em unidades por segundo de `weather.time`. É o que faz o fogo subir. */
   flow?: [number, number, number];
+}
+
+/** Peças que se repetem na superfície, presas ao objeto. Precisam ser maiores que uma célula para aparecer. */
+export interface SurfacePattern {
+  /**
+   * `stones`: fiadas de pedra; `cells`: placas irregulares; `planks`: tábuas no sentido do maior lado;
+   * `tiles`: telhas; `tufts`: tufos de grama.
+   */
+  kind: PatternKind;
+  /** Largura e altura da peça, em unidades de mundo. */
+  size: [number, number];
+  /** Contraste entre as peças e nas juntas, 0..1. Padrão 0,8. */
+  strength?: number;
+  /** Quanto a borda da peça tomba e responde à luz, 0..1. Padrão 0,5. */
+  relief?: number;
+  /** Segunda cor: parte das peças puxa para ela. */
+  tint?: ColorRepresentation;
 }
 
 export interface WaterDef {
@@ -28,6 +46,7 @@ export interface AsciiMaterialDef {
   /** Variação entre glifos de densidade parecida, 0..1. */
   variety?: number;
   detail?: SurfaceDetail;
+  pattern?: SurfacePattern;
   /** Brilho extra do contorno; 0 desliga os contornos deste material. */
   contour?: number;
   /** Peso das dobras internas, 0..1. Em 0 sobra só a silhueta (folhagem, por exemplo). */
@@ -57,6 +76,7 @@ export interface AsciiMaterialRecord {
   gamma: number;
   variety: number;
   detail: SurfaceDetail;
+  pattern: { kind: PatternKind; size: [number, number]; strength: number; relief: number; tint: Color | null } | null;
   contour: number;
   crease: number;
   hold: number;
@@ -95,6 +115,7 @@ export class MaterialLibrary {
       gamma: def.gamma ?? 1,
       variety: def.variety ?? 0.5,
       detail: def.detail ?? { size: [1, 1, 1], strength: 0 },
+      pattern: def.pattern ? { ...def.pattern, strength: def.pattern.strength ?? 0.8, relief: def.pattern.relief ?? 0.5, tint: def.pattern.tint === undefined ? null : new Color(def.pattern.tint) } : null,
       contour: def.contour ?? 1.2,
       crease: def.crease ?? 0.8,
       hold: def.hold ?? (def.water ? 0.25 : 1),
