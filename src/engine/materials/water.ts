@@ -90,10 +90,15 @@ float streaks(vec2 p) {
   float ridge = 1.0 - abs(2.0 * valueNoise(vec3(p.x * 4.2 + bend, p.y * 0.5, 1.0)) - 1.0);
   return smoothstep(0.74, 0.92, ridge) * smoothstep(0.26, 0.46, valueNoise(vec3(p.x * 1.9 + 7.0, p.y * 0.8, 9.0)));
 }
-/** Fios da queda: três camadas em velocidades diferentes, para o olho não achar a repetição. */
+/**
+ * Fios da queda, de 0 (vão) a 1 (cheio). Cada faixa cai na sua velocidade, em pedaços soltos: são os pedaços que o
+ * olho segue. Entre eles não há água, e aparece o que estiver atrás.
+ */
 float strands(vec2 p, float t) {
-  float a = valueNoise(vec3(p.x * 13.0, (p.y - t) * 3.2, 2.0)), b = valueNoise(vec3(p.x * 21.0, (p.y - t * 1.35) * 5.5, 6.0)), c = valueNoise(vec3(p.x * 6.0, (p.y - t * 0.8) * 7.0, 13.0));
-  return smoothstep(0.27, 0.64, a * 0.45 + b * 0.3 + c * 0.25 + 0.04);
+  float lane = p.x * 8.0 + 0.7 * valueNoise(vec3(p.x * 3.0, p.y * 2.0, 31.0)), id = floor(lane), across = abs(fract(lane) - 0.5) * 2.0;
+  float speed = 0.85 + 0.4 * hash3(ivec3(int(id), 5, 9)), y = p.y - t * speed;
+  float chunk = valueNoise(vec3(id * 7.3, y * 4.2, 2.0)) * 0.65 + valueNoise(vec3(p.x * 26.0, y * 9.0, 6.0)) * 0.35;
+  return smoothstep(0.36, 0.66, chunk - 0.16 * across * across);
 }
 /** Espuma é branca mesmo perto do fogo: guarda só um pouco da cor da luz. */
 vec3 pale(vec3 light) { return mix(vec3(max(light.r, max(light.g, light.b))), light, 0.3); }
@@ -106,7 +111,10 @@ vec3 riverColor(vec3 world, vec3 toCamera) {
   return mix(base, vec3(0.95, 0.99, 0.98) * pale(light), foam);
 }
 vec3 fallColor(vec3 world) {
-  float strand = strands(vFlow.xy, uTime * uCurrentSpeed), foam = vFlow.w;
-  strand = max(strand, foam * smoothstep(0.15, 0.6, valueNoise(vec3(vFlow.x * 11.0, (vFlow.y - uTime * uCurrentSpeed) * 5.0, 23.0))));
-  return mix(uCurrent * 0.5, uAlbedo * 1.05, strand) * pale(scatteredLight(world));
+  // Sem força (atrás de uma pedra, por exemplo) o fio se desfaz; com espuma, enche.
+  float strand = strands(vFlow.xy, uTime * uCurrentSpeed) + (vFlow.z - 1.0) * 1.2;
+  strand = max(strand, vFlow.w * smoothstep(0.3, 0.7, valueNoise(vec3(vFlow.x * 13.0, (vFlow.y - uTime * uCurrentSpeed) * 6.0, 23.0))));
+  if (strand < 0.06) discard;
+  vec3 color = mix(uCurrent * 0.45, uAlbedo * 1.05, smoothstep(0.1, 0.55, strand));
+  return color * mix(0.35, 1.0, strand) * pale(scatteredLight(world));
 }`;

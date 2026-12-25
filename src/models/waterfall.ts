@@ -7,9 +7,14 @@ import { type Bed, LEVEL, sampleBed } from './river';
 
 export const WATERFALL_MATERIALS: Record<string, AsciiMaterialDef> = {
   rocha: { glyphs: '8@%&#0S$B9653ZXox=+:;', color: '#8b8c8e', ink: [0.2, 0.86], variety: 1, contour: 1, crease: 0.55, pattern: { kind: 'cells', size: [0.52, 0.4], strength: 0.85, relief: 0.8, grain: 0.7, tint: '#74766c' } },
-  cascata: { glyphs: 'MWN#%8&H$I!i;:', color: '#f4fbfb', ink: [0.4, 1], gamma: 0.9, variety: 0.35, contour: 0, crease: 0, water: { current: '#5fd9c0', speed: 1, fall: true } },
-  // Com brilho próprio: branca também perto do fogo.
-  espuma: { glyphs: '@8O0o*', color: '#a9b8ba', core: '#f4fbfb', ink: [0.55, 1], variety: 0.4, contour: 0, crease: 0, hold: 0.2, glow: 0.7 },
+  // As pedras em que a água bate: escuras e quentes, para o branco e o verde-água saltarem delas.
+  'rocha-molhada': { glyphs: '#%&8XZ3x=+:', color: '#94785f', ink: [0.22, 0.85], variety: 0.5, contour: 1, crease: 0.5 },
+  cascata: { glyphs: 'MWN#%8&H$I!il;:.', color: '#f4fbfb', ink: [0.12, 1], gamma: 0.9, variety: 0.5, contour: 0, crease: 0, water: { current: '#5fd9c0', speed: 1, fall: true } },
+  // Com brilho próprio: brancas também perto do fogo. Um repertório para cada tamanho de gota.
+  'gota-cheia': { glyphs: '@8&%#WB$', color: '#a9b8ba', core: '#f4fbfb', ink: [0.6, 1], variety: 0.8, contour: 0, crease: 0, hold: 0.2, glow: 0.7 },
+  'gota-fina': { glyphs: '$S0sei!I7?z', color: '#a9b8ba', core: '#f4fbfb', ink: [0.5, 1], variety: 0.8, contour: 0, crease: 0, hold: 0.2, glow: 0.7 },
+  'gota-verde': { glyphs: '&%$*+x', color: '#3f9f8d', core: '#6fe6cb', ink: [0.5, 1], variety: 0.8, contour: 0, crease: 0, hold: 0.2, glow: 0.6 },
+  espuma: { glyphs: '*x+o%ezs&c~"', color: '#a9b8ba', core: '#f4fbfb', ink: [0.4, 1], variety: 1, contour: 0, crease: 0, hold: 0.2, glow: 0.7 },
 };
 
 type Point = readonly [x: number, z: number];
@@ -55,6 +60,50 @@ function face(edge: readonly Point[], height: number): BufferGeometry {
   return g;
 }
 
+/** Pedras que saem do paredão no meio da queda, em degraus alternados. `u` e `y` são frações da largura e da altura. */
+const LEDGES = [
+  { u: -0.5, y: 0.66, out: 0.2, wide: 0.27, tall: 0.13 }, { u: 0.5, y: 0.45, out: 0.28, wide: 0.31, tall: 0.15 }, { u: -0.4, y: 0.2, out: 0.36, wide: 0.29, tall: 0.15 },
+  { u: 0.35, y: 0, out: 0.62, wide: 0.24, tall: 0.15 },
+] as const;
+/** Gotas de cada material ao mesmo tempo, e respingos de cada gota. */
+const DROPS = { 'gota-cheia': 96, 'gota-fina': 84, 'gota-verde': 46 }, SPLINTERS = 6;
+/** Queda mais lenta que a real (9,8), para dar tempo de seguir cada glifo. O caminho é guardado a cada `STEP`;
+ * a gota volta à beira a cada `PERIOD`, e o fim dele, `TAIL`, é o tempo dos últimos respingos. */
+const GRAVITY = 5.2, STEP = 1 / 60, PERIOD = 3, TAIL = 0.95;
+
+interface Rock { at: Vector3; wide: number; tall: number }
+interface Path { points: Vector3[]; hits: { time: number; at: Vector3 }[]; span: number }
+
+/** O caminho de uma gota, em (largura, altura, frente), até entrar no poço. */
+function drop(rocks: readonly Rock[], u: number, top: number, r: (k: number) => number): Path {
+  const at = new Vector3(u, top, 0.02 + 0.06 * r(3)), v = new Vector3(0, -0.35 * r(4), 0.36 + 0.12 * r(5)), n = new Vector3(), points = [at.clone()], hits: Path['hits'] = [];
+  for (let i = 1; i < (PERIOD - TAIL) / STEP; i++) {
+    v.y -= GRAVITY * STEP;
+    if (hits.length === 0) v.z *= 0.985;
+    at.addScaledVector(v, STEP);
+    for (const rock of rocks) {
+      n.copy(at).sub(rock.at).divide(new Vector3(rock.wide, rock.tall, rock.wide));
+      if (n.lengthSq() >= 1) continue;
+      at.copy(n.normalize()).multiply(new Vector3(rock.wide, rock.tall, rock.wide)).add(rock.at);
+      n.divide(new Vector3(rock.wide, rock.tall, rock.wide)).normalize();
+      const into = v.dot(n);
+      if (into >= 0) continue;
+      hits.push({ time: i * STEP, at: at.clone() });
+      // Perde quase toda a força da batida, e salta um pouco para o lado e para a frente.
+      v.addScaledVector(n, -1.38 * into).multiplyScalar(0.72);
+      v.x += (r(6 + hits.length) - 0.5) * 0.9;
+      v.z += 0.25 * r(9 + hits.length);
+      // Sem isto, uma batida de raspão jogaria a gota para fora do poço ou para dentro do paredão.
+      v.x = Math.min(0.7, Math.max(-0.7, v.x));
+      v.z = Math.min(0.75, Math.max(0.25, v.z));
+    }
+    points.push(at.clone());
+    if (at.y < LEVEL) { hits.push({ time: i * STEP, at: at.clone().setY(LEVEL + 0.02) }); break; }
+  }
+  if (!hits.length) hits.push({ time: Infinity, at });
+  return { points, hits, span: (points.length - 1) * STEP };
+}
+
 export interface WaterfallOptions {
   /** Onde a água passa da beira, no chão (x, z), e para onde ela cai, em radianos: 0 é +z. */
   at: Point;
@@ -69,7 +118,7 @@ export interface WaterfallOptions {
 }
 export interface Waterfall {
   object: Group;
-  /** Gotas que saltam do poço. Uma vez por quadro. */
+  /** Gotas que caem, batem nas pedras e espirram. Uma vez por quadro. */
   splash(time: number): void;
   /** O ponto está em cima do platô? */
   above(x: number, z: number): boolean;
@@ -92,10 +141,11 @@ export function waterfall({ at: [fx, fz], turn, height = 2.5, width = 1.5, left,
 
   const stones = [
     // Pedras no pé da queda, no meio da água e na beira de cima.
-    [-half - 0.32, 0.1, 0.75, 0.42], [half + 0.34, 0.08, 0.7, 0.46], [-half - 0.62, 0.02, 1.25, 0.26], [half + 0.7, 0.02, 1.15, 0.3], [0.3, 0.1, 0.42, 0.34],
+    [-half - 0.32, 0.1, 0.75, 0.42], [half + 0.34, 0.08, 0.7, 0.46], [-half - 0.62, 0.02, 1.25, 0.26], [half + 0.7, 0.02, 1.15, 0.3],
     [-half - 0.16, height + 0.04, 0.06, 0.24], [half + 0.18, height + 0.05, 0.04, 0.27], [-half - 0.2, height, -0.75, 0.2], [half + 0.1, height, -1.0, 0.22],
   ] as const;
   object.add(new Mesh(mergeGeometries([face(edge, height), ...stones.map(([u, y, out, s], i) => boulder(place(u, y, out), new Vector3(s * 1.1, s, s), 40 + i * 7))]), plain('rocha')));
+  object.add(new Mesh(mergeGeometries(LEDGES.map((l, i) => boulder(place(l.u * half, l.y * height, l.out), new Vector3(l.wide, l.tall, l.wide), 90 + i * 11))), plain('rocha-molhada')));
   object.add(new Mesh(ribbon([...bed, [...flat(place(0, 0, -0.3)), half * 0.94, 1.1]], height + 0.012), plain('agua')));
 
   // Cortina: sai deitada da beira e cai em curva. `along` cresce com o tempo de queda, então os fios esticam.
@@ -109,7 +159,14 @@ export function waterfall({ at: [fx, fz], turn, height = 2.5, width = 1.5, left,
     for (let c = 0; c <= ACROSS; c++) {
       const u = (c / ACROSS) * 2 - 1, wide = half * (0.95 + 0.1 * k + 0.05 * Math.sin(y * 5 + u * 3)), p = place(u * wide, y, out + 0.05 * Math.sin(u * 7 + 1) * k);
       position.push(p.x, p.y, p.z);
-      flow.push(u * wide, along, 1, Math.max(0, (k - 0.72) / 0.28) ** 1.5);
+      // Em cima de cada pedra a água estoura; embaixo dela, falta.
+      let strength = 1, foam = Math.max(0, (k - 0.8) / 0.2) ** 1.5;
+      for (const l of LEDGES) {
+        const du = Math.abs(u * wide - l.u * half) / l.wide, dy = y - l.y * height;
+        if (du < 1.1 && dy < 0) strength = Math.min(strength, Math.min(1, -dy / 0.75 + Math.max(0, du - 0.55) * 1.6));
+        if (du < 1.1 && dy >= 0) foam = Math.max(foam, 0.7 - Math.abs(dy - l.tall) / 0.16 - Math.max(0, du - 0.6));
+      }
+      flow.push(u * wide, along, strength, foam);
       if (r && c) { const a = r * (ACROSS + 1) + c, b = a - ACROSS - 1; index.push(b - 1, a - 1, b, b, a - 1, a); }
     }
   }
@@ -118,18 +175,36 @@ export function waterfall({ at: [fx, fz], turn, height = 2.5, width = 1.5, left,
   curtain.computeVertexNormals();
   object.add(new Mesh(curtain, plain('cascata')));
 
-  const DROPS = 90, drops = new InstancedMesh(new IcosahedronGeometry(1, 1).deleteAttribute('uv'), plain('espuma'), DROPS), m = new Matrix4();
-  drops.frustumCulled = false;
-  object.add(drops);
+  // Gotas: cada uma desce da beira, bate no que encontrar, quica e solta respingos. O caminho é calculado inteiro
+  // quando ela nasce e depois só lido pela hora: a mesma hora dá sempre a mesma imagem.
+  const rocks: Rock[] = LEDGES.map((l) => ({ at: new Vector3(l.u * half, l.y * height, l.out), wide: l.wide * 0.95, tall: l.tall * 0.95 }));
+  const swarm = (name: string, count: number) => {
+    const mesh = new InstancedMesh(new IcosahedronGeometry(1, 0).deleteAttribute('uv'), plain(name), count);
+    mesh.frustumCulled = false;
+    object.add(mesh);
+    return mesh;
+  };
+  const groups = Object.entries(DROPS).map(([name, count]) => swarm(name, count)), falling = groups.flatMap((mesh) => Array.from({ length: mesh.count }, (_, slot) => ({ mesh, slot }))), spray = swarm('espuma', falling.length * SPLINTERS);
+  const paths: { cycle: number; path: Path }[] = falling.map(() => ({ cycle: NaN, path: { points: [], hits: [], span: 1 } }));
+  const m = new Matrix4(), p = new Vector3(), put = (mesh: InstancedMesh, slot: number, at: Vector3, w: number, h: number) => {
+    mesh.setMatrixAt(slot, w <= 0 ? m.makeScale(0, 0, 0) : m.makeScale(w, h, w).setPosition(place(at.x, at.y, at.z)));
+  };
   const splash = (time: number) => {
-    for (let i = 0; i < DROPS; i++) {
-      const life = 0.55 + 0.45 * wild(i + 0.3), clock = time / life + wild(i * 1.7), n = Math.floor(clock), t = (clock - n) * life, r = (k: number) => wild(i * 3.1 + n * 17.7 + k * 5.3);
-      const p = place((r(1) * 2 - 1) * half * 1.05 + (r(2) - 0.5) * 0.8 * t, LEVEL + (1.3 + 1.3 * r(3)) * t - 2.6 * t * t, 0.4 + r(4) * 0.2 + (0.2 + 0.9 * r(5)) * t);
-      const size = (0.03 + 0.022 * r(6)) * Math.min(1, (1 - t / life) * 3);
-      m.makeScale(size, size, size).setPosition(p);
-      drops.setMatrixAt(i, m);
-    }
-    drops.instanceMatrix.needsUpdate = true;
+    falling.forEach(({ mesh, slot }, i) => {
+      const clock = time / PERIOD + wild(i * 1.7), cycle = Math.floor(clock), t = (clock - cycle) * PERIOD, own = paths[i]!, r = (k: number) => wild(i * 3.1 + cycle * 17.7 + k * 5.3);
+      if (own.cycle !== cycle) { own.cycle = cycle; own.path = drop(rocks, (r(1) * 2 - 1) * half * 0.96, height + 0.03, r); }
+      const { points, hits, span } = own.path, f = Math.min(t / STEP, points.length - 1.001), k = Math.max(0, Math.floor(f)), size = (0.026 + 0.02 * r(2)) * (t < span ? 1 : 0);
+      p.lerpVectors(points[k]!, points[k + 1]!, f - k);
+      const speed = points[k]!.distanceTo(points[k + 1]!) / STEP;
+      put(mesh, slot, p, size, size * (1.2 + 0.45 * speed));
+      for (let j = 0; j < SPLINTERS; j++) {
+        // Metade dos respingos sai da primeira batida, metade da última.
+        const end = j % 2 === 1 || hits.length === 1, hit = hits[end ? hits.length - 1 : 0]!, q = (n: number) => r(20 + j * 7 + n), life = (end ? 0.55 : 0.4) + 0.4 * q(1), s = t - hit.time, alive = s >= 0 && s < life;
+        p.copy(hit.at).add(new Vector3((q(2) * 2 - 1) * 1.25 * s, ((end ? 1.3 : 0.8) + 1.5 * q(3)) * s - 0.5 * GRAVITY * s * s, (end ? 0.3 + 1.1 * q(4) : 0.15 + 0.9 * q(4)) * s)); // para o lado, para cima e para a frente
+        put(spray, i * SPLINTERS + j, p, alive ? (0.022 + 0.018 * q(5)) * Math.min(1, (1 - s / life) * 3) : 0, (0.03 + 0.02 * q(5)) * Math.min(1, (1 - s / life) * 3));
+      }
+    });
+    for (const g of [...groups, spray]) g.instanceMatrix.needsUpdate = true;
   };
   splash(0);
 
