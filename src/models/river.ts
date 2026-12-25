@@ -2,8 +2,18 @@
  * Água cavada no chão: lago e rio num contorno só, por código. Cada ponto da superfície sabe a que distância está
  * da margem e para onde a água corre; a malha leva isso no atributo `flow`, que o material de água lê.
  */
-import { BufferAttribute, BufferGeometry, CatmullRomCurve3, MathUtils, Mesh, MeshBasicMaterial, Vector2, Vector3 } from 'three';
-import { LooseGlyphs } from 'glifo3d';
+import { BufferAttribute, BufferGeometry, CatmullRomCurve3, IcosahedronGeometry, MathUtils, Mesh, MeshBasicMaterial, Vector2, Vector3 } from 'three';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { type AsciiMaterialDef, LooseGlyphs } from 'glifo3d';
+import { boulder } from './nature';
+
+export const RIVER_MATERIALS: Record<string, AsciiMaterialDef> = {
+  // Lisa e quase preta: quem mostra a corrente é a espuma, que são glifos soltos por cima.
+  agua: { glyphs: ' .', color: '#0c0b1c', ink: [0.2, 0.32], fill: 1, gamma: 3, variety: 0, contour: 0, water: { waves: 0.15, mirror: 0 } },
+  margem: { glyphs: ' .:;', color: '#4a4a58', ink: [0.02, 0.5], gamma: 2.4, fill: 0.2, shade: 1, contour: 0, crease: 0 },
+  'pedra-rio': { glyphs: " .:~+*^=irscxznvuopqwda%#", color: '#9ea3b2', ink: [0, 1.05], gamma: 1.1, variety: 1.2, fill: 0.3, shade: 1, contour: 0, crease: 0, pattern: { kind: 'cells', size: [0.24, 0.18], strength: 0.5, relief: 0.9, grain: 0.8 } },
+  cascalho: { glyphs: ' .:~+*^rscxznvuopqw', color: '#8d92a6', ink: [0.02, 0.95], gamma: 1.3, variety: 1.4, fill: 0.1, shade: 1, contour: 0, crease: 0 },
+};
 
 /** Um ponto do leito: x, z, meia-largura e velocidade da água ali (1 é o normal). Do alto para a foz. */
 export type Bed = readonly (readonly [x: number, z: number, half: number, speed: number])[];
@@ -43,11 +53,6 @@ export function sampleBed(bed: Bed): Sample[] {
 
 const wild = (n: number) => { const s = Math.sin(n * 91.7 + 47.3) * 43758.5453; return s - Math.floor(s); };
 
-/**
- * Letras que descem o rio, soltas da grade. Andam em filas que serpenteiam juntas, cada letra atrás da outra e sem se
- * atropelar: é a corrente que se vê, e não um chuvisco. `from` e `to` são o trecho, em pontos do leito; `y`, a altura
- * da água; e `speed`, a velocidade do material embaixo delas.
- */
 /** Espalha 0, 1, 2… por 0 a 1 sem amontoar: os que ficam abaixo de qualquer corte estão sempre a distâncias parecidas. */
 export const spread = (n: number) => (n * 0.6180339887) % 1;
 /** Ordem de desenho de `columns` filas com `places` lugares: qualquer começo dela já são as filas inteiras, mais ralas. */
@@ -56,6 +61,11 @@ export function sparse(columns: number, places: number): [column: number, place:
   return all.sort((a, b) => rank(a) - rank(b));
 }
 
+/** Pontos de luz na beira da queda, brancos como os fios dela. */
+export const GLINTS = { glyphs: `++*.''`, colors: ['#eef4ff', '#eef4ff', '#c9d2ee'], size: [1, 1.6], glow: 0.8, plate: 0, full: 100 } as const;
+/** De cada lugar da fila, só alguns levam um ponto. */
+export const sparseGlint = (slot: number) => wild(slot * 1.7 + 5) < 0.42;
+
 export interface DriftOptions {
   /** De que ponto do leito a que ponto. */
   from?: number;
@@ -63,40 +73,144 @@ export interface DriftOptions {
   y?: number;
   speed?: number;
   lanes?: number;
-  /** Nos primeiros `foam` metros as letras nascem brancas e viram verde-água aos poucos: é a espuma se desfazendo. */
-  foam?: number;
 }
-export function drift(bed: Bed, { from = 0, to = bed.length - 1, y = LEVEL, speed = 0.9, lanes = 9, foam = 0 }: DriftOptions = {}): LooseGlyphs {
-  // Uma letra vive SECONDS e nesse tempo passa por TRAVEL lugares da fila. Quem está TRAVEL lugares atrás anda no mesmo
-  // passo e chega ao começo dela quando ela some: cada letra ocupa o lugar de outra.
-  const SECONDS = 3.2, STEPS = 49, TRAVEL = 15, gap = (speed * SECONDS) / TRAVEL, samples = sampleBed(bed);
+/** Ciscos apagados que descem com a corrente, em filas que não se atropelam: sem eles, a água entre as linhas pareceria parada. */
+export function drift(bed: Bed, { from = 0, to = bed.length - 1, y = LEVEL, speed = 0.9, lanes = 4 }: DriftOptions = {}): LooseGlyphs {
+  // Um ponto vive SECONDS e nesse tempo passa por TRAVEL lugares da fila. Quem está TRAVEL lugares atrás anda no mesmo
+  // passo e chega ao começo dela quando ele some: cada um ocupa o lugar de outro.
+  const SECONDS = 3.2, STEPS = 49, TRAVEL = 9, gap = (speed * SECONDS) / TRAVEL, samples = sampleBed(bed);
   // `along` já é tempo de percurso: andar nele anda igual ao desenho da água.
   const time = (point: number) => samples[Math.round((point / (bed.length - 1)) * (samples.length - 1))]!.along, first = time(from), last = time(to);
-  // Sobram TRAVEL lugares antes do começo, das que ainda vão entrar, e TRAVEL depois do fim.
-  const places = Math.ceil((last - first) / gap) + 2 * TRAVEL, count = places * lanes, out = new Float32Array(count * STEPS * 4), white = foam ? new Float32Array(out.length) : null, own = new Float32Array(count * 3);
-  for (const [i, [lane, place]] of sparse(lanes, places).entries()) {
+  // Sobram TRAVEL lugares antes do começo, dos que ainda vão entrar, e TRAVEL depois do fim.
+  const places = Math.ceil((last - first) / gap) + 2 * TRAVEL, list = sparse(lanes, places).filter(([lane, place]) => sparseGlint(place * lanes + lane)), count = list.length;
+  const out = new Float32Array(count * STEPS * 4), own = new Float32Array(count * 3);
+  for (const [i, [lane, place]] of list.entries()) {
     // Cada fila acende e apaga na sua hora: juntas, o rio inteiro pulsaria.
-    const slot = place * lanes + lane, phase = (((place * 4 + lane * 7) % TRAVEL) + spread(lane)) / TRAVEL, q = (k: number) => wild(slot * 2.9 + k * 13.7), light = 0.7 + 0.3 * q(2);
-    own.set([i, phase, 1], i * 3);
+    const slot = place * lanes + lane, phase = (((place * 4 + lane * 7) % TRAVEL) + spread(lane)) / TRAVEL, q = (k: number) => wild(slot * 2.9 + k * 13.7);
+    own.set([i, phase, 0.5 + 0.5 * q(2)], i * 3);
     let at = first + (place - TRAVEL + wild(lane + 70) - phase * TRAVEL) * gap, n = 0;
+    // O lugar de cada um dentro da fila varia, para as filas não aparecerem.
+    const across = ((lane + 0.5 + 0.6 * (q(3) - 0.5)) / lanes) * 2 - 1;
     for (let k = 0; k < STEPS; k++, at += (speed * SECONDS) / (STEPS - 1)) {
       while (n + 1 < samples.length && samples[n]!.along < at) n++;
-      const s = samples[n]!, f = k / (STEPS - 1);
-      // Cada fila tem a sua curva, presa ao leito: quem vem atrás passa pelo mesmo lugar.
-      const across = ((lane + 0.5) / lanes) * 2 - 1, u = s.half * (0.86 * across + 0.04 * Math.sin(s.along * 2.3 + across * 1.2));
-      const strong = Math.max(0, Math.min(1, 6 * f, 6 * (1 - f), 1.5 * (last - at), 4 * (at - first))) * light, turned = foam ? MathUtils.smoothstep((at - first) / foam, 0.15, 1) : 1, point = (i * STEPS + k) * 4;
-      out.set([s.x + s.dz * u, y + 0.015, s.z - s.dx * u, strong * turned], point);
-      // A mesma letra no mesmo lugar, em branco, com o que falta: as duas somadas são uma letra que muda de cor.
-      white?.set([s.x + s.dz * u, y + 0.015, s.z - s.dx * u, strong * (1 - turned)], point);
+      const s = samples[n]!, f = k / (STEPS - 1), u = s.half * 0.86 * across;
+      out.set([s.x + s.dz * u, y + 0.015, s.z - s.dx * u, Math.max(0, Math.min(1, 6 * f, 6 * (1 - f), 1.5 * (last - at), 4 * (at - first)))], (i * STEPS + k) * 4);
     }
   }
-  const letters = { count, steps: STEPS, period: SECONDS, own, full: 100, size: [1.3, 1.7], turn: 0.15, glow: 0.9, plate: 0.5, glyphs: 'sS5eo09c~vnuz&3a6r' } as const;
-  const water = new LooseGlyphs({ ...letters, paths: out, colors: ['#5fe6cc', '#5fe6cc', '#38bfa9', '#9af7e2'] });
-  if (white) water.add(new LooseGlyphs({ ...letters, paths: white, colors: ['#f6fcfc', '#f6fcfc', '#cfe2e8', '#ffffff'] }));
-  return water;
+  return new LooseGlyphs({ glyphs: '.x+*o', colors: ['#34354e', '#4d4f6a', '#74778f'], size: [0.5, 1], glow: 0.8, plate: 0, full: 100, count, steps: STEPS, period: SECONDS, own, paths: out });
+}
+
+/** Pedra que sai da água: centro e raio na linha d'água. A espuma desvia dela. */
+export interface Stone { x: number; z: number; r: number }
+
+export interface FoamOptions extends Pick<DriftOptions, 'from' | 'to' | 'y' | 'speed'> {
+  /** Onde cada linha corre, de -1 (uma margem) a 1 (a outra). */
+  lines?: readonly number[];
+  stones?: readonly Stone[];
+}
+/**
+ * Linhas de espuma: glifos miúdos encostados uns nos outros, que juntos leem como um risco vivo sobre a água escura.
+ * A linha desce inteira com a corrente, com as mesmas dobras e falhas, e contorna as pedras.
+ */
+export function foamLines(bed: Bed, { from = 0, to = bed.length - 1, y = LEVEL, speed = 0.9, lines = [-0.35, 0.45], stones = [] }: FoamOptions = {}): LooseGlyphs[] {
+  // A linha se repete a cada LAP. Cada glifo anda um LAP e volta ao começo dele na hora em que o de trás chega ao fim.
+  const SECONDS = 9, STEPS = 91, LAP = speed * SECONDS, GAP = 0.026, samples = sampleBed(bed);
+  const time = (point: number) => samples[Math.round((point / (bed.length - 1)) * (samples.length - 1))]!.along, first = time(from), last = time(to);
+  const wave = (v: number) => Math.sin(v * Math.PI * 2);
+  return lines.map((lane, line) => {
+    const q = (k: number) => wild(line * 7.3 + from * 3.1 + k * 11.9), each = Math.round(LAP / GAP), kept: { at: number; across: number; phase: number; show: number }[] = [];
+    for (let i = 0; i < each * 3; i++) {
+      const p = (i % each) / each, luck = (k: number) => wild(i * 1.37 + line * 41 + k * 5.7);
+      // Quanta espuma há neste trecho: onde falta, a linha afina e some.
+      const body = MathUtils.clamp(0.24 + 0.55 * wave(2 * p + q(1)) + 0.22 * wave(5 * p + q(2)) + 0.12 * wave(13 * p + q(3)), 0, 1);
+      if (body < 0.1 + 0.25 * luck(1)) continue;
+      const bend = 0.08 * wave(2 * p + q(4)) + 0.03 * wave(5 * p + q(5)) + 0.007 * wave(17 * p + q(6));
+      const across = bend + (luck(2) + luck(3) - 1) * (0.005 + 0.022 * body), phase = luck(4), show = Math.min(1, (0.2 + 0.7 * body) * (0.6 + 0.6 * luck(5)));
+      for (let at = first - LAP + p * LAP; at < last + LAP; at += LAP) kept.push({ at, across, phase, show });
+    }
+    // De longe só entram os primeiros: a ordem espalha, para a linha ficar mais rala e não mais curta.
+    const order = kept.map((_, i) => i).sort((a, b) => spread(a) - spread(b)), out = new Float32Array(kept.length * STEPS * 4), own = new Float32Array(kept.length * 3);
+    order.forEach((from, i) => {
+      const { across, phase, show, at: here } = kept[from]!;
+      own.set([i, phase, show], i * 3);
+      let at = here - phase * LAP, n = 0;
+      for (let k = 0; k < STEPS; k++, at += LAP / (STEPS - 1)) {
+        while (n + 1 < samples.length && samples[n]!.along < at) n++;
+        const s = samples[n]!, room = s.half - 0.12, u = MathUtils.clamp(lane * room + across * Math.min(1.6, 0.6 + s.half * 0.5), -room, room);
+        let x = s.x + s.dz * u, z = s.z - s.dx * u;
+        for (const stone of stones) {
+          const dx = x - stone.x, dz = z - stone.z, d = Math.hypot(dx, dz) || 1e-3, wide = (d ** 4 + (stone.r * 1.28) ** 4) ** 0.25 / d;
+          x = stone.x + dx * wide;
+          z = stone.z + dz * wide;
+        }
+        out.set([x, y + 0.015, z, MathUtils.clamp(Math.min(1.4 * (at - first), 1.4 * (last - at)), 0, 1)], (i * STEPS + k) * 4);
+      }
+    });
+    return new LooseGlyphs({
+      glyphs: 'xx+**o', colors: ['#7f94b6', '#9db3cc', '#c2d6e6'], size: [0.6, 1.05], glow: 0.8, tint: 0.4, plate: 0, full: 90,
+      count: kept.length, steps: STEPS, period: SECONDS, own, paths: out,
+    });
+  });
+}
+
+/** O que a água faz em volta de cada pedra: um arco de espuma no pé dela e uns pingos. `toward` é o lado da câmera. */
+export function stoneFoam(stones: readonly Stone[], y = LEVEL, toward = Math.PI / 4): LooseGlyphs[] {
+  const ARC = 40, SPRAY = 5, STEPS = 9;
+  const table = (each: number, place: (stone: Stone, q: (k: number) => number, f: number, i: number) => [number, number, number, number]) => {
+    const paths = new Float32Array(stones.length * each * STEPS * 4), own = new Float32Array(stones.length * each * 3);
+    stones.forEach((stone, j) => {
+      for (let i = 0; i < each; i++) {
+        const id = j * each + i, q = (k: number) => wild(id * 2.3 + k * 9.1 + 3);
+        own.set([id, q(9), 1], id * 3);
+        for (let k = 0; k < STEPS; k++) paths.set(place(stone, q, k / (STEPS - 1), i), (id * STEPS + k) * 4);
+      }
+    });
+    return { paths, own, count: stones.length * each, steps: STEPS };
+  };
+  const look = { colors: ['#9db3cc', '#c2d6e6'], plate: 0, full: 90, tint: 0.4, glow: 0.85 };
+  return [
+    new LooseGlyphs({
+      ...look, glyphs: 'xx+**o', size: [0.55, 0.95], period: 2.6,
+      ...table(ARC, ({ x, z, r }, q, f, i) => {
+        const side = (i / ARC) * 2 - 1, a = toward + side * 0.95 + 0.16 * (f - 0.5), far = r * (1.1 + 0.05 * Math.sin(a * 5 + r * 40)) + 0.018 * q(1);
+        return [x + Math.cos(a) * far, y + 0.02, z + Math.sin(a) * far, Math.sin(Math.PI * f) * (1 - 0.75 * side * side)];
+      }),
+    }),
+    new LooseGlyphs({
+      ...look, glyphs: "+*.'", size: [0.5, 0.95], period: 0.95,
+      ...table(SPRAY, ({ x, z, r }, q, f) => {
+        const a = toward + (q(1) * 2 - 1) * 2, far = r * (1.05 + (0.25 + 0.5 * q(2)) * f), high = 0.12 + 0.3 * q(3);
+        return [x + Math.cos(a) * far, y + 0.02 + 4 * high * f * (1 - f), z + Math.sin(a) * far, f > 0 && f < 1 ? 1 : 0];
+      }),
+    }),
+  ];
 }
 
 const plain = (name: string) => Object.assign(new MeshBasicMaterial(), { name });
+
+/** As pedras dentro do rio, metade enterradas. Malha `pedra-rio`. */
+export const riverStones = (stones: readonly Stone[], y = LEVEL) =>
+  new Mesh(mergeGeometries(stones.map(({ x, z, r }, i) => boulder(new Vector3(x, y - r * 0.12, z), new Vector3(r * 1.12, r * (0.95 + 0.3 * wild(i)), r), 71 + i * 13))), plain('pedra-rio'));
+
+/** Cascalho: junto da margem as pedrinhas se amontoam e escondem o corte do chão; no meio da água só sai uma ou outra. Malha `cascalho`. */
+export function gravel(way: Pick<Waterway, 'shore'>, area: { x: readonly [number, number]; z: readonly [number, number] }, seed = 1): Mesh {
+  const STEP = 0.115, parts: BufferGeometry[] = [], kinds = [0, 1, 2].map((k) => {
+    const g = mergeVertices(new IcosahedronGeometry(1, 1).deleteAttribute('uv').deleteAttribute('normal')), p = g.getAttribute('position');
+    for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (1 + 0.35 * (wild(i + k * 50) - 0.5)), p.getY(i) * 0.62, p.getZ(i) * (0.85 + 0.3 * (wild(i * 3 + k * 70) - 0.5)));
+    g.computeVertexNormals();
+    return g;
+  });
+  for (let x = area.x[0], i = 0; x < area.x[1]; x += STEP) for (let z = area.z[0]; z < area.z[1]; z += STEP, i++) {
+    const q = (k: number) => wild(i * 0.731 + seed * 17 + k * 23.9), px = x + (q(1) - 0.5) * STEP, pz = z + (q(2) - 0.5) * STEP, d = way.shore(px, pz);
+    if (d > 0.09) continue;
+    // Mais pedra na linha da água; para dentro ela rareia depressa.
+    const chance = d > -0.12 ? 0.26 : 0.09 * Math.exp((d + 0.12) / 0.12);
+    if (q(3) > chance) continue;
+    const size = 0.03 + 0.055 * q(4) ** 2 + (d < -0.16 ? 0.012 : 0), y = d > 0 ? 0 : Math.max(LEVEL - 0.005, d * 1.4);
+    parts.push(kinds[i % 3]!.clone().scale(size * 1.25, size, size).rotateY(q(5) * 6.3).translate(px, y, pz));
+  }
+  return new Mesh(mergeGeometries(parts), plain('cascalho'));
+}
 
 /** Lago e rio juntos. `foam` recebe um ponto e devolve quanta espuma ele tem, de 0 a 1. */
 export function waterway(pond: Pond, bed: Bed, foam: (x: number, z: number) => number = () => 0): Waterway {

@@ -12,7 +12,8 @@ import type { AsciiMaterialDef } from 'glifo3d';
 
 /** Materiais usados pelas malhas deste arquivo; o nome da malha é o nome do material. */
 export const NATURE_MATERIALS: Record<string, AsciiMaterialDef> = {
-  pedra: { glyphs: '8@%&#0S$B9653ZXox=+:;', color: '#a5a7aa', ink: [0.24, 0.95], variety: 1, pattern: { kind: 'cells', size: [0.34, 0.26], strength: 0.6, relief: 0.45, grain: 0.45, tint: '#90938a' } },
+  // Letra só onde a luz bate; na sombra fica o tom. Sem traço: quem dá a forma é a passagem do claro ao escuro.
+  pedra: { glyphs: ' .:~+*=irscxznvuopqwdaQ0%&#@', color: '#9ea3b0', ink: [0, 1.05], gamma: 1.15, variety: 1.2, fill: 0.3, shade: 1, contour: 0, crease: 0, pattern: { kind: 'cells', size: [0.3, 0.22], strength: 0.55, relief: 0.9, grain: 0.8, tint: '#83878f' } },
   tronco: { glyphs: '8%&#HMWN$E3IJ!][}{i:;', color: '#7d6a5b', ink: [0.26, 0.9], variety: 0.9, pattern: { kind: 'planks', size: [0.13, 0.55], strength: 0.9, relief: 0.5, tint: '#665c53' } },
   folha: { glyphs: '@&%8#S$oxc*v"~+^:;', color: '#7d9471', ink: [0.2, 0.92], variety: 1, crease: 0, inner: 0, pattern: { kind: 'cells', size: [0.36, 0.3], strength: 0.75, relief: 0.8, grain: 0.5, tint: '#969f75' } },
   pinheiro: { glyphs: '&%@8#$AMWXYVvy*+^:;', color: '#647e6f', ink: [0.2, 0.9], variety: 1, crease: 0, contour: 0.75, inner: 0, pattern: { kind: 'planks', size: [0.2, 0.42], strength: 0.42, relief: 0.4, grain: 0.35, tint: '#597470' } },
@@ -20,8 +21,9 @@ export const NATURE_MATERIALS: Record<string, AsciiMaterialDef> = {
   capim: { glyphs: 'WYVvy*+^:;,', color: '#a4aa82', ink: [0.3, 0.9], variety: 0.6, crease: 0 },
   junco: { glyphs: 'WYVvy*+^:;,', color: '#8ba07a', ink: [0.3, 0.9], variety: 0.6, crease: 0 },
   taboa: { glyphs: '#8%MH', color: '#8d705b', ink: [0.5, 0.95], variety: 0.4, contour: 0 },
-  ninfeia: { glyphs: 'oOQCUucn', color: '#75926c', ink: [0.4, 0.9], variety: 0.8, contour: 0.8, crease: 0 },
+  ninfeia: { glyphs: 'oOQCUucn', color: '#75926c', ink: [0.4, 0.9], fill: 0.55, variety: 0.8, contour: 0, crease: 0 },
   'flor-branca': { glyphs: '+*', color: '#e5e2e9', ink: [0.32, 0.95], variety: 1, contour: 0, crease: 0 },
+  'flor-dagua': { glyphs: '+*', color: '#e5e2e9', ink: [0.5, 0.95], fill: 0.4, variety: 1, contour: 0, crease: 0 },
   'flor-amarela': { glyphs: '+*', color: '#dac691', ink: [0.32, 0.95], variety: 1, contour: 0, crease: 0 },
   'flor-roxa': { glyphs: '+*', color: '#a790c0', ink: [0.32, 0.95], variety: 1, contour: 0, crease: 0 },
   seixo: { glyphs: '.,:;coO0', color: '#a29b93', ink: [0.3, 0.95], variety: 1, contour: 0, crease: 0 },
@@ -244,7 +246,7 @@ export function grass(seed: number, size = 0.34, blades = 9, material = 'capim')
 }
 
 /** Lâminas finas vão para a grade fina, onde cabem duas ou três por célula da grande. */
-export const natureLayer = (_mesh: Mesh, source: { name: string }) => (/^(capim|junco|taboa)$/.test(source.name) ? 'detail' : 'scenery');
+export const natureLayer = (_mesh: Mesh, source: { name: string }) => (/^(capim|junco|taboa|ninfeia|flor-dagua)$/.test(source.name) ? 'detail' : 'scenery');
 
 /** Moita de flores baixas: `count` flores espalhadas num raio, todas da mesma cor (`branca`, `amarela` ou `roxa`). */
 export function flowers(seed: number, kind: 'branca' | 'amarela' | 'roxa', count = 9, radius = 0.7): Group {
@@ -287,5 +289,5 @@ export function lilies(seed: number, count = 4, radius = 0.42): Group {
     pads.push(new CircleGeometry(size, 14, r() * 6, 5.6).deleteAttribute('uv').rotateX(-Math.PI / 2).translate(x, 0.012 + i * 0.002, z));
     if (i === 0) flower = [new IcosahedronGeometry(0.075, 1).deleteAttribute('uv').translate(x, 0.06, z)];
   }
-  return new Group().add(mesh('ninfeia', pads), mesh('flor-branca', flower));
+  return new Group().add(mesh('ninfeia', pads), mesh('flor-dagua', flower));
 }

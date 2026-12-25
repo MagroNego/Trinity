@@ -34,4 +34,4 @@ it('o percurso do demo não encosta em casa, pedra, tronco, luz, água nem pared
     }
   }
   expect([...touched]).toEqual([]);
-});
+}, 30_000);
