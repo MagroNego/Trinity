@@ -15,14 +15,14 @@ const up = new Vector3(0, 1, 0);
 
 // Quentes e apagados: o herói é azul e lilás, a chefe é prata e vermelha, e no meio da briga a cor é o que os separa.
 export const FALLEN_MATERIALS: Record<string, AsciiMaterialDef> = {
-  osso: { glyphs: '0O8@Q9Cesc=~', color: '#cdbf9d', ink: [0.45, 1], gamma: 0.95, variety: 0.2, crease: 0.4 },
-  'ferro-velho': { glyphs: '@8%#0S$oxs=+', color: '#a07f62', ink: [0.42, 1], variety: 0.2, contour: 1, crease: 0.25 },
-  'cobre-velho': { glyphs: '@8%#0o=+', color: '#c98f55', ink: [0.55, 1], variety: 0.1, contour: 0, crease: 0 },
-  trapo: { glyphs: '8&%S$B3Z5Xaxos=+:', color: '#7c5644', ink: [0.4, 0.92], variety: 0.3, crease: 0.2 },
-  pelego: { glyphs: '%#&8SsJ}{"~', color: '#7d6a55', ink: [0.4, 0.95], variety: 0.5, contour: 0.8, crease: 0 },
-  'pele-morta': { glyphs: '0Oo8Q9Cesc=~', color: '#a59d88', ink: [0.44, 0.95], variety: 0.2, crease: 0.2 },
-  escudo: { glyphs: '#%HX8=+', color: '#7a4f3a', ink: [0.45, 1], variety: 0.1, contour: 1, crease: 0.3 },
-  'lamina-velha': { glyphs: '#%8H$=+~', color: '#b8b0a4', ink: [0.6, 1], variety: 0.1, contour: 1, crease: 0 },
+  osso: { glyphs: '=o0', color: '#cdbf9d', ink: [0.45, 1], gamma: 0.95, variety: 0, crease: 0.4 },
+  'ferro-velho': { glyphs: '=o8', color: '#a07f62', ink: [0.42, 1], variety: 0, contour: 1, crease: 0.25 },
+  'cobre-velho': { glyphs: '=8', color: '#c98f55', ink: [0.55, 1], variety: 0, contour: 0, crease: 0 },
+  trapo: { glyphs: '+xX', color: '#7c5644', ink: [0.4, 0.92], variety: 0, crease: 0.2 },
+  pelego: { glyphs: '~s8', color: '#7d6a55', ink: [0.4, 0.95], variety: 0, contour: 0.8, crease: 0 },
+  'pele-morta': { glyphs: '=o0', color: '#a59d88', ink: [0.44, 0.95], variety: 0, crease: 0.2 },
+  escudo: { glyphs: '+x#', color: '#7a4f3a', ink: [0.45, 1], variety: 0, contour: 1, crease: 0.3 },
+  'lamina-velha': { glyphs: '=o8', color: '#b8b0a4', ink: [0.6, 1], variety: 0, contour: 1, crease: 0 },
   'olho-morto': { glyphs: '#@', color: ICE, core: '#ffffff', ink: [1, 1], variety: 0, contour: 0, crease: 0, glow: 2 },
 };
 

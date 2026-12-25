@@ -57,21 +57,21 @@ function wear(t: Tailor): void {
 
 export const VALKYRIE: Outfit = {
   materials: {
-    'pele-clara': { glyphs: '0Oo8Q9Cesc=~', color: '#e6c4ac', ink: [0.5, 1], gamma: 0.9, variety: 0.2, crease: 0.4 },
+    'pele-clara': { glyphs: '=o0', color: '#e6c4ac', ink: [0.5, 1], gamma: 0.9, variety: 0, crease: 0.4 },
     // Prata polida: vai do escuro ao branco mais depressa que o aço do ceifador.
-    prata: { glyphs: '@8%#0S$oxs=+:', color: '#e4ecfb', ink: [0.4, 1], gamma: 0.92, variety: 0.15, contour: 1, crease: 0.45 },
-    'ouro-branco': { glyphs: '@8%#0o=+', color: '#ffdf8e', ink: [0.75, 1], variety: 0.1, contour: 0, crease: 0, glow: 0.2 },
-    'malha-prata': { glyphs: '8&@0QOoec=~:', color: '#a9b0bc', ink: [0.36, 0.92], variety: 0.5, crease: 0.2 },
-    asa: { glyphs: '8%#HX$oxs=+~', color: '#f4f8ff', ink: [0.55, 1], variety: 0.1, contour: 1, crease: 0.7 },
+    prata: { glyphs: '=o8', color: '#e4ecfb', ink: [0.4, 1], gamma: 0.92, variety: 0, contour: 1, crease: 0.45 },
+    'ouro-branco': { glyphs: '=8', color: '#ffdf8e', ink: [0.75, 1], variety: 0, contour: 0, crease: 0, glow: 0.2 },
+    'malha-prata': { glyphs: '+x#', color: '#a9b0bc', ink: [0.36, 0.92], variety: 0, crease: 0.2 },
+    asa: { glyphs: '=o8', color: '#f4f8ff', ink: [0.55, 1], variety: 0, contour: 1, crease: 0.7 },
     // A noite azul apaga vermelho: um pouco de luz própria o mantém vivo longe do fogo.
-    manto: { glyphs: '8&%S$B3Z5Xaxos=+:', color: '#e01f30', ink: [0.44, 1], variety: 0.3, crease: 0.4, glow: 0.16 },
-    'barra-manto': { glyphs: '#%&8X=+', color: '#ffc65c', ink: [0.6, 1], variety: 0.1, contour: 0, crease: 0, glow: 0.22 },
+    manto: { glyphs: '+xX', color: '#e01f30', ink: [0.44, 1], variety: 0, crease: 0.4, glow: 0.16 },
+    'barra-manto': { glyphs: '+#', color: '#ffc65c', ink: [0.6, 1], variety: 0, contour: 0, crease: 0, glow: 0.22 },
     // Louro quase branco: ao vento, é a linha clara contra o vermelho do manto.
-    cabeleira: { glyphs: '%#&8SsJ}{"~', color: '#ffd9a8', ink: [0.52, 1], variety: 0.3, contour: 0.9, crease: 0.2, glow: 0.16 },
+    cabeleira: { glyphs: '~s8', color: '#ffd9a8', ink: [0.52, 1], variety: 0, contour: 0.9, crease: 0.2, glow: 0.16 },
     'olho-gelo': { glyphs: '#@', color: ICE, core: '#ffffff', ink: [0.9, 1], variety: 0, contour: 0, crease: 0, glow: 1.6 },
-    gelo: { glyphs: '@#%&8X*+', color: '#22aef5', core: '#d9f7ff', ink: [0.75, 1], variety: 0.3, contour: 1, crease: 0.55, glow: 1.1 },
-    'fio-gelo': { glyphs: '@#8&*o+', color: ICE, core: '#ffffff', ink: [0.85, 1], variety: 0.2, contour: 0.9, crease: 0, glow: 1.7 },
-    'cabo-machado': { glyphs: '#%HX=+', color: '#8b8fa0', ink: [0.45, 1], variety: 0.1, contour: 0.6, crease: 0 },
+    gelo: { glyphs: '+X8', color: '#22aef5', core: '#d9f7ff', ink: [0.75, 1], variety: 0, contour: 1, crease: 0.55, glow: 1.1 },
+    'fio-gelo': { glyphs: 'o8', color: ICE, core: '#ffffff', ink: [0.85, 1], variety: 0, contour: 0.9, crease: 0, glow: 1.7 },
+    'cabo-machado': { glyphs: ':X', color: '#8b8fa0', ink: [0.45, 1], variety: 0, contour: 0.6, crease: 0 },
   },
   garment(bone, x, y, z) {
     if (/head/.test(bone)) return z < -0.02 || y > 1.7 ? 'cabeleira' : 'pele-clara';
