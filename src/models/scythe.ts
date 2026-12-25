@@ -14,6 +14,8 @@ export const SCYTHE_MATERIALS: Record<string, AsciiMaterialDef> = {
   'fio-lua': { glyphs: '@#8&*o+', color: BLUE_MOON, core: '#eef5ff', ink: [0.8, 1], variety: 0.2, contour: 0.8, crease: 0, glow: 1.9 },
   // Desenho gravado na lâmina: um sulco e as estrelas, acesos por dentro.
   'gravura-lua': { glyphs: '*+x8o', color: '#3f7dff', core: '#d6e6ff', ink: [0.7, 1], variety: 0.2, contour: 0, crease: 0, glow: 1.5 },
+  // A lâmina com a luz da lanterna dentro: o aço some, fica só o arco aceso.
+  'lamina-acesa': { glyphs: '8@&0*', color: '#6f9bff', core: '#ffffff', ink: [0.85, 1], variety: 0.15, contour: 0.4, crease: 0, hold: 0.5, glow: 2.6 },
   'fita-foice': { glyphs: '#%&8X=+', color: '#4a5796', ink: [0.45, 1], variety: 0.2, contour: 0.6, crease: 0.2 },
   'cabo-foice': { glyphs: '#%HX=+', color: '#7d7a92', ink: [0.5, 1], variety: 0.1, contour: 0, crease: 0 },
   'prata-foice': { glyphs: '@8%#0o=+', color: '#c3c8d8', ink: [0.55, 1], variety: 0.1, contour: 0.8, crease: 0 },
@@ -53,6 +55,10 @@ export interface Scythe {
   /** Dois pontos da lâmina, no espaço da foice: a base e a ponta. */
   heel: Vector3;
   tip: Vector3;
+  /** O dorso da lâmina, por onde a luz corre até a ponta. */
+  crown: Vector3;
+  /** Enche a lâmina de luz, de 0 a 1. Com `grow` ela também cresce: 0,25 é um quarto maior. `tip` acompanha. */
+  charge(k: number, grow?: number): void;
 }
 
 /** Origem onde a mão da frente segura; +y vai para a lâmina, que abre para +x. Tem 2,3 m, mais alta que o dono. */
@@ -73,13 +79,27 @@ export function scythe({ intensity = 3.4, distance = 5 } = {}): Scythe {
   const fittings = [ring(0.2), ring(-0.2), ring(-0.62), ring(0.74, 0.04, 0.09), bare(new TorusGeometry(0.105, 0.017, 6, 16).translate(0, 0.96, 0)), bare(new CylinderGeometry(0.026, 0.002, 0.2, 6).rotateX(Math.PI).translate(0.055, -1.1, 0).rotateZ(0))];
   const gem = bare(new SphereGeometry(0.062, 10, 8).translate(0, 0.96, 0)), light = new PointLight(MOONLIGHT, intensity, distance, 1.3);
   light.position.set(0.5, 1.0, 0);
+  // A mesma lâmina, um pouco mais cheia, com a origem no encaixe: é dali que ela cresce.
+  const full = crescent(points([-0.18, 1.0], [0.08, 1.62], [1.02, 1.55], [1.28, 0.47]), points([0.02, 0.86], [0.26, 1.1], [0.84, 1.05], [1.28, 0.47]), 0.075, 18, 0.5), lit = part(mergeGeometries([full.body, full.edge]).translate(0, -SOCKET, 0), 'lamina-acesa');
+  lit.position.y = SOCKET;
+  lit.visible = false;
+  const heel = new Vector3(0, 0.95, 0), tip = new Vector3(1.24, 0.5, 0), crown = new Vector3(0.72, 1.32, 0), ends = [tip, crown].map((v) => [v, v.clone()] as const);
+  const charge = (k: number, grow = 0) => {
+    const size = 1 + grow * k;
+    lit.visible = k > 0.04;
+    lit.scale.set(size, size, 0.4 + 0.6 * k);
+    for (const [v, rest] of ends) v.set(rest.x * size, SOCKET + (rest.y - SOCKET) * size, 0);
+    light.intensity = intensity * (0.12 + 1.6 * k);
+  };
   const object = new Group().add(
-    part(mergeGeometries([blade.body, horn.body, ...teeth]), 'lamina-lua'), part(mergeGeometries([blade.edge, horn.edge, gem]), 'fio-lua'),
+    lit, part(mergeGeometries([blade.body, horn.body, ...teeth]), 'lamina-lua'), part(mergeGeometries([blade.edge, horn.edge, gem]), 'fio-lua'),
     part(new TubeGeometry(shaft, 22, 0.024, 7), 'cabo-foice'), part(mergeGeometries(fittings), 'prata-foice'),
     part(mergeGeometries([...groove, ...stars]), 'gravura-lua'), part(mergeGeometries([...wraps, ...tails]), 'fita-foice'), light,
   );
-  return { object, light, heel: new Vector3(0, 0.95, 0), tip: new Vector3(1.24, 0.5, 0) };
+  return { object, light, heel, tip, crown, charge };
 }
+/** Onde a lâmina entra no cabo. */
+const SOCKET = 0.96;
 
 /** Arma na horizontal, girada `angle` a partir da frente (positivo é a esquerda), subida `rise`; o fio vai para `toward`. */
 export function sweep(angle: number, rise: number, toward: 1 | -1): Pick<Stance, 'way' | 'edge'> {
@@ -100,10 +120,21 @@ export interface Strike { clip: AnimationClip; from: number; to: number }
 export interface ScytheMoves {
   /** Foice no ombro, uma mão só. Para `addOverlay(carry, 'DEF-shoulderR')`. */
   carry: AnimationClip;
+  /** Lanterna à frente, na mão esquerda. Para `addOverlay(bear, 'DEF-shoulderL')`. */
+  bear: AnimationClip;
+  /** Os três golpes leves e, depois deles, os três pesados: a ceifa que sobe, o moinho e o cometa. */
   slashes: readonly Strike[];
   dash: AnimationClip;
-  /** Lâmina erguida: chama a magia. */
+  /** A foice sai da mão e volta. */
+  hurl: AnimationClip;
+  /** Lanterna à frente, foice recuada, e o arco que solta a crescente. */
+  sling: AnimationClip;
+  /** Lâmina erguida ao lado da lanterna: chama as estrelas. */
   cast: AnimationClip;
+  /** Lanterna lançada à frente e a foice puxando para si: abre o eclipse. */
+  hook: AnimationClip;
+  /** A lanterna sobe ao longo da lâmina e a deixa acesa. */
+  temper: AnimationClip;
   /** Foice ao alto com as duas mãos e descida: chama a lua. */
   call: AnimationClip;
 }
@@ -133,12 +164,51 @@ export function scytheMoves(humanoid: Object3D, idle: AnimationClip, fist: Anima
   const throwIt: Stance = { ...raise, grip: [-0.3, 1.34, 0.42], way: [-0.2, 0.86, 0.46], free: [0.12, 1.3, 0.6], hips: [0, -0.12, 0.12], turn: [0.12, 0, 0], bend: [0.16, 0, 0] };
   const high: Stance = { grip: [-0.12, 1.86, 0.16], way: [-0.02, 1, -0.06], edge: [1, 0, 0.1], low: 0.34, hips: [0, 0.03, 0], bend: [-0.22, 0, 0], look: [-0.35, 0, 0], left: [0.2, 0, 0.12, 0.2], right: [-0.2, 0, -0.12, -0.3] };
   const plant: Stance = { grip: [-0.16, 1.16, 0.42], way: [0, 1, 0.02], edge: [1, 0, 0.1], low: 0.36, hips: [0, -0.24, 0.08], turn: [0.16, 0, 0], bend: [0.2, 0, 0], left: [0.2, 0, 0.32, 0.2], right: [-0.2, 0.04, -0.3, -0.4] };
+  const bear: Stance = { ...carry, free: [0.46, 1.27, 0.4] };
+  // Pesado sozinho: do chão, à direita, para o alto, à esquerda. O corpo sobe junto.
+  const low4: Stance = { grip: [-0.42, 0.92, -0.06], way: [-0.62, -0.3, -0.72], edge: [0.1, -0.5, 0.86], low: 0.38, spin: -0.35, hips: [-0.04, -0.3, -0.04], turn: [0.16, -0.5, 0], bend: [0.2, -0.55, 0], left: [0.16, 0, 0.36, 0.1], right: [-0.24, 0, -0.3, -0.9] };
+  const mid4: Stance = { grip: [-0.12, 1.08, 0.5], way: [-0.5, -0.12, 0.86], edge: [0.55, 0.8, 0.25], low: 0.36, spin: 0, hips: [0.02, -0.16, 0.12], turn: [0.06, 0.05, 0], bend: [0.05, 0, 0], left: [0.17, 0, 0.5, 0.1], right: [-0.2, 0.06, -0.38, -0.5] };
+  const top4: Stance = { grip: [0.16, 1.66, 0.3], way: [0.42, 0.9, 0.1], edge: [0.25, -0.15, -0.95], low: 0.36, spin: 0.35, hips: [0.05, 0.05, 0.14], turn: [-0.1, 0.35, 0], bend: [-0.22, 0.35, 0], look: [-0.1, 0, 0], left: [0.16, 0, 0.42, 0.2], right: [-0.14, 0.14, -0.3, -0.2] };
+  const rest4: Stance = { ...top4, right: [-0.16, 0.06, -0.3, -0.3], grip: [0.2, 1.52, 0.22], way: [0.5, 0.8, -0.3], hips: [0.03, -0.06, 0.1], bend: [-0.1, 0.35, 0] };
+  // Moinho: duas voltas de corpo inteiro com a foice aberta, andando para a frente.
+  const mill = (spin: number, up: number, tip: number): Stance => ({ ...whirl(spin, up), ...sweep(1.25, tip, 1), grip: [0.16, 1.08 + up, 0.46] });
+  const land5: Stance = { ...land2, spin: 12.56 }, rest5: Stance = { ...rest2, spin: 12.56 };
+  // Cometa: agacha, sobe bem alto com a lâmina para trás e desce inteiro em cima dela.
+  const crouch6: Stance = { grip: [-0.24, 1.0, 0.1], ...chop(-1.0, -0.4), low: 0.4, hips: [0, -0.36, -0.02], turn: [0.3, -0.2, 0], bend: [0.24, -0.2, 0], left: [0.16, 0, 0.26, 0.1], right: [-0.18, 0, -0.24, -0.4] };
+  const leap6: Stance = { grip: [-0.12, 2.3, 0.0], ...chop(-1.5, -0.1), low: 0.36, hips: [0, 0.78, 0], turn: [-0.24, 0, 0], bend: [-0.4, 0, 0], left: [0.13, 1.02, 0.22, 0], right: [-0.15, 0.86, -0.42, -0.2] };
+  const over6: Stance = { grip: [-0.08, 2.1, 0.42], ...chop(0.3, -0.03), low: 0.36, hips: [0, 0.5, 0.12], turn: [0.22, 0, 0], bend: [0.24, 0, 0], left: [0.15, 0.6, 0.42, 0], right: [-0.18, 0.62, -0.36, -0.2] };
+  const hit6: Stance = { ...hit3, grip: [-0.05, 0.8, 0.66], ...chop(1.98), hips: [0, -0.42, 0.24], turn: [0.5, 0, 0], bend: [0.5, 0, 0] };
+  const rest6: Stance = { ...hit6, grip: [-0.06, 0.86, 0.6], ...chop(1.88), hips: [0, -0.34, 0.18] };
+  // A foice sai da mão: o braço abre atrás, solta à frente e fica esperando a volta.
+  const cock7: Stance = { grip: [-0.52, 1.24, -0.18], ...sweep(-2.6, 0.1, 1), free: [0.22, 1.24, 0.5], spin: -0.4, hips: [-0.04, -0.2, -0.06], turn: [0.06, -0.5, 0], bend: [0, -0.6, 0], left: [0.16, 0, 0.36, 0.1], right: [-0.24, 0, -0.28, -0.9] };
+  const loose7: Stance = { grip: [0.08, 1.2, 0.62], ...sweep(0.5, 0, 1), free: [0.42, 1.06, -0.04], spin: 0.3, hips: [0.04, -0.24, 0.16], turn: [0.24, 0.35, 0], bend: [0.18, 0.4, 0], left: [0.18, 0, 0.5, 0.15], right: [-0.16, 0.14, -0.44, -0.2] };
+  const wait7: Stance = { ...loose7, grip: [-0.2, 1.24, 0.56], ...sweep(-0.3, 0.1, 1), free: [0.4, 1.1, 0.2], spin: 0, hips: [0.02, -0.16, 0.08], turn: [0.1, 0.1, 0], bend: [0.05, 0, 0] };
+  const catch7: Stance = { ...wait7, grip: [-0.44, 1.2, 0.1], ...sweep(-1.5, 0.3, 1), spin: -0.2, hips: [-0.02, -0.2, -0.02], turn: [0, -0.3, 0], bend: [0, -0.3, 0] };
+  // Magias: a esquerda traz a lanterna, a direita leva a foice até a luz.
+  const load8: Stance = { grip: [-0.44, 1.26, 0.06], way: [-0.5, 0.62, 0.3], edge: [0.8, 0.2, 0.5], free: [0.2, 1.34, 0.52], hips: [0, -0.14, 0], turn: [0.04, -0.3, 0], bend: [0, -0.35, 0], left: [0.17, 0, 0.34, 0.1], right: [-0.22, 0, -0.26, -0.8] };
+  const back8: Stance = { ...load8, grip: [-0.5, 1.16, -0.08], ...sweep(-2.1, 0.12, 1), free: [0.26, 1.3, 0.48], spin: -0.2 };
+  const cut8: Stance = { grip: [0.02, 1.1, 0.56], ...sweep(0.7, -0.02, 1), free: [0.44, 1.12, 0.06], spin: 0.2, hips: [0.03, -0.24, 0.14], turn: [0.16, 0.2, 0], bend: [0.14, 0.3, 0], left: [0.18, 0, 0.5, 0.1], right: [-0.2, 0.08, -0.4, -0.4] };
+  const end8: Stance = { ...cut8, grip: [0.14, 1.08, 0.42], ...sweep(1.6, 0.06, 1), spin: 0.3 };
+  const offer9: Stance = { grip: [-0.46, 1.36, -0.06], way: [-0.35, 0.72, -0.4], edge: [0.6, 0.1, 0.8], free: [0.12, 1.4, 0.62], hips: [0, -0.1, 0.08], turn: [0.05, 0.05, 0], bend: [0.06, -0.1, 0], left: [0.17, 0, 0.42, 0.1], right: [-0.2, 0, -0.26, -0.6] };
+  const reach9: Stance = { ...offer9, grip: [-0.22, 1.34, 0.56], way: [-0.05, 0.5, 0.86], edge: [0.3, -0.8, 0.45], free: [0.3, 1.26, 0.4], hips: [0, -0.18, 0.14], bend: [0.2, 0.1, 0] };
+  const pull9: Stance = { ...reach9, grip: [-0.4, 1.0, 0.12], way: [-0.3, 0.55, 0.62], edge: [0.35, -0.7, -0.5], free: [0.38, 1.16, 0.2], hips: [-0.02, -0.26, -0.08], turn: [-0.06, -0.25, 0], bend: [-0.05, -0.25, 0] };
+  const low10: Stance = { grip: [-0.3, 1.12, 0.36], way: [0.5, 0.78, 0.2], edge: [0.78, -0.5, 0.1], free: [0.06, 1.3, 0.5], hips: [0, -0.12, 0.02], turn: [0, 0, 0], bend: [0.05, -0.05, 0], left: [0.18, 0, 0.26, 0.2], right: [-0.2, 0, -0.2, -0.6] };
+  const high10: Stance = { ...low10, free: [0.34, 1.62, 0.42], bend: [-0.1, 0.05, 0], look: [-0.15, 0, 0], hips: [0, -0.05, 0.03] };
+  const show10: Stance = { ...low10, grip: [-0.44, 1.12, 0.14], ...sweep(-1.2, -0.1, 1), free: [0.42, 1.16, 0.22], hips: [0, -0.2, 0.05], turn: [0.1, -0.2, 0] };
   return {
+    bear: clip('Lanterna à frente', [[0, bear]]),
+    hurl: clip('Arremesso', [[0, cock7], [0.1, cock7], [0.17, loose7], [0.34, wait7], [0.62, wait7], [0.72, catch7], [0.95, catch7]]),
+    sling: clip('Solta a crescente', [[0, load8], [0.13, load8], [0.19, back8], [0.27, cut8], [0.36, end8], [0.6, end8]]),
+    hook: clip('Abre o eclipse', [[0, offer9], [0.2, offer9], [0.3, reach9], [0.42, pull9], [0.7, pull9]]),
+    temper: clip('Acende a lâmina', [[0, low10], [0.06, low10], [0.32, high10], [0.46, show10], [0.75, show10]]),
     carry: clip('Foice no ombro', [[0, carry]]),
     slashes: [
       { clip: clip('Ceifa 1', [[0, wind1], [0.12, { ...wind1, ...sweep(-2.6, 0.26, 1) }], [0.2, mid1], [0.26, end1], [0.5, rest1]]), from: 0.14, to: 0.26 },
       { clip: clip('Ceifa 2', [[0, coil2], [0.11, whirl(1.3, 0.06)], [0.18, whirl(3.5, 0.14)], [0.25, whirl(5.7, 0.05)], [0.34, land2], [0.56, rest2]]), from: 0.12, to: 0.24 },
       { clip: clip('Ceifa 3', [[0, { ...rest2, spin: 0 }], [0.15, rise3], [0.23, top3], [0.29, over3], [0.36, hit3], [0.78, rest3]]), from: 0.26, to: 0.37 },
+      { clip: clip('Ceifa que sobe', [[0, low4], [0.17, { ...low4, hips: [-0.04, -0.34, -0.06] }], [0.24, mid4], [0.31, top4], [0.7, rest4]]), from: 0.19, to: 0.31 },
+      { clip: clip('Moinho', [[0, coil2], [0.12, mill(1.2, 0.05, -0.1)], [0.24, mill(4.2, 0.16, 0.06)], [0.36, mill(7.2, 0.18, -0.06)], [0.48, mill(10.2, 0.1, 0.05)], [0.6, land5], [0.95, rest5]]), from: 0.14, to: 0.26 },
+      { clip: clip('Cometa', [[0, crouch6], [0.08, crouch6], [0.24, leap6], [0.33, { ...leap6, grip: [-0.12, 2.36, 0.02], hips: [0, 0.84, 0.04] }], [0.4, over6], [0.47, hit6], [1.05, rest6]]), from: 0.37, to: 0.48 },
     ],
     dash: clip('Investida', [[0, lean], [0.12, { ...lean, hips: [0, -0.34, 0.16], turn: [0.62, 0, 0] }], [0.24, { ...lean, hips: [0, -0.2, 0.08], turn: [0.36, 0, 0] }]]),
     cast: clip('Conjura', [[0, raise], [0.16, raise], [0.28, throwIt], [0.55, throwIt]]),

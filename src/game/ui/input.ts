@@ -3,8 +3,8 @@ import type { Orders } from '../rules';
 import type { Action, Settings } from './settings';
 
 export type Step = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'sim' | 'volta' | 'pausa';
-/** Botões do controle padrão do navegador: 0 e 1 embaixo e à direita, 2 e 3 à esquerda e em cima, 5 e 7 no ombro direito. */
-const PAD: readonly (readonly [button: number, action: 'ataque' | 'investida' | 'crescente' | 'constelacao' | 'lua'])[] = [[0, 'investida'], [1, 'investida'], [2, 'ataque'], [3, 'constelacao'], [5, 'crescente'], [7, 'lua'], [4, 'crescente']];
+/** Botões do controle padrão do navegador: 0 embaixo, 1 à direita, 2 à esquerda, 3 em cima; 4 e 6 no ombro esquerdo, 5 e 7 no direito. */
+const PAD: readonly (readonly [button: number, action: Exclude<Action, 'cima' | 'baixo' | 'esquerda' | 'direita' | 'pausa'>])[] = [[0, 'investida'], [1, 'constelacao'], [2, 'ataque'], [3, 'pesado'], [4, 'encanto'], [5, 'crescente'], [6, 'eclipse'], [7, 'lua']];
 const PAD_MENU: Record<number, Step> = { 0: 'sim', 1: 'volta', 9: 'pausa', 12: 'cima', 13: 'baixo', 14: 'esquerda', 15: 'direita' };
 const DEAD = 0.28;
 
@@ -99,9 +99,8 @@ export class Input {
     const d = ground(x, y), o: Orders = { x: d.x, z: d.z }, p = this.pressed;
     if (p.has('ataque')) o.attack = true;
     if (p.has('investida')) o.dash = true;
-    if (p.has('crescente')) o.crescente = true;
-    if (p.has('constelacao')) o.constelacao = true;
-    if (p.has('lua')) o.lua = true;
+    if (p.has('pesado')) o.hard = true;
+    for (const s of ['crescente', 'constelacao', 'eclipse', 'encanto', 'lua'] as const) if (p.has(s)) o[s] = true;
     p.clear();
     return o;
   }

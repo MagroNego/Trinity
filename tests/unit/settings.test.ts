@@ -31,6 +31,7 @@ describe('troca de teclas', () => {
     expect(new Set(all).size).toBe(all.length);
     expect((Object.keys(keys) as Action[]).every((a) => keys[a].length > 0)).toBe(true);
   });
+  it('de fábrica, nenhuma tecla serve a duas ações', () => { const all = Object.values(restore(null).keys).flat(); expect(new Set(all).size).toBe(all.length); });
   it('os nomes cabem numa tecla', () => { expect(['KeyW', 'Space', 'Digit3', 'ArrowLeft', 'Mouse2'].map(keyName)).toEqual(['W', 'Espaço', '3', '←', 'Botão dir.']); });
 });
 

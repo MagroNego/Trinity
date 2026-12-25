@@ -5,6 +5,7 @@ import { createDemoScene, type DemoScene } from '../demo/scene';
 import { type Actor, clipOf, fallen, valkyrie } from '../models/cast';
 import type { FallenMoves } from '../models/fallen';
 import { chase } from '../models/moves';
+import type { ScytheMoves } from '../models/scythe';
 import { BLUE_MOON } from '../models/scythe';
 import { ICE, type ValkyrieMoves } from '../models/valkyrie';
 import { iceGate } from './arena';
@@ -14,7 +15,7 @@ import { applyGraphics, type Graphics, PROFILES } from './graphics';
 import { fromCenter, THRONE, toWall } from './place';
 import { Puppet } from './puppet';
 import { createWorlds, type RealmId, REALMS, type Worlds } from './realms';
-import { type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, isFoe, type Orders, SLASHES, wrapAngle } from './rules';
+import { type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, isFoe, lastCut, type Orders, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
 
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
 const SHOTS = { caminho: 165, arena: 132, chefe: 106 } as const;
@@ -53,6 +54,13 @@ export interface Game {
   readonly graphics: Graphics;
 }
 
+/** O gesto de cada magia. Em todas a lanterna vem à frente antes de a foice se mexer. */
+const GESTURE = { crescente: 'sling', constelacao: 'cast', eclipse: 'hook', encanto: 'temper', lua: 'call' } as const satisfies Record<Spell, keyof ScytheMoves>;
+/** Os golpes que também bebem da lanterna: o cometa. */
+const COMET = 5;
+/** Quanto a lâmina acesa cresce. */
+const GROW = 0.24;
+
 /** Força da mola que vira o corpo do herói: em 0,1 s ele já fez 80% da volta. */
 const TURN = 30;
 
@@ -74,8 +82,15 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   worlds.enter('lua');
   const effects = new Effects(engine);
   const hit = clipOf(model, 'Hit_Chest'), fall = clipOf(model, 'Death01'), { moves } = hero;
-  const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.cast, moves.call, hit, fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
+  const { lantern } = hero;
+  lantern.object.visible = true;
+  lantern.light.castShadow = false;
+  // O braço da lanterna acompanha um pouco a passada: preso de todo, ele pareceria de outro corpo.
+  demo.animator.addOverlay(moves.bear, 'DEF-shoulderL', 0.84);
+  const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.hurl, moves.sling, moves.cast, moves.hook, moves.temper, moves.call, hit, fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
   let haunt = 0, chip = 0;
+  /** A luz no caminho da lanterna à foice, quanto dela já está na lâmina, e quanto a lâmina cresceu. */
+  const flow = { head: 0, tail: 0 }, lit = { k: 0, grow: 0 };
   // Correndo, ele se joga para a frente, e a foice desce do ombro e vai arrastada atrás.
   Object.assign(demo.animator, { lean: 0.12, sway: 1, grip: 0.25 });
   let gliding = false, towed = 0, still = 0;
@@ -158,6 +173,14 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       }
       case 'morte': effects.burst('alma', e.foe.x, 0.1, e.foe.z); break;
       case 'ferido': effects.burst('ferida', h.x, 1.1, h.z, e.heading); effects.shake = Math.max(effects.shake, 0.09); break;
+      case 'magia': effects.burst('derrama', lantern.heart.x, lantern.heart.y, lantern.heart.z); break;
+      case 'encanto': effects.burst('esquiva', h.x, 0.3, h.z); effects.ring('lua', h.x, h.z, 2.2, 0.45); effects.flash('#c6d8ff', h.x, 2, h.z, 14, 0.5); break;
+      case 'apaga': hero.weapon.object.localToWorld(at.copy(hero.weapon.crown)); effects.burst('derrama', at.x, at.y, at.z); break;
+      case 'eclipse': effects.eclipse(e.well); effects.flash(BLUE_MOON, e.well.x, 1.8, e.well.z, 12, 1.2); break;
+      case 'colapso': effects.collapse(e.well); break;
+      case 'arremesso': effects.burst('lasca', h.x, 1.2, h.z, e.thrown.heading); break;
+      case 'volta': effects.burst('chegada', h.x, 0.2, h.z); effects.flash(BLUE_MOON, h.x, 1.4, h.z, 7, 0.2); break;
+      case 'fenda': effects.crack(e.x, e.z, e.heading); break;
       case 'crescente': effects.flash(BLUE_MOON, h.x, 1.3, h.z, 8, 0.25); break;
       case 'constelacao': effects.constellation(e.stars); break;
       case 'estouro': for (const m of e.stars.marks) { effects.burst('corte', m.target.x + m.dx, isFoe(m.target) ? 0.9 : 1.7, m.target.z + m.dz); } if (e.stars.marks[0]) { const { target } = e.stars.marks[0]; effects.flash('#a9c4ff', target.x, 1.6, target.z, 14, 0.35); } break;
@@ -183,6 +206,23 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   };
 
   // ----------------------------------------------------------------------------------------------------------- os corpos
+  /** A lanterna, a luz que sai dela e a lâmina que a recebe. */
+  const kindle = (dt: number) => {
+    const h = fight.hero, { act } = h, cast = act?.kind === 'magia' ? SPELLS[act.spell].cast : act?.kind === 'golpe' && act.index === COMET ? SLASHES[COMET].from : 0, t = cast ? (act as { t: number }).t : 0;
+    // A luz chega à ponta um pouco antes de a magia sair; depois a lanterna para de dar, e o fio se recolhe na lâmina.
+    if (cast && t < cast + 0.22) { flow.head = MathUtils.smoothstep(t, 0.02, cast * 0.92); flow.tail = MathUtils.smoothstep(t, cast * 0.62, cast + 0.2); } else flow.head = flow.tail = 0;
+    const full = cast ? MathUtils.smoothstep(flow.head, 0.45, 1) * (1 - MathUtils.smoothstep(t, cast + 0.12, cast + 0.4)) : 0, hot = act?.kind === 'golpe' && (act.moonlit || act.index > 2) ? 0.7 : act?.kind === 'investida' && act.rip ? 0.8 : 0;
+    const goal = Math.max(full, hot, h.lit > 0 ? 0.86 + 0.14 * Math.sin(engine.weather.time * 9) : 0);
+    lit.k += (goal - lit.k) * (1 - Math.exp(-dt * (goal > lit.k ? 34 : 9)));
+    lit.grow += ((h.lit > 0 ? GROW : 0) - lit.grow) * (1 - Math.exp(-dt * 10));
+    hero.weapon.charge(lit.k, lit.grow);
+    hero.weapon.object.visible = !fight.thrown;
+    // Apagada, a foice não gasta uma das luzes da tela: quem ilumina em volta é a lanterna.
+    hero.weapon.light.visible = lit.k > 0.05;
+    lantern.update(dt, engine.weather.time, h.moon / HERO.moon, cast && t < cast ? 1 : 0);
+    effects.pour(lantern, hero.weapon, flow.head, flow.tail);
+  };
+
   const moveHero = (dt: number) => {
     const h = fight.hero, { act } = h;
     let cutting = false;
@@ -190,9 +230,10 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     else if (act.kind === 'golpe') {
       const s = SLASHES[act.index]!, m = moves.slashes[act.index]!;
       body.show(m.clip, act.t);
-      cutting = act.t > s.from - 0.04 && act.t < s.to + 0.03;
+      cutting = act.t > s.from - 0.04 && act.t < lastCut(s) + 0.03;
     } else if (act.kind === 'investida') body.show(moves.dash, act.t);
-    else if (act.kind === 'magia') { const moonfall = act.spell === 'lua'; body.show(moonfall ? moves.call : moves.cast, moonfall ? act.t * 1.1 : act.t); }
+    else if (act.kind === 'arremesso') body.show(moves.hurl, act.t);
+    else if (act.kind === 'magia') body.show(moves[GESTURE[act.spell]], act.spell === 'lua' ? act.t * 1.1 : act.t);
     else body.show(act.kind === 'caido' ? fall : hit, act.t);
     yawGoal.x = yaw.x + wrapAngle(h.heading - yaw.x);
     chase(yaw, yawSpeed, yawGoal, TURN, dt);
@@ -205,6 +246,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     still = running ? 0 : still + dt;
     if (running || still > 0.4) towed = Math.min(1, Math.max(0, towed + dt * (running ? 1 / 0.2 : -1 / 0.6)));
     hero.tow.update(dt, demo.carry.weight * towed * towed * (3 - 2 * towed));
+    kindle(dt);
     // Rasgando, a lâmina deixa rastro na investida inteira.
     slash.cut(dt, cutting || (act?.kind === 'investida' && !!act.rip));
     chip -= dt;
@@ -282,9 +324,10 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     spark -= dt;
     if (spark > 0 || fight.hero.act?.kind === 'caido') return;
     spark = 0.1;
-    const who = turn++ % 4;
+    const who = turn++ % 5;
     if (who === 1 && plume) vertex(plume.object as never, 0.85);
     else if (who === 3) hero.weapon.object.localToWorld(at.lerpVectors(hero.weapon.heel, hero.weapon.tip, 0.4 + 0.6 * Math.random()));
+    else if (who === 4) at.copy(lantern.heart);
     else if (cape) vertex(cape.object as never, 0.9);
     effects.burst('brilho', at.x, at.y, at.z);
   };
@@ -296,6 +339,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     moveHero(pace);
     moveFoes(pace);
     moveQueen(pace);
+    effects.hurled(fight.thrown, pace);
     effects.update(pace, fight.shots);
     sparkle(pace);
     closing = MathUtils.clamp(closing + (fight.closed && fight.stage !== 'vitoria' ? pace : -pace) / 0.5, 0, 1);
@@ -349,6 +393,9 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     demo.advance(0);
     demo.settle();
     body.reset();
+    lantern.reset();
+    Object.assign(lit, { k: 0, grow: 0 });
+    kindle(0);
     effects.clear();
     ghosts.clear();
     haunt = 0;

@@ -3,6 +3,7 @@ import { AnimationClip, DirectionalLight, HemisphereLight, Mesh, type Object3D, 
 import { AsciiEngine, WalkAnimator } from '../engine';
 import { HUMANOID_LEGS, HUMANOID_TORSO } from '../models/humanoid';
 import { CAST_MATERIALS, clipOf, fallen, reaper, valkyrie } from '../models/cast';
+import type { Lantern } from '../models/lantern';
 import type { Tow } from '../models/moves';
 import { loadModel } from './model';
 import { GROUND_MATERIALS } from './props';
@@ -22,7 +23,7 @@ sun.castShadow = true;
 fill.position.set(5, 1.6, -0.6);
 engine.scene.add(sun, sky, fill);
 
-const model = await loadModel(), actors = new Map<CastName, { root: Object3D; actions: Map<string, ReturnType<WalkAnimator['addAction']>>; animator: WalkAnimator; tow: Tow | null; update: (dt: number) => void; reset: () => void }>();
+const model = await loadModel(), actors = new Map<CastName, { root: Object3D; actions: Map<string, ReturnType<WalkAnimator['addAction']>>; animator: WalkAnimator; tow: Tow | null; held: Lantern | null; update: (dt: number) => void; reset: () => void }>();
 const byName = (_mesh: Mesh, src: { name: string }) => src.name;
 function actor(who: CastName) {
   let a = actors.get(who);
@@ -30,9 +31,12 @@ function actor(who: CastName) {
     const shape = who === 'ceifador' ? reaper(model) : who === 'valquiria' ? valkyrie(model) : fallen(model, who)(), { root, moves, dressed } = shape;
     engine.add(root, { layer: 'character', material: byName });
     const animator = new WalkAnimator(root, { idle: clipOf(model, who === 'guerreiro' ? 'Sword_Idle' : 'Idle_Loop'), walk: clipOf(model, 'Walk_Loop'), run: clipOf(model, new URLSearchParams(location.search).get('corrida') ?? 'Sprint_Loop'), legs: HUMANOID_LEGS, torso: HUMANOID_TORSO });
-    const clips = Object.values(moves).flat().flatMap((m) => (m instanceof AnimationClip ? [m] : m && 'clip' in m ? [m.clip] : [])).filter((c) => c !== moves.carry);
+    const clips = Object.values(moves).flat().flatMap((m) => (m instanceof AnimationClip ? [m] : m && 'clip' in m ? [m.clip] : [])).filter((c) => c !== moves.carry && !('bear' in moves && c === moves.bear));
     if (moves.carry) animator.addOverlay(moves.carry, 'DEF-shoulderR');
-    a = { root, animator, tow: 'tow' in shape ? shape.tow : null, actions: new Map([...clips, clipOf(model, 'Hit_Chest'), clipOf(model, 'Death01')].map((c) => [c.name, animator.addAction(c)])), update: dressed.update, reset: dressed.reset };
+    if ('bear' in moves) animator.addOverlay(moves.bear, 'DEF-shoulderL', 0.85);
+    const held = 'lantern' in shape ? shape.lantern : null;
+    if (held) held.object.visible = true;
+    a = { root, animator, tow: 'tow' in shape ? shape.tow : null, held, actions: new Map([...clips, clipOf(model, 'Hit_Chest'), clipOf(model, 'Death01')].map((c) => [c.name, animator.addAction(c)])), update: dressed.update, reset: () => { dressed.reset(); held?.reset(); } };
     actors.set(who, a);
   }
   for (const [name, o] of actors) o.root.visible = name === who;
@@ -66,6 +70,7 @@ window.sheet = ({ who, clip, times, heading = 0.35, zoom = 205, night = false, w
       if (act) { act.weight = 1; act.time = Math.max(0, t - (39 - k) / 60); }
       a.animator.update(1 / 60);
       a.tow?.update(1 / 60, towed);
+      a.held?.update(1 / 60, 0, 0.8, 0);
       if (k === 0) a.reset(); else a.update(1 / 60);
     }
     if (pace) for (let k = 0; k < Math.round(t * 60); k++) {
@@ -73,6 +78,7 @@ window.sheet = ({ who, clip, times, heading = 0.35, zoom = 205, night = false, w
       a.root.position.z += Math.cos(a.root.rotation.y) * pace / 60;
       a.animator.update(1 / 60);
       a.tow?.update(1 / 60, towed);
+      a.held?.update(1 / 60, 0, 0.8, 0);
       a.update(1 / 60);
     }
     engine.camera.target.set(a.root.position.x, 0.95 * scale, a.root.position.z);
