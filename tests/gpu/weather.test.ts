@@ -81,6 +81,25 @@ it('água: anda com o relógio, para com ele, e a chuva faz anéis', async () =>
   expect(r.used).toBeGreaterThan(2);
 }, 60_000);
 
+it('rio: os riscos descem inteiros, no sentido e na velocidade da corrente', async () => {
+  const r = await call('current', false);
+  expect(r.sameTime).toBe(0);
+  expect(r.moved).toBeGreaterThan(0.1);
+  expect(r.carried).toBeLessThan(0.01); // quatro células depois, é o mesmo desenho, quatro células abaixo
+  expect(r.green).toBeGreaterThan(0.05); // a cor da corrente é só dos riscos; o resto é a água
+  expect(r.green).toBeLessThan(0.4);
+  expect(r.strange).toBe(0);
+}, 60_000);
+it('cachoeira: quase toda branca, com vãos na cor da corrente, e sempre mudando', async () => {
+  const r = await call('current', true);
+  expect(r.sameTime).toBe(0);
+  expect(r.moved).toBeGreaterThan(0.2);
+  expect(r.white).toBeGreaterThan(0.55);
+  expect(r.green).toBeGreaterThan(0.02);
+  expect(r.green).toBeLessThan(0.3);
+  expect(r.strange).toBe(0);
+}, 60_000);
+
 describe('tudo ligado ao mesmo tempo', () => {
   it.each([['tudo', 3.2], ['shadows,rain', 8.3]])('%s em %f s: imagem só de glifos inteiros, contorno só em contorno', async (mood, t) => {
     const r = await call('reconstruct', 'm', t, false, true, mood);

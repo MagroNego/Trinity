@@ -232,11 +232,24 @@ cheia. Quando não houver caractere para o meio, aumente `variety`.
 **`detail`** tem `size` (tamanho da mancha em x, y, z), `strength` (de 0 a 1) e `flow` (para onde ela corre, em
 unidades por segundo). É o `flow` que faz a chama subir.
 
-**`water`** tem `waves` (força das ondas, de 0 a 2, padrão 1) e `shine` (concentração dos reflexos, padrão 70). É
-pensada para malhas planas:
+**`water`** transforma a malha em água. É pensada para malhas planas, menos na queda:
+
+| Campo | Padrão | O que é |
+|---|---|---|
+| `waves` | `1` | Força das ondas, de 0 a 2 |
+| `shine` | `70` | Concentração dos reflexos das luzes |
+| `current` | nenhuma | Cor dos riscos que descem com a corrente. Sem ela, a água é parada |
+| `speed` | `1` | Velocidade da corrente, em unidades por segundo |
+| `fall` | `false` | Queda d'água: fios densos na cor do material, com a cor de `current` nos vãos |
+
+Com `current`, a malha precisa do atributo `flow`, com quatro números por vértice: posição de margem a margem,
+posição rio abaixo (as duas em unidades de mundo), força da corrente e espuma (estas de 0 a 1). Onde a força é
+zero, a água volta a ter só ondas: é assim que o rio entra no lago sem emenda. A água anda com `weather.time`.
+
 
 ```ts
 engine.materials.define('agua', { glyphs: ' .`:~"^+=*', color: '#3a83a6', contour: 0.9, water: { waves: 1 } });
+engine.materials.define('rio', { glyphs: ' .:~=+*#%', color: '#2b6f9c', variety: 0, contour: 0.9, water: { current: '#6fe6cb', speed: 0.9 } });
 engine.materials.define('chama', { glyphs: 'o&8@S$', color: '#ff5a1c', core: '#ffd27a', glow: 1.6, hold: 0.3, contour: 0 });
 ```
 
