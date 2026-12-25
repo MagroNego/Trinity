@@ -84,18 +84,23 @@ describe('menus', () => {
     await press('ArrowDown', 'ArrowRight');
     const after = await place();
     expect([after.scale, after.width]).toEqual([0.75, before.width * 0.75]);
-    expect(JSON.parse(await page.evaluate("localStorage.getItem('trinity.opcoes.1')"))).toMatchObject({ quality: 'sua', graphics: { scale: 0.75 } });
+    expect(JSON.parse(await page.evaluate("localStorage.getItem('trinity.opcoes.2')"))).toMatchObject({ quality: 'sua', graphics: { scale: 0.75 } });
     await press('ArrowLeft', 'Escape');
   }, 60_000);
   it('uma tecla trocada funciona no jogo, e Esc pausa e volta', async () => {
     await press('ArrowDown', 'Enter');
     expect(await screen()).toBe('controles');
-    await press('ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter', 'KeyL', 'Escape', 'ArrowDown', 'Enter');
+    await press(...Array<string>(6).fill('ArrowDown'), 'Enter', 'KeyL', 'Escape', 'ArrowDown', 'Enter');
     await play(page, 2);
     expect([(await place()).id, await screen()]).toEqual(['bosque', null]);
     await page.keyboard.press('KeyL');
     await play(page, 0.1);
     expect(await page.evaluate("import('/src/game/main.ts').then(({ game }) => game.fight.hero.act?.kind)")).toBe('investida');
+    await press('Escape');
+    expect(await screen()).toBe('pausa');
+    await press('ArrowDown', 'Enter');
+    expect(await screen()).toBe('combos');
+    expect(await page.locator('.combos .linha').first().locator('.golpe').allTextContents()).toEqual(['J', 'J', 'J']);
     await press('Escape');
     expect(await screen()).toBe('pausa');
     const x = await page.evaluate("import('/src/game/main.ts').then(({ game }) => game.fight.since)");
