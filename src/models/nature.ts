@@ -7,7 +7,7 @@ import {
   BufferAttribute, BufferGeometry, CatmullRomCurve3, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, Quaternion, Vector3,
 } from 'three';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { AsciiMaterialDef } from 'glifo3d';
 
 /** Materiais usados pelas malhas deste arquivo; o nome da malha é o nome do material. */
@@ -50,8 +50,9 @@ class Builder {
   }
 }
 
+/** Vértices iguais viram um só: a GPU calcula cada um uma vez, e não uma por triângulo. */
 const mesh = (material: string, parts: BufferGeometry[]) =>
-  new Mesh(mergeGeometries(parts)!, Object.assign(new MeshBasicMaterial(), { name: material }));
+  new Mesh(mergeVertices(mergeGeometries(parts)!), Object.assign(new MeshBasicMaterial(), { name: material }));
 
 /** Tubo que afina ao longo de uma curva: tronco, galhos e raízes. */
 function limb(points: Vector3[], radii: number[], sides = 9, rings = 12): BufferGeometry {
@@ -74,8 +75,8 @@ function limb(points: Vector3[], radii: number[], sides = 9, rings = 12): Buffer
 }
 
 /** Tufo de folhas: bola amassada, com pontas do tamanho de uma ou duas células. */
-function clump(at: Vector3, size: Vector3, heart: Vector3, seed: number, rough = 1): BufferGeometry {
-  const g = new IcosahedronGeometry(1, 6);
+function clump(at: Vector3, size: Vector3, heart: Vector3, seed: number, rough = 1, detail = 6): BufferGeometry {
+  const g = new IcosahedronGeometry(1, detail);
   const p = g.getAttribute('position'), normal = g.getAttribute('normal');
   const d = new Vector3(), v = new Vector3(), n = new Vector3(), s = seed * 7.31;
   for (let i = 0; i < p.count; i++) {
@@ -94,8 +95,8 @@ function clump(at: Vector3, size: Vector3, heart: Vector3, seed: number, rough =
   return g;
 }
 
-/** Árvore de copa larga. Malhas `tronco` e `folha`. */
-export function tree(seed: number, height = 3.2): Group {
+/** Árvore de copa larga. Malhas `tronco` e `folha`. `detail` menor serve para as que só aparecem de longe. */
+export function tree(seed: number, height = 3.2, detail = 6): Group {
   const r = random(seed), h = height, wood: BufferGeometry[] = [], leaves: BufferGeometry[] = [];
   const lean = new Vector3((r() - 0.5) * 0.16 * h, 0, (r() - 0.5) * 0.16 * h);
   const fork = lean.clone().multiplyScalar(0.6).setY(h * 0.42), top = lean.clone().setY(h * 0.74);
@@ -106,7 +107,7 @@ export function tree(seed: number, height = 3.2): Group {
     wood.push(limb([out.clone().multiplyScalar(0.02 * h).setY(h * 0.09), out.clone().multiplyScalar(0.07 * h).setY(h * 0.025), out.clone().multiplyScalar(0.13 * h).setY(-0.03)], [0.03 * h, 0.022 * h, 0.008 * h], 6, 6));
   }
   const heart = lean.clone().setY(h * 0.66);
-  const add = (at: Vector3, size: number, flat = 0.78) => leaves.push(clump(at, new Vector3(size, size * flat, size), heart, seed + leaves.length * 3.7));
+  const add = (at: Vector3, size: number, flat = 0.78) => leaves.push(clump(at, new Vector3(size, size * flat, size), heart, seed + leaves.length * 3.7, 1, detail));
   add(top.clone().setY(h * 0.8), h * 0.2);
   for (let i = 0; i < 6; i++) {
     const a = turn + (i / 6) * Math.PI * 2 + (r() - 0.5) * 0.5, far = h * (0.2 + r() * 0.07);

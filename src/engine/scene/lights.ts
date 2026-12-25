@@ -159,8 +159,10 @@ vec3 diffuseLight(vec3 world, vec3 n) {
   }
   for (int i = 0; i < uPointCount; i++) {
     vec3 to = uPointPosition[i] - world;
-    float d = max(length(to), 1e-3), facing = dot(n, to / d), reach = falloff(i, d);
-    if (facing > 0.0 && reach > 0.0) light += uPointColor[i] * facing * reach * lampReaches(i, world, n);
+    float d2 = dot(to, to), far = uPointRange[i].x;
+    if (dot(n, to) <= 0.0 || (far > 0.0 && d2 >= far * far)) continue; // a maioria das luzes não chega aqui
+    float d = max(sqrt(d2), 1e-3), facing = dot(n, to / d), reach = falloff(i, d);
+    if (reach > 0.0) light += uPointColor[i] * facing * reach * lampReaches(i, world, n);
   }
   return light;
 }
