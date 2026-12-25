@@ -1,6 +1,6 @@
 import { DirectionalLight, HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshBasicMaterial, type Object3D, PointLight, Vector3 } from 'three';
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { AsciiEngine, type CellSize, DEFAULT_CELL, WalkAnimator } from '../engine';
+import { AsciiEngine, type CellSize, DEFAULT_CELL, type LayerName, WalkAnimator } from '../engine';
 import { CLOTHES_MATERIALS, dress, holdInHand, HUMANOID_LEGS, HUMANOID_TORSO, TORCH_ARM } from '../models/humanoid';
 import { barrel, bridge, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, well, woodpile } from '../models/buildings';
 import { brazier, castsShadow, lamp, LAMP_MATERIALS, type LightSource, torch } from '../models/lamps';
@@ -8,7 +8,7 @@ import { crystal, MAGIC_MATERIALS, staff } from '../models/magic';
 import { greatsword, holdSword, sheatheSword, shoulderCarry, SWORD_ARM, SWORD_MATERIALS } from '../models/greatsword';
 import { fallingLeaves, LEAF_MATERIALS } from '../models/leaves';
 import { bush, flowers, grass, lilies, NATURE_MATERIALS, natureLayer, pebbles, pine, reeds, rocks, tree } from '../models/nature';
-import { type Bed, drift, LEVEL, waterway } from '../models/river';
+import { type Bed, drift, foamLines, gravel, LEVEL, RIVER_MATERIALS, riverStones, type Stone, stoneFoam, waterway } from '../models/river';
 import { HIGHLAND_MATERIALS, snowfall, snowyPine } from '../models/highland';
 import { waterfall, WATERFALL_MATERIALS } from '../models/waterfall';
 import { GROUND_MATERIALS, groundWithWater } from './props';
@@ -76,8 +76,13 @@ export const PLACES = {
 /** O rio: sai do poço da cachoeira, passa debaixo da ponte, entra no lago e segue para fora do mapa. */
 export const RIVER: Bed = [
   [2.1, -5.9, 2.66, 1.1], [2.9, -4.75, 2.35, 0.8], [3.8, -3.15, 1.3, 1], [4.5, -1.7, 0.72, 1.35], [4.85, -0.6, 0.68, 1.3], [4.7, 0.75, 0.7, 1.1], [4.1, 1.95, 0.66, 1.1], [3.25, 2.85, 0.6, 0.9],
-  [2.3, 3.2, 0.7, 0.6], [1.6, 3.75, 0.62, 0.7], [1.75, 5, 0.5, 1.1], [2.15, 6.3, 0.52, 1.2], [3, 7.8, 0.58, 1.1], [4.6, 9.6, 0.6, 1.1], [7.4, 12, 0.7, 1], [12, 15.5, 0.8, 1], [20, 21, 0.9, 1],
+  [2.3, 3.2, 0.75, 0.6], [1.6, 3.8, 0.8, 0.7], [1.75, 5, 0.86, 1.1], [2.15, 6.3, 0.9, 1.2], [3, 7.8, 0.9, 1.1], [4.6, 9.6, 0.9, 1.1], [7.4, 12, 0.9, 1], [12, 15.5, 0.9, 1], [20, 21, 0.9, 1],
 ];
+
+/** Pedras que saem da água; a espuma desvia delas. */
+const STONES: readonly Stone[] = [{ x: 3.75, z: -3.55, r: 0.34 }, { x: 2.75, z: -3.75, r: 0.2 }, { x: 1.5, z: 4.7, r: 0.36 }, { x: 2.15, z: 5.1, r: 0.19 }, { x: 4.98, z: 0.35, r: 0.17 }];
+/** As ninfeias, que a espuma também contorna. */
+const LILIES: readonly Stone[] = [{ x: 0.95, z: 3.25, r: 0.42 }, { x: 2.15, z: 3.3, r: 0.34 }];
 
 /** O poço, para a câmera saber que o personagem chegou perto. */
 const POOL = { x: 3.3, z: -4 };
@@ -96,6 +101,8 @@ const PINES: readonly (readonly [u: number, out: number, size: number, snow: boo
 ];
 
 /** Paredão ao fundo, com a queda virada para a câmera. */
+/** A água vai para a grade fina, a mesma da queda: a margem fica em degraus menores. */
+const waterLayer = (_mesh: Mesh, source: { name: string }) : LayerName => (source.name === 'agua' ? 'detail' : 'scenery');
 export const createFall = () => waterfall({
   at: PLACES.fall, turn: Math.PI / 4,
   left: [[-13, -12.5], [-5.5, -8.2], [-2.6, -5.7], [-0.7, -4.7]], right: [[4.8, -8.5], [6.6, -9.1], [9.2, -9.8], [14, -11], [30, -14]],
@@ -159,7 +166,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   const engine = new AsciiEngine({ canvas, width, height, cell });
   const m = engine.materials;
 
-  for (const [name, def] of Object.entries({ ...CLOTHES_MATERIALS, ...GROUND_MATERIALS, ...BUILDING_MATERIALS, ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...MAGIC_MATERIALS, ...WATERFALL_MATERIALS, ...HIGHLAND_MATERIALS, ...LEAF_MATERIALS, ...SWORD_MATERIALS })) m.define(name, def);
+  for (const [name, def] of Object.entries({ ...CLOTHES_MATERIALS, ...GROUND_MATERIALS, ...RIVER_MATERIALS, ...BUILDING_MATERIALS, ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...MAGIC_MATERIALS, ...WATERFALL_MATERIALS, ...HIGHLAND_MATERIALS, ...LEAF_MATERIALS, ...SWORD_MATERIALS })) m.define(name, def);
 
   const human = await loadModel(humanoidUrl);
 
@@ -172,12 +179,15 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     { material: 'terra', seed: 3, points: [[-2.4, -1.0, 0.5], [-1.9, 0.0, 0.42], [-0.6, 0.85, 0.6], [1.2, 0.95, 0.72], [2.9, 0.55, 0.62], [3.7, -0.9, 0.5], [5.6, -2.3, 0.42], [9, -3.4, 0.45], [16, -5, 0.5]] },
     { material: 'terra', seed: 8, points: [[-0.6, 0.8, 0.4], [-1.5, 2.1, 0.42], [-2.2, 4, 0.4], [-2.4, 7, 0.45], [-1.5, 14, 0.5]] },
     { material: 'laje', seed: 5, points: [[-2.4, -1.15, 0.62], [-2.35, -0.6, 0.6], [-2.05, -0.05, 0.42]] },
-  ]), { material: byName, castShadow: false });
+  ]), { material: byName, castShadow: false, layer: waterLayer });
   // O corpo da queda vai para a grade fina; as gotas são glifos soltos, que não têm grade.
-  engine.add(fall.object, { material: byName, layer: (_mesh, source) => (/^rocha/.test(source.name) ? 'detail' : 'scenery'), castShadow: (mesh) => (mesh.material as { name: string }).name === 'rocha' });
+  engine.add(fall.object, { material: byName, layer: (_mesh, source) => (/^(rocha|agua)/.test(source.name) ? 'detail' : 'scenery'), castShadow: (mesh) => (mesh.material as { name: string }).name === 'rocha' });
   engine.scene.add(snowfall(fall.place, { y: fall.height, spread: 11, depth: 11 }));
-  // Do poço até o lago, e do lago para fora do mapa. No lago a água para, e as letras também.
-  engine.scene.add(drift(RIVER, { from: 0.5, to: 2.4, lanes: 17, foam: 2.4 }), drift(RIVER, { from: 2.2, to: 7.4 }), drift(RIVER, { from: 9.4, to: 13 }));
+  engine.add(riverStones(STONES), { material: 'pedra-rio' });
+  engine.add(gravel(way, { x: [-0.6, 8], z: [-5.4, 13] }), { material: 'cascalho', layer: 'detail', castShadow: false });
+  // Ciscos onde há corrente; as linhas de espuma atravessam também o lago.
+  engine.scene.add(drift(RIVER, { from: 0.6, to: 2.4, lanes: 5 }), drift(RIVER, { from: 2.2, to: 7.4, lanes: 2 }), drift(RIVER, { from: 9.4, to: 13, lanes: 2 }));
+  engine.scene.add(...foamLines(RIVER, { from: 0.9, to: 13, stones: [...STONES, ...LILIES] }), ...stoneFoam(STONES));
   const crossing = bridge();
   crossing.position.set(PLACES.bridge[0], 0, PLACES.bridge[1]);
   crossing.rotation.y = 0.62;
@@ -349,7 +359,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
       // Perto do poço a câmera abre e sobe. A passagem dura um segundo, e não a caminhada inteira: a cada mudança de zoom
       // todos os glifos mudam.
       const away = Math.hypot(walker.x - POOL.x, walker.z - POOL.z), { camera } = engine, { target } = camera;
-      const next = whole ? 'inteira' : away < (shot === 'poço' ? 3.8 : 3) ? 'poço' : 'perto';
+      const next = whole ? 'inteira' : away < (shot === 'poço' ? 4.4 : 3.6) ? 'poço' : 'perto';
       if (next !== shot) { shot = next; moving = 0; from = { zoom: camera.pixelsPerUnit, at: target.clone() }; }
       const { zoom, up, lift } = SHOTS[shot], goal = shot === 'inteira' ? WHOLE : camera.groundDirection(0, 1).multiplyScalar(up).add(new Vector3(walker.x, home.y - 0.1 + lift, walker.z));
       moving = Math.min(1, moving + dt / 1.1);

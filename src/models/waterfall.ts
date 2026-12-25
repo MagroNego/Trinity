@@ -3,12 +3,12 @@ import { BufferAttribute, BufferGeometry, Group, MathUtils, Mesh, MeshBasicMater
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type AsciiMaterialDef, LooseGlyphs } from 'glifo3d';
 import { boulder } from './nature';
-import { type Bed, LEVEL, sampleBed, sparse, spread } from './river';
+import { type Bed, foamLines, LEVEL, sampleBed, sparse, sparseGlint, spread, GLINTS } from './river';
 
 export const WATERFALL_MATERIALS: Record<string, AsciiMaterialDef> = {
-  rocha: { glyphs: ' .,:;+=xo%', color: '#6c6f74', ink: [0, 0.6], gamma: 1.9, variety: 0.6, contour: 0, crease: 0, pattern: { kind: 'cells', size: [0.52, 0.4], strength: 0.85, relief: 0.8, grain: 0.7, tint: '#74766c' } },
+  rocha: { glyphs: ' .,:;+=xo%', color: '#6c6f74', ink: [0, 0.6], gamma: 1.9, variety: 0.6, fill: 0.4, shade: 1, contour: 0, crease: 0, pattern: { kind: 'cells', size: [0.52, 0.4], strength: 0.85, relief: 0.8, grain: 0.7, tint: '#74766c' } },
   // As pedras em que a água bate: quase pretas, sem traço em volta. Quem desenha a silhueta delas é a água e a névoa atrás.
-  'rocha-molhada': { glyphs: ' .:cosxze03%$', color: '#7d8099', ink: [0, 0.78], gamma: 1.8, variety: 0.9, contour: 0, crease: 0, pattern: { kind: 'cells', size: [0.5, 0.2], strength: 0.9, relief: 0.6, grain: 0.8, tint: '#4c4f66' } },
+  'rocha-molhada': { glyphs: ' .:cosxze03%$', color: '#7d8099', ink: [0, 0.78], gamma: 1.8, variety: 0.9, fill: 0.36, shade: 1, contour: 0, crease: 0, pattern: { kind: 'cells', size: [0.5, 0.2], strength: 0.9, relief: 0.6, grain: 0.8, tint: '#4c4f66' } },
 };
 
 type Point = readonly [x: number, z: number];
@@ -120,7 +120,7 @@ export interface WaterfallOptions {
 }
 export interface Waterfall {
   object: Group;
-  /** Os glifos soltos, que já estão em `object`: letras do rio que passam da beira, fios que caem, saltos, e os véus da água, da crista das pedras, da arrebentação e da névoa. */
+  /** Os glifos soltos, que já estão em `object`: pontos de luz do rio que passam da beira, fios que caem, saltos, e os véus da água, da crista das pedras, da arrebentação e da névoa. */
   water: { lip: LooseGlyphs; threads: LooseGlyphs; leaps: LooseGlyphs; body: LooseGlyphs; crest: LooseGlyphs; burst: LooseGlyphs; fog: LooseGlyphs };
   /** Altura do chão num ponto: 0 embaixo, e a do patamar em cima deles. */
   level(x: number, z: number): number;
@@ -161,7 +161,8 @@ export function waterfall({ at: [fx, fz], turn, height = 5.2, width = 5, bank = 
   // Na beira de cima, pedras cobertas do mesmo que o chão.
   object.add(new Mesh(mergeGeometries(([[-half - 0.2, 0.06, 0.26], [half + 0.22, 0.04, 0.28], [-half - 0.25, -0.85, 0.22], [half + 0.2, -1.1, 0.24]] as const).map(([u, out, s], i) => boulder(place(u, height + 0.03, out), new Vector3(s * 1.1, s, s), 70 + i * 7))), plain(top.ground)));
   object.add(new Mesh(mergeGeometries(LEDGES.map((l, i) => boulder(place(l.u * half, l.y * height, l.out), new Vector3(l.wide, l.tall, l.wide), 90 + i * 11))), plain('rocha-molhada')));
-  object.add(new Mesh(ribbon([...bed, [...flat(place(0, 0, -0.3)), half * 0.94, 1.1]], height + 0.012), plain('agua')));
+  const above: Bed = [...bed, [...flat(place(0, 0, 0.03)), half * 0.98, 1.1]];
+  object.add(new Mesh(ribbon(above, height + 0.012), plain('agua')), ...foamLines(above, { from: 1, y: height + 0.012, lines: [-0.4, 0.4] }));
 
   // O rio em cima, do ponto de vista da queda: `lane` vai de -1 a 1 na largura, e `far` é a distância até a beira.
   const course = sampleBed([...bed, [...flat(place(0, 0, -0.06)), half * 0.96, 1.1]]).reverse();
@@ -203,10 +204,10 @@ export function waterfall({ at: [fx, fz], turn, height = 5.2, width = 5, bank = 
   const fast = fall.map((p, i) => (i ? p.distanceTo(fall[i - 1]!) / STEP / FASTEST : 0)), home = (c: number) => (((c + 0.5) / COLUMNS) * 2 - 1) * half * 0.97;
   const teal = (c: number) => smooth(c * 0.47 + 3) > 0.86;
   const threadPaths = table(COLUMNS * RANKS, steps, (i, k) => {
-    const c = Math.floor(i / RANKS), at = fall[k * KEEP]!, { to, cover } = part(home(c), at.y), begins = 0.5 * smooth(c * 0.4 + 40);
+    const c = Math.floor(i / RANKS), at = fall[k * KEEP]!, { to, cover } = part(home(c), at.y), begins = 0.25 * smooth(c * 0.4 + 40);
     // Em cima a água é lenta e os glifos se encostariam: os lugares do meio só aparecem quando há espaço para eles.
     const room = fast[k * KEEP]! * 1.7 >= (i % RANKS) / RANKS ? 1 : 0;
-    return [new Vector3(to + (wild(i * 2.3) - 0.5) * 0.09, at.y, at.z + 0.05 * wild(c)), room * MathUtils.smoothstep(height - at.y, begins, begins + 0.35) * (1 - cover)];
+    return [new Vector3(to + (wild(i * 2.3) - 0.5) * 0.09, at.y, at.z + 0.05 * wild(c)), room * MathUtils.smoothstep(height - at.y, begins, begins + 0.25) * (1 - cover)];
   });
   const slots = sparse(COLUMNS, places);
   const thread = (green: boolean) => {
@@ -223,25 +224,29 @@ export function waterfall({ at: [fx, fz], turn, height = 5.2, width = 5, bank = 
   };
   const threads = thread(false).add(thread(true)) as LooseGlyphs;
 
-  // Letras do rio: descem em filas, dobram na beira, ficam brancas caindo e dão lugar aos fios.
-  const LANES = 17, lines = Array.from({ length: LANES }, (_, i) => plunge(stream((((i + 0.5) / LANES) * 2 - 1) * 0.9, 9), 0.8));
-  const lipSteps = Math.floor((Math.min(...lines.map((l) => l.length)) - 1) / KEEP) + 1, lipSeconds = (lipSteps - 1) * KEEP * STEP, each = Math.round(lipSeconds / 0.24);
-  const lipPaths = (white: boolean) => table(LANES, lipSteps, (i, k) => {
-    const at = lines[i]![k * KEEP]!, deep = height + 0.04 - at.y, turned = MathUtils.smoothstep(deep, 0.1, 1.6), light = Math.min(1, k / 12) * (1 - MathUtils.smoothstep(deep, 1.2, 2.6));
-    return [at, light * (white ? turned : 1 - turned)];
+  // Poucos pontos no rio de cima. Na beira eles dobram com a água e somem entre os fios.
+  const LANES = 5, lines = Array.from({ length: LANES }, (_, i) => plunge(stream((((i + 0.5) / LANES) * 2 - 1) * 0.9, 9), 0.8));
+  const lipSteps = Math.floor((Math.min(...lines.map((l) => l.length)) - 1) / KEEP) + 1, lipSeconds = (lipSteps - 1) * KEEP * STEP, each = Math.round(lipSeconds / 0.32);
+  const queue = sparse(LANES, each).filter(([lane, p]) => sparseGlint(p * LANES + lane));
+  const lip = new LooseGlyphs({
+    ...GLINTS, count: queue.length, period: lipSeconds, steps: lipSteps,
+    paths: table(LANES, lipSteps, (i, k) => {
+      const at = lines[i]![k * KEEP]!;
+      return [at, Math.min(1, k / 12) * (1 - MathUtils.smoothstep(height + 0.04 - at.y, 0.5, 1.8))];
+    }),
+    own: own(queue.map(([lane, p]) => [lane, ((p + wild(lane + 60)) / each) % 1, 0.5 + 0.5 * wild(lane * 7 + p)])),
   });
-  const lipOwn = own(sparse(LANES, each).map(([lane, p]) => [lane, ((p + wild(lane + 60)) / each) % 1, 0.7 + 0.3 * wild(lane * 7 + p)]));
-  const letters = { count: LANES * each, period: lipSeconds, steps: lipSteps, own: lipOwn, full: 80, size: [1.3, 1.7], turn: 0.15, glow: 0.9, plate: 0.2, glyphs: 'sS5eo09c~vnuz&3a6r' } as const;
-  const lip = new LooseGlyphs({ ...letters, paths: lipPaths(false), colors: [TEAL, TEAL, '#38bfa9', '#9af7e2'] }).add(new LooseGlyphs({ ...letters, paths: lipPaths(true), colors: [WHITE] })) as LooseGlyphs;
 
   const bottom = fall.at(-1)!.z, rows = (count: number, light = 1) => own(Array.from({ length: count }, (_, i) => [i, spread(i), light]));
   // Corpo da água: um véu azulado que desce junto com os fios e deixa ver as pedras atrás.
   const VEILS = 15, VEIL_GAP = 0.3, veilPlaces = Math.round(seconds / VEIL_GAP);
+  // Ele começa ralo em cima do rio e só está cheio quando a água dobra: a cor do rio passa para a da queda sem degrau.
+  const veilIn = Math.max(1, Math.round(fall.findIndex((p) => p.y < height - 0.12) / KEEP));
   const body = new LooseGlyphs({
     count: VEILS * veilPlaces, period: seconds, steps, veil: [1.1, 2.4], ragged: 0.45, full: 1, glow: 0.5, glyphs: '.', colors: ['#5f86c9', '#7f9cd6', '#9db0dc', '#8fa9dd'],
     paths: table(VEILS, steps, (i, k) => {
       const at = fall[k * KEEP]!, x = (((i + 0.5) / VEILS) * 2 - 1) * half * 0.88, { to, cover } = part(x, at.y);
-      return [new Vector3(to, at.y, at.z - 0.06), MathUtils.smoothstep(height - at.y, 0, 1.2) * (1 - 0.92 * cover) * 0.72];
+      return [new Vector3(to, at.y, at.z - 0.06), MathUtils.smoothstep(k, 0, veilIn) * (1 - 0.92 * cover) * 0.72];
     }),
     own: own(Array.from({ length: VEILS * veilPlaces }, (_, i) => [i % VEILS, (Math.floor(i / VEILS) / veilPlaces + wild(i % VEILS)) % 1, 0.6 + 0.4 * wild(i * 1.3)])),
   });
@@ -270,7 +275,10 @@ export function waterfall({ at: [fx, fz], turn, height = 5.2, width = 5, bank = 
     paths: table(FOG, fogSteps, (i, k) => {
       const f = k / (fogSteps - 1), q = (n: number) => wild(i * 3.3 + n * 8.1 + 9), x = q(1) * 2 - 1, near = i % 3;
       const at = near ? new Vector3(x * (half + 0.9 * f), LEVEL + 0.15 + (0.2 + 1.7 * q(2) * (1 - 0.5 * Math.abs(x))) * f, bottom + 0.1 + 0.3 * q(3)) : new Vector3(x * half * 0.8, LEVEL + 0.12, bottom + 0.6 + (0.6 + 2 * q(3)) * (0.3 + 0.7 * f));
-      return [at, Math.sin(Math.PI * f) * (near ? 0.3 : 0.26)];
+      // Fora do poço ela passa por cima do chão, mais alta e mais rala: rente a ele, o chão a cortaria em linha reta.
+      const aside = MathUtils.smoothstep(Math.abs(at.x), half * 0.8, half + 0.6);
+      at.y += 0.5 * aside;
+      return [at, Math.sin(Math.PI * f) * (near ? 0.3 : 0.26) * (1 - 0.55 * aside)];
     }),
     own: rows(FOG),
   });

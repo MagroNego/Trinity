@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { LooseGlyphs } from '../../src/engine';
 import { fallingLeaves, type Leaves } from '../../src/models/leaves';
 import { tree } from '../../src/models/nature';
-import { type Bed, drift, LEVEL, waterway } from '../../src/models/river';
+import { type Bed, drift, foamLines, gravel, LEVEL, waterway } from '../../src/models/river';
 import { waterfall } from '../../src/models/waterfall';
 
 const BED: Bed = [[0, -6, 0.6, 1], [0.4, -3, 0.5, 1.4], [0, 0, 0.6, 1], [0, 2, 0.7, 0.8]], POND = { x: 0, z: 3.5, radiusX: 1.8, radiusZ: 1.4 };
@@ -142,14 +142,14 @@ describe('cachoeira', () => {
     expect(aside / pathsOf(threads)).toBeGreaterThan(0.1);
     expect(aside / pathsOf(threads)).toBeLessThan(0.9); // e as pedras não tapam a queda
   });
-  it('na mesma fila ninguém divide lugar, nos fios e nas letras que passam da beira', () => {
+  it('na mesma fila ninguém divide lugar, nos fios e nos pontos que passam da beira', () => {
     for (const [swarm, perLane] of [[threads, 8], [lip, 1]] as const) {
       const { own, count } = swarm.options, lanes = new Map<number, number[]>();
       for (let i = 0; i < count; i++) { const lane = Math.floor(own![i * 3]! / perLane); lanes.set(lane, [...(lanes.get(lane) ?? []), own![i * 3 + 1]!]); }
       for (const phases of lanes.values()) {
         phases.sort((a, b) => a - b);
-        const gaps = phases.map((p, i) => (phases[i + 1] ?? phases[0]! + 1) - p);
-        expect(Math.min(...gaps) * phases.length).toBeGreaterThan(0.95);
+        const gaps = phases.map((p, i) => (phases[i + 1] ?? phases[0]! + 1) - p), apart = swarm === lip ? (0.3 / swarm.options.period) : 0.95 / phases.length;
+        expect(Math.min(...gaps)).toBeGreaterThan(apart);
       }
     }
   });
@@ -176,11 +176,11 @@ describe('cachoeira', () => {
   });
 });
 
-describe('letras no rio', () => {
-  const BIG: Bed = [[0, -6, 0.6, 1], [0.4, -3, 0.5, 1.4], [0, 0, 0.6, 1], [0, 2, 0.7, 0.8]], letters = drift(BIG), { options } = letters, count = options.count;
-  /** O mesmo que o shader faz: onde cada letra está na hora t. */
+describe('pontos de luz no rio', () => {
+  const BIG: Bed = [[0, -6, 0.6, 1], [0.4, -3, 0.5, 1.4], [0, 0, 0.6, 1], [0, 2, 0.7, 0.8]], glints = drift(BIG), { options } = glints, count = options.count;
+  /** O mesmo que o shader faz: onde cada ponto está na hora t. */
   const at = (t: number) => Array.from({ length: count }, (_, i) => {
-    const f = (((t / options.period + options.own![i * 3 + 1]!) % 1) + 1) % 1 * (options.steps - 1), k = Math.min(options.steps - 2, Math.floor(f)), lane = options.own![i * 3]!, a = pointOf(letters, lane, k), b = pointOf(letters, lane, k + 1);
+    const f = (((t / options.period + options.own![i * 3 + 1]!) % 1) + 1) % 1 * (options.steps - 1), k = Math.min(options.steps - 2, Math.floor(f)), lane = options.own![i * 3]!, a = pointOf(glints, lane, k), b = pointOf(glints, lane, k + 1);
     return { at: a.at.lerp(b.at, f - k), light: Math.min(a.light, b.light) };
   });
   it('ficam na água, na altura dela', () => {
@@ -195,17 +195,64 @@ describe('letras no rio', () => {
       seen.forEach((a, i) => { for (let j = 0; j < i; j++) closest = Math.min(closest, a.at.distanceTo(seen[j]!.at)); });
       expect(closest).toBeGreaterThan(0.05);
     }
-    expect(Math.min(...shown)).toBeGreaterThan(150);
-    expect(Math.max(...shown) / Math.min(...shown)).toBeLessThan(1.1);
+    // Poucos: a água é uma superfície lisa, e eles só dizem para onde ela corre.
+    const area = 8 * 2 * 0.57;
+    expect(Math.min(...shown) / area).toBeGreaterThan(2);
+    expect(Math.max(...shown) / area).toBeLessThan(9);
+    expect(Math.max(...shown) - Math.min(...shown)).toBeLessThan(Math.max(6, 0.2 * Math.max(...shown)));
   });
   it('descem na velocidade da água', () => {
     const before = at(1), after = at(1.1), speeds: number[] = [];
     before.forEach((a, i) => { const b = after[i]!; if (a.light > 0.3 && b.light > 0.3 && a.at.distanceTo(b.at) < 0.4) speeds.push(a.at.distanceTo(b.at) / 0.1 / (0.9 * way.current(a.at.x, a.at.z).length())); });
     speeds.sort((a, b) => a - b);
-    expect(speeds.length).toBeGreaterThan(100);
+    expect(speeds.length).toBeGreaterThan(15);
     expect(speeds[speeds.length >> 1]!).toBeGreaterThan(0.85);
     expect(speeds[speeds.length >> 1]!).toBeLessThan(1.15);
   });
+});
+
+describe('linhas de espuma', () => {
+  const BIG: Bed = [[0, -6, 0.9, 1], [0.4, -3, 0.8, 1.4], [0, 0, 0.9, 1], [0, 3, 0.9, 0.8]], ROCK = { x: 0.15, z: -1.4, r: 0.3 }, river = waterway({ x: 0, z: 4, radiusX: 1.8, radiusZ: 1.4 }, BIG);
+  const lines = foamLines(BIG, { stones: [ROCK] }), at = (g: LooseGlyphs, t: number) => {
+    const { count, own, period, steps, paths } = g.options, out: { at: Vector3; light: number }[] = [];
+    for (let i = 0; i < count; i++) {
+      const f = ((t / period + own![i * 3 + 1]!) % 1) * (steps - 1), k = Math.min(steps - 2, Math.floor(f)), p = (own![i * 3]! * steps + k) * 4, a = new Vector3().fromArray(paths, p), b = new Vector3().fromArray(paths, p + 4);
+      out.push({ at: a.lerp(b, f - k), light: Math.min(paths[p + 3]!, paths[p + 7]!) * own![i * 3 + 2]! });
+    }
+    return out;
+  };
+  it('ficam dentro do rio, na altura da água, e contornam a pedra', () => {
+    for (const g of lines) for (const t of [0, 2.3, 8.9]) for (const { at: p, light } of at(g, t)) {
+      if (light <= 0) continue;
+      expect(river.shore(p.x, p.z)).toBeLessThan(0.05);
+      expect(p.y).toBeCloseTo(LEVEL + 0.015, 5);
+      expect(Math.hypot(p.x - ROCK.x, p.z - ROCK.z)).toBeGreaterThan(ROCK.r);
+    }
+  });
+  it('a linha não pisca nem tem emenda: a cada instante são os mesmos pontos, um pouco mais abaixo', () => {
+    for (const g of lines) for (const t of [0.4, 4.7, 8.95]) {
+      const now = at(g, t).filter((p) => p.light > 0.35 && Math.hypot(p.at.x - ROCK.x, p.at.z - ROCK.z) > 0.6), then = at(g, t + 0.01).filter((p) => p.light > 0.1);
+      expect(now.length).toBeGreaterThan(100);
+      // Um centésimo de segundo depois, a água andou 1 cm (mais, só onde ela dá a volta na pedra, que fica de fora). Quem voltou ao começo deixou outro no lugar exato.
+      for (const p of now) expect(Math.min(...then.map((q) => q.at.distanceTo(p.at)))).toBeLessThan(0.02);
+      expect(Math.abs(then.length - at(g, t).filter((p) => p.light > 0.1).length)).toBeLessThan(0.03 * then.length);
+    }
+  });
+  it('cada glifo anda na velocidade da água', () => {
+    const speeds: number[] = [], a = at(lines[1]!, 1), b = at(lines[1]!, 1.1);
+    a.forEach((p, i) => { const q = b[i]!; if (p.light > 0.3 && q.light > 0.3 && p.at.distanceTo(q.at) < 0.4 && p.at.z > 0.2 && p.at.z < 1.8) speeds.push(p.at.distanceTo(q.at) / 0.1 / (0.9 * river.current(p.at.x, p.at.z).length())); });
+    speeds.sort((x, y) => x - y);
+    expect(speeds.length).toBeGreaterThan(30);
+    expect(speeds[speeds.length >> 1]!).toBeGreaterThan(0.85);
+    expect(speeds[speeds.length >> 1]!).toBeLessThan(1.2);
+  });
+});
+
+it('cascalho: quase todo na linha da água, e nenhum em cima do gramado', () => {
+  const p = gravel(way, { x: [-2, 2], z: [-5, 1.5] }).geometry.getAttribute('position'), near: number[] = [];
+  for (let i = 0; i < p.count; i++) near.push(way.shore(p.getX(i), p.getZ(i)));
+  expect(Math.max(...near)).toBeLessThan(0.22);
+  expect(near.filter((d) => d > -0.3).length / near.length).toBeGreaterThan(0.75);
 });
 
 describe('LooseGlyphs', () => {
