@@ -39,6 +39,8 @@ export class Weather {
   /** Vento no plano do chão (x, z), em unidades por segundo. Leva a neblina e inclina a chuva. */
   readonly wind = new Vector2(0.35, 0.1);
   readonly fog: Fog = { density: 0, height: 0.6, base: 0, patches: 0.6, color: color('#c3d2e6') };
+  /** Chão molhado, 0..1: poças que espelham, onde a superfície está deitada. Precisa de `engine.optics.reflections`. */
+  wet = 0;
   readonly rain: Rain = { amount: 0, speed: 7, length: 0.42, color: color('#a9c1dc') };
 
   /** @internal */

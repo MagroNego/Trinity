@@ -1,8 +1,9 @@
-import { Color, type ColorRepresentation, type Material, Mesh, NearestFilter, NoToneMapping, type Object3D, Scene, type ShaderMaterial, SkinnedMesh, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { Color, type ColorRepresentation, type Material, Mesh, NearestFilter, NoToneMapping, type Object3D, Scene, type ShaderMaterial, SkinnedMesh, type Texture, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
 import type { FontWeight } from './atlas/glyph-atlas';
 import { createComposePass } from './ascii/compose-pass';
 import { AsciiLayer, type DepthCues, type Occluder } from './ascii/layer';
 import { createMaskPass } from './ascii/mask-pass';
+import { type Grade, NO_OPTICS, type Optics, OpticsPass } from './ascii/optics';
 import { GridCamera, type GridFrame } from './camera/grid-camera';
 import { MaterialLibrary } from './materials/library';
 import { createSilhouetteMaterial, createSurfaceMaterial, type LayerUniforms } from './materials/surface-material';
@@ -107,6 +108,15 @@ export class AsciiEngine {
    * Fecha as superfícies sem clarear a cena; 0 deixa o fundo liso.
    */
   wash = 0.1;
+  /**
+   * Luz e lente: brilho que vaza, reflexos, desfoque, rastro, feixes de luz e mistura de tamanhos de letra. Tudo em contas por
+   * célula, e tudo desligado (0) até o jogo pedir; o que está em 0 não custa nada.
+   */
+  readonly optics: Optics = { ...NO_OPTICS };
+  /** Cor geral da imagem, por célula. */
+  readonly grade: Grade = { saturation: 1, contrast: 1, light: new Vector3(1, 1, 1), shadow: new Vector3() };
+  /** Ponto do mundo que fica nítido com `optics.blur`; null é o centro da tela. */
+  focusOn: Vector3 | null = null;
   readonly stats: FrameStats;
   /**
    * Personagem que carrega a grade da camada `character`. Andando, o corpo dele não atravessa
@@ -135,6 +145,9 @@ export class AsciiEngine {
   private readonly compose = createComposePass();
   private readonly maskPass = createMaskPass();
   private loosePass: LoosePass | null = null;
+  private opticsPass: OpticsPass | null = null;
+  /** Onde a câmera estava no quadro anterior, em pixels de mundo, e o relógio de então. */
+  private readonly passed = { x: 0, y: 0, time: 0, valid: false };
   /** Enxames visíveis neste quadro. */
   private readonly swarms: LooseGlyphs[] = [];
   /** @internal Uma amostra por célula do cenário; ver mask-pass.ts. */
@@ -329,6 +342,8 @@ export class AsciiEngine {
       scenery.invalidateHistory();
       detail.invalidateHistory();
       character.invalidateHistory();
+      this.opticsPass?.forget();
+      this.passed.valid = false;
       this.viewKey = viewKey;
     }
     if (this.characterAnchor !== this.lastAnchor) {
@@ -410,12 +425,41 @@ export class AsciiEngine {
     u.uFine.value.set(fineWidth, fineHeight);
     u.uDetailOffset.value.set(small.x.offset, small.y.offset);
     u.uActorOffset.value.set(actor.x.offset, actor.y.offset);
+    this.lookThrough(view, this.mask.texture);
     this.compose.render(this.renderer, null);
     if (this.swarms.length) {
       this.loosePass ??= new LoosePass(this.weather, this.lights.uniforms);
       this.loosePass.render(this.renderer, this.swarms, { camera: this.camera, width: this.width, height: this.height, layers: { scenery, detail: this.detailed ? detail : null, character }, frames: this.frames });
     }
     this.stats.end();
+  }
+
+  /** Luz e lente deste quadro, e a cor geral, para a composição. */
+  private lookThrough(view: ReturnType<GridCamera['view']>, mask: Texture): void {
+    const { optics: o, grade, frames, passed } = this, { scenery, detail, character } = this.layers, u = this.compose.uniforms, ppu = this.camera.pixelsPerUnit;
+    u.uTone.value.set(grade.saturation, grade.contrast);
+    u.uLight.value.copy(grade.light);
+    u.uShadow.value.copy(grade.shadow);
+    const x = view.center.dot(view.right) * ppu, y = view.center.dot(view.up) * ppu, dt = this.weather.time - passed.time;
+    // Um salto da câmera (outro lugar) não é velocidade.
+    const steps = dt > 0 && dt < 0.2 ? dt * 60 : 1, jump = Math.hypot(x - passed.x, y - passed.y) / steps > 160, still = !passed.valid || jump;
+    const velocity = { x: still ? 0 : (x - passed.x) / steps, y: still ? 0 : (y - passed.y) / steps };
+    Object.assign(passed, { x, y, time: this.weather.time, valid: true });
+    const any = o.glow > 0 || o.reflections > 0 || o.blur > 0 || o.motion > 0 || o.shafts > 0 || o.halos > 0 || o.mix > 0;
+    u.uAired.value = u.uMirrored.value = u.uLensed.value = u.uMixed.value = false;
+    if (!any) return;
+    this.opticsPass ??= new OpticsPass(this.lights.uniforms, this.weather.uniforms);
+    const { focus, range, air } = this.cues('scenery'), eye = view.back.dot(this.camera.object.position), at = this.focusOn ? eye - view.back.dot(this.focusOn) : focus;
+    const r = this.opticsPass.render(o, {
+      renderer: this.renderer, camera: this.camera, layers: { scenery, detail: this.detailed ? detail : null, character }, frames, mask,
+      focus: at, range, velocity, wet: Math.min(1, Math.max(0, this.weather.wet)), rain: this.weather.uniforms.uRain.value, air,
+    });
+    u.uAired.value = r.air !== null; u.tAir.value = r.air;
+    u.uMirrored.value = r.mirror !== null; u.tMirror.value = r.mirror;
+    u.uLensed.value = r.lens !== null; u.tLens.value = r.lens;
+    u.uFocus.value.set(at, range, o.sharp, o.blur);
+    u.uMixed.value = r.coarse !== null; u.tPlace.value = r.place;
+    if (r.coarse) { u.tCoarseGlyph.value = r.coarse.glyphs; u.tCoarseAtlas.value = r.coarse.bitmap; u.uParity.value.copy(r.coarse.parity); }
   }
 
   /** Libera tudo que a engine criou na GPU. As geometrias do jogo ficam com ele. */
@@ -431,6 +475,7 @@ export class AsciiEngine {
     this.compose.dispose();
     this.maskPass.dispose();
     this.loosePass?.dispose();
+    this.opticsPass?.dispose();
     this.mask?.dispose();
     this.renderer.dispose();
   }

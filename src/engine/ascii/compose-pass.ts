@@ -1,4 +1,4 @@
-import { Color, DataTexture, NearestFilter, RedFormat, type Texture, UnsignedByteType, Vector2 } from 'three';
+import { Color, DataTexture, NearestFilter, RedFormat, type Texture, UnsignedByteType, Vector2, Vector3, Vector4 } from 'three';
 import type { GlyphAtlas } from '../atlas/glyph-atlas';
 import { FullscreenPass } from './fullscreen';
 import { MODE, toDefines } from './params';
@@ -23,6 +23,13 @@ uniform bool uRaining;
 uniform sampler2D tRainGlyph, tRainInk;
 uniform ivec2 uOffset, uCell, uFine, uActorOffset, uDetailOffset;
 uniform vec3 uBackground;
+// Luz e lente, uma cor por célula; ver optics.ts. Desligadas, não são lidas.
+uniform bool uAired, uMirrored, uLensed, uMixed;
+uniform sampler2D tAir, tMirror, tLens, tPlace, tCoarseGlyph, tCoarseAtlas;
+uniform ivec2 uParity;
+uniform vec4 uFocus; // distância, alcance, faixa nítida, força
+uniform vec2 uTone; // saturação, contraste
+uniform vec3 uLight, uShadow;
 ${toDefines('MODE', MODE, true)}
 
 /** Há célula fina ocupada no retângulo que começa em \`low\`, em pixels da grade dela? */
@@ -59,6 +66,15 @@ vec3 toneAt(sampler2D glyphs, sampler2D inks, ivec2 size, ivec2 q, float surface
   return sum;
 }
 
+/** Cor geral. Entra uma cor de célula, sai uma cor de célula. */
+vec3 graded(vec3 c) {
+  float y = dot(c, vec3(0.299, 0.587, 0.114));
+  c = mix(vec3(y), c, uTone.x);
+  c = mix(c, c * c * (3.0 - 2.0 * min(c, vec3(1.0))), uTone.y - 1.0);
+  return max(c, vec3(0.0)) * uLight + uShadow * (1.0 - smoothstep(0.0, 0.5, y)) * smoothstep(0.0, 0.04, y);
+}
+float softness(float depth) { return uFocus.w * smoothstep(uFocus.z, 1.0 + uFocus.z * 0.5, abs(depth - uFocus.x) / uFocus.y); }
+
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy) + uOffset;
   ivec2 cell = p / uCell;
@@ -73,6 +89,8 @@ void main() {
   // Célula do cenário apagada por outra camada: sem glifo, mas com o fundo dela.
   vec3 under = texelFetch(tSceneInk, cell, 0).rgb * (1.0 - uHalo * mask.b);
   bool small = false; // a superfície daqui é da grade de detalhes
+  float loose = 0.0; // quanto a letra se desfaz em tom
+  vec4 lens = uLensed ? texelFetch(tLens, cell, 0) : vec4(0.0);
   if (actor || detail) {
     ivec2 q = ivec2(gl_FragCoord.xy) + uActorOffset, d = ivec2(gl_FragCoord.xy) + uDetailOffset;
     if (actor && texelFetch(tActorGlyph, q / uFine, 0).g > 0.0) { ink = fine(tActorGlyph, tActorInk, q, color); front = true; }
@@ -80,6 +98,7 @@ void main() {
     else if (detail && !(actor && occupied(tActorGlyph, d / uFine * uFine - uDetailOffset + uActorOffset, uFine))) {
       ink = fine(tDetailGlyph, tDetailInk, d, color);
       color *= 1.0 - uHalo * mask.a;
+      if (uLensed) loose = max(softness(texelFetch(tDetailInk, d / uFine, 0).a), lens.a - softness(texelFetch(tSceneInk, cell, 0).a));
     }
     if (detail && texelFetch(tDetailGlyph, d / uFine, 0).g > 0.0) {
       surface = texelFetch(tDetailGlyph, d / uFine, 0);
@@ -89,16 +108,23 @@ void main() {
     // A chuva usa a grade do cenário e nunca cobre o personagem: a silhueta dele vem primeiro.
     vec4 glyph = texelFetch(tSceneGlyph, cell, 0);
     color = texelFetch(tSceneInk, cell, 0).rgb;
+    bool wide = uMixed && texelFetch(tPlace, cell, 0).r > 0.5;
+    ivec2 block = (cell + uParity) / 2;
+    if (uLensed) { loose = lens.a; color = mix(color, lens.rgb, min(1.0, loose * 1.6)); }
+    if (wide) glyph = texelFetch(tCoarseGlyph, block, 0);
     if (uRaining) {
       // Um risco de água só se vê contra o que é mais escuro que ele, e não fura contornos.
       vec4 drop = texelFetch(tRainGlyph, cell, 0);
       vec3 wet = texelFetch(tRainInk, cell, 0).rgb;
       float behind = glyph.r > 0.0 ? max(color.r, max(color.g, color.b)) : 0.0; // glifo 0 é o espaço
       bool contour = int(glyph.g * 255.0 + 0.5) == MODE_contour;
-      if (drop.g > 0.0 && !contour && max(wet.r, max(wet.g, wet.b)) > behind) { glyph = drop; color = wet; }
+      if (drop.g > 0.0 && !contour && max(wet.r, max(wet.g, wet.b)) > behind) { glyph = drop; color = wet; wide = false; }
     }
     color *= 1.0 - uHalo * mask.b;
-    ink = texelFetch(tSceneAtlas, ivec2(int(glyph.r * 255.0 + 0.5) * uCell.x, 0) + local, 0).r;
+    int index = int(glyph.r * 255.0 + 0.5);
+    ink = wide
+      ? texelFetch(tCoarseAtlas, ivec2(index * uCell.x * 2, 0) + p - (block * 2 - uParity) * uCell, 0).r
+      : texelFetch(tSceneAtlas, ivec2(index * uCell.x, 0) + local, 0).r;
   }
   bool own = ink > 0.0 || color != vec3(0.0);
   vec3 ground = (own ? color : under) * uWash;
@@ -108,6 +134,24 @@ void main() {
     if (fill > 0.0) ground = fill * (small
       ? toneAt(tDetailGlyph, tDetailInk, uFine, ivec2(gl_FragCoord.xy) + uDetailOffset, surface.b) * (1.0 - uHalo * mask.a)
       : toneAt(tSceneGlyph, tSceneInk, uCell, p, surface.b) * (1.0 - uHalo * mask.b));
+  }
+  if (uLensed && loose > 0.0 && !front) {
+    // Fora de foco a célula vira tom, contínuo com o das vizinhas, e a letra fica por cima, apagada.
+    vec3 tone = texture(tLens, vec2(p) / vec2(uCell * textureSize(tLens, 0))).rgb;
+    ground = mix(ground, tone * (0.12 + 0.4 * max(tone.r, max(tone.g, tone.b))), loose);
+    color *= 1.0 - 0.62 * loose;
+  }
+  if (uMirrored && !front) {
+    vec4 seen = texture(tMirror, vec2(p) / vec2(uFine * textureSize(tMirror, 0)));
+    ground = ground * (1.0 - seen.a) + seen.rgb * seen.a * 0.85;
+    color = color * (1.0 - 0.72 * seen.a) + seen.rgb * seen.a * 0.5;
+  }
+  color = graded(color);
+  ground = graded(ground);
+  if (uAired) {
+    vec3 air = texture(tAir, vec2(p) / vec2(uCell * textureSize(tAir, 0))).rgb * (front ? 0.3 : 1.0);
+    ground += air;
+    color += air * 0.5 * (1.0 - color);
   }
   oColor = vec4(mix(uBackground + ground, color, ink), 1.0);
 }`;
@@ -140,5 +184,9 @@ export function createComposePass() {
     uDetailOffset: { value: new Vector2() },
     uFine: { value: new Vector2() },
     uBackground: { value: new Color() },
+    uAired: { value: false }, uMirrored: { value: false }, uLensed: { value: false }, uMixed: { value: false },
+    tAir: tex(), tMirror: tex(), tLens: tex(), tPlace: tex(), tCoarseGlyph: tex(), tCoarseAtlas: tex(),
+    uParity: { value: new Vector2() }, uFocus: { value: new Vector4(0, 1, 0, 0) },
+    uTone: { value: new Vector2(1, 1) }, uLight: { value: new Vector3(1, 1, 1) }, uShadow: { value: new Vector3() },
   });
 }
