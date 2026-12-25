@@ -3,18 +3,21 @@ import { describe, expect, it } from 'vitest';
 import { MaterialLibrary } from '../../src/engine/materials/library';
 import { barrel, bridge, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, well, woodpile } from '../../src/models/buildings';
 import { brazier, castsShadow, lamp, LAMP_MATERIALS, torch } from '../../src/models/lamps';
-import { crystal, MAGIC_MATERIALS, staff } from '../../src/models/magic';
-import { greatsword, SWORD_MATERIALS } from '../../src/models/greatsword';
+import { crystal, MAGIC_MATERIALS } from '../../src/models/magic';
+import { CAST_MATERIALS } from '../../src/models/cast';
+import { fallenWeapon } from '../../src/models/fallen';
+import { scythe } from '../../src/models/scythe';
+import { iceAxe } from '../../src/models/valkyrie';
 import { bush, flowers, grass, lilies, NATURE_MATERIALS, pebbles, pine, reeds, rocks, tree } from '../../src/models/nature';
 import { waterfall, WATERFALL_MATERIALS } from '../../src/models/waterfall';
 
 const MAKERS: Record<string, (seed: number) => Group> = {
-  tree, pine, rocks, bush: (s) => bush(s, 0.42, true), grass, flowers: (s) => flowers(s, 'roxa'), reeds, lilies, pebbles, torch: (s) => torch(s).object, brazier: (s) => brazier(s).object, crystal: (s) => crystal(s).object, staff: (s) => staff(s).object, greatsword: () => greatsword(), bridge: () => bridge(),
+  tree, pine, rocks, bush: (s) => bush(s, 0.42, true), grass, flowers: (s) => flowers(s, 'roxa'), reeds, lilies, pebbles, torch: (s) => torch(s).object, brazier: (s) => brazier(s).object, crystal: (s) => crystal(s).object, scythe: () => scythe().object, iceAxe: () => iceAxe().object, sword: () => fallenWeapon('guerreiro'), spear: () => fallenWeapon('lanceiro'), maul: () => fallenWeapon('bruto'), bridge: () => bridge(),
   waterfall: () => waterfall({ at: [0, 0], turn: 0, left: [[-6, -4], [-2, -1]], right: [[2, -1], [6, -4]], bed: [[0, -8, 0.6, 1], [0, 0, 0.6, 1]] }).object,
   lamp: () => lamp(1.5, 'vidro-quente', '#fff').object, house: () => house().object, shed: () => house({ skin: 'tabua', chimney: false, roof: 0.9, shutters: false }).object,
   barrel: () => barrel(), well: () => well(), woodpile: (s) => woodpile(s), fence: () => fence([[0, 0], [2, 1], [2.5, 3]]),
 };
-const ALL = { ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...BUILDING_MATERIALS, ...MAGIC_MATERIALS, ...SWORD_MATERIALS, ...WATERFALL_MATERIALS };
+const ALL = { ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...BUILDING_MATERIALS, ...MAGIC_MATERIALS, ...CAST_MATERIALS, ...WATERFALL_MATERIALS };
 const meshes = (g: Group) => { const out: Mesh[] = []; g.traverse((o) => { if ((o as Mesh).isMesh) out.push(o as Mesh); }); return out; };
 const nameOf = (m: Mesh) => (m.material as { name: string }).name;
 const numbers = (g: BufferGeometry, name: string) => Array.from(g.getAttribute(name).array);
@@ -50,12 +53,12 @@ it('sementes diferentes dão formas diferentes', () => {
 it('a engine aceita todos os materiais dos modelos', () => {
   const library = new MaterialLibrary();
   for (const [name, def] of Object.entries(ALL)) library.define(name, def);
-  expect(library.all).toHaveLength(Object.keys(NATURE_MATERIALS).length + Object.keys(LAMP_MATERIALS).length + Object.keys(BUILDING_MATERIALS).length + Object.keys(MAGIC_MATERIALS).length + Object.keys(SWORD_MATERIALS).length + Object.keys(WATERFALL_MATERIALS).length);
+  expect(library.all).toHaveLength(Object.keys(NATURE_MATERIALS).length + Object.keys(LAMP_MATERIALS).length + Object.keys(BUILDING_MATERIALS).length + Object.keys(MAGIC_MATERIALS).length + Object.keys(CAST_MATERIALS).length + Object.keys(WATERFALL_MATERIALS).length);
 });
 
 describe('tochas e lampiões', () => {
   it('fogo e vidro aceso não tapam a própria luz', () => {
-    for (const source of [torch(1), brazier(1), lamp(1.5, 'vidro-frio', '#fff'), crystal(1), staff(1)]) {
+    for (const source of [torch(1), brazier(1), lamp(1.5, 'vidro-frio', '#fff'), crystal(1)]) {
       const lit = meshes(source.object).filter((m) => !castsShadow(m) && !m.userData.open).map(nameOf);
       expect(lit.length).toBeGreaterThan(0);
       expect(lit.every((n) => /^(chama|brasa|cristal|magia|vidro-(quente|frio))$/.test(n))).toBe(true);
@@ -79,8 +82,8 @@ describe('tochas e lampiões', () => {
 });
 
 it('magia: a mesma hora dá a mesma cena, a luz só pulsa, e apagada sobra o cristal sem luz', () => {
-  for (const make of [crystal, staff]) {
-    const [a, b] = [make(4), make(4)], where = (s: typeof a) => meshes(s.object).map((m) => m.position.toArray());
+  {
+    const [a, b] = [crystal(4), crystal(4)], where = (s: typeof a) => meshes(s.object).map((m) => m.position.toArray());
     a.burn(9); a.burn(2.3); b.burn(2.3);
     expect(where(a)).toEqual(where(b));
     const seen = Array.from({ length: 200 }, (_, i) => { a.burn(i * 0.05); return a.light.intensity; });

@@ -1,76 +1,64 @@
 import { readFileSync } from 'node:fs';
-import { Box3, type Mesh, type SkinnedMesh, Vector3 } from 'three';
+import { Box3, type BufferAttribute, type Mesh, type SkinnedMesh, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
-import { CLOTHES_MATERIALS, dress } from '../../src/models/humanoid';
+import { fallenOutfit } from '../../src/models/fallen';
+import { REAPER } from '../../src/models/reaper';
+import { dress, type Outfit } from '../../src/models/tailor';
+import { VALKYRIE } from '../../src/models/valkyrie';
 
 const load = async () => {
   const file = readFileSync(new URL('../../assets/models/humanoide.glb', import.meta.url));
   return (await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer, '')).scene;
 };
 const skins = (root: Awaited<ReturnType<typeof load>>) => { const out: SkinnedMesh[] = []; root.traverse((o) => { if ((o as SkinnedMesh).isSkinnedMesh) out.push(o as SkinnedMesh); }); return out; };
+const OUTFITS: Record<string, Outfit> = { ceifador: REAPER, valquiria: VALKYRIE, guerreiro: fallenOutfit('guerreiro'), lanceiro: fallenOutfit('lanceiro'), bruto: fallenOutfit('bruto') };
 
-it('vestir não perde triângulo, não abre a malha e só usa materiais definidos', async () => {
-  const [bare, human] = [await load(), await load()];
-  dress(human);
-  // As faixas (cinto, alça, punhos) também dobram com os ossos, mas têm um material só.
-  const before = skins(bare), after = skins(human).filter((m) => Array.isArray(m.material)), used = new Set<string>();
-  expect(after.length).toBe(before.length);
-  after.forEach((mesh, i) => {
-    const a = before[i]!.geometry, b = mesh.geometry, sorted = (g: Mesh['geometry']) => Array.from(g.getIndex()!.array).sort((x, y) => x - y);
-    expect(sorted(b)).toEqual(sorted(a));
-    const total = b.groups.reduce((sum, g) => sum + g.count, 0);
-    expect(total).toBe(b.getIndex()!.count);
-    for (const m of mesh.material as unknown as { name: string }[]) used.add(m.name);
-    // Pontos que coincidiam continuam no mesmo lugar, e nenhum anda mais que a folga da roupa.
-    const p = a.getAttribute('position'), q = b.getAttribute('position'), seen = new Map<string, Vector3[]>();
-    let far = 0;
-    for (let k = 0; k < p.count; k++) {
-      const from = new Vector3().fromBufferAttribute(p, k), to = new Vector3().fromBufferAttribute(q, k), key = from.toArray().map((v) => v.toFixed(4)).join();
-      far = Math.max(far, from.distanceTo(to));
-      seen.set(key, [...(seen.get(key) ?? []), to]);
-    }
-    expect(far).toBeLessThan(0.05);
+describe.each(Object.entries(OUTFITS))('roupa: %s', (_name, outfit) => {
+  it('vira uma malha só, sem perder triângulo do corpo nem abrir as quinas', async () => {
+    const [bare, human] = [await load(), await load()], before = skins(bare);
+    dress(human, outfit);
+    const [body, ...rest] = skins(human);
+    expect(rest).toEqual([]);
+    const count = before.reduce((n, m) => n + m.geometry.getAttribute('position').count, 0), triangles = before.reduce((n, m) => n + m.geometry.getIndex()!.count, 0) / 3;
+    const g = body!.geometry, q = g.getAttribute('position'), index = g.getIndex()!;
+    let whole = 0;
+    for (let i = 0; i < index.count; i += 3) if (index.getX(i) < count) whole++;
+    expect(whole).toBe(triangles);
+    expect(g.groups.reduce((sum, s) => sum + s.count, 0)).toBe(index.count);
+    // Pontos que coincidiam continuam colados, depois da folga e da mudança de proporções.
+    const seen = new Map<string, Vector3[]>();
+    let at = 0;
+    for (const m of before) { const p = m.geometry.getAttribute('position'); for (let k = 0; k < p.count; k++, at++) { const key = [p.getX(k), p.getY(k), p.getZ(k)].map((v) => v.toFixed(4)).join(); seen.set(key, [...(seen.get(key) ?? []), new Vector3().fromBufferAttribute(q, at)]); } }
     let torn = 0;
     for (const group of seen.values()) for (const v of group) torn = Math.max(torn, v.distanceTo(group[0]!));
-    expect(torn).toBeLessThan(0.05);
+    expect(torn).toBeLessThan(0.06);
   });
-  // Os olhos são uma malha à parte, na frente do rosto e na altura certa em pé.
-  human.updateMatrixWorld(true);
-  const eyes: Mesh[] = [];
-  human.traverse((o) => { if (((o as Mesh).material as { name?: string } | undefined)?.name === 'olho') eyes.push(o as Mesh); });
-  expect(eyes.length).toBe(1);
-  human.traverse((o) => { const m = (o as Mesh).material as { name: string } | { name: string }[] | undefined; for (const { name } of m ? [m].flat() : []) used.add(name); });
-  const at = new Box3().setFromObject(eyes[0]!).getCenter(new Vector3());
-  expect(at.y).toBeGreaterThan(1.6);
-  expect(at.z).toBeGreaterThan(0.05);
-  expect(Math.abs(at.x)).toBeLessThan(0.03);
-  expect([...used].sort()).toEqual(Object.keys(CLOTHES_MATERIALS).sort());
+  it('só usa materiais da própria roupa, e tudo o que foi costurado dobra com os ossos', async () => {
+    const human = await load();
+    dress(human, outfit);
+    human.traverse((o) => { const m = (o as Mesh).material as { name: string } | { name: string }[] | undefined; for (const { name } of m ? [m].flat() : []) expect(outfit.materials).toHaveProperty([name]); });
+    const [body] = skins(human), g = body!.geometry, p = g.getAttribute('position'), n = g.getAttribute('normal'), w = g.getAttribute('skinWeight'), b = g.getAttribute('skinIndex'), size = new Box3().setFromBufferAttribute(p as BufferAttribute).getSize(new Vector3());
+    let off = 0;
+    for (let i = 0; i < p.count; i++) {
+      off = Math.max(off, Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1), Math.abs(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) - 1));
+      for (let k = 0; k < 4; k++) expect(b.getComponent(i, k) < body!.skeleton.bones.length).toBe(true);
+    }
+    expect(off).toBeLessThan(0.02);
+    expect(size.y).toBeLessThan(2.4); // nenhuma peça longe do corpo
+    expect(size.z).toBeLessThan(1.2);
+  });
 });
 
-it('os acessórios ficam no corpo: nenhum longe demais, nem solto do esqueleto', async () => {
-  const human = await load();
-  dress(human);
-  human.updateMatrixWorld(true);
-  const bands = skins(human).filter((m) => !Array.isArray(m.material)), body = skins(human).find((m) => Array.isArray(m.material))!;
-  expect(bands.length).toBe(10); // saia e a barra dela, cinto, alça, dois canos e quatro aros de braçadeira
-  for (const b of bands) {
-    expect(b.skeleton).toBe(body.skeleton);
-    const g = b.geometry.getAttribute('position'), w = b.geometry.getAttribute('skinWeight');
-    for (let i = 0; i < g.count; i++) {
-      expect(g.getX(i) + g.getY(i) + g.getZ(i)).not.toBeNaN();
-      expect(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i)).toBeCloseTo(1, 2);
-    }
-    b.computeBoundingBox();
-    const size = b.boundingBox!.getSize(new Vector3());
-    expect(Math.max(size.x, size.y, size.z)).toBeLessThan(0.7);
-  }
+it('roupa com material desconhecido avisa na hora, com o nome dele', async () => {
+  const { cape: _cape, plume: _plume, ...plain } = REAPER, human = await load();
+  expect(() => dress(human, { ...plain, garment: () => 'seda' })).toThrow(/seda/);
 });
 
 describe('capa', () => {
   /** Anda `seconds` numa direção e, no meio, vira para outra. Devolve os vértices da capa no espaço do corpo. */
   const walk = async (fps: number, seconds: number, turn = 0, speed = 1.09) => {
-    const human = await load(), cloak = dress(human);
+    const human = await load(), cloak = dress(human, { ...REAPER, plume: undefined }).cape!;
     let heading = 0;
     for (let i = 0; i < seconds * fps; i++) {
       if (i > (seconds * fps) / 2 && heading < turn) heading = Math.min(turn, heading + 3.8 / fps);
@@ -104,5 +92,26 @@ describe('capa', () => {
     still.cloak.reset();
     const rest = still.cloak.object.geometry.getAttribute('position').array;
     expect(after.reduce((m, v, i) => Math.max(m, Math.abs(v - rest[i]!)), 0)).toBeLessThan(1e-3);
+  });
+});
+
+describe('penacho', () => {
+  const run = async (fps: number, speed: number) => {
+    const human = await load(), { plume, body } = dress(human, REAPER);
+    for (let i = 0; i < fps * 1.5; i++) { human.position.z += speed / fps; plume!.update(1 / fps); }
+    const p = plume!.object.geometry.getAttribute('position'), points = Array.from(p.array as Float32Array), tip = new Vector3().fromBufferAttribute(p, p.count - 1);
+    return { human, plume: plume!, body, points, tip };
+  };
+  it('correndo a crina voa para trás, e parada cai de volta', async () => {
+    const still = await run(60, 0), fast = await run(60, 4);
+    expect(fast.tip.z).toBeLessThan(still.tip.z - 0.08);
+    for (let i = 0; i < 180; i++) fast.plume.update(1 / 60);
+    expect(new Vector3().fromBufferAttribute(fast.plume.object.geometry.getAttribute('position'), 80).z).toBeCloseTo(new Vector3().fromBufferAttribute(still.plume.object.geometry.getAttribute('position'), 80).z, 1);
+  });
+  it('é quase a mesma a 30, 60 e 144 quadros por segundo', async () => {
+    const [a, b, c] = [await run(30, 4), await run(60, 4), await run(144, 4)].map((r) => r.points) as [number[], number[], number[]];
+    const worst = (p: number[], q: number[]) => p.reduce((m, v, i) => Math.max(m, Math.abs(v - q[i]!)), 0);
+    expect(worst(a, b)).toBeLessThan(0.05);
+    expect(worst(c, b)).toBeLessThan(0.04);
   });
 });

@@ -2,13 +2,32 @@
 import { BufferAttribute, BufferGeometry, Matrix4, Mesh, MeshBasicMaterial, type Object3D, type SkinnedMesh, Sphere, Vector3 } from 'three';
 
 const ROWS = 11, COLUMNS = 26;
+export interface CapeOptions {
+  cloth: string;
+  /** Material da barra; vários, de cima para baixo, fazem o pano mudar aos poucos até ela. */
+  trim: string | readonly string[];
+  /** Barra rasgada: até quantos metros as pontas sobem e descem. */
+  ragged?: number;
+  /** Da nuca à barra: 1 chega ao meio da canela. */
+  length?: number;
+  /** Quanto o pano é largo embaixo. */
+  width?: number;
+  /** Quanto a barra se afasta das costas, em metros, para não encostar na saia. */
+  away?: number;
+  /**
+   * Bordado nas costas do pano: figuras planas, cada uma com o seu material. Os pontos vão de -1 a 1 de lado a lado das
+   * costas, e de 0 (nuca) a 1 (barra) na altura; de três em três, formam triângulos.
+   */
+  stitch?: readonly { material: string; triangles: readonly (readonly [across: number, down: number])[] }[];
+}
+
 /** Medidas de cada fileira na pose de repouso, do pescoço à barra. `arc` é até onde ela dá a volta no corpo. */
-const profile = Array.from({ length: ROWS + 1 }, (_, i) => {
+const profileOf = (length: number, width: number, away: number) => Array.from({ length: ROWS + 1 }, (_, i) => {
   // A última fileira é estreita: é a barra, de outra cor.
   const t = i === ROWS ? 1 : (i / (ROWS - 1)) * 0.94, over = Math.min(1, t / 0.13);
   return {
-    t, y: 1.555 - 0.065 * over - 0.9 * Math.max(0, t - 0.13), back: 0.1 + 0.095 * over - 0.02 * t,
-    half: 0.105 + 0.135 * Math.sqrt(over) + 0.1 * t, deep: 0.17 - 0.04 * t, arc: 2.1 - 0.7 * over - 0.05 * t,
+    t, y: 1.555 - 0.065 * over - 0.9 * length * Math.max(0, t - 0.13), back: 0.1 + 0.095 * over - 0.02 * t + away * Math.min(1, t * 1.6),
+    half: 0.105 + 0.135 * Math.sqrt(over) + (0.1 + 0.24 * (width - 1)) * t, deep: 0.17 - 0.04 * t, arc: 2.1 - 0.7 * over - 0.05 * t,
   };
 });
 /** O que empurra o pano: raio e ossos, de cima para baixo. */
@@ -19,6 +38,10 @@ const LIMBS = (['L', 'R'] as const).flatMap((s) => [
 /** A coluna, de baixo para cima: as fileiras do alto acompanham as costas. */
 const SPINE = ['DEF-hips', 'DEF-spine001', 'DEF-spine002', 'DEF-spine003'];
 const TAU = Math.PI * 2, STEP = 1 / 120;
+/** Que parte da largura do pano, para cada lado, é o que se vê de costas. O resto dá a volta nos ombros. */
+const SPREAD = 0.37;
+/** Velocidade a partir da qual o pano quase não voa mais. */
+const FULL_SAIL = 1.9;
 
 interface Spring { at: number; speed: number }
 const pull = (s: Spring, to: number, stiff: number, dt: number) => {
@@ -35,7 +58,8 @@ export interface Cape {
 }
 
 /** `skin` é a malha do corpo: dela saem os ossos e a pose de repouso. */
-export function cape(root: Object3D, skin: SkinnedMesh): Cape {
+export function cape(root: Object3D, skin: SkinnedMesh, { cloth, trim: hem, length = 1, width: wide = 1, away = 0, ragged = 0, stitch = [] }: CapeOptions): Cape {
+  const profile = profileOf(length, wide, away);
   const bone = (name: string) => root.getObjectByName(name)!;
   const spine = SPINE.map((name) => {
     const b = bone(name), rest = skin.skeleton.boneInverses[skin.skeleton.bones.indexOf(b as never)]!.clone().multiply(skin.bindMatrix);
@@ -53,13 +77,23 @@ export function cape(root: Object3D, skin: SkinnedMesh): Cape {
     const a = r * width + c;
     index.push(a, a + width, a + 1, a + 1, a + width, a + width + 1);
   }
-  const geometry = new BufferGeometry().setAttribute('position', position).setIndex(index), trim = COLUMNS * 6;
-  geometry.addGroup(0, index.length - trim, 0);
-  geometry.addGroup(index.length - trim, trim, 1);
+  const geometry = new BufferGeometry().setAttribute('position', position).setIndex(index), row = COLUMNS * 6, trims = [hem].flat();
+  geometry.addGroup(0, index.length - row * trims.length, 0);
+  trims.forEach((_, i) => geometry.addGroup(index.length - row * (trims.length - i), row, i + 1));
+  // Pontas desiguais: uma funda, uma rasa, e nenhuma igual à vizinha.
+  const tear = Array.from({ length: width }, (_, c) => ragged * ((c % 2 ? 0.75 : -0.35) + 0.5 * Math.sin(c * 2.7) * Math.cos(c * 1.3)));
   geometry.boundingSphere = new Sphere(new Vector3(0, 1, 0), 1.3);
-  const object = new Mesh(geometry, ['capa', 'barra'].map((name) => Object.assign(new MeshBasicMaterial(), { name })));
+  const object = new Mesh(geometry, [cloth, ...trims].map((name) => Object.assign(new MeshBasicMaterial(), { name })));
   object.name = 'capa';
   root.add(object);
+  // O bordado acompanha o pano: cada ponto fica no lugar dele entre os quatro vértices em volta, um fio para fora.
+  const patches = stitch.map(({ material, triangles }) => {
+    const g = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(triangles.length * 3), 3)).setAttribute('normal', new BufferAttribute(new Float32Array(triangles.length * 3), 3));
+    g.boundingSphere = geometry.boundingSphere;
+    const mesh = new Mesh(g, Object.assign(new MeshBasicMaterial(), { name: material }));
+    root.add(mesh);
+    return { g, spots: triangles.map(([across, down]) => ({ c: Math.min(COLUMNS - 1e-4, Math.max(0, (across * SPREAD + 0.5) * COLUMNS)), r: Math.min(ROWS - 1 - 1e-4, Math.max(0, down / 0.94 * (ROWS - 1))) })) };
+  });
 
   const rows = profile.map(() => ({ yaw: { at: 0, speed: 0 }, trail: { at: 0, speed: 0 }, side: { at: 0, speed: 0 } }));
   const last = new Vector3(), now = new Vector3(), v = new Vector3(), toLocal = new Matrix4();
@@ -80,7 +114,7 @@ export function cape(root: Object3D, skin: SkinnedMesh): Cape {
       const lift = Math.abs(s.trail.at) * 0.35; // o que vai para trás também sobe um pouco
       for (let c = 0; c < width; c++) {
         const a = (c / COLUMNS - 0.5) * 2 * p.arc, fold = p.t ** 0.7 * (0.04 * Math.cos(a * 6.5) + (0.004 + 0.012 * walking) * Math.sin(time * 5 - p.t * 5 + a * 2));
-        const x = Math.sin(a) * (p.half + fold), z = (1 - Math.cos(a)) * p.deep - s.trail.at - fold, y = p.y + drop + lift;
+        const x = Math.sin(a) * (p.half + fold), z = (1 - Math.cos(a)) * p.deep - s.trail.at - fold, y = p.y + drop + lift + (r === ROWS ? tear[c]! : r === ROWS - 1 ? tear[c]! * 0.4 : 0);
         const px = base.x + x * cos + z * sin + s.side.at;
         let pz = base.z + z * cos - x * sin;
         // Perna ou braço que vem para trás empurra o pano, em vez de furar.
@@ -95,6 +129,25 @@ export function cape(root: Object3D, skin: SkinnedMesh): Cape {
     });
     position.needsUpdate = true;
     geometry.computeVertexNormals();
+    const normal = geometry.getAttribute('normal'), n = new Vector3(), corner = new Vector3();
+    for (const { g, spots } of patches) {
+      const p = g.getAttribute('position'), q = g.getAttribute('normal');
+      spots.forEach(({ c, r }, i) => {
+        const c0 = Math.floor(c), r0 = Math.floor(r), a = c - c0, b = r - r0;
+        v.set(0, 0, 0);
+        n.set(0, 0, 0);
+        for (const [dc, dr, w] of [[0, 0, (1 - a) * (1 - b)], [1, 0, a * (1 - b)], [0, 1, (1 - a) * b], [1, 1, a * b]] as const) {
+          const k = (r0 + dr) * width + c0 + dc;
+          v.addScaledVector(corner.fromBufferAttribute(position, k), w);
+          n.addScaledVector(corner.fromBufferAttribute(normal, k), w);
+        }
+        n.normalize();
+        if (n.z > 0) n.negate(); // para fora é para trás
+        p.setXYZ(i, v.x + n.x * 0.02, v.y + n.y * 0.02, v.z + n.z * 0.02);
+        q.setXYZ(i, n.x, n.y, n.z);
+      });
+      p.needsUpdate = q.needsUpdate = true;
+    }
   }
 
   function reset(): void {
@@ -109,10 +162,12 @@ export function cape(root: Object3D, skin: SkinnedMesh): Cape {
   function update(dt: number): void {
     root.updateWorldMatrix(true, true);
     now.setFromMatrixPosition(root.matrixWorld);
-    if (now.distanceTo(last) > 0.8) { reset(); return; }
+    if (now.distanceTo(last) > 0.8 * Math.max(1, root.scale.y)) { reset(); return; }
     const facing = heading();
     yaw += facing - yaw - TAU * Math.round((facing - yaw) / TAU); // sem saltar de volta ao dar a volta
-    const speed = dt > 0 ? now.distanceTo(last) / dt : 0, along = dt > 0 ? ((now.x - last.x) * Math.sin(yaw) + (now.z - last.z) * Math.cos(yaw)) / dt : 0;
+    const speed = dt > 0 ? now.distanceTo(last) / dt : 0, raw = dt > 0 ? ((now.x - last.x) * Math.sin(yaw) + (now.z - last.z) * Math.cos(yaw)) / dt / root.scale.y : 0;
+    // Numa investida o pano estica até certo ponto, e não quatro metros.
+    const along = FULL_SAIL * Math.tanh(raw / FULL_SAIL);
     last.copy(now);
     time += dt;
     walking += (Math.min(1, speed) - walking) * Math.min(1, dt * 6);

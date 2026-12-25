@@ -13,7 +13,7 @@ import { open } from './browser.mjs';
 
 const args = process.argv.slice(2);
 const opt = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d);
-const MOODS = { dia: 'shadows', noite: 'night,lamps,torch,shadows', cajado: 'night,lamps,staff,shadows', chuva: 'night,lamps,torch,shadows,fog,rain' };
+const MOODS = { dia: 'shadows', noite: 'night,lamps,torch,shadows', luar: 'night,lamps,moon,shadows', chuva: 'night,lamps,torch,shadows,fog,rain' };
 const names = opt('--views', 'perto,jogo,construcao,ampla,cachoeira,lago').split(','), moods = opt('--moods', 'dia;noite').split(';');
 const out = opt('--out', 'saida/cameras'), flicker = args.includes('--flicker'), clock = args.includes('--clock'), time = args.includes('--time');
 const jobs = moods.flatMap((mood) => names.map((name) => ({ name, mood })));

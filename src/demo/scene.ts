@@ -1,19 +1,19 @@
 import { DirectionalLight, HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshBasicMaterial, type Object3D, PointLight, Vector3 } from 'three';
-import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AsciiEngine, type CellSize, DEFAULT_CELL, type LayerName, WalkAnimator } from '../engine';
-import { CLOTHES_MATERIALS, dress, holdInHand, HUMANOID_LEGS, HUMANOID_TORSO, TORCH_ARM } from '../models/humanoid';
+import { type Actor, CAST_MATERIALS, clipOf, type Model, reaper, type Weapon } from '../models/cast';
+import { holdInHand, HUMANOID_LEGS, HUMANOID_TORSO, TORCH_ARM } from '../models/humanoid';
 import { barrel, bridge, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, well, woodpile } from '../models/buildings';
 import { brazier, castsShadow, lamp, LAMP_MATERIALS, type LightSource, torch } from '../models/lamps';
-import { crystal, MAGIC_MATERIALS, staff } from '../models/magic';
-import { greatsword, holdSword, sheatheSword, shoulderCarry, SWORD_ARM, SWORD_MATERIALS } from '../models/greatsword';
+import { crystal, MAGIC_MATERIALS } from '../models/magic';
+import type { ScytheMoves } from '../models/scythe';
 import { fallingLeaves, LEAF_MATERIALS } from '../models/leaves';
 import { bush, flowers, grass, lilies, NATURE_MATERIALS, natureLayer, pebbles, pine, reeds, rocks, tree } from '../models/nature';
 import { type Bed, drift, foamLines, gravel, LEVEL, RIVER_MATERIALS, riverStones, type Stone, stoneFoam, waterway } from '../models/river';
 import { HIGHLAND_MATERIALS, snowfall, snowyPine } from '../models/highland';
 import { waterfall, WATERFALL_MATERIALS } from '../models/waterfall';
+import { loadModel } from './model';
 import { GROUND_MATERIALS, groundWithWater } from './props';
 import { ROUTE_SECONDS, routeAt, type RouteStep, Walker } from './walker';
-import humanoidUrl from '../../assets/models/humanoide.glb?url';
 
 export interface CellOption { key: string; label: string; cell: CellSize }
 
@@ -25,10 +25,10 @@ export const CELL_OPTIONS: readonly CellOption[] = [
 ];
 
 /** Cada parte do clima e da luz, ligada ou não. */
-export interface Mood { night: boolean; lamps: boolean; torch: boolean; staff: boolean; /** Montante no ombro; sem isto, nas costas. */ sword: boolean; shadows: boolean; fog: boolean; rain: boolean }
+export interface Mood { night: boolean; lamps: boolean; torch: boolean; /** Lâmina da foice acesa, iluminando em volta. */ moon: boolean; shadows: boolean; fog: boolean; rain: boolean }
 /** A cena das Etapas 1 e 2: dia limpo, uma luz, sem sombra. */
-export const CLEAR: Readonly<Mood> = { night: false, lamps: false, torch: false, staff: false, sword: false, shadows: false, fog: false, rain: false };
-export const FULL: Readonly<Mood> = { night: true, lamps: true, torch: true, staff: false, sword: true, shadows: true, fog: true, rain: true };
+export const CLEAR: Readonly<Mood> = { night: false, lamps: false, torch: false, moon: false, shadows: false, fog: false, rain: false };
+export const FULL: Readonly<Mood> = { night: true, lamps: true, torch: true, moon: true, shadows: true, fog: true, rain: true };
 /** Lê "tudo", "limpo" ou uma lista como "night,fog". */
 export function parseMood(text: string): Mood {
   if (text === 'tudo') return { ...FULL };
@@ -41,8 +41,13 @@ export interface DemoScene {
   mood: Readonly<Mood>;
   setMood(change: Partial<Mood>): void;
   engine: AsciiEngine;
+  /** De onde sai todo personagem. */
+  model: Model;
+  hero: Actor<ScytheMoves> & { weapon: Weapon };
   humanoid: Object3D;
   animator: WalkAnimator;
+  /** O braço que leva a foice no ombro. O jogo o solta durante um golpe. */
+  carry: { weight: number };
   walker: Walker;
   /** Move o personagem um passo de tempo. */
   step(dt: number, order: RouteStep): void;
@@ -154,21 +159,13 @@ export function forest(): Object3D[] {
   });
 }
 
-/** No demo de arquivo único o modelo vem embutido; decodificar aqui dispensa fetch em file://. */
-function loadModel(url: string): Promise<GLTF> {
-  const loader = new GLTFLoader();
-  if (!url.startsWith('data:')) return loader.loadAsync(url);
-  const bytes = Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0));
-  return loader.parseAsync(bytes.buffer, '');
-}
-
 export async function createDemoScene(canvas: HTMLCanvasElement, width: number, height: number, cell: CellSize = DEFAULT_CELL): Promise<DemoScene> {
   const engine = new AsciiEngine({ canvas, width, height, cell });
   const m = engine.materials;
 
-  for (const [name, def] of Object.entries({ ...CLOTHES_MATERIALS, ...GROUND_MATERIALS, ...RIVER_MATERIALS, ...BUILDING_MATERIALS, ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...MAGIC_MATERIALS, ...WATERFALL_MATERIALS, ...HIGHLAND_MATERIALS, ...LEAF_MATERIALS, ...SWORD_MATERIALS })) m.define(name, def);
+  for (const [name, def] of Object.entries({ ...CAST_MATERIALS, ...GROUND_MATERIALS, ...RIVER_MATERIALS, ...BUILDING_MATERIALS, ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...MAGIC_MATERIALS, ...WATERFALL_MATERIALS, ...HIGHLAND_MATERIALS, ...LEAF_MATERIALS })) m.define(name, def);
 
-  const human = await loadModel(humanoidUrl);
+  const model = await loadModel();
 
   m.define('vagalume', { glyphs: '@0*', color: '#c8ff8a', ink: [0.9, 1], variety: 0, contour: 0, glow: 2.5 });
 
@@ -237,29 +234,21 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   const leaves = fallingLeaves(plants, { floor: fall.level, water: way });
   engine.add(leaves.object, { layer: 'detail', material: byName, castShadow: false });
 
-  const humanoid = human.scene;
-  const cloak = dress(humanoid);
+  const hero = reaper(model), humanoid = hero.root, cloak = hero.dressed;
   engine.add(humanoid, { layer: 'character', material: byName });
   // Os pés tocam o chão e o corpo tapa parte do céu.
   for (const leg of HUMANOID_LEGS) engine.contact(humanoid.getObjectByName(leg.toe)!, 0.1);
   engine.contact(humanoid, 0.3, 0.42);
-  const clip = (name: string) => human.animations.find((a) => a.name === name)!;
-  const animator = new WalkAnimator(humanoid, { idle: clip('Idle_Loop'), walk: clip('Walk_Loop'), legs: HUMANOID_LEGS, torso: HUMANOID_TORSO });
+  const clip = (name: string) => clipOf(model, name);
+  const animator = new WalkAnimator(humanoid, { idle: clip('Idle_Loop'), walk: clip('Walk_Loop'), run: clip('Jog_Fwd_Loop'), legs: HUMANOID_LEGS, torso: HUMANOID_TORSO });
   const walker = new Walker(animator.naturalSpeed);
 
-  // Tocha ou cajado, um de cada vez na mesma mão: acompanham o osso, e o clipe levanta só o braço.
-  const carried = { torch: torch(5), staff: staff(3) };
-  for (const { object } of Object.values(carried)) {
-    engine.add(object, { layer: 'character', material: byName, castShadow: false });
-    holdInHand(humanoid, object);
-  }
+  // A tocha vai na mão esquerda: acompanha o osso, e o clipe levanta só o braço.
+  const carried = torch(5);
+  engine.add(carried.object, { layer: 'character', material: byName, castShadow: false });
+  holdInHand(humanoid, carried.object);
   const arm = animator.addOverlay(clip('Idle_Torch_Loop'), TORCH_ARM, 0);
-  // Um montante só, em dois lugares: o que está na mão e o que está nas costas nunca aparecem juntos.
-  const drawn = greatsword(), stowed = greatsword();
-  for (const sword of [drawn, stowed]) engine.add(sword, { layer: 'character', material: byName });
-  holdSword(humanoid, drawn);
-  sheatheSword(humanoid, stowed);
-  const carry = animator.addOverlay(shoulderCarry(humanoid, clip('Idle_Loop'), clip('Idle_Torch_Loop')), SWORD_ARM, 0);
+  const carry = animator.addOverlay(hero.moves.carry, 'DEF-shoulderR');
 
   // Três papéis: o sol modela e faz sombra, o céu dá o piso de luz, e o preenchimento, fraco e sem
   // sombra, separa as faces que o sol não alcança. Lampiões e braseiros são as luzes locais.
@@ -282,12 +271,9 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     for (const l of lamps) l.set(mood.lamps);
     cottage.set(mood.lamps);
     shed.set(mood.lamps);
-    carried.staff.object.visible = mood.staff;
-    carried.torch.object.visible = mood.torch && !mood.staff;
-    arm.weight = mood.torch || mood.staff ? 1 : 0;
-    carry.weight = mood.sword ? 1 : 0;
-    drawn.visible = mood.sword;
-    stowed.visible = !mood.sword;
+    carried.object.visible = mood.torch;
+    arm.weight = mood.torch ? 1 : 0;
+    hero.weapon.light.visible = mood.moon;
     firefly.visible = mood.lamps;
     engine.weather.fog.density = mood.fog ? 1.1 : 0;
     engine.weather.rain.amount = mood.rain ? 0.8 : 0;
@@ -298,7 +284,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     engine.weather.time = t;
     for (const l of lamps) l.burn(t);
     cottage.smoke(t);
-    for (const c of Object.values(carried)) c.burn(t);
+    carried.burn(t);
     firefly.position.set(1.35 + Math.cos(t * 0.5) * 1.1, 0.55 + Math.sin(t * 1.3) * 0.12, 3.1 + Math.sin(t * 0.5) * 0.7);
   };
 
@@ -346,7 +332,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   restart();
 
   return {
-    engine, humanoid, animator, walker, step, settle, restart, setMood,
+    engine, model, hero, humanoid, animator, carry, walker, step, settle, restart, setMood,
     get mood() { return mood; },
     wait: (dt) => clock(engine.weather.time + dt),
     playRoute(t) {
