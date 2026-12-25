@@ -17,7 +17,7 @@ export const REALMS: readonly { id: RealmId; numeral: string; name: string; line
 ];
 
 const MOON_AIR: Air = {
-  sun: { color: '#9db8f0', intensity: 0.78, from: [-3, 6, 4.5] }, sky: { color: '#5574b8', ground: '#2a3048', intensity: 0.36 }, fill: { color: '#5a78c8', intensity: 0.14 },
+  sun: { color: '#a9c0f4', intensity: 1, from: [-3, 6, 4.5] }, sky: { color: '#5a78c0', ground: '#2c3350', intensity: 0.48 }, fill: { color: '#5a78c8', intensity: 0.14 },
   wet: 0, rain: 0, wind: [0.35, 0.1], fog: { density: 0, height: 0.4, patches: 1, color: '#c3d2e6' },
   grade: { saturation: 1.03, contrast: 1.05, light: [1, 1, 1.02], shadow: [0, 0.004, 0.02] }, shafts: 0.4, halos: 0.7,
 };

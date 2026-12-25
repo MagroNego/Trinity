@@ -25,7 +25,7 @@ describe('index.html', () => {
     const { game: { fight, engine } } = await import('/src/game/main.ts'), h = fight.hero;
     return { x: h.x, z: h.z, act: h.act && h.act.kind, moon: h.moon, stage: fight.stage, zoom: engine.camera.pixelsPerUnit, height: document.querySelector('canvas').height };
   })()`) as Promise<{ x: number; z: number; act: string | null; moon: number; stage: string; zoom: number; height: number }>;
-  beforeAll(async () => { ({ page, errors } = await visit('index.html', true)); await state(); await play(page, 0.1); }, 60_000);
+  beforeAll(async () => { ({ page, errors } = await visit('index.html?capitulo=lua', true)); await state(); await play(page, 0.1); }, 60_000);
 
   it('anda para o lado da tecla: esquerda na tela é -x +z', async () => {
     const a = await state();
@@ -41,12 +41,12 @@ describe('index.html', () => {
     await page.keyboard.press('Space');
     await play(page, 0.1);
     expect((await state()).act).toBe('investida');
-    expect(await page.locator('#hero .dim', { hasText: 'investida' }).count()).toBe(1);
+    expect(await page.locator('.poder[data-poder=investida].pronto').count()).toBe(0);
     await play(page, 1);
     await page.keyboard.press('KeyJ');
     await play(page, 0.1);
     expect((await state()).act).toBe('golpe');
-    expect(await page.locator('#hero .moon', { hasText: 'investida' }).count()).toBe(1);
+    expect(await page.locator('.poder[data-poder=investida].pronto').count()).toBe(1);
   }, 60_000);
   it('o quadro mostra o mesmo tanto de mundo em qualquer altura de tela', async () => {
     const a = await state();
@@ -56,6 +56,53 @@ describe('index.html', () => {
     expect(b.height).toBe(270);
     expect(b.zoom / 270).toBeCloseTo(a.zoom / 180, 1);
     // Entre a casa e a arena há um trecho com nove luzes: a mais distante, já na borda da tela, fica de fora.
+    expect(errors.filter((e) => !/: 1 luz\(es\) além do limite/.test(e))).toEqual([]);
+  }, 60_000);
+});
+
+describe('menus', () => {
+  let page: Page, errors: string[];
+  const screen = () => page.evaluate("document.querySelector('.tela:not(#hud):not(.sai)')?.classList[1] ?? null");
+  const place = () => page.evaluate("import('/src/game/main.ts').then(({ game }) => ({ id: game.worlds.id, stage: game.fight.stage, scale: game.graphics.scale, width: document.querySelector('canvas').width }))") as Promise<{ id: string; stage: string; scale: number; width: number }>;
+  const press = async (...keys: string[]) => { for (const k of keys) { await page.keyboard.press(k); await play(page, 0.4); } };
+  beforeAll(async () => { ({ page, errors } = await visit('index.html', true)); await place(); await play(page, 0.1); }, 60_000);
+
+  it('do título aos capítulos: a carta parada monta o lugar dela atrás', async () => {
+    expect(await screen()).toBe('titulo');
+    await press('ArrowDown', 'Enter');
+    expect(await screen()).toBe('capitulos');
+    expect((await place()).id).toBe('bosque');
+    await press('ArrowRight', 'ArrowRight');
+    expect((await place()).id).toBe('passo');
+    await press('Escape');
+    expect(await screen()).toBe('titulo');
+  }, 60_000);
+  it('as opções valem na hora e ficam guardadas', async () => {
+    const before = await place();
+    await press('ArrowDown', 'Enter');
+    expect(await screen()).toBe('opcoes');
+    await press('ArrowDown', 'ArrowRight');
+    const after = await place();
+    expect([after.scale, after.width]).toEqual([0.75, before.width * 0.75]);
+    expect(JSON.parse(await page.evaluate("localStorage.getItem('trinity.opcoes.1')"))).toMatchObject({ quality: 'sua', graphics: { scale: 0.75 } });
+    await press('ArrowLeft', 'Escape');
+  }, 60_000);
+  it('uma tecla trocada funciona no jogo, e Esc pausa e volta', async () => {
+    await press('ArrowDown', 'Enter');
+    expect(await screen()).toBe('controles');
+    await press('ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter', 'KeyL', 'Escape', 'ArrowDown', 'Enter');
+    await play(page, 2);
+    expect([(await place()).id, await screen()]).toEqual(['bosque', null]);
+    await page.keyboard.press('KeyL');
+    await play(page, 0.1);
+    expect(await page.evaluate("import('/src/game/main.ts').then(({ game }) => game.fight.hero.act?.kind)")).toBe('investida');
+    await press('Escape');
+    expect(await screen()).toBe('pausa');
+    const x = await page.evaluate("import('/src/game/main.ts').then(({ game }) => game.fight.since)");
+    await play(page, 0.5);
+    expect(await page.evaluate("import('/src/game/main.ts').then(({ game }) => game.fight.since)")).toBe(x);
+    await press('Escape');
+    expect(await screen()).toBe(null);
     expect(errors.filter((e) => !/: 1 luz\(es\) além do limite/.test(e))).toEqual([]);
   }, 60_000);
 });

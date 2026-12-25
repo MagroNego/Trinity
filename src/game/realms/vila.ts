@@ -71,5 +71,5 @@ export function vila(engine: AsciiEngine): Realm {
     sun: { color: '#8fa8e6', intensity: 0.62, from: [-3, 6, 4.5] }, sky: { color: '#4f6cb0', ground: '#2a2c44', intensity: 0.42 }, fill: { color: '#4b67b8', intensity: 0.16 },
     wet: 0.85, rain: 0.6, wind: [0.9, -0.5], fog: { density: 0.22, height: 0.9, patches: 0.6, color: '#7d92bd' },
     grade: { saturation: 1.04, contrast: 1.08, light: [1.02, 1, 0.98], shadow: [0, 0.01, 0.035] }, shafts: 0.12, halos: 1,
-  }, [{ at: site.at(8, 1.4), up: 1.4, zoom: 118 }, { at: site.at(au, -1.5), up: 1.2, zoom: 92 }]);
+  }, [{ at: site.at(8.2, 2.7), up: 1.4, zoom: 118 }, { at: site.at(au, -1.5), up: 1.2, zoom: 92 }]);
 }
