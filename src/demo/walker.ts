@@ -28,13 +28,13 @@ export class Walker {
   update(dt: number, want: Direction | null, walk = true): void {
     const error = want ? wrapAngle(Math.atan2(want.x, want.z) - this.heading) : 0;
     // Freia o giro antes de chegar, para não passar do ponto.
-    const top = Math.min(walk ? 3.4 : 2.8, Math.sqrt(2 * 16 * Math.abs(error)) * 0.8);
-    this.spin = approach(this.spin, Math.sign(error) * top, 26 * dt);
+    const top = Math.min(walk ? 3.8 : 3, Math.sqrt(2 * 12 * Math.abs(error)) * 0.8);
+    this.spin = approach(this.spin, Math.sign(error) * top, 20 * dt);
     if (Math.abs(error) < 0.004 && Math.abs(this.spin) < 0.4) this.spin = 0;
     const turn = this.spin * dt;
     this.heading = wrapAngle(this.heading + (Math.abs(turn) > Math.abs(error) && want ? error : turn));
-    // Virado para outro lado, primeiro gira quase no lugar; só depois embala.
-    const go = want && walk ? this.maxSpeed * Math.max(0, Math.cos(Math.min(Math.PI / 2, Math.abs(error) * 1.4))) : 0;
+    // Um quarto de volta se faz andando, em arco; só para dar meia-volta é que ele quase para.
+    const go = want && walk ? this.maxSpeed * Math.cos(Math.min(Math.PI / 2, Math.abs(error) * 0.75)) : 0;
     this.speed = approach(this.speed, go, (go > this.speed ? 3.2 : 4) * dt);
     this.x += Math.sin(this.heading) * this.speed * dt;
     this.z += Math.cos(this.heading) * this.speed * dt;

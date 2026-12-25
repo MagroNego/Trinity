@@ -5,7 +5,7 @@
 import { DirectionalLight, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AsciiEngine, WalkAnimator } from 'glifo3d';
-import { CLOTHES_MATERIALS, dress, holdInHand, HUMANOID_LEGS, TORCH_ARM } from '../../src/models/humanoid';
+import { CLOTHES_MATERIALS, dress, holdInHand, HUMANOID_LEGS, HUMANOID_TORSO, TORCH_ARM } from '../../src/models/humanoid';
 import { brazier, castsShadow, lamp, LAMP_MATERIALS, type LightSource, torch } from '../../src/models/lamps';
 import { bush, flowers, grass, NATURE_MATERIALS, natureLayer, pine, rocks, tree } from '../../src/models/nature';
 import heroUrl from '../../assets/models/humanoide.glb?url';
@@ -71,7 +71,7 @@ const hero = engine.add(model.scene, { layer: 'character', material: (_mesh, sou
 for (const leg of HUMANOID_LEGS) engine.contact(hero.getObjectByName(leg.toe)!, 0.1);
 engine.contact(hero, 0.3, 0.42);
 const clip = (name: string) => model.animations.find((a) => a.name === name)!;
-const steps = new WalkAnimator(hero, { idle: clip('Idle_Loop'), walk: clip('Walk_Loop'), legs: HUMANOID_LEGS });
+const steps = new WalkAnimator(hero, { idle: clip('Idle_Loop'), walk: clip('Walk_Loop'), legs: HUMANOID_LEGS, torso: HUMANOID_TORSO });
 
 // Um objeto na mão: entra na engine como qualquer outro e depois vai para o osso.
 const carried = torch(5);
@@ -89,17 +89,19 @@ addEventListener('blur', () => held.clear());
 const axis = (plus: string[], minus: string[]) => Number(plus.some((k) => held.has(k))) - Number(minus.some((k) => held.has(k)));
 
 // 6. Movimento: gira até olhar para onde quer ir, e só anda para a frente.
-const TURN = 3.4, ACCELERATION = 3.5;
+const TURN = 3.8, ACCELERATION = 3.5;
 const want = new Vector3();
-let heading = Math.PI / 4, speed = 0;
+let heading = Math.PI / 4, spin = 0, speed = 0;
 function move(dt: number) {
   engine.camera.groundDirection(axis(['KeyD', 'ArrowRight'], ['KeyA', 'ArrowLeft']), axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']), want);
-  let goal = 0;
+  let goal = 0, turn = 0;
   if (want.lengthSq() > 0) {
     const error = MathUtils.euclideanModulo(Math.atan2(want.x, want.z) - heading + Math.PI, Math.PI * 2) - Math.PI;
-    heading += MathUtils.clamp(error, -TURN * dt, TURN * dt);
-    goal = steps.naturalSpeed * Math.max(0, Math.cos(error));
+    turn = MathUtils.clamp(error * 6, -TURN, TURN); // perto da direção certa, pede cada vez menos giro
+    goal = steps.naturalSpeed * Math.cos(Math.min(Math.PI / 2, Math.abs(error) * 0.75)); // um quarto de volta se faz andando
   }
+  spin += (turn - spin) * (1 - Math.exp(-20 * dt)); // o corpo tem embalo: nem começa nem para de girar de uma vez
+  heading += spin * dt;
   speed += MathUtils.clamp(goal - speed, -ACCELERATION * dt, ACCELERATION * dt);
   hero.position.x += Math.sin(heading) * speed * dt;
   hero.position.z += Math.cos(heading) * speed * dt;

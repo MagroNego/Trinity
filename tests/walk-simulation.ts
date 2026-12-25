@@ -4,7 +4,7 @@ import { Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { routeAt, type RouteStep, Walker } from '../src/demo/walker';
 import { WalkAnimator } from '../src/engine/animation/walk-animator';
-import { HUMANOID_LEGS } from '../src/models/humanoid';
+import { HUMANOID_LEGS, HUMANOID_TORSO } from '../src/models/humanoid';
 
 export async function loadHumanoid(): Promise<WalkAnimator> { return (await loadModel()).animator; }
 
@@ -13,7 +13,7 @@ export async function loadModel() {
   const b = readFileSync(new URL('../assets/models/humanoide.glb', import.meta.url));
   const gltf = await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer, '');
   const clip = (name: string) => gltf.animations.find((a) => a.name === name)!;
-  return { clip, animator: new WalkAnimator(gltf.scene, { idle: clip('Idle_Loop'), walk: clip('Walk_Loop'), legs: HUMANOID_LEGS }) };
+  return { clip, animator: new WalkAnimator(gltf.scene, { idle: clip('Idle_Loop'), walk: clip('Walk_Loop'), legs: HUMANOID_LEGS, torso: HUMANOID_TORSO }) };
 }
 
 export interface FrameSample { t: number; speed: number; toes: Vector3[]; ankles: Vector3[]; hips: Vector3[]; knees: Vector3[]; planted: boolean[]; weight: number; left: Vector3 }

@@ -1,7 +1,7 @@
 import { DirectionalLight, HemisphereLight, IcosahedronGeometry, Mesh, MeshBasicMaterial, type Object3D, PointLight } from 'three';
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AsciiEngine, type CellSize, DEFAULT_CELL, WalkAnimator } from '../engine';
-import { CLOTHES_MATERIALS, dress, holdInHand, HUMANOID_LEGS, TORCH_ARM } from '../models/humanoid';
+import { CLOTHES_MATERIALS, dress, holdInHand, HUMANOID_LEGS, HUMANOID_TORSO, TORCH_ARM } from '../models/humanoid';
 import { barrel, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, well, woodpile } from '../models/buildings';
 import { brazier, castsShadow, lamp, LAMP_MATERIALS, type LightSource, torch } from '../models/lamps';
 import { crystal, MAGIC_MATERIALS, staff } from '../models/magic';
@@ -169,7 +169,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   for (const leg of HUMANOID_LEGS) engine.contact(humanoid.getObjectByName(leg.toe)!, 0.1);
   engine.contact(humanoid, 0.3, 0.42);
   const clip = (name: string) => human.animations.find((a) => a.name === name)!;
-  const animator = new WalkAnimator(humanoid, { idle: clip('Idle_Loop'), walk: clip('Walk_Loop'), legs: HUMANOID_LEGS });
+  const animator = new WalkAnimator(humanoid, { idle: clip('Idle_Loop'), walk: clip('Walk_Loop'), legs: HUMANOID_LEGS, torso: HUMANOID_TORSO });
   const walker = new Walker(animator.naturalSpeed);
 
   // Tocha ou cajado, um de cada vez na mesma mão: acompanham o osso, e o clipe levanta só o braço.
