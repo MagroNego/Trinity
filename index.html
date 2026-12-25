@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>glifo3d — Etapa 1</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #07080b; overflow: hidden; font: 13px/1.4 ui-monospace, monospace; color: #c9ccd3; }
+  canvas { display: block; }
+  #hud { position: fixed; left: 12px; bottom: 12px; padding: 8px 10px; background: #07080be6; border: 1px solid #2a2e38; border-radius: 6px; white-space: pre; }
+  #hud button { font: inherit; color: inherit; background: #151821; border: 1px solid #2a2e38; border-radius: 4px; padding: 4px 9px; margin: 0 4px 6px 0; cursor: pointer; }
+  #hud button[aria-pressed=true] { background: #e8dcc6; color: #07080b; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud"><div id="buttons"></div><div id="stats">carregando…</div></div>
+<script type="module" src="/src/demo/main.ts"></script>
+</body>
+</html>

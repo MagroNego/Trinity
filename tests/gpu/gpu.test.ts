@@ -1,0 +1,59 @@
+import type { Page } from 'playwright-core';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+// @ts-expect-error módulo .mjs de ferramenta, sem tipos
+import { open } from '../../tools/browser.mjs';
+
+let session: { browser: { newPage(): Promise<Page> }; url: string; close(): Promise<void> };
+let page: Page;
+const errors: string[] = [];
+const call = <T>(name: string, ...args: unknown[]) =>
+  page.evaluate(([n, a]) => window.gpuTests[n as string]!(...(a as never[])), [name, args] as const) as Promise<T>;
+
+beforeAll(async () => {
+  session = await open();
+  page = await session.browser.newPage();
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('404')) errors.push(m.text()); });
+  await page.goto(`${session.url}tests/gpu/harness.html`);
+  await page.waitForFunction(() => window.gpuReady, null, { timeout: 60_000 });
+}, 90_000);
+afterAll(() => session?.close());
+
+describe('shader de escolha contra a referência em CPU', () => {
+  it.each([['cenário', 5, 8, 12, 20, 11], ['personagem', 4, 6, 6, 10, 22]] as const)('%s: 3072 células sorteadas', async (_n, sx, sy, w, h, seed) => {
+    const r = await call<{ cells: number; modes: number[]; kept: number; different: number; examples: unknown[] }>('parity', sx, sy, w, h, seed);
+    // O sorteio só vale como teste se exercitar todos os caminhos.
+    expect(Math.min(...r.modes), JSON.stringify(r.modes)).toBeGreaterThan(50);
+    expect(r.kept).toBeGreaterThan(20);
+    expect(r.different, JSON.stringify(r.examples)).toBe(0);
+  });
+});
+
+describe('imagem final', () => {
+  it.each([['p', 1.3, false], ['m', 0.7, true], ['g', 2.1, false]] as const)('célula %s: é feita só de glifos inteiros, cor e fundo', async (size, t, hidden) => {
+    const r = await call<{ maxDiff: number; actorPixels: number; contourInVolume: number; volumeInContour: number }>('reconstruct', size, t, hidden);
+    expect(r.actorPixels).toBeGreaterThan(1000);
+    expect(r.maxDiff).toBeLessThanOrEqual(1.01); // arredondamento de 8 bits
+    expect(r.contourInVolume).toBe(0);
+    expect(r.volumeInContour).toBe(0);
+  }, 60_000);
+
+  it.each(['p', 'm', 'g'])('célula %s: mover a câmera desloca a imagem sem trocar glifos', async (size) => {
+    const same = await call<number>('pan', size, [[1, 0], [7, -3], [-23, 11], [40, 40], [-5, -61]]);
+    expect(same).toBeGreaterThan(0.999);
+  }, 60_000);
+});
+
+it('personagem respeita a oclusão do cenário', async () => {
+  const r = await call<Record<'alone' | 'behindWall' | 'inFrontOfWall' | 'half' | 'hidden' | 'leakedSamples' | 'leakedCells', number>>('occlusion');
+  expect(r.alone).toBeGreaterThan(50);
+  expect(r.behindWall).toBe(0);
+  expect(r.inFrontOfWall).toBe(r.alone);
+  expect(r.half).toBeGreaterThan(r.alone * 0.2);
+  expect(r.half).toBeLessThan(r.alone * 0.8);
+  expect(r.hidden).toBe(0);
+  expect(r.leakedSamples).toBe(0);
+  expect(r.leakedCells).toBe(0);
+});
+
+it('nenhum erro de shader ou de página', () => expect(errors).toEqual([]));
