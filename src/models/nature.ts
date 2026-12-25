@@ -15,7 +15,7 @@ export const NATURE_MATERIALS: Record<string, AsciiMaterialDef> = {
   pedra: { glyphs: '8@%&#0S$B9653ZXox=+:;', color: '#a4a7ad', ink: [0.24, 0.95], variety: 1, pattern: { kind: 'cells', size: [0.34, 0.26], strength: 0.6, relief: 0.45, grain: 0.45, tint: '#8f9484' } },
   tronco: { glyphs: '8%&#HMWN$E3IJ!][}{i:;', color: '#8a6647', ink: [0.26, 0.9], variety: 0.9, pattern: { kind: 'planks', size: [0.13, 0.55], strength: 0.9, relief: 0.5, tint: '#6d5a48' } },
   folha: { glyphs: '@&%8#S$oxc*v"~+^:;', color: '#6f9a54', ink: [0.2, 0.92], variety: 1, crease: 0, inner: 0, pattern: { kind: 'cells', size: [0.36, 0.3], strength: 0.75, relief: 0.8, grain: 0.5, tint: '#94a34a' } },
-  pinheiro: { glyphs: '&%@8#$AMWXYVvy*+^:;', color: '#4f8468', ink: [0.2, 0.9], variety: 1, crease: 0, inner: 0, pattern: { kind: 'planks', size: [0.2, 0.42], strength: 0.42, relief: 0.4, grain: 0.35, tint: '#3f7a72' } },
+  pinheiro: { glyphs: '&%@8#$AMWXYVvy*+^:;', color: '#4f8468', ink: [0.2, 0.9], variety: 1, crease: 0, contour: 0.75, inner: 0, pattern: { kind: 'planks', size: [0.2, 0.42], strength: 0.42, relief: 0.4, grain: 0.35, tint: '#3f7a72' } },
   arbusto: { glyphs: '@&%8#S$oxc*v"~+^:;', color: '#8fa24a', ink: [0.2, 0.92], variety: 1, crease: 0, inner: 0, pattern: { kind: 'cells', size: [0.2, 0.17], strength: 0.75, relief: 0.8, grain: 0.5, tint: '#b0a04a' } },
   capim: { glyphs: 'WYVvy*+^:;,', color: '#a3ad5c', ink: [0.3, 0.9], variety: 0.6, crease: 0 },
   junco: { glyphs: 'WYVvy*+^:;,', color: '#7fa65a', ink: [0.3, 0.9], variety: 0.6, crease: 0 },
@@ -135,8 +135,9 @@ export function pine(seed: number, height = 3.6): Group {
     const point = (u: number, s: number) => {
       const a = (s / SIDES) * Math.PI * 2, wave = Math.abs(((((a + twist) * teeth) / (Math.PI * 2)) % 1) * 2 - 1);
       const wild = noise.noise(Math.cos(a) * 1.4 + seed, k * 3.1, Math.sin(a) * 1.4);
-      // Côncavo como um galho que cai pelo peso, e recortado só perto da barra.
-      const reach = rim * (0.05 + 0.95 * u ** 1.6) * (1 + u * u * (0.3 * wave - 0.15 + 0.16 * wild));
+      // Côncavo como um galho que cai pelo peso, e pouco recortado só perto da barra: de longe, um dente ou um
+      // degrau maior ocupa uma ou duas células, e o contorno vira traços soltos.
+      const reach = rim * (0.05 + 0.95 * u ** 1.25) * (1 + u * u * (0.14 * wave - 0.07 + 0.08 * wild));
       const p = new Vector3(Math.cos(a) * reach, high + (low - high) * u - u * u * 0.05 * h * wave, Math.sin(a) * reach).add(shift);
       // De cima só se vê a metade de baixo de cada saia. Nela, a barra olha para o céu e o resto, sob a
       // saia de cima, para o chão: a luz desenha as camadas sem precisar de traço.
