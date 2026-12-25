@@ -53,7 +53,7 @@ describe('tochas e lampiões', () => {
     for (const source of [torch(1), brazier(1), lamp(1.5, 'vidro-frio', '#fff')]) {
       const lit = meshes(source.object).filter((m) => !castsShadow(m) && !m.userData.open).map(nameOf);
       expect(lit.length).toBeGreaterThan(0);
-      expect(lit.every((n) => /^(chama|vidro-(quente|frio))$/.test(n))).toBe(true);
+      expect(lit.every((n) => /^(chama|brasa|vidro-(quente|frio))$/.test(n))).toBe(true);
     }
   });
   it('a chama depende só da hora, e a luz treme pouco', () => {
@@ -64,11 +64,12 @@ describe('tochas e lampiões', () => {
     expect(a.light.intensity).toBe(b.light.intensity);
     expect(seen.size).toBeGreaterThan(40);
   });
-  it('apagada, some a chama e a luz', () => {
+  it('apagada, some a chama e a luz, e no braseiro ficam as brasas', () => {
     const t = brazier(1);
     t.set(false);
     expect(t.light.visible).toBe(false);
     expect(meshes(t.object).filter((m) => nameOf(m) === 'chama').every((m) => !m.parent!.visible)).toBe(true);
+    expect(meshes(t.object).filter((m) => nameOf(m) === 'brasa').map((m) => m.visible && m.parent!.visible)).toEqual([true]);
   });
 });
 
