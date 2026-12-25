@@ -142,7 +142,11 @@ void main() {
     color *= 1.0 - 0.62 * loose;
   }
   if (uMirrored && !front) {
-    vec4 seen = texture(tMirror, vec2(p) / vec2(uFine * textureSize(tMirror, 0)));
+    // Pedra polida não é espelho: o reflexo se espalha para os lados, e a beira dele some em vez de cortar.
+    vec2 one = 1.0 / vec2(textureSize(tMirror, 0)), here = vec2(p) / vec2(uFine) * one;
+    vec4 seen = 0.26 * texture(tMirror, here) + 0.21 * (texture(tMirror, here + one * vec2(1.6, 0.5)) + texture(tMirror, here - one * vec2(1.6, 0.5)))
+      + 0.16 * (texture(tMirror, here + one * vec2(3.7, -0.8)) + texture(tMirror, here - one * vec2(3.7, -0.8)));
+    if (seen.a > 0.0) seen.rgb /= seen.a;
     ground = ground * (1.0 - seen.a) + seen.rgb * seen.a * 0.85;
     color = color * (1.0 - 0.72 * seen.a) + seen.rgb * seen.a * 0.5;
   }
