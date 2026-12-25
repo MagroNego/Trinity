@@ -141,7 +141,8 @@ export interface ValkyrieMoves {
   kneel: AnimationClip;
 }
 
-export function valkyrieMoves(humanoid: Object3D, idle: AnimationClip, fist: AnimationClip): ValkyrieMoves {
+/** `rest` é como a arma fica entre um golpe e outro. */
+export function valkyrieMoves(humanoid: Object3D, idle: AnimationClip, fist: AnimationClip, rest?: Stance): ValkyrieMoves {
   const clip = choreographer(humanoid, idle, fist);
   const carry: Stance = { grip: [-0.36, 1.02, 0.16], way: [-0.42, 0.82, -0.3], edge: [-0.9, -0.3, 0.3], free: [0.32, 0.92, 0.06] };
   const ready: Stance = { grip: [-0.3, 1.16, 0.3], way: [0.25, 0.9, 0.2], edge: [0.2, -0.2, 1], low: 0.44, hips: [0, -0.06, 0], left: [0.2, 0, 0.24, 0.2], right: [-0.22, 0, -0.18, -0.6] };
@@ -161,7 +162,7 @@ export function valkyrieMoves(humanoid: Object3D, idle: AnimationClip, fist: Ani
   const knee: Stance = { grip: [-0.06, 1.0, 0.4], way: [0, 1, 0.06], edge: [1, 0, 0.2], low: 0.24, hips: [0, -0.43, 0], turn: [0.22, 0, 0], bend: [0.42, 0, 0], look: [0.5, 0, 0], left: [0.18, 0, 0.34, 0.1], right: [-0.16, 0.05, -0.42, -0.1] };
   const strike = (name: string, keys: readonly (readonly [number, Stance])[], from: number, to: number): Strike => ({ clip: clip(name, keys, 30), from, to });
   return {
-    carry: clip('Machado no ombro', [[0, carry]]),
+    carry: clip('Machado no ombro', [[0, rest ?? carry]]),
     sweep: strike('Varrida', [[0, ready], [0.5, coil], [0.8, { ...coil, ...sweep(-2.65, 0.5, 1) }], [0.92, through], [1.02, past], [1.7, { ...past, hips: [0.03, -0.1, 0.05] }]], 0.84, 1.02),
     back: strike('Revés', [[0, coil2], [0.42, { ...coil2, ...sweep(2.5, 0.32, -1) }], [0.55, through2], [0.65, past2], [1.35, { ...past2, hips: [-0.02, -0.08, 0.05] }]], 0.46, 0.65),
     chop: strike('Talho', [[0, ready], [0.6, above], [0.95, { ...above, ...chop(-1.1, -0.06) }], [1.05, over], [1.14, buried], [1.8, buried], [2.2, ready]], 1.02, 1.18),
