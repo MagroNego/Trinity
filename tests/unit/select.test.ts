@@ -1,0 +1,129 @@
+import { describe, expect, it } from 'vitest';
+import { CHARSET, CONTOUR_GLYPHS, GlyphAtlas, glyphIndex } from '../../src/engine/atlas/glyph-atlas';
+import { MODE } from '../../src/engine/ascii/params';
+import { MaterialLibrary } from '../../src/engine/materials/library';
+import { type CellResult, EMPTY_CELL, type Sample, selectGlyph } from '../select-reference';
+
+const SX = 5, SY = 8;
+const atlas = new GlyphAtlas({ cellWidth: 12, cellHeight: 20, samplesX: SX, samplesY: SY });
+const lib = new MaterialLibrary();
+lib.define('pedra', { glyphs: '8@%&#0S$B9653ZXox=+:;.', color: '#fff', variety: 0.9 });
+lib.define('liso', { glyphs: '8@%&#0S$B9653ZXox=+:;.', color: '#fff', variety: 0 });
+lib.define('sem-contorno', { glyphs: '@#+.', color: '#fff', contour: 0 });
+
+const at = { x: 0, y: 0 };
+type Paint = (x: number, y: number) => Partial<Sample> | null;
+/** y cresce para cima, como nas texturas. */
+const cell = (paint: Paint): (Sample | null)[] => Array.from({ length: SX * SY }, (_, i) => {
+  const p = paint(i % SX, Math.floor(i / SX));
+  return p && { color: [0.3, 0.3, 0.3], material: 0, object: 1, depth: 10, silhouette: false, crease: false, ...p };
+});
+const pick = (samples: (Sample | null)[], prev: CellResult = EMPTY_CELL, world = at) => selectGlyph(samples, world, prev, atlas, lib.all);
+const char = (r: CellResult) => CHARSET[r.glyph]!;
+const grey = (v: number): [number, number, number] => [v, v, v];
+
+describe('contorno: a borda escolhe o traço que tem a mesma forma', () => {
+  const line = (on: (x: number, y: number) => boolean) => pick(cell((x, y) => ({ silhouette: on(x, y) })));
+  it.each([
+    ['|', 'vertical no centro', (x: number) => x === 2],
+    ['|', 'vertical na borda esquerda', (x: number) => x === 0],
+    ['|', 'vertical na borda direita', (x: number) => x === 4],
+    ['-', 'horizontal no meio', (_: number, y: number) => y === 4],
+    ['-', 'horizontal no alto', (_: number, y: number) => y === 6],
+    ['_', 'horizontal na base', (_: number, y: number) => y === 0],
+    ['/', 'diagonal subindo', (x: number, y: number) => x === Math.floor((y * 5) / 8)],
+    ['\\', 'diagonal descendo', (x: number, y: number) => x === 4 - Math.floor((y * 5) / 8)],
+    ['(', 'arco para a esquerda', (x: number, y: number) => x === [3, 2, 1, 1, 1, 1, 2, 3][y]],
+    [')', 'arco para a direita', (x: number, y: number) => x === [1, 2, 3, 3, 3, 3, 2, 1][y]],
+  ])('%s para %s', (expected, _name, on) => {
+    const r = line(on);
+    expect(r.mode).toBe(MODE.contour);
+    expect(char(r)).toBe(expected);
+  });
+
+  it('borda pequena demais não vira contorno', () => {
+    expect(line((x, y) => x === 2 && y < 2).mode).toBe(MODE.volume);
+  });
+  it('material sem contorno usa volume mesmo com borda', () => {
+    expect(pick(cell((x) => ({ silhouette: x === 2, material: 2 }))).mode).toBe(MODE.volume);
+  });
+  it('a cor e o objeto são de quem está na frente', () => {
+    const r = pick(cell((x) => (x <= 2 ? { object: 7, depth: 5, silhouette: x === 2 } : { object: 3, depth: 20 })));
+    expect(r.key >> 8).toBe(7);
+  });
+});
+
+describe('volume', () => {
+  const flat = (v: number, material = 1) => pick(cell(() => ({ color: grey(v), material })));
+  it('mais luz, mais tinta', () => {
+    const d = [0.01, 0.05, 0.15, 0.4, 1].map((v) => atlas.density[flat(v).glyph]!);
+    for (let i = 1; i < d.length; i++) expect(d[i]).toBeGreaterThan(d[i - 1]!);
+  });
+  it('nunca usa os caracteres de contorno', () => {
+    for (let i = 0; i < 200; i++) {
+      const r = pick(cell(() => ({ color: grey(i / 200) })), EMPTY_CELL, { x: i, y: i * 3 });
+      expect(CONTOUR_GLYPHS).not.toContain(char(r));
+    }
+  });
+  it('a mesma luz varia de glifo pelo mundo, sempre igual no mesmo lugar', () => {
+    const seen = new Set<string>();
+    for (let x = 0; x < 40; x++) {
+      const a = pick(cell(() => ({ color: grey(0.35) })), EMPTY_CELL, { x, y: 5 });
+      expect(pick(cell(() => ({ color: grey(0.35) })), EMPTY_CELL, { x, y: 5 })).toEqual(a);
+      seen.add(char(a));
+    }
+    expect(seen.size).toBeGreaterThanOrEqual(5);
+  });
+  it('com a mesma luz média, a forma decide: luz em cima e luz embaixo dão glifos diferentes', () => {
+    const top = pick(cell((_, y) => ({ color: grey(y >= 4 ? 0.8 : 0.01), material: 1 })));
+    const bottom = pick(cell((_, y) => ({ color: grey(y < 4 ? 0.8 : 0.01), material: 1 })));
+    expect(char(top)).not.toBe(char(bottom));
+  });
+  it('célula quase vazia fica vazia', () => {
+    expect(pick(cell((x, y) => (x === 0 && y < 4 ? {} : null)))).toEqual(EMPTY_CELL);
+  });
+});
+
+describe('estabilidade no tempo', () => {
+  const lit = (v: number) => cell(() => ({ color: grey(v), material: 1 }));
+  it('mudança pequena mantém o glifo; mudança grande troca', () => {
+    const first = pick(lit(0.3));
+    let changesWith = 0, changesWithout = 0, prev = first, free = first;
+    for (let i = 0; i < 60; i++) {
+      const v = 0.3 + 0.02 * Math.sin(i);
+      const next = pick(lit(v), prev), raw = pick(lit(v));
+      if (next.glyph !== prev.glyph) changesWith++;
+      if (raw.glyph !== free.glyph) changesWithout++;
+      prev = next; free = raw;
+    }
+    expect(changesWithout).toBeGreaterThan(0);
+    expect(changesWith).toBe(0);
+    expect(pick(lit(0.01), first).glyph).not.toBe(first.glyph);
+  });
+  it('não herda o glifo de outro objeto', () => {
+    const other: CellResult = { glyph: glyphIndex('.'), mode: MODE.volume, key: 1 + 99 * 256 };
+    expect(pick(lit(0.3), other)).toEqual(pick(lit(0.3)));
+  });
+  it('contorno não pisca quando a borda oscila entre duas colunas', () => {
+    const edge = (col: number) => cell((x) => ({ silhouette: x === col }));
+    let prev = pick(edge(2));
+    for (let i = 0; i < 10; i++) {
+      const next = pick(edge(i % 2 ? 2 : 3), prev);
+      expect(next).toEqual(prev);
+      prev = next;
+    }
+  });
+});
+
+describe('materiais', () => {
+  it.each(['/', '\\', '|', '-', '(', ')'])('recusa %s como glifo de volume', (c) => {
+    expect(() => new MaterialLibrary().define('x', { glyphs: `@#${c}`, color: '#fff' })).toThrow(/só pode aparecer em contornos/);
+  });
+  it('recusa nome repetido, glifo fora do ASCII e conjunto pequeno demais', () => {
+    const l = new MaterialLibrary();
+    l.define('a', { glyphs: '@#', color: '#fff' });
+    expect(() => l.define('a', { glyphs: '@#', color: '#fff' })).toThrow(/já foi definido/);
+    expect(() => l.define('b', { glyphs: '@█', color: '#fff' })).toThrow(/fora do ASCII/);
+    expect(() => l.define('c', { glyphs: '@', color: '#fff' })).toThrow(/2 a/);
+  });
+});

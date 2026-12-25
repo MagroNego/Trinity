@@ -1,0 +1,231 @@
+import { DataTexture, FloatType, NearestFilter, RGBAFormat, type Texture, Vector2 } from 'three';
+import type { GlyphAtlas } from '../atlas/glyph-atlas';
+import { MATERIAL_HEADER } from '../materials/library';
+import { FullscreenPass } from './fullscreen';
+import { MODE, SELECT, toDefines } from './params';
+
+/**
+ * Passe ASCII: um fragmento por célula. Compara a imagem da célula com cada glifo permitido
+ * e grava o vencedor. Espelhado em tests/select-reference.ts; mudou aqui, mude lá (o teste de GPU
+ * compara os dois).
+ *
+ *   saída 0 (RGBA8):   glifo, modo, material, objeto (byte baixo) — também é o histórico
+ *   saída 1 (RGBA16F): cor da tinta (pronta para tela), profundidade
+ */
+const fragment = (atlas: GlyphAtlas) => /* glsl */ `
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+#define SX ${atlas.samplesX}
+#define SY ${atlas.samplesY}
+#define NS ${atlas.sampleCount}
+#define NV ${Math.ceil(atlas.sampleCount / 4)}
+#define TEMPLATES ${atlas.contourTemplates.length}
+#define MATERIAL_HEADER ${MATERIAL_HEADER}
+${toDefines('P', SELECT)}
+${toDefines('MODE', MODE, true)}
+layout(location = 0) out vec4 oGlyph;
+layout(location = 1) out vec4 oInk;
+uniform sampler2D tColor, tNormalDepth, tId, tEdge, tHistory, tShapes, tTemplates, tMaterials;
+uniform bool uHistoryValid;
+uniform ivec2 uHistoryShift;
+uniform ivec2 uWorldCell;
+// Camada de personagens: célula do cenário que contém esta (0 = camada do próprio cenário).
+uniform int uParentRatio;
+uniform sampler2D tParentGlyph, tParentInk;
+uniform float uParentBias;
+
+float brightness(vec3 c) {
+  float y = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  return pow(1.0 - exp(-P_exposure * max(y, 0.0)), 1.0 / 2.2);
+}
+float worldHash(ivec2 c, int g) {
+  uint n = uint(c.x) * 1597334673u ^ uint(c.y) * 3812015801u ^ uint(g) * 2798796415u;
+  n ^= n >> 15; n *= 2246822519u; n ^= n >> 13;
+  return float(n >> 8) / 16777215.0;
+}
+/** Média zero e norma 1, já empacotado em vec4. Devolve o desvio-padrão. */
+float normalizeInto(in float v[NS], out vec4 packed_[NV]) {
+  float m = 0.0;
+  for (int i = 0; i < NS; i++) m += v[i];
+  m /= float(NS);
+  float s = 0.0;
+  for (int i = 0; i < NS; i++) s += (v[i] - m) * (v[i] - m);
+  float inv = s > 1e-12 ? inversesqrt(s) : 0.0;
+  for (int i = 0; i < NV; i++) {
+    int k = i * 4;
+    packed_[i] = vec4(v[k] - m, k + 1 < NS ? v[k + 1] - m : 0.0, k + 2 < NS ? v[k + 2] - m : 0.0, k + 3 < NS ? v[k + 3] - m : 0.0) * inv;
+  }
+  return sqrt(s / float(NS));
+}
+float correlate(in vec4 v[NV], sampler2D table, int row) {
+  float d = 0.0;
+  for (int i = 0; i < NV; i++) d += dot(v[i], texelFetch(table, ivec2(i, row), 0));
+  return d;
+}
+vec3 inkFor(vec3 c, vec4 style, float boost) {
+  float v = min(1.0, mix(style.x, style.y, brightness(c)) * boost);
+  return pow(c / max(max(c.r, max(c.g, c.b)), 1e-5), vec3(1.0 / 2.2)) * v;
+}
+
+void main() {
+  ivec2 cell = ivec2(gl_FragCoord.xy);
+  ivec2 base = cell * ivec2(SX, SY);
+  oGlyph = vec4(0.0);
+  oInk = vec4(0.0);
+
+  int prevGlyph = 0, prevMode = MODE_empty, prevKey = -1;
+  ivec2 hp = cell + uHistoryShift;
+  if (uHistoryValid && all(greaterThanEqual(hp, ivec2(0))) && all(lessThan(hp, textureSize(tHistory, 0)))) {
+    ivec4 h = ivec4(texelFetch(tHistory, hp, 0) * 255.0 + 0.5);
+    prevGlyph = h.r; prevMode = h.g;
+    if (prevMode != MODE_empty) prevKey = h.b + h.a * 256;
+  }
+
+  vec3 color[NS]; float light[NS]; float edge[NS]; float depth[NS]; int key[NS];
+  int covered = 0;
+  float mass = 0.0, nearest = 1e9;
+  int edgeKey = -1;
+  for (int i = 0; i < NS; i++) {
+    ivec2 s = base + ivec2(i % SX, i / SX);
+    vec4 c = texelFetch(tColor, s, 0);
+    color[i] = c.rgb; light[i] = 0.0; edge[i] = 0.0; depth[i] = 0.0; key[i] = -1;
+    if (c.a < 0.5) continue;
+    covered++;
+    ivec3 id = ivec3(texelFetch(tId, s, 0).rgb * 255.0 + 0.5);
+    key[i] = id.r + id.g * 256;
+    light[i] = brightness(c.rgb);
+    depth[i] = texelFetch(tNormalDepth, s, 0).a;
+    vec2 e = texelFetch(tEdge, s, 0).rg;
+    edge[i] = e.r;
+    if (e.g > 0.0 && e.r == 0.0) edge[i] = texelFetch(tMaterials, ivec2(2, id.r), 0).x;
+    mass += edge[i];
+    if (edge[i] > 0.0 && depth[i] < nearest) { nearest = depth[i]; edgeKey = key[i]; }
+  }
+  if (float(covered) < (prevMode != MODE_empty ? P_coverOut : P_coverIn) * float(NS)) return;
+
+  vec4 shape[NV];
+  int glyph = 0, mode = MODE_empty, owner = -1;
+  float cellDepth = 0.0;
+  vec3 ink = vec3(0.0);
+
+  // 1. Contorno: a máscara de borda contra os traços, deslocados e desfocados.
+  if (edgeKey >= 0 && mass >= float(min(SX, SY)) * (prevMode == MODE_contour ? P_contourOut : P_contourIn)) {
+    vec4 style = texelFetch(tMaterials, ivec2(1, edgeKey & 255), 0);
+    if (style.w > 0.0) {
+      normalizeInto(edge, shape);
+      float best = 1e9, kept = 1e9;
+      int bestGlyph = 0;
+      for (int t = 0; t < TEMPLATES; t++) {
+        vec4 info = texelFetch(tTemplates, ivec2(NV, t), 0);
+        float cost = 1.0 - correlate(shape, tTemplates, t) + info.y;
+        int g = int(info.x);
+        if (cost < best) { best = cost; bestGlyph = g; }
+        if (g == prevGlyph) kept = min(kept, cost);
+      }
+      bool same = prevMode == MODE_contour && prevKey == edgeKey;
+      if (same && best >= kept - P_contourMargin) { best = kept; bestGlyph = prevGlyph; }
+      if (best <= (same ? P_contourMaxCostKeep : P_contourMaxCost)) {
+        glyph = bestGlyph; mode = MODE_contour; owner = edgeKey; cellDepth = nearest;
+        float w = 0.0;
+        for (int i = 0; i < NS; i++) if (key[i] == edgeKey && edge[i] > 0.0) { ink += color[i]; w += 1.0; }
+        ink = inkFor(ink / w, style, style.w);
+      }
+    }
+  }
+
+  // 2. Volume: densidade pela luz média, forma pela distribuição da luz na célula.
+  if (mode == MODE_empty) {
+    int probes[6] = int[6](key[NS / 2], key[0], key[SX - 1], key[NS - SX], key[NS - 1], prevKey);
+    float bestShare = 0.0;
+    for (int p = 0; p < 6; p++) {
+      if (probes[p] < 0) continue;
+      float n = 0.0;
+      for (int i = 0; i < NS; i++) if (key[i] == probes[p]) n += 1.0;
+      float share = n / float(NS);
+      if (n > 0.0 && probes[p] == prevKey) share += P_ownerMargin;
+      if (share > bestShare) { bestShare = share; owner = probes[p]; }
+    }
+    if (owner < 0) {
+      for (int i = 0; i < NS; i++) if (key[i] >= 0) { owner = key[i]; break; }
+    }
+    float n = 0.0, mean = 0.0;
+    float mine[NS];
+    for (int i = 0; i < NS; i++) {
+      mine[i] = 0.0;
+      if (key[i] != owner) continue;
+      mine[i] = light[i];
+      mean += light[i]; ink += color[i]; cellDepth += depth[i]; n += 1.0;
+    }
+    mean /= n; ink /= n; cellDepth /= n;
+    int row = owner & 255;
+    vec4 head = texelFetch(tMaterials, ivec2(0, row), 0);
+    vec4 style = texelFetch(tMaterials, ivec2(1, row), 0);
+    float range = max(head.z - head.y, 1e-4);
+    float target = pow(mean, head.w) * mix(0.6, 1.0, float(covered) / float(NS));
+    float contrast = min(1.0, normalizeInto(mine, shape) / P_shapeFullContrast);
+    float best = 1e9, kept = 1e9;
+    int count = int(head.x);
+    for (int k = 0; k < count; k++) {
+      vec2 g = texelFetch(tMaterials, ivec2(MATERIAL_HEADER + k, row), 0).xy;
+      float miss = target - (g.y - head.y) / range;
+      float cost = miss * miss
+        - P_shapeWeight * contrast * correlate(shape, tShapes, int(g.x))
+        + P_varietyWeight * style.z * worldHash(cell + uWorldCell, int(g.x));
+      if (cost < best) { best = cost; glyph = int(g.x); }
+      if (int(g.x) == prevGlyph) kept = cost;
+    }
+    if (prevMode == MODE_volume && prevKey == owner && best >= kept - P_volumeMargin) glyph = prevGlyph;
+    mode = MODE_volume;
+    ink = inkFor(ink, style, 1.0);
+  }
+
+  // 3. Célula inteira do cenário na frente do personagem: ela vence, sem glifo cortado.
+  if (uParentRatio > 0) {
+    ivec2 parent = cell / uParentRatio;
+    if (texelFetch(tParentGlyph, parent, 0).g > 0.0 && texelFetch(tParentInk, parent, 0).a < cellDepth - uParentBias) return;
+  }
+  oGlyph = vec4(float(glyph), float(mode), float(owner & 255), float((owner >> 8) & 255)) / 255.0;
+  oInk = vec4(ink, cellDepth);
+}`;
+
+function table(data: Float32Array, width: number, height: number): DataTexture {
+  const t = new DataTexture(data, width, height, RGBAFormat, FloatType);
+  t.minFilter = t.magFilter = NearestFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
+/** Uma linha por glifo, quatro amostras por texel. */
+export function shapeTexture(atlas: GlyphAtlas): DataTexture {
+  const nv = Math.ceil(atlas.sampleCount / 4);
+  const data = new Float32Array(nv * 4 * atlas.count);
+  for (let g = 0; g < atlas.count; g++) data.set(atlas.shapeOf(g), g * nv * 4);
+  return table(data, nv, atlas.count);
+}
+
+/** Uma linha por molde de contorno; o último texel guarda glifo e penalidade. */
+export function templateTexture(atlas: GlyphAtlas): DataTexture {
+  const nv = Math.ceil(atlas.sampleCount / 4), width = nv + 1;
+  const data = new Float32Array(width * 4 * atlas.contourTemplates.length);
+  atlas.contourTemplates.forEach((t, i) => {
+    data.set(t.shape, i * width * 4);
+    data.set([t.glyph, t.penalty], i * width * 4 + nv * 4);
+  });
+  return table(data, width, atlas.contourTemplates.length);
+}
+
+export function createSelectPass(atlas: GlyphAtlas) {
+  const tex = () => ({ value: null as Texture | null });
+  return new FullscreenPass('ascii:select', fragment(atlas), {
+    tColor: tex(), tNormalDepth: tex(), tId: tex(), tEdge: tex(), tHistory: tex(),
+    tShapes: { value: shapeTexture(atlas) as Texture }, tTemplates: { value: templateTexture(atlas) as Texture },
+    tMaterials: tex(),
+    uHistoryValid: { value: false },
+    uHistoryShift: { value: new Vector2() },
+    uWorldCell: { value: new Vector2() },
+    uParentRatio: { value: 0 },
+    tParentGlyph: tex(), tParentInk: tex(),
+    uParentBias: { value: 0.5 },
+  });
+}

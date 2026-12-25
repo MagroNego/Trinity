@@ -1,0 +1,110 @@
+import { Color, type ColorRepresentation, DataTexture, FloatType, NearestFilter, RGBAFormat } from 'three';
+import { CHARSET, CONTOUR_ONLY, type GlyphAtlas } from '../atlas/glyph-atlas';
+
+export interface SurfaceDetail {
+  /** Tamanho do grão em unidades de mundo, por eixo do objeto. Valores diferentes criam fibras. */
+  size: [number, number, number];
+  /** Quanto o grão clareia/escurece a superfície, 0..1. */
+  strength: number;
+}
+
+export interface AsciiMaterialDef {
+  /** Glifos do volume, em qualquer ordem; o espaço vale. Os de contorno (/ \ | - ( )) são recusados. */
+  glyphs: string;
+  color: ColorRepresentation;
+  /** Brilho da tinta no ponto mais escuro e no mais claro, 0..1. */
+  ink?: [number, number];
+  /** >1 usa glifos mais vazios no meio-tom; <1, mais cheios. */
+  gamma?: number;
+  /** Variação entre glifos de densidade parecida, 0..1. */
+  variety?: number;
+  detail?: SurfaceDetail;
+  /** Brilho extra do contorno; 0 desliga os contornos deste material. */
+  contour?: number;
+  /** Peso das dobras internas, 0..1. Em 0 sobra só a silhueta (folhagem, por exemplo). */
+  crease?: number;
+}
+
+export interface AsciiMaterialRecord {
+  id: number;
+  name: string;
+  glyphs: number[];
+  color: Color;
+  ink: [number, number];
+  gamma: number;
+  variety: number;
+  detail: SurfaceDetail;
+  contour: number;
+  crease: number;
+}
+
+export const MAX_SET = 28;
+/** Texels de cabeçalho por linha na textura de materiais. */
+export const MATERIAL_HEADER = 3;
+const MAX_MATERIALS = 256;
+
+export class MaterialLibrary {
+  private readonly records: AsciiMaterialRecord[] = [];
+  private readonly byName = new Map<string, AsciiMaterialRecord>();
+  /** Incrementa a cada definição; as camadas usam para saber quando refazer a textura. */
+  version = 0;
+
+  define(name: string, def: AsciiMaterialDef): AsciiMaterialRecord {
+    const chars = [...new Set(def.glyphs)];
+    const forbidden = chars.filter((c) => CONTOUR_ONLY.includes(c));
+    if (forbidden.length) throw new Error(`Material "${name}": ${forbidden.join(' ')} só pode aparecer em contornos`);
+    const unknown = chars.filter((c) => !CHARSET.includes(c));
+    if (unknown.length) throw new Error(`Material "${name}": glifo fora do ASCII imprimível: ${unknown.join(' ')}`);
+    if (chars.length < 2 || chars.length > MAX_SET) throw new Error(`Material "${name}": use de 2 a ${MAX_SET} glifos`);
+    if (this.byName.has(name)) throw new Error(`Material "${name}" já foi definido`);
+    const id = this.records.length;
+    if (id >= MAX_MATERIALS) throw new Error(`Limite de ${MAX_MATERIALS} materiais`);
+    const record: AsciiMaterialRecord = {
+      id, name,
+      glyphs: chars.map((c) => CHARSET.indexOf(c)),
+      color: new Color(def.color),
+      ink: def.ink ?? [0.3, 1],
+      gamma: def.gamma ?? 1,
+      variety: def.variety ?? 0.5,
+      detail: def.detail ?? { size: [1, 1, 1], strength: 0 },
+      contour: def.contour ?? 1.2,
+      crease: def.crease ?? 0.8,
+    };
+    this.records[id] = record;
+    this.byName.set(name, record);
+    this.version++;
+    return record;
+  }
+
+  get(name: string): AsciiMaterialRecord {
+    const r = this.byName.get(name);
+    if (!r) throw new Error(`Material ASCII não definido: "${name}"`);
+    return r;
+  }
+
+  get all(): readonly AsciiMaterialRecord[] { return this.records; }
+
+  /**
+   * Uma linha por material, com os glifos já em ordem de densidade no atlas da camada.
+   * [0] quantidade, densidade mínima, densidade máxima, gama
+   * [1] tinta mínima, tinta máxima, variedade, contorno
+   * [2] peso das dobras
+   * [3...] índice e densidade de cada glifo
+   */
+  toTexture(atlas: GlyphAtlas): DataTexture {
+    const width = MATERIAL_HEADER + MAX_SET, height = Math.max(1, this.records.length);
+    const data = new Float32Array(width * height * 4);
+    for (const m of this.records) {
+      const sorted = [...m.glyphs].sort((a, b) => atlas.density[a]! - atlas.density[b]!);
+      const row = m.id * width * 4;
+      data.set([sorted.length, atlas.density[sorted[0]!]!, atlas.density[sorted.at(-1)!]!, m.gamma], row);
+      data.set([m.ink[0], m.ink[1], m.variety, m.contour], row + 4);
+      data.set([m.crease, 0, 0, 0], row + 8);
+      sorted.forEach((g, i) => data.set([g, atlas.density[g]!, 0, 0], row + (MATERIAL_HEADER + i) * 4));
+    }
+    const t = new DataTexture(data, width, height, RGBAFormat, FloatType);
+    t.minFilter = t.magFilter = NearestFilter;
+    t.needsUpdate = true;
+    return t;
+  }
+}
