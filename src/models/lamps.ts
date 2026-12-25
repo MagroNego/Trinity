@@ -52,7 +52,7 @@ export const rod = (a: Vector3, b: Vector3, radius: number, sides = 6) => {
  * Lanterna quadrada pendurada num poste de madeira com mão-francesa. `height` é a altura da lanterna. O braço
  * vai para o lado +x: assim o poste não faz sombra no próprio pé da luz.
  */
-export function lamp(height: number, glass: 'vidro-quente' | 'vidro-frio', color: string, intensity = 3.4, distance = 6.2): LightSource {
+export function lamp(height: number, glass: 'vidro-quente' | 'vidro-frio', color: string, intensity = 5, distance = 6.2): LightSource {
   const REACH = 0.5, top = height + 0.62, k = new Kit(), object = new Group();
   k.taper('soco', 0, 0, 0, 0.17, 0.2, 0.12);
   k.box('poste', -0.065, 0.2, -0.065, 0.065, top, 0.065);
@@ -145,7 +145,7 @@ function burning(seed: number, body: readonly Mesh[], at: number, spread: number
 }
 
 /** Braseiro: bacia de ferro em três pés, com lenha e fogo. */
-export function brazier(seed: number, { height = 0.62, intensity = 4.2, distance = 6.5 } = {}): LightSource {
+export function brazier(seed: number, { height = 0.62, intensity = 6.4, distance = 6.5 } = {}): LightSource {
   const around = (i: number, n: number, r: number, y: number) => new Vector3(Math.cos(seed + (i * 2 * Math.PI) / n) * r, y, Math.sin(seed + (i * 2 * Math.PI) / n) * r);
   const iron = mergeGeometries([
     ...[0, 1, 2].map((i) => rod(around(i, 3, 0.27, 0), around(i, 3, 0.15, height - 0.06), 0.027)),
@@ -159,7 +159,7 @@ export function brazier(seed: number, { height = 0.62, intensity = 4.2, distance
 }
 
 /** Tocha de mão: vara com a ponta enrolada em pano. A origem é onde a mão segura, a `grip` do pé da vara. */
-export function torch(seed: number, { length = 0.5, grip = 0.16, intensity = 3, distance = 6 } = {}): LightSource {
+export function torch(seed: number, { length = 0.5, grip = 0.16, intensity = 4.6, distance = 6 } = {}): LightSource {
   const cloth = mergeGeometries([0, 1, 2, 3].map((i) => tube(0.05 + 0.008 * (i % 2), 0.052 + 0.008 * ((i + 1) % 2), 0.042, length - 0.13 + i * 0.04, 9)));
   const body = [part(tube(0.03, 0.024, length, length / 2, 7), 'estaca'), part(cloth, 'pano'), part(tube(0.046, 0.046, 0.025, length - 0.17, 8), 'ferro')];
   const source = burning(seed, body, length - 0.05, 0.1, 0.44, 2, intensity, distance), object = new Group();
