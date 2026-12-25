@@ -9,8 +9,11 @@ import { BLUE_MOON } from '../models/scythe';
 import { ICE, type ValkyrieMoves } from '../models/valkyrie';
 import { iceGate } from './arena';
 import { Effects } from './effects';
-import { ARENA, fromCenter, PATH, THRONE, toWall } from './place';
+import { Ghosts } from './ghosts';
+import { applyGraphics, type Graphics, PROFILES } from './graphics';
+import { fromCenter, THRONE, toWall } from './place';
 import { Puppet } from './puppet';
+import { createWorlds, type RealmId, REALMS, type Worlds } from './realms';
 import { type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, isFoe, type Orders, SLASHES, wrapAngle } from './rules';
 
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
@@ -32,6 +35,16 @@ export interface Game {
   retry(): void;
   /** Vai direto a uma onda (0 a 2) ou à valquíria (3). */
   skipTo(wave: number): void;
+  worlds: Worlds;
+  /** Vai para o começo de um capítulo. */
+  travel(id: RealmId): void;
+  /** O capítulo que vem depois deste, se houver. */
+  readonly next: RealmId | null;
+  /** Ele entrou na passagem. Sem ninguém para cuidar da cortina, a viagem é na hora. */
+  onCross: (to: RealmId) => void;
+  /** Aplica as opções gráficas. `lens` abre o foco raso, para o menu. */
+  setGraphics(g: Graphics, lens?: number): void;
+  readonly graphics: Graphics;
 }
 
 /** Força da mola que vira o corpo do herói: em 0,1 s ele já fez 80% da volta. */
@@ -41,19 +54,22 @@ interface FoeBody { puppet: Puppet; actor: Actor<FallenMoves>; root: Object3D; f
 
 export async function createGame(canvas: HTMLCanvasElement, width: number, height: number): Promise<Game> {
   const demo = await createDemoScene(canvas, width, height), { engine, model, hero, walker, arena } = demo;
+  // Tudo que a cena pôs no mundo, menos quem vai junto na viagem: o herói e as três luzes do céu.
+  const traveling = new Set<Object3D>([hero.root, demo.sun, demo.sun.target, demo.fill, demo.fill.target, demo.sky]), home = engine.scene.children.filter((o) => !traveling.has(o));
   demo.setMood({ night: true, lamps: true, moon: true, shadows: true, torch: false, fog: false, rain: false });
-  // Luar mais forte que o do quintal: aqui é preciso ler cada braço e cada lâmina.
-  demo.sun.intensity = 0.78;
-  demo.sky.intensity = 0.36;
   // Longe do caminho, e a luz dele tomaria o lugar da de uma pedra da lua.
   demo.firefly.visible = false;
   // As armas não param quietas: com sombra própria, a cena inteira seria redesenhada em volta delas a cada quadro.
   hero.weapon.light.castShadow = false;
 
-  const start = { x: PATH[0]![0], z: PATH[0]![1] + 0.2, heading: 0.1 };
-  const fight = new Fight(start), effects = new Effects(engine);
+  const worlds = createWorlds(engine, demo, home), fight = new Fight(), { start } = fight.place;
+  let graphics: Graphics = PROFILES.cinema, lens = 0, crossing = 0;
+  worlds.onAir = (air) => applyGraphics(engine, graphics, air, lens);
+  worlds.enter('lua');
+  const effects = new Effects(engine);
   const hit = clipOf(model, 'Hit_Chest'), fall = clipOf(model, 'Death01'), { moves } = hero;
-  const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.cast, moves.call, hit, fall], null, demo), slash = effects.trail(hero.weapon, 'lua');
+  const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.cast, moves.call, hit, fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
+  let haunt = 0, chip = 0;
   // Correndo, ele se joga para a frente, e a foice desce do ombro e vai arrastada atrás.
   demo.animator.lean = 0.12;
   let gliding = false, towed = 0, still = 0;
@@ -95,14 +111,16 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   for (const o of stage) { o.visible = true; o.position.set(start.x - 1, 0, start.z); }
   const done = effects.warm();
   veil(true);
+  ghosts.warm();
   queen.weapon.light.visible = false;
   engine.camera.target.set(start.x, 1, start.z);
   engine.render();
   done();
+  ghosts.clear();
   queen.weapon.light.visible = true;
   for (const o of stage) o.visible = false;
   gate.grow(0);
-  gate.object.position.copy(iceGate('gelo').object.position);
+  gate.stand(fight.place);
   queen.root.position.set(THRONE.x, 0, THRONE.z);
 
   // ------------------------------------------------------------------------------------------------------- o que houve
@@ -112,6 +130,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       case 'investida':
         effects.burst('investida', e.from.x, 0, e.from.z, Math.atan2(e.to.x - e.from.x, e.to.z - e.from.z));
         break;
+      case 'rasgo': effects.rip(e.x, e.z, e.heading, DASH.distance); effects.flash(BLUE_MOON, e.x + Math.sin(e.heading) * 2, 1.2, e.z + Math.cos(e.heading) * 2, 12, 0.3); break;
+      case 'esquiva': effects.burst('esquiva', h.x, 0.1, h.z); effects.ring('lua', h.x, h.z, 3.4, 0.5); effects.flash('#a9c4ff', h.x, 1.5, h.z, 16, 0.4); effects.hush = 1; break;
       case 'acerto': {
         const heavy = e.heavy && !e.magic;
         effects.burst(e.heavy ? 'forte' : 'corte', e.x - Math.sin(e.heading) * 0.2, e.y, e.z - Math.cos(e.heading) * 0.2, e.heading);
@@ -135,12 +155,14 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       case 'estouro': for (const m of e.stars.marks) { effects.burst('corte', m.target.x + m.dx, isFoe(m.target) ? 0.9 : 1.7, m.target.z + m.dz); } if (e.stars.marks[0]) { const { target } = e.stars.marks[0]; effects.flash('#a9c4ff', target.x, 1.6, target.z, 14, 0.35); } break;
       case 'lua': effects.moonfall(e.moon); break;
       case 'impacto-lua': effects.moonHit(e.moon); break;
+      case 'passagem': effects.ring('lua', e.x, e.z, 5, 0.9); effects.burst('luar', e.x, 0.4, e.z); effects.flash('#a9c4ff', e.x, 2, e.z, 18, 0.9); break;
+      case 'travessia': effects.burst('luar', h.x, 0.3, h.z); effects.flash('#a9c4ff', h.x, 1.6, h.z, 22, 0.6); if (game.next) game.onCross(game.next); break;
       case 'perigo': if (e.hazard.kind === 'chuva') effects.warnCircle(e.hazard.x, e.hazard.z, e.hazard.radius, e.hazard.fuse); break;
       case 'gelo': effects.spike(e.hazard); break;
       case 'aviso': {
         const b = fight.boss!, state = e.move, alive = () => fight.boss === b && b.state === state;
         if (state === 'varrida' || state === 'reves') effects.warnSector(b, BOSS[state].reach, e.time, alive);
-        else if (state === 'talho') effects.warnLane(b, BOSS.line.half + 0.15, (w) => Math.min(BOSS.line.start + BOSS.line.length, toWall(w)), e.time, alive);
+        else if (state === 'talho') effects.warnLane(b, BOSS.line.half + 0.15, (w) => Math.min(BOSS.line.start + BOSS.line.length, toWall(w, fight.place)), e.time, alive);
         break;
       }
       case 'alvo': effects.warnCircle(e.x, e.z, e.radius, e.time); break;
@@ -175,11 +197,23 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     still = running ? 0 : still + dt;
     if (running || still > 0.4) towed = Math.min(1, Math.max(0, towed + dt * (running ? 1 / 0.2 : -1 / 0.6)));
     hero.tow.update(dt, demo.carry.weight * towed * towed * (3 - 2 * towed));
-    slash.cut(dt, cutting);
+    // Rasgando, a lâmina deixa rastro na investida inteira.
+    slash.cut(dt, cutting || (act?.kind === 'investida' && !!act.rip));
+    chip -= dt;
+    if (cutting && chip <= 0) {
+      chip = 0.022;
+      hero.weapon.object.localToWorld(at.copy(hero.weapon.tip));
+      effects.burst('lasca', at.x, at.y, at.z, Math.atan2(at.x - h.x, at.z - h.z) + 0.9);
+    }
+    // Um vulto na saída e mais um a cada trecho igual do caminho.
+    if (act?.kind === 'investida' && act.t >= haunt) { ghosts.leave(); haunt += DASH.time / 3; }
+    if (act?.kind !== 'investida') haunt = 0;
+    ghosts.update(dt);
     // Na investida ele se desfaz em estrelas e se refaz na chegada.
     if (gliding && act?.kind !== 'investida') effects.burst('chegada', h.x, 0, h.z, h.heading);
     gliding = act?.kind === 'investida';
-    engine.look(hero.root, { color: act?.kind === 'ferido' ? '#ff8a74' : '#8fb6ff', flash: act?.kind === 'investida' ? 0.55 * (1 - act.t / DASH.time) + 0.2 : act?.kind === 'ferido' ? 0.6 * Math.max(0, 1 - act.t / 0.15) : 0, vanish: act?.kind === 'investida' ? 0.78 * Math.sin((Math.PI * act.t) / DASH.time) ** 0.8 : 0 });
+    const leaving = fight.stage === 'travessia' ? Math.min(1, fight.since / 0.5) : 0;
+    engine.look(hero.root, leaving ? { color: '#a9c4ff', flash: leaving, vanish: leaving } : { color: act?.kind === 'ferido' ? '#ff8a74' : '#8fb6ff', flash: act?.kind === 'investida' ? 0.55 * (1 - act.t / DASH.time) + 0.2 : act?.kind === 'ferido' ? 0.6 * Math.max(0, 1 - act.t / 0.15) : 0, vanish: act?.kind === 'investida' ? 0.78 * Math.sin((Math.PI * act.t) / DASH.time) ** 0.8 : 0 });
   };
 
   const moveFoes = (dt: number) => {
@@ -258,6 +292,12 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     sparkle(pace);
     closing = MathUtils.clamp(closing + (fight.closed && fight.stage !== 'vitoria' ? pace : -pace) / 0.5, 0, 1);
     gate.grow(closing);
+    crossing = MathUtils.clamp(crossing + (fight.stage === 'passagem' || fight.stage === 'travessia' ? pace : -pace) / 0.8, 0, 1);
+    const { grade } = worlds.now.air;
+    engine.grade.saturation = grade.saturation * (1 - 0.62 * effects.hush);
+    engine.grade.contrast = grade.contrast + 0.12 * effects.hush;
+    worlds.now.gate.open(MathUtils.smoothstep(crossing, 0, 1));
+    worlds.update(engine.weather.time, pace, fight.hero);
     for (const o of stones) {
       // O desenho fica aceso para sempre; a luz em volta, só enquanto ele está por perto.
       const away = Math.hypot(o.s.x - fight.hero.x, o.s.z - fight.hero.z);
@@ -278,7 +318,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       if (near.length) { aim.set(0, 1, 0); for (const f of near) { aim.x += f.x / near.length; aim.z += f.z / near.length; } goal.lerp(aim, Math.min(0.32, 2.6 / Math.max(0.1, goal.distanceTo(aim)))); }
       else goal.add(aim.set(Math.sin(h.heading), 0, Math.cos(h.heading)).multiplyScalar(0.8));
     }
-    const zoom = boss ? SHOTS.chefe : fromCenter(h.x, h.z) < ARENA.r + 1.5 ? SHOTS.arena : SHOTS.caminho;
+    const zoom = boss ? SHOTS.chefe : fromCenter(h.x, h.z, fight.place) < fight.place.arena.r + 1.5 ? worlds.now.zoom?.[1] ?? SHOTS.arena : worlds.now.zoom?.[0] ?? SHOTS.caminho;
     if (zoom !== from.zoomTo) Object.assign(from, { zoom: from.now, zoomTo: zoom, k: 0 });
     from.k = Math.min(1, from.k + dt / 0.9);
     from.now = MathUtils.lerp(from.zoom, from.zoomTo, MathUtils.smoothstep(from.k, 0, 1));
@@ -287,7 +327,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     camera.target.copy(settled);
     if (effects.shake > 0.004) {
       const t = engine.weather.time * 60;
-      camera.target.add(camera.groundDirection(1, 0, side).multiplyScalar(Math.sin(t * 1.3) * effects.shake)).add(side.set(0, Math.cos(t * 1.7) * effects.shake, 0));
+      camera.target.add(camera.groundDirection(1, 0, side).multiplyScalar(Math.sin(t * 1.3) * effects.shake * graphics.shake)).add(side.set(0, Math.cos(t * 1.7) * effects.shake * graphics.shake, 0));
     }
   };
   const settled = new Vector3(start.x, 1, start.z);
@@ -302,15 +342,33 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     demo.settle();
     body.reset();
     effects.clear();
+    ghosts.clear();
+    haunt = 0;
     for (const b of everyone()) { b.foe = null; b.root.visible = false; }
     engine.look(hero.root, { flash: 0, vanish: 0 });
     follow(Infinity);
   };
   settle();
-  return {
-    engine, demo, fight, effects, step, follow,
+  const game: Game = {
+    engine, demo, fight, effects, step, follow, worlds,
+    get graphics() { return graphics; },
+    get next() { return REALMS[REALMS.findIndex((r) => r.id === worlds.id) + 1]?.id ?? null; },
+    onCross: (to) => game.travel(to),
+    setGraphics(g, open = 0) { graphics = g; lens = open; demo.sun.castShadow = g.shadows; applyGraphics(engine, g, worlds.now.air, open); },
+    travel(id) {
+      const realm = worlds.enter(id);
+      fight.travel(realm.place);
+      gate.stand(realm.place);
+      closing = crossing = 0;
+      gate.grow(0);
+      realm.gate.open(0);
+      engine.weather.time += 0.001;
+      settle();
+      realm.update(engine.weather.time, 0, fight.hero);
+    },
     resize(w, h) { height = h; engine.resize(w, h); follow(Infinity); },
     retry() { fight.retry(); closing = 1; settle(); },
     skipTo(wave) { fight.skipTo(wave); closing = 1; settle(); },
   };
+  return game;
 }

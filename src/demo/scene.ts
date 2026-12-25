@@ -54,6 +54,8 @@ export interface DemoScene {
   /** O sol, ou a lua, e o céu. `setMood` acerta os dois; o jogo pode mudar depois. */
   sun: DirectionalLight;
   sky: HemisphereLight;
+  /** Luz fraca do outro lado, que separa as faces que o sol não alcança. */
+  fill: DirectionalLight;
   /** O vaga-lume do lago, que tem luz própria. */
   firefly: Object3D;
   /** Move o personagem um passo de tempo. */
@@ -355,7 +357,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   restart();
 
   return {
-    engine, model, hero, humanoid, animator, carry, walker, sun, sky, firefly, arena: ruin, step, advance, settle, restart, setMood,
+    engine, model, hero, humanoid, animator, carry, walker, sun, sky, fill, firefly, arena: ruin, step, advance, settle, restart, setMood,
     get mood() { return mood; },
     wait: (dt) => clock(engine.weather.time + dt),
     playRoute(t) {

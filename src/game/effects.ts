@@ -14,6 +14,9 @@ const flat = { contour: 0, crease: 0, hold: 0.5 } as const;
 export const EFFECT_MATERIALS: Record<string, AsciiMaterialDef> = {
   // O herói atrás da valquíria: miolo cheio, no azul da capa dele, e a linha em volta bem mais clara.
   vulto: { glyphs: '8@&0', color: '#6690ff', ink: [0.6, 0.6], variety: 0, contour: 1.9, crease: 0, inner: 0, glow: 0.9 },
+  // O que fica para trás na investida: contorno claro e miolo ralo.
+  fantasma: { glyphs: '.:+*x', color: '#4a86ff', core: '#cfe2ff', ink: [0.35, 0.9], variety: 0.5, contour: 1.3, crease: 0, inner: 0, hold: 0.5, glow: 0.85 },
+  rasgo: { glyphs: '*+x=8@', color: '#6f9bff', core: '#ffffff', ink: [0.75, 1], variety: 0.2, ...flat, glow: 2.4 },
   'rastro-lua': { glyphs: '*+x=~8', color: '#4f86ff', core: '#eaf2ff', ink: [0.6, 1], variety: 0.3, ...flat, glow: 1.7 },
   'rastro-gelo': { glyphs: '*+x=~8', color: '#48b4e6', core: '#effcff', ink: [0.55, 1], variety: 0.3, ...flat, glow: 1.5 },
   'magia-lua': { glyphs: '8@&*0', color: BLUE_MOON, core: '#f3f8ff', ink: [0.85, 1], variety: 0.15, contour: 0.6, crease: 0, glow: 2.2 },
@@ -61,7 +64,15 @@ const BURSTS = {
   // Sopro de estrelas da barra da capa, do penacho e da lâmina.
   brilho: { pool: 16, make: once({ count: 3, period: 0.95, glyphs: "*+.'", colors: ['#d6e6ff', '#7fb0ff', '#4a86ff'], size: [0.55, 0.9], full: 60, at: (q, t) => [(q(1) - 0.5) * 0.32 + 0.1 * Math.sin(t * 5 + q(2) * 6), (q(3) - 0.4) * 0.2 + 0.42 * t, (q(4) - 0.5) * 0.32, Math.min(1, t * 8) * (1 - t) * 0.95] }) },
   ferida: { pool: 2, make: once({ count: 16, period: 0.42, glyphs: '*+x.', colors: ['#ff8a74', '#d8483c', '#8f2f2a'], size: [0.7, 1.1], at: (q, t) => { const a = (q(1) - 0.5) * 2.2, far = (0.3 + 1.1 * q(2)) * out(t); return [Math.sin(a) * far, (q(3) - 0.2) * 0.9 * out(t) - 0.9 * t * t, Math.cos(a) * far, 1 - t ** 3]; } }) },
-  luar: { pool: 1, make: once({ count: 150, period: 1.25, steps: 18, glyphs: "*+x8o'.", colors: BLUE, size: [0.8, 1.5], turn: 0.7, at: (q, t) => { const a = q(1) * 6.28, far = 0.5 + (1.2 + 4.6 * q(2)) * out(t, 4); return [Math.cos(a) * far, 0.3 + (1 + 3.4 * q(3)) * out(t, 4) - 3 * t * t, Math.sin(a) * far, 1 - t ** 3]; } }) },
+  // Lascas que a ponta da lâmina solta no meio do golpe: seguem um pouco o arco e caem.
+  lasca: { pool: 18, make: once({ count: 5, period: 0.42, steps: 9, glyphs: "*+x'.", colors: BLUE, size: [0.7, 1.25], turn: 0.6, full: 60, at: (q, t) => { const far = (0.25 + 0.9 * q(2)) * out(t); return [(q(1) - 0.5) * 0.5 * out(t), (q(3) - 0.35) * 0.45 * out(t) - 0.7 * t * t, far, 1 - t ** 2]; } }) },
+  // Rastro da crescente: fica no ar, em linha, e some.
+  cauda: { pool: 26, make: once({ count: 9, period: 0.5, steps: 9, glyphs: "*+.'", colors: BLUE, size: [0.7, 1.2], full: 60, at: (q, t) => [(q(1) - 0.5) * 2.1, (q(2) - 0.4) * 0.35 + 0.25 * t, -0.5 * q(3) * t, (1 - t) * 0.95] }) },
+  // Estrelas que se fecham nele quando a esquiva é exata.
+  esquiva: { pool: 2, make: once({ count: 44, period: 0.55, steps: 14, glyphs: "*+x8o'.", colors: BLUE, size: [0.8, 1.4], turn: 0.5, at: (q, t) => { const a = q(1) * 6.28 + t * 1.8, r = 0.35 + (1.4 + 1.2 * q(2)) * out(t, 4); return [Math.cos(a) * r, 0.2 + 1.5 * q(3), Math.sin(a) * r, 1 - t ** 2]; } }) },
+  // Coluna de luz onde a lua bate.
+  pilar: { pool: 1, make: once({ count: 170, period: 1.15, steps: 16, glyphs: "*+x8o'.", colors: BLUE, size: [0.8, 1.5], at: (q, t) => { const a = q(1) * 6.28 + t * 2.2, r = (0.25 + 1.5 * q(2) ** 1.6) * (1 + 0.5 * t), late = Math.max(0, t - 0.25 * q(4)); return [Math.cos(a) * r, 7.5 * out(late, 2.2) * (0.25 + 0.75 * q(3)), Math.sin(a) * r, late <= 0 ? 0 : Math.min(1, late * 14) * (1 - t ** 2)]; } }) },
+  luar: { pool: 2, make: once({ count: 150, period: 1.25, steps: 18, glyphs: "*+x8o'.", colors: BLUE, size: [0.8, 1.5], turn: 0.7, at: (q, t) => { const a = q(1) * 6.28, far = 0.5 + (1.2 + 4.6 * q(2)) * out(t, 4); return [Math.cos(a) * far, 0.3 + (1 + 3.4 * q(3)) * out(t, 4) - 3 * t * t, Math.sin(a) * far, 1 - t ** 3]; } }) },
   // Subida do gelo quando ela pousa ou se enfurece.
   nevasca: { pool: 2, make: once({ count: 90, period: 1.3, steps: 18, glyphs: "*+x'.", colors: COLD, size: [0.7, 1.2], at: (q, t) => { const a = q(1) * 6.28 + t * 1.6, far = 0.9 + (0.6 + 3.6 * q(2)) * out(t, 3); return [Math.cos(a) * far, 0.1 + 2.4 * q(3) * out(t, 2), Math.sin(a) * far, 1 - t ** 2]; } }) },
 } as const;
@@ -127,6 +138,9 @@ export class Effects {
   private readonly crescents = new Map<Crescent, Object3D>();
   /** Tremor da câmera, em metros de tela; o jogo o soma ao alvo. */
   shake = 0;
+  /** Quanto a cena perde a cor, no susto de uma esquiva exata. */
+  hush = 0;
+  private readonly tails = new Map<Crescent, number>();
 
   constructor(private readonly engine: AsciiEngine) {
     for (const [name, def] of Object.entries(EFFECT_MATERIALS)) engine.materials.define(name, def);
@@ -158,7 +172,7 @@ export class Effects {
 
   /** Faz tudo uma vez, visível, para a placa de vídeo já conhecer cada peça antes da luta. */
   warm(): () => void {
-    const all = [this.disc('aviso'), this.disc('alvo-lua'), this.lane(), this.sector(), this.wave('magia-lua'), this.wave('rastro-gelo'), this.star(), this.link(), this.spikes(), this.sphere(), this.blade()];
+    const all = [this.disc('aviso'), this.disc('alvo-lua'), this.lane(), this.sector(), this.wave('magia-lua'), this.wave('rastro-gelo'), this.star(), this.link(), this.spikes(), this.sphere(), this.blade(), this.gash()];
     const { time } = this.engine.weather, lamps = all.flatMap((o) => o.children.filter((c) => c instanceof PointLight));
     for (const l of lamps) l.visible = false;
     for (const { list } of this.bursts.values()) list[0]!.play(time - 0.1);
@@ -194,6 +208,13 @@ export class Effects {
       return part(mergeGeometries([0, 1, 2, 3, 4].map(shard)), 'gelo');
     });
   }
+  /** Corte comprido e fino, em pé na diagonal da tela. */
+  private gash() {
+    return this.take('rasgo', () => {
+      const pts = (s: number) => Array.from({ length: 25 }, (_, i) => { const t = i / 24; return new Vector2((t - 0.5) * 2, s * 0.085 * Math.sin(Math.PI * t) ** 0.8 + 0.1 * Math.sin(Math.PI * t)); });
+      return part(ground(new ShapeGeometry(new Shape([...pts(1), ...pts(-1).reverse()]))).rotateY(Math.PI / 2), 'rasgo');
+    }, 'character');
+  }
   private sphere() { return this.take('lua cheia', () => part(bare(new SphereGeometry(1.55, 32, 22)), 'lua-cheia')); }
   private blade() {
     return this.take('crescente', () => {
@@ -228,7 +249,7 @@ export class Effects {
   }
 
   trail(weapon: Weapon, kind: 'lua' | 'gelo'): { cut: (dt: number, on: boolean) => void; clear: () => void } {
-    const t = new Trail(weapon, `rastro-${kind}`, kind === 'lua' ? 0.13 : 0.17, kind === 'lua' ? 0.75 : 0.9);
+    const t = new Trail(weapon, `rastro-${kind}`, kind === 'lua' ? 0.17 : 0.19, kind === 'lua' ? 0.86 : 0.95);
     this.engine.add(t.mesh, { layer: 'character', material: `rastro-${kind}`, castShadow: false });
     t.mesh.visible = false;
     this.trails.push(t);
@@ -269,6 +290,20 @@ export class Effects {
       fill.scale.set(Math.max(0.05, k), 1, Math.max(0.05, k));
       return alive() ? undefined : false;
     }, () => { o.visible = false; });
+  }
+
+  /** O corte da investida: abre do ponto de saída até o fim e se apaga por onde começou. */
+  rip(x: number, z: number, heading: number, long: number): void {
+    for (const [i, lift] of [1.02, 0.72].entries()) {
+      const o = this.gash(), side = i ? -0.22 : 0.16;
+      o.rotation.y = heading;
+      this.run(0.34 + 0.06 * i, (k) => {
+        const open = out(k, 7), half = Math.max(0.05, (long / 2 + 0.5) * open);
+        o.position.set(x + Math.sin(heading) * half + Math.cos(heading) * side, lift, z + Math.cos(heading) * half - Math.sin(heading) * side);
+        o.scale.set(1.5 * (1 - k * 0.6), 1, half);
+        this.engine.look(o, { vanish: Math.max(0, k - 0.4) / 0.6, color: '#eaf2ff', flash: 0.5 * (1 - k) });
+      }, () => { o.visible = false; });
+    }
   }
 
   spike(h: Hazard): void {
@@ -321,6 +356,7 @@ export class Effects {
   moonHit(m: Moon): void {
     const { radius } = SPELLS.lua;
     this.burst('luar', m.x, 0.2, m.z);
+    this.burst('pilar', m.x, 0.1, m.z);
     this.ring('lua', m.x, m.z, radius * 1.25, 0.6);
     this.ring('lua', m.x, m.z, radius * 0.75, 0.42);
     this.flash('#a9c4ff', m.x, 2.2, m.z, 26, 0.7);
@@ -330,6 +366,7 @@ export class Effects {
   /** Avança tudo. `shots` são as crescentes no ar. */
   update(dt: number, shots: readonly Crescent[]): void {
     this.shake *= Math.exp(-9 * dt);
+    this.hush *= Math.exp(-5 * dt);
     for (const e of this.timed) {
       e.t += dt;
       if (e.t >= e.time || e.step(e.t / e.time) === false) { e.end(); this.timed.delete(e); }
@@ -342,9 +379,11 @@ export class Effects {
       // Voa inclinada para quem olha, em qualquer direção: deitada, viraria um risco vindo para a câmera.
       o.quaternion.setFromAxisAngle(TILT, 0.6).multiply(TURN.setFromAxisAngle(UP, c.heading));
       o.scale.setScalar(1.15 * smooth(c.t / 0.08));
+      const due = this.tails.get(c) ?? 0;
+      if (c.t >= due) { this.burst('cauda', c.x, 0.9, c.z, c.heading); this.tails.set(c, c.t + 0.045); }
       this.engine.look(o, { vanish: Math.max(0, c.t / life - 0.75) * 4, color: '#eaf2ff' });
     }
-    for (const [c, o] of this.crescents) if (!shots.includes(c)) { o.visible = false; this.crescents.delete(c); }
+    for (const [c, o] of this.crescents) if (!shots.includes(c)) { o.visible = false; this.crescents.delete(c); this.tails.delete(c); }
   }
 
   /** Apaga o que estiver no ar, para recomeçar. */
@@ -354,6 +393,7 @@ export class Effects {
     for (const t of this.trails) t.clear();
     for (const o of this.crescents.values()) o.visible = false;
     this.crescents.clear();
-    this.shake = 0;
+    this.tails.clear();
+    this.shake = this.hush = 0;
   }
 }

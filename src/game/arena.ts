@@ -6,7 +6,7 @@ import { Kit } from '../models/kit';
 import { brazier, type LightSource, part } from '../models/lamps';
 import { bush, flowers, grass, pebbles, pine, rocks, tree } from '../models/nature';
 import { BLUE_MOON, MOONLIGHT } from '../models/scythe';
-import { ARENA, GATE, PILLARS, type Spot, STONES } from './place';
+import { ARENA, GATE, PILLARS, type Place, type Spot, STONES } from './place';
 
 export const ARENA_MATERIALS: Record<string, AsciiMaterialDef> = {
   // Lajes grandes e quietas: quem precisa aparecer aqui em cima é quem luta.
@@ -22,7 +22,7 @@ export const ARENA_MATERIALS: Record<string, AsciiMaterialDef> = {
 };
 
 const wild = (n: number) => { const s = Math.sin(n * 91.7 + 13.1) * 43758.5453; return s - Math.floor(s); };
-const bare = (g: BufferGeometry) => (g.index ? g.toNonIndexed() : g).deleteAttribute('uv') as BufferGeometry;
+export const bare = (g: BufferGeometry) => (g.index ? g.toNonIndexed() : g).deleteAttribute('uv') as BufferGeometry;
 /** Desenho plano deitado no chão. Em XY, y aponta para o fundo da tela quando `turn` é 0. */
 const flat = (shapes: Shape | Shape[], y: number, turn = 0) => bare(new ShapeGeometry(shapes, 40).rotateX(-Math.PI / 2).rotateY(turn).translate(0, y, 0));
 
@@ -36,14 +36,14 @@ function star(x: number, y: number, r: number): Shape {
   return new Shape(Array.from({ length: 8 }, (_, i) => { const a = (i * Math.PI) / 4, k = i % 2 ? r * 0.36 : r; return new Vector2(x + Math.cos(a) * k, y + Math.sin(a) * k); }));
 }
 /** Estrelas ligadas por fios que param antes de tocar nelas. */
-function constellation(stars: readonly (readonly [x: number, y: number, r: number])[], links: readonly (readonly [number, number])[], wide: number): Shape[] {
+export function constellation(stars: readonly (readonly [x: number, y: number, r: number])[], links: readonly (readonly [number, number])[], wide: number): Shape[] {
   return [...stars.map(([x, y, r]) => star(x, y, r)), ...links.map(([i, j]) => {
     const a = stars[i]!, b = stars[j]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]), at = (s: typeof a, o: typeof a) => [s[0] + ((o[0] - s[0]) / l) * s[2] * 1.15, s[1] + ((o[1] - s[1]) / l) * s[2] * 1.15] as const;
     return bar(at(a, b), at(b, a), wide);
   })];
 }
 /** Lua crescente: um disco menos outro, menor e fora do centro. */
-function moon(radius: number, inner: number, dx: number, dy: number): Shape {
+export function moon(radius: number, inner: number, dx: number, dy: number): Shape {
   // Onde os dois círculos se cruzam; se um cabe no outro, é um anel mais grosso de um lado.
   const s = new Shape().absarc(0, 0, radius, 0, Math.PI * 2, false), hole = new Path().absarc(dx, dy, inner, 0, Math.PI * 2, true);
   const d = Math.hypot(dx, dy);
@@ -55,7 +55,7 @@ function moon(radius: number, inner: number, dx: number, dy: number): Shape {
 }
 
 /** Coluna de oito lados com base e capitel; `broken` corta a ponta torta. */
-function column(k: Kit, x: number, z: number, height: number, r: number, broken: boolean): void {
+export function column(k: Kit, x: number, z: number, height: number, r: number, broken: boolean): void {
   const ring = (y: number, w: number, tilt = 0) => Array.from({ length: 8 }, (_, i) => { const a = Math.PI / 8 - (i * Math.PI) / 4; return new Vector3(x + Math.cos(a) * w, y + tilt * Math.cos(a + x), z + Math.sin(a) * w); }).reverse();
   k.prism('muro-claro', ring(0, r * 1.5), ring(0.22, r * 1.42));
   k.prism('muro', ring(0.22, r * 1.06), ring(height, r * 0.9, broken ? 0.24 : 0));
@@ -157,8 +157,8 @@ export function arena(): Arena {
 }
 
 /** Lascas de gelo que fecham o portão. Escondidas até `grow` passar de zero. */
-export function iceGate(material: string): { object: Group; grow: (k: number) => void } {
-  const object = new Group(), turn = Math.atan2(GATE.x - ARENA.x, GATE.z - ARENA.z);
+export function iceGate(material: string): { object: Group; grow: (k: number) => void; stand: (place: Pick<Place, 'gate' | 'arena'>) => void } {
+  const object = new Group();
   const spikes = Array.from({ length: 9 }, (_, i) => {
     const h = 1.3 + 0.9 * wild(i * 3 + 2), g = bare(new CylinderGeometry(0.02, 0.24 + 0.08 * wild(i), h, 5).translate(0, h / 2, 0)).rotateZ((wild(i * 7) - 0.5) * 0.5).rotateY(wild(i) * 6);
     const m = part(g, material);
@@ -166,9 +166,13 @@ export function iceGate(material: string): { object: Group; grow: (k: number) =>
     object.add(m);
     return m;
   });
-  object.position.set(GATE.x + Math.sin(turn) * 0.4, 0, GATE.z + Math.cos(turn) * 0.4);
-  object.rotation.y = turn;
+  const stand = ({ gate, arena: to }: Pick<Place, 'gate' | 'arena'>) => {
+    const turn = Math.atan2(gate.x - to.x, gate.z - to.z);
+    object.position.set(gate.x + Math.sin(turn) * 0.4, 0, gate.z + Math.cos(turn) * 0.4);
+    object.rotation.y = turn;
+  };
+  stand({ gate: GATE, arena: ARENA });
   const grow = (k: number) => { object.visible = k > 0; spikes.forEach((m, i) => m.scale.setScalar(Math.max(0.001, Math.min(1, k * 1.8 - (Math.abs(i - 4) / 4) * 0.8)))); };
   grow(0);
-  return { object, grow };
+  return { object, grow, stand };
 }

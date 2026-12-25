@@ -1,0 +1,73 @@
+/** Os lugares do jogo, na ordem da história. Cada um é montado na primeira visita, e só o atual fica na cena. */
+import type { Object3D } from 'three';
+import type { AsciiEngine } from '../../engine';
+import type { DemoScene } from '../../demo/scene';
+import { MOON, type Spot } from '../place';
+import { bosque } from './bosque';
+import { type Air, moonGate, type Realm, REALM_MATERIALS } from './common';
+import { passo } from './passo';
+import { vila } from './vila';
+
+export type RealmId = 'bosque' | 'vila' | 'passo' | 'lua';
+export const REALMS: readonly { id: RealmId; numeral: string; name: string; line: string }[] = [
+  { id: 'bosque', numeral: 'I', name: 'Bosque das Folhas', line: 'O outono não acabou aqui. Alguém o prendeu.' },
+  { id: 'vila', numeral: 'II', name: 'Vila da Chuva', line: 'As janelas estão acesas. Ninguém abre a porta.' },
+  { id: 'passo', numeral: 'III', name: 'Passo da Nevasca', line: 'O gelo do lago guarda o reflexo de quem passou.' },
+  { id: 'lua', numeral: 'IV', name: 'Arena da Lua', line: 'Ela desce quando a última tocha tremer.' },
+];
+
+const MOON_AIR: Air = {
+  sun: { color: '#9db8f0', intensity: 0.78, from: [-3, 6, 4.5] }, sky: { color: '#5574b8', ground: '#2a3048', intensity: 0.36 }, fill: { color: '#5a78c8', intensity: 0.14 },
+  wet: 0, rain: 0, wind: [0.35, 0.1], fog: { density: 0, height: 0.4, patches: 1, color: '#c3d2e6' },
+  grade: { saturation: 1.03, contrast: 1.05, light: [1, 1, 1.02], shadow: [0, 0.004, 0.02] }, shafts: 0.4, halos: 0.7,
+};
+
+export interface Worlds {
+  readonly now: Realm;
+  readonly id: RealmId;
+  /** Monta o lugar, se for a primeira vez, e troca a cena por ele. */
+  enter(id: RealmId): Realm;
+  update(time: number, dt: number, hero: Spot & { speed: number }): void;
+  /** Quem quiser saber que o ar mudou. */
+  onAir: (air: Air) => void;
+}
+
+/** `home` são os objetos da cena de origem: o quintal, a trilha e a arena da lua. */
+export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 'sky' | 'fill'>, home: readonly Object3D[]): Worlds {
+  for (const [name, def] of Object.entries(REALM_MATERIALS)) engine.materials.define(name, def);
+  // A chefe não deixa passagem: a da arena da lua existe só para o tipo, longe de tudo.
+  const none = moonGate(engine, { x: -300, z: -300 }), makers = { bosque, vila, passo };
+  none.object.visible = none.glow.visible = false;
+  const built = new Map<RealmId, Realm>([['lua', { place: MOON, air: MOON_AIR, roots: home, gate: none, shots: [{ at: { x: MOON.arena.x, z: MOON.arena.z }, up: 1.6, zoom: 92 }, { at: { x: -2.2, z: 1.4 }, up: 1.6, zoom: 116 }], update() {} }]]);
+  /** O que já estava escondido em cada lugar continua escondido na volta. */
+  const hidden = new Map<Object3D, boolean>();
+  let id: RealmId = 'lua', now = built.get('lua')!;
+
+  const breathe = ({ sun, sky, fill, wet, rain, wind, fog, grade }: Air) => {
+    demo.sun.color.set(sun.color); demo.sun.intensity = sun.intensity; demo.sun.position.set(...sun.from);
+    demo.sky.color.set(sky.color); demo.sky.groundColor.set(sky.ground); demo.sky.intensity = sky.intensity;
+    demo.fill.color.set(fill.color); demo.fill.intensity = fill.intensity;
+    const w = engine.weather;
+    w.wet = wet; w.rain.amount = rain; w.wind.set(...wind);
+    w.fog.density = fog.density; w.fog.height = fog.height; w.fog.patches = fog.patches; w.fog.color.set(fog.color);
+    Object.assign(engine.grade, { saturation: grade.saturation, contrast: grade.contrast });
+    engine.grade.light.set(...grade.light);
+    engine.grade.shadow.set(...grade.shadow);
+  };
+  const worlds: Worlds = {
+    get now() { return now; }, get id() { return id; },
+    onAir: () => {},
+    enter(next) {
+      if (next !== id) for (const o of now.roots) { hidden.set(o, o.visible); o.visible = false; }
+      let realm = built.get(next);
+      if (!realm) built.set(next, (realm = makers[next as keyof typeof makers](engine)));
+      for (const o of realm.roots) if (hidden.has(o)) { o.visible = hidden.get(o)!; hidden.delete(o); }
+      [id, now] = [next, realm];
+      breathe(realm.air);
+      worlds.onAir(realm.air);
+      return realm;
+    },
+    update(time, dt, hero) { now.update(time, dt, hero); },
+  };
+  return worlds;
+}

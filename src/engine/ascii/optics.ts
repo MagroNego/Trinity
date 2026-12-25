@@ -222,6 +222,9 @@ void main() {
   if (found) {
     float fade = exp(-rise / uPpu * mix(0.55, 0.16, min(1.0, emits)));
     color *= 0.55 + 0.6 * min(1.0, emits);
+    // Fonte muito clara não vira chapa branca no chão: o teto guarda a cor dela.
+    float most = max(color.r, max(color.g, color.b));
+    if (most > 0.0) color *= 0.5 * (1.0 - exp(-most * 2.4)) / most;
     oColor = vec4(color * fade, strength * mix(0.55, 1.0, fade));
   } else if (wet > 0.0) oColor = vec4(uAir * 0.075, strength * 0.7);
 }`;
