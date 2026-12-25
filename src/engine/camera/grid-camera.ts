@@ -55,12 +55,18 @@ export class GridCamera {
   private readonly back = new Vector3();
   private readonly basis = new Matrix4();
 
-  /** @internal Calcula a grade e posiciona `object` nela. `anchor`: ponto do mundo que carrega a grade. */
-  align(viewportW: number, viewportH: number, cellW: number, cellH: number, anchor: Vector3 | null = null): GridFrame {
-    const { right, up, back, target, object, pixelsPerUnit: ppu } = this;
+  /** @internal O que aparece na tela, sem o encaixe na grade. */
+  view(viewportW: number, viewportH: number) {
+    const { right, up, back, target, pixelsPerUnit: ppu } = this;
     back.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
     right.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     up.crossVectors(back, right);
+    return { center: target, right, up, back, width: viewportW / ppu, height: viewportH / ppu };
+  }
+
+  /** @internal Calcula a grade e posiciona `object` nela. `anchor`: ponto do mundo que carrega a grade. */
+  align(viewportW: number, viewportH: number, cellW: number, cellH: number, anchor: Vector3 | null = null): GridFrame {
+    const { target, object, pixelsPerUnit: ppu } = this, { right, up, back } = this.view(viewportW, viewportH);
 
     const cx = target.dot(right) * ppu, cy = target.dot(up) * ppu;
     const ax = anchor ? anchor.dot(right) * ppu : 0, ay = anchor ? anchor.dot(up) * ppu : 0;

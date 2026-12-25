@@ -1,6 +1,8 @@
 import { DoubleSide, GLSL3, ShaderMaterial, Vector3 } from 'three';
 import type { AsciiMaterialRecord } from './library';
-import { MAX_DIRECTIONAL, type LightUniforms } from '../scene/lights';
+import { LIGHT_GLSL, type LightUniforms } from '../scene/lights';
+import { NOISE_GLSL, WEATHER_GLSL, type WeatherUniforms } from '../scene/weather';
+import { WATER_GLSL } from './water';
 
 /**
  * Material do passe de cena. Grava, por amostra: cor iluminada (linear), normal e
@@ -13,6 +15,7 @@ const vertexShader = /* glsl */ `
 out vec3 vWorldNormal;
 out vec3 vViewNormal;
 out vec3 vLocal;
+out vec3 vWorld;
 out float vDepth;
 void main() {
   #include <beginnormal_vertex>
@@ -29,12 +32,14 @@ void main() {
   vViewNormal = mat3(viewMatrix) * vWorldNormal;
   // Posição local em unidades de mundo: o grão fica preso ao objeto e não muda com a escala.
   vLocal = position * vec3(length(model[0].xyz), length(model[1].xyz), length(model[2].xyz));
-  vec4 view = viewMatrix * model * vec4(transformed, 1.0);
+  vec4 world = model * vec4(transformed, 1.0);
+  vWorld = world.xyz;
+  vec4 view = viewMatrix * world;
   vDepth = -view.z;
   gl_Position = projectionMatrix * view;
 }`;
 
-const fragmentShader = /* glsl */ `
+const fragmentShader = (water: boolean) => /* glsl */ `
 precision highp float;
 precision highp int;
 layout(location = 0) out vec4 oColor;
@@ -43,17 +48,14 @@ layout(location = 2) out vec4 oId;
 in vec3 vWorldNormal;
 in vec3 vViewNormal;
 in vec3 vLocal;
+in vec3 vWorld;
 in float vDepth;
 uniform vec3 uAlbedo;
 uniform vec3 uDetailSize;
 uniform float uDetailStrength;
+uniform float uGlow;
 uniform int uMaterialId;
 uniform int uObjectId;
-uniform int uDirCount;
-uniform vec3 uDirDirection[${MAX_DIRECTIONAL}];
-uniform vec3 uDirColor[${MAX_DIRECTIONAL}];
-uniform vec3 uSky;
-uniform vec3 uGround;
 // Oclusão da camada de personagens pelo cenário.
 uniform bool uOcclude;
 uniform sampler2D tOccluder;
@@ -61,21 +63,10 @@ uniform vec2 uOccluderScale;
 uniform vec2 uOccluderShift;
 uniform float uOccludeBias;
 
-float hash3(ivec3 p) {
-  uvec3 q = uvec3(p) * uvec3(1597334673u, 3812015801u, 2798796415u);
-  uint n = (q.x ^ q.y ^ q.z) * 1597334673u;
-  n ^= n >> 15;
-  return float(n * 2246822519u >> 8) / 16777215.0;
-}
-float valueNoise(vec3 p) {
-  vec3 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  ivec3 c = ivec3(i);
-  vec4 a = vec4(hash3(c), hash3(c + ivec3(1,0,0)), hash3(c + ivec3(0,1,0)), hash3(c + ivec3(1,1,0)));
-  vec4 b = vec4(hash3(c + ivec3(0,0,1)), hash3(c + ivec3(1,0,1)), hash3(c + ivec3(0,1,1)), hash3(c + ivec3(1,1,1)));
-  vec4 z = mix(a, b, f.z);
-  return mix(mix(z.x, z.y, f.x), mix(z.z, z.w, f.x), f.y);
-}
+${NOISE_GLSL}
+${LIGHT_GLSL}
+${WEATHER_GLSL}
+${water ? WATER_GLSL : ''}
 void main() {
   if (uOcclude) {
     ivec2 at = ivec2(floor(gl_FragCoord.xy * uOccluderScale + uOccluderShift));
@@ -85,16 +76,19 @@ void main() {
   }
   float side = gl_FrontFacing ? 1.0 : -1.0;
   vec3 n = normalize(vWorldNormal) * side;
-  vec3 light = mix(uGround, uSky, n.y * 0.5 + 0.5);
-  for (int i = 0; i < uDirCount; i++) light += uDirColor[i] * max(0.0, dot(n, uDirDirection[i]));
+  vec3 toCamera = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
   float grain = 1.0;
   if (uDetailStrength > 0.0) {
     vec3 p = vLocal / uDetailSize;
     grain += (valueNoise(p) * 0.65 + valueNoise(p * 2.7 + 11.0) * 0.35 - 0.5) * 2.0 * uDetailStrength;
   }
-  oColor = vec4(uAlbedo * light * grain, 1.0);
+  vec3 color = ${water ? 'waterColor(vWorld, toCamera)' : 'uAlbedo * diffuseLight(vWorld, n)'} * grain + uAlbedo * uGlow;
+  vec4 seen = applyFog(color, vWorld, toCamera.y);
+  oColor = vec4(seen.rgb, 1.0);
   oNormalDepth = vec4(normalize(vViewNormal) * side, vDepth);
-  oId = vec4(float(uMaterialId), float(uObjectId & 255), float(uObjectId >> 8), 255.0) / 255.0;
+  // Neblina densa vira material próprio, com glifos dela. No personagem não: a silhueta vem primeiro.
+  bool veiled = !uOcclude && seen.a > 0.5;
+  oId = vec4(float(veiled ? uFogMaterial : uMaterialId), float(uObjectId & 255), float(uObjectId >> 8), 255.0) / 255.0;
 }`;
 
 export interface OcclusionUniforms {
@@ -105,12 +99,12 @@ export interface OcclusionUniforms {
   uOccludeBias: { value: number };
 }
 
-export function createSurfaceMaterial(def: AsciiMaterialRecord, lights: LightUniforms, occlusion: OcclusionUniforms): ShaderMaterial {
+export function createSurfaceMaterial(def: AsciiMaterialRecord, lights: LightUniforms, weather: WeatherUniforms, occlusion: OcclusionUniforms): ShaderMaterial {
   return new ShaderMaterial({
     name: `ascii:${def.name}`,
     glslVersion: GLSL3,
     vertexShader,
-    fragmentShader,
+    fragmentShader: fragmentShader(def.water !== null),
     side: DoubleSide,
     uniforms: {
       uAlbedo: { value: def.color },
@@ -118,7 +112,11 @@ export function createSurfaceMaterial(def: AsciiMaterialRecord, lights: LightUni
       uDetailStrength: { value: def.detail.strength },
       uMaterialId: { value: def.id },
       uObjectId: { value: 0 },
+      uGlow: { value: def.glow },
+      uWaves: { value: def.water?.waves ?? 0 },
+      uShine: { value: def.water?.shine ?? 1 },
       ...lights,
+      ...weather,
       ...occlusion,
     },
   });

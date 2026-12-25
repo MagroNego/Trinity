@@ -4,6 +4,7 @@
  * Uso: npm run bench                     (janela visível, GPU de verdade)
  *      npm run bench -- --seconds 30     (padrão: 15 s)
  *      npm run bench -- --sizes p,m,g    (padrão: só o M, o tamanho escolhido)
+ *      npm run bench -- --moods "fog;rain" (padrão: limpo;tudo, a cena sem e com os efeitos)
  *      npm run bench -- --headless       (só para conferir que o script roda)
  *      CHROME_PATH=/usr/bin/brave npm run bench
  */
@@ -26,17 +27,17 @@ try {
   await page.waitForFunction(() => window.benchInfo, null, { timeout: 60_000 });
   const info = await page.evaluate(() => window.benchInfo);
   const software = /swiftshader|llvmpipe|softpipe|software/i.test(info.gpu);
-  console.log(`GPU: ${info.gpu}\nImagem: ${info.width}x${info.height}   ${seconds} s por célula\n`);
+  console.log(`GPU: ${info.gpu}\nImagem: ${info.width}x${info.height}   ${seconds} s por medição\n`);
   if (software) console.log('ATENÇÃO: desenho por CPU, sem GPU. Os números abaixo NÃO valem para a meta.\n');
   else if (!/6650/.test(info.gpu)) console.log('Aviso: a GPU detectada não parece ser a RX 6650 XT da meta.\n');
 
   const f = (x) => x.toFixed(2).padStart(7);
   const line = (name, m) => console.log(`  ${name.padEnd(9)} p50 ${f(m.p50)}   p95 ${f(m.p95)}   p99 ${f(m.p99)}   máx ${f(m.max)} ms   (${m.count} quadros)`);
   const results = [];
-  for (const key of opt('--sizes', 'm').split(',')) {
-    const r = await page.evaluate(([k, n, w]) => window.bench(k, n, w), [key, seconds, warmup]);
+  for (const key of opt('--sizes', 'm').split(',')) for (const mood of opt('--moods', 'limpo;tudo').split(';')) {
+    const r = await page.evaluate(([k, m, n, w]) => window.bench(k, m, n, w), [key, mood, seconds, warmup]);
     results.push(r);
-    console.log(`Célula ${r.cell}`);
+    console.log(`Célula ${r.cell}, cena ${r.mood}`);
     line('quadro', r.interval);
     line('CPU', r.cpu);
     if (r.gpu) line('GPU', r.gpu); else console.log('  GPU       o navegador não expôs o cronômetro da GPU');

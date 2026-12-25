@@ -1,5 +1,7 @@
 # Etapa 2 — personagem andando, parando e girando
 
+Retrato da tag `etapa-2`. O que mudou depois está em [etapa-3.md](etapa-3.md).
+
 ## Implementado
 
 - `WalkAnimator`: o jogo move e gira o objeto raiz; a passada, o arranque, a parada e os passos ao

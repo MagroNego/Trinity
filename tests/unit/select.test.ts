@@ -100,6 +100,22 @@ describe('estabilidade no tempo', () => {
     expect(changesWith).toBe(0);
     expect(pick(lit(0.01), first).glyph).not.toBe(first.glyph);
   });
+  it('com `hold` menor o glifo solta antes, e água já nasce assim', () => {
+    const l = new MaterialLibrary(), glyphs = '8@%&#0S$B9653ZXox=+:;.';
+    for (const [name, hold] of [['preso', 1], ['meio', 0.25], ['solto', 0]] as const) l.define(name, { glyphs, color: '#fff', variety: 0, hold });
+    // Quanto a luz precisa subir para o glifo trocar.
+    const climb = (material: number) => {
+      const at = (v: number, prev?: CellResult) => selectGlyph(cell(() => ({ color: grey(v), material })), { x: 0, y: 0 }, prev ?? EMPTY_CELL, atlas, l.all);
+      const first = at(0.3);
+      for (let v = 0.3; v < 3; v += 0.002) if (at(v, first).glyph !== first.glyph) return v - 0.3;
+      return Infinity;
+    };
+    expect(climb(2)).toBeLessThan(climb(1));
+    expect(climb(1)).toBeLessThan(climb(0));
+    expect(l.get('preso').hold).toBe(1);
+    expect(l.define('agua', { glyphs, color: '#fff', water: {} }).hold).toBeLessThan(0.5);
+    expect(l.define('pedra', { glyphs, color: '#fff' }).hold).toBe(1);
+  });
   it('não herda o glifo de outro objeto', () => {
     const other: CellResult = { glyph: glyphIndex('.'), mode: MODE.volume, key: 1 + 99 * 256 };
     expect(pick(lit(0.3), other)).toEqual(pick(lit(0.3)));

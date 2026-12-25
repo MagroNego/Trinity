@@ -4,11 +4,13 @@
  * anterior. Mudança de pose conta e é esperada; o que se quer eliminar é o resto.
  * O recorte acompanha a raiz ou o quadril, o que der a menor mudança em cada configuração.
  *
- * Uso: node tools/stability-walk.mjs [--from 0] [--to 14.5] [--anchor raiz]
+ * Uso: node tools/stability-walk.mjs [--from 0] [--to 14.5] [--anchor raiz] [--mood tudo] [--engine]
+ *      --engine mede só a configuração que a engine usa
  */
 import { open } from './browser.mjs';
 const args = process.argv.slice(2);
 const opt = (n, d) => Number(args.includes(n) ? args[args.indexOf(n) + 1] : d);
+const mood = args.includes('--mood') ? args[args.indexOf('--mood') + 1] : 'limpo';
 const only = args.includes('--anchor') ? args[args.indexOf('--anchor') + 1] : null;
 const RUNS = [
   ['deslizando sem animar, grade no mundo', 'mundo', true, true],
@@ -24,7 +26,7 @@ const RUNS = [
 const s = await open();
 const page = await s.browser.newPage();
 // Tela pequena, só com o corpo: a medida é a mesma e roda bem mais rápido sem GPU.
-await page.goto(`${s.url}capture.html?w=420&h=520`);
+await page.goto(`${s.url}capture.html?w=420&h=520&mood=${mood}`);
 await page.waitForFunction(() => window.ready);
 const rows = await page.evaluate(({ from, to, runs }) => {
   const { demo } = window, { engine, humanoid, animator, walker } = demo, W = 260, H = 420;
@@ -77,6 +79,6 @@ const rows = await page.evaluate(({ from, to, runs }) => {
   const out = {};
   for (const [name, anchor, history, still] of runs) out[name] = run(anchor, history, still);
   return out;
-}, { from: opt('--from', 0), to: opt('--to', 14.5), runs: RUNS.filter((r) => !only || only.split(',').includes(r[1])) });
+}, { from: opt('--from', 0), to: opt('--to', 14.5), runs: (args.includes('--engine') ? RUNS.filter((r) => r[0] === 'grade na raiz, com histórico') : RUNS).filter((r) => !only || only.split(',').includes(r[1])) });
 for (const [k, v] of Object.entries(rows)) console.log(k.padEnd(42), JSON.stringify(v));
 await s.close();

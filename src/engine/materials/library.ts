@@ -8,6 +8,13 @@ export interface SurfaceDetail {
   strength: number;
 }
 
+export interface WaterDef {
+  /** Força das ondas, 0..2. */
+  waves?: number;
+  /** Concentração dos reflexos das luzes: maior, pontos menores e mais raros. */
+  shine?: number;
+}
+
 export interface AsciiMaterialDef {
   /** Glifos do volume, em qualquer ordem; o espaço vale. Os de contorno (/ \ | - ( )) são recusados. */
   glyphs: string;
@@ -23,6 +30,15 @@ export interface AsciiMaterialDef {
   contour?: number;
   /** Peso das dobras internas, 0..1. Em 0 sobra só a silhueta (folhagem, por exemplo). */
   crease?: number;
+  /**
+   * Quanto o glifo anterior resiste à troca, 0..1. Padrão 1: superfície parada não cintila. O que se
+   * move sozinho precisa de menos, ou congela; água já usa 0,25.
+   */
+  hold?: number;
+  /** Brilho próprio, somado à luz da cena. Não ilumina os outros: para isso, junte uma PointLight. */
+  glow?: number;
+  /** Superfície de água: ondas, reflexo das luzes e anéis de chuva. Pensada para malhas planas. */
+  water?: WaterDef;
 }
 
 export interface AsciiMaterialRecord {
@@ -36,6 +52,9 @@ export interface AsciiMaterialRecord {
   detail: SurfaceDetail;
   contour: number;
   crease: number;
+  hold: number;
+  glow: number;
+  water: Required<WaterDef> | null;
 }
 
 export const MAX_SET = 28;
@@ -69,12 +88,17 @@ export class MaterialLibrary {
       detail: def.detail ?? { size: [1, 1, 1], strength: 0 },
       contour: def.contour ?? 1.2,
       crease: def.crease ?? 0.8,
+      hold: def.hold ?? (def.water ? 0.25 : 1),
+      glow: def.glow ?? 0,
+      water: def.water ? { waves: 1, shine: 70, ...def.water } : null,
     };
     this.records[id] = record;
     this.byName.set(name, record);
     this.version++;
     return record;
   }
+
+  has(name: string): boolean { return this.byName.has(name); }
 
   get(name: string): AsciiMaterialRecord {
     const r = this.byName.get(name);
@@ -88,7 +112,7 @@ export class MaterialLibrary {
    * Uma linha por material, com os glifos já em ordem de densidade no atlas da camada.
    * [0] quantidade, densidade mínima, densidade máxima, gama
    * [1] tinta mínima, tinta máxima, variedade, contorno
-   * [2] peso das dobras
+   * [2] peso das dobras, resistência à troca de glifo
    * [3...] índice e densidade de cada glifo
    */
   toTexture(atlas: GlyphAtlas): DataTexture {
@@ -99,7 +123,7 @@ export class MaterialLibrary {
       const row = m.id * width * 4;
       data.set([sorted.length, atlas.density[sorted[0]!]!, atlas.density[sorted.at(-1)!]!, m.gamma], row);
       data.set([m.ink[0], m.ink[1], m.variety, m.contour], row + 4);
-      data.set([m.crease, 0, 0, 0], row + 8);
+      data.set([m.crease, m.hold, 0, 0], row + 8);
       sorted.forEach((g, i) => data.set([g, atlas.density[g]!, 0, 0], row + (MATERIAL_HEADER + i) * 4));
     }
     const t = new DataTexture(data, width, height, RGBAFormat, FloatType);

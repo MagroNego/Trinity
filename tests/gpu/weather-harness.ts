@@ -1,0 +1,232 @@
+/** Cenas pequenas e conhecidas para conferir luz, sombra e clima contra a conta feita à mão. */
+import { BoxGeometry, Color, DirectionalLight, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Vector3 } from 'three';
+import { AsciiEngine } from '../../src/engine';
+import { CHARSET } from '../../src/engine/atlas/glyph-atlas';
+import { half, readCells } from './cells';
+
+const CELL = { width: 12, height: 20 };
+
+function world(width = 480, height = 320) {
+  const engine = new AsciiEngine({ canvas: document.createElement('canvas'), width, height, cell: CELL });
+  engine.camera.pixelsPerUnit = 80;
+  engine.materials.define('chao', { glyphs: ' .:+*#', color: '#fff', contour: 0 });
+  engine.materials.define('bloco', { glyphs: ' .:+*#', color: '#fff' });
+  engine.materials.define('agua', { glyphs: ' .:~=*', color: '#fff', water: {} });
+  const plane = (material: string) => engine.add(new Mesh(new PlaneGeometry(200, 200).rotateX(-Math.PI / 2), new MeshBasicMaterial()), { material, castShadow: false });
+  const box = (x: number, y: number, z: number) => engine.add(new Mesh(new BoxGeometry(x, y, z), new MeshBasicMaterial()), { material: 'bloco' });
+  return { engine, plane, box };
+}
+
+/** Todas as amostras do passe de cena do cenário: ponto no mundo e cor iluminada. */
+function samples(engine: AsciiEngine) {
+  const { target } = engine.layers.scenery.gbuffer, { width: w, height: h } = target, { renderer, camera } = engine;
+  const color = new Uint16Array(w * h * 4), nd = new Float32Array(w * h * 4);
+  renderer.readRenderTargetPixels(target, 0, 0, w, h, color, undefined, 0);
+  renderer.readRenderTargetPixels(target, 0, 0, w, h, nd, undefined, 1);
+  // O último quadro deixou a câmera na grade do personagem; aqui ela volta para a do cenário.
+  const gl = renderer.getContext();
+  camera.align(gl.drawingBufferWidth, gl.drawingBufferHeight, CELL.width, CELL.height);
+  const cam = camera.object, forward = new Vector3(0, 0, -1).applyQuaternion(cam.quaternion), out = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4, depth = nd[i + 3]!;
+    if (!depth) continue;
+    const p = new Vector3(((x + 0.5) / w) * 2 - 1, ((y + 0.5) / h) * 2 - 1, 0).unproject(cam);
+    p.addScaledVector(forward, depth - p.clone().sub(cam.position).dot(forward));
+    out.push({ p, light: half(color[i]!), rgb: [0, 1, 2].map((k) => half(color[i + k]!)) });
+  }
+  return out;
+}
+
+/** Sombra de um bloco no chão contra a conta exata: a reta do ponto até a luz cruza o bloco? */
+export function shadow(angle: number) {
+  const { engine, plane, box } = world();
+  plane('chao');
+  const size = new Vector3(0.8, 1.1, 0.6), block = box(size.x, size.y, size.z);
+  block.position.set(0.1, size.y / 2, -0.2);
+  const sun = new DirectionalLight('#fff', 1);
+  sun.position.set(Math.cos(angle) * 3, 4, Math.sin(angle) * 3);
+  sun.castShadow = true;
+  engine.scene.add(sun);
+  const dir = sun.position.clone().normalize(), low = block.position.clone().addScaledVector(size, -0.5), high = low.clone().add(size);
+  const covered = (p: Vector3, grow: number) => {
+    let near = 0, far = Infinity;
+    for (const k of ['x', 'y', 'z'] as const) {
+      const a = (low[k] - grow - p[k]) / dir[k], b = (high[k] + grow - p[k]) / dir[k];
+      near = Math.max(near, Math.min(a, b));
+      far = Math.min(far, Math.max(a, b));
+    }
+    return near < far;
+  };
+  // Chão de verdade, sem o pé das faces do bloco.
+  const ground = (p: Vector3) => p.y < 0.01 && (p.x < low.x - 0.01 || p.x > high.x + 0.01 || p.z < low.z - 0.01 || p.z > high.z + 0.01);
+  const r = { inShadow: 0, inSun: 0, wrong: 0, faceSamples: 0, faceWrong: 0 };
+  for (let k = 0; k < 6; k++) {
+    engine.camera.target.set(k * 0.137, 0, k * -0.091);
+    engine.render();
+    for (const { p, light } of samples(engine)) {
+      if (ground(p)) {
+        // Perto da borda a sombra é suave e o mapa tem resolução finita: uma faixa de 3 cm não conta.
+        const inside = covered(p, -0.03), outside = !covered(p, 0.03);
+        if (inside) r.inShadow++; else if (outside) r.inSun++; else continue;
+        if (Math.abs(light - (inside ? 0 : dir.y)) > 0.02) r.wrong++;
+      } else if (p.y > 0.05) {
+        // Faces do bloco viradas para a luz: nenhuma mancha de sombra nelas mesmas.
+        const n = (['x', 'y', 'z'] as const).map((a) => ({ a, d: Math.abs(p[a] - high[a]) })).sort((x, y) => x.d - y.d)[0]!;
+        if (n.d > 0.005) continue;
+        r.faceSamples++;
+        if (Math.abs(light - Math.max(0, dir[n.a])) > 0.02) r.faceWrong++;
+      }
+    }
+  }
+  sun.castShadow = false;
+  engine.camera.target.set(0, 0, 0);
+  engine.render();
+  const off = samples(engine).filter((s) => ground(s.p) && Math.abs(s.light - dir.y) > 0.02).length;
+  engine.dispose();
+  return { ...r, darkWithoutShadow: off };
+}
+
+/** Uma luz pontual sobre o chão: cor contra a fórmula do Three.js, e nada além do alcance. */
+export function pointLight() {
+  const { engine, plane } = world();
+  plane('chao');
+  const lamp = new PointLight('#fff', 2, 1.6, 1.4);
+  lamp.position.set(0.2, 0.5, -0.1);
+  engine.scene.add(lamp);
+  engine.render();
+  let worst = 0, lit = 0, beyond = 0, leaked = 0;
+  for (const { p, light } of samples(engine)) {
+    const d = p.distanceTo(lamp.position);
+    if (d >= lamp.distance) { beyond++; if (light > 0) leaked++; continue; }
+    const window_ = Math.max(0, 1 - (d / lamp.distance) ** 4) ** 2;
+    const expected = lamp.intensity * (lamp.position.y / d) * Math.max(0, 1 / Math.max(d ** lamp.decay, 0.01)) * window_;
+    lit++;
+    worst = Math.max(worst, Math.abs(light - expected) / 2);
+  }
+  // A nona luz pontual não cabe: não ilumina e avisa uma vez.
+  const warnings: string[] = [], warn = console.warn;
+  console.warn = (m: string) => void warnings.push(String(m));
+  lamp.intensity = 0.0001;
+  for (let i = 0; i < 8; i++) { const l = new PointLight('#fff', i === 7 ? 50 : 0.0001, 0, 1); l.position.set(0, 1, 0); engine.scene.add(l); }
+  engine.render();
+  engine.render();
+  console.warn = warn;
+  const tooBright = samples(engine).filter((s) => s.light > 0.1).length;
+  engine.dispose();
+  return { worst, lit, beyond, leaked, warnings: warnings.length, tooBright };
+}
+
+/** Neblina uniforme sobre um bloco alto: cor contra a conta, mais fraca no alto; e bancos ao vento. */
+export function fog() {
+  const { engine, plane, box } = world();
+  plane('chao');
+  box(0.6, 3, 0.6).position.y = 1.5;
+  const sun = new DirectionalLight('#fff', 1);
+  sun.position.set(0, 1, 0);
+  engine.scene.add(sun);
+  engine.weather.fog.color.set(new Color(0.5, 0.5, 0.5));
+  engine.render();
+  const clear = samples(engine);
+  Object.assign(engine.weather.fog, { density: 1.2, height: 0.5, patches: 0 });
+  engine.render();
+  const foggy = samples(engine), climb = Math.sin(engine.camera.pitch);
+  let worst = 0;
+  const cover = { low: [0, 0], high: [0, 0] };
+  foggy.forEach((s, i) => {
+    const expected = Math.exp((-1.2 * 0.5 * Math.exp(-Math.max(0, s.p.y) / 0.5)) / climb), haze = 0.5 * 0.35;
+    worst = Math.max(worst, Math.abs(s.light - (haze + (clear[i]!.light - haze) * expected)));
+    const zone = s.p.y < 0.2 ? cover.low : s.p.y > 2 ? cover.high : null;
+    if (zone) { zone[0]! += 1 - expected; zone[1]!++; }
+  });
+  // Bancos: mesmo instante, mesma imagem; mais tarde, outra.
+  engine.weather.fog.patches = 1;
+  const at = (t: number) => { engine.weather.time = t; engine.render(); return samples(engine).map((s) => s.light); };
+  const a = at(3), again = at(3), later = at(6), materials = readCells(engine).scenery, id = engine.materials.get('neblina').id;
+  const differ = (x: number[], y: number[]) => x.filter((v, i) => Math.abs(v - y[i]!) > 0.01).length / x.length;
+  let own = 0, bad = 0;
+  for (let i = 0; i < materials.glyph.length; i += 4) if (materials.glyph[i + 1] === 1 && materials.glyph[i + 2] === id) {
+    own++;
+    if (!engine.materials.get('neblina').glyphs.includes(materials.glyph[i]!)) bad++;
+  }
+  engine.dispose();
+  return { worst, low: cover.low[0]! / cover.low[1]!, high: cover.high[0]! / cover.high[1]!, same: differ(a, again), later: differ(a, later), own, bad };
+}
+
+/** Chuva: some sem ela, some atrás do que está na frente e só usa os glifos dela. */
+export function rain() {
+  const { engine, plane, box } = world(960, 540);
+  plane('chao');
+  const sun = new DirectionalLight('#fff', 1);
+  sun.position.set(0, 1, 0);
+  engine.scene.add(sun);
+  engine.render();
+  const without = readCells(engine).rain ? 1 : 0;
+  const at = (t: number, amount = 1) => { engine.weather.time = t; engine.weather.rain.amount = amount; engine.render(); return readCells(engine); };
+  const wet = (c: ReturnType<typeof readCells>) => { let n = 0; for (let i = 1; i < c.rain!.glyph.length; i += 4) if (c.rain!.glyph[i]) n++; return n; };
+  const a = at(5), total = a.rain!.cols * a.rain!.rows, b = at(5), c = at(5.05), light = wet(at(5, 0.3));
+  const differ = (x: Uint8Array, y: Uint8Array) => { let n = 0; for (let i = 0; i < x.length; i += 4) if (x[i] !== y[i]) n++; return n; };
+  const allowed = ['chuva', 'respingo'].map((m) => engine.materials.get(m).glyphs);
+  const ids = ['chuva', 'respingo'].map((m) => engine.materials.get(m).id), kinds = [0, 0];
+  let strange = 0, seconds = 0;
+  for (; seconds < 12; seconds++) {
+    const { glyph } = at(5 + seconds * 0.37).rain!;
+    for (let i = 0; i < glyph.length; i += 4) if (glyph[i + 1]) {
+      const k = ids.indexOf(glyph[i + 2]!);
+      if (k < 0 || !allowed[k]!.includes(glyph[i]!)) strange++; else kinds[k]!++;
+    }
+  }
+  const sameTime = differ(a.rain!.glyph, b.rain!.glyph), otherTime = differ(a.rain!.glyph, c.rain!.glyph);
+  // Um paredão entre a câmera e toda a chuva: nenhuma gota sobra.
+  const wall = box(30, 30, 0.5);
+  wall.rotation.y = Math.PI / 4;
+  wall.position.set(15, 15, 15);
+  const behind = wet(at(5));
+  // De lado, tapa metade: as gotas da outra metade continuam.
+  wall.position.set(15 + 10.7, 15, 15 - 10.7);
+  const halfHidden = wet(at(5));
+  // Pilar no meio da chuva: há gotas na frente e atrás, e nenhuma de trás aparece, nem em amostra
+  // nem em célula. As bordas dele precisam estar na tela: é nelas que uma gota de trás sobra.
+  wall.visible = false;
+  const pillar = box(1.3, 3, 1.3), { scenery } = engine.layers, layer = engine.rainLayer!, mixed = { front: 0, leakedSamples: 0, leakedCells: 0 };
+  for (let k = 0; k < 10; k++) {
+    pillar.position.set(k * 0.093, 1.5, k * -0.057);
+    const c = at(5 + k * 0.21), { width: w, height: h } = layer.gbuffer.target;
+    const read = (l: typeof scenery) => { const d = new Float32Array(w * h * 4); engine.renderer.readRenderTargetPixels(l.gbuffer.target, 0, 0, w, h, d, undefined, 1); return d; };
+    const drops = read(layer), front = read(scenery);
+    for (let i = 3; i < drops.length; i += 4) if (drops[i]! > 0) {
+      if (front[i]! > 0 && drops[i]! > front[i]! + 0.06) mixed.leakedSamples++; else mixed.front++;
+    }
+    for (let i = 0; i < c.rain!.glyph.length; i += 4) {
+      if (c.rain!.glyph[i + 1] && c.scenery.glyph[i + 1] && half(c.rain!.ink[i + 3]!) > half(c.scenery.ink[i + 3]!) + 0.3) mixed.leakedCells++;
+    }
+  }
+  engine.dispose();
+  return { without, share: wet(a) / total, light: light / wet(a), sameTime, otherTime: otherTime / wet(a), strange, kinds, behind, half: halfHidden / wet(a), ...mixed };
+}
+
+/** Água: anda com o tempo, para com ele, e a chuva mexe nela. */
+export function water() {
+  const { engine, plane } = world();
+  plane('agua');
+  const sun = new DirectionalLight('#fff', 1);
+  sun.position.set(1, 3, 1);
+  engine.scene.add(sun);
+  const at = (t: number, rainAmount = 0) => {
+    engine.weather.time = t;
+    engine.weather.rain.amount = rainAmount;
+    engine.layers.scenery.invalidateHistory();
+    engine.render();
+    return { light: samples(engine).map((s) => s.light), cells: readCells(engine).scenery };
+  };
+  // As cristas andam: em tempo curto, a imagem muda muito mais que a deformação lenta sozinha mudaria.
+  const a = at(2), b = at(2), c = at(2.5), soon = at(2.1), wet = at(2, 1), set = engine.materials.get('agua').glyphs;
+  const differ = (x: number[], y: number[]) => x.filter((v, i) => Math.abs(v - y[i]!) > 0.02).length / x.length;
+  let strange = 0;
+  const used = new Set<string>();
+  for (let i = 0; i < c.cells.glyph.length; i += 4) if (c.cells.glyph[i + 1]) {
+    used.add(CHARSET[c.cells.glyph[i]!]!);
+    if (!set.includes(c.cells.glyph[i]!)) strange++;
+  }
+  engine.dispose();
+  return { sameTime: differ(a.light, b.light), later: differ(a.light, c.light), soon: a.light.reduce((sum, v, i) => sum + Math.abs(v - soon.light[i]!), 0) / a.light.length, rings: differ(a.light, wet.light), strange, used: used.size };
+}

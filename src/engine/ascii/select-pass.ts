@@ -176,7 +176,7 @@ void main() {
       if (cost < best) { best = cost; glyph = int(g.x); }
       if (int(g.x) == prevGlyph) kept = cost;
     }
-    if (prevMode == MODE_volume && prevKey == owner && best >= kept - P_volumeMargin) glyph = prevGlyph;
+    if (prevMode == MODE_volume && prevKey == owner && best >= kept - P_volumeMargin * texelFetch(tMaterials, ivec2(2, row), 0).y) glyph = prevGlyph;
     mode = MODE_volume;
     ink = inkFor(ink, style, 1.0);
   }

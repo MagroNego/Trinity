@@ -7,6 +7,9 @@ import { MaterialLibrary } from './materials/library';
 import { createSurfaceMaterial, type OcclusionUniforms } from './materials/surface-material';
 import { FrameStats } from './metrics/frame-stats';
 import { LightRig } from './scene/lights';
+import { RainField } from './scene/rain';
+import { ShadowMap } from './scene/shadow';
+import { Weather } from './scene/weather';
 
 export type LayerName = 'scenery' | 'character';
 
@@ -30,9 +33,13 @@ export interface AddOptions {
   layer?: LayerName;
   /** Nome do material ASCII, ou função que escolhe a partir da malha e do material original. */
   material: string | ((mesh: Mesh, source: Material) => string);
+  /** Projeta sombra da luz direcional com `castShadow`. Padrão: sim. */
+  castShadow?: boolean;
 }
 
 const THREE_LAYER: Record<LayerName, number> = { scenery: 0, character: 1 };
+/** Camada do Three.js com tudo que projeta sombra, além da camada de desenho. */
+const CASTERS = 2;
 /** Células de personagem por lado da célula do cenário. */
 export const CHARACTER_RATIO = 2;
 /** Amostras da cena por célula, em cada camada. */
@@ -44,6 +51,8 @@ export class AsciiEngine {
   readonly scene = new Scene();
   readonly camera = new GridCamera();
   readonly materials = new MaterialLibrary();
+  /** Relógio, vento, neblina e chuva. */
+  readonly weather = new Weather();
   readonly stats: FrameStats;
   /**
    * Personagem que carrega a grade da camada `character`. Andando, o corpo dele não atravessa
@@ -59,8 +68,13 @@ export class AsciiEngine {
   /** @internal Onde cada grade caiu no último quadro. */
   frames!: Record<LayerName, GridFrame>;
 
+  /** @internal Grade da chuva, igual à do cenário; null enquanto não chove. */
+  rainLayer: AsciiLayer | null = null;
+
   private readonly weight: Required<NonNullable<AsciiEngineOptions['weight']>>;
   private readonly lights = new LightRig();
+  private readonly rain = new RainField(this.weather, this.lights.uniforms);
+  private shadow: ShadowMap | null = null;
   private readonly compose = createComposePass();
   private readonly surfaces = new Map<string, ShaderMaterial>();
   private readonly occlusion: Record<LayerName, OcclusionUniforms>;
@@ -103,6 +117,8 @@ export class AsciiEngine {
       throw new RangeError(`Célula ${w}x${h}: use múltiplos de ${CHARACTER_RATIO}, para a grade do personagem se encaixar`);
     }
     if (this.layers) for (const l of Object.values(this.layers)) l.dispose();
+    this.rainLayer?.dispose();
+    this.rainLayer = null;
     this.layers = {
       scenery: new AsciiLayer({
         cellWidth: w, cellHeight: h, samplesX: SAMPLES.scenery.x, samplesY: SAMPLES.scenery.y,
@@ -127,13 +143,15 @@ export class AsciiEngine {
     const id = this.nextObjectId++ & 0xffff;
     object.traverse((o) => {
       o.layers.set(THREE_LAYER[layer]);
+      if (options.castShadow ?? true) o.layers.enable(CASTERS);
       if (!(o as Mesh).isMesh) return;
       const mesh = o as Mesh;
       const pick = (m: Material) => this.surface(layer, typeof options.material === 'string' ? options.material : options.material(mesh, m));
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(pick) : pick(mesh.material);
       mesh.onBeforeRender = (_r, _s, _c, _g, material) => {
         const m = material as ShaderMaterial;
-        m.uniforms.uObjectId!.value = id;
+        if (!m.uniforms.uObjectId) return; // passe de sombra
+        m.uniforms.uObjectId.value = id;
         m.uniformsNeedUpdate = true;
       };
     });
@@ -166,8 +184,11 @@ export class AsciiEngine {
     }
     this.scene.updateMatrixWorld();
     this.lights.collect(this.scene);
+    this.weather.update(this.materials);
+    this.castShadows();
 
     scenery.render(this.renderer, this.scene, this.camera.object, frame, ppu, this.materials, null);
+    const raining = this.renderRain(frame); // antes de a câmera ir para a grade do personagem
     const o = this.occlusion.character;
     o.tOccluder.value = scenery.gbuffer.normalDepth;
     const anchor = this.characterAnchor && ANCHOR.setFromMatrixPosition(this.characterAnchor.matrixWorld);
@@ -184,6 +205,11 @@ export class AsciiEngine {
     u.tActorGlyph.value = character.glyphs;
     u.tActorInk.value = character.ink;
     u.tActorAtlas.value = character.bitmap;
+    u.uRaining.value = raining !== null;
+    if (raining) {
+      u.tRainGlyph.value = raining.glyphs;
+      u.tRainInk.value = raining.ink;
+    }
     u.uOffset.value.set(frame.x.offset, frame.y.offset);
     u.uCell.value.set(cellWidth, cellHeight);
     u.uActorCell.value.set(character.options.cellWidth, character.options.cellHeight);
@@ -194,16 +220,41 @@ export class AsciiEngine {
 
   dispose(): void {
     for (const l of Object.values(this.layers)) l.dispose();
+    this.rainLayer?.dispose();
+    this.rain.dispose();
+    this.shadow?.dispose();
     for (const m of this.surfaces.values()) m.dispose();
     this.compose.dispose();
     this.renderer.dispose();
+  }
+
+  private castShadows(): void {
+    const u = this.lights.uniforms, index = u.uShadowLight.value;
+    if (index < 0) return;
+    this.shadow ??= new ShadowMap(CASTERS);
+    this.shadow.render(this.renderer, this.scene, u.uDirDirection.value[index]!, this.camera.view(this.width, this.height));
+    u.tShadow.value = this.shadow.texture;
+    u.uShadowMatrix.value.copy(this.shadow.matrix);
+    u.uShadowOffset.value = this.shadow.offset;
+  }
+
+  private renderRain(frame: GridFrame): AsciiLayer | null {
+    if (this.weather.rain.amount <= 0) return null;
+    const { scenery } = this.layers, o = scenery.options, ppu = this.camera.pixelsPerUnit;
+    this.rainLayer ??= new AsciiLayer({ ...o, threeLayer: 0 });
+    // Uma gota anda mais de uma célula por quadro: não há glifo anterior a preservar.
+    this.rainLayer.useHistory = false;
+    const sample = { x: o.cellWidth / o.samplesX / ppu, y: o.cellHeight / o.samplesY / ppu };
+    this.rain.update(this.camera, this.width, this.height, sample, this.materials, scenery.gbuffer.normalDepth);
+    this.rainLayer.render(this.renderer, this.rain.scene, this.camera.object, frame, ppu, this.materials, { layer: scenery, shift: { x: 0, y: 0 } });
+    return this.rainLayer;
   }
 
   private surface(layer: LayerName, name: string): ShaderMaterial {
     const key = `${layer}:${name}`;
     let m = this.surfaces.get(key);
     if (!m) {
-      m = createSurfaceMaterial(this.materials.get(name), this.lights.uniforms, this.occlusion[layer]);
+      m = createSurfaceMaterial(this.materials.get(name), this.lights.uniforms, this.weather.uniforms, this.occlusion[layer]);
       this.surfaces.set(key, m);
     }
     return m;

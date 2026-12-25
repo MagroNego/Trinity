@@ -2,10 +2,10 @@
  * Captura imagens 1080p e vídeos (codificados com ffmpeg).
  * Desenha quadro a quadro: o vídeo mostra o movimento, NÃO mede desempenho.
  *
- * Uso: node tools/capture.mjs                  imagens do personagem andando
+ * Uso: node tools/capture.mjs                  imagens da Etapa 3, com e sem cada efeito
  *      node tools/capture.mjs --video          percurso completo em vídeo
  *      node tools/capture.mjs --sizes p,m,g    comparação da Etapa 1; com --video, câmera andando
- *      opções: [--seconds N] [--out saida]
+ *      opções: [--seconds N] [--out saida] [--mood tudo] (limpo, tudo ou lista: night,lamps,shadows,fog,rain)
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -38,7 +38,7 @@ const video = async (file, seconds, frame) => {
 };
 
 if (args.includes('--video')) {
-  if (!sizes) await video(join(out, 'percurso.mp4'), Number(opt('--seconds', 14.5)), (t) => ({ mode: 'route', t }));
+  if (!sizes) await video(join(out, 'percurso.mp4'), Number(opt('--seconds', 14.5)), (t) => ({ mode: 'route', t, mood: opt('--mood', 'tudo') }));
   for (const size of sizes ?? []) await video(join(out, `camera-${size}.mp4`), Number(opt('--seconds', 10)), (t) => ({ size, t }));
 } else if (sizes) {
   writeFileSync(join(out, 'comparativo.png'), Buffer.from((await page.evaluate(() => window.compare())).split(',')[1], 'base64'));
@@ -47,10 +47,14 @@ if (args.includes('--video')) {
     writeFileSync(join(out, `oclusao-${size}.png`), await shot({ size, hidden: true }));
   }
 } else {
-  for (const [name, t] of [['andando', 2.35], ['girando', 6.9], ['atras-da-pedra', 12.87]]) {
+  const shots = [
+    ['dia-sombras', 3.2, 'shadows'], ['noite-luzes', 5.2, 'night,lamps,shadows'], ['neblina', 8.3, 'night,lamps,shadows,fog'],
+    ['chuva-de-dia', 5.2, 'shadows,rain'], ['tudo-andando', 2.35, 'tudo'], ['tudo-girando', 6.9, 'tudo'], ['tudo-atras-da-pedra', 12.87, 'tudo'],
+  ];
+  for (const [name, t, mood] of shots) {
     // Alguns quadros antes, para o histórico estar como no jogo.
-    for (let k = 12; k >= 0; k--) await page.evaluate((o) => window.draw(o), { mode: 'route', t: t - k / FPS, snap: k === 12 });
-    writeFileSync(join(out, `${name}.png`), await shot({ mode: 'route', t }));
+    for (let k = 12; k >= 0; k--) await page.evaluate((o) => window.draw(o), { mode: 'route', t: t - k / FPS, snap: k === 12, mood });
+    writeFileSync(join(out, `${name}.png`), await shot({ mode: 'route', t, mood }));
   }
 }
 await s.close();

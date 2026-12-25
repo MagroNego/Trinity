@@ -1,19 +1,21 @@
 /** Página de tools/bench.mjs. A imagem tem sempre 1920x1080 pixels, seja qual for a janela. */
 import { summarize, type Summary } from '../engine';
-import { CELL_OPTIONS, createDemoScene } from './scene';
+import { CELL_OPTIONS, createDemoScene, parseMood } from './scene';
 import { routeAt, ROUTE_SECONDS } from './walker';
 
-export interface BenchResult { cell: string; interval: Summary; cpu: Summary; gpu: Summary | null }
-declare global { interface Window { bench: (key: string, seconds: number, warmup: number) => Promise<BenchResult>; benchInfo: { gpu: string; width: number; height: number } } }
+export interface BenchResult { cell: string; mood: string; interval: Summary; cpu: Summary; gpu: Summary | null }
+declare global { interface Window { bench: (key: string, mood: string, seconds: number, warmup: number) => Promise<BenchResult>; benchInfo: { gpu: string; width: number; height: number } } }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
 const demo = await createDemoScene(canvas, 1920, 1080), { engine } = demo;
 const gl = engine.renderer.getContext();
 const info = gl.getExtension('WEBGL_debug_renderer_info');
 
-window.bench = (key, seconds, warmup) => new Promise((resolve) => {
+window.bench = (key, mood, seconds, warmup) => new Promise((resolve) => {
   const option = CELL_OPTIONS.find((o) => o.key === key)!;
   engine.setCell(option.cell);
+  demo.setMood(parseMood(mood));
+  demo.restart();
   const start = performance.now();
   let measuring = false;
   const interval: number[] = [], cpu: number[] = [];
@@ -33,7 +35,7 @@ window.bench = (key, seconds, warmup) => new Promise((resolve) => {
     if (measuring) cpu.push(performance.now() - before);
     if (t < warmup + seconds) return void requestAnimationFrame(loop);
     const gpu = engine.stats.gpu.samples.summary();
-    resolve({ cell: `${option.label} ${option.cell.width}x${option.cell.height}`, interval: summarize(interval), cpu: summarize(cpu), gpu: gpu.count ? gpu : null });
+    resolve({ mood, cell: `${option.label} ${option.cell.width}x${option.cell.height}`, interval: summarize(interval), cpu: summarize(cpu), gpu: gpu.count ? gpu : null });
   };
   requestAnimationFrame(loop);
 });

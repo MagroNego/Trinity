@@ -3,7 +3,7 @@
  * glifo em relação à MESMA célula do quadro anterior. O ideal é 0%.
  * Para o personagem andando, use tools/stability-walk.mjs.
  *
- * Uso: node tools/stability.mjs [--frames 90] [--size m] [--all]
+ * Uso: node tools/stability.mjs [--frames 90] [--size m] [--all] [--mood tudo]
  */
 import { open } from './browser.mjs';
 const args = process.argv.slice(2);
@@ -14,7 +14,7 @@ const all = args.includes('--all');
 
 const s = await open();
 const page = await s.browser.newPage();
-await page.goto(`${s.url}capture.html`);
+await page.goto(`${s.url}capture.html?mood=${opt('--mood', 'limpo')}`);
 await page.waitForFunction(() => window.ready);
 const result = await page.evaluate(({ frames, size, all }) => {
   const { demo } = window, { engine } = demo;
@@ -56,6 +56,6 @@ const result = await page.evaluate(({ frames, size, all }) => {
   out['alinhada, com histórico (engine)'] = run(true, true);
   return out;
 }, { frames, size, all });
-console.log(`${frames} quadros, célula ${size}`);
+console.log(`${frames} quadros, célula ${size}, cena ${opt('--mood', 'limpo')}`);
 for (const [k, v] of Object.entries(result)) for (const [layer, r] of Object.entries(v)) console.log(k.padEnd(34), layer.padEnd(10), JSON.stringify(r));
 await s.close();

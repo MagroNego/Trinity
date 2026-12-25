@@ -1,11 +1,13 @@
 /** Roda no navegador, chamado por gpu.test.ts. Cada função devolve números; quem julga é o teste. */
 import { BoxGeometry, DataTexture, FloatType, Vector2, Mesh, MeshBasicMaterial, NearestFilter, RGBAFormat, UnsignedByteType, WebGLRenderer, WebGLRenderTarget } from 'three';
-import { CELL_OPTIONS, createDemoScene } from '../../src/demo/scene';
+import { CELL_OPTIONS, createDemoScene, parseMood } from '../../src/demo/scene';
 import { AsciiEngine } from '../../src/engine';
 import { CHARSET, CONTOUR_GLYPHS, GlyphAtlas } from '../../src/engine/atlas/glyph-atlas';
 import { MODE } from '../../src/engine/ascii/params';
 import { createSelectPass } from '../../src/engine/ascii/select-pass';
 import { MaterialLibrary } from '../../src/engine/materials/library';
+import { half, readCanvas, readCells } from './cells';
+import { fog, pointLight, rain, shadow, water } from './weather-harness';
 import { type CellResult, EMPTY_CELL, type Sample, selectGlyph } from '../select-reference';
 
 function random(seed: number) {
@@ -18,7 +20,7 @@ function parity(samplesX: number, samplesY: number, cellWidth: number, cellHeigh
   const atlas = new GlyphAtlas({ cellWidth, cellHeight, samplesX, samplesY });
   const lib = new MaterialLibrary();
   lib.define('a', { glyphs: '8@%&#0S$B9653ZXox=+:;', color: '#fff', variety: 0.9 });
-  lib.define('b', { glyphs: ' .`:~"+*=x', color: '#fff', gamma: 2.6, variety: 1, contour: 0 });
+  lib.define('b', { glyphs: ' .`:~"+*=x', color: '#fff', gamma: 2.6, variety: 1, contour: 0, hold: 0.2 });
   lib.define('c', { glyphs: '@8%&WRX5Zaeoxs=+:', color: '#fff', variety: 0.35, crease: 0.3 });
   const w = W * samplesX, h = H * samplesY;
   const color = new Float32Array(w * h * 4), nd = new Float32Array(w * h * 4), id = new Uint8Array(w * h * 4), edge = new Uint8Array(w * h * 4);
@@ -94,29 +96,13 @@ function parity(samplesX: number, samplesY: number, cellWidth: number, cellHeigh
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
 const stage = await createDemoScene(canvas, 1920, 1080);
 
-function readCells(engine: AsciiEngine) {
-  return Object.fromEntries(Object.entries(engine.layers).map(([name, l]) => {
-    const glyph = new Uint8Array(l.cols * l.rows * 4), ink = new Uint16Array(l.cols * l.rows * 4);
-    engine.renderer.readRenderTargetPixels(l.target, 0, 0, l.cols, l.rows, glyph, undefined, 0);
-    engine.renderer.readRenderTargetPixels(l.target, 0, 0, l.cols, l.rows, ink, undefined, 1);
-    return [name, { glyph, ink, cols: l.cols, rows: l.rows, atlas: l.atlas }];
-  })) as Record<'scenery' | 'character', { glyph: Uint8Array; ink: Uint16Array; cols: number; rows: number; atlas: GlyphAtlas }>;
-}
-function readCanvas(engine: AsciiEngine) {
-  const gl = engine.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
-  const px = new Uint8Array(w * h * 4);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
-  return { px, w, h };
-}
-const half = (x: number) => { const e = (x >> 10) & 31, f = x & 1023; return (x & 0x8000 ? -1 : 1) * (e ? 2 ** (e - 15) * (1 + f / 1024) : 2 ** -14 * (f / 1024)); };
-
 /**
  * Refaz a imagem só com índice do glifo, cor e atlas e compara com o canvas. Se algum pixel
  * da cena 3D vazasse, ou um glifo saísse cortado, a diferença apareceria aqui.
  */
-function reconstruct(size: string, t: number, hidden: boolean, walking = false) {
+function reconstruct(size: string, t: number, hidden: boolean, walking = false, mood = 'limpo') {
   const { engine } = stage;
+  stage.setMood(parseMood(mood));
   engine.setCell(CELL_OPTIONS.find((o) => o.key === size)!.cell);
   if (walking) {
     stage.playRoute(t);
@@ -137,6 +123,16 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false) 
     if (sx >= 0 && sy >= 0 && sx < cells.scenery.cols && sy < cells.scenery.rows) touched[sy * cells.scenery.cols + sx] = 1;
   }
   const bg = [0x07, 0x08, 0x0b].map((v) => v / 255);
+  // A chuva troca a célula do cenário quando é mais clara que ela, menos nos contornos.
+  let raindrops = 0;
+  const { rain: wet, scenery: dry } = cells, seen = { ...dry, glyph: dry.glyph.slice(), ink: dry.ink.slice() };
+  if (wet) for (let i = 0; i < wet.glyph.length; i += 4) {
+    const peak = (c: Uint16Array) => Math.max(half(c[i]!), half(c[i + 1]!), half(c[i + 2]!));
+    if (!wet.glyph[i + 1] || dry.glyph[i + 1] === MODE.contour || peak(wet.ink) <= (dry.glyph[i] ? peak(dry.ink) : 0)) continue;
+    raindrops++;
+    seen.glyph.set(wet.glyph.subarray(i, i + 4), i);
+    seen.ink.set(wet.ink.subarray(i, i + 4), i);
+  }
   let maxDiff = 0, actorPixels = 0;
   const wrong = { contourInVolume: 0, volumeInContour: 0 };
   for (const c of Object.values(cells)) for (let i = 0; i < c.cols * c.rows; i++) {
@@ -146,7 +142,7 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false) 
   }
   for (let y = 0; y < image.h; y++) for (let x = 0; x < image.w; x++) {
     const actor = touched[Math.floor((y + frame.y.offset) / ch) * cells.scenery.cols + Math.floor((x + frame.x.offset) / cw)]!;
-    const layer = actor ? cells.character : cells.scenery, w = actor ? cw / 2 : cw, h = actor ? ch / 2 : ch;
+    const layer = actor ? cells.character : seen, w = actor ? cw / 2 : cw, h = actor ? ch / 2 : ch;
     const px = x + (actor ? own : frame).x.offset, py = y + (actor ? own : frame).y.offset;
     const at = (Math.floor(py / h) * layer.cols + Math.floor(px / w)) * 4;
     const ink = layer.atlas.bitmapOf(layer.glyph[at]!)[(py % h) * w + (px % w)]! / 255;
@@ -156,12 +152,14 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false) 
       maxDiff = Math.max(maxDiff, Math.abs(expected - image.px[(y * image.w + x) * 4 + k]!));
     }
   }
-  return { maxDiff, actorPixels, ...wrong };
+  return { maxDiff, actorPixels, raindrops, ...wrong };
 }
 
 /** Move a câmera N pixels exatos e confere se a imagem nova é a antiga deslocada. */
-function pan(size: string, moves: [number, number][]) {
+function pan(size: string, moves: [number, number][], mood = 'limpo') {
   const { engine } = stage, { camera } = engine;
+  stage.setMood(parseMood(mood));
+  engine.weather.time = 4.2;
   engine.setCell(CELL_OPTIONS.find((o) => o.key === size)!.cell);
   stage.hideBehindTree(false);
   stage.walkCamera(0);
@@ -285,6 +283,7 @@ function occlusion() {
  */
 function glide(anchored: boolean, followed: boolean) {
   const { engine, humanoid, walker } = stage;
+  stage.setMood(parseMood('limpo'));
   engine.setCell(CELL_OPTIONS[1]!.cell);
   stage.restart();
   stage.follow(Infinity);
@@ -313,5 +312,5 @@ function glide(anchored: boolean, followed: boolean) {
 }
 
 declare global { interface Window { gpuTests: Record<string, (...a: never[]) => unknown>; gpuReady: boolean } }
-window.gpuTests = { parity, reconstruct, pan, occlusion, glide };
+window.gpuTests = { parity, reconstruct, pan, occlusion, glide, rain, fog, pointLight, shadow, water };
 window.gpuReady = true;

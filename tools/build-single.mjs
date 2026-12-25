@@ -1,4 +1,4 @@
-/** Gera saida/glifo3d-etapa2.html: demo em um arquivo só, abre com dois cliques. */
+/** Gera saida/glifo3d-etapa3.html: demo em um arquivo só, abre com dois cliques. */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { build } from 'vite';
 
@@ -11,5 +11,5 @@ const code = chunks[0].code.replaceAll('</script', '<\\/script');
 // O script vai para o fim do body; a função evita que "$&" no código seja interpretado.
 const single = html.replace(/<script[^>]*src="[^"]*"[^>]*><\/script>/, '').replace('</body>', () => `<script type="module">${code}</script>\n</body>`);
 mkdirSync(`${root}saida`, { recursive: true });
-writeFileSync(`${root}saida/glifo3d-etapa2.html`, single);
-console.log(`saida/glifo3d-etapa2.html  ${(single.length / 1e6).toFixed(1)} MB`);
+writeFileSync(`${root}saida/glifo3d-etapa3.html`, single);
+console.log(`saida/glifo3d-etapa3.html  ${(single.length / 1e6).toFixed(1)} MB`);
