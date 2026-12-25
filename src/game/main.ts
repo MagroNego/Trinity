@@ -1,17 +1,20 @@
 /** A página do jogo: relógio, menus e a passagem de um capítulo a outro. `?capitulo=vila` pula o título; `?onda=3` vai direto à valquíria. */
-import font from '../../assets/fonts/anton-latin-400.woff2?inline';
+import mono from '../../assets/fonts/jetbrains-mono-latin-500.woff2?inline';
+import gothic from '../../assets/fonts/pirata-one-latin-400.woff2?inline';
 import { createGame, type Game } from './game';
 import { type RealmId, REALMS } from './realms';
 import { Cinema } from './ui/cinema';
 import { freshTally, Hud } from './ui/hud';
 import { Input } from './ui/input';
-import { Menu, type ScreenName } from './ui/menu';
+import { archCenter, Menu, type ScreenName } from './ui/menu';
+import { LOOKS } from './ui/paint';
 import { load, save } from './ui/settings';
+import { FACE, Skin } from './ui/skin';
 import css from './ui/ui.css?inline';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!, ui = document.querySelector<HTMLElement>('#ui')!, boot = document.querySelector<HTMLElement>('#boot')!;
 const style = document.createElement('style');
-style.textContent = `@font-face { font-family: Anton; src: url(${font}) format("woff2"); }\n${css}`;
+style.textContent = `@font-face { font-family: "Pirata One"; src: url(${gothic}) format("woff2"); }\n@font-face { font-family: "Letra do mundo"; src: url(${mono}) format("woff2"); }\n${css}`;
 document.head.append(style);
 
 const settings = load();
@@ -26,32 +29,35 @@ const STILL = { x: 0, z: 0 };
 const SCENE_TIME = 15;
 
 async function start(): Promise<Game> {
-  const game = await createGame(canvas, ...size()), { engine, fight } = game;
-  const input = new Input(settings), hud = new Hud(settings), cinema = new Cinema(ui);
-  ui.prepend(hud.root);
+  const [game] = await Promise.all([createGame(canvas, ...size()), document.fonts.load(`40px ${FACE}`), document.fonts.load('16px "Letra do mundo"')]), { engine, fight } = game;
+  const skin = new Skin(engine, ui), input = new Input(settings), hud = new Hud(settings), cinema = new Cinema(skin);
+  ui.append(hud.root);
   let playing = false, tally = freshTally(), over = false, lens = 0, shape = size().join();
   const applied = () => { game.setGraphics(settings.graphics, lens); const s = size(); if (s.join() !== shape) { shape = s.join(); game.resize(...s); } };
   const setLens = (v: number) => { lens = v; applied(); };
 
   // ----------------------------------------------------------------------------------------------- o fundo dos menus
-  const view = { x: 0.71, y: 0.55, zoom: 235 };
+  const view = { x: 0.76, y: 0.54, zoom: 235 };
   let backdrop: RealmId = 'vila', since = 0, waiting = 0;
-  const pose = (id: RealmId) => { backdrop = id; game.travel(id); game.pose(); since = 0; };
+  /** A interface toma as cores do lugar que está na tela. */
+  const wear = (id: RealmId) => { skin.look = LOOKS[id]; document.documentElement.style.setProperty('--lugar', `rgb(${skin.look.accent.map((v) => Math.round(v * 255)).join(' ')})`); };
+  const pose = (id: RealmId) => { backdrop = id; game.travel(id); game.pose(); wear(id); since = 0; };
   const look = (screen: ScreenName, at: number) => {
     if (playing) return;
     if (screen === 'capitulos') {
-      // A janela da carta aberta ocupa 3,2 partes de 6,2; o herói fica no meio dela.
-      Object.assign(view, { x: 0.05 + 0.9 * ((at + 1.6) / 6.2), y: 0.47, zoom: 205 });
+      // O herói fica no meio do arco aberto.
+      Object.assign(view, { x: archCenter(at), y: 0.56, zoom: 215 });
       clearTimeout(waiting);
       // Passando depressa pelas cartas, só a que ficar é montada.
       waiting = window.setTimeout(() => { if (menu.now !== 'capitulos') return; if (backdrop !== REALMS[at]!.id) pose(REALMS[at]!.id); requestAnimationFrame(() => requestAnimationFrame(() => menu.ready())); }, 180);
-    } else Object.assign(view, screen === 'titulo' ? { x: 0.71, y: 0.55, zoom: 235 } : { x: 0.81, y: 0.45, zoom: 215 });
+    } else Object.assign(view, screen === 'titulo' ? { x: 0.76, y: 0.54, zoom: 235 } : { x: 0.83, y: 0.54, zoom: 215 });
   };
 
   // ------------------------------------------------------------------------------------------------------- a partida
-  const closeMenu = () => { menu.close(); input.menu = false; input.release(); hud.root.classList.remove('fora'); setLens(0); };
+  const closeMenu = () => { menu.close(); input.menu = false; input.release(); setLens(0); };
   const enter = (id: RealmId) => {
     game.travel(id);
+    wear(id);
     settings.reached = id;
     save(settings);
     playing = true;
@@ -60,26 +66,26 @@ async function start(): Promise<Game> {
     cinema.clear();
     cinema.chapter(REALMS.find((r) => r.id === id)!);
   };
-  const toTitle = () => { playing = over = false; cinema.clear(); hud.root.classList.add('fora'); input.menu = true; lens = 1; pose(REALMS.find((r) => r.id === settings.reached)?.id ?? 'vila'); applied(); menu.open('titulo'); };
-  const pause = () => { if (!playing || cinema.busy || menu.now) return; input.menu = true; input.release(); hud.root.classList.add('fora'); setLens(1); menu.open('pausa'); };
+  const toTitle = () => { playing = over = false; cinema.clear(); input.menu = true; lens = 1; pose(REALMS.find((r) => r.id === settings.reached)?.id ?? 'vila'); applied(); menu.open('titulo'); };
+  const pause = () => { if (!playing || cinema.busy || menu.now) return; input.menu = true; input.release(); setLens(1); menu.open('pausa'); };
   const menu = new Menu(ui, settings, input, {
     look, apply: applied, tally: () => tally,
-    start(id) { void cinema.cross(() => { tally = freshTally(); enter(id); }); },
+    start(id) { void cinema.cross(LOOKS[id], () => { tally = freshTally(); enter(id); }); },
     resume: closeMenu,
-    retry() { void cinema.cross(() => { if (over && fight.stage === 'vitoria') tally = freshTally(); over = false; cinema.clear(); game.retry(); closeMenu(); }); },
-    leave() { void cinema.cross(toTitle); },
+    retry() { void cinema.cross(skin.look, () => { if (over && fight.stage === 'vitoria') tally = freshTally(); over = false; cinema.clear(); game.retry(); closeMenu(); }); },
+    leave() { void cinema.cross(LOOKS[settings.reached ?? 'vila'], toTitle); },
   });
-  game.onCross = (to) => { void cinema.cross(() => enter(to)); };
+  game.onCross = (to) => { void cinema.cross(LOOKS[to], () => enter(to)); };
   input.onPause = pause;
   input.onDevice = (pad) => { hud.pad = pad; menu.setPad(pad); };
   addEventListener('blur', pause);
-  addEventListener('resize', applied);
+  addEventListener('resize', () => { applied(); skin.resize(); });
 
   const query = new URLSearchParams(location.search), wave = query.get('onda'), chapter = REALMS.find((r) => r.id === (query.get('capitulo') ?? (wave === null ? '' : 'lua')));
-  if (chapter) { game.travel(chapter.id); playing = true; closeMenu(); if (wave !== null) game.skipTo(Number(wave)); } else toTitle();
+  if (chapter) { game.travel(chapter.id); wear(chapter.id); playing = true; closeMenu(); if (wave !== null) game.skipTo(Number(wave)); } else toTitle();
 
   // ------------------------------------------------------------------------------------------------------- o relógio
-  let last = performance.now(), shown = 0, stats = '';
+  let last = performance.now(), shown = 0, drawn = 1, stats = '';
   const play = (dt: number) => {
     // Com o fim na tela, a cena segue viva, mas ninguém manda no herói.
     let first = menu.now ? (input.release(), STILL) : input.orders((x, y) => engine.camera.groundDirection(x, y));
@@ -105,7 +111,6 @@ async function start(): Promise<Game> {
       over = true;
       cinema.letterbox(false);
       input.menu = true;
-      hud.root.classList.add('fora');
       setLens(1);
       menu.open(stage);
     }
@@ -121,9 +126,21 @@ async function start(): Promise<Game> {
       since += dt;
       game.idle(dt);
       game.frame(view.x, view.y, view.zoom, dt);
-      if (menu.now === 'titulo' && since > SCENE_TIME && !cinema.busy) { const i = REALMS.findIndex((r) => r.id === backdrop); void cinema.cross(() => { if (!playing) pose(REALMS[(i + 1) % REALMS.length]!.id); }); }
+      if (menu.now === 'titulo' && since > SCENE_TIME && !cinema.busy) { const i = REALMS.findIndex((r) => r.id === backdrop); const { id } = REALMS[(i + 1) % REALMS.length]!; void cinema.cross(LOOKS[id], () => { if (!playing) pose(id); }); }
     }
-    menu.update(now);
+    // As letras da interface andam a 30 quadros: mais que isso ninguém vê, e a luta fica com o resto.
+    drawn += dt;
+    if (drawn > 1 / 31) {
+      const part = drawn;
+      drawn = 0;
+      skin.time += part;
+      for (const c of [skin.veil, skin.fine, skin.top]) c.clear();
+      if (playing && !menu.now && !cinema.wide) hud.paint(skin, fight);
+      menu.paint(skin, now, part);
+      cinema.paint(now, part);
+      for (const c of [skin.veil, skin.fine, skin.top]) c.flush();
+    }
+    hud.root.classList.toggle('fora', !playing || !!menu.now || cinema.wide);
     engine.render();
     if (now - shown > 500) {
       shown = now;
