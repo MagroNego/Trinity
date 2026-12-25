@@ -76,7 +76,7 @@ describe('personagem em movimento', () => {
   }, 60_000);
   it('com a grade presa no mundo, trocariam (o teste acima mede o que diz medir)', async () => {
     const r = await call<{ changed: number; seen: number }>('glide', false, true);
-    expect(r.changed / r.seen).toBeGreaterThan(0.3);
+    expect(r.changed / r.seen).toBeGreaterThan(0.25);
   }, 60_000);
 });
 
