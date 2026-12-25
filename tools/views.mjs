@@ -3,6 +3,7 @@
  *
  * Uso: node tools/views.mjs                 imagens 1080p em saida/cameras
  *      node tools/views.mjs --flicker       troca de glifos com a câmera andando e o relógio parado
+ *      node tools/views.mjs --flicker --clock  o contrário: câmera parada, fogo e água andando; separa por material
  *      node tools/views.mjs --time          tempo por quadro, só para comparar na MESMA máquina
  *      opções: [--out pasta] [--views perto,jogo] [--moods "dia;noite"] [--frames N]
  */
@@ -14,7 +15,7 @@ const args = process.argv.slice(2);
 const opt = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d);
 const MOODS = { dia: 'shadows', noite: 'night,lamps,torch,shadows', chuva: 'night,lamps,torch,shadows,fog,rain' };
 const names = opt('--views', 'perto,jogo,construcao,ampla').split(','), moods = opt('--moods', 'dia;noite').split(';');
-const out = opt('--out', 'saida/cameras'), flicker = args.includes('--flicker'), time = args.includes('--time');
+const out = opt('--out', 'saida/cameras'), flicker = args.includes('--flicker'), clock = args.includes('--clock'), time = args.includes('--time');
 const jobs = moods.flatMap((mood) => names.map((name) => ({ name, mood })));
 
 const s = await open({ args: ['--ignore-gpu-blocklist'] });
@@ -61,13 +62,13 @@ if (time) {
 } else if (flicker) {
   const frames = Number(opt('--frames', 24)), rows = [];
   await run(3, [960, 540], async (page, j) => {
-    const r = await page.evaluate(({ j, frames }) => {
+    const r = await page.evaluate(({ j, frames, clock }) => {
       window.view(j.name, j.parts, 2);
-      const { engine } = window.demo, prev = {}, sums = {};
+      const { engine } = window.demo, prev = {}, sums = {}, names = Object.fromEntries(engine.materials.all.map((m) => [m.id, m.name]));
       for (let f = 0; f < frames; f++) {
         // Na velocidade de caminhada, em diagonal na tela: passa por todas as sobras de alinhamento.
-        engine.camera.target.x += 1.09 / 60;
-        engine.camera.target.z += 0.4 / 60;
+        if (clock) window.demo.wait(1 / 60);
+        else { engine.camera.target.x += 1.09 / 60; engine.camera.target.z += 0.4 / 60; }
         engine.render();
         for (const [name, l] of Object.entries(engine.layers)) {
           if (!l.cols || (name === 'detail' && !l.active)) continue;
@@ -78,7 +79,7 @@ if (time) {
             if (px < 0 || py < 0 || px >= p.w || py >= p.h) continue;
             const i = (y * w + x) * 4, k = (py * p.w + px) * 4;
             if (!data[i + 1] && !p.data[k + 1]) continue;
-            const s = (sums[name] ??= [0, 0]);
+            const s = (sums[clock ? names[data[i + 2]] ?? '?' : name] ??= [0, 0]);
             s[0]++;
             if (data[i] !== p.data[k] || data[i + 1] !== p.data[k + 1]) s[1]++;
           }
@@ -86,10 +87,12 @@ if (time) {
         }
       }
       return Object.fromEntries(Object.entries(sums).map(([k, [n, c]]) => [k, `${((100 * c) / n).toFixed(4)}%`]));
-    }, { j, frames });
+    }, { j, frames, clock });
     rows.push({ câmera: j.name, cena: j.mood, ...r });
   });
-  console.table(rows.sort((a, b) => (a.cena + a.câmera).localeCompare(b.cena + b.câmera)));
+  rows.sort((a, b) => (a.cena + a.câmera).localeCompare(b.cena + b.câmera));
+  if (clock) for (const { câmera, cena, ...by } of rows) console.log(`${câmera} ${cena}: ${Object.entries(by).filter(([, v]) => parseFloat(v) > 0).sort((a, b) => parseFloat(b[1]) - parseFloat(a[1])).map(([k, v]) => `${k} ${v}`).join(', ')}`);
+  else console.table(rows);
 } else {
   mkdirSync(out, { recursive: true });
   await run(3, [1920, 1080], async (page, j) => {
