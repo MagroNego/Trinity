@@ -58,6 +58,8 @@ export interface Air {
   grade: { saturation: number; contrast: number; light: readonly [number, number, number]; shadow: readonly [number, number, number] };
   shafts: number;
   halos: number;
+  /** Quanto a lanterna do herói clareia o chão. Onde já há luz ela quase some: senão apaga a sombra que ele faz. */
+  lamp: number;
 }
 
 /** Um lugar montado. */
@@ -124,7 +126,7 @@ export class Site {
     for (const l of this.loops) l.update(dt, hero.x, hero.z, hero.speed);
     for (const t of this.tiles) t.follow(this.engine.camera.target);
   }
-  finish(air: Air, shots: Realm['shots']): Realm { return { zoom: [140, 122], place: this.place, air, roots: this.roots, gate: this.gate, shots, update: (t, dt, hero) => this.update(t, dt, hero) }; }
+  finish(air: Air, shots: Realm['shots']): Realm { return { zoom: [172, 146], place: this.place, air, roots: this.roots, gate: this.gate, shots, update: (t, dt, hero) => this.update(t, dt, hero) }; }
 
   private put<T extends Object3D>(o: T, u: number, v: number, turn: number, y = 0): T {
     const { x, z } = this.at(u, v);

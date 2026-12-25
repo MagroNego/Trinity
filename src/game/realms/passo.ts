@@ -57,8 +57,8 @@ export function passo(engine: AsciiEngine): Realm {
   site.swarm(new Tiles(18, { count: 150, period: 2.3, steps: 14, glyphs: ".'", colors: ['#e8f2ff', '#a9c4ea'], size: [0.9, 1.5], stretch: 0.02, glow: 0.8, tint: 0.2, plate: 0, full: 90 },
     (q, t) => [q(1) - 0.5 + 0.62 * t, (0.2 + 3.6 * q(3)) * (1 - 0.35 * t) + 0.16 * Math.sin(t * 6 + q(4) * 6), q(2) - 0.5 - 0.42 * t, Math.min(1, t * 5, (1 - t) * 5) * 0.7], 420));
   return site.finish({
-    sun: { color: '#b9ccf5', intensity: 1.55, from: [-4, 5.4, 3] }, sky: { color: '#7c97d2', ground: '#5a6488', intensity: 0.8 }, fill: { color: '#7a7fd0', intensity: 0.22 },
+    sun: { color: '#b9ccf5', intensity: 2.2, from: [-4.4, 4, 2.8] }, sky: { color: '#7c97d2', ground: '#5a6488', intensity: 0.58 }, fill: { color: '#7a7fd0', intensity: 0.22 },
     wet: 0, rain: 0, wind: [1.8, -1.2], fog: { density: 0.13, height: 1.4, patches: 0.4, color: '#c6d6f0' },
-    grade: { saturation: 0.98, contrast: 1.05, light: [0.98, 1, 1.05], shadow: [0.008, 0.012, 0.045] }, shafts: 0.3, halos: 0.9,
+    grade: { saturation: 0.98, contrast: 1.05, light: [0.98, 1, 1.05], shadow: [0.008, 0.012, 0.045] }, shafts: 0.3, halos: 0.9, lamp: 0.25,
   }, [{ at: site.at(7, 2.2), up: 1.4, zoom: 118 }, { at: site.at(au, -1), up: 1.2, zoom: 88 }]);
 }
