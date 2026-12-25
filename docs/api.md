@@ -1,0 +1,397 @@
+# API da glifo3d
+
+A engine desenha uma cena do Three.js só com caracteres. O jogo monta a cena, move os objetos e chama
+`engine.render()`. O resto é por conta dela.
+
+Tudo que é público sai de `'glifo3d'`. O que estiver marcado como `@internal` no código pode mudar sem aviso.
+
+- [Instalar](#instalar)
+- [Primeiro jogo](#primeiro-jogo)
+- [AsciiEngine](#asciiengine)
+- [Objetos e grades](#objetos-e-grades)
+- [Materiais](#materiais)
+- [Câmera](#câmera)
+- [Luzes e sombras](#luzes-e-sombras)
+- [Profundidade](#profundidade)
+- [Clima](#clima)
+- [Animação](#animação)
+- [Medição](#medição)
+- [Limites](#limites)
+- [Avisos e erros](#avisos-e-erros)
+
+## Instalar
+
+A engine não está no npm. Gere o pacote aqui e instale-o no projeto do jogo, junto com o Three.js:
+
+```sh
+npm pack                                  # na pasta da engine: cria glifo3d-0.1.0.tgz
+npm install ./glifo3d-0.1.0.tgz three@0.188   # na pasta do jogo
+npm install -D vite typescript @types/three@0.188
+```
+
+- O pacote traz TypeScript, não JavaScript pronto. Quem compila é o Vite do jogo.
+- O Three.js é do jogo, e a engine usa o mesmo. Com duas cópias na página, uma não reconhece os objetos da outra.
+- O navegador precisa de WebGL2 com `EXT_color_buffer_float`. Qualquer placa de vídeo de mesa recente tem.
+
+## Primeiro jogo
+
+Um arquivo só, sem modelo nenhum: uma cápsula que anda com WASD.
+
+<!-- arquivo: jogo.ts -->
+```ts
+import { CapsuleGeometry, DirectionalLight, HemisphereLight, IcosahedronGeometry, Mesh, PlaneGeometry, Vector3 } from 'three';
+import { AsciiEngine } from 'glifo3d';
+
+const canvas = document.querySelector('canvas')!;
+const engine = new AsciiEngine({ canvas, width: innerWidth, height: innerHeight });
+
+// Materiais: um nome, os caracteres que podem aparecer e a cor.
+engine.materials.define('chao', { glyphs: ` .,'\`:;"`, color: '#4d7038', ink: [0.2, 0.7], gamma: 2, contour: 0 });
+engine.materials.define('pedra', { glyphs: '8%&#0S$xo=+:;.', color: '#9b9a94' });
+engine.materials.define('heroi', { glyphs: '@#%&8S$oa=+:', color: '#5f8fe0' });
+
+// Cena: chão, pedras, sol e céu.
+engine.add(new Mesh(new PlaneGeometry(200, 200).rotateX(-Math.PI / 2)), { material: 'chao', castShadow: false });
+for (const [x, z] of [[-2, -1], [2.4, 0.6], [0.4, -3]] as const) {
+  const rock = engine.add(new Mesh(new IcosahedronGeometry(0.7, 0)), { material: 'pedra' });
+  rock.position.set(x, 0.3, z);
+}
+const sun = new DirectionalLight('#fff1d6', 1.4);
+sun.position.set(-3, 6, 4.5);
+sun.castShadow = true;
+engine.scene.add(sun, new HemisphereLight('#7f9bd0', '#3a3428', 0.5));
+
+// Personagem: grade própria, com células menores.
+const hero = engine.add(new Mesh(new CapsuleGeometry(0.3, 1.1, 6, 16).translate(0, 0.85, 0)), { layer: 'character', material: 'heroi' });
+engine.contact(hero, 0.3); // assenta no chão
+
+const held = new Set<string>();
+addEventListener('keydown', (e) => held.add(e.code));
+addEventListener('keyup', (e) => held.delete(e.code));
+const axis = (plus: string, minus: string) => Number(held.has(plus)) - Number(held.has(minus));
+
+engine.camera.pixelsPerUnit = 150;
+const step = new Vector3();
+let last = performance.now();
+requestAnimationFrame(function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  engine.camera.groundDirection(axis('KeyD', 'KeyA'), axis('KeyW', 'KeyS'), step);
+  hero.position.addScaledVector(step, 2 * dt);
+  engine.camera.target.set(hero.position.x, 0.7, hero.position.z);
+  engine.render();
+});
+```
+
+O exemplo completo, com personagem animado, tocha e luzes de fogo, está em
+[examples/minimo](../examples/minimo/main.ts). Rode com `npm run example`.
+
+## AsciiEngine
+
+```ts
+import { AsciiEngine } from 'glifo3d';
+
+const engine = new AsciiEngine({ canvas, width: 1920, height: 1080 });
+```
+
+| Opção | Padrão | O que é |
+|---|---|---|
+| `canvas` | obrigatório | `HTMLCanvasElement` ou `OffscreenCanvas` |
+| `width`, `height` | obrigatório | Tamanho da imagem em **pixels físicos**: tamanho na tela × `devicePixelRatio` |
+| `cell` | `DEFAULT_CELL`, 12×20 | Célula do cenário. Largura e altura pares, a partir de 4 |
+| `background` | `#07080b` | Cor onde não há nada |
+| `weight` | `{ scenery: 'medium', character: 'heavy' }` | Peso da letra. As duas grades finas usam o de `character` |
+
+| Propriedade | O que é |
+|---|---|
+| `scene` | A `Scene` do Three.js. Luzes entram com `scene.add`; malhas, com `engine.add` |
+| `camera` | [Câmera](#câmera) |
+| `materials` | [Materiais](#materiais) |
+| `weather` | [Clima](#clima) |
+| `depth`, `wash` | [Profundidade](#profundidade) |
+| `characterAnchor` | Personagem que carrega a grade fina. É o primeiro adicionado com `layer: 'character'`; o jogo pode trocar. Com `null`, a grade fica presa ao mundo |
+| `stats` | [Medição](#medição) |
+
+| Método | O que faz |
+|---|---|
+| `add(objeto, opções)` | Põe o objeto na cena com materiais ASCII e o devolve |
+| `remove(objeto)` | Tira da cena e devolve os materiais originais. Geometrias e texturas continuam sendo do jogo |
+| `contact(objeto, raio, altura?)` | Escurece o chão em volta do objeto. Veja [Luzes e sombras](#luzes-e-sombras) |
+| `render()` | Desenha um quadro. Chame uma vez por quadro, depois de mover tudo |
+| `resize(largura, altura)` | Novo tamanho da imagem, em pixels físicos |
+| `setCell({ width, height })` | Troca a célula com o jogo rodando |
+| `dispose()` | Libera o que a engine criou na placa de vídeo |
+
+A imagem precisa ter exatamente o tamanho do canvas na tela. Se o navegador esticar o canvas, os caracteres
+ficam borrados:
+
+```ts
+const width = Math.round(innerWidth * devicePixelRatio), height = Math.round(innerHeight * devicePixelRatio);
+engine.resize(width, height);
+canvas.style.width = `${width / devicePixelRatio}px`;
+canvas.style.height = `${height / devicePixelRatio}px`;
+```
+
+## Objetos e grades
+
+```ts
+engine.add(rock, { material: 'pedra' });
+engine.add(house, {
+  material: (mesh, source) => source.name,                                    // o nome que veio do glTF
+  layer: (mesh, source) => (source.name === 'telhado' ? 'scenery' : 'detail'), // cada malha na sua grade
+  castShadow: (mesh) => mesh.name !== 'vidro',
+});
+```
+
+| Opção | Padrão | O que é |
+|---|---|---|
+| `material` | obrigatório | Nome do material, ou função que o escolhe por malha |
+| `layer` | `'scenery'` | Grade em que a malha é desenhada, ou função que a escolhe por malha |
+| `castShadow` | `true` | Se faz sombra, ou função que decide por malha |
+
+São três grades. As células das duas finas têm metade do lado (`CHARACTER_RATIO` é 2):
+
+| `layer` | Célula | Presa a | Use para |
+|---|---|---|---|
+| `scenery` | 12×20 | mundo | Chão, árvores, pedras, telhados |
+| `detail` | 6×10 | mundo | O que é parado e fino demais para a grade normal: janela, lampião, cerca |
+| `character` | 6×10 | personagem | Quem anda. Presa ao corpo, ela só troca de caractere onde a pose muda |
+
+As três se tapam pela distância, sempre em caracteres inteiros.
+
+Para prender um objeto a outro, como uma tocha na mão, adicione-o primeiro e mude de pai depois:
+
+```ts
+engine.add(torch, { layer: 'character', material: 'madeira', castShadow: false });
+hero.getObjectByName('mao')!.add(torch);
+```
+
+Regras que valem para todo objeto:
+
+- Só malhas aparecem: `Mesh`, `SkinnedMesh` e `InstancedMesh`. Linhas, pontos e sprites, não.
+- `engine.add` vale para os filhos que existem naquela hora. Se acrescentar outro depois, chame `add` nele.
+- Textura, transparência e cor por vértice são ignoradas. Quem dá a cor é o material ASCII.
+- Chamar `add` de novo no mesmo objeto troca material e grade, sempre a partir dos materiais originais.
+- Se editar os vértices de uma malha parada, marque `geometry.attributes.position.needsUpdate = true`. É por aí
+  que a sombra das lâmpadas sabe que precisa ser refeita.
+
+## Materiais
+
+```ts
+engine.materials.define('muro', {
+  glyphs: '8%&#0S$963oxs=+:;.',
+  color: '#9b9a94',
+  ink: [0.24, 0.95],
+  gamma: 1.2,
+  variety: 1,
+  pattern: { kind: 'stones', size: [0.42, 0.24], strength: 0.95, relief: 0.7, tint: '#8b7b68' },
+});
+```
+
+Defina o material antes de usá-lo em `add`. Um nome não pode ser definido duas vezes; `materials.has(nome)` diz se
+já existe.
+
+| Opção | Padrão | O que é |
+|---|---|---|
+| `glyphs` | obrigatório | De 2 a 28 caracteres ASCII, em qualquer ordem. O espaço vale |
+| `color` | obrigatório | Cor da superfície |
+| `ink` | `[0.3, 1]` | Brilho do caractere no ponto mais escuro e no mais claro |
+| `gamma` | `1` | Acima de 1, caracteres mais vazios no meio-tom; abaixo, mais cheios |
+| `variety` | `0.5` | Quanto o sorteio mistura os caracteres. Até 1, só os de densidade parecida; de 3 a 6, vira pontilhado |
+| `contour` | `1.2` | Brilho do contorno. Em 0, o material não tem contorno |
+| `crease` | `0.8` | Força das dobras (quinas) dentro do objeto, de 0 a 1 |
+| `inner` | `1` | Força do contorno entre partes do mesmo objeto, de 0 a 1. Use 0 em folhagem |
+| `hold` | `1` | Quanto o caractere resiste a trocar, de 0 a 1. Menos para o que se move sozinho. Em água, 0,25 |
+| `glow` | `0` | Brilho próprio. Não ilumina os outros: para isso, junte uma `PointLight` |
+| `core` | igual a `color` | Cor do brilho próprio no miolo, para chama e lâmpada |
+| `pattern` | nenhum | Desenho da superfície: pedra, tábua, telha |
+| `detail` | nenhum | Manchas suaves na luz |
+| `water` | nenhum | Transforma a malha em água |
+
+Os caracteres `/ \ | - ( )` são recusados em `glyphs`. Eles são só dos contornos, que a engine desenha sozinha
+onde há borda ou dobra de verdade.
+
+Como escolher `glyphs`: misture vazios, médios e cheios. Do mais vazio para o mais cheio, por exemplo:
+`` ` . ' , : ; " ~ ^ = + * v c x o s a 3 6 9 # $ % & 0 8 @ ``. Se faltar meio-termo, a superfície pula de vazia para
+cheia. Quando não houver caractere para o meio, aumente `variety`.
+
+**`pattern`** fica preso ao objeto, não desliza e some aos poucos com a distância.
+
+| Campo | Padrão | O que é |
+|---|---|---|
+| `kind` | obrigatório | `PatternKind`: `stones` (fiadas de pedra), `cells` (placas irregulares), `planks` (tábuas), `tiles` (telhas) ou `tufts` (tufos) |
+| `size` | obrigatório | Largura e altura da peça, em unidades de mundo. Precisa ser maior que uma célula |
+| `strength` | `0.8` | Contraste entre as peças e nas juntas |
+| `relief` | `0.5` | Quanto a borda da peça responde à luz |
+| `grain` | `0` | Em 0, cada peça tem um caractere só, como um tijolo. Perto de 1, eles se misturam, como em grama |
+| `tint` | nenhuma | Segunda cor, para parte das peças |
+
+**`detail`** tem `size` (tamanho da mancha em x, y, z), `strength` (de 0 a 1) e `flow` (para onde ela corre, em
+unidades por segundo). É o `flow` que faz a chama subir.
+
+**`water`** tem `waves` (força das ondas, de 0 a 2, padrão 1) e `shine` (concentração dos reflexos, padrão 70). É
+pensada para malhas planas:
+
+```ts
+engine.materials.define('agua', { glyphs: ' .`:~"^+=*', color: '#3a83a6', contour: 0.9, water: { waves: 1 } });
+engine.materials.define('chama', { glyphs: 'o&8@S$', color: '#ff5a1c', core: '#ffd27a', glow: 1.6, hold: 0.3, contour: 0 });
+```
+
+## Câmera
+
+Isométrica e ortográfica. Ela sempre se encaixa na grade; o jogo só diz para onde olhar.
+
+| Membro | Padrão | O que é |
+|---|---|---|
+| `target` | `(0, 0, 0)` | Ponto do mundo no centro da tela |
+| `pixelsPerUnit` | `110` | Zoom: pixels por unidade de mundo |
+| `yaw` | 45° | Giro em volta do eixo vertical, em radianos |
+| `pitch` | `ISOMETRIC_PITCH` | Inclinação, em radianos |
+| `groundDirection(x, y, destino?)` | | Direção no chão que aponta para (x, y) **na tela**: (1, 0) é direita, (0, 1) é para cima |
+
+```ts
+engine.camera.groundDirection(right, up, direction);        // teclas ou direcional, de -1 a 1
+hero.position.addScaledVector(direction, speed * dt);
+engine.camera.target.lerp(hero.position, 1 - Math.exp(-6 * dt)); // segue com suavidade
+```
+
+Andar a câmera não custa nada em estabilidade. Mudar zoom ou ângulo troca todos os caracteres da tela, então
+prefira cortes a um zoom contínuo.
+
+## Luzes e sombras
+
+São as luzes do Three.js, com as mesmas contas de intensidade, `distance` e `decay`:
+
+| Luz | Limite | Sombra |
+|---|---|---|
+| `DirectionalLight` | 4 (`MAX_DIRECTIONAL`) | Só a primeira com `castShadow = true` |
+| `PointLight` | 8 na tela (`MAX_POINT`), as mais próximas do centro | Todas que tiverem `castShadow = true` |
+| `HemisphereLight` | sem limite | Não faz sombra. É a luz do céu e do chão |
+
+`AmbientLight`, `SpotLight` e `RectAreaLight` não iluminam. No lugar da primeira, use uma `HemisphereLight`.
+
+A sombra de uma `PointLight` é guardada e só é refeita quando a luz ou algo perto dela se move. Luz parada com
+objetos parados não custa nada. Uma tocha na mão refaz a dela a cada quadro. Para uma chama que treme, mude a
+`intensity`, não a posição.
+
+**Sombra de contato.** O que está nas grades finas não escurece o chão sozinho e parece flutuar. Diga onde ele
+encosta:
+
+```ts
+engine.contact(lamp, 0.17);          // raio: metade da largura do pé
+engine.contact(hero, 0.3, 0.42);     // o terceiro número é a altura do centro
+```
+
+Aparecem até 16 na tela (`MAX_CONTACT`). `engine.remove` tira o contato junto com o objeto.
+
+## Profundidade
+
+`engine.depth` separa frente e fundo. Todos vão de 0 (desligado) a 1, e só mudam a tinta: nenhum caractere troca
+por causa deles.
+
+| Campo | Padrão | O que faz |
+|---|---|---|
+| `occlusion` | `0.75` | Escurece cantos e o que fica logo atrás de um contorno |
+| `fade` | `0.34` | Apaga aos poucos o que está mais ao fundo que o centro da tela |
+| `haze` | `0.45` | Puxa o fundo para a cor do céu, que é a da `HemisphereLight` |
+| `halo` | `0.6` | Apaga o cenário em volta do personagem |
+| `rim` | `0.5` | Acende a borda do corpo do personagem |
+
+`engine.wash` (padrão `0.1`) é o quanto o fundo de cada célula leva da cor do caractere.
+
+## Clima
+
+`engine.weather` começa desligado. O relógio é do jogo:
+
+```ts
+engine.weather.time += dt;               // move ondas, neblina, chuva e `detail.flow`
+engine.weather.wind.set(0.35, 0.1);      // no chão, x e z, em unidades por segundo
+engine.weather.fog.density = 0.4;
+engine.weather.rain.amount = 0.8;
+```
+
+| Campo | Padrão | O que é |
+|---|---|---|
+| `fog.density` | `0` | 0 desliga; 0,3 é névoa leve; acima de 1 o chão some |
+| `fog.height` | `0.6` | Altura em que a densidade cai a um terço |
+| `fog.base` | `0` | Altura do mundo em que ela é mais densa |
+| `fog.patches` | `0.6` | Quanto ela se junta em bancos, de 0 a 1 |
+| `fog.color` | `#c3d2e6` | |
+| `rain.amount` | `0` | 0 desliga; 1 é chuva forte |
+| `rain.speed` | `7` | Velocidade da queda |
+| `rain.length` | `0.42` | Comprimento do risco |
+| `rain.color` | `#a9c1dc` | |
+
+Para trocar os caracteres da neblina densa, defina um material chamado `neblina` antes de ligá-la.
+
+## Animação
+
+`WalkAnimator` tira a passada do movimento. O jogo move e gira o personagem; ele acerta o ritmo das pernas e prende
+no chão o pé de apoio, inclusive ao arrancar, parar e girar no lugar.
+
+```ts
+import { WalkAnimator } from 'glifo3d';
+
+const clip = (name: string) => gltf.animations.find((a) => a.name === name)!;
+const steps = new WalkAnimator(hero, {
+  idle: clip('Idle_Loop'),
+  walk: clip('Walk_Loop'),
+  legs: [
+    { thigh: 'thigh_l', shin: 'calf_l', foot: 'foot_l', toe: 'ball_l' },
+    { thigh: 'thigh_r', shin: 'calf_r', foot: 'foot_r', toe: 'ball_r' },
+  ],
+});
+
+hero.position.addScaledVector(direction, steps.naturalSpeed * dt);
+steps.update(dt); // uma vez por quadro, depois de mover
+```
+
+| Membro | O que é |
+|---|---|
+| `update(dt)` | Avança a animação. `dt` em segundos |
+| `naturalSpeed` | Velocidade em que o clipe de andar não desliza. Boa para a velocidade máxima |
+| `reset()` | Volta à pose parada. Use depois de teletransportar |
+| `addOverlay(clipe, osso, peso?)` | Toca outro clipe só daquele osso para baixo, como o braço que segura a tocha. Devolve um `PoseOverlay`, com `weight` de 0 a 1 |
+| `phase`, `weight` | Ponto da passada e quanto está andando, de 0 a 1 |
+
+O que o modelo precisa ter: dois clipes em laço, sem deslocamento próprio e de frente para +Z; raiz sem escala;
+tamanho humano, em metros; e chão plano na altura da raiz. Os nomes dos ossos perdem pontos e espaços no
+`GLTFLoader`.
+
+## Medição
+
+```ts
+const { interval, cpu, gpu } = engine.stats;
+console.log(interval.summary().p95);                         // tempo entre quadros, em ms
+if (gpu.supported) console.log(gpu.samples.summary().p95);   // tempo de GPU, em ms
+engine.stats.reset();
+```
+
+`summary()` devolve `count`, `mean`, `p50`, `p95`, `p99` e `max` das últimas 600 medidas. `cpu` é o tempo dentro de
+`render()`. Para outra lista de números, `summarize(valores)` faz a mesma conta.
+
+O que mais pesa, em ordem: o tamanho da imagem, a sombra das luzes que se movem e a quantidade de triângulos na
+tela. Para a meta de 60 FPS, meça na sua máquina com `npm run bench`.
+
+## Limites
+
+- Chão plano: `WalkAnimator`, respingo da chuva e sombra de contato supõem isso.
+- A sombra do sol só cai entre as alturas -1 e 5 do mundo.
+- Até 256 materiais.
+- Objeto com menos de uma célula e meia some e volta quando a câmera anda. Aumente-o ou use `detail`.
+- Todos os personagens dividem a grade do `characterAnchor`. Os outros aparecem, mas trocam mais de caractere ao
+  andar.
+- A água reflete as luzes, não os objetos.
+- Não há colisão, física, som nem interface: isso é do jogo.
+
+## Avisos e erros
+
+| Mensagem | O que fazer |
+|---|---|
+| `Material ASCII não definido` | Chame `materials.define` antes de `add`. Com nome vindo do glTF, confira o nome do material no arquivo |
+| `só pode aparecer em contornos` | Tire `/ \ \| - ( )` de `glyphs` |
+| `está na cena sem material ASCII e não aparece` | A malha entrou por `scene.add`. Use `engine.add` |
+| `além do limite` | Há mais luzes na tela do que a engine usa. Dê `distance` às pontuais |
+| `a GPU precisa de EXT_color_buffer_float` | O navegador não tem o recurso. Confira se a aceleração de vídeo está ligada |
+| `osso "..." não existe no modelo` | Confira os nomes em `legs` |
