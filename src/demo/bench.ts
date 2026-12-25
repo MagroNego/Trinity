@@ -2,6 +2,8 @@
 import { type AsciiEngine, summarize, type Summary } from '../engine';
 import { createBot } from '../game/bot';
 import { createGame, type Game } from '../game/game';
+import { PROFILES, type Quality } from '../game/graphics';
+import { isRealm } from '../game/realms';
 import { CELL_OPTIONS, createDemoScene, parseMood } from './scene';
 import { routeAt, ROUTE_SECONDS } from './walker';
 
@@ -13,16 +15,23 @@ const demo = await createDemoScene(canvas, 1920, 1080);
 const gl = demo.engine.renderer.getContext();
 const info = gl.getExtension('WEBGL_debug_renderer_info');
 
-/** A luta, jogada pelo robô: a última onda e depois a valquíria, sem parar. Só é montada se for medida. */
+/**
+ * A luta, jogada pelo robô: a última onda e depois o chefe, sem parar. Só é montada se for medida. Roda num perfil gráfico do
+ * jogo, com a célula e a resolução dele: é o que o jogador vê. `luta:equilibrado` muda o perfil; `luta:cinema:andar9`, o lugar.
+ */
 let game: Game | null = null;
-async function fight(): Promise<{ engine: AsciiEngine; step: (dt: number) => void }> {
+async function fight(quality: Quality, place: string): Promise<{ engine: AsciiEngine; step: (dt: number) => void }> {
   if (!game) {
     const own = document.createElement('canvas');
     canvas.after(own);
     canvas.style.display = 'none';
     game = await createGame(own, 1920, 1080);
   }
-  const g = game, bot = createBot();
+  const g = game, bot = createBot(), { scale } = PROFILES[quality];
+  if (!isRealm(place)) throw new Error(`Lugar desconhecido: ${place}`);
+  g.travel(place);
+  g.setGraphics(PROFILES[quality]);
+  g.resize(Math.round(1920 * scale), Math.round(1080 * scale));
   g.skipTo(2);
   return { engine: g.engine, step(dt) {
     if ((g.fight.stage === 'vitoria' && g.fight.since > 3) || g.fight.stage === 'derrota') g.skipTo(2);
@@ -32,9 +41,10 @@ async function fight(): Promise<{ engine: AsciiEngine; step: (dt: number) => voi
 }
 
 window.bench = async (key, mood, seconds, warmup) => {
-  const option = CELL_OPTIONS.find((o) => o.key === key)!, luta = mood === 'luta' ? await fight() : null, engine = luta?.engine ?? demo.engine;
-  engine.setCell(option.cell);
-  if (!luta) { demo.setMood(parseMood(mood)); demo.restart(); }
+  const option = CELL_OPTIONS.find((o) => o.key === key)!, [kind, quality = 'cinema', place = 'lua'] = mood.split(':');
+  if (kind === 'luta' && !(quality in PROFILES)) throw new Error(`Perfil desconhecido: ${quality}`);
+  const luta = kind === 'luta' ? await fight(quality as Quality, place) : null, engine = luta?.engine ?? demo.engine;
+  if (!luta) { engine.setCell(option.cell); demo.setMood(parseMood(mood)); demo.restart(); }
   return new Promise((resolve) => {
     const start = performance.now();
     let measuring = false;
@@ -55,7 +65,8 @@ window.bench = async (key, mood, seconds, warmup) => {
       if (measuring) cpu.push(performance.now() - before);
       if (t < warmup + seconds) return void requestAnimationFrame(loop);
       const gpu = engine.stats.gpu.samples.summary();
-      resolve({ mood, cell: `${option.label} ${option.cell.width}x${option.cell.height}`, interval: summarize(interval), cpu: summarize(cpu), gpu: gpu.count ? gpu : null });
+      const { cellWidth, cellHeight } = engine.layers.scenery.options, { width, height } = engine.renderer.domElement;
+      resolve({ mood, cell: `${cellWidth}x${cellHeight} em ${width}x${height}`, interval: summarize(interval), cpu: summarize(cpu), gpu: gpu.count ? gpu : null });
     };
     requestAnimationFrame(loop);
   });

@@ -168,9 +168,12 @@ ${NOISE_GLSL}
 bool hit(sampler2D glyphs, sampler2D inks, ivec2 q, ivec2 size, float line, inout vec3 color, inout float emits, inout float near, inout vec2 letter) {
   ivec2 c = q / size;
   if (q.x < 0 || q.y < 0 || !within(glyphs, c)) return false;
-  vec4 g = texelFetch(glyphs, c, 0), ink = texelFetch(inks, c, 0);
+  // As grades finas são quase todas vazias: a cor só é lida onde há letra.
+  vec4 g = texelFetch(glyphs, c, 0);
+  if (g.g == 0.0) return false;
+  vec4 ink = texelFetch(inks, c, 0);
   // Quanto de corpo se aceita atrás do que a tela mostra: parede é grossa; gente, menos, e uma moeda não pode virar risco.
-  if (g.g == 0.0 || ink.a > line + 0.05 || ink.a < line - (size == uFine ? 0.5 : 1.1) || ink.a >= near) return false;
+  if (ink.a > line + 0.05 || ink.a < line - (size == uFine ? 0.5 : 1.1) || ink.a >= near) return false;
   color = ink.rgb;
   emits = optical(g.b).z;
   near = ink.a;
