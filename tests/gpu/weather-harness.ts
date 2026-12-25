@@ -2,7 +2,8 @@
 import { BoxGeometry, BufferAttribute, Color, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Vector3 } from 'three';
 import { AsciiEngine } from '../../src/engine';
 import { CHARSET } from '../../src/engine/atlas/glyph-atlas';
-import { half, readCells } from './cells';
+import { LooseGlyphs } from '../../src/engine/scene/loose-glyphs';
+import { half, readCanvas, readCells } from './cells';
 
 const CELL = { width: 12, height: 20 };
 
@@ -262,4 +263,82 @@ export function current(fall: boolean) {
   const green = a.rgb.filter(([r, g2]) => g2! > r! * 1.5 && g2! > 0.3).length / a.rgb.length, white = a.rgb.filter(([r, g2, b2]) => Math.min(r!, g2!, b2!) > 0.75 * Math.max(r!, g2!, b2!)).length / a.rgb.length;
   engine.dispose();
   return { sameTime: differ(a.rgb, again.rgb), moved: differ(a.rgb, b.rgb), carried: differ(a.rgb, b.rgb, Math.round(4 * tall)), half: differ(a.rgb, half.rgb), strange, used: used.size, green, white };
+}
+
+/** Glifos soltos por cima da imagem das grades: que pixels mudam, para que cor, e atrás do quê eles somem. */
+export function loose() {
+  const { engine, plane, box } = world(), { camera, scene, weather } = engine;
+  plane('chao');
+  const block = box(1, 2, 1), sky = new HemisphereLight('#fff', '#fff', 1), tint = [255, 0, 200];
+  block.position.set(0, 1, 0);
+  scene.add(sky);
+  // Cada caminho sobe 30 cm; o conjunto cobre um retângulo de 3 x 1,6 m, de pé, virado para a câmera.
+  const STEPS = 11, PATHS = 96, paths = new Float32Array(PATHS * STEPS * 4), right = camera.groundDirection(1, 0);
+  for (let i = 0; i < PATHS; i++) for (let k = 0; k < STEPS; k++) {
+    const u = ((i % 12) / 11 - 0.5) * 3, y = 0.1 + Math.floor(i / 12) * 0.18 + 0.03 * k;
+    paths.set([right.x * u, y, right.z * u, 1], (i * STEPS + k) * 4);
+  }
+  const swarm = new LooseGlyphs({ count: PATHS, paths, steps: STEPS, period: 2, own: new Float32Array(Array.from({ length: PATHS }, (_, i) => [i, 0, 1]).flat()), glyphs: '8@#', colors: ['rgb(255, 0, 200)'], plate: 0, glow: 0.5, full: 1 });
+  const shot = (t = 0.4) => { weather.time = t; engine.render(); return readCanvas(engine).px; };
+  const without = shot();
+  scene.add(swarm);
+  const toward = camera.groundDirection(0, -1);
+  /** Quanto da cor do enxame há no pixel, lido no canal em que ela está mais longe do que havia: nos outros o arredondamento pesa. */
+  const share = (now: Uint8Array, before: Uint8Array, i: number) => {
+    const c = [0, 1, 2].reduce((a, b) => (Math.abs(tint[b]! - before[i + b]!) > Math.abs(tint[a]! - before[i + a]!) ? b : a));
+    return (now[i + c]! - before[i + c]!) / (tint[c]! - before[i + c]!);
+  };
+  /** Pixels que mudaram; e, deles, quantos não são uma mistura do que havia com a cor do enxame. */
+  const compare = (now: Uint8Array, before = without) => {
+    let changed = 0, foreign = 0, full = 0;
+    for (let i = 0; i < now.length; i += 4) {
+      if (now[i] === before[i] && now[i + 1] === before[i + 1] && now[i + 2] === before[i + 2]) continue;
+      changed++;
+      const k = share(now, before, i);
+      if (k > 0.95) full++;
+      if (k < -0.01 || k > 1.01 || [0, 1, 2].some((c) => Math.abs(before[i + c]! + k * (tint[c]! - before[i + c]!) - now[i + c]!) > 4)) foreign++;
+    }
+    return { changed, foreign, full };
+  };
+  swarm.position.copy(toward).multiplyScalar(1.6);
+  const ahead = shot(), front = compare(ahead), same = compare(shot(), ahead).changed, moved = compare(shot(0.9), ahead).changed;
+  // Atrás do bloco: some quem está tapado, e nenhum pixel do bloco muda além da meia letra que passa da quina.
+  swarm.position.copy(toward).multiplyScalar(-1.6);
+  const behind = compare(shot()).changed;
+  block.visible = false;
+  const bare = shot();
+  swarm.visible = false;
+  const alone = compare(bare, shot()).changed;
+  block.visible = swarm.visible = true;
+  // Sem luz nenhuma ele ainda se vê, com o brilho mínimo.
+  scene.remove(sky);
+  swarm.position.copy(toward).multiplyScalar(1.6);
+  const dark = shot();
+  let brightest = 0;
+  for (let i = 0; i < dark.length; i += 4) brightest = Math.max(brightest, dark[i]!);
+  scene.add(sky);
+  // Longe, aparecem menos; e quem sai da cena não deixa nada.
+  scene.remove(swarm);
+  swarm.dispose();
+  const gone = compare(shot()).changed;
+  // Um véu: tinge o fundo com uma mistura só por célula de 6 x 10, e o bloco na frente dele fica como estava.
+  const veil = new LooseGlyphs({ count: 1, paths: new Float32Array([0, 0.5, 0, 1, 0, 0.5, 0, 1]), steps: 2, period: 1, own: new Float32Array([0, 0, 1]), glyphs: '.', colors: ['rgb(255, 0, 200)'], glow: 1, veil: [2.4, 1.8], full: 1 });
+  scene.add(veil);
+  const count = () => {
+    const now = shot(), cells = new Map<string, number[]>(), { x: gx, y: gy } = engine.frames.character;
+    let tinted = 0, odd = 0;
+    for (let i = 0; i < now.length; i += 4) {
+      const at = i / 4, x = at % 480, y = Math.floor(at / 480), k = share(now, without, i), key = `${Math.floor((x + gx.offset) / 6)},${Math.floor((y + gy.offset) / 10)}`;
+      if (k > 0.02) tinted++;
+      cells.set(key, [...(cells.get(key) ?? []), k]);
+    }
+    for (const ks of cells.values()) if (Math.max(...ks) - Math.min(...ks) > 0.03) odd++;
+    return { tinted, odd, foreign: compare(now).foreign };
+  };
+  veil.position.copy(toward).multiplyScalar(2);
+  const veiled = count();
+  veil.position.copy(toward).multiplyScalar(-2);
+  const hidden = count().tinted;
+  engine.dispose();
+  return { veil: veiled.tinted, veilOdd: veiled.odd, veilForeign: veiled.foreign, veilBehind: hidden, ...front, same, moved, behind, alone, brightest, gone };
 }

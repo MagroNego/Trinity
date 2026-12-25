@@ -100,6 +100,25 @@ it('cachoeira: quase toda branca, com vãos na cor da corrente, e sempre mudando
   expect(r.strange).toBe(0);
 }, 60_000);
 
+it('glifos soltos: só pintam com a cor declarada, somem atrás dos objetos e dependem só da hora', async () => {
+  const r = await call('loose');
+  expect(r.changed).toBeGreaterThan(2000);
+  expect(r.full).toBeGreaterThan(96); // ao menos um pixel de cor cheia por glifo
+  expect(r.foreign).toBe(0); // nenhuma cor da cena 3D passa por aqui
+  expect(r.same).toBe(0);
+  expect(r.moved).toBeGreaterThan(1000);
+  expect(r.alone).toBeGreaterThan(2000);
+  expect(r.behind).toBeLessThan(r.alone! * 0.8); // o bloco tapa parte deles
+  expect(r.behind).toBeGreaterThan(r.alone! * 0.2);
+  expect(r.brightest).toBeGreaterThan(110); // metade de 255, do `glow` de 0,5
+  expect(r.brightest).toBeLessThan(145);
+  expect(r.gone).toBe(0);
+  expect(r.veil).toBeGreaterThan(2000);
+  expect(r.veilForeign).toBe(0);
+  expect(r.veilOdd).toBe(0); // a mesma tinta na célula inteira: é o fundo dela, e não um borrão por cima
+  expect(r.veilBehind).toBeLessThan(r.veil! * 0.8);
+}, 60_000);
+
 describe('tudo ligado ao mesmo tempo', () => {
   it.each([['tudo', 3.2], ['shadows,rain', 8.3]])('%s em %f s: imagem só de glifos inteiros, contorno só em contorno', async (mood, t) => {
     const r = await call('reconstruct', 'm', t, false, true, mood);

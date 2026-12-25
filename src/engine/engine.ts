@@ -8,6 +8,7 @@ import { MaterialLibrary } from './materials/library';
 import { createSurfaceMaterial, type LayerUniforms } from './materials/surface-material';
 import { FrameStats } from './metrics/frame-stats';
 import { type Contact, LightRig, MAX_POINT } from './scene/lights';
+import { type LooseGlyphs, LoosePass } from './scene/loose-glyphs';
 import { RainField } from './scene/rain';
 import { PointShadows } from './scene/point-shadow';
 import { createDepthMaterial, ShadowMap } from './scene/shadow';
@@ -118,6 +119,9 @@ export class AsciiEngine {
   pointShadows: PointShadows | null = null;
   private readonly compose = createComposePass();
   private readonly maskPass = createMaskPass();
+  private loosePass: LoosePass | null = null;
+  /** Enxames visíveis neste quadro. */
+  private readonly swarms: LooseGlyphs[] = [];
   /** @internal Uma amostra por célula do cenário; ver mask-pass.ts. */
   mask: WebGLRenderTarget | null = null;
   private readonly air = new Color();
@@ -267,7 +271,7 @@ export class AsciiEngine {
     }
     this.scene.updateMatrixWorld();
     this.scene.matrixWorldAutoUpdate = false; // já está em dia; são várias passadas por quadro
-    this.casters.length = 0;
+    this.casters.length = this.swarms.length = 0;
     this.detailed = false;
     const view = this.camera.view(this.width, this.height);
     this.lights.collect(this.scene, view, this.inspect);
@@ -340,6 +344,10 @@ export class AsciiEngine {
     u.uDetailOffset.value.set(small.x.offset, small.y.offset);
     u.uActorOffset.value.set(actor.x.offset, actor.y.offset);
     this.compose.render(this.renderer, null);
+    if (this.swarms.length) {
+      this.loosePass ??= new LoosePass(this.weather, this.lights.uniforms);
+      this.loosePass.render(this.renderer, this.swarms, { camera: this.camera, width: this.width, height: this.height, layers: { scenery, detail: this.detailed ? detail : null, character }, frames: this.frames });
+    }
     this.stats.end();
   }
 
@@ -355,6 +363,7 @@ export class AsciiEngine {
     for (const m of this.surfaces.values()) m.dispose();
     this.compose.dispose();
     this.maskPass.dispose();
+    this.loosePass?.dispose();
     this.mask?.dispose();
     this.renderer.dispose();
   }
@@ -368,6 +377,7 @@ export class AsciiEngine {
 
   /** Sem material ASCII a malha não grava os dados que a engine lê, e simplesmente não aparece. */
   private readonly inspect = (o: Object3D): void => {
+    if ((o as LooseGlyphs).isLooseGlyphs) { this.swarms.push(o as LooseGlyphs); return; }
     if (this.originals.has(o)) {
       if (o.layers.isEnabled(CASTERS)) this.casters.push(o as Mesh);
       if (o.layers.isEnabled(THREE_LAYER.detail)) this.detailed = true;

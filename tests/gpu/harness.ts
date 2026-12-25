@@ -1,4 +1,5 @@
 /** Roda no navegador, chamado por gpu.test.ts. Cada função devolve números; quem julga é o teste. */
+import { LooseGlyphs } from '../../src/engine/scene/loose-glyphs';
 import { BoxGeometry, DataTexture, FloatType, Vector2, Mesh, MeshBasicMaterial, NearestFilter, RGBAFormat, UnsignedByteType, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { CELL_OPTIONS, createDemoScene, parseMood } from '../../src/demo/scene';
 import { AsciiEngine } from '../../src/engine';
@@ -7,7 +8,7 @@ import { MODE } from '../../src/engine/ascii/params';
 import { createSelectPass } from '../../src/engine/ascii/select-pass';
 import { MaterialLibrary } from '../../src/engine/materials/library';
 import { half, readCanvas, readCells } from './cells';
-import { current, fog, pointLight, rain, shadow, water } from './weather-harness';
+import { current, loose, fog, pointLight, rain, shadow, water } from './weather-harness';
 import * as depth from './depth-harness';
 import { type CellResult, EMPTY_CELL, type Sample, selectGlyph } from '../select-reference';
 
@@ -104,6 +105,8 @@ const stage = await createDemoScene(canvas, 1920, 1080);
  */
 function reconstruct(size: string, t: number, hidden: boolean, walking = false, mood = 'limpo') {
   const { engine } = stage;
+  // Glifo solto não tem célula, e o teste dele é outro: aqui se confere a imagem das grades.
+  engine.scene.traverse((o) => { if (o instanceof LooseGlyphs) o.visible = false; });
   stage.setMood(parseMood(mood));
   engine.setCell(CELL_OPTIONS.find((o) => o.key === size)!.cell);
   if (walking) {
@@ -339,5 +342,5 @@ function glide(anchored: boolean, followed: boolean) {
 }
 
 declare global { interface Window { gpuTests: Record<string, (...a: never[]) => unknown>; gpuReady: boolean } }
-window.gpuTests = { parity, reconstruct, pan, occlusion, glide, rain, fog, pointLight, shadow, water, current, ...depth };
+window.gpuTests = { parity, reconstruct, pan, occlusion, glide, rain, fog, pointLight, shadow, water, current, loose, ...depth };
 window.gpuReady = true;

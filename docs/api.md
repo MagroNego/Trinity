@@ -340,6 +340,40 @@ engine.weather.rain.amount = 0.8;
 
 Para trocar os caracteres da neblina densa, defina um material chamado `neblina` antes de ligá-la.
 
+## Glifos soltos
+
+`LooseGlyphs` é um enxame de caracteres fora da grade. Serve para o que se move o tempo todo, como água caindo, faísca ou
+neve. O que tem forma e volume fica melhor na grade. Ele é um objeto do Three.js: some com `visible`, move com `position` e
+entra com `engine.scene.add`. Tudo depende só de `weather.time`, então a mesma hora dá a mesma imagem.
+
+| Campo | Padrão | O que é |
+|---|---|---|
+| `count` | obrigatório | Quantos no ar ao mesmo tempo |
+| `glyphs` | obrigatório | De 1 a 32 caracteres. `/ \ \| - ( )` são só de contorno, e aqui dão erro |
+| `colors` | obrigatório | De 1 a 8 cores, sorteadas |
+| `paths` | obrigatório | Caminhos, um atrás do outro: `steps` pontos cada, com x, y, z e opacidade |
+| `steps` | obrigatório | Pontos por caminho, no mínimo 2 |
+| `period` | obrigatório | Segundos para andar o caminho inteiro |
+| `own` | nenhum | Sem ele, cada glifo sorteia caminho e hora. Com ele, são 3 números por glifo (caminho, fase e opacidade) e nada é sorteado: é o que faz filas que não se sobrepõem |
+| `size` | `[1, 1]` | Menor e maior tamanho, em células do personagem |
+| `turn` | `0` | Giro máximo, em radianos |
+| `stretch` | `0` | Quanto estica na vertical por metro por segundo |
+| `glow` | `0.4` | Brilho mínimo, mesmo sem luz |
+| `plate` | `0.5` | Quanto escurece o fundo logo atrás de cada glifo |
+| `full` | `205` | Zoom em que aparecem todos. De mais longe, só os primeiros da lista |
+| `veil` | nenhum | Largura e altura em metros. Em vez de glifo, cada um tinge o fundo das células por onde passa, uma cor por célula. É para névoa e para o corpo da água |
+| `ragged` | `1` | Quanto o véu é desfiado: 0 é liso |
+
+Um glifo solto some inteiro atrás de um objeto. O véu é cortado célula a célula. Chame `dispose()` ao tirar da cena.
+
+```ts
+import { LooseGlyphs } from 'glifo3d';
+
+// Uma faísca que sobe um metro e apaga.
+const paths = new Float32Array([0, 0, 0, 1, 0, 0.7, 0, 0.8, 0, 1, 0, 0]);
+engine.scene.add(new LooseGlyphs({ count: 1, glyphs: '*+.', colors: ['#ffd27a'], paths, steps: 3, period: 1.2 }));
+```
+
 ## Animação
 
 `WalkAnimator` tira a passada do movimento. O jogo move e gira o personagem; ele acerta o ritmo das pernas e prende
