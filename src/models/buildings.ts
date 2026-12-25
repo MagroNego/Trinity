@@ -17,6 +17,7 @@ export const BUILDING_MATERIALS: Record<string, AsciiMaterialDef> = {
   tabua: { glyphs: 'HMN#%8I][}{!i:;', color: '#8f6540', ink: [0.24, 0.9], gamma: 1.15, variety: 1, contour: 0, crease: 0, pattern: { kind: 'planks', size: [0.2, 1.7], strength: 0.95, relief: 0.4, tint: '#6d5846' } },
   // Pintada e de ripas deitadas: separa da viga, que é marrom e em pé, pela cor e pelo ritmo.
   veneziana: { glyphs: '#=+~:', color: '#58805c', ink: [0.32, 0.78], variety: 0.2, contour: 0, crease: 0 },
+  porta: { glyphs: 'HMN#%8I][i:', color: '#5f8c66', ink: [0.36, 0.86], variety: 0.6, contour: 0, crease: 0, pattern: { kind: 'planks', size: [0.2, 1.7], strength: 0.8, relief: 0.4, tint: '#4c7058' } },
   // Tábua sem pintura, cinza de sol e chuva: separa a parede da estrutura escura.
   'tabua-velha': { glyphs: 'HMN#%8I][}{!i:;', color: '#a8957c', ink: [0.3, 0.95], gamma: 1.05, variety: 1, contour: 0, crease: 0, pattern: { kind: 'planks', size: [0.24, 1.5], strength: 0.95, relief: 0.4, tint: '#8a8784' } },
   telha: { glyphs: '#%&8UuOo0nmC=+:;.', color: '#b85a3e', ink: [0.3, 0.98], gamma: 1.05, variety: 1, contour: 1.2, crease: 0.9, pattern: { kind: 'tiles', size: [0.3, 0.27], strength: 0.95, relief: 0.6, tint: '#7c4f48' } },
@@ -71,7 +72,7 @@ function wall(k: Kit, material: string, x0: number, x1: number, y0: number, top:
 /** Porta de tábuas recuada no vão, com batente, ferragens e soleira de pedra. */
 function door(k: Kit, o: Opening): void {
   const l = o.x - o.width / 2, r = o.x + o.width / 2, top = o.bottom + o.height, back = -THICK * 0.8;
-  k.box('tabua', l, o.bottom, back - 0.05, r, top, back);
+  k.box('porta', l, o.bottom, back - 0.05, r, top, back);
   for (const y of [0.24, 0.76]) k.box('ferragem', l + 0.04, o.bottom + o.height * y - 0.035, back, l + o.width * 0.68, o.bottom + o.height * y + 0.035, back + 0.03);
   k.box('ferragem', r - 0.18, o.bottom + o.height * 0.46, back, r - 0.09, o.bottom + o.height * 0.46 + 0.09, back + 0.06);
   k.box('viga', l - 0.13, o.bottom, -0.02, l, top + 0.02, 0.07);
