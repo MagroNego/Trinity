@@ -225,8 +225,13 @@ void main() {
     // Fonte muito clara não vira chapa branca no chão: o teto guarda a cor dela.
     float most = max(color.r, max(color.g, color.b));
     if (most > 0.0) color *= 0.5 * (1.0 - exp(-most * 2.4)) / most;
-    oColor = vec4(color * fade, strength * mix(0.55, 1.0, fade));
-  } else if (wet > 0.0) oColor = vec4(uAir * 0.075, strength * 0.7);
+    // Quem devolve a luz é a superfície, com a cor dela.
+    vec3 own = texelFetch(tSceneInk, cell, 0).rgb;
+    float full = max(own.r, max(own.g, own.b));
+    if (full > 0.0) color *= mix(vec3(1.0), own / full, 0.65);
+    float a = strength * mix(0.3, 1.0, fade);
+    oColor = vec4(color * fade * a, a);
+  } else if (wet > 0.0) oColor = vec4(uAir * 0.075 * strength * 0.7, strength * 0.7);
 }`;
 
 /** Foco e velocidade: cor misturada com a das vizinhas, o quanto a célula se desfaz em tom, e se ela cabe numa letra maior. */
