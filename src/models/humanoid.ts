@@ -1,6 +1,6 @@
 /** O que o jogo precisa saber sobre o esqueleto de `assets/models/humanoide.glb`. */
-import { type Object3D, Vector3 } from 'three';
-import type { LegBones } from 'glifo3d';
+import { MeshBasicMaterial, type Object3D, type SkinnedMesh, Vector3 } from 'three';
+import type { AsciiMaterialDef, LegBones } from 'glifo3d';
 
 const leg = (side: 'L' | 'R'): LegBones => ({ thigh: `DEF-thigh${side}`, shin: `DEF-shin${side}`, foot: `DEF-foot${side}`, toe: `DEF-toe${side}` });
 /** Nomes dos ossos, já sem os pontos que o GLTFLoader remove. */
@@ -17,4 +17,71 @@ export function holdInHand(humanoid: Object3D, object: Object3D): void {
   object.position.copy(GRIP);
   object.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), HANDLE);
   humanoid.getObjectByName('DEF-handL')!.add(object);
+}
+
+/** Roupa do humanoide; o nome do material na malha é a chave daqui. */
+export const CLOTHES_MATERIALS: Record<string, AsciiMaterialDef> = {
+  pele: { glyphs: '0Oo8Q9Cesc=~', color: '#f2c9a2', ink: [0.5, 1], gamma: 0.9, variety: 0.2, crease: 0.55 },
+  cabelo: { glyphs: '%#&8mwnu~"', color: '#8a5a36', ink: [0.42, 1], variety: 0.4, crease: 0.4 },
+  tunica: { glyphs: '8&%S$B3Z5Xaxos=+:', color: '#5f9be8', ink: [0.45, 1], gamma: 0.95, variety: 0.3, crease: 0.55 },
+  camisa: { glyphs: '8&@S$QOaecosx=+~', color: '#f3e6cc', ink: [0.45, 1], gamma: 0.95, variety: 0.25, crease: 0.55 },
+  calca: { glyphs: 'HNMW%#XZx=+!i:', color: '#b79468', ink: [0.42, 1], variety: 0.3, crease: 0.5 },
+  couro: { glyphs: '@#%&8DBX=+', color: '#9c5f38', ink: [0.42, 1], variety: 0.3, crease: 0.5 },
+};
+
+/** Que peça cobre um ponto do corpo, pelo osso que mais o move e pelo lugar na pose de repouso (de braços abertos). */
+function garment(bone: string, x: number, y: number, z: number): string {
+  if (/head/.test(bone)) return y > 1.765 || (z < 0.015 && y > 1.6) ? 'cabelo' : 'pele';
+  if (/neck/.test(bone)) return y > 1.53 ? 'pele' : 'tunica';
+  if (/shoulder|upper_arm|forearm/.test(bone)) return Math.abs(x) < 0.17 ? 'tunica' : Math.abs(x) < 0.68 ? 'camisa' : 'couro';
+  if (/spine|hips/.test(bone)) return y > 0.995 && y < 1.06 ? 'couro' : 'tunica';
+  if (/thigh/.test(bone)) return y > 0.76 ? 'tunica' : 'calca';
+  if (/shin/.test(bone)) return y > 0.36 ? 'calca' : 'couro';
+  if (/foot|toe/.test(bone)) return 'couro';
+  return 'pele';
+}
+/** Folga de cada peça sobre o corpo, em metros: é o degrau dela que aparece na silhueta. */
+const EASE: Record<string, number> = { cabelo: 0.02, tunica: 0.014, couro: 0.012, camisa: 0.01, calca: 0.006 };
+
+/** Veste o manequim: separa a malha por peça de roupa e engorda um pouco cada uma. Chamar antes de `engine.add`. */
+export function dress(humanoid: Object3D): void {
+  const names = Object.keys(CLOTHES_MATERIALS);
+  humanoid.traverse((o) => {
+    const mesh = o as SkinnedMesh;
+    if (!mesh.isSkinnedMesh) return;
+    const g = (mesh.geometry = mesh.geometry.clone()), p = g.getAttribute('position'), n = g.getAttribute('normal'), skin = g.getAttribute('skinIndex'), weight = g.getAttribute('skinWeight'), index = g.getIndex()!;
+    const bones = mesh.skeleton.bones, piece = new Uint8Array(p.count), key = (i: number) => `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`;
+    // Vértices no mesmo lugar andam juntos, ou a malha abriria nas quinas.
+    const out = new Map<string, Vector3>();
+    for (let i = 0; i < p.count; i++) {
+      let top = 0;
+      for (let k = 1; k < 4; k++) if (weight.getComponent(i, k) > weight.getComponent(i, top)) top = k;
+      piece[i] = names.indexOf(garment(bones[skin.getComponent(i, top)]!.name, p.getX(i), p.getY(i), p.getZ(i)));
+      const k = key(i), sum = out.get(k) ?? new Vector3();
+      out.set(k, sum.add(new Vector3(n.getX(i), n.getY(i), n.getZ(i))));
+    }
+    const moved = p.clone();
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i), name = names[piece[i]!]!, skirt = name === 'tunica' && y < 1 ? (1 - y) * 0.11 : 0, v = out.get(key(i))!.clone().normalize().multiplyScalar((EASE[name] ?? 0) + skirt);
+      if (y < 0.12) v.y = Math.max(0, v.y); // a sola não desce: afundaria no chão
+      moved.setXYZ(i, p.getX(i) + v.x, y + v.y, p.getZ(i) + v.z);
+    }
+    const parts: number[][] = names.map(() => []);
+    for (let t = 0; t < index.count; t += 3) {
+      const [a, b, c] = [index.getX(t), index.getX(t + 1), index.getX(t + 2)];
+      parts[piece[a] === piece[b] || piece[a] === piece[c] ? piece[a]! : piece[b]!]!.push(a, b, c);
+    }
+    g.setAttribute('position', moved);
+    g.setIndex(parts.flat());
+    g.clearGroups();
+    const materials: MeshBasicMaterial[] = [];
+    let start = 0;
+    parts.forEach((list, i) => {
+      if (!list.length) return;
+      g.addGroup(start, list.length, materials.length);
+      materials.push(Object.assign(new MeshBasicMaterial(), { name: names[i]! }));
+      start += list.length;
+    });
+    mesh.material = materials;
+  });
 }
