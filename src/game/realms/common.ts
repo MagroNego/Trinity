@@ -29,6 +29,9 @@ export interface Layout {
   posts?: readonly (readonly [u: number, v: number, r: number])[];
   pillars?: readonly (readonly [u: number, v: number, r: number])[];
   waves: readonly (readonly FoeKind[])[];
+  /** O que mais as regras precisam saber: chefe, dificuldade, descanso. */
+  more?: Partial<Pick<Place, 'boss' | 'climb' | 'tier' | 'safe'>>;
+  folk?: readonly (readonly [id: string, u: number, v: number])[];
 }
 /** Passa um lugar pensado na tela para os números que as regras usam. O portão nasce onde o caminho encontra a arena. */
 export function layPlace(l: Layout): Place {
@@ -41,7 +44,7 @@ export function layPlace(l: Layout): Place {
     path: [...points, [gate.x, gate.z, 1], [inside.x, inside.z, 1.1]], leash: l.leash ?? 2.6,
     ambush: { ...at(...l.ambush.at), wake: l.ambush.wake, foes: l.ambush.foes.map(([kind, du, dv]) => { const p = at(du, dv); return [kind, p.x - l.origin.x, p.z - l.origin.z] as const; }) },
     posts: (l.posts ?? []).map(([u, v, r]) => ({ ...at(u, v), r })), pillars: (l.pillars ?? []).map(([u, v, r]) => ({ ...at(u, v), r })),
-    throne: back, checkpoint: check, waves: l.waves, boss: false,
+    throne: back, checkpoint: check, waves: l.waves, boss: null, ...l.more, ...(l.folk && { folk: l.folk.map(([id, u, v]) => ({ id, ...at(u, v) })) }),
   };
 }
 
