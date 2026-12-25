@@ -108,6 +108,26 @@ describe('movimento contínuo', () => {
     expect(Math.min(...steps)).toBeGreaterThanOrEqual(2);
     expect(slide(s, sole).mean).toBeLessThan(6);
   });
+  it('na curva a cabeça vai à frente do corpo, para o mesmo lado, e volta ao fim dela', () => {
+    const head = animator.root.getObjectByName('DEF-head')!, walker = new Walker(animator.naturalSpeed), lead: number[] = [];
+    animator.root.position.set(0, 0, 0);
+    animator.root.rotation.set(0, 0, 0);
+    animator.reset();
+    const facing = () => { const v = new Vector3(0, 0, 1).transformDirection(head.matrixWorld); return Math.atan2(v.x, v.z); };
+    for (let i = 0; i < 180; i++) {
+      walker.update(1 / 60, i < 60 ? { x: 0, z: 1 } : { x: 1, z: 0 });
+      animator.root.position.set(walker.x, 0, walker.z);
+      animator.root.rotation.y = walker.heading;
+      animator.update(1 / 60);
+      lead.push(facing() - walker.heading);
+    }
+    const [before, during, after] = [lead.slice(30, 60), lead.slice(60, 100), lead.slice(150)].map((l) => Math.max(...l.map(Math.abs)));
+    expect(Math.max(...lead.slice(60, 100))).toBeGreaterThan(0.35); // positivo: para +x, o lado da curva
+    expect(during).toBeLessThan(0.65);
+    expect(before).toBeLessThan(0.1);
+    expect(after).toBeLessThan(0.1);
+  });
+
   it('teletransporte replanta os pés em vez de esticar a perna', () => {
     simulate(animator, 1, straight(9));
     animator.root.position.set(30, 0, -20);
@@ -148,16 +168,19 @@ describe('perna (dois ossos)', () => {
 });
 
 describe('controle do demo', () => {
-  it('chega à direção pedida sem passar do ponto e só então embala', () => {
-    const w = new Walker(1.1);
-    let over = 0;
+  it.each([[90, 0.3, 1], [178, 0, 0.12]])('vira %i graus sem passar do ponto, e só na meia-volta quase para', (degrees, least, most) => {
+    const w = new Walker(1.1), angle = (degrees * Math.PI) / 180;
+    for (let i = 0; i < 90; i++) w.update(1 / 60, { x: 0, z: 1 });
+    let over = 0, slowest = Infinity;
     for (let i = 0; i < 180; i++) {
-      w.update(1 / 60, { x: -0.1, z: -1 });
-      const error = Math.atan2(-0.1, -1) - w.heading, wrapped = error - Math.PI * 2 * Math.round(error / (Math.PI * 2));
-      if (Math.abs(wrapped) > 1.2) expect(w.speed).toBeCloseTo(0);
-      over = Math.max(over, wrapped);
+      w.update(1 / 60, { x: Math.sin(angle), z: Math.cos(angle) });
+      over = Math.max(over, w.heading - angle);
+      slowest = Math.min(slowest, w.speed);
     }
     expect(over).toBeLessThan(0.02);
+    expect(w.heading).toBeCloseTo(angle, 2);
+    expect(slowest).toBeGreaterThanOrEqual(least);
+    expect(slowest).toBeLessThan(most);
     expect(w.speed).toBeCloseTo(1.1);
   });
 });

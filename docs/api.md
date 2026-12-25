@@ -349,6 +349,9 @@ hero.position.addScaledVector(direction, steps.naturalSpeed * dt);
 steps.update(dt); // uma vez por quadro, depois de mover
 ```
 
+`torso: { spine, head }`, opcional, dá o nome de um osso do tronco e o da cabeça. Com ele, na curva a cabeça vira antes,
+o tronco segue e se inclina um pouco para dentro. Sem ele, o corpo gira inteiro de uma vez.
+
 | Membro | O que é |
 |---|---|
 | `update(dt)` | Avança a animação. `dt` em segundos |
@@ -397,4 +400,4 @@ Na pasta da engine, `npm run bench` mede a demo em 1080p e mostra p50, p95 e p99
 | `está na cena sem material ASCII e não aparece` | A malha entrou por `scene.add`. Use `engine.add` |
 | `além do limite` | Há mais luzes na tela do que a engine usa. Dê `distance` às pontuais |
 | `a GPU precisa de EXT_color_buffer_float` | O navegador não tem o recurso. Confira se a aceleração de vídeo está ligada |
-| `osso "..." não existe no modelo` | Confira os nomes em `legs` |
+| `osso "..." não existe no modelo` | Confira os nomes em `legs` e `torso` |

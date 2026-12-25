@@ -8,6 +8,11 @@ export interface WalkAnimatorOptions {
   idle: AnimationClip;
   walk: AnimationClip;
   legs: readonly [LegBones, LegBones];
+  /**
+   * Ossos que antecipam a curva: a cabeça olha antes para onde vai, o tronco segue e se inclina para dentro.
+   * Sem isto, o corpo gira inteiro de uma vez.
+   */
+  torso?: { spine: string; head: string };
 }
 
 /** Um clipe tocado só em parte do corpo, por cima da caminhada. */
@@ -56,6 +61,10 @@ const LEAD_TIME = 0.17, MAX_LEAD = 0.5;
 const TURN_RADIUS = 0.1;
 /** Correção máxima: além disso a perna ficaria torta, e o pé desliza o que faltar. */
 const MAX_OFFSET = 0.17;
+/** Na curva, quanto tempo à frente a cabeça olha, o ângulo máximo disso e a parte que o tronco faz. */
+const LOOK_TIME = 0.15, MAX_LOOK = 0.5, SPINE_SHARE = 0.4;
+/** Inclinação para dentro da curva, em radianos por m/s² de aceleração lateral, e o máximo dela. */
+const BANK = 0.035, MAX_BANK = 0.14;
 /** Salto maior que isto em um quadro é teletransporte, não passo. */
 const TELEPORT = 0.8;
 /** Pontos amostrados do clipe de caminhada. */
@@ -84,6 +93,7 @@ export class WalkAnimator {
   private readonly idle: AnimationAction;
   private readonly walk: AnimationAction;
   private readonly animated: { bone: Object3D; rotation: Quaternion }[];
+  private readonly torso: { spine: Object3D; head: Object3D } | null;
   private readonly overlays: Overlay[] = [];
   private readonly lastPosition = new Vector3();
   private lastYaw = 0;
@@ -113,6 +123,8 @@ export class WalkAnimator {
     });
     this.feet = [makeFoot(options.legs[0]), makeFoot(options.legs[1])];
     this.animated = this.feet.flatMap((f) => [f.bones.thigh, f.bones.shin, f.bones.foot]).map((b) => ({ bone: b, rotation: b.quaternion.clone() }));
+    this.torso = options.torso ? { spine: bone(options.torso.spine), head: bone(options.torso.head) } : null;
+    if (this.torso) for (const b of Object.values(this.torso)) this.animated.push({ bone: b, rotation: b.quaternion.clone() });
     for (const f of this.feet) f.timing = this.measureContact(f);
     this.naturalSpeed = (this.feet[0].timing.speed + this.feet[1].timing.speed) / 2;
     this.pose(0, 0);
@@ -184,7 +196,16 @@ export class WalkAnimator {
     const advance = this.weight > 0.02 ? path / this.naturalSpeed / Math.max(0.35, this.weight) / this.walk.getClip().duration : 0;
     this.phase = wrap(this.phase + advance);
     this.pose(this.idle.time + dt, this.weight);
+    this.turnTorso(speed);
     if (this.footLock) this.plantFeet(dt, advance, yaw);
+  }
+
+  private turnTorso(speed: number): void {
+    if (!this.torso || Math.abs(this.spin) < 1e-3) return;
+    const look = Math.min(MAX_LOOK, Math.max(-MAX_LOOK, this.spin * LOOK_TIME)), bank = Math.min(MAX_BANK, Math.max(-MAX_BANK, this.spin * speed * BANK));
+    rotateWorld(this.torso.spine, spin.setFromAxisAngle(UP, look * SPINE_SHARE));
+    rotateWorld(this.torso.spine, spin.setFromAxisAngle(q.set(0, 0, 1).transformDirection(this.root.matrixWorld), -bank));
+    rotateWorld(this.torso.head, spin.setFromAxisAngle(UP, look * (1 - SPINE_SHARE)));
   }
 
   private yaw(): number {

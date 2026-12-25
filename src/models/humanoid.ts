@@ -7,6 +7,9 @@ const leg = (side: 'L' | 'R'): LegBones => ({ thigh: `DEF-thigh${side}`, shin: `
 /** Nomes dos ossos, já sem os pontos que o GLTFLoader remove. */
 export const HUMANOID_LEGS = [leg('L'), leg('R')] as const;
 
+/** Quem antecipa a curva. */
+export const HUMANOID_TORSO = { spine: 'DEF-spine001', head: 'DEF-head' } as const;
+
 /** Osso de onde o braço esquerdo levanta no clipe `Idle_Torch_Loop`. */
 export const TORCH_ARM = 'DEF-shoulderL';
 
