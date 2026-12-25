@@ -244,6 +244,30 @@ export function visor(rows: readonly (readonly [y: number, r: number, keel: numb
   return g;
 }
 
+/** Altura, meia largura, meia profundidade e quanto a frente avança em bico. */
+export type Ring = readonly [y: number, wide: number, deep: number, beak: number];
+/** O ponto da casca a `a` radianos da frente, na altura `y`, com `lift` metros de folga. */
+function onShell(rows: readonly Ring[], a: number, y: number, lift = 0): [number, number, number] {
+  let j = 1;
+  while (j < rows.length - 1 && y > rows[j]![0]) j++;
+  const p = rows[j - 1]!, q = rows[j]!, k = (y - p[0]) / (q[0] - p[0]), [wide, deep, beak] = [1, 2, 3].map((c) => p[c]! + (q[c]! - p[c]!) * k) as [number, number, number];
+  return [Math.sin(a) * (wide + lift), y, Math.cos(a) * (deep + lift) + beak * Math.max(0, 1 - Math.abs(a) / 1.15)];
+}
+function sheet(rows: number, cols: number, at: (i: number, j: number) => readonly [number, number, number]): BufferGeometry {
+  const position: number[] = [], index: number[] = [];
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    position.push(...at(i / (cols - 1), j));
+    if (i && j) { const c = j * cols + i, b = c - cols; index.push(b - 1, b, c - 1, b, c, c - 1); }
+  }
+  const g = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(position, 3)).setIndex(index);
+  g.computeVertexNormals();
+  return g;
+}
+/** Casca fechada em volta de um eixo em pé, dos anéis de baixo para os de cima. */
+export const shell = (rows: readonly Ring[], around = 25): BufferGeometry => sheet(rows.length, around, (i, j) => onShell(rows, (i * 2 - 1) * Math.PI, rows[j]![0]));
+/** Um recorte colado na casca: em cada altura, de que ângulo a que ângulo ele vai. */
+export const patch = (rows: readonly Ring[], cut: readonly (readonly [y: number, from: number, to: number])[], lift = 0.004): BufferGeometry => sheet(cut.length, 9, (i, j) => { const [y, from, to] = cut[j]!; return onShell(rows, from + (to - from) * i, y, lift); });
+
 /** Pena: uma folha comprida que sai de `from` na direção `way`, com a face para `front`. */
 export function feather(from: Vector3, way: Vector3, front: Vector3, length: number, width: number, thick = 0.014): BufferGeometry {
   const s = new Shape();
