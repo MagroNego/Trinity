@@ -166,6 +166,53 @@ export function curtain(c: Cells, look: Look, k: number, t: number): void {
   }
 }
 
+/** A noite que cai sobre a cena parada: mais fechada à esquerda, onde estão as palavras, e aberta em volta de quem luta, o tanto que `open` diz. Em pixels. */
+export function dusk(c: Cells, px: number, py: number, radius: number, open: number, k: number): void {
+  for (let y = 0; y < c.rows; y++) for (let x = 0; x < c.cols; x++) {
+    const s = x / c.cols, d = Math.hypot((x + 0.5) * c.w - px, (y + 0.5) * c.h - py) / radius, a = (0.7 + 0.26 * smooth(0.62, 0.2, s)) * (1 - 0.72 * open * Math.exp(-d * d) * smooth(0.3, 0.55, s));
+    c.tone(x, y, NIGHT, a * k);
+  }
+}
+
+const BRASS = rgb('#d9b878'), RUST = rgb('#5d4a2a'), MOONFIRE = rgb('#9dbcff');
+/** Os traços da lanterna num quadro de 1 x 1,6, com a argola no alto: `flame` é só a chama. Virada de `turn` radianos em volta da argola. */
+export function lanternShape(flame: boolean, turn: number) {
+  return (g: CanvasRenderingContext2D, width: number, height: number): void => {
+    const u = Math.min(width, height / 1.6);
+    g.translate(width / 2, u * 0.06);
+    g.rotate(turn);
+    g.scale(u, u);
+    g.beginPath();
+    if (flame) { g.moveTo(0, 0.6); g.bezierCurveTo(0.08, 0.75, 0.19, 0.82, 0.19, 0.98); g.bezierCurveTo(0.19, 1.22, -0.19, 1.22, -0.19, 0.98); g.bezierCurveTo(-0.19, 0.82, -0.08, 0.75, 0, 0.6); g.fill(); return; }
+    g.moveTo(-0.05, 0.1); g.lineTo(0.05, 0.1); g.bezierCurveTo(0.08, 0.26, 0.24, 0.3, 0.4, 0.46); g.lineTo(0.4, 0.53); g.lineTo(-0.4, 0.53); g.lineTo(-0.4, 0.46); g.bezierCurveTo(-0.24, 0.3, -0.08, 0.26, -0.05, 0.1); g.fill();
+    g.beginPath(); g.moveTo(-0.42, 1.2); g.lineTo(0.42, 1.2); g.lineTo(0.42, 1.27); g.lineTo(0.2, 1.36); g.lineTo(0, 1.5); g.lineTo(-0.2, 1.36); g.lineTo(-0.42, 1.27); g.fill();
+    g.lineWidth = 0.06;
+    g.beginPath(); g.moveTo(-0.33, 0.53); g.lineTo(-0.37, 1.2); g.moveTo(0.33, 0.53); g.lineTo(0.37, 1.2); g.stroke();
+  };
+}
+/** A lanterna pendurada na folha fina: corrente desde o alto da tela, corpo de latão e a chama. A argola fica em `(px, py)`, e a corrente vem de `(topX, 0)`. */
+export function lanternOn(c: Cells, frame: Engraving, flame: Engraving, px: number, py: number, topX: number, t: number, k: number): void {
+  const x0 = Math.round(px / c.w - frame.cols / 2), y0 = Math.round(py / c.h), beat = 0.9 + 0.1 * Math.sin(t * 7.3) * Math.sin(t * 3.1);
+  for (let y = 0; y < y0; y++) { const s = y / y0, x = Math.floor((topX + (px - topX) * s * s) / c.w), v = 0.35 + 0.65 * s ** 3; c.ink(x, y, y % 2 ? '8' : ':', mix(RUST, BRASS, v), k * (0.4 + 0.6 * v)); }
+  for (let y = 0; y < frame.rows; y++) for (let x = 0; x < frame.cols; x++) {
+    const i = y * frame.cols + x, f = flame.cover[i]!, b = frame.cover[i]!;
+    if (b > 0) { const lit = clamp(1.25 - Math.abs(y / frame.rows - 0.6) * 1.5 - 0.35 * Math.abs(x / frame.cols - 0.42)); c.tone(x0 + x, y0 + y, mix(NIGHT, BRASS, 0.42 * b * lit), k * Math.min(1, b * 1.6)); c.ink(x0 + x, y0 + y, frame.glyphs[i]!, mix(RUST, mix(BRASS, PALE, 0.3), lit), k); }
+    else if (f > 0) { const hot = clamp(f * beat); c.tone(x0 + x, y0 + y, mix(NIGHT, MOONFIRE, 0.75 * hot), k); c.ink(x0 + x, y0 + y, flame.glyphs[i]!, mix(MOONFIRE, PALE, hot), k); }
+  }
+}
+/** A luz dela na noite em volta, só em tom, e uns poucos ciscos que sobem nela. Por cima de `dusk`. */
+export function lanternLight(c: Cells, px: number, py: number, radius: number, t: number, k: number): void {
+  const r = radius * (1 + 0.025 * Math.sin(t * 7.3) * Math.sin(t * 3.1));
+  for (let y = Math.max(0, Math.floor((py - r) / c.h)); y < Math.min(c.rows, (py + r) / c.h); y++) for (let x = Math.max(0, Math.floor((px - r) / c.w)); x < Math.min(c.cols, (px + r) / c.w); x++) {
+    const d = Math.hypot((x + 0.5) * c.w - px, (y + 0.5) * c.h - py) / r, v = smooth(1, 0, d) ** 1.6;
+    if (v > 0.01) c.tone(x, y, MOONFIRE, 0.36 * v * k);
+  }
+  for (let i = 0; i < 16; i++) {
+    const s = (t * (0.05 + 0.05 * wild(i, 2)) + wild(i, 1)) % 1, a = (wild(i, 3) - 0.5) * 1.5, x = px + a * r * (0.5 + 0.2 * Math.sin(t * 0.7 + i)), y = py + (0.55 - 1.1 * s) * r;
+    c.ink(Math.floor(x / c.w), Math.floor(y / c.h), wild(i, 5) > 0.7 ? '+' : '.', mix(MOONFIRE, PALE, 0.4), k * 0.75 * Math.sin(Math.PI * s) * smooth(1, 0.3, Math.hypot(x - px, y - py) / r));
+  }
+}
+
 /** Um pedaço de noite sem borda, só em tom, para o que vem por cima ser lido. Centro e raios em pixels. */
 export function shade(c: Cells, px: number, py: number, rx: number, ry: number, color: Rgb, alpha: number): void {
   const x1 = Math.min(c.cols - 1, Math.ceil((px + rx) / c.w)), y1 = Math.min(c.rows - 1, Math.ceil((py + ry) / c.h));

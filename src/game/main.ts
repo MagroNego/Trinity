@@ -70,6 +70,8 @@ async function start(): Promise<Game> {
   const pause = () => { if (!playing || cinema.busy || menu.now) return; input.menu = true; input.release(); setLens(1); menu.open('pausa'); };
   const menu = new Menu(ui, settings, input, {
     look, apply: applied, tally: () => tally,
+    where() { const r = REALMS.find((o) => o.id === game.worlds.id)!, { stage, wave: n, place } = fight; return `${r.name}  ·  ${fight.boss ? 'a valquíria' : stage === 'onda' || stage === 'pausa' ? `onda ${n + 1} de ${place.waves.length}` : stage === 'passagem' ? 'a passagem está aberta' : 'a caminho'}`; },
+    hero: () => game.spot(),
     start(id) { void cinema.cross(LOOKS[id], () => { tally = freshTally(); enter(id); }); },
     resume: closeMenu,
     retry() { void cinema.cross(skin.look, () => { if (over && fight.stage === 'vitoria') tally = freshTally(); over = false; cinema.clear(); game.retry(); closeMenu(); }); },

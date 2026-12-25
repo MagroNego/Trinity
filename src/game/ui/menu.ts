@@ -5,11 +5,11 @@ import { mix, MOONLIGHT, NIGHT, PALE, smooth } from './cells';
 import { el } from './dom';
 import { rank, type Tally } from './hud';
 import type { Input, Step } from './input';
-import { type Arch, blade, letters, LOOKS, moon, star, thread, wall } from './paint';
+import { type Arch, blade, dusk, lanternLight, lanternOn, lanternShape, letters, LOOKS, moon, star, thread, wall } from './paint';
 import { type Action, DEFAULT_KEYS, keyName, rebind, save, type Settings } from './settings';
 import type { Skin } from './skin';
 
-export type ScreenName = 'titulo' | 'capitulos' | 'opcoes' | 'controles' | 'pausa' | 'derrota' | 'vitoria';
+export type ScreenName = 'titulo' | 'capitulos' | 'opcoes' | 'controles' | 'pausa' | 'combos' | 'derrota' | 'vitoria';
 /** O que o menu pede ao jogo. */
 export interface MenuHost {
   start(id: RealmId): void;
@@ -22,6 +22,10 @@ export interface MenuHost {
   /** Qual tela está aberta; nos capítulos, qual carta. Serve para enquadrar o que aparece atrás. */
   look(screen: ScreenName, at: number): void;
   tally(): Tally;
+  /** O lugar e a altura da luta, numa linha só. */
+  where(): string;
+  /** Onde o herói está na tela, de 0 a 1. */
+  hero(): readonly [x: number, y: number];
 }
 interface Row { name: string; about: string; go?: () => void; turn?: (d: 1 | -1) => void; value?: () => string }
 
@@ -30,12 +34,25 @@ const QUALITIES: readonly Quality[] = ['leve', 'equilibrado', 'cinema'];
 const SCALES = [1, 0.75, 0.6];
 const ACTIONS: readonly (readonly [Action, string, string])[] = [
   ['cima', 'Andar para cima', 'Alavanca esquerda'], ['baixo', 'Andar para baixo', 'Alavanca esquerda'], ['esquerda', 'Andar para a esquerda', 'Alavanca esquerda'], ['direita', 'Andar para a direita', 'Alavanca esquerda'],
-  ['ataque', 'Golpe de foice', 'X'], ['investida', 'Investida', 'A ou B'], ['crescente', 'Crescente', 'RB ou LB'], ['constelacao', 'Constelação', 'Y'], ['lua', 'Lua cheia', 'RT'], ['pausa', 'Pausa', 'Menu'],
+  ['ataque', 'Golpe', 'X'], ['pesado', 'Golpe pesado', 'Y'], ['investida', 'Investida', 'A'], ['crescente', 'Crescente', 'RB'], ['constelacao', 'Constelação', 'B'], ['eclipse', 'Eclipse', 'LT'], ['encanto', 'Lâmina acesa', 'LB'], ['lua', 'Lua cheia', 'RT'], ['pausa', 'Pausa', 'Menu'],
+];
+/** O que cada ordem de toques faz: `L` é o golpe, `P` o pesado, `I` a investida. */
+const COMBOS: readonly (readonly [keys: string, name: string, about: string])[] = [
+  ['LLL', 'Ceifa', 'Corte, giro e salto. O terceiro é o que mais fere.'],
+  ['LP', 'Moinho', 'Duas voltas inteiras: pega todos em volta, duas vezes.'],
+  ['LLP', 'Cometa', 'Cai do alto e racha o chão; a fenda corre em linha reta.'],
+  ['P', 'Ceifa que sobe', 'Um corte de baixo para cima, que abre a guarda.'],
+  ['PLL', 'Colheita', 'O pesado primeiro, depois o giro e o salto.'],
+  ['LPP', 'Moinho e cometa', 'As duas voltas e, sem pousar, a queda. É o que mais fere de perto.'],
+  ['IL', 'Rasgo', 'O golpe no meio da investida corta todos no caminho.'],
+  ['IP', 'Arremesso', 'O pesado logo depois da investida: a foice vai, volta, e fere nas duas.'],
 ];
 const ABOUT: Partial<Record<Action, string>> = {
   ataque: 'Três golpes em sequência, cada um com a sua janela curta. No meio da investida, vira um corte que pega todos no caminho.',
+  pesado: 'Sozinho, sobe. Depois de um golpe, é o moinho; depois de dois, o cometa. Logo depois da investida, arremessa a foice.',
   investida: 'Três seguidas, depois recarrega. Sair na hora exata de um golpe deixa o mundo lento, devolve a investida e enche a lua.',
-  crescente: 'Uma lua fina que atravessa todos na linha. Gasta 15 de lua.', constelacao: 'Marca até seis inimigos e estoura todos juntos. Gasta 35 de lua.', lua: 'Derruba a lua inteira onde a luta está. Precisa da barra cheia.',
+  crescente: 'Uma lua fina que atravessa todos na linha. Gasta 15 de lua.', constelacao: 'Marca até seis inimigos e estoura todos juntos. Gasta 35 de lua.',
+  eclipse: 'Um sol negro que puxa todos para o meio e estoura. Gasta 45 de lua.', encanto: 'A lanterna acende a foice por sete segundos: fere mais, alcança mais, e a crescente sai em leque. Gasta 25 de lua.', lua: 'Derruba a lua inteira onde a luta está. Precisa da barra cheia.',
 };
 /** Um valor de 0 a 1 em letras, como as barras da cena. */
 const gauge = (v: number) => { const n = Math.round(v * 20); return `<span class="cheia">${'8'.repeat(n)}</span><span class="vazia">${'.'.repeat(20 - n)}</span><em>${Math.round(v * 100)}%</em>`; };
@@ -58,6 +75,8 @@ export class Menu {
   /** A lua e a parede entram, saem e mudam de tamanho sem recomeçar a cada tela. */
   private readonly disc = { x: DISC.lista[0] as number, r: DISC.lista[1] as number, k: 0 };
   private wallK = 0;
+  /** A lanterna da pausa: quanto já entrou, a altura e a inclinação, cada uma com a sua velocidade; e quanto a noite se abre em volta do herói. */
+  private readonly lamp = { k: 0, y: -14, vy: 0, a: 0, va: 0, open: 1 };
   private readonly opened = REALMS.map(() => 0);
   private live = false;
   private pad = false;
@@ -67,6 +86,8 @@ export class Menu {
     input.onStep = (s) => this.step(s);
   }
 
+  /** Aberto por cima da luta: não há lua nenhuma, só a noite e a lanterna. */
+  private get hung(): boolean { return this.stack[0] === 'pausa'; }
   get now(): ScreenName | null { return this.stack.at(-1) ?? null; }
   open(name: ScreenName): void { this.stack.length = 0; this.remembered.clear(); this.push(name); }
   close(): void { this.stack.length = 0; this.leaveScreen(); this.rows = []; this.nodes = []; }
@@ -76,28 +97,50 @@ export class Menu {
 
   /** A parte em células de cada tela. */
   paint(skin: Skin, now: number, dt: number): void {
-    const { veil, fine, u, height, time } = skin, { disc, now: name } = this, look = name === 'derrota' ? LOOKS.queda : skin.look, cards = name === 'capitulos', table = name === 'opcoes' || name === 'controles', near = 1 - Math.exp(-9 * dt);
+    const { veil, fine, u, height, time } = skin, { disc, now: name } = this, look = name === 'derrota' ? LOOKS.queda : skin.look, cards = name === 'capitulos', table = name === 'opcoes' || name === 'controles' || name === 'combos', near = 1 - Math.exp(-9 * dt);
     const [x, r] = table ? DISC.tabela : DISC.lista, t = (now - this.born) / 1000, s = (now - this.chosen) / 1000;
-    disc.k += ((name && !cards ? 1 : 0) - disc.k) * near;
+    disc.k += ((name && !cards && !this.hung ? 1 : 0) - disc.k) * near;
     this.wallK += ((cards ? 1 : 0) - this.wallK) * (1 - Math.exp(-12 * dt));
     if (disc.k < 0.05) Object.assign(disc, { x, r }); else { disc.x += (x - disc.x) * near; disc.r += (r - disc.r) * near; }
     if (disc.k > 0.02) moon(veil, look, disc.x * u, height / 2, disc.r * u, smooth(0, 1, disc.k), time);
     if (this.wallK > 0.02) this.paintWall(skin, near);
+    this.paintLamp(skin, name === 'pausa', dt);
     if (!name || !this.screen) return;
     if (cards) return;
     const node = this.nodes[this.at];
     if (table) {
-      if (node) { const b = skin.box(node), y = b.y + b.height / 2; star(fine, b.x - 1.9 * u, y, 1.1, look.accent, time); blade(fine, b.x - 0.4 * u, b.y + b.height - 0.45 * u, b.width * 0.94, 0.36 * u, s / 0.16, PALE, look.accent, time); }
+      if (node) { const b = skin.box(node), y = b.y + b.height / 2; star(fine, b.x - 1.9 * u, y, 1.1, look.accent, time); blade(fine, b.x - 0.4 * u, b.y + b.height - 0.12 * u, b.width * 0.94, 0.2 * u, s / 0.16, PALE, look.accent, time); }
       return;
     }
+    if (name === 'pausa') return;
     if (name === 'titulo') letters(fine, skin.text('Trinity', 19), 5.6 * u, 2.4 * u, t, PALE, look.accent, Math.max(0, t - 0.85));
-    else if (name !== 'pausa') letters(fine, skin.text(name === 'vitoria' ? 'A lua venceu' : 'Você caiu', name === 'vitoria' ? 10.2 : 12.4), 6 * u, 6 * u, t, PALE, name === 'vitoria' ? MOONLIGHT : look.accent);
+    else letters(fine, skin.text(name === 'vitoria' ? 'A lua venceu' : 'Você caiu', name === 'vitoria' ? 10.2 : 12.4), 6 * u, 6 * u, t, PALE, name === 'vitoria' ? MOONLIGHT : look.accent);
     // A constelação liga uma escolha à outra; a estrela da vez acende, e a lâmina passa por baixo do nome.
     const box = this.screen.querySelector('.lista')!.getBoundingClientRect(), ratio = devicePixelRatio || 1, at = (i: number) => [(box.x * ratio) + (LIST_X[i % LIST_X.length]! - 1.6) * u, (box.y * ratio) + (i * PITCH + 2.6) * u] as const, n = this.rows.length;
     const nodes = [[1.2 * u, box.y * ratio - 5 * u] as const, ...this.rows.map((_, i) => at(i)), [2.4 * u, box.y * ratio + (n * PITCH + 4) * u] as const];
     for (let i = 1; i < nodes.length; i++) thread(fine, nodes[i - 1]!, nodes[i]!, mix(NIGHT, look.accent, 0.75), t * 5 - i * 0.7);
     for (let i = 0; i < n; i++) if (t > 0.12 + i * 0.09) star(fine, ...at(i), i === this.at ? 1.15 : 0.5, look.accent, time);
     if (node) { const b = skin.box(node.querySelector('b')!); blade(fine, b.x - 0.6 * u, b.y + b.height + 0.25 * u, b.width + 7 * u, 1.05 * u, (s - 0.03) / 0.15, PALE, look.accent, time); }
+  }
+  /** A pausa. A lanterna é o cursor: a corrente a leva até a opção da vez, e ela balança ao parar. */
+  private paintLamp(skin: Skin, here: boolean, dt: number): void {
+    const { lamp } = this, { veil, fine, u, width, height, time } = skin, node = here ? this.nodes[this.at] : null;
+    lamp.k += ((this.hung ? 1 : 0) - lamp.k) * (1 - Math.exp(-(this.hung ? 11 : 16) * dt));
+    if (lamp.k < 0.02) { Object.assign(lamp, { k: 0, y: -14, vy: 0, a: 0, va: 0 }); return; }
+    const [hx, hy] = this.host.hero();
+    lamp.open += ((here ? 1 : 0.35) - lamp.open) * (1 - Math.exp(-9 * dt));
+    dusk(veil, hx * width, hy * height, 21 * u, lamp.open, lamp.k);
+    // Nas telas de dentro ela sobe e sai do caminho, e a luz fica.
+    const goal = node ? (skin.box(node).y + skin.box(node).height / 2) / u - 6.6 : -14, n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n;
+    for (let i = 0; i < n; i++) {
+      lamp.vy += ((goal - lamp.y) * 190 - lamp.vy * 21) * h;
+      lamp.y += lamp.vy * h;
+      lamp.va += (-lamp.a * 46 - lamp.va * 3.4 + lamp.vy * 0.05 + 0.1 * Math.sin(time * 1.3)) * h;
+      lamp.a += lamp.va * h;
+    }
+    const x = 12.6 * u, turn = Math.round(Math.max(-0.24, Math.min(0.24, lamp.a)) / 0.04) * 0.04, wide = 7.4, tall = 11.4, cut = (flame: boolean) => skin.shape(`lanterna ${flame} ${turn.toFixed(2)}`, wide, tall, lanternShape(flame, turn));
+    const top = lamp.y * u, sx = x - Math.sin(turn) * 7 * u, heart = top + 6.6 * u;
+    if (top > -11 * u) { lanternLight(fine, x + 3 * u, heart, 25 * u, time, lamp.k); lanternOn(fine, cut(false), cut(true), x, top, sx, time, lamp.k); }
   }
   private paintWall(skin: Skin, near: number): void {
     const { width, height, u } = skin, floor = height - 14 * u, arches: Arch[] = [], cards = this.now === 'capitulos';
@@ -131,10 +174,11 @@ export class Menu {
         ...(reached && reached !== REALMS[0] ? [{ name: 'Continuar', about: `capítulo ${reached.numeral}, ${reached.name}`, go: () => host.start(reached.id) }] : []),
         { name: 'Nova jornada', about: 'do bosque até a lua', go: () => host.start('bosque') },
         { name: 'Capítulos', about: 'quatro lugares, quatro céus', go: () => this.push('capitulos') }, ...options];
-      case 'pausa': return [{ name: 'Voltar', about: 'a luta continua de onde parou', go: () => host.resume() }, { name: 'Refazer', about: 'volta à entrada da arena, com vida cheia', go: () => host.retry() }, ...options, { name: 'Sair', about: 'volta ao título; o capítulo fica guardado', go: () => host.leave() }];
+      case 'pausa': return [{ name: 'Voltar', about: 'a luta continua de onde parou', go: () => host.resume() }, { name: 'Combos', about: 'as sequências da foice', go: () => this.push('combos') }, { name: 'Refazer', about: 'volta à entrada da arena, com vida cheia', go: () => host.retry() }, ...options, { name: 'Sair', about: 'volta ao título; o capítulo fica guardado', go: () => host.leave() }];
       case 'derrota': return [{ name: 'Levantar', about: 'volta à entrada da arena, na mesma onda', go: () => host.retry() }, { name: 'Sair', about: 'volta ao título; o capítulo fica guardado', go: () => host.leave() }];
       case 'vitoria': return [{ name: 'Enfrentar de novo', about: 'a valquíria, outra vez', go: () => host.retry() }, { name: 'Capítulos', about: 'escolher outro lugar', go: () => this.push('capitulos') }, { name: 'Sair', about: 'volta ao título', go: () => host.leave() }];
       case 'capitulos': return REALMS.map((r) => ({ name: r.name, about: r.line, go: () => host.start(r.id) }));
+      case 'combos': return COMBOS.map(([keys, name, about]) => ({ name, about, value: () => [...keys].map((k) => { const a = ({ L: 'ataque', P: 'pesado', I: 'investida' } as const)[k as 'L' | 'P' | 'I']; return `<span class="golpe${k === 'P' ? ' forte' : ''}">${this.pad ? ACTIONS.find(([id]) => id === a)![2] : keyName(settings.keys[a][0]!)}</span>`; }).join('') }));
       case 'opcoes': return this.options();
       case 'controles': return [
         ...ACTIONS.map(([a, label, pad]): Row => ({ name: label, about: `${ABOUT[a] ?? ''}${ABOUT[a] ? '\n' : ''}No controle: ${pad}.`, value: () => settings.keys[a].map((k) => `<span class="tecla">${keyName(k)}</span>`).join(''), go: () => { void this.listen(a); } })),
@@ -182,8 +226,8 @@ export class Menu {
 
   // -------------------------------------------------------------------------------------------------------- o desenho
   private tips(): string {
-    const key = (k: string, what: string) => `<kbd>${k}</kbd>${what}`, turns = this.now === 'opcoes', ok = this.pad ? 'A' : 'Enter', no = this.pad ? 'B' : 'Esc';
-    return [key(this.now === 'capitulos' ? '← →' : '↑ ↓', 'escolhe'), turns ? key('← →', 'ajusta') : key(ok, this.now === 'controles' ? 'troca a tecla' : 'confirma'), ...(this.stack.length > 1 || this.now === 'pausa' ? [key(no, 'volta')] : [])].join('     ');
+    const key = (k: string, what: string) => `<kbd>${k}</kbd>${what}`, turns = this.now === 'opcoes', reads = this.now === 'combos', ok = this.pad ? 'A' : 'Enter', no = this.pad ? 'B' : 'Esc';
+    return [key(this.now === 'capitulos' ? '← →' : '↑ ↓', 'escolhe'), ...(turns ? [key('← →', 'ajusta')] : reads ? [] : [key(ok, this.now === 'controles' ? 'troca a tecla' : 'confirma')]), ...(this.stack.length > 1 || this.now === 'pausa' ? [key(no, 'volta')] : [])].join('     ');
   }
 
   private draw(): void {
@@ -193,11 +237,12 @@ export class Menu {
     this.at = Math.min(this.remembered.get(name) ?? 0, this.rows.length - 1);
     this.screen = s;
     this.born = performance.now();
-    const head = { opcoes: 'Opções', controles: 'Controles', pausa: 'Pausa', capitulos: 'Capítulos' }[name as string];
+    const head = { opcoes: 'Opções', controles: 'Controles', combos: 'Combos', pausa: 'Pausa', capitulos: 'Capítulos' }[name as string];
     if (head) s.append(el('h1', 'gotica', head));
+    if (name === 'pausa') s.append(el('p', 'onde', this.host.where()));
     if (name === 'capitulos') this.drawCards(s);
     else {
-      if (name === 'opcoes' || name === 'controles') this.drawTable(s); else this.drawList(s, name);
+      if (name === 'opcoes' || name === 'controles' || name === 'combos') this.drawTable(s); else this.drawList(s, name);
       s.append((this.about = el('p', 'sobre')));
     }
     s.append(el('div', 'dica', this.tips()));
@@ -214,7 +259,7 @@ export class Menu {
 
   private drawList(s: HTMLElement, name: ScreenName): void {
     const box = el('nav', 'lista');
-    this.nodes = this.rows.map((r, i) => { const b = el('button', 'item', `<b class="gotica">${r.name}</b>`); b.style.cssText = `--i:${i};left:${LIST_X[i % LIST_X.length]}rem;top:${i * PITCH}rem`; return b; });
+    this.nodes = this.rows.map((r, i) => { const b = el('button', 'item', `<b class="gotica">${r.name}</b>`); b.style.cssText = `--i:${i};left:${name === 'pausa' ? 0 : LIST_X[i % LIST_X.length]}rem;top:${i * (name === 'pausa' ? 5 : PITCH)}rem`; return b; });
     box.append(...this.nodes);
     if (name === 'titulo') s.append(el('p', 'lema', 'a foice, a lua e o inverno'));
     else if (name !== 'pausa') s.classList.add('fim');

@@ -49,6 +49,8 @@ export interface Game {
   idle(dt: number): void;
   /** Enquadra o herói numa fração da tela: 0,5 e 0,5 é o meio. O passeio da câmera até lá leva uns décimos. */
   frame(x: number, y: number, zoom: number, dt: number): void;
+  /** Onde o herói está na tela, de 0 a 1 a partir do alto, à esquerda. */
+  spot(): readonly [x: number, y: number];
   /** Aplica as opções gráficas. `lens` abre o foco raso, para o menu. */
   setGraphics(g: Graphics, lens?: number): void;
   readonly graphics: Graphics;
@@ -429,6 +431,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       framed.x = NaN;
     },
     idle(dt) { moveHero(dt); effects.update(dt, []); sparkle(dt); worlds.update(engine.weather.time, dt, fight.hero); },
+    spot() { at.set(hero.root.position.x, 1.1, hero.root.position.z).project(engine.camera.object); return [(at.x + 1) / 2, (1 - at.y) / 2]; },
     frame(x, y, zoom, dt) {
       const { camera } = engine, k = Number.isNaN(framed.x) ? 1 : 1 - Math.exp(-7 * dt);
       if (k === 1) Object.assign(framed, { x, y });
