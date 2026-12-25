@@ -412,3 +412,25 @@ export function patternStays(kind: 'stones' | 'cells' | 'planks' | 'tiles' | 'tu
   engine.dispose();
   return { same, different, contrast: high / Math.max(low, 1e-3) };
 }
+
+/** `layer` como função: num objeto só, cada malha vai para a grade que a função escolher. */
+export function layerByMesh() {
+  const { engine } = world();
+  quiet(engine);
+  const house = new Object3D(), named = (name: string, x: number) => {
+    const m = plainBox(0.8, 0.8, 0.8);
+    (m.material as MeshBasicMaterial).name = name;
+    m.position.set(x, 0, -x);
+    return m;
+  };
+  house.add(named('parede', -0.9), named('porta', 0.9));
+  const count = (split: boolean) => {
+    engine.add(house, { material: 'bloco', layer: split ? (_mesh, source) => (source.name === 'porta' ? 'detail' : 'scenery') : 'scenery' });
+    engine.render();
+    const cells = readCells(engine), filled = (c?: { glyph: Uint8Array }) => (c ? c.glyph.filter((_g, i) => i % 4 === 1 && c.glyph[i]! > 0).length : 0);
+    return { scenery: filled(cells.scenery), detail: filled(cells.detail) };
+  };
+  const whole = count(false), split = count(true);
+  engine.dispose();
+  return { whole, split };
+}

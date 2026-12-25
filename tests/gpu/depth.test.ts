@@ -115,6 +115,16 @@ it('objetos entram, saem e voltam; erros comuns são avisados', async () => {
   expect(r.kept).toBe(r.one);
 });
 
+it('`layer` como função põe cada malha do mesmo objeto numa grade', async () => {
+  const { whole, split } = await call('layerByMesh');
+  expect(whole.scenery).toBeGreaterThan(50);
+  expect(whole.detail).toBe(0);
+  // As duas caixas são iguais: metade sai da grade normal e ocupa umas quatro vezes mais células na fina.
+  expect(split.scenery / whole.scenery).toBeCloseTo(0.5, 1);
+  expect(split.detail / split.scenery).toBeGreaterThan(3);
+  expect(split.detail / split.scenery).toBeLessThan(5);
+});
+
 it('a GPU cai e volta: a imagem volta igual', async () => {
   const r = await call('contextLoss');
   expect(r.drawn).toBeGreaterThan(10_000);
