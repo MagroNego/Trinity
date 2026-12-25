@@ -20,7 +20,8 @@ const jobs = moods.flatMap((mood) => names.map((name) => ({ name, mood })));
 const s = await open({ args: ['--ignore-gpu-blocklist'] });
 const newPage = async (size) => {
   const page = await s.browser.newPage();
-  page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/ReadPixels|404/.test(m.text())) console.error('[página]', m.text().slice(0, 1500)); });
+  let told = 0;
+  page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/ReadPixels|404/.test(m.text()) && told++ < 2) console.error('[página]', m.text().slice(0, 1200)); });
   page.on('pageerror', (e) => console.error('[erro]', e.message));
   await page.goto(`${s.url}capture.html?w=${size[0]}&h=${size[1]}`);
   await page.waitForFunction(() => window.ready, null, { timeout: 60_000 });

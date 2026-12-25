@@ -32,7 +32,7 @@ function parity(samplesX: number, samplesY: number, cellWidth: number, cellHeigh
     const base = r() ** 2, gx = (r() - 0.5) * base, gy = (r() - 0.5) * base, noise = r() * 0.1;
     const split = r() < 0.4 ? r() * samplesX : 99, tilt = (r() - 0.5) * 1.5, hole = r() < 0.45;
     const ma = Math.floor(r() * 3), mb = Math.floor(r() * 3), oa = 1 + Math.floor(r() * 200), ob = 1 + Math.floor(r() * 200);
-    const lineKind = r();
+    const lineKind = r(), piece = r() < 0.4 ? 1 + Math.floor(r() * 255) : 0;
     for (let i = 0; i < samplesX * samplesY; i++) {
       const x = i % samplesX, y = Math.floor(i / samplesX), right = x + tilt * y > split;
       const g = Math.max(0, base + gx * (x / samplesX - 0.5) + gy * (y / samplesY - 0.5) + noise * r());
@@ -44,11 +44,12 @@ function parity(samplesX: number, samplesY: number, cellWidth: number, cellHeigh
         material: right ? mb : ma, object: right ? ob : oa, depth: Math.fround(right ? 20 + r() : 10 + r()),
         silhouette: lineKind < 0.45 && Math.abs(x + tilt * y - split) < 0.7,
         crease: lineKind > 0.7 && Math.abs(y - samplesY / 2 + tilt * x) < 0.6,
+        piece: right ? 0 : piece,
       };
       samples.push(s);
       color.set([...s.color, 1], at * 4);
       nd.set([0, 0, 1, s.depth], at * 4);
-      id.set([s.material, s.object & 255, s.object >> 8, 255], at * 4);
+      id.set([s.material, s.object & 255, s.object >> 8, s.piece!], at * 4);
       edge.set([s.silhouette ? 255 : 0, s.crease ? 255 : 0, 0, 0], at * 4);
     }
     let prev = EMPTY_CELL;

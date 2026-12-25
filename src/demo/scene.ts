@@ -4,7 +4,7 @@ import { AsciiEngine, type CellSize, DEFAULT_CELL, WalkAnimator } from '../engin
 import { holdInHand, HUMANOID_LEGS, TORCH_ARM } from '../models/humanoid';
 import { castsShadow, lamp, LAMP_MATERIALS, type LightSource, torch } from '../models/lamps';
 import { bush, grass, NATURE_MATERIALS, pine, rocks, tree } from '../models/nature';
-import { groundWithPond } from './props';
+import { GROUND_MATERIALS, groundWithPond } from './props';
 import { ROUTE_SECONDS, routeAt, type RouteStep, Walker } from './walker';
 import humanoidUrl from '../../assets/models/humanoide.glb?url';
 
@@ -79,20 +79,22 @@ function loadModel(url: string): Promise<GLTF> {
 export async function createDemoScene(canvas: HTMLCanvasElement, width: number, height: number, cell: CellSize = DEFAULT_CELL): Promise<DemoScene> {
   const engine = new AsciiEngine({ canvas, width, height, cell });
   const m = engine.materials;
-  m.define('chao', { glyphs: ' .`:~"+*=xoa', color: '#857a63', ink: [0.07, 0.68], gamma: 2.1, variety: 1, contour: 0, detail: { size: [1.1, 1.1, 1.1], strength: 0.6 } });
   m.define('corpo', { glyphs: '@8%&#0S$B96MWRX5Zaeoxs=+:', color: '#e8dcc6', ink: [0.45, 1], variety: 0.35 });
   m.define('juntas', { glyphs: '@8%&#0S$B96MWRX5Zaeoxs=+:', color: '#a08a72', ink: [0.4, 0.95], variety: 0.35 });
 
-  for (const [name, def] of Object.entries({ ...NATURE_MATERIALS, ...LAMP_MATERIALS })) m.define(name, def);
+  for (const [name, def] of Object.entries({ ...GROUND_MATERIALS, ...NATURE_MATERIALS, ...LAMP_MATERIALS })) m.define(name, def);
 
   const human = await loadModel(humanoidUrl);
 
-  m.define('margem', { glyphs: ' .:;i=+x', color: '#6d5f4c', ink: [0.12, 0.62], variety: 0.8, contour: 1.1, detail: { size: [0.25, 0.25, 0.25], strength: 0.4 } });
-  m.define('agua', { glyphs: ' .`:~"^+=*', color: '#3a83a6', ink: [0.16, 1], gamma: 1.3, variety: 0.35, contour: 0.9, water: { waves: 1, shine: 70 } });
   m.define('vagalume', { glyphs: '@0*', color: '#c8ff8a', ink: [0.9, 1], variety: 0, contour: 0, glow: 2.5 });
 
   const byName = (_mesh: Mesh, src: { name: string }) => src.name;
-  engine.add(groundWithPond(1.45, 3.15, 1.5, 0.98), { material: byName, castShadow: false });
+  engine.add(groundWithPond(1.45, 3.15, 1.5, 0.98, [
+    // Da porta à clareira, e dela para fora do mapa pelos dois lados.
+    { material: 'terra', seed: 3, points: [[-2.4, -1.0, 0.5], [-1.9, 0.0, 0.42], [-0.6, 0.85, 0.6], [1.2, 0.95, 0.72], [2.9, 0.55, 0.62], [3.7, -0.9, 0.5], [5.6, -2.3, 0.42], [9, -3.4, 0.45], [16, -5, 0.5]] },
+    { material: 'terra', seed: 8, points: [[-0.6, 0.8, 0.4], [-1.5, 2.1, 0.42], [-2.2, 4, 0.4], [-2.4, 7, 0.45], [-1.5, 14, 0.5]] },
+    { material: 'laje', seed: 5, points: [[-2.4, -1.15, 0.62], [-2.35, -0.6, 0.6], [-2.05, -0.05, 0.42]] },
+  ]), { material: byName, castShadow: false });
   const lamps: LightSource[] = [];
   const stand = (source: LightSource, x: number, z: number, turn = 0) => {
     source.object.position.set(x, 0, z);

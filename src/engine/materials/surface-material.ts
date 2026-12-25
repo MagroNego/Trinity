@@ -1,7 +1,8 @@
-import { DoubleSide, GLSL3, ShaderMaterial, Vector3 } from 'three';
+import { DoubleSide, GLSL3, ShaderMaterial, Vector2, Vector3 } from 'three';
 import type { AsciiMaterialRecord } from './library';
 import { LIGHT_GLSL, type LightUniforms } from '../scene/lights';
 import { NOISE_GLSL, WEATHER_GLSL, type WeatherUniforms } from '../scene/weather';
+import { patternGlsl } from './patterns';
 import { WATER_GLSL } from './water';
 
 /**
@@ -15,10 +16,12 @@ const vertexShader = /* glsl */ `
 out vec3 vWorldNormal;
 out vec3 vViewNormal;
 out vec3 vLocal;
+out vec3 vLocalNormal;
 out vec3 vWorld;
 out float vDepth;
 void main() {
   #include <beginnormal_vertex>
+  vLocalNormal = objectNormal;
   #include <skinbase_vertex>
   #include <skinnormal_vertex>
   #include <begin_vertex>
@@ -39,7 +42,7 @@ void main() {
   gl_Position = projectionMatrix * view;
 }`;
 
-const fragmentShader = (water: boolean) => /* glsl */ `
+const fragmentShader = ({ water, pattern }: AsciiMaterialRecord) => /* glsl */ `
 precision highp float;
 precision highp int;
 layout(location = 0) out vec4 oColor;
@@ -48,6 +51,7 @@ layout(location = 2) out vec4 oId;
 in vec3 vWorldNormal;
 in vec3 vViewNormal;
 in vec3 vLocal;
+in vec3 vLocalNormal;
 in vec3 vWorld;
 in float vDepth;
 uniform vec3 uAlbedo;
@@ -69,6 +73,7 @@ ${NOISE_GLSL}
 ${LIGHT_GLSL}
 ${WEATHER_GLSL}
 ${water ? WATER_GLSL : ''}
+${pattern ? patternGlsl(pattern.kind) : ''}
 void main() {
   if (uOcclude) {
     ivec2 at = ivec2(floor(gl_FragCoord.xy * uOccluderScale + uOccluderShift));
@@ -84,18 +89,25 @@ void main() {
     vec3 p = (vLocal - uDetailFlow * uTime) / uDetailSize;
     grain += (valueNoise(p) * 0.65 + valueNoise(p * 2.7 + 11.0) * 0.35 - 0.5) * 2.0 * uDetailStrength;
   }
-  vec3 color = ${water ? 'waterColor(vWorld, toCamera)' : 'uAlbedo * diffuseLight(vWorld, n)'} * grain;
+  vec3 albedo = uAlbedo;
+  float tile = 0.0;
+  ${pattern ? 'vec3 facing = n;\n  grain *= applyPattern(vLocal, vLocalNormal, n, albedo, tile);' : 'vec3 facing = n;'}
+  vec3 color = ${water ? 'waterColor(vWorld, toCamera)' : 'albedo * diffuseLight(vWorld, n)'} * grain;
   if (!uOcclude) color *= contactShade(vWorld, n);
-  color += mix(uAlbedo, uCore, smoothstep(0.3, 0.8, abs(dot(n, toCamera)))) * uGlow * grain;
+  color += mix(uAlbedo, uCore, smoothstep(0.3, 0.8, abs(dot(facing, toCamera)))) * uGlow * grain;
   vec4 seen = applyFog(color, vWorld, toCamera.y);
   oColor = vec4(seen.rgb, 1.0);
   oNormalDepth = vec4(normalize(vViewNormal) * side, vDepth);
   // Neblina densa vira material próprio, com glifos dela. No personagem não: a silhueta vem primeiro.
   bool veiled = !uOcclude && seen.a > 0.5;
-  oId = vec4(float(veiled ? uFogMaterial : uMaterialId), float(uObjectId & 255), float(uObjectId >> 8), 255.0) / 255.0;
+  // No alfa, a peça do padrão, de 1 a 255; 0 é "sem padrão".
+  oId = vec4(float(veiled ? uFogMaterial : uMaterialId), float(uObjectId & 255), float(uObjectId >> 8), ${pattern ? 'veiled ? 0.0 : 1.0 + floor(tile * 254.0)' : '0.0'}) / 255.0;
 }`;
 
-export interface OcclusionUniforms {
+/** O que muda de uma grade para outra, igual para todos os materiais dela. */
+export interface LayerUniforms {
+  /** Tamanho da célula, em unidades de mundo. */
+  uCellWorld: { value: Vector2 };
   uOcclude: { value: boolean };
   tOccluder: { value: unknown };
   uOccluderScale: { value: unknown };
@@ -103,12 +115,12 @@ export interface OcclusionUniforms {
   uOccludeBias: { value: number };
 }
 
-export function createSurfaceMaterial(def: AsciiMaterialRecord, lights: LightUniforms, weather: WeatherUniforms, occlusion: OcclusionUniforms): ShaderMaterial {
+export function createSurfaceMaterial(def: AsciiMaterialRecord, lights: LightUniforms, weather: WeatherUniforms, layer: LayerUniforms): ShaderMaterial {
   return new ShaderMaterial({
     name: `ascii:${def.name}`,
     glslVersion: GLSL3,
     vertexShader,
-    fragmentShader: fragmentShader(def.water !== null),
+    fragmentShader: fragmentShader(def),
     side: DoubleSide,
     uniforms: {
       uAlbedo: { value: def.color },
@@ -116,6 +128,11 @@ export function createSurfaceMaterial(def: AsciiMaterialRecord, lights: LightUni
       uDetailStrength: { value: def.detail.strength },
       uDetailFlow: { value: new Vector3(...(def.detail.flow ?? [0, 0, 0])) },
       uCore: { value: def.core },
+      uPatternSize: { value: new Vector2(...(def.pattern?.size ?? [1, 1])) },
+      uPatternStrength: { value: def.pattern?.strength ?? 0 },
+      uRelief: { value: def.pattern?.relief ?? 0 },
+      uTint: { value: def.pattern?.tint ?? def.color },
+      uTintAmount: { value: def.pattern?.tint ? 1 : 0 },
       uMaterialId: { value: def.id },
       uObjectId: { value: 0 },
       uGlow: { value: def.glow },
@@ -123,7 +140,7 @@ export function createSurfaceMaterial(def: AsciiMaterialRecord, lights: LightUni
       uShine: { value: def.water?.shine ?? 1 },
       ...lights,
       ...weather,
-      ...occlusion,
+      ...layer,
     },
   });
 }

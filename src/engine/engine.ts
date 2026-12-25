@@ -4,7 +4,7 @@ import { createComposePass } from './ascii/compose-pass';
 import { AsciiLayer, type DepthCues, type Occluder } from './ascii/layer';
 import { GridCamera, type GridFrame } from './camera/grid-camera';
 import { MaterialLibrary } from './materials/library';
-import { createSurfaceMaterial, type OcclusionUniforms } from './materials/surface-material';
+import { createSurfaceMaterial, type LayerUniforms } from './materials/surface-material';
 import { FrameStats } from './metrics/frame-stats';
 import { type Contact, LightRig, MAX_POINT } from './scene/lights';
 import { RainField } from './scene/rain';
@@ -108,7 +108,7 @@ export class AsciiEngine {
   private contacts: Contact[] = [];
   /** Há algo visível na grade `detail`? Sem nada, ela não roda. */
   private detailed = false;
-  private readonly occlusion: Record<LayerName, OcclusionUniforms>;
+  private readonly occlusion: Record<LayerName, LayerUniforms>;
   private width: number;
   private height: number;
   private nextObjectId = 1;
@@ -130,7 +130,8 @@ export class AsciiEngine {
     this.renderer.setPixelRatio(1);
     this.stats = new FrameStats(gl);
     options.canvas.addEventListener('webglcontextrestored', this.onRestored);
-    const occlusion = (on: boolean): OcclusionUniforms => ({
+    const occlusion = (on: boolean): LayerUniforms => ({
+      uCellWorld: { value: new Vector2(1, 1) },
       uOcclude: { value: on }, tOccluder: { value: null }, uOccluderScale: { value: new Vector2(1, 1) }, uOccluderShift: { value: new Vector2() }, uOccludeBias: { value: 0.04 },
     });
     this.occlusion = { scenery: occlusion(false), detail: occlusion(true), character: occlusion(true) };
@@ -251,6 +252,8 @@ export class AsciiEngine {
     this.weather.update(this.materials);
     this.castShadows();
 
+    this.occlusion.scenery.uCellWorld.value.set(cellWidth / ppu, cellHeight / ppu);
+    for (const name of ['detail', 'character'] as const) this.occlusion[name].uCellWorld.value.set(fineWidth / ppu, fineHeight / ppu);
     const pass = { renderer: this.renderer, scene: this.scene, camera: this.camera.object, pixelsPerUnit: ppu, library: this.materials };
     scenery.render({ ...pass, frame, cues: this.cues('scenery'), occluder: null });
     const raining = this.renderRain(frame); // antes de a câmera ir para as grades finas
