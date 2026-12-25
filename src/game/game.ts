@@ -42,6 +42,12 @@ export interface Game {
   readonly next: RealmId | null;
   /** Ele entrou na passagem. Sem ninguém para cuidar da cortina, a viagem é na hora. */
   onCross: (to: RealmId) => void;
+  /** Fundo de menu: põe o herói parado no melhor ponto do lugar atual, de frente para quem olha. */
+  pose(): void;
+  /** Fundo de menu: só o ar e o corpo, sem luta. */
+  idle(dt: number): void;
+  /** Enquadra o herói numa fração da tela: 0,5 e 0,5 é o meio. O passeio da câmera até lá leva uns décimos. */
+  frame(x: number, y: number, zoom: number, dt: number): void;
   /** Aplica as opções gráficas. `lens` abre o foco raso, para o menu. */
   setGraphics(g: Graphics, lens?: number): void;
   readonly graphics: Graphics;
@@ -349,6 +355,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     follow(Infinity);
   };
   settle();
+  const framed = { x: 0.5, y: 0.5 };
   const game: Game = {
     engine, demo, fight, effects, step, follow, worlds,
     get graphics() { return graphics; },
@@ -365,6 +372,25 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       engine.weather.time += 0.001;
       settle();
       realm.update(engine.weather.time, 0, fight.hero);
+    },
+    pose() {
+      const shot = worlds.now.shots[0]!;
+      Object.assign(fight.hero, { x: shot.at.x, z: shot.at.z, heading: 0.35, speed: 0 });
+      settle();
+      framed.x = NaN;
+    },
+    idle(dt) { moveHero(dt); effects.update(dt, []); sparkle(dt); worlds.update(engine.weather.time, dt, fight.hero); },
+    frame(x, y, zoom, dt) {
+      const { camera } = engine, k = Number.isNaN(framed.x) ? 1 : 1 - Math.exp(-7 * dt);
+      if (k === 1) Object.assign(framed, { x, y });
+      framed.x += (x - framed.x) * k;
+      framed.y += (y - framed.y) * k;
+      camera.pixelsPerUnit = Math.round(zoom * (height / 1080));
+      // Um vaivém lento, para a cena nunca parecer uma foto.
+      const t = engine.weather.time, px = (framed.x - 0.5) * engine.renderer.domElement.width + 14 * Math.sin(t * 0.21), py = (framed.y - 0.5) * height + 8 * Math.sin(t * 0.17 + 1);
+      camera.target.set(fight.hero.x, 1, fight.hero.z).sub(camera.groundDirection(1, 0, side).multiplyScalar(px / camera.pixelsPerUnit));
+      camera.target.y += py / camera.pixelsPerUnit / Math.cos(camera.pitch);
+      settled.copy(camera.target);
     },
     resize(w, h) { height = h; engine.resize(w, h); follow(Infinity); },
     retry() { fight.retry(); closing = 1; settle(); },

@@ -1,0 +1,52 @@
+/** O que o jogador escolheu e até onde foi. Fica no navegador dele; sem permissão para guardar, vale só nesta sessão. */
+import { type Graphics, PROFILES, type Quality } from '../graphics';
+import type { RealmId } from '../realms';
+
+export type Action = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'ataque' | 'investida' | 'crescente' | 'constelacao' | 'lua' | 'pausa';
+export const DEFAULT_KEYS: Readonly<Record<Action, readonly string[]>> = {
+  cima: ['KeyW', 'ArrowUp'], baixo: ['KeyS', 'ArrowDown'], esquerda: ['KeyA', 'ArrowLeft'], direita: ['KeyD', 'ArrowRight'],
+  ataque: ['KeyJ', 'Mouse0'], investida: ['Space', 'Mouse2'], crescente: ['KeyQ'], constelacao: ['KeyE'], lua: ['KeyR'], pausa: ['Escape', 'KeyP'],
+};
+export interface Settings {
+  quality: Quality | 'sua';
+  graphics: Graphics;
+  keys: Record<Action, string[]>;
+  /** Mostra o tempo de quadro no canto. */
+  stats: boolean;
+  /** O capítulo mais longe a que chegou. */
+  reached: RealmId | null;
+}
+const PLACE = 'trinity.opcoes.1';
+const fresh = (): Settings => ({ quality: 'cinema', graphics: { ...PROFILES.cinema }, keys: Object.fromEntries(Object.entries(DEFAULT_KEYS).map(([k, v]) => [k, [...v]])) as Settings['keys'], stats: false, reached: null });
+
+/** Junta o que foi guardado com o padrão, campo a campo: um valor estragado ou de outra versão não derruba o jogo. */
+export function restore(text: string | null): Settings {
+  const s = fresh();
+  try {
+    const old = JSON.parse(text ?? '{}') as Partial<Settings>;
+    if (old.quality && (old.quality === 'sua' || old.quality in PROFILES)) s.quality = old.quality;
+    if (s.quality !== 'sua') s.graphics = { ...PROFILES[s.quality] };
+    else for (const k of Object.keys(s.graphics) as (keyof Graphics)[]) { const v = old.graphics?.[k]; if (typeof v === typeof s.graphics[k] && (typeof v !== 'number' || (v >= 0 && v <= 2))) (s.graphics as unknown as Record<string, unknown>)[k] = v; }
+    if (!(s.graphics.scale >= 0.5)) s.graphics.scale = 1;
+    for (const k of Object.keys(s.keys) as Action[]) { const v = old.keys?.[k]; if (Array.isArray(v) && v.length && v.every((c) => typeof c === 'string')) s.keys[k] = [...v]; }
+    if (typeof old.stats === 'boolean') s.stats = old.stats;
+    if (['bosque', 'vila', 'passo', 'lua'].includes(old.reached as string)) s.reached = old.reached!;
+  } catch { return fresh(); }
+  return s;
+}
+export function load(): Settings { try { return restore(localStorage.getItem(PLACE)); } catch { return fresh(); } }
+export function save(s: Settings): void { try { localStorage.setItem(PLACE, JSON.stringify(s)); } catch { /* sem permissão: vale só agora */ } }
+
+const NAMES: Record<string, string> = { Space: 'Espaço', Escape: 'Esc', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', ShiftLeft: 'Shift', ShiftRight: 'Shift dir.', ControlLeft: 'Ctrl', AltLeft: 'Alt', Enter: 'Enter', Tab: 'Tab', Backspace: 'Apagar', Mouse0: 'Botão esq.', Mouse1: 'Botão do meio', Mouse2: 'Botão dir.' };
+/** Nome curto de uma tecla, como está escrito nela. */
+export const keyName = (code: string): string => NAMES[code] ?? code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ');
+/** Dá uma tecla a uma ação e a tira de quem a tinha. Quem ficaria sem nenhuma troca com a antiga. */
+export function rebind(keys: Record<Action, string[]>, action: Action, code: string): void {
+  const old = keys[action][0]!;
+  if (old === code) return;
+  for (const k of Object.keys(keys) as Action[]) {
+    if (k === action) continue;
+    if (keys[k].includes(code)) { keys[k] = keys[k].filter((c) => c !== code); if (!keys[k].length) keys[k] = [old]; }
+  }
+  keys[action] = [code, ...keys[action].slice(1).filter((c) => c !== code)];
+}

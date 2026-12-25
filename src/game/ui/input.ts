@@ -1,0 +1,108 @@
+/** Teclado, mouse e controle. No jogo viram ações; num menu, passos. As teclas são as que o jogador escolheu. */
+import type { Orders } from '../rules';
+import type { Action, Settings } from './settings';
+
+export type Step = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'sim' | 'volta' | 'pausa';
+/** Botões do controle padrão do navegador: 0 e 1 embaixo e à direita, 2 e 3 à esquerda e em cima, 5 e 7 no ombro direito. */
+const PAD: readonly (readonly [button: number, action: 'ataque' | 'investida' | 'crescente' | 'constelacao' | 'lua'])[] = [[0, 'investida'], [1, 'investida'], [2, 'ataque'], [3, 'constelacao'], [5, 'crescente'], [7, 'lua'], [4, 'crescente']];
+const PAD_MENU: Record<number, Step> = { 0: 'sim', 1: 'volta', 9: 'pausa', 12: 'cima', 13: 'baixo', 14: 'esquerda', 15: 'direita' };
+const DEAD = 0.28;
+
+export class Input {
+  /** Um menu está aberto: as teclas viram passos. */
+  menu = true;
+  onStep: (step: Step) => void = () => {};
+  onPause: () => void = () => {};
+  /** Avisa qual foi o último aparelho usado, para as dicas de botão. */
+  onDevice: (pad: boolean) => void = () => {};
+  private readonly held = new Set<Action>();
+  private readonly pressed = new Set<Action>();
+  private capture: ((code: string | null) => void) | null = null;
+  private buttons: boolean[] = [];
+  private stick = { x: 0, y: 0, dir: '' as Step | '', wait: 0 };
+  private pad = false;
+
+  constructor(private readonly settings: Settings, target: EventTarget = window) {
+    const on = (type: string, f: (e: never) => void) => target.addEventListener(type, f as EventListener);
+    on('blur', () => { this.held.clear(); this.pressed.clear(); });
+    on('keydown', (e: KeyboardEvent) => {
+      if (this.capture) { e.preventDefault(); if (!e.repeat) this.finish(e.code === 'Escape' ? null : e.code); return; }
+      if (e.ctrlKey || e.metaKey) return;
+      this.device(false);
+      if (this.menu) {
+        const step = this.menuKey(e.code);
+        if (step) { e.preventDefault(); if (!e.repeat || /^(cima|baixo|esquerda|direita)$/.test(step)) this.onStep(step); }
+        return;
+      }
+      const a = this.actionOf(e.code);
+      if (!a) return;
+      e.preventDefault();
+      if (!e.repeat) this.down(a);
+    });
+    on('keyup', (e: KeyboardEvent) => { const a = this.actionOf(e.code); if (a) this.held.delete(a); });
+    on('mousedown', (e: MouseEvent) => {
+      if (this.capture) { e.preventDefault(); e.stopPropagation(); this.finish(`Mouse${e.button}`); return; }
+      if (this.menu) return;
+      const a = this.actionOf(`Mouse${e.button}`);
+      if (a) this.down(a);
+    });
+    on('mouseup', (e: MouseEvent) => { const a = this.actionOf(`Mouse${e.button}`); if (a) this.held.delete(a); });
+    on('contextmenu', (e: Event) => e.preventDefault());
+  }
+
+  private actionOf(code: string): Action | undefined { return (Object.keys(this.settings.keys) as Action[]).find((a) => this.settings.keys[a].includes(code)); }
+  private menuKey(code: string): Step | null {
+    if (code === 'Enter' || code === 'Space' || code === 'NumpadEnter') return 'sim';
+    if (code === 'Escape' || code === 'Backspace') return 'volta';
+    const a = this.actionOf(code);
+    return a === 'cima' || a === 'baixo' || a === 'esquerda' || a === 'direita' ? a : ({ ArrowUp: 'cima', ArrowDown: 'baixo', ArrowLeft: 'esquerda', ArrowRight: 'direita' } as Record<string, Step>)[code] ?? null;
+  }
+  private down(a: Action): void { if (a === 'pausa') this.onPause(); else { this.held.add(a); this.pressed.add(a); } }
+  private device(pad: boolean): void { if (pad !== this.pad) { this.pad = pad; this.onDevice(pad); } }
+  private finish(code: string | null): void { const f = this.capture!; this.capture = null; f(code); }
+
+  /** Espera a próxima tecla ou botão do mouse. Esc desiste. */
+  next(): Promise<string | null> { return new Promise((done) => { this.capture = done; }); }
+  /** Solta tudo: ao abrir ou fechar um menu, nenhuma tecla continua valendo do outro lado. */
+  release(): void { this.held.clear(); this.pressed.clear(); this.stick.dir = ''; }
+
+  /** Uma vez por quadro: o controle não avisa, é preciso perguntar. */
+  poll(dt: number): void {
+    const pad = navigator.getGamepads?.().find((p) => p?.connected);
+    if (!pad) { this.stick.x = this.stick.y = 0; this.buttons = []; return; }
+    const now = pad.buttons.map((b) => b.pressed || b.value > 0.5), x = pad.axes[0] ?? 0, y = pad.axes[1] ?? 0, far = Math.hypot(x, y), k = far < DEAD ? 0 : Math.min(1, (far - DEAD) / (0.92 - DEAD)) / far;
+    this.stick.x = x * k;
+    this.stick.y = -y * k;
+    if (k > 0 || now.some(Boolean)) this.device(true);
+    now.forEach((on, i) => {
+      if (!on || this.buttons[i] || this.capture) return;
+      const step = PAD_MENU[i];
+      if (this.menu) { if (step) this.onStep(step); return; }
+      if (step === 'pausa') this.onPause();
+      for (const [b, a] of PAD) if (b === i) this.pressed.add(a);
+    });
+    this.buttons = now;
+    if (!this.menu) return;
+    // No menu a alavanca anda um passo e, segurada, repete.
+    const dir: Step | '' = Math.abs(this.stick.y) > 0.6 ? (this.stick.y > 0 ? 'cima' : 'baixo') : Math.abs(this.stick.x) > 0.6 ? (this.stick.x > 0 ? 'direita' : 'esquerda') : '';
+    this.stick.wait -= dt;
+    if (dir && (dir !== this.stick.dir || this.stick.wait <= 0)) { this.stick.wait = dir === this.stick.dir ? 0.13 : 0.4; this.onStep(dir); }
+    this.stick.dir = dir;
+  }
+
+  /** As ordens deste quadro. `ground` leva uma direção da tela para o chão. */
+  orders(ground: (x: number, y: number) => { x: number; z: number }): Orders {
+    const has = (a: Action) => (this.held.has(a) ? 1 : 0);
+    let x = has('direita') - has('esquerda') + this.stick.x, y = has('cima') - has('baixo') + this.stick.y;
+    const l = Math.hypot(x, y);
+    if (l > 1) { x /= l; y /= l; }
+    const d = ground(x, y), o: Orders = { x: d.x, z: d.z }, p = this.pressed;
+    if (p.has('ataque')) o.attack = true;
+    if (p.has('investida')) o.dash = true;
+    if (p.has('crescente')) o.crescente = true;
+    if (p.has('constelacao')) o.constelacao = true;
+    if (p.has('lua')) o.lua = true;
+    p.clear();
+    return o;
+  }
+}
