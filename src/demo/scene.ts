@@ -149,7 +149,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     { material: 'laje', seed: 5, points: [[-2.4, -1.15, 0.62], [-2.35, -0.6, 0.6], [-2.05, -0.05, 0.42]] },
   ]), { material: byName, castShadow: false });
   // A queda e a espuma vão para a grade fina: metade do tamanho do caractere, quatro vezes mais fios.
-  engine.add(fall.object, { material: byName, layer: (_mesh, source) => (/^(cascata|espuma)$/.test(source.name) ? 'detail' : 'scenery'), castShadow: (mesh) => (mesh.material as { name: string }).name === 'rocha' });
+  engine.add(fall.object, { material: byName, layer: (_mesh, source) => (/^(cascata|espuma|gota-.*|rocha-molhada)$/.test(source.name) ? 'detail' : 'scenery'), castShadow: (mesh) => (mesh.material as { name: string }).name === 'rocha' });
   const crossing = bridge();
   crossing.position.set(PLACES.bridge[0], 0, PLACES.bridge[1]);
   crossing.rotation.y = 0.62;

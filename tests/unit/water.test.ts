@@ -1,9 +1,10 @@
 /** Rio, lago e folhas: a geometria que o material de água e a demo usam. */
-import { Vector2, Vector3 } from 'three';
+import { Box3, type InstancedMesh, type Mesh, Vector2, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { fallingLeaves, type Leaves } from '../../src/models/leaves';
 import { tree } from '../../src/models/nature';
 import { type Bed, LEVEL, waterway } from '../../src/models/river';
+import { waterfall } from '../../src/models/waterfall';
 
 const BED: Bed = [[0, -6, 0.6, 1], [0.4, -3, 0.5, 1.4], [0, 0, 0.6, 1], [0, 2, 0.7, 0.8]], POND = { x: 0, z: 3.5, radiusX: 1.8, radiusZ: 1.4 };
 const way = waterway(POND, BED);
@@ -105,5 +106,64 @@ describe('folhas caindo', () => {
     walk(leaves, 22, 1.09, 1.5, 1.5, () => { for (const { at } of seen(leaves)) if (Math.abs(at.y - 0.02) < 1e-9) resting.add(at.x < 0.3 ? 'no pé, para dentro' : 'no pé'); else if (Math.abs(at.y - 2.52) < 1e-9 && at.x > 0.3) resting.add('no ar'); });
     expect(resting.has('no pé')).toBe(true);
     expect(resting.has('no ar')).toBe(false);
+  });
+});
+
+describe('cachoeira', () => {
+  // De frente para +z, com a beira em z = 0: x é a largura, e z o quanto a água avança.
+  const make = () => waterfall({ at: [0, 0], turn: 0, left: [[-6, -4], [-2, -1]], right: [[2, -1], [6, -4]], bed: [[0, -8, 0.6, 1], [0, 0, 0.6, 1]] });
+  const swarms = (fall: ReturnType<typeof make>) => fall.object.children.filter((o): o is InstancedMesh => (o as InstancedMesh).isInstancedMesh);
+  const drops = (mesh: InstancedMesh) => { const m = mesh.instanceMatrix.array; return Array.from({ length: mesh.count }, (_, i) => ({ i, at: new Vector3(m[i * 16 + 12], m[i * 16 + 13], m[i * 16 + 14]), wide: m[i * 16]!, tall: m[i * 16 + 5]! })); };
+  const name = (o: unknown) => ((o as Mesh).material as { name: string }).name;
+
+  it('toda gota é pequena, ou está escondida, e fica na frente do paredão', () => {
+    const fall = make();
+    for (let t = 0; t < 6; t += 0.13) {
+      fall.splash(t);
+      for (const mesh of swarms(fall)) for (const d of drops(mesh)) {
+        expect(d.wide).toBeLessThan(0.06);
+        expect(d.tall).toBeLessThan(0.2);
+        if (d.wide <= 0) continue;
+        expect(Math.abs(d.at.x)).toBeLessThan(2.6);
+        expect(d.at.z).toBeGreaterThan(-0.1);
+        expect(d.at.z).toBeLessThan(2.6);
+        expect(d.at.y).toBeLessThan(fall.height + 0.8);
+      }
+    }
+  });
+  it('a mesma hora dá a mesma imagem, também voltando o relógio', () => {
+    const fall = make(), all = (t: number) => { fall.splash(t); return swarms(fall).flatMap((m) => Array.from(m.instanceMatrix.array)); };
+    const first = all(3.21);
+    expect(all(3.4)).not.toEqual(first);
+    expect(all(9)).not.toEqual(first);
+    expect(all(3.21)).toEqual(first);
+  });
+  it('as gotas caem, desviam nas pedras sem entrar nelas, e chegam ao poço', () => {
+    const fall = make(), stones = fall.object.children.find((o) => name(o) === 'rocha-molhada') as Mesh, heavy = swarms(fall).filter((m) => name(m) !== 'espuma');
+    expect(new Box3().setFromObject(stones).max.z).toBeGreaterThan(0.45); // saem para fora da cortina
+    const last = new Map<string, Vector3>();
+    let down = 0, sideways = 0, lowest = 9, gone = 0, vanished = 0;
+    for (let f = 0; f < 240; f++) {
+      fall.splash(f / 60);
+      for (const mesh of heavy) for (const d of drops(mesh)) {
+        const key = name(mesh) + d.i, before = last.get(key);
+        if (d.wide <= 0) { if (before) { gone++; if (before.y > LEVEL + 0.15) vanished++; } last.delete(key); continue; }
+        if (before && before.distanceTo(d.at) < 0.2) { if (d.at.y < before.y) down++; if (Math.abs(d.at.x - before.x) > 0.003) sideways++; }
+        lowest = Math.min(lowest, d.at.y);
+        last.set(key, d.at);
+      }
+    }
+    expect(down).toBeGreaterThan(10_000);
+    expect(sideways).toBeGreaterThan(2000); // sem pedra, caem retas: este número seria zero
+    expect(lowest).toBeLessThan(LEVEL + 0.06);
+    // E nenhuma some no meio do ar: a última posição vista de cada uma é perto da água.
+    expect(vanished, `${vanished} de ${gone}`).toBeLessThan(gone * 0.05);
+  });
+  it('os respingos saem das batidas: sempre há muitos no ar, e nenhum passa muito da beira', () => {
+    const fall = make(), spray = swarms(fall).find((m) => name(m) === 'espuma')!;
+    let shown = 0, high = 0;
+    for (let t = 0; t < 6; t += 0.1) { fall.splash(t); for (const d of drops(spray)) if (d.wide > 0) { shown++; high = Math.max(high, d.at.y); } }
+    expect(shown / 60).toBeGreaterThan(100);
+    expect(high).toBeLessThan(fall.height + 0.6);
   });
 });
