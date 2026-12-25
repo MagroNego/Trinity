@@ -1,9 +1,13 @@
 /** O ceifador, nosso personagem: elmo fechado de cavaleiro com penacho, e do pescoço para baixo couro e pano, para correr. A barra da capa, a ponta do penacho e a foice se desfazem em luz azul. */
-import { CylinderGeometry, TorusGeometry, Vector2, Vector3 } from 'three';
+import { type BufferGeometry, CylinderGeometry, TorusGeometry, Vector2, Vector3 } from 'three';
 import { BLUE_MOON, crescent } from './scythe';
-import { ball, box, dome, feather, type Outfit, rim, type Tailor, visor } from './tailor';
+import { ball, box, dome, feather, type Outfit, patch, type Ring, rim, shell, type Tailor } from './tailor';
 
 const up = new Vector3(0, 1, 0);
+
+/** O elmo é maior que a cabeça de verdade, a partir do pescoço: visto de cima e de longe, é dele que se precisa saber onde começa e onde acaba. */
+const HEAD = 1.2, NECK = 1.545;
+const grow = <G extends BufferGeometry>(g: G): G => g.translate(0, -NECK, 0).scale(HEAD, HEAD, HEAD).translate(0, NECK + 0.012, 0) as G;
 
 /** Bordado da capa, em metros: do meio das costas para os lados e da nuca para a barra. */
 type Spot = readonly [number, number];
@@ -38,8 +42,8 @@ function wear(t: Tailor): void {
   for (const g of [moon.body, moon.edge]) t.rigid('DEF-spine003', 'lua', g.scale(0.8, 0.8, 1).translate(0.016, 1.275, 0.175));
   // Fechos do gibão, descendo do medalhão.
   for (const [i, y] of [1.175, 1.135].entries()) t.rigid(i ? 'DEF-spine001' : 'DEF-spine002', 'friso', box(0, y, 0.146, 0.05, 0.014, 0.022));
-  // Lenço enrolado no pescoço, por cima da gola da capa, com um broche.
-  t.rigid('DEF-spine003', 'capa-noite', ball(0, 1.46, -0.12, 0.145, 0.085, 0.09), new TorusGeometry(0.1, 0.042, 7, 18).deleteAttribute('uv').rotateX(Math.PI / 2 + 0.24).translate(0, 1.485, 0.004), new TorusGeometry(0.112, 0.032, 7, 18).deleteAttribute('uv').rotateX(Math.PI / 2 + 0.42).translate(0, 1.44, 0.016));
+  // Lenço enrolado no pescoço, por cima da gola da capa, com um broche. É quase preto: separa a cabeça do corpo.
+  t.rigid('DEF-spine003', 'gola', ball(0, 1.46, -0.12, 0.145, 0.085, 0.09), new TorusGeometry(0.1, 0.042, 7, 18).deleteAttribute('uv').rotateX(Math.PI / 2 + 0.24).translate(0, 1.485, 0.004), new TorusGeometry(0.112, 0.032, 7, 18).deleteAttribute('uv').rotateX(Math.PI / 2 + 0.42).translate(0, 1.44, 0.016));
   t.rigid('DEF-spine003', 'friso', new CylinderGeometry(0.026, 0.026, 0.024, 8).deleteAttribute('uv').rotateX(Math.PI / 2 - 0.3).translate(0.06, 1.425, 0.142));
   for (const side of ['L', 'R'] as const) {
     const s = side === 'L' ? 1 : -1, shoulder = t.joint(`DEF-upper_arm${side}`), shin = t.joint(`DEF-shin${side}`), foot = t.joint(`DEF-foot${side}`), thigh = t.joint(`DEF-thigh${side}`), arm = t.joint(`DEF-forearm${side}`), hand = t.joint(`DEF-hand${side}`), along = hand.clone().sub(arm).normalize(), bone = `DEF-upper_arm${side}`;
@@ -68,20 +72,14 @@ function wear(t: Tailor): void {
     t.rigid(`DEF-shin${side}`, 'placa', feather(new Vector3(shin.x, shin.y - 0.05, shin.z + 0.068), new Vector3(0, -1, 0.01), new Vector3(0, 0, 1), 0.26, 0.07, 0.022));
     for (const [k, w, m] of [[0.17, 0.045, 'correia'], [0.5, 0.022, 'correia'], [0.78, 0.022, 'correia']] as const) t.band({ material: m, center: shin.clone().lerp(foot, k), normal: up, width: w, lift: 0.018, reach: 0.12 });
   }
-  // Elmo fechado: calota, nuca em lâminas, viseira em bico, e a fresta com o luar dentro.
-  const H = 'DEF-head';
-  t.rigid(H, 'placa', dome(0, 1.705, -0.006, 0.13, [0.93, 1.15, 1.06], 0.56), new CylinderGeometry(0.119, 0.112, 0.1, 16, 1, true).deleteAttribute('uv').scale(1, 1, 1.05).translate(0, 1.64, -0.006),
-    new CylinderGeometry(0.113, 0.138, 0.055, 16, 1, true).deleteAttribute('uv').scale(1, 1, 1.06).translate(0, 1.572, -0.008));
-  t.rigid(H, 'placa', visor([[1.7, 0.137, 0.034], [1.665, 0.136, 0.085], [1.63, 0.13, 0.062], [1.575, 0.118, 0.012]]));
-  t.rigid(H, 'fresta', visor([[1.782, 0.128, 0.014], [1.695, 0.13, 0.022]], 1.2));
-  for (const s of [-1, 1]) t.rigid(H, 'olhos', new CylinderGeometry(0.138, 0.14, 0.05, 5, 1, true, s * 0.44 - 0.3, 0.6).deleteAttribute('uv').scale(0.98, 1, 1.12).translate(0, 1.737, 0.012));
-  t.rigid(H, 'friso', visor([[1.812, 0.122, 0.01], [1.782, 0.13, 0.012]], 1.5), visor([[1.702, 0.141, 0.038], [1.684, 0.141, 0.056]], 1.42));
-  // Respiros da viseira, só de um lado, como nos elmos de justa.
-  for (const [i, x] of [0.05, 0.082].entries()) t.rigid(H, 'fresta', box(x, 1.655 - i * 0.004, 0.168 - i * 0.026, 0.014, 0.034, 0.03));
-  for (const s of [-1, 1]) t.rigid(H, 'friso', new CylinderGeometry(0.03, 0.03, 0.028, 10).deleteAttribute('uv').rotateZ(Math.PI / 2).translate(s * 0.127, 1.735, 0.0));
-  // Crista de prata da testa à nuca, com o pé do penacho.
-  t.rigid(H, 'friso', new TorusGeometry(0.143, 0.014, 5, 18, Math.PI * 0.86).deleteAttribute('uv').rotateY(-Math.PI / 2).rotateX(-0.12).scale(1.1, 1.05, 1).translate(0, 1.705, -0.006), new CylinderGeometry(0.026, 0.04, 0.05, 8).deleteAttribute('uv').rotateX(0.2).translate(0, 1.845, 0.045));
+  // Elmo aberto em T: aço em volta, sombra no rosto e dois olhos acesos. As faces se fecham em ponta no queixo.
+  const head = (material: string, ...pieces: BufferGeometry[]) => t.rigid('DEF-head', material, ...pieces.map(grow));
+  head('elmo', shell(HELM));
+  head('fresta', patch(HELM, [[1.61, -0.06, 0.06], [1.66, -0.12, 0.12], [1.72, -0.19, 0.19], [1.735, -0.84, 0.84], [1.77, -1.02, 1.02], [1.81, -0.96, 0.96], [1.828, -0.5, 0.5]]));
+  for (const s of [-1, 1]) head('olhos', patch(HELM, [[1.752, s * 0.4, s * 0.6], [1.772, s * 0.24, s * 0.8], [1.792, s * 0.3, s * 0.9], [1.806, s * 0.66, s * 0.88]].map(([y, a, b]) => [y!, Math.min(a!, b!), Math.max(a!, b!)] as const), 0.009));
 }
+/** Os anéis do elmo, do pescoço ao alto. */
+const HELM: readonly Ring[] = [[1.55, 0.066, 0.08, 0.02], [1.58, 0.082, 0.104, 0.034], [1.64, 0.1, 0.12, 0.036], [1.7, 0.114, 0.128, 0.026], [1.76, 0.12, 0.13, 0.014], [1.81, 0.116, 0.12, 0.008], [1.85, 0.096, 0.096, 0.004], [1.88, 0.062, 0.06, 0], [1.9, 0.012, 0.012, 0]];
 
 /**
  * Cada peça usa dois ou três glifos de densidade bem separada, da mesma família, e sem sorteio: metal em `o 8`, pano em `x X`,
@@ -93,19 +91,22 @@ export const REAPER: Outfit = {
     penacho: { glyphs: 'xX8', color: '#6f86d8', ink: [0.45, 1], variety: 0, contour: 0.9, crease: 0.15, glow: 0.15 },
     'penacho-luz': { glyphs: 'X8', color: '#4a86ff', core: '#cfe2ff', ink: [0.55, 1], variety: 0, contour: 0.7, crease: 0.1, glow: 0.8 },
     'penacho-ponta': { glyphs: 'o8', color: '#5b9cff', core: '#f1f7ff', ink: [0.7, 1], variety: 0, contour: 0.4, crease: 0, glow: 1.7 },
-    olhos: { glyphs: '@#', color: '#a9ccff', core: '#ffffff', ink: [1, 1], variety: 0, contour: 0, crease: 0, glow: 2.4 },
-    fresta: { glyphs: '#@', color: '#1d1b28', ink: [0.4, 0.8], variety: 0, contour: 0, crease: 0 },
+    olhos: { glyphs: '=8', color: '#1f7dff', core: '#4fb4ff', ink: [1, 1], variety: 0, contour: 0, crease: 0, glow: 1.9 },
+    // O elmo é a peça mais clara dele, e guarda um pouco de luz própria para não azular de noite.
+    elmo: { glyphs: '=o8', color: '#e6e6ee', core: '#fffaf0', ink: [0.52, 1], gamma: 1, variety: 0, contour: 1, crease: 0.1, glow: 0.16 },
+    gola: { glyphs: '.+', color: '#2a2f4a', ink: [0.16, 0.5], variety: 0, contour: 0.3, crease: 0 },
+    fresta: { glyphs: '.:', color: '#15141f', ink: [0.1, 0.35], variety: 0, contour: 0, crease: 0 },
     livro: { glyphs: '=x#', color: '#7c4f6a', ink: [0.45, 1], variety: 0, contour: 0.8, crease: 0.3 },
     bordado: { glyphs: '.*', color: '#c9dcff', core: '#ffffff', ink: [0.7, 1], variety: 0, contour: 0, crease: 0, glow: 0.45 },
     // Aço escuro: o claro é dos frisos, e é a diferença entre os dois que desenha a armadura.
     placa: { glyphs: '=o8', color: '#a3a8ba', ink: [0.36, 1], gamma: 0.95, variety: 0, contour: 1, crease: 0.2 },
     friso: { glyphs: '=8', color: '#f2ead8', ink: [0.72, 1], variety: 0, contour: 0, crease: 0 },
     // Couro azulado e escuro no corpo; o das correias e botas é quente. É essa diferença que separa as peças de longe.
-    gibao: { glyphs: '+xX', color: '#58607c', ink: [0.34, 0.92], variety: 0, contour: 1, crease: 0.25 },
+    gibao: { glyphs: '+xX', color: '#525a78', ink: [0.24, 0.74], variety: 0, contour: 1, crease: 0.25 },
     calca: { glyphs: '+xX', color: '#454a60', ink: [0.3, 0.8], variety: 0, crease: 0.25 },
     couro: { glyphs: '=x#', color: '#6e5a56', ink: [0.4, 0.95], variety: 0, crease: 0.3 },
     correia: { glyphs: '+#', color: '#a8876a', ink: [0.5, 1], variety: 0, contour: 0, crease: 0 },
-    tunica: { glyphs: '+xX', color: '#3f4a80', ink: [0.32, 0.85], variety: 0, crease: 0.3 },
+    tunica: { glyphs: '+xX', color: '#3f4a80', ink: [0.26, 0.74], variety: 0, crease: 0.3 },
     'capa-noite': { glyphs: '+xX', color: '#414e8c', ink: [0.32, 0.9], variety: 0, crease: 0.4 },
     // Para baixo o pano vira luz, em três passos.
     'capa-luz': { glyphs: 'xX8', color: '#3f64d6', ink: [0.42, 1], variety: 0, contour: 0.6, crease: 0.2, glow: 0.4 },
@@ -136,8 +137,8 @@ export const REAPER: Outfit = {
   },
   plume: {
     material: ['penacho', 'penacho-luz', 'penacho-ponta'],
-    // Crina cheia: nasce ao longo da crista, sobe pouco e cai pela nuca até o meio das costas.
-    points: [[1.84, 0.05], [1.905, 0.0], [1.93, -0.08], [1.9, -0.17], [1.81, -0.235], [1.69, -0.265], [1.56, -0.285], [1.43, -0.3]].map(([y, z]) => new Vector3(0, y!, z!)),
-    radius: (t) => 0.02 + 0.062 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.88)) ** 0.7,
+    // Crista de crina: nasce na testa, corre pelo alto do elmo e cai pelas costas. De frente é um risco no meio da cabeça, não uma antena.
+    points: [[1.87, 0.1], [1.945, 0.05], [1.985, -0.05], [1.975, -0.16], [1.91, -0.26], [1.8, -0.335], [1.66, -0.38], [1.5, -0.4]].map(([y, z]) => new Vector3(0, y!, z!)),
+    radius: (t) => 0.02 + 0.066 * Math.sin(Math.PI * Math.min(1, t * 0.98)) ** 0.8,
   },
 };
