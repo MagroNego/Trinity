@@ -73,7 +73,10 @@ Troca de glifo com a câmera andando e o relógio parado, em 12 quadros (`npm ru
 | Detalhe | 0,0137% | 0,3713% (perto; zero nas outras) |
 | Personagem | 0,0054% | 0,0180% (perto; zero nas outras) |
 
-O 0,3713% são 3 trocas em 12 quadros, todas em lâminas de capim mais finas que a célula. Com a câmera parada
+O 0,3713% são 3 trocas em 12 quadros, todas em lâminas de capim mais finas que a célula. Em 24 quadros a taxa
+cai para 0,1586%, o que combina com nenhuma troca nova: assenta no começo e não fica piscando.
+
+Com a câmera parada
 e o fogo variando, à noite, grama, terra, telha, reboco e viga não trocam de glifo; trocam a chama, os
 vaga-lumes, a água e a pele do personagem (`--flicker --clock`).
 
