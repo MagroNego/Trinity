@@ -8,7 +8,7 @@ import { MODE } from '../../src/engine/ascii/params';
 import { createSelectPass } from '../../src/engine/ascii/select-pass';
 import { MaterialLibrary } from '../../src/engine/materials/library';
 import { half, readCanvas, readCells } from './cells';
-import { current, loose, fog, pointLight, rain, shadow, water } from './weather-harness';
+import { shade, current, loose, waterHue, fog, pointLight, rain, shadow, water } from './weather-harness';
 import * as depth from './depth-harness';
 import { type CellResult, EMPTY_CELL, type Sample, selectGlyph } from '../select-reference';
 
@@ -23,7 +23,7 @@ function parity(samplesX: number, samplesY: number, cellWidth: number, cellHeigh
   const lib = new MaterialLibrary();
   lib.define('a', { glyphs: '8@%&#0S$B9653ZXox=+:;', color: '#fff', variety: 0.9, pattern: { kind: 'cells', size: [1, 1], grain: 0.6 } });
   lib.define('b', { glyphs: ' .`:~"+*=x', color: '#fff', gamma: 2.6, variety: 1, contour: 0, hold: 0.2 });
-  lib.define('c', { glyphs: '@8%&WRX5Zaeoxs=+:', color: '#fff', variety: 0.35, crease: 0.3, inner: 0.4 });
+  lib.define('c', { glyphs: '@8%&WRX5Zaeoxs=+:', color: '#fff', variety: 0.35, crease: 0.3, inner: 0.4, shade: 0.8 });
   const w = W * samplesX, h = H * samplesY;
   const color = new Float32Array(w * h * 4), nd = new Float32Array(w * h * 4), id = new Uint8Array(w * h * 4), edge = new Uint8Array(w * h * 4);
   const history = new Uint8Array(W * H * 4);
@@ -33,7 +33,7 @@ function parity(samplesX: number, samplesY: number, cellWidth: number, cellHeigh
     const base = r() ** 2, gx = (r() - 0.5) * base, gy = (r() - 0.5) * base, noise = r() * 0.1;
     const split = r() < 0.4 ? r() * samplesX : 99, tilt = (r() - 0.5) * 1.5, hole = r() < 0.45;
     const ma = Math.floor(r() * 3), mb = Math.floor(r() * 3), oa = 1 + Math.floor(r() * 200), ob = 1 + Math.floor(r() * 200);
-    const lineKind = r(), own = r() < 0.5, piece = r() < 0.4 ? 1 + Math.floor(r() * 255) : 0;
+    const lineKind = r(), own = r() < 0.5, piece = r() < 0.4 ? 1 + Math.floor(r() * 255) : 0, gloom = Math.floor(r() * 5) / 4;
     for (let i = 0; i < samplesX * samplesY; i++) {
       const x = i % samplesX, y = Math.floor(i / samplesX), right = x + tilt * y > split;
       const g = Math.max(0, base + gx * (x / samplesX - 0.5) + gy * (y / samplesY - 0.5) + noise * r());
@@ -46,9 +46,10 @@ function parity(samplesX: number, samplesY: number, cellWidth: number, cellHeigh
         silhouette: lineKind < 0.45 && Math.abs(x + tilt * y - split) < 0.7, own,
         crease: lineKind > 0.7 && Math.abs(y - samplesY / 2 + tilt * x) < 0.6,
         piece: right ? 0 : piece,
+        unlit: gloom,
       };
       samples.push(s);
-      color.set([...s.color, 1], at * 4);
+      color.set([...s.color, 1 + s.unlit!], at * 4);
       nd.set([0, 0, 1, s.depth], at * 4);
       id.set([s.material, s.object & 255, s.object >> 8, s.piece!], at * 4);
       edge.set([s.silhouette ? 255 : 0, s.crease ? 255 : 0, 0, s.own ? 0 : 255], at * 4);
@@ -148,7 +149,7 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
     seen.glyph.set(wet.glyph.subarray(i, i + 4), i);
     seen.ink.set(wet.ink.subarray(i, i + 4), i);
   }
-  let maxDiff = 0, actorPixels = 0, detailPixels = 0, haloPixels = 0;
+  let filled = 0, maxDiff = 0, actorPixels = 0, detailPixels = 0, haloPixels = 0;
   const wrong = { contourInVolume: 0, volumeInContour: 0 };
   for (const c of Object.values(cells)) for (let i = 0; i < c.cols * c.rows; i++) {
     const contour = CONTOUR_GLYPHS.includes(CHARSET[c.glyph[i * 4]!]!), mode = c.glyph[i * 4 + 1];
@@ -170,12 +171,29 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
     if (grid === D && D) detailPixels++;
     // O fundo da célula inteira leva uma sombra da cor dela; onde o glifo do cenário sumiu, fica o fundo dele.
     const own = grid && [0, 1, 2].some((k) => layer.ink[at + k]!) ? [0, 1, 2].map((k) => half(layer.ink[at + k]!) * halo) : [0, 1, 2].map((k) => half(cells.scenery.ink[place * 4 + k]!) * (1 - (engine.depth.halo * mask[place * 4 + 2]!) / 255));
+    // Material de fundo cheio: a cor dele enche a célula, mesmo onde o glifo dela sumiu, menos sob o personagem.
+    const fine = D && D.cells.glyph[cellAt(D) * 4 + 1] ? D : null, under = (fine ?? S).cells, spot = fine ? cellAt(fine) * 4 : place * 4;
+    const fill = grid === A || under.glyph[spot + 1] !== MODE.volume ? 0 : engine.materials.all[under.glyph[spot + 2]!]!.fill;
+    // O tom é a média das quatro células em volta que têm o mesmo material.
+    const blend = (g: Grid, material: number) => {
+      const at = [(x + g.at.x.offset + 0.5) / g.w - 0.5, (y + g.at.y.offset + 0.5) / g.h - 0.5] as const, low = at.map(Math.floor) as [number, number], sum = [0, 0, 0];
+      for (let k = 0; k < 4; k++) {
+        const ox = k & 1, oy = k >> 1, cx = Math.min(g.cells.cols - 1, Math.max(0, low[0] + ox)), cy = Math.min(g.cells.rows - 1, Math.max(0, low[1] + oy)), i = (cy * g.cells.cols + cx) * 4;
+        if (g.cells.glyph[i + 2] !== material || g.cells.glyph[i + 1] !== MODE.volume) continue;
+        const w = (ox ? at[0] - low[0] : 1 - at[0] + low[0]) * (oy ? at[1] - low[1] : 1 - at[1] + low[1]);
+        const ink = [0, 1, 2].map((c) => half(g.cells.ink[i + c]!)), peak = Math.max(...ink);
+        for (let c = 0; c < 3; c++) sum[c]! += ink[c]! * peak * w;
+      }
+      return sum;
+    };
+    const ground = fill ? blend(fine ?? S, under.glyph[spot + 2]!).map((v) => v * (1 - (engine.depth.halo * mask[place * 4 + (fine ? 3 : 2)]!) / 255) * fill) : own.map((v) => v * engine.wash);
+    if (fill) filled++;
     for (let k = 0; k < 3; k++) {
-      const expected = 255 * ((bg[k]! + own[k]! * engine.wash) * (1 - ink) + half(layer.ink[at + k]!) * halo * ink);
+      const expected = 255 * ((bg[k]! + ground[k]!) * (1 - ink) + half(layer.ink[at + k]!) * halo * ink);
       maxDiff = Math.max(maxDiff, Math.abs(expected - image.px[(y * image.w + x) * 4 + k]!));
     }
   }
-  return { maxDiff, actorPixels, detailPixels, haloPixels, raindrops, ...wrong };
+  return { filled, maxDiff, actorPixels, detailPixels, haloPixels, raindrops, ...wrong };
 }
 
 /**
@@ -190,6 +208,7 @@ function pan(size: string, moves: [number, number][], mood = 'limpo') {
   engine.setCell(CELL_OPTIONS.find((o) => o.key === size)!.cell);
   stage.hideBehindRock(false);
   stage.walkCamera(0);
+  camera.pixelsPerUnit = 205; // o percurso de outro teste pode ter terminado no poço, com a câmera aberta
   engine.render();
   let before = readCanvas(engine);
   const worst = { inside: 1, border: 1 }, band = Math.ceil(0.34 * camera.pixelsPerUnit) + 26; // mais uma célula da maior grade
@@ -342,5 +361,5 @@ function glide(anchored: boolean, followed: boolean) {
 }
 
 declare global { interface Window { gpuTests: Record<string, (...a: never[]) => unknown>; gpuReady: boolean } }
-window.gpuTests = { parity, reconstruct, pan, occlusion, glide, rain, fog, pointLight, shadow, water, current, loose, ...depth };
+window.gpuTests = { parity, reconstruct, pan, occlusion, glide, rain, fog, pointLight, shadow, water, current, loose, shade, waterHue, ...depth };
 window.gpuReady = true;

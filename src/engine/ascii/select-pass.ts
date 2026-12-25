@@ -77,10 +77,10 @@ vec3 inkFor(vec3 c, vec4 style, float boost) {
 }
 
 /** Alguma célula de outra grade está na frente desta, em qualquer pixel dela? */
-bool behind(sampler2D glyphs, sampler2D inks, ivec2 size, ivec2 low, float depth) {
+bool behind(sampler2D glyphs, sampler2D inks, ivec2 size, ivec2 low, float depth, float bias) {
   ivec2 from = max(low, ivec2(0)) / size, to = min(max(low + uCellPx - 1, ivec2(0)) / size, textureSize(glyphs, 0) - 1);
   for (int y = from.y; y <= to.y; y++) for (int x = from.x; x <= to.x; x++) {
-    if (texelFetch(glyphs, ivec2(x, y), 0).g > 0.0 && texelFetch(inks, ivec2(x, y), 0).a < depth - uParentBias) return true;
+    if (texelFetch(glyphs, ivec2(x, y), 0).g > 0.0 && texelFetch(inks, ivec2(x, y), 0).a < depth - bias) return true;
   }
   return false;
 }
@@ -99,17 +99,18 @@ void main() {
     if (prevMode != MODE_empty) prevKey = h.b + h.a * 256;
   }
 
-  vec3 color[NS]; float light[NS]; float edge[NS]; float depth[NS]; int key[NS]; int tile[NS]; float outer[NS];
+  vec3 color[NS]; float light[NS]; float edge[NS]; float depth[NS]; int key[NS]; int tile[NS]; float outer[NS]; float unlit[NS];
   int covered = 0;
   float mass = 0.0, nearest = 1e9;
   int edgeKey = -1;
   for (int i = 0; i < NS; i++) {
     ivec2 s = base + ivec2(i % SX, i / SX);
     vec4 c = texelFetch(tColor, s, 0);
-    light[i] = 0.0; edge[i] = 0.0; depth[i] = 0.0; key[i] = -1; tile[i] = 0; outer[i] = 0.0;
+    light[i] = 0.0; edge[i] = 0.0; depth[i] = 0.0; key[i] = -1; tile[i] = 0; outer[i] = 0.0; unlit[i] = 0.0;
     color[i] = c.rgb;
     if (c.a < 0.5) continue;
     covered++;
+    unlit[i] = c.a - 1.0;
     vec4 e = texelFetch(tEdge, s, 0);
     outer[i] = e.a;
     c.rgb *= 1.0 - e.b;
@@ -174,21 +175,24 @@ void main() {
     if (owner < 0) {
       for (int i = 0; i < NS; i++) if (key[i] >= 0) { owner = key[i]; break; }
     }
-    float n = 0.0, mean = 0.0;
+    float n = 0.0, mean = 0.0, dark = 0.0;
     float mine[NS];
     for (int i = 0; i < NS; i++) {
       mine[i] = 0.0;
       if (key[i] != owner) continue;
       mine[i] = light[i];
-      mean += light[i]; ink += color[i]; cellDepth += depth[i]; n += 1.0;
+      mean += light[i]; dark += unlit[i]; ink += color[i]; cellDepth += depth[i]; n += 1.0;
     }
-    mean /= n; ink /= n; cellDepth /= n;
+    mean /= n; dark /= n; ink /= n; cellDepth /= n;
     int row = owner & 255;
     vec4 head = texelFetch(tMaterials, ivec2(0, row), 0);
     vec4 style = texelFetch(tMaterials, ivec2(1, row), 0), more = texelFetch(tMaterials, ivec2(2, row), 0);
     float range = max(head.z - head.y, 1e-4);
     float target = pow(mean, head.w) * mix(0.6, 1.0, float(covered) / float(NS));
-    float contrast = min(1.0, normalizeInto(mine, shape) / P_shapeFullContrast);
+    // Na sombra o glifo some e fica o tom: a letra é de onde a luz bate.
+    float lit = 1.0 - texelFetch(tMaterials, ivec2(3, row), 0).y * smoothstep(P_shadeFrom, P_shadeTo, dark);
+    target *= lit;
+    float contrast = min(1.0, normalizeInto(mine, shape) / P_shapeFullContrast) * lit;
     float best = 1e9, kept = 1e9;
     int count = int(head.x);
     // Peça do padrão no meio da célula; sem padrão, o sorteio é por célula do mundo.
@@ -202,7 +206,7 @@ void main() {
       if (grain > 0.0) luck += grain * worldHash(place, int(g.x));
       float cost = miss * miss
         - P_shapeWeight * contrast * correlate(shape, tShapes, int(g.x))
-        + P_varietyWeight * style.z * luck;
+        + P_varietyWeight * style.z * lit * luck;
       if (cost < best) { best = cost; glyph = int(g.x); }
       if (int(g.x) == prevGlyph) kept = cost;
     }
@@ -212,8 +216,10 @@ void main() {
   }
 
   // 3. Célula inteira de outra grade na frente desta: ela vence, sem glifo cortado.
-  if (uHasParent && behind(tParentGlyph, tParentInk, uParentCellPx, cell * uCellPx + uParentShift, cellDepth)) return;
-  if (uHasDetail && behind(tDetailGlyph, tDetailInk, uCellPx, cell * uCellPx + uDetailShift, cellDepth)) return;
+  // Superfície de fundo cheio, como a água, cede menos à margem: meia célula cedida deixaria um retângulo preto nela.
+  float bias = uParentBias * (1.0 + 1.5 * texelFetch(tMaterials, ivec2(3, owner & 255), 0).x);
+  if (uHasParent && behind(tParentGlyph, tParentInk, uParentCellPx, cell * uCellPx + uParentShift, cellDepth, bias)) return;
+  if (uHasDetail && behind(tDetailGlyph, tDetailInk, uCellPx, cell * uCellPx + uDetailShift, cellDepth, uParentBias)) return;
   oGlyph = vec4(float(glyph), float(mode), float(owner & 255), float((owner >> 8) & 255)) / 255.0;
   // Só a tinta: o glifo não pode depender de onde a câmera está, ou trocaria com ela andando.
   float away = smoothstep(0.0, uFadeRange, cellDepth - uFocus);

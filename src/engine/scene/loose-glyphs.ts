@@ -43,6 +43,8 @@ export interface LooseGlyphsOptions {
   stretch?: number;
   /** Brilho mínimo, mesmo sem luz nenhuma. */
   glow?: number;
+  /** Quanto pega a cor da luz que chega nele, de 0 a 1. Padrão 0,1: água perto do fogo continua branca. */
+  tint?: number;
   /**
    * Largura e altura em metros. Com isto não há glifo: cada um é uma mancha translúcida, que tinge o fundo das células por
    * onde passa. É para névoa e para o corpo da água; a mancha é cortada pelo que estiver na frente, célula a célula.
@@ -70,7 +72,7 @@ export class LooseGlyphs extends Object3D {
 
   constructor(options: LooseGlyphsOptions) {
     super();
-    this.options = { size: [1, 1], turn: 0, stretch: 0, glow: 0.4, plate: 0.5, full: 205, ragged: 1, ...options };
+    this.options = { size: [1, 1], turn: 0, stretch: 0, glow: 0.4, tint: 0.1, plate: 0.5, full: 205, ragged: 1, ...options };
     const { glyphs, colors, paths, steps, period, count, own } = this.options;
     this.glyphs = [...glyphs].map(glyphIndex);
     const bad = [...glyphs].filter((ch, i) => this.glyphs[i]! < 1 || CONTOUR_ONLY.includes(ch));
@@ -86,7 +88,7 @@ export class LooseGlyphs extends Object3D {
 }
 
 const vertexShader = /* glsl */ `
-uniform float uTime, uPeriod, uTurn, uStretch, uGlow, uClimb, uFogDensity;
+uniform float uTime, uPeriod, uTurn, uStretch, uGlow, uTint, uClimb, uFogDensity;
 uniform vec2 uView, uCells, uSpan, uSize, uCellPx, uFogShape;
 uniform sampler2D tPaths, tScenery, tDetail, tActor;
 uniform vec4 uSceneryGrid, uDetailGrid, uActorGrid; // amostras por pixel, e a sobra da grade em pixels
@@ -145,9 +147,8 @@ void main() {
 #endif
   vec3 light = scatteredLight(world);
   float strong = max(light.r, max(light.g, light.b));
-  // A cor é a do enxame, com só um toque da cor da luz: água perto do fogo continua branca.
   float mist = exp(-uFogDensity * uFogShape.y * exp(-max(world.y - uFogShape.x, 0.0) / uFogShape.y) / uClimb);
-  vColor = vec4(uColors[int(hash(i, turn, 5) * float(uColorCount))] * mix(vec3(1.0), light / max(strong, 1e-3), 0.1) * clamp(strong, uGlow, 1.0), now.w * mist * (uOwnPath ? own.z : 1.0));
+  vColor = vec4(uColors[int(hash(i, turn, 5) * float(uColorCount))] * mix(vec3(1.0), light / max(strong, 1e-3), uTint) * clamp(strong, uGlow, 1.0), now.w * mist * (uOwnPath ? own.z : 1.0));
   vec2 q = position.xy * size;
   px += vec2(q.x * cos(tilt) - q.y * sin(tilt), q.x * sin(tilt) + q.y * cos(tilt));
 #ifdef VEIL
@@ -328,7 +329,7 @@ export class LoosePass {
     mesh = new Mesh(geometry, new ShaderMaterial({
       name: 'ascii:loose', glslVersion: GLSL3, vertexShader, fragmentShader: o.veil ? veilShader : fragmentShader, defines: o.veil ? { VEIL: 1 } : {}, ...OVER,
       uniforms: {
-        ...this.shared, tPaths: { value: paths }, uOwnPath: { value: !!o.own }, uPeriod: { value: o.period }, uTurn: { value: o.turn }, uStretch: { value: o.stretch }, uGlow: { value: o.glow }, uPlate: { value: o.plate },
+        ...this.shared, tPaths: { value: paths }, uOwnPath: { value: !!o.own }, uPeriod: { value: o.period }, uTurn: { value: o.turn }, uTint: { value: o.tint }, uStretch: { value: o.stretch }, uGlow: { value: o.glow }, uPlate: { value: o.plate },
         uSize: { value: new Vector2(...o.size) }, uVeil: { value: new Vector2(...(o.veil ?? [0, 0])) }, uRagged: { value: o.ragged },
         uGlyphs: { value: Array.from({ length: MAX_GLYPHS }, (_, i) => s.glyphs[i] ?? 0) }, uGlyphCount: { value: s.glyphs.length },
         // Como no passe final, a cor sai em sRGB.

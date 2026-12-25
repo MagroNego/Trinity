@@ -90,6 +90,14 @@ it('rio: os riscos descem inteiros, no sentido e na velocidade da corrente', asy
   expect(r.green).toBeLessThan(0.4);
   expect(r.strange).toBe(0);
 }, 60_000);
+it('com `shade`, a sombra perde a letra e fica só com o tom; ao sol nada muda', async () => {
+  const r = await call('shade');
+  expect(r['chao-liso:shadow']).toBeGreaterThan(20);
+  expect(r['chao-liso:shadowBlank']! / r['chao-liso:shadow']!).toBeGreaterThan(0.9);
+  expect(r['chao-liso:shadowTone']).toBe(r['chao-liso:shadow']);
+  expect(r['chao-cheio:shadowBlank']).toBe(0);
+  expect(r['chao-liso:litBlank']).toBeLessThan(0.02 * r['chao-liso:lit']!);
+}, 60_000);
 it('cachoeira: quase toda branca, com vãos na cor da corrente, e sempre mudando', async () => {
   const r = await call('current', true);
   expect(r.sameTime).toBe(0);
@@ -98,6 +106,13 @@ it('cachoeira: quase toda branca, com vãos na cor da corrente, e sempre mudando
   expect(r.green).toBeGreaterThan(0.02);
   expect(r.green).toBeLessThan(0.3);
   expect(r.strange).toBe(0);
+}, 60_000);
+
+it('água que não espelha guarda a própria cor perto do fogo', async () => {
+  const r = await call('waterHue');
+  expect(Math.min(r.lisaLit!, r.espelhoLit!)).toBeGreaterThan(1000);
+  expect(r.lisa).toBeLessThan(0.01);
+  expect(r.espelho).toBeGreaterThan(0.5); // a mesma água, espelhando, fica laranja
 }, 60_000);
 
 it('glifos soltos: só pintam com a cor declarada, somem atrás dos objetos e dependem só da hora', async () => {

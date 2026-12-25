@@ -38,6 +38,13 @@ describe('imagem final', () => {
     expect(r.volumeInContour).toBe(0);
   }, 60_000);
 
+  it('água: a cor dela enche a célula inteira, e só a célula dela', async () => {
+    // A mesma conta da imagem, refeita pixel a pixel, numa câmera com o lago à vista.
+    const r = await call<{ maxDiff: number; filled: number }>('reconstruct', 'm', 0.7, false);
+    expect(r.filled).toBeGreaterThan(20_000);
+    expect(r.maxDiff).toBeLessThanOrEqual(1.01);
+  }, 60_000);
+
   it.each([2.35, 11.6])('personagem andando (%f s): grades desencontradas, e ainda só glifos inteiros', async (t) => {
     const r = await call<{ maxDiff: number; actorPixels: number; contourInVolume: number; volumeInContour: number }>('reconstruct', 'm', t, false, true);
     expect(r.actorPixels).toBeGreaterThan(1000);

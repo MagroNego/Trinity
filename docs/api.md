@@ -205,6 +205,8 @@ já existe.
 | `crease` | `0.8` | Força das dobras (quinas) dentro do objeto, de 0 a 1 |
 | `inner` | `1` | Força do contorno entre partes do mesmo objeto, de 0 a 1. Use 0 em folhagem |
 | `hold` | `1` | Quanto o caractere resiste a trocar, de 0 a 1. Use menos no que se move sozinho, ou ele congela. Em água, o padrão é 0,25 |
+| `fill` | `0` | Quanto da cor da célula enche o fundo dela, de 0 a 1. Em 0 vale o `engine.wash`. Perto de 1 a superfície fica lisa, quase sem caractere à vista: é para água limpa. Não vale para personagem |
+| `shade` | `0` | Quanto a sombra apaga o caractere, de 0 a 1. Em 1, onde a luz direta não chega a célula fica só com o tom do fundo. Peça um espaço em `glyphs` e um pouco de `fill`, para o tom aparecer |
 | `glow` | `0` | Brilho próprio. Não ilumina os outros: para isso, junte uma `PointLight` |
 | `core` | igual a `color` | Cor do brilho próprio no miolo, para chama e lâmpada |
 | `pattern` | nenhum | Desenho da superfície: pedra, tábua, telha |
@@ -238,7 +240,9 @@ unidades por segundo). É o `flow` que faz a chama subir.
 |---|---|---|
 | `waves` | `1` | Força das ondas, de 0 a 2 |
 | `shine` | `70` | Concentração dos reflexos das luzes |
+| `mirror` | `1` | Quanto ela espelha as luzes, de 0 a 1. Baixo, ela clareia perto do fogo mas continua da própria cor |
 | `current` | nenhuma | Cor dos riscos que descem com a corrente. Sem ela, a água é parada |
+| `mist` | `0` | Troca os riscos por manchas macias da mesma cor, como espuma rala sobre água escura, de 0 a 1. Elas descem com a corrente e se juntam onde há espuma |
 | `speed` | `1` | Velocidade da corrente, em unidades por segundo |
 | `fall` | `false` | Queda d'água: fios soltos na cor do material, com a cor de `current` nas beiradas. Nos vãos não há água, e aparece o que estiver atrás |
 
@@ -359,6 +363,7 @@ entra com `engine.scene.add`. Tudo depende só de `weather.time`, então a mesma
 | `turn` | `0` | Giro máximo, em radianos |
 | `stretch` | `0` | Quanto estica na vertical por metro por segundo |
 | `glow` | `0.4` | Brilho mínimo, mesmo sem luz |
+| `tint` | `0.1` | Quanto pega a cor da luz que chega nele, de 0 a 1 |
 | `plate` | `0.5` | Quanto escurece o fundo logo atrás de cada glifo |
 | `full` | `205` | Zoom em que aparecem todos. De mais longe, só os primeiros da lista |
 | `veil` | nenhum | Largura e altura em metros. Em vez de glifo, cada um tinge o fundo das células por onde passa, uma cor por célula. É para névoa e para o corpo da água |
