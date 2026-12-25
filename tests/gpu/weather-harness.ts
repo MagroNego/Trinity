@@ -317,7 +317,10 @@ export function loose() {
   let brightest = 0;
   for (let i = 0; i < dark.length; i += 4) brightest = Math.max(brightest, dark[i]!);
   scene.add(sky);
-  // Longe, aparecem menos; e quem sai da cena não deixa nada.
+  // Fora da tela o enxame nem é desenhado; na beira dela, metade dele ainda é.
+  const pass = (engine as unknown as { loosePass: { drawn: number } }).loosePass, across = camera.groundDirection(1, 0), drawnAt = (metres: number) => { swarm.position.copy(across).multiplyScalar(metres); shot(); return pass.drawn; };
+  const culled = [drawnAt(0), drawnAt(3), drawnAt(9)];
+  // Quem sai da cena não deixa nada.
   scene.remove(swarm);
   swarm.dispose();
   const gone = compare(shot()).changed;
@@ -340,5 +343,5 @@ export function loose() {
   veil.position.copy(toward).multiplyScalar(-2);
   const hidden = count().tinted;
   engine.dispose();
-  return { veil: veiled.tinted, veilOdd: veiled.odd, veilForeign: veiled.foreign, veilBehind: hidden, ...front, same, moved, behind, alone, brightest, gone };
+  return { onScreen: culled[0]!, atEdge: culled[1]!, offScreen: culled[2]!, veil: veiled.tinted, veilOdd: veiled.odd, veilForeign: veiled.foreign, veilBehind: hidden, ...front, same, moved, behind, alone, brightest, gone };
 }
