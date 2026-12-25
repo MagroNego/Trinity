@@ -5,7 +5,8 @@ luz, animação e desenho em caracteres.
 
 **Situação:** as quatro etapas estão implementadas: [1](docs/etapa-1.md) (cena, câmera e célula),
 [2](docs/etapa-2.md) (personagem andando), [3](docs/etapa-3.md) (água, chuva, neblina, sombras e luzes) e
-[4](docs/etapa-4.md) (API e exemplo jogável), mais um [refino visual](docs/refino-visual.md). A meta de 60 FPS em
+[4](docs/etapa-4.md) (API e exemplo jogável), mais um [refino visual](docs/refino-visual.md) e uma rodada
+de [cores, magia e personagem](docs/cores-e-personagem.md). A meta de 60 FPS em
 1080p na RX 6650 XT **ainda não foi medida**.
 
 **Para usar no seu jogo:** [referência da API](docs/api.md).
@@ -17,12 +18,12 @@ Precisa de Node 22 ou mais novo e de um navegador Chromium (Chrome, Chromium, Br
 ```sh
 npm ci
 npm run example      # exemplo jogável mínimo: WASD ou setas andam, F troca tocha, cajado e mão vazia
-npm run dev          # demo completa; WASD ou setas andam, Shift só gira, R volta ao percurso, 1 a 6 ligam os efeitos
+npm run dev          # demo completa; WASD ou setas andam, Shift só gira, R volta ao percurso, 1 a 7 ligam os efeitos
 npm test             # unidade + GPU (sobe um Chromium sem janela)
 npm run bench        # tempo de quadro em 1080p, cena limpa e completa: p50, p95 e p99
 ```
 
-Outros: `npm run views` (quatro câmeras fixas; com `-- --flicker` ou `-- --time`, mede cintilação e tempo),
+Outros: `npm run views` (cinco câmeras fixas; com `-- --flicker` ou `-- --time`, mede cintilação e tempo),
 `npm run capture` (imagens em `saida/`; com `-- --video`, o percurso em vídeo),
 `npm run sheet` (folhas com as poses), `npm run stability` (cintilação com a câmera andando),
 `npm run stability:walk` (cintilação do personagem), `npm run stability:weather` (o que troca sozinho no

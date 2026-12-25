@@ -10,7 +10,7 @@ Nenhum código, arte ou asset veio de projetos anteriores do autor.
 **Modificações.** Humanoide: mantidas só as animações `Idle_Loop`, `Walk_Loop` e `Idle_Torch_Loop`, UVs
 sem uso removidos (`tools/prepare-models.mjs`). Fonte: contornos dos 94 glifos ASCII convertidos em polígonos (`tools/extract-outlines.mjs`).
 
-**Feito por código.** Árvores, pedras, plantas, tochas, lampiões, lago e vagalume saem de `src/models` e
+**Feito por código.** Árvores, pedras, plantas, tochas, lampiões, cristal, cajado, lago, vagalume, capa e acessórios do personagem saem de `src/models` e
 `src/demo/props.ts`; não há modelo de terceiros neles.
 
 Bibliotecas: three.js (MIT) em execução; Vite, Vitest, TypeScript, Playwright, glTF-Transform e
