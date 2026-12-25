@@ -41,6 +41,8 @@ export interface DemoScene {
   walker: Walker;
   /** Move o personagem um passo de tempo. */
   step(dt: number, order: RouteStep): void;
+  /** Pose parada e capa em repouso, depois de pôr o personagem em outro lugar. */
+  settle(): void;
   /** Passa o tempo do mundo (fogo, água, vento) sem mexer no personagem. */
   wait(dt: number): void;
   /** Volta o personagem ao ponto de partida, parado. */
@@ -163,7 +165,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   for (const object of [...garden(), ...forest()]) engine.add(object, { material: byName, layer: natureLayer });
 
   const humanoid = human.scene;
-  dress(humanoid);
+  const cloak = dress(humanoid);
   engine.add(humanoid, { layer: 'character', material: byName });
   // Os pés tocam o chão e o corpo tapa parte do céu.
   for (const leg of HUMANOID_LEGS) engine.contact(humanoid.getObjectByName(leg.toe)!, 0.1);
@@ -230,12 +232,15 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     walker.update(dt, order.want, order.walk);
     place();
     animator.update(dt);
+    cloak.update(dt);
     clock(engine.weather.time + dt);
   };
+  /** Pose parada e capa em repouso, onde o personagem está agora. */
+  const settle = () => { animator.reset(); cloak.reset(); };
   const restart = () => {
     walker.place(0, 0, 0.55);
     place();
-    animator.reset();
+    settle();
     played = 0;
     clock(0);
   };
@@ -243,7 +248,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   restart();
 
   return {
-    engine, humanoid, animator, walker, step, restart, setMood,
+    engine, humanoid, animator, walker, step, settle, restart, setMood,
     get mood() { return mood; },
     wait: (dt) => clock(engine.weather.time + dt),
     playRoute(t) {
@@ -264,7 +269,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     hideBehindRock(on) {
       walker.place(on ? ROCK.x - 0.7 : 0, on ? ROCK.z - 0.7 : 0, 0.55);
       place();
-      animator.reset();
+      settle();
     },
   };
 }

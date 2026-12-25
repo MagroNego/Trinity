@@ -7,6 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AsciiEngine, WalkAnimator } from 'glifo3d';
 import { CLOTHES_MATERIALS, dress, holdInHand, HUMANOID_LEGS, HUMANOID_TORSO, TORCH_ARM } from '../../src/models/humanoid';
 import { brazier, castsShadow, lamp, LAMP_MATERIALS, type LightSource, torch } from '../../src/models/lamps';
+import { crystal, MAGIC_MATERIALS, staff } from '../../src/models/magic';
 import { bush, flowers, grass, NATURE_MATERIALS, natureLayer, pine, rocks, tree } from '../../src/models/nature';
 import heroUrl from '../../assets/models/humanoide.glb?url';
 
@@ -23,7 +24,7 @@ addEventListener('resize', fit);
 fit();
 
 // 2. Materiais: um nome, os glifos que podem aparecer e a cor.
-for (const [name, def] of Object.entries({ ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...CLOTHES_MATERIALS })) engine.materials.define(name, def);
+for (const [name, def] of Object.entries({ ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...MAGIC_MATERIALS, ...CLOTHES_MATERIALS })) engine.materials.define(name, def);
 engine.materials.define('grama', {
   glyphs: ` .,'\`:;"^vwyYV*`, color: '#596b4f', ink: [0.12, 0.8], gamma: 2, variety: 0.8, contour: 0,
   pattern: { kind: 'tufts', size: [0.34, 0.24], strength: 0.95, relief: 0.3, grain: 0.85, tint: '#7f8764' }, // tufos maiores que a célula
@@ -61,29 +62,31 @@ function light(source: LightSource, side: number, far: number) {
   lights.push(source);
   return source.object;
 }
-light(brazier(1), -58, 3.6); light(brazier(2), 24, 3.6); light(brazier(3), 112, 3.7);
+light(brazier(1), -58, 3.6); light(brazier(2), 24, 3.6); light(crystal(3), 112, 3.6);
 light(lamp(1.65, 'vidro-frio', '#5cc4ff'), 218, 3.6).rotation.y = Math.PI / 2;
 
 // 4. Personagem: o jogo move e gira o objeto, e o WalkAnimator tira a passada desse movimento.
 const model = await new GLTFLoader().loadAsync(heroUrl);
-dress(model.scene); // separa cabelo, túnica, calça e botas em materiais
+const cloak = dress(model.scene); // separa as peças em materiais, põe os acessórios e devolve a capa
 const hero = engine.add(model.scene, { layer: 'character', material: (_mesh, source) => source.name });
 for (const leg of HUMANOID_LEGS) engine.contact(hero.getObjectByName(leg.toe)!, 0.1);
 engine.contact(hero, 0.3, 0.42);
 const clip = (name: string) => model.animations.find((a) => a.name === name)!;
 const steps = new WalkAnimator(hero, { idle: clip('Idle_Loop'), walk: clip('Walk_Loop'), legs: HUMANOID_LEGS, torso: HUMANOID_TORSO });
 
-// Um objeto na mão: entra na engine como qualquer outro e depois vai para o osso.
-const carried = torch(5);
-engine.add(carried.object, { layer: 'character', material: (_mesh, source) => source.name, castShadow: false });
-holdInHand(hero, carried.object);
-lights.push(carried);
+// O que vai na mão, uma coisa por vez: entra na engine como qualquer outro objeto e depois vai para o osso.
+const inHand = [torch(5), staff(3)];
+for (const item of inHand) {
+  engine.add(item.object, { layer: 'character', material: (_mesh, source) => source.name, castShadow: false });
+  holdInHand(hero, item.object);
+  lights.push(item);
+}
 const arm = steps.addOverlay(clip('Idle_Torch_Loop'), TORCH_ARM); // só o braço; o resto continua andando
-let raised = true;
+let choice = 0; // 0 tocha, 1 cajado, 2 mão vazia
 
 // 5. Teclado.
 const held = new Set<string>();
-addEventListener('keydown', (e) => { held.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); if (e.code === 'KeyF' && !e.repeat) raised = !raised; });
+addEventListener('keydown', (e) => { held.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); if (e.code === 'KeyF' && !e.repeat) choice = (choice + 1) % 3; });
 addEventListener('keyup', (e) => held.delete(e.code));
 addEventListener('blur', () => held.clear());
 const axis = (plus: string[], minus: string[]) => Number(plus.some((k) => held.has(k))) - Number(minus.some((k) => held.has(k)));
@@ -107,9 +110,10 @@ function move(dt: number) {
   hero.position.z += Math.cos(heading) * speed * dt;
   hero.position.clampLength(0, CLEARING);
   hero.rotation.y = heading;
-  arm.weight = MathUtils.clamp(arm.weight + (raised ? dt : -dt) * 4, 0, 1);
-  carried.object.visible = arm.weight > 0.5;
+  arm.weight = MathUtils.clamp(arm.weight + (inHand[choice] ? dt : -dt) * 4, 0, 1);
+  inHand.forEach((item, i) => { item.object.visible = i === choice && arm.weight > 0.5; });
   steps.update(dt);
+  cloak.update(dt); // depois do corpo: o pano segue os ossos
 }
 
 // 7. Um quadro: mover, seguir com a câmera, desenhar.

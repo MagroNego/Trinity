@@ -2,6 +2,8 @@
 import { BoxGeometry, Mesh, MeshBasicMaterial, type Object3D, type SkinnedMesh, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { AsciiMaterialDef, LegBones } from 'glifo3d';
+import { type Cape, cape } from './cape';
+import { accessories } from './outfit';
 
 const leg = (side: 'L' | 'R'): LegBones => ({ thigh: `DEF-thigh${side}`, shin: `DEF-shin${side}`, foot: `DEF-foot${side}`, toe: `DEF-toe${side}` });
 /** Nomes dos ossos, já sem os pontos que o GLTFLoader remove. */
@@ -26,12 +28,18 @@ export function holdInHand(humanoid: Object3D, object: Object3D): void {
 /** Roupa do humanoide; o nome do material na malha é a chave daqui. */
 export const CLOTHES_MATERIALS: Record<string, AsciiMaterialDef> = {
   pele: { glyphs: '0Oo8Q9Cesc=~', color: '#f2c9a2', ink: [0.5, 1], gamma: 0.9, variety: 0.2, crease: 0.55 },
-  cabelo: { glyphs: '%#&8mwnu~"', color: '#65422b', ink: [0.42, 1], variety: 0.4, crease: 0.4 },
+  cabelo: { glyphs: '%#&8mwnu~"', color: '#5d4a3f', ink: [0.42, 1], variety: 0.4, crease: 0.4 },
   olho: { glyphs: '#@', color: '#3a2a26', ink: [0.5, 1], variety: 0, contour: 0, crease: 0 },
-  tunica: { glyphs: '8&%S$B3Z5Xaxos=+:', color: '#5f9be8', ink: [0.45, 1], gamma: 0.95, variety: 0.3, crease: 0.55 },
-  camisa: { glyphs: '8&@S$QOaecosx=+~', color: '#f3e6cc', ink: [0.45, 1], gamma: 0.95, variety: 0.25, crease: 0.55 },
-  calca: { glyphs: 'HNMW%#XZx=+!i:', color: '#b79468', ink: [0.42, 1], variety: 0.3, crease: 0.5 },
-  couro: { glyphs: '@#%&8DBX=+', color: '#9c5f38', ink: [0.42, 1], variety: 0.3, crease: 0.5 },
+  tunica: { glyphs: '8&%S$B3Z5Xaxos=+:', color: '#93a0ab', ink: [0.45, 1], gamma: 0.95, variety: 0.3, crease: 0.3 },
+  camisa: { glyphs: '8&@S$QOaecosx=+~', color: '#e4d9c2', ink: [0.45, 1], gamma: 0.95, variety: 0.25, crease: 0.3 },
+  calca: { glyphs: 'HNMW%#XZx=+!i:', color: '#77716f', ink: [0.42, 1], variety: 0.3, crease: 0.5 },
+  couro: { glyphs: '@#%&8DBX=+', color: '#76604f', ink: [0.42, 1], variety: 0.3, crease: 0.5 },
+  // Mais finas que duas células: com contorno seriam só riscos. Quem as mostra é a cor.
+  correia: { glyphs: '#%&8X=+', color: '#8c6848', ink: [0.5, 1], variety: 0.1, contour: 0, crease: 0 },
+  bolsa: { glyphs: '@#%&8X=+', color: '#a58a68', ink: [0.5, 1], variety: 0.1, contour: 0, crease: 0 },
+  barra: { glyphs: '#%&8X=+', color: '#c4a771', ink: [0.5, 1], variety: 0.1, contour: 0, crease: 0 },
+  metal: { glyphs: '@8&%S$0X=+', color: '#8b95a6', ink: [0.5, 1], gamma: 0.9, variety: 0.1, contour: 0.9, crease: 0 },
+  capa: { glyphs: '8&%S$B3Z5Xaxos=+:', color: '#93505a', ink: [0.4, 1], variety: 0.3, crease: 0.4 },
 };
 
 /** Que peça cobre um ponto do corpo, pelo osso que mais o move e pelo lugar na pose de repouso (de braços abertos). */
@@ -40,17 +48,20 @@ function garment(bone: string, x: number, y: number, z: number): string {
   if (/head/.test(bone)) return y > 1.8 || (z < -0.01 && y > 1.6) ? 'cabelo' : 'pele';
   if (/neck/.test(bone)) return y > 1.53 ? 'pele' : 'tunica';
   if (/shoulder|upper_arm|forearm/.test(bone)) return Math.abs(x) < 0.17 ? 'tunica' : Math.abs(x) < 0.68 ? 'camisa' : 'couro';
-  if (/spine|hips/.test(bone)) return y > 0.995 && y < 1.06 ? 'couro' : 'tunica';
-  if (/thigh/.test(bone)) return y > 0.76 ? 'tunica' : 'calca';
+  if (/spine|hips/.test(bone)) return 'tunica';
+  if (/thigh/.test(bone)) return y > 0.82 ? 'tunica' : y > 0.76 ? 'barra' : 'calca';
   if (/shin/.test(bone)) return y > 0.36 ? 'calca' : 'couro';
   if (/foot|toe/.test(bone)) return 'couro';
   return 'pele';
 }
 /** Folga de cada peça sobre o corpo, em metros: é o degrau dela que aparece na silhueta. */
-const EASE: Record<string, number> = { cabelo: 0.02, tunica: 0.014, couro: 0.012, camisa: 0.01, calca: 0.006 };
+const EASE: Record<string, number> = { cabelo: 0.02, tunica: 0.014, barra: 0.014, couro: 0.012, camisa: 0.01, calca: 0.006 };
 
-/** Veste o manequim: separa a malha por peça de roupa e engorda um pouco cada uma. Chamar antes de `engine.add`. */
-export function dress(humanoid: Object3D): void {
+/**
+ * Veste o manequim: separa a malha por peça de roupa, engorda um pouco cada uma e põe os acessórios. Chamar antes de
+ * `engine.add`. Devolve a capa, que o jogo atualiza a cada quadro depois do corpo.
+ */
+export function dress(humanoid: Object3D): Cape {
   const names = Object.keys(CLOTHES_MATERIALS);
   humanoid.traverse((o) => {
     const mesh = o as SkinnedMesh;
@@ -68,7 +79,7 @@ export function dress(humanoid: Object3D): void {
     }
     const moved = p.clone();
     for (let i = 0; i < p.count; i++) {
-      const y = p.getY(i), name = names[piece[i]!]!, skirt = name === 'tunica' && y < 1 ? (1 - y) * 0.11 : 0, v = out.get(key(i))!.clone().normalize().multiplyScalar((EASE[name] ?? 0) + skirt);
+      const y = p.getY(i), name = names[piece[i]!]!, skirt = (name === 'tunica' || name === 'barra') && y < 1 ? (1 - y) * 0.11 : 0, v = out.get(key(i))!.clone().normalize().multiplyScalar((EASE[name] ?? 0) + skirt);
       if (y < 0.12) v.y = Math.max(0, v.y); // a sola não desce: afundaria no chão
       moved.setXYZ(i, p.getX(i) + v.x, y + v.y, p.getZ(i) + v.z);
     }
@@ -91,6 +102,10 @@ export function dress(humanoid: Object3D): void {
     mesh.material = materials;
   });
   addEyes(humanoid);
+  const skins: SkinnedMesh[] = [];
+  humanoid.traverse((o) => { if ((o as SkinnedMesh).isSkinnedMesh) skins.push(o as SkinnedMesh); });
+  accessories(skins);
+  return cape(humanoid, skins[0]!);
 }
 
 /** Dois pontos escuros presos ao osso da cabeça. Sem eles, de frente e de costas o personagem é quase igual. */

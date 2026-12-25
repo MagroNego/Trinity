@@ -27,7 +27,7 @@ export function goToView(demo: DemoScene, name: string): void {
   demo.restart();
   demo.walker.place(v.from[0], v.from[1], Math.atan2(v.toward[0], v.toward[1]));
   demo.step(0, { seconds: 0, want: null });
-  demo.animator.reset();
+  demo.settle();
   for (let i = 0; i < Math.round(v.seconds * 60); i++) demo.step(1 / 60, { seconds: 0, want: { x: v.toward[0], z: v.toward[1] } });
   // Mesma hora para todas: a chama e a água saem iguais.
   demo.wait(3 - v.seconds);
