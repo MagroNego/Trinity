@@ -32,7 +32,7 @@ describe('sombra', () => {
   }, 60_000);
 });
 
-it('luz pontual: queda da fórmula do Three.js, nada além do alcance, e a nona avisa em vez de sumir calada', async () => {
+it('luz pontual: queda da fórmula do Three.js, nada além do alcance, e a que passa do limite avisa em vez de sumir calada', async () => {
   const r = await call('pointLight');
   expect(r.lit).toBeGreaterThan(1000);
   expect(r.beyond).toBeGreaterThan(1000);

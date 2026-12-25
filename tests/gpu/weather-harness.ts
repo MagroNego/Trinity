@@ -1,6 +1,6 @@
 /** Cenas pequenas e conhecidas para conferir luz, sombra e clima contra a conta feita à mão. */
 import { BoxGeometry, BufferAttribute, Color, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Vector3 } from 'three';
-import { AsciiEngine } from '../../src/engine';
+import { AsciiEngine, MAX_POINT } from '../../src/engine';
 import { CHARSET } from '../../src/engine/atlas/glyph-atlas';
 import { LooseGlyphs } from '../../src/engine/scene/loose-glyphs';
 import { half, readCanvas, readCells } from './cells';
@@ -104,11 +104,11 @@ export function pointLight() {
     lit++;
     worst = Math.max(worst, Math.abs(light - expected) / 2);
   }
-  // A nona luz pontual não cabe: não ilumina e avisa uma vez.
+  // A luz pontual que passa do limite não ilumina e avisa uma vez.
   const warnings: string[] = [], warn = console.warn;
   console.warn = (m: string) => void warnings.push(String(m));
   lamp.intensity = 0.0001;
-  for (let i = 0; i < 8; i++) { const l = new PointLight('#fff', i === 7 ? 50 : 0.0001, 0, 1); l.position.set(0, 1, 0); engine.scene.add(l); }
+  for (let i = 0; i < MAX_POINT; i++) { const l = new PointLight('#fff', i === MAX_POINT - 1 ? 50 : 0.0001, 0, 1); l.position.set(0, 1, 0); engine.scene.add(l); }
   engine.render();
   engine.render();
   console.warn = warn;
