@@ -3,7 +3,8 @@
 Engine gráfica ASCII para jogos 3D, em TypeScript e WebGL2. Só a parte gráfica: cena, câmera,
 luz, animação e desenho em caracteres.
 
-**Situação:** Etapa 1 implementada, aguardando a escolha do tamanho de célula.
+**Situação:** Etapa 1 implementada, com célula M (12×20) escolhida como padrão. A meta de 60 FPS
+em 1080p na RX 6650 XT ainda não foi medida.
 Detalhes, limites e o que é plano: [docs/etapa-1.md](docs/etapa-1.md).
 
 ## Rodar
@@ -40,7 +41,7 @@ A API ainda pode mudar até a Etapa 4, quando será documentada por inteiro.
 ```ts
 import { AsciiEngine } from './src/engine';
 
-const engine = new AsciiEngine({ canvas, width: 1920, height: 1080, cell: { width: 12, height: 20 } });
+const engine = new AsciiEngine({ canvas, width: 1920, height: 1080 }); // célula 12×20
 engine.materials.define('pedra', { glyphs: '8@%&#0S$xo=+:', color: '#a4a7ad' });
 engine.add(rochedo, { material: 'pedra' });
 engine.add(heroi, { layer: 'character', material: 'pedra' });

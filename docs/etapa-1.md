@@ -20,7 +20,9 @@
 - Etapa 3: água, chuva, neblina, sombras e luzes pontuais. **Hoje não há sombra projetada.**
 - Etapa 4: API documentada e exemplo jogável.
 
-## Tamanhos em comparação (1920×1080)
+## Tamanhos comparados (1920×1080)
+
+**Escolhido: M.** É o padrão da engine (`DEFAULT_CELL`). P e G continuam no demo, só para comparar.
 
 | | Cenário | Personagem | Caracteres do cenário na tela |
 |---|---|---|---|
@@ -69,7 +71,8 @@ Etapa 2, com o personagem atravessando células.
 
 ## Desempenho
 
-Não medido: o ambiente de desenvolvimento não tem GPU. Comando para a RX 6650 XT: `npm run bench`.
+Não medido: o ambiente de desenvolvimento não tem GPU. Comando para a RX 6650 XT: `npm run bench`
+(mede o M; `npm run bench -- --sizes p,m,g` mede os três).
 
 ## Voltar atrás
 
