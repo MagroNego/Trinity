@@ -19,7 +19,7 @@ Precisa de Node 22 ou mais novo e de um navegador Chromium (Chrome, Chromium, Br
 ```sh
 npm ci
 npm run example      # exemplo jogável mínimo: WASD ou setas andam, F troca tocha, cajado e mão vazia, E leva o montante do ombro às costas
-npm run dev          # demo completa; WASD ou setas andam, Shift só gira, R volta ao percurso, 1 a 8 ligam os efeitos
+npm run dev          # demo completa; WASD ou setas andam, Shift só gira, R volta ao percurso, 1 a 8 ligam os efeitos, 9 mostra a cachoeira inteira
 npm test             # unidade + GPU (sobe um Chromium sem janela)
 npm run bench        # tempo de quadro em 1080p, cena limpa e completa: p50, p95 e p99
 ```
