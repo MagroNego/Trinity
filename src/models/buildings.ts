@@ -282,6 +282,21 @@ export function fence(points: readonly (readonly [number, number])[], height = 0
   return new Group().add(...k.build());
 }
 
+/** Ponte de tábuas, rente ao chão, ao longo de x e centrada na origem. Um corrimão de cada lado. */
+export function bridge(length = 1.9, width = 0.95): Group {
+  const k = new Kit(), boards = Math.round(length / 0.19), step = length / boards, w = width / 2;
+  for (let i = 0; i < boards; i++) {
+    const x = -length / 2 + i * step, more = 0.05 * ((i * 0.618) % 1);
+    k.box(i % 3 === 1 ? 'viga' : 'tabua', x + 0.012, -0.055, -w - more, x + step - 0.012, 0, w + 0.05 - more);
+  }
+  for (const z of [-w + 0.02, w - 0.02]) {
+    k.box('viga', -length / 2 - 0.05, -0.17, z - 0.06, length / 2 + 0.05, -0.055, z + 0.06);
+    for (const x of [-length / 2 + 0.08, 0, length / 2 - 0.08]) k.box('viga', x - 0.045, -0.3, z - 0.045, x + 0.045, 0.56, z + 0.045);
+    k.box('travessa', -length / 2 - 0.02, 0.46, z - 0.035, length / 2 + 0.02, 0.54, z + 0.035);
+  }
+  return new Group().add(...k.build());
+}
+
 const nameOf = (mesh: Mesh, source: { name: string } = mesh.material as MeshBasicMaterial) => source.name;
 /**
  * Paredes e o que há nelas vão para a grade fina; na do cenário, uma viga teria só uma célula e meia de

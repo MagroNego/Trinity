@@ -38,6 +38,16 @@ export interface WaterDef {
   waves?: number;
   /** Concentração dos reflexos das luzes: maior, pontos menores e mais raros. */
   shine?: number;
+  /**
+   * Cor dos riscos que descem com a corrente. Sem ela, a água é parada. A malha precisa do atributo `flow`, com
+   * quatro números por vértice: posição de margem a margem, posição rio abaixo (as duas em unidades de mundo),
+   * força da corrente e espuma, estas de 0 a 1.
+   */
+  current?: ColorRepresentation;
+  /** Velocidade da corrente, em unidades por segundo. Padrão 1. */
+  speed?: number;
+  /** Queda d'água: fios densos na cor do material, com a cor de `current` nos vãos. */
+  fall?: boolean;
 }
 
 export interface AsciiMaterialDef {
@@ -96,7 +106,7 @@ export interface AsciiMaterialRecord {
   hold: number;
   glow: number;
   core: Color;
-  water: Required<WaterDef> | null;
+  water: { waves: number; shine: number; current: Color | null; speed: number; fall: boolean } | null;
 }
 
 /** @internal Máximo de glifos por material. */
@@ -136,7 +146,10 @@ export class MaterialLibrary {
       hold: def.hold ?? (def.water ? 0.25 : 1),
       glow: def.glow ?? 0,
       core: new Color(def.core ?? def.color),
-      water: def.water ? { waves: 1, shine: 70, ...def.water } : null,
+      water: def.water ? {
+        waves: def.water.waves ?? 1, shine: def.water.shine ?? 70, speed: def.water.speed ?? 1, fall: def.water.fall ?? false,
+        current: def.water.current === undefined ? null : new Color(def.water.current),
+      } : null,
     };
     this.records[id] = record;
     this.byName.set(name, record);

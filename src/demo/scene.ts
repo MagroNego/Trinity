@@ -1,12 +1,14 @@
-import { DirectionalLight, HemisphereLight, IcosahedronGeometry, Mesh, MeshBasicMaterial, type Object3D, PointLight } from 'three';
+import { DirectionalLight, HemisphereLight, IcosahedronGeometry, Mesh, MeshBasicMaterial, type Object3D, PointLight, Vector3 } from 'three';
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AsciiEngine, type CellSize, DEFAULT_CELL, WalkAnimator } from '../engine';
 import { CLOTHES_MATERIALS, dress, holdInHand, HUMANOID_LEGS, HUMANOID_TORSO, TORCH_ARM } from '../models/humanoid';
-import { barrel, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, well, woodpile } from '../models/buildings';
+import { barrel, bridge, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, well, woodpile } from '../models/buildings';
 import { brazier, castsShadow, lamp, LAMP_MATERIALS, type LightSource, torch } from '../models/lamps';
 import { crystal, MAGIC_MATERIALS, staff } from '../models/magic';
 import { bush, flowers, grass, lilies, NATURE_MATERIALS, natureLayer, pebbles, pine, reeds, rocks, tree } from '../models/nature';
-import { GROUND_MATERIALS, groundWithPond, LEVEL } from './props';
+import { type Bed, LEVEL, waterway } from '../models/river';
+import { waterfall, WATERFALL_MATERIALS } from '../models/waterfall';
+import { GROUND_MATERIALS, groundWithWater } from './props';
 import { ROUTE_SECONDS, routeAt, type RouteStep, Walker } from './walker';
 import humanoidUrl from '../../assets/models/humanoide.glb?url';
 
@@ -62,9 +64,22 @@ const ROCK = { x: 1.65, z: -0.15 };
 
 /** Onde ficam as construções (o meio da frente) e as luzes, em x e z. O demo não tem colisão: o percurso desvia. */
 export const PLACES = {
-  house: [-2.4, -0.95], shed: [5.1, -4.4], well: [-0.2, 7.1],
-  lamps: [[-3.4, 0.35], [3.75, 0.6]], braziers: [[-0.35, 3.75], [2.55, -2.2]], crystal: [-1.15, 1.75],
+  house: [-2.4, -0.95], shed: [6.9, -4.6], well: [-0.2, 7.1], fall: [2.1, -4], bridge: [4.7, -1.5],
+  lamps: [[-3.4, 0.35], [3.75, 0.6]], braziers: [[-0.35, 3.75], [1.75, -2.35]], crystal: [-1.15, 1.75],
 } as const;
+
+/** O rio: sai do poço da cachoeira, passa debaixo da ponte, entra no lago e segue para fora do mapa. */
+export const RIVER: Bed = [
+  [2.2, -3.9, 0.85, 1.1], [2.85, -3.25, 1, 0.8], [3.7, -2.5, 0.72, 1.1], [4.5, -1.7, 0.56, 1.35], [4.8, -0.6, 0.55, 1.3], [4.62, 0.75, 0.6, 1.1], [4.05, 1.95, 0.56, 1.1], [3.25, 2.85, 0.56, 0.9],
+  [2.3, 3.2, 0.7, 0.6], [1.6, 3.75, 0.62, 0.7], [1.75, 5, 0.5, 1.1], [2.15, 6.3, 0.52, 1.2], [3, 7.8, 0.58, 1.1], [4.6, 9.6, 0.6, 1.1], [7.4, 12, 0.7, 1], [12, 15.5, 0.8, 1], [20, 21, 0.9, 1],
+];
+
+/** Paredão ao fundo, com a queda virada para a câmera. */
+export const createFall = () => waterfall({
+  at: PLACES.fall, turn: Math.PI / 4,
+  left: [[-13, -13], [-4.5, -8.6], [-1.6, -6.3], [-0.1, -5], [0.8, -4.15]], right: [[3.9, -5.7], [5.3, -7.2], [8.6, -8.4], [14, -9.8], [30, -13]],
+  bed: [[-1.6, -12, 0.6, 1], [-0.5, -9.6, 0.55, 1], [0.3, -7.8, 0.55, 1], [1.2, -6.4, 0.58, 1], [1.35, -5.2, 0.62, 1.1]],
+});
 
 /** Vegetação e pedras: posição no chão (x, z) e giro. Ficam fora do caminho do percurso. */
 export function garden(): Object3D[] {
@@ -75,14 +90,14 @@ export function garden(): Object3D[] {
   };
   const float = (object: Object3D, x: number, z: number) => object.translateX(x).translateY(LEVEL).translateZ(z);
   return [
-    at(reeds(3), 0.42, 2.36), at(reeds(5, 0.6, 3), 2.98, 3.5), float(lilies(2), 0.95, 3.25), float(lilies(7, 3, 0.3), 2.15, 3.3),
-    at(tree(3, 3.2), -5.6, -0.7), at(pine(5, 3.4), 1.3, -4.6), at(pine(8, 2.7), 3.3, -3.9), at(tree(11, 2.9), -5.4, 2.6),
-    at(rocks(4, 0.6), ROCK.x, ROCK.z, 0.4), at(rocks(9, 0.5, 1), -1.2, 4), at(rocks(21, 0.32), 4.5, 1.9, 1),
-    at(bush(7, 0.46, true), -0.75, 2.75), at(bush(2, 0.42), -0.05, -1.75), at(bush(13, 0.5), 4.1, 2.9, 2),
-    at(grass(1), 3.15, 2.45), at(grass(2, 0.42, 12), 0.15, 4.2), at(grass(5, 0.28, 7), 2.75, 4.05), at(grass(3), -1.05, 0.65), at(grass(4, 0.3), 0.85, -1.15),
+    at(reeds(3), 0.42, 2.36), at(reeds(5, 0.6, 3), 3.05, 3.75), float(lilies(2), 0.95, 3.25), float(lilies(7, 3, 0.3), 2.15, 3.3),
+    at(tree(3, 3.2), -5.6, -0.7), at(tree(5, 3), 0.3, -3.15), at(tree(8, 2.8), 8.2, -1.9), at(tree(11, 2.9), -5.4, 2.6),
+    at(rocks(4, 0.6), ROCK.x, ROCK.z, 0.4), at(rocks(9, 0.5, 1), -1.2, 4), at(rocks(21, 0.32), 5.3, 1.5, 1),
+    at(bush(7, 0.46, true), -0.75, 2.75), at(bush(2, 0.42), -0.05, -1.75), at(bush(13, 0.5), 5.7, 3, 2),
+    at(grass(1), 3.1, 1.95), at(grass(2, 0.42, 12), 0.15, 4.2), at(grass(5, 0.28, 7), 2.75, 4.05), at(grass(3), -1.05, 0.65), at(grass(4, 0.3), 0.85, -1.15),
     at(rocks(33, 0.4), 4.6, 5.3, 2), at(bush(19, 0.44), 1.1, 8.0, 1), at(grass(6), 0.9, 6.0), at(grass(8, 0.3), -1.2, 7.5), at(grass(9), 3.2, 5.9),
-    at(flowers(1, 'branca', 11, 0.9), 2.9, 6.6), at(flowers(2, 'amarela', 8, 0.6), -3.6, 2.4), at(flowers(3, 'roxa', 8, 0.6), 4.9, 3.6), at(flowers(4, 'amarela', 10, 0.8), -0.4, 8.8),
-    at(flowers(5, 'branca', 7, 0.5), 1.9, -2.7), at(flowers(6, 'roxa', 7, 0.5), -3.7, 5.2), at(flowers(7, 'branca', 6, 0.45), 6.3, 2.2),
+    at(flowers(1, 'branca', 11, 0.9), 4, 6.7), at(flowers(2, 'amarela', 8, 0.6), -3.6, 2.4), at(flowers(3, 'roxa', 8, 0.6), 4.7, 3.9), at(flowers(4, 'amarela', 10, 0.8), -0.4, 8.8),
+    at(flowers(5, 'branca', 7, 0.5), 0.75, -2.35), at(flowers(6, 'roxa', 7, 0.5), -3.7, 5.2), at(flowers(7, 'branca', 6, 0.45), 6.3, 2.2),
     at(pebbles(1), -0.5, 1.2), at(pebbles(2, 7, 0.6), 0.6, 0.2), at(pebbles(3, 8, 0.8), 2.9, 1.3), at(pebbles(4, 9, 0.9), -1.9, 4.9), at(pebbles(5, 7, 0.7), -1.5, 0.4), at(pebbles(6, 6, 0.6), 5.4, 0.9),
   ];
 }
@@ -117,19 +132,26 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   const engine = new AsciiEngine({ canvas, width, height, cell });
   const m = engine.materials;
 
-  for (const [name, def] of Object.entries({ ...CLOTHES_MATERIALS, ...GROUND_MATERIALS, ...BUILDING_MATERIALS, ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...MAGIC_MATERIALS })) m.define(name, def);
+  for (const [name, def] of Object.entries({ ...CLOTHES_MATERIALS, ...GROUND_MATERIALS, ...BUILDING_MATERIALS, ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...MAGIC_MATERIALS, ...WATERFALL_MATERIALS })) m.define(name, def);
 
   const human = await loadModel(humanoidUrl);
 
   m.define('vagalume', { glyphs: '@0*', color: '#c8ff8a', ink: [0.9, 1], variety: 0, contour: 0, glow: 2.5 });
 
   const byName = (_mesh: Mesh, src: { name: string }) => src.name;
-  engine.add(groundWithPond(1.45, 3.15, 1.5, 0.98, [
+  const fall = createFall(), way = waterway({ x: 1.45, z: 3.15, radiusX: 1.5, radiusZ: 0.98 }, RIVER, fall.foam);
+  engine.add(groundWithWater(way, [
     // Da porta à clareira, e dela para fora do mapa pelos dois lados.
     { material: 'terra', seed: 3, points: [[-2.4, -1.0, 0.5], [-1.9, 0.0, 0.42], [-0.6, 0.85, 0.6], [1.2, 0.95, 0.72], [2.9, 0.55, 0.62], [3.7, -0.9, 0.5], [5.6, -2.3, 0.42], [9, -3.4, 0.45], [16, -5, 0.5]] },
     { material: 'terra', seed: 8, points: [[-0.6, 0.8, 0.4], [-1.5, 2.1, 0.42], [-2.2, 4, 0.4], [-2.4, 7, 0.45], [-1.5, 14, 0.5]] },
     { material: 'laje', seed: 5, points: [[-2.4, -1.15, 0.62], [-2.35, -0.6, 0.6], [-2.05, -0.05, 0.42]] },
   ]), { material: byName, castShadow: false });
+  // A queda e a espuma vão para a grade fina: metade do tamanho do caractere, quatro vezes mais fios.
+  engine.add(fall.object, { material: byName, layer: (_mesh, source) => (/^(cascata|espuma)$/.test(source.name) ? 'detail' : 'scenery'), castShadow: (mesh) => (mesh.material as { name: string }).name === 'rocha' });
+  const crossing = bridge();
+  crossing.position.set(PLACES.bridge[0], 0, PLACES.bridge[1]);
+  crossing.rotation.y = 0.62;
+  engine.add(crossing, { material: byName, layer: buildingLayer, castShadow: buildingCastsShadow });
   const lamps: LightSource[] = [];
   const stand = (source: LightSource, x: number, z: number, turn = 0) => {
     source.object.position.set(x, 0, z);
@@ -156,13 +178,15 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   });
   shed.object.remove(shed.light);
   const yard = [fence([[-4.6, 1.1], [-4.8, 3.2], [-5.4, 5.6]]), fence([[4.9, 1.9], [6.4, 0.7], [7.3, -1.0]])];
-  for (const [object, x, z] of [[cottage.object, ...PLACES.house], [shed.object, ...PLACES.shed], [well(), ...PLACES.well], [barrel(), -1.95, -0.6], [barrel(0.6, 0.21), 3.75, -4.05], [woodpile(), -0.66, -3.05],
+  for (const [object, x, z] of [[cottage.object, ...PLACES.house], [shed.object, ...PLACES.shed], [well(), ...PLACES.well], [barrel(), -1.95, -0.6], [barrel(0.6, 0.21), 5.5, -4.25], [woodpile(), -0.66, -3.05],
     ...yard.map((f) => [f, 0, 0] as const)] as const) {
     object.position.set(x, 0, z);
     engine.add(object, { material: byName, layer: buildingLayer, castShadow: buildingCastsShadow });
   }
 
-  for (const object of [...garden(), ...forest()]) engine.add(object, { material: byName, layer: natureLayer });
+  const woods = forest();
+  for (const o of woods) if (fall.above(o.position.x, o.position.z)) o.position.y = fall.height;
+  for (const object of [...garden(), ...woods]) engine.add(object, { material: byName, layer: natureLayer });
 
   const humanoid = human.scene;
   const cloak = dress(humanoid);
@@ -216,6 +240,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     engine.weather.time = t;
     for (const l of lamps) l.burn(t);
     cottage.smoke(t);
+    fall.splash(t);
     for (const c of Object.values(carried)) c.burn(t);
     firefly.position.set(1.35 + Math.cos(t * 0.5) * 1.1, 0.55 + Math.sin(t * 1.3) * 0.12, 3.1 + Math.sin(t * 0.5) * 0.7);
   };
@@ -228,8 +253,21 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     humanoid.position.set(walker.x, 0, walker.z);
     humanoid.rotation.y = walker.heading;
   };
+  // Limite do mapa: não se anda sobre a água, fora da ponte, nem dentro do paredão.
+  const onBridge = (x: number, z: number) => {
+    const p = crossing.worldToLocal(new Vector3(x, 0, z));
+    return Math.abs(p.x) < 1.15 && Math.abs(p.z) < 0.36;
+  };
+  const blocked = (x: number, z: number) => (way.shore(x, z) < 0.1 && !onBridge(x, z)) || [0, 1, 2, 3, 4, 5].some((i) => fall.above(x + Math.cos(i * 1.05) * 0.5, z + Math.sin(i * 1.05) * 0.5));
   const step = (dt: number, order: RouteStep) => {
+    const { x, z } = walker;
     walker.update(dt, order.want, order.walk);
+    if (blocked(walker.x, walker.z) && !blocked(x, z)) {
+      // Encostou: segue pelo lado que estiver livre.
+      if (!blocked(walker.x, z)) walker.z = z;
+      else if (!blocked(x, walker.z)) walker.x = x;
+      else { walker.x = x; walker.z = z; }
+    }
     place();
     animator.update(dt);
     cloak.update(dt);

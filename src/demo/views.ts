@@ -16,6 +16,7 @@ export const VIEWS: Readonly<Record<string, View>> = {
   jogo: { zoom: 205, target: [0.3, 0.9, 0.1], from: [-0.4, 0.75], toward: [1, -0.15], seconds: 1.0 },
   construcao: { zoom: 146, target: [-1.9, 1.5, -2], from: [0.35, 0.1], toward: [-0.6, -1], seconds: 0.5 },
   ampla: { zoom: 92, target: [0.2, 0.6, 0.2], from: [0.1, 1.1], toward: [1, 0], seconds: 1.0 },
+  cachoeira: { zoom: 205, target: [3.1, 1.1, -2.2], from: [2.4, -1.9], toward: [0.6, 1], seconds: 0.9 },
   lago: { zoom: 270, target: [1.15, 0.2, 2.75], from: [0.5, 1.15], toward: [1, 0.1], seconds: 0.9 },
 };
 
