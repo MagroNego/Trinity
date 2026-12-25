@@ -260,7 +260,7 @@ export function pebbles(seed: number, count = 9, radius = 0.7): Group {
   const r = random(seed), out: BufferGeometry[] = [];
   for (let i = 0; i < count; i++) {
     const a = i * 2.4 + r(), far = radius * Math.sqrt((i + 0.4) / count), size = 0.03 + r() * r() * 0.05;
-    out.push(new IcosahedronGeometry(size, 1).deleteAttribute('uv').scale(1.2, 0.6, 0.9).rotateY(r() * 6).translate(Math.cos(a) * far, size * 0.3, Math.sin(a) * far));
+    out.push(new IcosahedronGeometry(size, 0).deleteAttribute('uv').scale(1.2, 0.6, 0.9).rotateY(r() * 6).translate(Math.cos(a) * far, size * 0.3, Math.sin(a) * far));
   }
   return new Group().add(mesh('seixo', out));
 }

@@ -122,3 +122,11 @@ it('a GPU cai e volta: a imagem volta igual', async () => {
 }, 30_000);
 
 it('nenhum erro de shader ou de página', () => expect(errors).toEqual([]));
+
+it('mapa de lâmpada guardado por face: refaz só as faces tocadas, e a imagem é a mesma do mapa refeito inteiro', async () => {
+  const r = await call('lampFaces');
+  expect(r.seen).toBeGreaterThan(100_000);
+  expect(r.different).toBe(0);
+  expect(r.most).toBeLessThan(6);
+  expect(r.fewest).toBeGreaterThan(0);
+});
