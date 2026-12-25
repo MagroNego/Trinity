@@ -5,10 +5,15 @@
   "description": "Engine gráfica ASCII para jogos 3D (TypeScript + WebGL2)",
   "type": "module",
   "exports": "./src/engine/index.ts",
+  "files": [
+    "src/engine",
+    "docs/api.md",
+    "assets/licenses/JetBrainsMono-OFL.txt"
+  ],
   "engines": {
     "node": ">=22"
   },
-  "dependencies": {
+  "peerDependencies": {
     "three": "^0.188.0"
   },
   "devDependencies": {
@@ -19,12 +24,14 @@
     "@types/three": "^0.188.0",
     "opentype.js": "^2.0.2",
     "playwright-core": "^1.63.0",
+    "three": "^0.188.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "scripts": {
     "dev": "vite --open",
+    "example": "vite --open /examples/minimo/index.html",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -38,6 +45,7 @@
     "stability:walk": "node tools/stability-walk.mjs",
     "stability:weather": "node tools/stability-weather.mjs",
     "demo:single": "node tools/build-single.mjs",
+    "example:single": "node tools/build-single.mjs examples/minimo",
     "atlas:outlines": "node tools/extract-outlines.mjs"
   }
 }
