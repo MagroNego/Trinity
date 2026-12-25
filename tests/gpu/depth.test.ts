@@ -48,6 +48,21 @@ describe('sombra das luzes pontuais', () => {
   });
 });
 
+it('sombra de contato: bate com a conta exata, segue o objeto e some com ele', async () => {
+  const r = await call('contactShadow');
+  for (const spot of [r.standing, r.moved, r.lifted]) expect(spot.worst).toBeLessThan(0.01);
+  expect(r.standing.darkest).toBeLessThan(0.25);
+  expect(r.lifted.darkest).toBeGreaterThan(0.8); // longe do chão, quase não escurece
+  expect(r.hidden).toBeLessThan(0.01);
+});
+
+it.each(['stones', 'cells', 'planks', 'tiles', 'tufts'] as const)('padrão %s: não desliza quando a câmera anda', async (kind) => {
+  const r = await call('patternStays', kind);
+  expect(r.same).toBeGreaterThan(5000);
+  expect(r.different / r.same).toBeLessThan(0.002);
+  expect(r.contrast).toBeGreaterThan(1.5);
+});
+
 it('a sombra de canto escurece só cantos, e o apagamento muda a tinta sem mudar o glifo', async () => {
   const r = await call('depthCues');
   expect(r.same).toBe(true);

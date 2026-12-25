@@ -1,6 +1,6 @@
 /** Sombra das luzes pontuais, sombra de canto, apagamento ao fundo, grade de detalhes e ciclo de vida. */
 import {
-  BoxGeometry, DirectionalLight, HemisphereLight, IcosahedronGeometry, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Vector3,
+  BoxGeometry, DirectionalLight, HemisphereLight, IcosahedronGeometry, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, PointLight, Vector3,
 } from 'three';
 import { AsciiEngine, MAX_POINT } from '../../src/engine';
 import { half, readCanvas, readCells } from './cells';
@@ -328,4 +328,58 @@ export async function contextLoss() {
   for (let i = 0; i < before.length; i += 4) { if (before[i]! > 40) drawn++; if (Math.abs(before[i]! - after[i]!) + Math.abs(before[i + 1]! - after[i + 1]!) + Math.abs(before[i + 2]! - after[i + 2]!) > 3) different++; }
   engine.dispose();
   return { drawn, different };
+}
+
+/** Sombra de contato no chão contra a conta exata da bola que tapa o céu; segue o objeto e some com ele. */
+export function contactShadow() {
+  const { engine, plane } = world();
+  quiet(engine);
+  plane('chao');
+  engine.scene.add(new HemisphereLight('#fff', '#fff', 0.5));
+  const foot = new Object3D(), radius = 0.3, height = 0.2;
+  engine.scene.add(foot);
+  const read = () => { engine.render(); return samples(engine).filter(({ p }) => Math.abs(p.x) < 2 && Math.abs(p.z) < 2); };
+  const free = read()[0]!.light;
+  engine.contact(foot, radius, height);
+  const error = (x: number, lift: number) => {
+    foot.position.set(x, lift, 0);
+    let worst = 0, darkest = 1;
+    for (const { p, light } of read()) {
+      const h = height + lift, d2 = (p.x - x) ** 2 + p.z ** 2 + h * h;
+      const open = d2 > radius ** 2 * 36 ? 1 : 1 - 0.82 * Math.min(1, (h * radius ** 2) / d2 ** 1.5);
+      worst = Math.max(worst, Math.abs(light / free - open));
+      darkest = Math.min(darkest, light / free);
+    }
+    return { worst, darkest };
+  };
+  const standing = error(0, 0), moved = error(0.7, 0), lifted = error(0, 0.6);
+  foot.visible = false;
+  const hidden = Math.max(...read().map(({ light }) => Math.abs(light / free - 1)));
+  engine.dispose();
+  return { standing, moved, lifted, hidden };
+}
+
+/** Os padrões são desenho do mundo: com a câmera andando, o mesmo ponto do chão tem sempre o mesmo tom. */
+export function patternStays(kind: 'stones' | 'cells' | 'planks' | 'tiles' | 'tufts') {
+  const { engine, plane } = world();
+  quiet(engine);
+  engine.materials.define('piso', { glyphs: ' .:+*#', color: '#fff', contour: 0, pattern: { kind, size: [0.6, 0.45], strength: 1 } });
+  plane('piso');
+  engine.scene.add(new HemisphereLight('#fff', '#fff', 0.5));
+  const key = (p: Vector3) => `${Math.round(p.x * 500)},${Math.round(p.z * 500)}`;
+  const tones = new Map<string, number>();
+  let same = 0, different = 0, low = 9, high = 0;
+  for (let k = 0; k < 4; k++) {
+    engine.camera.target.set(k * 0.237, 0, k * -0.171);
+    engine.render();
+    for (const { p, light } of samples(engine)) {
+      low = Math.min(low, light); high = Math.max(high, light);
+      const old = tones.get(key(p));
+      if (old === undefined) tones.set(key(p), light);
+      else if (Math.abs(old - light) < 0.01) same++;
+      else different++;
+    }
+  }
+  engine.dispose();
+  return { same, different, contrast: high / Math.max(low, 1e-3) };
 }
