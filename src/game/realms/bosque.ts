@@ -45,8 +45,8 @@ export function bosque(engine: AsciiEngine): Realm {
   site.swarm(new Tiles(16, { count: 34, period: 11, steps: 26, glyphs: "*o+~'", colors: ['#e0a04f', '#c9723c', '#b5523d', '#e6c06a'], size: [1.3, 2.1], turn: 0.7, glow: 0.8, tint: 0.3, plate: 0.2, full: 90 },
     (q, t) => { const sway = Math.sin(t * 15 + q(1) * 6) * 0.03; return [q(2) - 0.5 + t * 0.09 + sway, 5.2 * (1 - t), q(3) - 0.5 - t * 0.03 - sway * 0.7, Math.min(1, t * 8, (1 - t) * 10)]; }));
   return site.finish({
-    sun: { color: '#ffc27d', intensity: 2.5, from: [-5, 5, 1.6] }, sky: { color: '#7f8fc0', ground: '#7a5638', intensity: 1.05 }, fill: { color: '#c88a90', intensity: 0.5 },
-    wet: 0, rain: 0, wind: [0.5, -0.15], fog: { density: 0.12, height: 0.7, patches: 0.8, color: '#d8a878' },
-    grade: { saturation: 1.02, contrast: 1.06, light: [1.05, 1, 0.92], shadow: [0.02, 0.012, 0.04] }, shafts: 0.75, halos: 0.3,
+    sun: { color: '#ffd3a0', intensity: 2.5, from: [-5, 5, 1.6] }, sky: { color: '#7d92cc', ground: '#5d5648', intensity: 1.05 }, fill: { color: '#8f8fc4', intensity: 0.55 },
+    wet: 0, rain: 0, wind: [0.5, -0.15], fog: { density: 0.05, height: 0.6, patches: 0.4, color: '#8d92b4' },
+    grade: { saturation: 0.95, contrast: 1.08, light: [1.02, 1, 0.97], shadow: [0.008, 0.012, 0.045] }, shafts: 0.22, halos: 0.3,
   }, [{ at: site.at(6, 2.4), up: 1.4, zoom: 120 }, { at: site.at(au, -1), up: 1.2, zoom: 96 }]);
 }

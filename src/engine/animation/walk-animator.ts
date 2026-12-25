@@ -81,12 +81,16 @@ const MAX_OFFSET = 0.17;
 const LOOK_TIME = 0.15, MAX_LOOK = 0.5, SPINE_SHARE = 0.4;
 /** Inclinação para dentro da curva, em radianos por m/s² de aceleração lateral, e o máximo dela. */
 const BANK = 0.035, MAX_BANK = 0.14;
+/** Na corrida: altura em que o chão passa a segurar o pé, em metros, e a parte do alcance da perna em que ela resiste a esticar. */
+const SOFT_FLOOR = 0.03, SOFT_REACH = 0.08;
+/** Mola do peso: pressa, quanto ela amortece, radianos por unidade/s² e o máximo que o tronco pende. */
+const SWAY_RATE = 9, SWAY_DAMP = 0.62, SWAY_PER_PULL = 0.013, MAX_SWAY = 0.27;
 /** Salto maior que isto em um quadro é teletransporte, não passo. */
 const TELEPORT = 0.8;
 /** Pontos amostrados do clipe de caminhada. */
 const SAMPLES = 96;
 
-const p = new Vector3(), q = new Vector3(), r = new Vector3(), UP = new Vector3(0, 1, 0), spin = new Quaternion();
+const p = new Vector3(), q = new Vector3(), r = new Vector3(), step = new Vector3(), UP = new Vector3(0, 1, 0), spin = new Quaternion();
 
 /**
  * Anima um bípede a partir do movimento real dele: o jogo só move e gira o objeto raiz, e a cada
@@ -109,6 +113,16 @@ export class WalkAnimator {
   running = 0;
   /** Quanto o tronco se joga para a frente em plena corrida, em radianos. A cabeça continua erguida. Precisa de `torso`. */
   lean = 0;
+  /**
+   * Quanto o tronco responde ao peso, de 0 a 1: joga-se para a frente ao arrancar, para trás ao frear e para dentro da curva,
+   * e volta passando um pouco do ponto. Precisa de `torso`.
+   */
+  sway = 0;
+  /**
+   * Quanto o pé de apoio fica preso no chão em plena corrida, de 0 a 1. Preso de todo, a perna arranca a cada passo;
+   * com menos, o pé escorrega um pouco e o movimento flui. Andando, o pé está sempre preso.
+   */
+  grip = 1;
 
   /** @internal */
   readonly feet: readonly [Foot, Foot];
@@ -132,6 +146,11 @@ export class WalkAnimator {
   /** Altura da ponta do pé quando ele está no chão. */
   private sole = 0;
   private spin = 0;
+  /** Velocidade que a mola do peso já alcançou, e o quanto ela ainda acelera. */
+  private readonly chased = new Vector3();
+  private readonly pull = new Vector3();
+  private pitch = 0;
+  private roll = 0;
   private started = false;
   private moving = false;
 
@@ -226,6 +245,9 @@ export class WalkAnimator {
     this.spin = 0;
     this.moving = false;
     this.running = 0;
+    this.chased.set(0, 0, 0);
+    this.pull.set(0, 0, 0);
+    this.pitch = this.roll = 0;
     for (const o of this.overlays) o.time = 0;
     for (const a of this.actions) a.weight = a.time = 0;
     this.pose(0, 0);
@@ -253,9 +275,11 @@ export class WalkAnimator {
     for (const o of this.overlays) o.time = (o.time + dt) % o.duration;
     const speed = travelled / dt, turned = wrapAngle(yaw - this.lastYaw);
     this.spin += (turned / dt - this.spin) * Math.min(1, dt * 12);
+    step.subVectors(p, this.lastPosition).divideScalar(dt);
     this.lastPosition.copy(p);
     this.lastYaw = yaw;
 
+    if (this.sway > 0) this.chaseSpeed(yaw, step, dt);
     const ratio = speed / this.naturalSpeed;
     if (this.run) this.running = approach(this.running, smooth(Math.min(1, Math.max(0, (speed / this.naturalSpeed - 1.15) / (this.runSpeed / this.naturalSpeed * 0.85 - 1.15)))), dt * 6);
     const wasMoving = this.moving;
@@ -275,6 +299,20 @@ export class WalkAnimator {
     if (busy < 1) this.turnTorso(speed, 1 - busy);
     if (busy > 0) this.freeFeet(yaw);
     else if (this.footLock) this.plantFeet(dt, advance, yaw);
+  }
+
+  /** Uma mola persegue a velocidade do corpo; o quanto ela ainda precisa acelerar é o quanto o tronco pende. Contínua, mesmo se a velocidade salta. */
+  private chaseSpeed(yaw: number, velocity: Vector3, dt: number): void {
+    for (let left = dt; left > 1e-6;) {
+      const h = Math.min(left, 1 / 120);
+      left -= h;
+      this.pull.x += (SWAY_RATE * SWAY_RATE * (velocity.x - this.chased.x) - 2 * SWAY_DAMP * SWAY_RATE * this.pull.x) * h;
+      this.pull.z += (SWAY_RATE * SWAY_RATE * (velocity.z - this.chased.z) - 2 * SWAY_DAMP * SWAY_RATE * this.pull.z) * h;
+      this.chased.addScaledVector(this.pull, h);
+    }
+    const limit = (v: number) => MAX_SWAY * Math.tanh((v * SWAY_PER_PULL) / (MAX_SWAY * this.size)), c = Math.cos(yaw), n = Math.sin(yaw);
+    this.pitch = limit(this.pull.x * n + this.pull.z * c) * this.sway;
+    this.roll = limit(this.pull.x * c - this.pull.z * n) * this.sway;
   }
 
   /** Aplica as ações por cima da passada. */
@@ -309,14 +347,19 @@ export class WalkAnimator {
   /** `share` é a parte do corpo que ainda é da passada, e não de um golpe. */
   private turnTorso(speed: number, share: number): void {
     if (!this.torso) return;
-    const lean = this.lean * this.running * this.weight * share;
-    if (lean > 1e-3) {
+    const lean = (this.lean * this.running * this.weight + this.pitch) * share, roll = this.roll * share;
+    if (Math.abs(roll) > 1e-3) {
+      const ahead = q.set(0, 0, 1).transformDirection(this.root.matrixWorld);
+      rotateWorld(this.torso.spine, spin.setFromAxisAngle(ahead, -roll));
+      rotateWorld(this.torso.head, spin.setFromAxisAngle(ahead, roll * 0.6));
+    }
+    if (Math.abs(lean) > 1e-3) {
       const side = q.set(1, 0, 0).transformDirection(this.root.matrixWorld);
       rotateWorld(this.torso.spine, spin.setFromAxisAngle(side, lean));
       rotateWorld(this.torso.head, spin.setFromAxisAngle(side, -lean * 0.75));
     }
     if (Math.abs(this.spin) < 1e-3) return;
-    const look = Math.min(MAX_LOOK, Math.max(-MAX_LOOK, this.spin * LOOK_TIME)) * share, bank = Math.min(MAX_BANK, Math.max(-MAX_BANK, this.spin * speed * BANK)) * share;
+    const look = Math.min(MAX_LOOK, Math.max(-MAX_LOOK, this.spin * LOOK_TIME)) * share, bank = Math.min(MAX_BANK, Math.max(-MAX_BANK, this.spin * speed * BANK)) * share * (1 - this.sway);
     rotateWorld(this.torso.spine, spin.setFromAxisAngle(UP, look * SPINE_SHARE));
     rotateWorld(this.torso.spine, spin.setFromAxisAngle(q.set(0, 0, 1).transformDirection(this.root.matrixWorld), -bank));
     rotateWorld(this.torso.head, spin.setFromAxisAngle(UP, look * (1 - SPINE_SHARE)));
@@ -402,8 +445,13 @@ export class WalkAnimator {
         f.yaw = Math.min(MAX_TWIST, Math.max(-MAX_TWIST, twist));
         f.offset.clampLength(0, MAX_OFFSET * size);
         f.lock.copy(p).add(f.offset);
-        f.offset.y = Math.max(0, this.root.localToWorld(q.set(0, this.sole, 0)).y - p.y);
+        // Correndo, o pé entra e sai do chão depressa: a quina do `max` viraria um tranco no joelho.
+        const under = this.root.localToWorld(q.set(0, this.sole, 0)).y - p.y, round = SOFT_FLOOR * size * this.running;
+        f.offset.y = Math.max(0, (under + Math.hypot(under, round)) / 2);
         f.lockYaw = yaw + f.yaw;
+        const hold = 1 - (1 - this.grip) * this.running;
+        f.offset.x *= hold;
+        f.offset.z *= hold;
         const other = f === this.feet[0] ? this.feet[1] : this.feet[0];
         const walkSwing = this.moving && !inArc(this.phase, timing.contactStart, timing.contactEnd);
         const adjust = !this.moving && other.planted && (distance > STEP_DISTANCE * size || Math.abs(twist) > STEP_ANGLE);
@@ -455,8 +503,23 @@ export class WalkAnimator {
     up.normalize();
     const side = before.clone().addScaledVector(up, -before.dot(up)).normalize();
     const after = up.multiplyScalar(cosine).addScaledVector(side, Math.sqrt(1 - cosine * cosine));
+    // Na corrida a perna já chega esticada no clipe; ali quem resolve é o alcance macio, e o calcanhar fica com o que sobra.
+    after.lerp(before, this.running).normalize();
     rotateWorld(f.bones.foot, spin.setFromUnitVectors(before, after));
     ankle.copy(toe).addScaledVector(after, length);
+  }
+
+  /**
+   * Perto da perna reta, um centímetro a mais no alvo vira muitos graus de joelho. Na corrida o alvo se aproxima desse limite
+   * sem nunca chegar: o pé fica um pouco aquém e o joelho não estala.
+   */
+  private soften(f: Foot, ankle: Vector3): void {
+    if (this.running <= 0) return;
+    const hip = r.setFromMatrixPosition(f.bones.thigh.matrixWorld).clone(), shin = q.setFromMatrixPosition(f.bones.shin.matrixWorld).clone(), foot = r.setFromMatrixPosition(f.bones.foot.matrixWorld);
+    const reach = hip.distanceTo(shin) + shin.distanceTo(foot), soft = reach * SOFT_REACH, from = reach - soft, far = ankle.distanceTo(hip);
+    if (far <= from) return;
+    const near = from + soft * (1 - Math.exp(-(far - from) / soft));
+    ankle.sub(hip).multiplyScalar(1 + (near / far - 1) * this.running).add(hip);
   }
 
   private correct(f: Foot): void {
@@ -467,6 +530,7 @@ export class WalkAnimator {
     const side = new Vector3(1, 0, 0).transformDirection(this.root.matrixWorld);
     const target = new Vector3().setFromMatrixPosition(foot.matrixWorld).add(p).add(f.offset).sub(q);
     this.raiseHeel(f, target);
+    this.soften(f, target);
     this.stretch = Math.max(this.stretch, solveTwoBone(thigh, shin, foot, target, side));
   }
 }

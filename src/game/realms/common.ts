@@ -191,7 +191,7 @@ export const REALM_MATERIALS: Record<string, AsciiMaterialDef> = {
   'folha-outono': { glyphs: '@&%8#S$oxc*v"~+^:;', color: '#b8803f', ink: [0.2, 0.92], variety: 1, crease: 0, inner: 0, pattern: { kind: 'cells', size: [0.36, 0.3], strength: 0.75, relief: 0.8, grain: 0.5, tint: '#8c4d34' } },
   'folha-rubra': { glyphs: '@&%8#S$oxc*v"~+^:;', color: '#a4523f', ink: [0.2, 0.92], variety: 1, crease: 0, inner: 0, pattern: { kind: 'cells', size: [0.36, 0.3], strength: 0.75, relief: 0.8, grain: 0.5, tint: '#73333a' } },
   'folha-caindo': { glyphs: "*o+~'", color: '#e09a4c', ink: [0.6, 1], variety: 0.3, contour: 0, crease: 0, hold: 0.4 },
-  'grama-outono': { glyphs: ` .,'\`:;"^vwyYV*`, color: '#8f8c4c', ink: [0.1, 0.85], gamma: 2.9, variety: 2.6, shade: 1, fill: 0.42, contour: 0, pattern: { kind: 'tufts', size: [0.36, 0.25], strength: 0.95, relief: 0.3, grain: 0.85, tint: '#b5783c' } },
+  'grama-outono': { glyphs: ` .,'\`:;"^vwyYV*`, color: '#7f8450', ink: [0.1, 0.85], gamma: 2.9, variety: 2.6, shade: 1, fill: 0.42, contour: 0, pattern: { kind: 'tufts', size: [0.36, 0.25], strength: 0.95, relief: 0.3, grain: 0.85, tint: '#a0763f' } },
   // Piso de templo tomado pela grama: pedra clara com verde nas juntas.
   ruina: { glyphs: ` .,'\`:;=+oxs`, color: '#a59a84', ink: [0.1, 0.84], gamma: 1.9, variety: 1.4, shade: 1, fill: 0.4, contour: 0, pattern: { kind: 'cells', size: [1.05, 0.85], strength: 1, relief: 0.8, grain: 0.45, tint: '#7f8a5c' } },
   'capim-seco': { glyphs: 'WYVvy*+^:;,', color: '#c2a066', ink: [0.3, 0.9], variety: 0.6, crease: 0 },

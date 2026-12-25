@@ -9,6 +9,11 @@ import { type FrameSample, loadHumanoid, loadModel, simulate, slide } from '../w
 let animator: WalkAnimator, route: FrameSample[], sole: number;
 const straight = (seconds: number): (t: number) => RouteStep => (t) => ({ seconds: 0, want: t < seconds ? { x: 0, z: 1 } : null });
 
+async function sprinter(): Promise<WalkAnimator> {
+  const { WalkAnimator: Animator } = await import('../../src/engine/animation/walk-animator'), { clip, animator: { root } } = await loadModel();
+  return new Animator(root, { idle: clip('Idle_Loop'), walk: clip('Walk_Loop'), run: clip('Sprint_Loop'), legs: HUMANOID_LEGS, torso: HUMANOID_TORSO });
+}
+
 beforeAll(async () => {
   animator = await loadHumanoid();
   route = simulate(animator, ROUTE_SECONDS);
@@ -129,14 +134,45 @@ describe('movimento contínuo', () => {
   });
 
   it('`lean` inclina o tronco só na corrida, e a cabeça continua erguida', async () => {
-    const { WalkAnimator: Animator } = await import('../../src/engine/animation/walk-animator'), { clip, animator: { root } } = await loadModel();
-    const runner = new Animator(root, { idle: clip('Idle_Loop'), walk: clip('Walk_Loop'), run: clip('Sprint_Loop'), legs: HUMANOID_LEGS, torso: HUMANOID_TORSO });
+    const runner = await sprinter();
     const pitch = (name: string) => { const v = new Vector3(0, 1, 0).transformDirection(runner.root.getObjectByName(name)!.matrixWorld); return Math.atan2(v.z, v.y); };
     const move = (speed: number, lean: number) => { runner.lean = lean; runner.root.position.set(0, 0, 0); runner.reset(); let spine = 0, head = 0; for (let i = 0; i < 120; i++) { runner.root.position.z += speed / 60; runner.update(1 / 60); if (i >= 60) { spine += pitch('DEF-spine003') / 60; head += pitch('DEF-head') / 60; } } return { spine, head }; };
     const [walk, walkLean, run, runLean] = [move(1, 0), move(1, 0.3), move(5.5, 0), move(5.5, 0.3)];
     expect(walkLean.spine).toBeCloseTo(walk.spine, 3);
     expect(runLean.spine - run.spine).toBeGreaterThan(0.1);
     expect(runLean.head - run.head).toBeLessThan((runLean.spine - run.spine) * 0.4);
+  });
+  it('`sway` joga o tronco para a frente ao arrancar, para trás ao frear e volta ao lugar, igual a 30 e a 120 quadros', async () => {
+    const runner = await sprinter();
+    const pitch = () => { const v = new Vector3(0, 1, 0).transformDirection(runner.root.getObjectByName('DEF-spine003')!.matrixWorld); return Math.atan2(v.z, v.y); };
+    const go = (sway: number, fps: number) => { runner.sway = sway; runner.root.position.set(0, 0, 0); runner.reset(); const out: number[] = []; for (let i = 0; i < 3 * fps; i++) { if (i < 1.5 * fps) runner.root.position.z += 4 / fps; runner.update(1 / fps); out.push(pitch()); } return (t: number) => out[Math.round(t * fps) - 1]!; };
+    const still = go(0, 60), body = go(1, 60), slow = go(1, 30), fast = go(1, 120);
+    expect(body(0.15) - still(0.15)).toBeGreaterThan(0.08);
+    expect(body(1.65) - still(1.65)).toBeLessThan(-0.08);
+    expect(Math.abs(body(1.4) - still(1.4))).toBeLessThan(0.03);
+    expect(Math.abs(body(2.9) - still(2.9))).toBeLessThan(0.02);
+    expect(Math.abs(slow(0.2) - fast(0.2))).toBeLessThan(0.06);
+  });
+  it('correndo, o joelho não estala perto da perna reta; `grip` solta mais a perna, e andando nada muda', async () => {
+    const runner = await sprinter(), thigh = runner.root.getObjectByName('DEF-thighL')!;
+    const jerk = (grip: number, speed: number) => {
+      Object.assign(runner, { grip, sway: 0 });
+      runner.root.position.set(0, 0, 0);
+      runner.reset();
+      let was: Quaternion | null = null, rate = 0, worst = 0;
+      for (let i = 0; i < 150; i++) {
+        runner.root.position.z += speed / 60;
+        runner.update(1 / 60);
+        const now: Quaternion = thigh.getWorldQuaternion(new Quaternion()), w: number = was ? was.angleTo(now) * 60 : 0;
+        if (i > 60) worst = Math.max(worst, Math.abs(w - rate) * 60);
+        [was, rate] = [now, w];
+      }
+      return worst;
+    };
+    // Em rad/s², na velocidade do jogo. Sem o alcance macio eram 814; o clipe sozinho faz 399.
+    expect(jerk(0.25, 5.1)).toBeLessThan(420);
+    expect(jerk(0.25, 4.2)).toBeLessThan(0.7 * jerk(1, 4.2));
+    expect(jerk(0.25, 1)).toBeCloseTo(jerk(1, 1), 6);
   });
   it('teletransporte replanta os pés em vez de esticar a perna', () => {
     simulate(animator, 1, straight(9));
