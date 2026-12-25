@@ -6,7 +6,9 @@ import type { AsciiMaterialDef } from '../engine';
 /** Materiais do chão. Nenhum tem contorno: a mudança de cor e de glifo já separa um do outro. */
 export const GROUND_MATERIALS: Record<string, AsciiMaterialDef> = {
   grama: { glyphs: ` .,'\`:;"^vwyYV*`, color: '#4d7038', ink: [0.17, 0.7], gamma: 2, variety: 0.8, contour: 0, pattern: { kind: 'tufts', size: [0.34, 0.24], strength: 0.95, relief: 0.3, grain: 0.85, tint: '#7d8a42' } },
-  terra: { glyphs: ` .,'\`:;coxz`, color: '#9c744e', ink: [0.24, 0.84], gamma: 2.3, variety: 1, contour: 0, pattern: { kind: 'tufts', size: [0.62, 0.4], strength: 0.72, relief: 0.35, grain: 0.7, tint: '#7f5a3e' } },
+  // De `;` para `x` a densidade dobra, e o ASCII quase não tem nada no meio que não seja letra. O sorteio
+  // largo (`variety` acima de 1) faz a passagem aos poucos: mais luz, mais `+` e `x` espalhados, sem fileiras.
+  terra: { glyphs: ` .,'\`:;+ox`, color: '#9c744e', ink: [0.24, 0.84], gamma: 3.2, variety: 4, contour: 0, pattern: { kind: 'tufts', size: [0.62, 0.4], strength: 0.72, relief: 0.35, grain: 1, tint: '#7f5a3e' } },
   laje: { glyphs: ' .,:;=+oxs0#%8', color: '#8b8d92', ink: [0.2, 0.9], gamma: 1.35, variety: 1, contour: 0, pattern: { kind: 'cells', size: [0.44, 0.36], strength: 1, relief: 0.6, grain: 0.35, tint: '#a39a86' } },
   margem: { glyphs: ' .:;i=+xo', color: '#74634c', ink: [0.2, 0.75], variety: 0.8, contour: 1, pattern: { kind: 'cells', size: [0.24, 0.16], strength: 0.8 } },
   agua: { glyphs: ' .`:~"^+=*', color: '#3a83a6', ink: [0.2, 1], gamma: 1.3, variety: 0.35, contour: 0.9, water: { waves: 1, shine: 70 } },
