@@ -122,7 +122,7 @@ export interface ScytheMoves {
   carry: AnimationClip;
   /** Lanterna à frente, na mão esquerda. Para `addOverlay(bear, 'DEF-shoulderL')`. */
   bear: AnimationClip;
-  /** Os três golpes leves e, depois deles, os três pesados: a ceifa que sobe, o moinho e o cometa. */
+  /** Os três golpes leves; os três pesados: a ceifa que sobe, o moinho e o cometa; e o contra-ataque. */
   slashes: readonly Strike[];
   dash: AnimationClip;
   /** A foice sai da mão e volta. */
@@ -137,6 +137,9 @@ export interface ScytheMoves {
   temper: AnimationClip;
   /** Foice ao alto com as duas mãos e descida: chama a lua. */
   call: AnimationClip;
+  /** O cabo atravessado à frente do corpo, e o empurrão que desvia o golpe. */
+  guard: AnimationClip;
+  deflect: AnimationClip;
 }
 
 export function scytheMoves(humanoid: Object3D, idle: AnimationClip, fist: AnimationClip): ScytheMoves {
@@ -195,7 +198,18 @@ export function scytheMoves(humanoid: Object3D, idle: AnimationClip, fist: Anima
   const low10: Stance = { grip: [-0.3, 1.12, 0.36], way: [0.5, 0.78, 0.2], edge: [0.78, -0.5, 0.1], free: [0.06, 1.3, 0.5], hips: [0, -0.12, 0.02], turn: [0, 0, 0], bend: [0.05, -0.05, 0], left: [0.18, 0, 0.26, 0.2], right: [-0.2, 0, -0.2, -0.6] };
   const high10: Stance = { ...low10, free: [0.34, 1.62, 0.42], bend: [-0.1, 0.05, 0], look: [-0.15, 0, 0], hips: [0, -0.05, 0.03] };
   const show10: Stance = { ...low10, grip: [-0.44, 1.12, 0.14], ...sweep(-1.2, -0.1, 1), free: [0.42, 1.16, 0.22], hips: [0, -0.2, 0.05], turn: [0.1, -0.2, 0] };
+  // Aparar: o cabo deitado na frente do peito, a lâmina para fora do corpo, os joelhos dobrados e o peso atrás. Pego o golpe, ele abre para o lado e já arma o troco.
+  const ward11: Stance = { grip: [-0.16, 1.16, 0.46], way: [-0.9, 0.38, 0.2], edge: [0.3, 0.45, 0.84], low: 0.5, hips: [-0.02, -0.2, -0.04], turn: [0.04, -0.12, 0], bend: [0.05, -0.1, 0], look: [0.04, 0.08, 0], left: [0.18, 0, 0.34, 0.15], right: [-0.24, 0, -0.32, -0.8] };
+  const brace11: Stance = { ...ward11, grip: [-0.14, 1.2, 0.5], hips: [-0.02, -0.24, 0] };
+  const push11: Stance = { ...ward11, grip: [-0.22, 1.36, 0.56], way: [-0.62, 0.72, 0.3], edge: [0.6, 0.2, 0.78], hips: [0, -0.16, 0.1], turn: [0.02, -0.25, 0], bend: [-0.06, -0.3, 0] };
+  const cock11: Stance = { grip: [-0.46, 1.16, 0], ...sweep(-2.2, 0.16, 1), low: 0.42, spin: -0.3, hips: [-0.03, -0.24, 0], turn: [0.1, -0.45, 0], bend: [0.02, -0.5, 0], left: [0.17, 0, 0.38, 0.1], right: [-0.24, 0, -0.32, -0.9] };
+  // Contra-ataque: um passo comprido e um corte só, de um lado ao outro, com o corpo inteiro atrás dele.
+  const coil12: Stance = { ...cock11, grip: [-0.48, 1.1, -0.08], ...sweep(-2.5, 0.08, 1), hips: [-0.03, -0.32, 0.06], turn: [0.28, -0.5, 0] };
+  const mid12: Stance = { grip: [-0.12, 1.04, 0.6], ...sweep(-0.2, -0.04, 1), low: 0.34, spin: 0.1, hips: [0.02, -0.34, 0.24], turn: [0.3, 0, 0], bend: [0.22, 0, 0], left: [0.18, 0, 0.66, 0.05], right: [-0.2, 0.08, -0.56, -0.4] };
+  const end12: Stance = { grip: [0.36, 1.1, 0.34], ...sweep(1.95, 0.22, 1), low: 0.4, spin: 0.75, hips: [0.05, -0.32, 0.24], turn: [0.2, 0.45, 0], bend: [0.1, 0.5, 0], look: [0, -0.4, 0], left: [0.2, 0, 0.62, 0.2], right: [-0.18, 0.12, -0.56, -0.1] };
   return {
+    guard: clip('Guarda', [[0, ward11], [0.08, brace11], [0.24, brace11], [0.46, ward11]]),
+    deflect: clip('Desvia', [[0, brace11], [0.07, push11], [0.2, cock11], [0.4, cock11]]),
     bear: clip('Lanterna à frente', [[0, bear]]),
     hurl: clip('Arremesso', [[0, cock7], [0.1, cock7], [0.17, loose7], [0.34, wait7], [0.62, wait7], [0.72, catch7], [0.95, catch7]]),
     sling: clip('Solta a crescente', [[0, load8], [0.13, load8], [0.19, back8], [0.27, cut8], [0.36, end8], [0.6, end8]]),
@@ -209,6 +223,7 @@ export function scytheMoves(humanoid: Object3D, idle: AnimationClip, fist: Anima
       { clip: clip('Ceifa que sobe', [[0, low4], [0.17, { ...low4, hips: [-0.04, -0.34, -0.06] }], [0.24, mid4], [0.31, top4], [0.7, rest4]]), from: 0.19, to: 0.31 },
       { clip: clip('Moinho', [[0, coil2], [0.12, mill(1.2, 0.05, -0.1)], [0.24, mill(4.2, 0.16, 0.06)], [0.36, mill(7.2, 0.18, -0.06)], [0.48, mill(10.2, 0.1, 0.05)], [0.6, land5], [0.95, rest5]]), from: 0.14, to: 0.26 },
       { clip: clip('Cometa', [[0, crouch6], [0.08, crouch6], [0.24, leap6], [0.33, { ...leap6, grip: [-0.12, 2.36, 0.02], hips: [0, 0.84, 0.04] }], [0.4, over6], [0.47, hit6], [1.05, rest6]]), from: 0.37, to: 0.48 },
+      { clip: clip('Contra-ataque', [[0, cock11], [0.07, coil12], [0.17, mid12], [0.24, end12], [0.66, { ...end12, hips: [0.03, -0.2, 0.14] }]]), from: 0.13, to: 0.25 },
     ],
     dash: clip('Investida', [[0, lean], [0.12, { ...lean, hips: [0, -0.34, 0.16], turn: [0.62, 0, 0] }], [0.24, { ...lean, hips: [0, -0.2, 0.08], turn: [0.36, 0, 0] }]]),
     cast: clip('Conjura', [[0, raise], [0.16, raise], [0.28, throwIt], [0.55, throwIt]]),

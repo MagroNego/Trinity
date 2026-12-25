@@ -41,7 +41,7 @@ it('a nota cai com o dano e com as quedas', () => { expect([rank({ hurt: 0, fall
 describe('painel da luta', () => {
   it('toda letra dos avisos existe, com cinco linhas da mesma largura', () => {
     const shapes = new Set<string>();
-    for (const ch of new Set('ONDA 0123456789 DE A PASSAGEM ABRIU ESQUIVA EXATA ELA CAIU')) {
+    for (const ch of new Set('ONDA 0123456789 DE A PASSAGEM ABRIU ESQUIVA EXATA ELA CAIU APAROU CONTRA ATAQUE')) {
       const rows = DOTS[ch];
       expect(rows?.length, ch).toBe(5);
       expect(new Set(rows!.map((r) => r.length)).size, ch).toBe(1);

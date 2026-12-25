@@ -2,14 +2,16 @@
 
 Engine gráfica ASCII para jogos 3D, em TypeScript e WebGL2, e um jogo curto feito com ela. A engine
 (`src/engine`) é só a parte gráfica: cena, câmera, luz, animação e desenho em caracteres. O jogo
-(`src/game`) tem as regras: um percurso até uma arena, três ondas de inimigos e uma valquíria.
+(`src/game`) tem as regras, os menus e quatro lugares (a vila, o bosque, o passo de neve e a arena da lua), com ondas de
+inimigos e uma valquíria no fim.
 
 **Situação:** as quatro etapas estão implementadas: [1](docs/etapa-1.md) (cena, câmera e célula),
 [2](docs/etapa-2.md) (personagem andando), [3](docs/etapa-3.md) (água, chuva, neblina, sombras e luzes) e
 [4](docs/etapa-4.md) (API e exemplo jogável), mais um [refino visual](docs/refino-visual.md), uma rodada
 de [cores, magia e personagem](docs/cores-e-personagem.md), outra de
-[cachoeira, rio, folhas e montante](docs/agua-folhas-montante.md) e a do
-[jogo: foice, arena e valquíria](docs/arena-da-lua.md). A meta de 60 FPS em
+[cachoeira, rio, folhas e montante](docs/agua-folhas-montante.md), a do
+[jogo: foice, arena e valquíria](docs/arena-da-lua.md) e a de
+[lente, mundo, lanterna e menus](docs/mundo-e-menus.md). A meta de 60 FPS em
 1080p na RX 6650 XT **ainda não foi medida**.
 
 **Para usar no seu jogo:** [referência da API](docs/api.md).
@@ -20,20 +22,26 @@ Precisa de Node 22 ou mais novo e de um navegador Chromium (Chrome, Chromium, Br
 
 ```sh
 npm ci
-npm run dev          # o jogo; `?onda=0` a `?onda=3` no endereço começa numa onda, e 3 é a valquíria
+npm run dev          # o jogo; no endereço, `?capitulo=vila` (bosque, passo ou lua) pula o título, e `?onda=3` vai à valquíria
 npm run example      # exemplo jogável mínimo: WASD ou setas andam, F guarda e pega a tocha, E acende e apaga a lâmina da foice
 npm run demo         # o quintal da engine; WASD ou setas andam, Shift só gira, R volta ao percurso, 1 a 7 ligam os efeitos, 8 mostra a cachoeira inteira
 npm test             # unidade + GPU (sobe um Chromium sem janela)
 npm run bench        # tempo de quadro em 1080p, quintal limpo, quintal completo e luta: p50, p95 e p99
 ```
 
-| No jogo | Tecla |
-|---|---|
-| Andar | WASD ou setas |
-| Golpe da foice (três em sequência) | J ou botão esquerdo |
-| Investida | Espaço, Shift, K ou botão direito |
-| Crescente, constelação, lua cheia | Q, E, R |
-| Recomeçar depois de cair ou vencer | Enter |
+| No jogo | Teclado e mouse | Controle |
+|---|---|---|
+| Andar | WASD ou setas | Alavanca esquerda |
+| Mirar | Mouse | Alavanca direita |
+| Ataque normal | Botão esquerdo ou J | X |
+| Ataque carregado: segure e solte | Botão direito ou K | Y |
+| Investida | Espaço ou Shift | A |
+| Aparar: na hora em que o inimigo acende; o golpe seguinte é o contra-ataque | V ou botão do meio | LB |
+| Crescente, constelação, eclipse | Q, E, F | RB, B, LT |
+| Lâmina acesa, lua cheia | C, R | Direcional para cima, RT |
+| Pausa, com a lista de combos | Esc ou P | Menu |
+
+As teclas se trocam em Opções, Controles. Quem ataca pelo teclado mira para onde anda.
 
 Outros: `npm run views` (seis câmeras fixas; com `-- --flicker` ou `-- --time`, mede cintilação e tempo),
 `npm run capture` (imagens em `saida/`; com `-- --video`, o percurso em vídeo),

@@ -21,9 +21,14 @@ export function createBot(): (fight: Fight) => Orders {
         if (fromCenter(h.x + x * DASH.distance, h.z + z * DASH.distance, fight.place) > ARENA.r - 0.6) [x, z] = [z * side, -x * side];
         return press({ x, z, dash: true });
       };
-      for (const f of fight.foes) { const k = FOES[f.kind]; if (f.state === 'golpe' && !f.struck && f.t > k.from - 0.13 && f.t < k.to && distance(h, f) < k.reach + 0.7 && h.dash <= 0) return flee(f); }
+      // Uma parte dos golpes ele apara, em vez de sair da frente; e quem abriu a guarda leva o troco.
+      if (h.opening) return press({ ...go(h.opening.target), attack: true });
+      const lone = fight.foes.filter((f) => f.state === 'golpe').length === 1 && !fight.hazards.length;
+      for (const f of fight.foes) { const k = FOES[f.kind]; if (lone && f.id % 2 && h.act?.kind !== 'aparo' && f.state === 'golpe' && !f.struck && f.t > k.from - 0.07 && f.t < k.from && distance(h, f) < k.reach + 0.4) return press({ x: 0, z: 0, parry: true }); }
+      for (const f of fight.foes) { const k = FOES[f.kind]; if (f.state === 'golpe' && !f.struck && h.act?.kind !== 'aparo' && f.t > k.from - (lone && f.id % 2 ? 0.02 : 0.13) && f.t < k.to && distance(h, f) < k.reach + 0.7 && h.dash <= 0) return flee(f); }
       const b = fight.boss;
-      if (b && h.dash <= 0) {
+      if (b && h.act?.kind !== 'aparo' && b.state === 'varrida' && Math.floor(b.life) % 2 && !b.struck && b.t > BOSS.varrida.from - 0.08 && b.t < BOSS.varrida.from && distance(h, b) < BOSS.varrida.reach + 1) return press({ x: 0, z: 0, parry: true });
+      if (b && h.dash <= 0 && h.act?.kind !== 'aparo') {
         if ((b.state === 'varrida' || b.state === 'reves') && !b.struck && b.t > BOSS[b.state].from - 0.1 && b.t < BOSS[b.state].to && distance(h, b) < BOSS[b.state].reach + 1) return press({ x: Math.sin(b.heading + Math.PI) , z: Math.cos(b.heading + Math.PI), dash: true });
         if (b.state === 'talho' && b.t > BOSS.talho.from - 0.14 && b.t < BOSS.talho.to) return press({ x: Math.cos(b.heading), z: -Math.sin(b.heading), dash: true });
         if (b.state === 'salto' && b.t > BOSS.salto.from - 0.13 && b.t < BOSS.salto.to) return flee({ x: b.x + Math.sin(b.heading) * BOSS.salto.ahead, z: b.z + Math.cos(b.heading) * BOSS.salto.ahead });

@@ -1,11 +1,8 @@
 /** Teclado, mouse e controle. No jogo viram ações; num menu, passos. As teclas são as que o jogador escolheu. */
 import type { Orders } from '../rules';
-import type { Action, Settings } from './settings';
+import { type Action, type Fighting, PAD, type Settings } from './settings';
 
 export type Step = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'sim' | 'volta' | 'pausa';
-/** Botões do controle padrão do navegador: 0 embaixo, 1 à direita, 2 à esquerda, 3 em cima; 4 e 6 no ombro esquerdo, 5 e 7 no direito. */
-const PAD: readonly (readonly [button: number, action: Exclude<Action, 'cima' | 'baixo' | 'esquerda' | 'direita' | 'pausa'>])[] = [[0, 'investida'], [1, 'constelacao'], [2, 'ataque'], [3, 'pesado'], [4, 'encanto'], [5, 'crescente'], [6, 'eclipse'], [7, 'lua']];
-const HEAVY = PAD.find(([, a]) => a === 'pesado')![0];
 const PAD_MENU: Record<number, Step> = { 0: 'sim', 1: 'volta', 9: 'pausa', 12: 'cima', 13: 'baixo', 14: 'esquerda', 15: 'direita' };
 const DEAD = 0.28;
 
@@ -55,6 +52,8 @@ export class Input {
     on('mousedown', (e: MouseEvent) => {
       if (this.capture) { e.preventDefault(); e.stopPropagation(); this.finish(`Mouse${e.button}`); return; }
       if (this.menu) return;
+      // O botão do meio ligaria a rolagem automática do navegador.
+      if (e.button === 1) e.preventDefault();
       const a = this.actionOf(`Mouse${e.button}`);
       Object.assign(this.mouse, { x: e.clientX / innerWidth, y: e.clientY / innerHeight, aims: true });
       if (a) this.down(a);
@@ -94,7 +93,7 @@ export class Input {
       const step = PAD_MENU[i];
       if (this.menu) { if (step) this.onStep(step); return; }
       if (step === 'pausa') this.onPause();
-      for (const [b, a] of PAD) if (b === i) this.pressed.add(a);
+      for (const a of Object.keys(PAD) as Fighting[]) if (PAD[a][0] === i) this.pressed.add(a);
     });
     this.buttons = now;
     if (!this.menu) return;
@@ -114,10 +113,11 @@ export class Input {
     const d = ground(x, y), o: Orders = { x: d.x, z: d.z }, p = this.pressed;
     if (this.mouse.aims) o.look = under(this.mouse.x, this.mouse.y);
     else if (this.right.x || this.right.y) { const r = ground(this.right.x, this.right.y); o.look = { x: r.x * 6, z: r.z * 6 }; }
-    o.holding = this.held.has('pesado') || !!this.buttons[HEAVY];
+    o.holding = this.held.has('pesado') || !!this.buttons[PAD.pesado[0]];
     if (p.has('ataque')) o.attack = true;
     if (p.has('investida')) o.dash = true;
     if (p.has('pesado')) o.hard = true;
+    if (p.has('aparar')) o.parry = true;
     for (const s of ['crescente', 'constelacao', 'eclipse', 'encanto', 'lua'] as const) if (p.has(s)) o[s] = true;
     p.clear();
     return o;

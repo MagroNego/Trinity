@@ -172,7 +172,12 @@ describe('a luta desenhada', () => {
     const seen = await page.evaluate(`(() => {
       const { game } = window, { engine } = game, layer = engine.layers.character, hero = engine.characterAnchor, ghost = engine.materials.get('vulto').id;
       game.skipTo(3);
-      window.advance(6.8);
+      for (let i = 0; i < 200 && game.fight.boss?.state !== 'anda'; i++) window.advance(0.1);
+      // Atrás dela, do ponto de vista da câmera; parado, para não depender de onde o robô estaria.
+      const { boss, hero: h } = game.fight, away = engine.camera.object.getWorldDirection(hero.position.clone()).setY(0).normalize();
+      Object.assign(h, { x: boss.x + away.x * 1.7, z: boss.z + away.z * 1.7, act: null, safe: 9 });
+      game.step(1 / 60, { x: 0, z: 0 });
+      game.follow(Infinity);
       const ids = () => { engine.render(); const { width: w, height: h } = layer.gbuffer.target, p = new Uint8Array(w * h * 4); engine.renderer.readRenderTargetPixels(layer.gbuffer.target, 0, 0, w, h, p, undefined, 2); return new Uint32Array(p.buffer); };
       const on = ids();
       engine.through(hero, [], 'vulto');
