@@ -8,12 +8,13 @@
  */
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
 import { prune, resample } from '@gltf-transform/functions';
 
 const [ual] = process.argv.slice(2);
 if (!ual) throw new Error('uso: node tools/prepare-models.mjs <pasta-ual>');
-const outDir = new URL('../assets/models/', import.meta.url).pathname;
+const outDir = fileURLToPath(new URL('../assets/models/', import.meta.url));
 const KEEP = new Set(['Idle_Loop', 'Walk_Loop', 'Idle_Torch_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Sword_Idle', 'Sword_Attack', 'Hit_Chest', 'Death01']);
 
 const io = new NodeIO();
