@@ -5,6 +5,7 @@ import type { Action, Settings } from './settings';
 export type Step = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'sim' | 'volta' | 'pausa';
 /** Botões do controle padrão do navegador: 0 embaixo, 1 à direita, 2 à esquerda, 3 em cima; 4 e 6 no ombro esquerdo, 5 e 7 no direito. */
 const PAD: readonly (readonly [button: number, action: Exclude<Action, 'cima' | 'baixo' | 'esquerda' | 'direita' | 'pausa'>])[] = [[0, 'investida'], [1, 'constelacao'], [2, 'ataque'], [3, 'pesado'], [4, 'encanto'], [5, 'crescente'], [6, 'eclipse'], [7, 'lua']];
+const HEAVY = PAD.find(([, a]) => a === 'pesado')![0];
 const PAD_MENU: Record<number, Step> = { 0: 'sim', 1: 'volta', 9: 'pausa', 12: 'cima', 13: 'baixo', 14: 'esquerda', 15: 'direita' };
 const DEAD = 0.28;
 
@@ -21,6 +22,10 @@ export class Input {
   private buttons: boolean[] = [];
   private stick = { x: 0, y: 0, dir: '' as Step | '', wait: 0 };
   private pad = false;
+  /** Onde o cursor está, de 0 a 1 na tela, e se é ele que mira: quem ataca pelo teclado mira para onde anda. */
+  private readonly mouse = { x: 0.5, y: 0.5, aims: false };
+  /** A alavanca direita do controle. */
+  private readonly right = { x: 0, y: 0 };
 
   constructor(private readonly settings: Settings, target: EventTarget = window) {
     const on = (type: string, f: (e: never) => void) => target.addEventListener(type, f as EventListener);
@@ -37,13 +42,21 @@ export class Input {
       const a = this.actionOf(e.code);
       if (!a) return;
       e.preventDefault();
+      if (a === 'ataque' || a === 'pesado') this.mouse.aims = false;
       if (!e.repeat) this.down(a);
     });
     on('keyup', (e: KeyboardEvent) => { const a = this.actionOf(e.code); if (a) this.held.delete(a); });
+    on('mousemove', (e: MouseEvent) => {
+      // O navegador também avisa quando a página muda sob um cursor parado; só conta se ele saiu do lugar.
+      const x = e.clientX / innerWidth, y = e.clientY / innerHeight, moved = x !== this.mouse.x || y !== this.mouse.y;
+      Object.assign(this.mouse, { x, y });
+      if (moved) { this.mouse.aims = true; this.device(false); }
+    });
     on('mousedown', (e: MouseEvent) => {
       if (this.capture) { e.preventDefault(); e.stopPropagation(); this.finish(`Mouse${e.button}`); return; }
       if (this.menu) return;
       const a = this.actionOf(`Mouse${e.button}`);
+      Object.assign(this.mouse, { x: e.clientX / innerWidth, y: e.clientY / innerHeight, aims: true });
       if (a) this.down(a);
     });
     on('mouseup', (e: MouseEvent) => { const a = this.actionOf(`Mouse${e.button}`); if (a) this.held.delete(a); });
@@ -69,11 +82,13 @@ export class Input {
   /** Uma vez por quadro: o controle não avisa, é preciso perguntar. */
   poll(dt: number): void {
     const pad = navigator.getGamepads?.().find((p) => p?.connected);
-    if (!pad) { this.stick.x = this.stick.y = 0; this.buttons = []; return; }
+    if (!pad) { this.stick.x = this.stick.y = this.right.x = this.right.y = 0; this.buttons = []; return; }
     const now = pad.buttons.map((b) => b.pressed || b.value > 0.5), x = pad.axes[0] ?? 0, y = pad.axes[1] ?? 0, far = Math.hypot(x, y), k = far < DEAD ? 0 : Math.min(1, (far - DEAD) / (0.92 - DEAD)) / far;
     this.stick.x = x * k;
     this.stick.y = -y * k;
-    if (k > 0 || now.some(Boolean)) this.device(true);
+    const rx = pad.axes[2] ?? 0, ry = pad.axes[3] ?? 0, aims = Math.hypot(rx, ry) > 0.35;
+    Object.assign(this.right, aims ? { x: rx, y: -ry } : { x: 0, y: 0 });
+    if (k > 0 || aims || now.some(Boolean)) { this.device(true); this.mouse.aims = false; }
     now.forEach((on, i) => {
       if (!on || this.buttons[i] || this.capture) return;
       const step = PAD_MENU[i];
@@ -90,13 +105,16 @@ export class Input {
     this.stick.dir = dir;
   }
 
-  /** As ordens deste quadro. `ground` leva uma direção da tela para o chão. */
-  orders(ground: (x: number, y: number) => { x: number; z: number }): Orders {
+  /** As ordens deste quadro. `ground` leva uma direção da tela para o chão; `under` diz o que está sob o cursor, a partir do herói. */
+  orders(ground: (x: number, y: number) => { x: number; z: number }, under: (x: number, y: number) => { x: number; z: number }): Orders {
     const has = (a: Action) => (this.held.has(a) ? 1 : 0);
     let x = has('direita') - has('esquerda') + this.stick.x, y = has('cima') - has('baixo') + this.stick.y;
     const l = Math.hypot(x, y);
     if (l > 1) { x /= l; y /= l; }
     const d = ground(x, y), o: Orders = { x: d.x, z: d.z }, p = this.pressed;
+    if (this.mouse.aims) o.look = under(this.mouse.x, this.mouse.y);
+    else if (this.right.x || this.right.y) { const r = ground(this.right.x, this.right.y); o.look = { x: r.x * 6, z: r.z * 6 }; }
+    o.holding = this.held.has('pesado') || !!this.buttons[HEAVY];
     if (p.has('ataque')) o.attack = true;
     if (p.has('investida')) o.dash = true;
     if (p.has('pesado')) o.hard = true;

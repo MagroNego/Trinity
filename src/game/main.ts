@@ -3,6 +3,7 @@ import mono from '../../assets/fonts/jetbrains-mono-latin-500.woff2?inline';
 import gothic from '../../assets/fonts/pirata-one-latin-400.woff2?inline';
 import { createGame, type Game } from './game';
 import { type RealmId, REALMS } from './realms';
+import type { Orders } from './rules';
 import { Cinema } from './ui/cinema';
 import { freshTally, Hud } from './ui/hud';
 import { Input } from './ui/input';
@@ -24,7 +25,7 @@ const size = () => {
   canvas.style.height = `${innerHeight}px`;
   return [Math.max(2, Math.round(innerWidth * r)), Math.max(2, Math.round(innerHeight * r))] as const;
 };
-const STILL = { x: 0, z: 0 };
+const STILL: Orders = { x: 0, z: 0 };
 /** Quanto cada lugar fica no fundo do título. */
 const SCENE_TIME = 15;
 
@@ -90,7 +91,7 @@ async function start(): Promise<Game> {
   let last = performance.now(), shown = 0, drawn = 1, stats = '';
   const play = (dt: number) => {
     // Com o fim na tela, a cena segue viva, mas ninguém manda no herói.
-    let first = menu.now ? (input.release(), STILL) : input.orders((x, y) => engine.camera.groundDirection(x, y));
+    let first = menu.now ? (input.release(), STILL) : input.orders((x, y) => engine.camera.groundDirection(x, y), (x, y) => game.under(x, y));
     // Passos curtos: numa máquina lenta, nem a investida nem a janela do golpe são puladas.
     do {
       const part = Math.min(dt, 1 / 50);
@@ -101,7 +102,7 @@ async function start(): Promise<Game> {
         else if (e.type === 'pouso') { if (fight.stage === 'descida') cinema.boss(); }
         else if (e.type === 'queda') tally.falls++;
       }
-      first = { x: first.x, z: first.z };
+      first = { x: first.x, z: first.z, holding: first.holding, look: first.look };
       dt -= part;
       game.follow(part);
       if (fight.stage !== 'vitoria' && fight.stage !== 'derrota') tally.time += part;
@@ -142,6 +143,7 @@ async function start(): Promise<Game> {
       for (const c of [skin.veil, skin.fine, skin.top]) c.flush();
     }
     hud.root.classList.toggle('fora', !playing || !!menu.now || cinema.wide);
+    document.body.classList.toggle('mira', playing && !menu.now);
     engine.render();
     if (now - shown > 500) {
       shown = now;

@@ -42,6 +42,10 @@ export function save(s: Settings): void { try { localStorage.setItem(PLACE, JSON
 const NAMES: Record<string, string> = { Space: 'Espaço', Escape: 'Esc', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', ShiftLeft: 'Shift', ShiftRight: 'Shift dir.', ControlLeft: 'Ctrl', AltLeft: 'Alt', Enter: 'Enter', Tab: 'Tab', Backspace: 'Apagar', Mouse0: 'Botão esq.', Mouse1: 'Botão do meio', Mouse2: 'Botão dir.' };
 /** Nome curto de uma tecla, como está escrito nela. */
 export const keyName = (code: string): string => NAMES[code] ?? code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ');
+/** Um mouse pequeno com o botão aceso. */
+const mouse = (left: boolean) => `<svg class="rato" viewBox="0 0 16 22"><path class="cheio" d="${left ? 'M7.4 1.6C4 1.8 1.6 4.3 1.6 7.6V9.4H7.4z' : 'M8.6 1.6C12 1.8 14.4 4.3 14.4 7.6V9.4H8.6z'}"/><rect x="1" y="1" width="14" height="20" rx="7"/></svg>`;
+/** A marca de uma ação na tela: o botão do mouse, se houver um; senão, a primeira tecla. */
+export const keyMark = (codes: readonly string[]): string => { const m = codes.find((c) => c === 'Mouse0' || c === 'Mouse2'); return m ? mouse(m === 'Mouse0') : keyName(codes[0]!); };
 /** Dá uma tecla a uma ação e a tira de quem a tinha. Quem ficaria sem nenhuma troca com a antiga. */
 export function rebind(keys: Record<Action, string[]>, action: Action, code: string): void {
   const old = keys[action][0]!;

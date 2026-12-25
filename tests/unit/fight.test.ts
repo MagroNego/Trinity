@@ -6,7 +6,7 @@ import { layPlace } from '../../src/game/realms/common';
 import { LAYOUT as BOSQUE } from '../../src/game/realms/bosque';
 import { LAYOUT as PASSO } from '../../src/game/realms/passo';
 import { LAYOUT as VILA } from '../../src/game/realms/vila';
-import { BOSS, DASH, type Boss, EVADE, Fight, type Foe, FOES, type GameEvent, HASTE, HERO, HURL, lastCut, MOONLIT, type Orders, RIFT, RIP, SLASHES, SPELLS, WAVES } from '../../src/game/rules';
+import { BOSS, CHARGE, DASH, type Boss, EVADE, Fight, type Foe, FOES, type GameEvent, HASTE, HERO, HURL, lastCut, MOONLIT, type Orders, RIFT, RIP, SLASHES, SPELLS, WAVES } from '../../src/game/rules';
 
 const START = { x: -2.4, z: 7, heading: 0 }, STILL: Orders = { x: 0, z: 0 }, STEP = 1 / 60;
 const run = (f: Fight, time: number, orders: Orders = STILL, each: () => void = () => {}): GameEvent[] => {
@@ -106,6 +106,77 @@ describe('golpes: janela curta, dano alto', () => {
       run(f, 0.5, { ...STILL, attack: true });
       expect(foe.life, `a ${ahead} m`).toBe(FOES.bruto.life);
     }
+  });
+});
+
+describe('ataque carregado', () => {
+  /** Aperta o pesado, segura por `time` segundos e solta. */
+  const charge = (time: number, ahead = 1.8, dt = STEP) => {
+    const { f, foe } = duel('bruto', ahead), seen: GameEvent[] = [];
+    foe.life = 5000;
+    let struck = 0;
+    for (let t = 0; t < time + 0.9; t += dt) { f.update(dt, { ...STILL, hard: t === 0, holding: t < time }); seen.push(...f.events); if (!struck && f.events.some((e) => e.type === 'acerto')) struck = t; }
+    return { f, foe, seen, struck, hurt: 5000 - foe.life };
+  };
+  it('um toque sai na hora; segurar para o golpe armado até soltar', () => {
+    expect(charge(STEP).struck).toBeLessThan(0.25);
+    expect(charge(STEP).hurt).toBe(SLASHES[3].damage);
+    const { struck, seen } = charge(1);
+    expect(struck).toBeGreaterThan(1);
+    expect(struck).toBeLessThan(1.25);
+    expect(count(seen, 'golpe')).toBe(1);
+  });
+  it('quanto mais segura, mais fere, até o dobro; cheio, avisa uma vez e racha o chão', () => {
+    const half = charge(CHARGE.full / 2 + 0.1), full = charge(CHARGE.full + 0.3), long = charge(CHARGE.most - 0.05, 9);
+    expect(half.hurt).toBeGreaterThan(SLASHES[3].damage * 1.3);
+    expect(half.hurt).toBeLessThan(SLASHES[3].damage * 1.7);
+    expect([count(half.seen, 'carregado'), count(half.seen, 'fenda')]).toEqual([0, 0]);
+    expect([count(full.seen, 'carregado'), count(full.seen, 'fenda')]).toEqual([1, 1]);
+    expect(full.hurt).toBe(SLASHES[3].damage * (1 + CHARGE.bonus) + RIFT.damage);
+    expect(long.hurt).toBe(RIFT.damage); // a lâmina não chega lá; a fenda, sim
+  });
+  it('a carga é a mesma num computador lento, e sai sozinha se ninguém soltar', () => {
+    for (const dt of [1 / 144, 1 / 60, 1 / 25]) expect(charge(CHARGE.full + 0.3, 1.8, dt).hurt, `passo de ${dt}`).toBe(SLASHES[3].damage * (1 + CHARGE.bonus) + RIFT.damage);
+    expect(charge(9).struck).toBeLessThan(CHARGE.most + 0.4);
+  });
+  it('a investida solta a carga sem golpear', () => {
+    const { f, foe } = duel('bruto', 1.8);
+    for (let t = 0; t < 0.6; t += STEP) f.update(STEP, { ...STILL, hard: t === 0, holding: true });
+    f.update(STEP, { x: 1, z: 0, dash: true, holding: true });
+    expect([f.hero.act?.kind, foe.life]).toEqual(['investida', FOES.bruto.life]);
+  });
+});
+
+describe('mira', () => {
+  const face = (f: Fight) => f.hero.heading;
+  it('o golpe vai para a mira, mesmo andando para o outro lado e com inimigo atrás', () => {
+    const { f, foe } = duel('bruto', -1.8);
+    f.update(STEP, { x: 0, z: -1, attack: true, look: { x: 0, z: 4 } });
+    expect(face(f)).toBeCloseTo(0, 5);
+    run(f, 0.3);
+    expect(foe.life).toBe(FOES.bruto.life);
+  });
+  it('um erro pequeno é corrigido para o inimigo, um grande não', () => {
+    const aim = (off: number) => { const { f } = duel('bruto', 2.4); f.update(STEP, { ...STILL, attack: true, look: { x: Math.sin(off) * 5, z: Math.cos(off) * 5 } }); return face(f); };
+    expect(aim(0.2)).toBeCloseTo(0, 5);
+    expect(aim(0.7)).toBeCloseTo(0.7, 5);
+  });
+  it('parado, ele se vira para ela; andando, o corpo segue o passo', () => {
+    const { f } = duel('bruto', 8);
+    run(f, 1, { ...STILL, look: { x: -5, z: 0 } });
+    for (let i = 0; i < 60; i++) f.update(STEP, { ...STILL, look: { x: -5, z: 0 } });
+    expect(face(f)).toBeCloseTo(-Math.PI / 2, 1);
+    for (let i = 0; i < 30; i++) f.update(STEP, { x: 0, z: 1, look: { x: -5, z: 0 } });
+    expect(face(f)).toBeCloseTo(0, 1);
+  });
+  it('eclipse e lua caem onde ela está, sem passar do alcance; carregando, o golpe a acompanha', () => {
+    const far = duel('bruto', 3);
+    far.f.hero.moon = 100;
+    for (let t = 0; t < 0.6; t += STEP) far.f.update(STEP, { ...STILL, eclipse: t === 0, look: { x: 4, z: -3 } });
+    expect([far.f.wells[0]!.x - ARENA.x, far.f.wells[0]!.z - ARENA.z].map((v) => Math.round(v * 10) / 10)).toEqual([4, -3]);
+    const { f } = duel('bruto', 8);
+    for (let t = 0; t < 1; t += STEP) f.update(STEP, { ...STILL, hard: t === 0, holding: true, look: { x: 5, z: -5 } });
+    expect(face(f)).toBeCloseTo((Math.PI * 3) / 4, 1);
   });
 });
 
