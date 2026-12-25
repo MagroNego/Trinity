@@ -98,11 +98,12 @@ export function selectGlyph(
   const contrast = Math.min(1, deviation(mine) / P.shapeFullContrast);
   const shape = normalizeShape(mine);
   const middle = samples[Math.floor(n / 2)], piece = middle && keyOf(middle) === owner ? middle.piece ?? 0 : 0;
-  const [seedX, seedY] = piece ? [piece, -1 - (owner & 255)] : [world.x, world.y];
+  const grain = piece ? m.pattern?.grain ?? 0 : 1;
+  const draw = (g: number) => (1 - grain) * worldHash(piece, -1 - (owner & 255), g) + grain * worldHash(world.x, world.y, g);
   let best = Infinity, kept = Infinity, glyph = 0;
   for (const g of set) {
     const miss = target - (atlas.density[g]! - low) / range;
-    const cost = miss * miss - P.shapeWeight * contrast * dot(shape, atlas.shapeOf(g)) + P.varietyWeight * m.variety * worldHash(seedX, seedY, g);
+    const cost = miss * miss - P.shapeWeight * contrast * dot(shape, atlas.shapeOf(g)) + P.varietyWeight * m.variety * draw(g);
     if (cost < best) { best = cost; glyph = g; }
     if (g === prev.glyph) kept = cost;
   }

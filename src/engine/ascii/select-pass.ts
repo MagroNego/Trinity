@@ -185,7 +185,7 @@ void main() {
     mean /= n; ink /= n; cellDepth /= n;
     int row = owner & 255;
     vec4 head = texelFetch(tMaterials, ivec2(0, row), 0);
-    vec4 style = texelFetch(tMaterials, ivec2(1, row), 0);
+    vec4 style = texelFetch(tMaterials, ivec2(1, row), 0), more = texelFetch(tMaterials, ivec2(2, row), 0);
     float range = max(head.z - head.y, 1e-4);
     float target = pow(mean, head.w) * mix(0.6, 1.0, float(covered) / float(NS));
     float contrast = min(1.0, normalizeInto(mine, shape) / P_shapeFullContrast);
@@ -193,17 +193,18 @@ void main() {
     int count = int(head.x);
     // Peça do padrão no meio da célula; sem padrão, o sorteio é por célula do mundo.
     int piece = key[NS / 2] == owner ? tile[NS / 2] : 0;
-    ivec2 seed = piece > 0 ? ivec2(piece, -1 - row) : cell + uWorldCell;
+    ivec2 place = cell + uWorldCell, seed = ivec2(piece, -1 - row);
+    float grain = piece > 0 ? more.w : 1.0;
     for (int k = 0; k < count; k++) {
       vec2 g = texelFetch(tMaterials, ivec2(MATERIAL_HEADER + k, row), 0).xy;
       float miss = target - (g.y - head.y) / range;
       float cost = miss * miss
         - P_shapeWeight * contrast * correlate(shape, tShapes, int(g.x))
-        + P_varietyWeight * style.z * worldHash(seed, int(g.x));
+        + P_varietyWeight * style.z * mix(worldHash(seed, int(g.x)), worldHash(place, int(g.x)), grain);
       if (cost < best) { best = cost; glyph = int(g.x); }
       if (int(g.x) == prevGlyph) kept = cost;
     }
-    if (prevMode == MODE_volume && prevKey == owner && best >= kept - P_volumeMargin * texelFetch(tMaterials, ivec2(2, row), 0).y) glyph = prevGlyph;
+    if (prevMode == MODE_volume && prevKey == owner && best >= kept - P_volumeMargin * more.y) glyph = prevGlyph;
     mode = MODE_volume;
     ink = inkFor(ink, style, 1.0);
   }
