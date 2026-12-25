@@ -129,8 +129,9 @@ export interface House {
 export function house(options: HouseOptions = {}): House {
   const {
     width = 3.3, length = 3.4, walls = 2.4, roof = 1.6, base = 0.55, skin = 'reboco', chimney = true, shutters = true,
-    front = [{ kind: 'door', x: -0.55, width: 0.86, bottom: 0.14, height: 1.78 }, { kind: 'window', x: 0.86, width: 0.62, bottom: 0.98, height: 0.74 }],
-    side = [{ kind: 'window', x: 0.75, width: 0.7, bottom: 0.98, height: 0.74 }, { kind: 'window', x: -0.8, width: 0.7, bottom: 0.98, height: 0.74 }],
+    front = [{ kind: 'door', x: -0.55, width: 0.86, bottom: 0.14, height: 1.78 }, { kind: 'window', x: 0.8, width: 0.56, bottom: 0.98, height: 0.74 }],
+    // Uma janela só: com duas, quatro venezianas tomavam a parede e não sobrava reboco para a vista descansar.
+    side = [{ kind: 'window', x: -0.8, width: 0.58, bottom: 0.98, height: 0.74 }],
   } = options;
   const k = new Kit(), w = width / 2, ridge = walls + roof, framed = skin === 'reboco';
   const fill = (kit: Kit, openings: readonly Opening[]) => { for (const o of openings) if (o.kind === 'door') door(kit, o); else window_(kit, o, shutters); };
@@ -158,7 +159,10 @@ export function house(options: HouseOptions = {}): House {
     wall(b, skin, -l, l, base, [[-l, walls], [l, walls]], cutHigh(side));
     b.within(0, 0, 0.07, (f) => wall(f, 'alvenaria', -l - 0.07, l, 0, [[-l - 0.07, base], [l, base]], cutLow(side)));
     fill(b, side);
-    if (framed) for (const x of [-l + 0.07, 0, l - 0.07]) b.beam('viga', x, base, x, walls, 0, 0.13);
+    if (!framed) return;
+    for (const x of [-l + 0.07, 0, l - 0.07]) b.beam('viga', x, base, x, walls, 0, 0.13);
+    // No vão sem janela, uma escora da quina até o alto do poste do meio.
+    for (const s of [-1, 1]) if (!side.some((o) => o.x * s > 0)) b.beam('viga', s * (l - 0.14), base + 0.25, s * 0.42, walls, 0, 0.11);
   });
   // Os lados que a câmera nunca vê ainda precisam tapar a luz.
   const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
