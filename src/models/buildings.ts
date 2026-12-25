@@ -15,6 +15,8 @@ export const BUILDING_MATERIALS: Record<string, AsciiMaterialDef> = {
   viga: { glyphs: 'HMWN#I][!i:', color: '#633a20', ink: [0.3, 0.7], variety: 0.5, contour: 0, crease: 0, detail: { size: [0.16, 0.16, 0.16], strength: 0.4 } },
   travessa: { glyphs: 'HM#%8=+~:', color: '#a87a4c', ink: [0.34, 0.86], variety: 0.4, contour: 0, crease: 0 },
   tabua: { glyphs: 'HMN#%8I][}{!i:;', color: '#8f6540', ink: [0.24, 0.9], gamma: 1.15, variety: 1, contour: 0, crease: 0, pattern: { kind: 'planks', size: [0.2, 1.7], strength: 0.95, relief: 0.4, tint: '#6d5846' } },
+  // Pintada e de ripas deitadas: separa da viga, que é marrom e em pé, pela cor e pelo ritmo.
+  veneziana: { glyphs: '#=+~:', color: '#58805c', ink: [0.32, 0.78], variety: 0.2, contour: 0, crease: 0 },
   // Tábua sem pintura, cinza de sol e chuva: separa a parede da estrutura escura.
   'tabua-velha': { glyphs: 'HMN#%8I][}{!i:;', color: '#a8957c', ink: [0.3, 0.95], gamma: 1.05, variety: 1, contour: 0, crease: 0, pattern: { kind: 'planks', size: [0.24, 1.5], strength: 0.95, relief: 0.4, tint: '#8a8784' } },
   telha: { glyphs: '#%&8UuOo0nmC=+:;.', color: '#b85a3e', ink: [0.3, 0.98], gamma: 1.05, variety: 1, contour: 1.2, crease: 0.9, pattern: { kind: 'tiles', size: [0.3, 0.27], strength: 0.95, relief: 0.6, tint: '#7c4f48' } },
@@ -90,8 +92,8 @@ function window_(k: Kit, o: Opening, shutters: boolean): void {
   k.box('viga', l - 0.09, top, -0.02, r + 0.09, top + 0.11, 0.08);
   if (!shutters) return;
   const w = o.width / 2;
-  k.box('tabua', l - w - 0.02, o.bottom, 0.02, l - 0.02, top, 0.075);
-  k.box('tabua', r + 0.02, o.bottom, 0.02, r + w + 0.02, top, 0.075);
+  k.box('veneziana', l - w - 0.02, o.bottom, 0.02, l - 0.02, top, 0.075);
+  k.box('veneziana', r + 0.02, o.bottom, 0.02, r + w + 0.02, top, 0.075);
 }
 
 export interface HouseOptions {
