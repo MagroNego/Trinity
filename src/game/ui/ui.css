@@ -16,11 +16,11 @@ canvas#view { display: block; }
 
 h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size: 7.4rem; color: #fff; animation: chega .35s both; }
 .capitulos h1.gotica { top: 2.6rem; font-size: 4.6rem; left: 5rem; }
-.pausa h1.gotica { left: 19.4rem; top: 9.4rem; font-size: 6.4rem; }
-.onde { position: absolute; left: 19.6rem; top: 17rem; margin: 0; color: var(--lugar); animation: chega .4s .06s both; }
-.pausa .lista { left: 19.6rem; top: 24rem; }
+.pausa h1.gotica { left: 7.4rem; top: 9.4rem; font-size: 6.4rem; }
+.onde { position: absolute; left: 7.6rem; top: 17rem; margin: 0; color: var(--lugar); animation: chega .4s .06s both; }
+.pausa .lista { left: 7.6rem; top: 24rem; }
 .pausa .item { color: #7886ae; } .pausa .item b { font-size: 3.5rem; } .pausa .item.on { color: #fff; } .pausa .item.on b { scale: 1.1; text-shadow: 0 0 1.4rem rgb(160 190 255 / .55); }
-.pausa .sobre { left: 19.6rem; } .pausa .dica { left: 19.6rem; }
+.pausa .sobre { left: 7.6rem; } .pausa .dica { left: 7.6rem; }
 .lema { position: absolute; left: 7.6rem; top: 24.6rem; margin: 0; color: var(--apagado); letter-spacing: .22em; font-size: .95rem; }
 .lista { position: absolute; left: 7rem; top: 31rem; }
 .fim .lista { top: 33rem; }
@@ -59,7 +59,7 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 .placar div { display: flex; justify-content: space-between; line-height: 2; color: var(--tinta); } .placar b { color: var(--claro); }
 
 .capitulo { position: absolute; left: 7.6rem; bottom: 23rem; animation: cartao 4s both; }
-.capitulo .numeral { color: var(--lugar); font-size: 2.4rem; margin-bottom: 10rem; } .capitulo .frase { font-size: 1.15rem; }
+.capitulo .numeral { color: var(--lugar); font-size: 2.4rem; margin-bottom: 14.1rem; } .capitulo .frase { font-size: 1.15rem; }
 @keyframes cartao { 0%, 10% { opacity: 0; } 24%, 84% { opacity: 1; } 100% { opacity: 0; } }
 .chefe { position: absolute; left: 12%; top: 66.5%; animation: nome 3s both; }
 .chefe .nome { font-size: 9rem; color: #f4f7ff; text-shadow: .3rem .35rem 0 rgb(40 4 12 / .9); white-space: nowrap; }
@@ -68,10 +68,10 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 
 #hud { pointer-events: none; animation: none; transition: opacity .3s; } #hud.fora { opacity: 0; }
 /* Só noite, sem moldura: o chão claro não pode disputar com as letras. */
-#hud::before { content: ""; position: absolute; inset: auto 0 0; height: 17rem; background: radial-gradient(46rem 13rem at 0 100%, rgb(6 9 21 / .88), transparent), radial-gradient(50rem 16rem at 100% 100%, rgb(6 9 21 / .95) 30%, transparent); }
+#hud::before { content: ""; position: absolute; inset: auto 0 0; height: 17rem; background: radial-gradient(56rem 17rem at 0 100%, rgb(6 9 21 / .85), transparent); }
 /* O desenho do painel é a folha de células; aqui ficam só as palavras, na letra do mundo. */
 #hud .poder { position: absolute; text-align: center; font-size: .95rem; line-height: 1.4; white-space: nowrap; color: var(--apagado); transition: color .15s; } #hud .poder.pronto { color: var(--claro); }
-#hud .dona { position: absolute; text-align: center; font-size: 1.1rem; letter-spacing: .5em; text-indent: .5em; text-transform: uppercase; color: var(--gelo); opacity: 0; transition: opacity .6s; } #hud .dona.on { opacity: 1; }
+#hud .dona { position: absolute; left: 0; right: 0; top: 2.9rem; text-align: center; font-size: 1.1rem; letter-spacing: .5em; text-indent: .5em; text-transform: uppercase; color: var(--gelo); opacity: 0; transition: opacity .6s; } #hud .dona.on { opacity: 1; }
 #hud .golpes { position: absolute; text-align: right; letter-spacing: .2em; color: var(--lua); opacity: 0; transition: opacity .3s; } #hud .golpes.on { opacity: 1; }
 .aviso { position: absolute; left: 0; right: 0; bottom: 21%; text-align: center; white-space: pre; line-height: 1.9; opacity: 0; transition: opacity .4s; } .aviso.on { opacity: 1; }
 #hud .quadro { position: absolute; right: 1.4rem; top: 1.2rem; text-align: right; white-space: pre; font-size: .8rem; color: var(--apagado); }

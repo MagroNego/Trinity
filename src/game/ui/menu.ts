@@ -5,7 +5,7 @@ import { mix, MOONLIGHT, NIGHT, PALE, smooth } from './cells';
 import { el } from './dom';
 import { rank, type Tally } from './hud';
 import type { Input, Step } from './input';
-import { type Arch, blade, dusk, lanternLight, lanternOn, lanternShape, letters, LOOKS, moon, star, thread, wall } from './paint';
+import { type Arch, blade, dusk, letters, LOOKS, moon, star, thread, wall } from './paint';
 import { type Action, DEFAULT_KEYS, keyMark, keyName, rebind, save, type Settings } from './settings';
 import type { Skin } from './skin';
 
@@ -76,8 +76,8 @@ export class Menu {
   /** A lua e a parede entram, saem e mudam de tamanho sem recomeçar a cada tela. */
   private readonly disc = { x: DISC.lista[0] as number, r: DISC.lista[1] as number, k: 0 };
   private wallK = 0;
-  /** A lanterna da pausa: quanto já entrou, a altura e a inclinação, cada uma com a sua velocidade; e quanto a noite se abre em volta do herói. */
-  private readonly lamp = { k: 0, y: -14, vy: 0, a: 0, va: 0, open: 1 };
+  /** A noite da pausa: quanto já entrou, e quanto se abre em volta do herói. */
+  private readonly night = { k: 0, open: 1 };
   private readonly opened = REALMS.map(() => 0);
   private live = false;
   private pad = false;
@@ -87,7 +87,7 @@ export class Menu {
     input.onStep = (s) => this.step(s);
   }
 
-  /** Aberto por cima da luta: não há lua nenhuma, só a noite e a lanterna. */
+  /** Aberto por cima da luta: não há lua nenhuma, só a noite. */
   private get hung(): boolean { return this.stack[0] === 'pausa'; }
   get now(): ScreenName | null { return this.stack.at(-1) ?? null; }
   open(name: ScreenName): void { this.stack.length = 0; this.remembered.clear(); this.push(name); }
@@ -105,7 +105,7 @@ export class Menu {
     if (disc.k < 0.05) Object.assign(disc, { x, r }); else { disc.x += (x - disc.x) * near; disc.r += (r - disc.r) * near; }
     if (disc.k > 0.02) moon(veil, look, disc.x * u, height / 2, disc.r * u, smooth(0, 1, disc.k), time);
     if (this.wallK > 0.02) this.paintWall(skin, near);
-    this.paintLamp(skin, name === 'pausa', dt);
+    this.paintNight(skin, name === 'pausa', dt);
     if (!name || !this.screen) return;
     if (cards) return;
     const node = this.nodes[this.at];
@@ -113,7 +113,10 @@ export class Menu {
       if (node) { const b = skin.box(node), y = b.y + b.height / 2; star(fine, b.x - 1.9 * u, y, 1.1, look.accent, time); blade(fine, b.x - 0.4 * u, b.y + b.height - 0.12 * u, b.width * 0.94, 0.2 * u, s / 0.16, PALE, look.accent, time); }
       return;
     }
-    if (name === 'pausa') return;
+    if (name === 'pausa') {
+      if (node) { const b = skin.box(node.querySelector('b')!); blade(fine, b.x - 0.6 * u, b.y + b.height - 0.1 * u, b.width + 4 * u, 0.3 * u, (s - 0.02) / 0.15, PALE, MOONLIGHT, time); }
+      return;
+    }
     if (name === 'titulo') letters(fine, skin.text('Trinity', 19), 5.6 * u, 2.4 * u, t, PALE, look.accent, Math.max(0, t - 0.85));
     else letters(fine, skin.text(name === 'vitoria' ? 'A lua venceu' : 'Você caiu', name === 'vitoria' ? 10.2 : 12.4), 6 * u, 6 * u, t, PALE, name === 'vitoria' ? MOONLIGHT : look.accent);
     // A constelação liga uma escolha à outra; a estrela da vez acende, e a lâmina passa por baixo do nome.
@@ -123,25 +126,13 @@ export class Menu {
     for (let i = 0; i < n; i++) if (t > 0.12 + i * 0.09) star(fine, ...at(i), i === this.at ? 1.15 : 0.5, look.accent, time);
     if (node) { const b = skin.box(node.querySelector('b')!); blade(fine, b.x - 0.6 * u, b.y + b.height + 0.25 * u, b.width + 7 * u, 1.05 * u, (s - 0.03) / 0.15, PALE, look.accent, time); }
   }
-  /** A pausa. A lanterna é o cursor: a corrente a leva até a opção da vez, e ela balança ao parar. */
-  private paintLamp(skin: Skin, here: boolean, dt: number): void {
-    const { lamp } = this, { veil, fine, u, width, height, time } = skin, node = here ? this.nodes[this.at] : null;
-    lamp.k += ((this.hung ? 1 : 0) - lamp.k) * (1 - Math.exp(-(this.hung ? 11 : 16) * dt));
-    if (lamp.k < 0.02) { Object.assign(lamp, { k: 0, y: -14, vy: 0, a: 0, va: 0 }); return; }
-    const [hx, hy] = this.host.hero();
-    lamp.open += ((here ? 1 : 0.35) - lamp.open) * (1 - Math.exp(-9 * dt));
-    dusk(veil, hx * width, hy * height, 21 * u, lamp.open, lamp.k);
-    // Nas telas de dentro ela sobe e sai do caminho, e a luz fica.
-    const goal = node ? (skin.box(node).y + skin.box(node).height / 2) / u - 6.6 : -14, n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n;
-    for (let i = 0; i < n; i++) {
-      lamp.vy += ((goal - lamp.y) * 190 - lamp.vy * 21) * h;
-      lamp.y += lamp.vy * h;
-      lamp.va += (-lamp.a * 46 - lamp.va * 3.4 + lamp.vy * 0.05 + 0.1 * Math.sin(time * 1.3)) * h;
-      lamp.a += lamp.va * h;
-    }
-    const x = 12.6 * u, turn = Math.round(Math.max(-0.24, Math.min(0.24, lamp.a)) / 0.04) * 0.04, wide = 7.4, tall = 11.4, cut = (flame: boolean) => skin.shape(`lanterna ${flame} ${turn.toFixed(2)}`, wide, tall, lanternShape(flame, turn));
-    const top = lamp.y * u, sx = x - Math.sin(turn) * 7 * u, heart = top + 6.6 * u;
-    if (top > -11 * u) { lanternLight(fine, x + 3 * u, heart, 25 * u, time, lamp.k); lanternOn(fine, cut(false), cut(true), x, top, sx, time, lamp.k); }
+  /** Por trás da pausa: a noite fecha a cena e deixa uma clareira em volta do herói. Nas telas de dentro, ela aperta. */
+  private paintNight({ veil, u, width, height }: Skin, here: boolean, dt: number): void {
+    const { night } = this, [x, y] = this.host.hero();
+    night.k += ((this.hung ? 1 : 0) - night.k) * (1 - Math.exp(-(this.hung ? 11 : 16) * dt));
+    if (night.k < 0.02) { night.k = 0; return; }
+    night.open += ((here ? 1 : 0.35) - night.open) * (1 - Math.exp(-9 * dt));
+    dusk(veil, x * width, y * height, 21 * u, night.open, night.k);
   }
   private paintWall(skin: Skin, near: number): void {
     const { width, height, u } = skin, floor = height - 14 * u, arches: Arch[] = [], cards = this.now === 'capitulos';

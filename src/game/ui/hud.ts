@@ -1,7 +1,9 @@
 /** Painel da luta: vida, lua, poderes com a recarga, sequência de golpes, a valquíria e o recado da hora. */
 import { BOSS, DASH, type Fight, type GameEvent, HERO, SPELLS } from '../rules';
 import { el } from './dom';
-import { LIFE, Plate, type Power, POWERS, SLOT, weak } from './plate';
+import { BLOOD, ICE, mix, MOONLIGHT, PALE } from './cells';
+import { blade, flame, sign, spear } from './paint';
+import { Plate, type Power, POWERS, ROW } from './plate';
 import { type Action, keyMark, type Settings } from './settings';
 import type { Skin } from './skin';
 
@@ -33,6 +35,8 @@ export class Hud {
   /** O número da sequência: o último, o tranco e o quanto ainda se vê. */
   private readonly tale = { n: 0, beat: 0, seen: 0 };
   private seen = 0;
+  /** Pixels por `rem` e a tela, em pixels. */
+  private readonly size = { u: 16, width: 0, height: 0 };
   private readonly big = { text: '', t: 0, alpha: 0, on: false };
   private readonly cry = { text: '', t: 9 };
 
@@ -92,31 +96,27 @@ export class Hud {
   }
   private boss({ boss: b }: Fight): boolean { return !!b && b.state !== 'vencida' && b.state !== 'desce'; }
 
-  /** Onde cada coisa fica na grade, contando de baixo. */
-  private place(): { cols: number; rows: number; powers: number; base: number; lady: number } {
-    const { cols, rows } = this.plate.cells;
-    return { cols, rows, powers: cols - 5 - SLOT * POWERS.length, base: rows - 15, lady: Math.min(124, cols - 40) };
-  }
   resize(skin: Skin): void {
     this.plate.resize(skin);
-    const { w, h } = this.plate.cells, r = devicePixelRatio || 1, at = this.place(), put = (e: HTMLElement, x: number, y: number, wide: number) => Object.assign(e.style, { left: `${(x * w) / r}px`, top: `${(y * h) / r}px`, width: `${(wide * w) / r}px` });
-    this.powers.forEach((p, i) => put(p.e, at.powers + i * SLOT, at.base + 10.4, SLOT));
-    put(this.chain, at.cols - 30, Math.round(at.rows * 0.36) + 5.8, 23);
-    put(this.lady, 0, 3, at.cols);
+    const { w, h, cols, rows } = this.plate.cells, { u } = skin, r = devicePixelRatio || 1;
+    Object.assign(this.size, { u, width: skin.width, height: skin.height });
+    this.powers.forEach((p, i) => Object.assign(p.e.style, { left: `${(ROW.x + i * ROW.step - 1) * u / r}px`, top: `${(skin.height - (ROW.up - ROW.size - 0.7) * u) / r}px`, width: `${((ROW.size + 2) * u) / r}px` }));
+    Object.assign(this.chain.style, { left: `${((cols - 30) * w) / r}px`, top: `${((Math.round(rows * 0.36) + 5.8) * h) / r}px`, width: `${(23 * w) / r}px` });
   }
-  /** A parte em células. Anda no passo da interface, e não no da cena. */
+  /** A parte em células: a chama do luar, a luz da vida que sai dela, os sinais e a lança da valquíria. Anda no passo da interface, e não no da cena. */
   paint(time: number): void {
-    const { plate, life, foe, moon, tale, big, cry } = this, at = this.place(), low = life.now < 0.3;
-    plate.cells.clear();
-    plate.lantern(7, at.base - 1, moon, time);
-    plate.vitals(22, at.base + 4, 72, life.now, life.ghost, moon, low ? weak(0.5 + 0.5 * Math.sin(time * 8)) : LIFE);
-    this.powers.forEach((p, i) => plate.sign(p.id, at.powers + i * SLOT, at.base + 2, p.share, p.ready, p.lit ? 0.5 : p.flash));
-    if (this.seen > 0) plate.lady(Math.round((at.cols - at.lady) / 2), 7, at.lady, foe.now, foe.ghost);
-    if (tale.seen > 0) plate.words(String(tale.n), at.cols - 9, Math.round(at.rows * 0.36), 1, tale.beat, tale.seen);
-    if (big.alpha > 0) plate.words(big.text, at.cols / 2, Math.round(at.rows * 0.72), 0.5, 0, big.alpha, big.t / 0.5);
-    if (cry.t < 1) plate.words(cry.text, at.cols / 2, Math.round(at.rows * 0.26), 0.5, Math.exp(-cry.t * 6), Math.min(1, (1 - cry.t) * 4), cry.t / 0.18);
+    const { plate, life, foe, moon, tale, big, cry } = this, { cells: c } = plate, { cols, rows } = c, { u, width, height } = this.size;
+    c.clear();
+    if (tale.seen > 0) plate.words(String(tale.n), cols - 9, Math.round(rows * 0.36), 1, tale.beat, tale.seen);
+    if (big.alpha > 0) plate.words(big.text, cols / 2, Math.round(rows * 0.72), 0.5, 0, big.alpha, big.t / 0.5);
+    if (cry.t < 1) plate.words(cry.text, cols / 2, Math.round(rows * 0.26), 0.5, Math.exp(-cry.t * 6), Math.min(1, (1 - cry.t) * 4), cry.t / 0.18);
     plate.spread();
-    plate.cells.flush();
+    const low = life.now < 0.3 && life.now > 0, throb = low ? 0.5 + 0.5 * Math.sin(time * 9) : 0;
+    flame(c, 8 * u, height - 3.2 * u, 13.6 * u, 3.3 * u, moon, time);
+    blade(c, 13 * u, height - 5.6 * u, 34 * u, 2.7 * u, 1, mix(PALE, BLOOD, low ? 0.6 + 0.4 * throb : 0), low ? BLOOD : MOONLIGHT, time, 1, (s) => (s < life.now ? 'cheia' : s < life.ghost ? 'perdida' : 'vazia'));
+    this.powers.forEach((p, i) => sign(c, plate.icon(p.id, ROW.size * u), (ROW.x + i * ROW.step) * u, height - ROW.up * u, p.ready ? 1 : p.share * 0.98, p.lit ? 0.4 : p.flash));
+    if (this.seen > 0.5) spear(c, width / 2, 5.4 * u, 62 * u, foe.now, foe.ghost, ICE, time);
+    c.flush();
   }
 
   private message(f: Fight): string {

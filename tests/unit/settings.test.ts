@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { PROFILES } from '../../src/game/graphics';
 import { rank } from '../../src/game/ui/hud';
-import { DOTS, SIGNS, SLOT } from '../../src/game/ui/plate';
+import { DOTS } from '../../src/game/ui/plate';
 import { type Action, keyName, rebind, restore } from '../../src/game/ui/settings';
 
 describe('opções guardadas', () => {
@@ -38,15 +38,7 @@ describe('troca de teclas', () => {
 
 it('a nota cai com o dano e com as quedas', () => { expect([rank({ hurt: 0, falls: 0 }), rank({ hurt: 80, falls: 0 }), rank({ hurt: 60, falls: 1 }), rank({ hurt: 0, falls: 3 })]).toEqual(['S', 'A', 'B', 'C']); });
 
-describe('painel em caracteres', () => {
-  it('os sinais cabem no lugar deles e só usam luz e traço', () => {
-    for (const [id, rows] of Object.entries(SIGNS)) {
-      expect(rows.length, id).toBe(7);
-      expect(Math.max(...rows.map((r) => r.length)), id).toBeLessThan(SLOT);
-      expect(rows.join(''), id).toMatch(/^[8* /\\|_-]+$/);
-      expect(rows.join('').replace(/[^8*]/g, '').length, `luz em ${id}`).toBeGreaterThan(3);
-    }
-  });
+describe('painel da luta', () => {
   it('toda letra dos avisos existe, com cinco linhas da mesma largura', () => {
     const shapes = new Set<string>();
     for (const ch of new Set('ONDA 0123456789 DE A PASSAGEM ABRIU ESQUIVA EXATA ELA CAIU')) {

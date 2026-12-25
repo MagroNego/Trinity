@@ -108,10 +108,8 @@ export class Cells {
 export interface Engraving { cols: number; rows: number; glyphs: Uint8Array; cover: Float32Array }
 const BODY = '8@%&#0$', EDGES = "/\\|-_()<>LJ7TYVvAF[]{}rj'`.,:;i!".split('');
 
-/** Só traço na beira e um caractere no cheio, como nos objetos da cena. */
-const PLAIN = '/\\|-_()'.split('');
-/** `draw` recebe um contexto em pixels de tela, do tamanho da área pedida. `plain` usa só traço na beira e `8` no cheio. */
-export function engrave(atlas: GlyphAtlas, cols: number, rows: number, draw: (g: CanvasRenderingContext2D, width: number, height: number) => void, plain = false): Engraving {
+/** `draw` recebe um contexto em pixels de tela, do tamanho da área pedida. */
+export function engrave(atlas: GlyphAtlas, cols: number, rows: number, draw: (g: CanvasRenderingContext2D, width: number, height: number) => void): Engraving {
   const { samplesX: sx, samplesY: sy, sampleCount, shapes, cellWidth: w, cellHeight: h } = atlas, sheet = document.createElement('canvas'), over = 2;
   sheet.width = cols * sx * over;
   sheet.height = rows * sy * over;
@@ -119,7 +117,7 @@ export function engrave(atlas: GlyphAtlas, cols: number, rows: number, draw: (g:
   g.scale(sheet.width / (cols * w), sheet.height / (rows * h));
   g.fillStyle = g.strokeStyle = '#fff';
   draw(g, cols * w, rows * h);
-  const { data } = g.getImageData(0, 0, sheet.width, sheet.height), glyphs = new Uint8Array(cols * rows), cover = new Float32Array(cols * rows), v = new Float32Array(sampleCount), edges = (plain ? PLAIN : EDGES).map(glyph);
+  const { data } = g.getImageData(0, 0, sheet.width, sheet.height), glyphs = new Uint8Array(cols * rows), cover = new Float32Array(cols * rows), v = new Float32Array(sampleCount), edges = EDGES.map(glyph);
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
     let sum = 0;
     // A forma do atlas começa pela linha de baixo.
@@ -131,7 +129,6 @@ export function engrave(atlas: GlyphAtlas, cols: number, rows: number, draw: (g:
     const c = sum / sampleCount, at = y * cols + x;
     if (c < 0.05) continue;
     cover[at] = c;
-    if (plain && c > 0.66) { glyphs[at] = glyph('8'); continue; }
     if (c > 0.8) { glyphs[at] = glyph(BODY[Math.floor(wild(x, y) * BODY.length)]!); continue; }
     let best = -Infinity;
     for (const e of edges) { let dot = 0; for (let k = 0; k < sampleCount; k++) dot += (v[k]! - c) * shapes[e * sampleCount + k]!; if (dot > best) { best = dot; glyphs[at] = e; } }

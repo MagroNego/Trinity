@@ -40,13 +40,6 @@ export class Skin {
   /** Onde um elemento da página está, em pixels de tela. */
   box(e: Element): DOMRect { const b = e.getBoundingClientRect(), r = devicePixelRatio || 1; return new DOMRect(b.x * r, b.y * r, b.width * r, b.height * r); }
 
-  /** Um desenho qualquer gravado em células, só com traço e `8`, guardado pelo nome até a tela mudar de tamanho. Medidas em `rem`. */
-  shape(key: string, width: number, height: number, draw: (g: CanvasRenderingContext2D, width: number, height: number) => void): Engraving {
-    let e = this.cut.get(key);
-    if (!e) { const { character: { atlas } } = this.engine.layers; this.cut.set(key, (e = engrave(atlas, Math.ceil((width * this.u) / atlas.cellWidth), Math.ceil((height * this.u) / atlas.cellHeight), draw, true))); }
-    return e;
-  }
-
   /** Um texto em letra gótica, gravado em células. `size` em `rem`. */
   text(text: string, size: number): Engraving {
     const key = `${text}|${size}`;
