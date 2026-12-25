@@ -57,7 +57,9 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   engine.add(queen.root, { layer: 'character', material: byName });
   engine.contact(queen.root, 0.95, 0.6);
   const vm: ValkyrieMoves = queen.moves, lady = new Puppet(model, queen.root, [vm.sweep.clip, vm.back.clip, vm.chop.clip, vm.leap.clip, vm.call, vm.kneel], vm.carry), cleave = effects.trail(queen.weapon, 'gelo');
-  let ladyFlash = 0;
+  let ladyFlash = 0, veiled = false;
+  // Ela é grande e fica entre ele e a câmera; justo nos golpes dela, sem o vulto, não se vê para onde desviar.
+  const veil = (on: boolean) => { if (on !== veiled) engine.through(hero.root, (veiled = on) ? [queen.root] : [], 'vulto'); };
 
   // --------------------------------------------------------------------------------------------------------- os caídos
   const makers = { guerreiro: fallen(model, 'guerreiro'), lanceiro: fallen(model, 'lanceiro'), bruto: fallen(model, 'bruto') }, bodies: Record<FoeKind, FoeBody[]> = { guerreiro: [], lanceiro: [], bruto: [] };
@@ -83,6 +85,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   gate.grow(1);
   for (const o of stage) { o.visible = true; o.position.set(start.x - 1, 0, start.z); }
   const done = effects.warm();
+  veil(true);
   queen.weapon.light.visible = false;
   engine.camera.target.set(start.x, 1, start.z);
   engine.render();
@@ -182,6 +185,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   const moveQueen = (dt: number) => {
     const b: Boss | null = fight.boss;
     queen.root.visible = !!b && !(b.state === 'vencida' && b.t > 4.2);
+    veil(!!b && b.state !== 'vencida'); // vencida, ela se desfaz, e ele aparece por si
     if (!b) return;
     ladyFlash = Math.max(0, ladyFlash - dt / 0.9);
     queen.root.position.set(b.x, b.y, b.z);

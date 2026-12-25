@@ -1,4 +1,4 @@
-import { DoubleSide, GLSL3, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
+import { DoubleSide, GLSL3, GreaterDepth, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
 import type { AsciiMaterialRecord } from './library';
 import { LIGHT_GLSL, type LightUniforms } from '../scene/lights';
 import { NOISE_GLSL, WEATHER_GLSL, type WeatherUniforms } from '../scene/weather';
@@ -49,6 +49,21 @@ void main() {
   gl_Position = projectionMatrix * view;
 }`;
 
+const OCCLUDE_UNIFORMS = /* glsl */ `
+uniform bool uOcclude;
+uniform sampler2D tOccluder;
+uniform vec2 uOccluderScale;
+uniform vec2 uOccluderShift;
+uniform float uOccludeBias;`;
+/** Oclusão das grades finas pelo cenário, amostra por amostra. */
+const OCCLUDE = /* glsl */ `
+  if (uOcclude) {
+    ivec2 at = ivec2(floor(gl_FragCoord.xy * uOccluderScale + uOccluderShift));
+    bool inside = all(greaterThanEqual(at, ivec2(0))) && all(lessThan(at, textureSize(tOccluder, 0)));
+    float front = inside ? texelFetch(tOccluder, at, 0).a : 0.0;
+    if (front > 0.0 && front < vDepth - uOccludeBias) discard;
+  }`;
+
 const fragmentShader = ({ water, pattern }: AsciiMaterialRecord) => /* glsl */ `
 precision highp float;
 precision highp int;
@@ -71,13 +86,8 @@ uniform int uMaterialId;
 uniform int uObjectId;
 uniform vec4 uFlash; // cor e quanto: engine.look
 uniform float uVanish;
-// Oclusão da camada de personagens pelo cenário.
 uniform float uRim;
-uniform bool uOcclude;
-uniform sampler2D tOccluder;
-uniform vec2 uOccluderScale;
-uniform vec2 uOccluderShift;
-uniform float uOccludeBias;
+${OCCLUDE_UNIFORMS}
 
 ${NOISE_GLSL}
 ${LIGHT_GLSL}
@@ -86,12 +96,7 @@ ${water ? WATER_GLSL : ''}
 ${water?.current ? CURRENT_GLSL : ''}
 ${pattern ? patternGlsl(pattern.kind) : ''}
 void main() {
-  if (uOcclude) {
-    ivec2 at = ivec2(floor(gl_FragCoord.xy * uOccluderScale + uOccluderShift));
-    bool inside = all(greaterThanEqual(at, ivec2(0))) && all(lessThan(at, textureSize(tOccluder, 0)));
-    float front = inside ? texelFetch(tOccluder, at, 0).a : 0.0;
-    if (front > 0.0 && front < vDepth - uOccludeBias) discard;
-  }
+  ${OCCLUDE}
   // Some em pedaços, presos ao corpo: a borda que falta comer fica acesa logo antes de sumir.
   float eaten = 0.0;
   if (uVanish > 0.0) {
@@ -171,5 +176,40 @@ export function createSurfaceMaterial(def: AsciiMaterialRecord, lights: LightUni
       ...weather,
       ...layer,
     },
+  });
+}
+
+/**
+ * O vulto de quem está tapado: uma cor só, sem luz nem volume. Só é desenhado onde já há algo mais perto (`GreaterDepth`) e
+ * não grava profundidade, então o corpo, desenhado depois, continua valendo onde está à vista. A distância gravada é a de
+ * algo na frente de todos: assim o contorno é do vulto, e não de quem o tapa.
+ */
+export function createSilhouetteMaterial(def: AsciiMaterialRecord, layer: LayerUniforms): ShaderMaterial {
+  return new ShaderMaterial({
+    name: `ascii:vulto:${def.name}`,
+    glslVersion: GLSL3,
+    vertexShader,
+    fragmentShader: /* glsl */ `
+precision highp float;
+precision highp int;
+layout(location = 0) out vec4 oColor;
+layout(location = 1) out vec4 oNormalDepth;
+layout(location = 2) out vec4 oId;
+in float vDepth;
+uniform vec3 uTone;
+uniform float uFront;
+uniform int uMaterialId;
+uniform int uObjectId;
+${OCCLUDE_UNIFORMS}
+void main() {
+  ${OCCLUDE}
+  oColor = vec4(uTone, 1.0);
+  oNormalDepth = vec4(0.0, 0.0, 1.0, uFront);
+  oId = vec4(float(uMaterialId), float(uObjectId & 255), float(uObjectId >> 8), 0.0) / 255.0;
+}`,
+    side: DoubleSide,
+    depthFunc: GreaterDepth,
+    depthWrite: false,
+    uniforms: { uTone: { value: def.color.clone().multiplyScalar(def.glow) }, uFront: { value: 1 }, uMaterialId: { value: def.id }, uObjectId: { value: 0 }, ...layer },
   });
 }

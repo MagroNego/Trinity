@@ -1,11 +1,11 @@
-import { Color, type ColorRepresentation, type Material, Mesh, NearestFilter, NoToneMapping, type Object3D, Scene, type ShaderMaterial, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { Color, type ColorRepresentation, type Material, Mesh, NearestFilter, NoToneMapping, type Object3D, Scene, type ShaderMaterial, SkinnedMesh, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
 import type { FontWeight } from './atlas/glyph-atlas';
 import { createComposePass } from './ascii/compose-pass';
 import { AsciiLayer, type DepthCues, type Occluder } from './ascii/layer';
 import { createMaskPass } from './ascii/mask-pass';
 import { GridCamera, type GridFrame } from './camera/grid-camera';
 import { MaterialLibrary } from './materials/library';
-import { createSurfaceMaterial, type LayerUniforms } from './materials/surface-material';
+import { createSilhouetteMaterial, createSurfaceMaterial, type LayerUniforms } from './materials/surface-material';
 import { FrameStats } from './metrics/frame-stats';
 import { type Contact, LightRig, MAX_POINT } from './scene/lights';
 import { type LooseGlyphs, LoosePass } from './scene/loose-glyphs';
@@ -61,17 +61,32 @@ const SAMPLES = { scenery: { x: 5, y: 8 }, fine: { x: 4, y: 6 } } as const;
 /** Alcance da sombra de canto, em unidades de mundo. */
 const REACH = { scenery: 0.34, detail: 0.13, character: 0.13 } as const;
 
-const ANCHOR = new Vector3();
+/** Ordem de desenho de `through`: quem tapa, depois o vulto, depois o resto (0). */
+const COVER = -2, SILHOUETTE = -1;
+/** Quanto o vulto finge estar mais perto que o dono dele. Maior que qualquer personagem. */
+const IN_FRONT = 14;
+
+const ANCHOR = new Vector3(), FRONT = new Vector3();
 const BLACK = new Color(0), COLOR = new Color();
 
-type Sorted = { z: number; id: number; object: Object3D; geometry: { boundingSphere: { radius: number } | null } };
+/** Outra malha com a mesma forma e os mesmos ossos. */
+function twinOf(mesh: Mesh, material: Material): Mesh {
+  if (!(mesh as SkinnedMesh).isSkinnedMesh) return new Mesh(mesh.geometry, material);
+  const { skeleton, bindMatrix, bindMode } = mesh as SkinnedMesh, twin = new SkinnedMesh(mesh.geometry, material);
+  twin.bindMode = bindMode;
+  twin.bind(skeleton, bindMatrix);
+  return twin;
+}
+
+type Sorted = { z: number; id: number; renderOrder: number; object: Object3D; geometry: { boundingSphere: { radius: number } | null } };
 /**
  * Desenha primeiro o que tem a ponta mais perto da câmera; o chão, enorme, fica por último. O que está
  * tapado nem chega a ser colorido, e colorir é o que mais custa. A ordem padrão do Three.js é por material.
+ * `renderOrder` vem antes de tudo.
  */
 const nearestFirst = (camera: { near: number; far: number }) => {
   const reach = ({ z, object, geometry }: Sorted) => z + ((geometry.boundingSphere?.radius ?? 0) * object.matrixWorld.getMaxScaleOnAxis() * 2) / (camera.far - camera.near);
-  return (a: Sorted, b: Sorted) => reach(a) - reach(b) || a.id - b.id;
+  return (a: Sorted, b: Sorted) => a.renderOrder - b.renderOrder || reach(a) - reach(b) || a.id - b.id;
 };
 
 export class AsciiEngine {
@@ -130,7 +145,9 @@ export class AsciiEngine {
   private readonly originals = new WeakMap<Object3D, Material | Material[]>();
   private readonly strangers = new WeakSet<Object3D>();
   /** O que `look` pediu, por objeto adicionado. */
-  private readonly looks = new WeakMap<Object3D, { flash: Vector4; vanish: number }>();
+  private readonly looks = new WeakMap<Object3D, { id: number; flash: Vector4; vanish: number }>();
+  /** O que `through` montou, por objeto. */
+  private readonly silhouettes = new Map<Object3D, { twins: Mesh[]; covers: Map<Mesh, number> }>();
   /** Malhas visíveis que fazem sombra neste quadro. */
   private readonly casters: Mesh[] = [];
   private contacts: Contact[] = [];
@@ -207,7 +224,7 @@ export class AsciiEngine {
    */
   add<T extends Object3D>(object: T, options: AddOptions): T {
     this.release(object); // de novo no mesmo objeto: a escolha parte dos materiais originais
-    const id = this.nextObjectId++ & 0xffff, look = { flash: new Vector4(0, 0, 0, 0), vanish: 0 };
+    const id = this.nextObjectId++ & 0xffff, look = { id, flash: new Vector4(0, 0, 0, 0), vanish: 0 };
     this.looks.set(object, look);
     object.traverse((o) => {
       if (!(o as Mesh).isMesh) return;
@@ -254,6 +271,37 @@ export class AsciiEngine {
     if (color !== undefined) { const c = COLOR.set(color); look.flash.set(c.r, c.g, c.b, look.flash.w); }
     if (flash !== undefined) look.flash.w = Math.min(1, Math.max(0, flash));
     if (vanish !== undefined) look.vanish = Math.min(1, Math.max(0, vanish));
+  }
+
+  /**
+   * Mostra o vulto de `object` através de quem está em `covers`: onde um deles o tapa, a forma aparece numa cor só, com o
+   * contorno do material. O resto da oclusão não muda. O material precisa de `glow`, porque o vulto não recebe luz. Lista
+   * vazia desliga. Vale para a grade `character`; chame de novo se o objeto ganhar malhas, ou se quem tapa mudar.
+   */
+  through(object: Object3D, covers: readonly Object3D[], material: string): void {
+    const look = this.looks.get(object);
+    if (!look) throw new Error('glifo3d: through() vale para objeto que entrou com engine.add()');
+    this.hideSilhouette(object);
+    if (!covers.length) return;
+    const surface = this.surface('character', material, true), mine: Mesh[] = [], theirs = new Map<Mesh, number>();
+    const actors = (root: Object3D, visit: (mesh: Mesh) => void) => root.traverse((o) => { if (this.originals.has(o) && o.layers.isEnabled(THREE_LAYER.character)) visit(o as Mesh); });
+    actors(object, (mesh) => mine.push(mesh));
+    for (const c of covers) actors(c, (mesh) => { theirs.set(mesh, mesh.renderOrder); mesh.renderOrder = COVER; });
+    const twins = mine.map((mesh) => {
+      const twin = twinOf(mesh, surface);
+      twin.layers.set(THREE_LAYER.character);
+      twin.renderOrder = SILHOUETTE;
+      twin.frustumCulled = mesh.frustumCulled;
+      twin.onBeforeRender = (_r, _s, camera) => {
+        surface.uniforms.uObjectId!.value = look.id;
+        surface.uniforms.uFront!.value = Math.max(0.01, -FRONT.setFromMatrixPosition(object.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z - IN_FRONT);
+        surface.uniformsNeedUpdate = true;
+      };
+      mesh.add(twin);
+      return twin;
+    });
+    for (const t of twins) this.strangers.add(t); // não é do jogo: sem aviso de malha sem material
+    this.silhouettes.set(object, { twins, covers: theirs });
   }
 
   /** Tira da cena e devolve os materiais originais. Geometrias e texturas continuam sendo do jogo. */
@@ -407,7 +455,16 @@ export class AsciiEngine {
     console.warn(`glifo3d: ${o.type} "${o.name}" está na cena sem material ASCII e não aparece. Só malhas são desenhadas, e elas entram com engine.add()`);
   };
 
+  private hideSilhouette(object: Object3D): void {
+    const s = this.silhouettes.get(object);
+    if (!s) return;
+    for (const t of s.twins) t.removeFromParent();
+    for (const [mesh, order] of s.covers) mesh.renderOrder = order;
+    this.silhouettes.delete(object);
+  }
+
   private release(object: Object3D): void {
+    this.hideSilhouette(object);
     object.traverse((o) => {
       const material = this.originals.get(o);
       if (!material) return;
@@ -459,11 +516,12 @@ export class AsciiEngine {
     return this.rainLayer;
   }
 
-  private surface(layer: LayerName, name: string): ShaderMaterial {
-    const key = `${layer}:${name}`;
+  private surface(layer: LayerName, name: string, silhouette = false): ShaderMaterial {
+    const key = `${silhouette ? 'vulto:' : ''}${layer}:${name}`;
     let m = this.surfaces.get(key);
     if (!m) {
-      m = createSurfaceMaterial(this.materials.get(name), this.lights.uniforms, this.weather.uniforms, this.occlusion[layer]);
+      const def = this.materials.get(name), own = this.occlusion[layer];
+      m = silhouette ? createSilhouetteMaterial(def, own) : createSurfaceMaterial(def, this.lights.uniforms, this.weather.uniforms, own);
       this.surfaces.set(key, m);
     }
     return m;
