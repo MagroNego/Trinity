@@ -14,7 +14,7 @@ gráfica e não importa nada dali.
 | Percurso até uma arena | Trilha do quintal até o portão, com quatro pedras que acendem uma constelação quando se passa, uma emboscada no meio e uma arena redonda de muros quebrados, com a lua desenhada no piso |
 | Hordas | Três ondas, de 4, 6 e 8 inimigos: guerreiro, lanceiro e bruto. Só dois ou três atacam ao mesmo tempo; os outros rodeiam |
 | Chefe: valquíria grande, armadura prateada, manto vermelho, asas no elmo e nos ombros, machado de gelo | 3,4 vezes o tamanho de uma pessoa. Cinco golpes: varrida, volta, talho com linha de estacas, salto e chuva de gelo. Na metade da vida acelera. Com dano acumulado, cai de joelhos |
-| Investida | 3,6 m em 0,24 s. Nos primeiros 0,2 s ninguém acerta. O golpe colado nela sai com luar e fere 1,5 vez |
+| Investida | 3,6 m em 0,24 s. Nos primeiros 0,2 s ninguém acerta. Saem duas emendadas (uma a cada 0,3 s) e depois é preciso esperar 0,95 s. Ele se desfaz em estrelas no meio e se refaz na chegada. O golpe colado nela sai com luar e fere 1,5 vez |
 | Janela de dano curta, dano alto | A lâmina só fere durante 0,10 a 0,12 s de cada golpe, uma vez por inimigo. Um golpe derruba um guerreiro; o combo inteiro derruba um bruto |
 | Elmo de cavaleiro com penacho, menos armadura, capa maior, azul místico | Gibão de couro com correias, um ombro só de aço, capa rasgada na barra com brilho em degraus, penacho e lâmina soltando faíscas |
 | Valquíria menos exagerada e maior | Elmo liso que cobre os olhos, asas pequenas para trás, cabeleira solta |
@@ -65,9 +65,33 @@ Lutas jogadas por um robô simples, sem tela, com quatro sementes: venceu as qua
 
 A meta de 60 FPS em 1080p na RX 6650 XT **continua sem medida**. `npm run bench` agora mede também a luta.
 
+## Segunda rodada: vulto e movimento
+
+**Vulto.** A valquíria é grande e tapava o herói nos golpes dela. Agora, onde ela o cobre, ele aparece como um vulto azul
+(`engine.through`). O cenário continua tapando. `node tools/hidden.mjs` mede: antes, em 15% dos instantes da luta mais da metade
+dele ficava escondida; com o vulto, em nenhum instante menos da metade dele se lê. O quadro custa o mesmo com e sem ele
+(422 e 419 ms em software, dentro do ruído).
+
+**Corrida.** Medida no mesmo percurso (reto, virada de 90°, meia-volta e parada):
+
+| | antes | agora |
+|---|---|---|
+| quadril sobe e desce a cada passada | 22,8 cm | 5,6 cm |
+| cabo da foice gira, correndo reto | 45° | 5° |
+| maior tranco na virada | 2566 rad/s² | 589 rad/s² |
+| maior tranco correndo reto (pernas) | 781 rad/s² | 889 rad/s² |
+
+A passada é outra (clipe de sprint, da mesma biblioteca), o tronco se inclina, e a mão carrega a foice por mola: ela vai rente ao
+chão, atrasa e abre nas curvas. O corpo também vira por mola; as regras continuam virando na hora, então o comando não atrasa.
+
+**Golpes.** Os três são um movimento só, para o mesmo lado: corte aberto, giro de corpo inteiro que pega em volta toda, e salto com a
+foice descendo. As janelas de dano continuam de 0,11 a 0,12 s. O robô, em oito sementes, vence todas em 57,2 s em média (antes, 58,3 s)
+e perde 86 de vida somada (antes, 114).
+
 ## O que ainda está ruim
 
-- A valquíria tapa o herói quando os dois ficam alinhados com a câmera.
+- Quando a valquíria fica entre ele e a câmera, o herói vira um vulto azul: dá para saber onde está e o que faz, mas não se veem os detalhes.
+- O braço da foice acompanha a corrida, mas o outro ainda é o do clipe da biblioteca.
 - O machado sai pelo alto do quadro em alguns golpes, e ela inteira quase sai no salto.
 - Inimigos das ondas são escuros: longe das tochas, na borda da arena, leem-se mais pelo movimento do que pela forma.
 - Num trecho curto do caminho há nove luzes no alcance e a engine usa oito: a mais distante, na borda da tela, fica de fora.

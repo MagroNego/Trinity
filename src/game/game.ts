@@ -56,7 +56,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.cast, moves.call, hit, fall], null, demo), slash = effects.trail(hero.weapon, 'lua');
   // Correndo, ele se joga para a frente, e a foice desce do ombro e vai arrastada atrás.
   demo.animator.lean = 0.12;
-  let towed = 0, still = 0;
+  let gliding = false, towed = 0, still = 0;
   // As regras viram o herói num instante; o corpo chega lá como uma mola, sem tranco no começo nem no fim.
   const yaw = new Vector3(start.heading), yawSpeed = new Vector3(), yawGoal = new Vector3();
 
@@ -161,7 +161,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       const s = SLASHES[act.index]!, m = moves.slashes[act.index]!;
       body.show(m.clip, act.t);
       cutting = act.t > s.from - 0.04 && act.t < s.to + 0.03;
-    } else if (act.kind === 'investida') body.show(moves.dash);
+    } else if (act.kind === 'investida') body.show(moves.dash, act.t);
     else if (act.kind === 'magia') { const moonfall = act.spell === 'lua'; body.show(moonfall ? moves.call : moves.cast, moonfall ? act.t * 1.1 : act.t); }
     else body.show(act.kind === 'caido' ? fall : hit, act.t);
     yawGoal.x = yaw.x + wrapAngle(h.heading - yaw.x);
@@ -176,8 +176,10 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     if (running || still > 0.4) towed = Math.min(1, Math.max(0, towed + dt * (running ? 1 / 0.2 : -1 / 0.6)));
     hero.tow.update(dt, demo.carry.weight * towed * towed * (3 - 2 * towed));
     slash.cut(dt, cutting);
-    // Na investida ele quase vira luz.
-    engine.look(hero.root, { color: act?.kind === 'ferido' ? '#ff8a74' : '#8fb6ff', flash: act?.kind === 'investida' ? 0.55 * (1 - act.t / DASH.time) + 0.2 : act?.kind === 'ferido' ? 0.6 * Math.max(0, 1 - act.t / 0.15) : 0, vanish: act?.kind === 'investida' ? 0.22 * Math.sin((Math.PI * act.t) / DASH.time) : 0 });
+    // Na investida ele se desfaz em estrelas e se refaz na chegada.
+    if (gliding && act?.kind !== 'investida') effects.burst('chegada', h.x, 0, h.z, h.heading);
+    gliding = act?.kind === 'investida';
+    engine.look(hero.root, { color: act?.kind === 'ferido' ? '#ff8a74' : '#8fb6ff', flash: act?.kind === 'investida' ? 0.55 * (1 - act.t / DASH.time) + 0.2 : act?.kind === 'ferido' ? 0.6 * Math.max(0, 1 - act.t / 0.15) : 0, vanish: act?.kind === 'investida' ? 0.78 * Math.sin((Math.PI * act.t) / DASH.time) ** 0.8 : 0 });
   };
 
   const moveFoes = (dt: number) => {
@@ -294,6 +296,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     yaw.set(fight.hero.heading, 0, 0);
     yawSpeed.set(0, 0, 0);
     towed = 0;
+    gliding = false;
     walker.place(fight.hero.x, fight.hero.z, fight.hero.heading);
     demo.advance(0);
     demo.settle();
