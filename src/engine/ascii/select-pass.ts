@@ -198,9 +198,11 @@ void main() {
     for (int k = 0; k < count; k++) {
       vec2 g = texelFetch(tMaterials, ivec2(MATERIAL_HEADER + k, row), 0).xy;
       float miss = target - (g.y - head.y) / range;
+      float luck = grain < 1.0 ? (1.0 - grain) * worldHash(seed, int(g.x)) : 0.0;
+      if (grain > 0.0) luck += grain * worldHash(place, int(g.x));
       float cost = miss * miss
         - P_shapeWeight * contrast * correlate(shape, tShapes, int(g.x))
-        + P_varietyWeight * style.z * mix(worldHash(seed, int(g.x)), worldHash(place, int(g.x)), grain);
+        + P_varietyWeight * style.z * luck;
       if (cost < best) { best = cost; glyph = int(g.x); }
       if (int(g.x) == prevGlyph) kept = cost;
     }

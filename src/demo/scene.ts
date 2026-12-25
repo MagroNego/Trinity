@@ -4,8 +4,8 @@ import { AsciiEngine, type CellSize, DEFAULT_CELL, WalkAnimator } from '../engin
 import { CLOTHES_MATERIALS, dress, holdInHand, HUMANOID_LEGS, TORCH_ARM } from '../models/humanoid';
 import { barrel, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, well, woodpile } from '../models/buildings';
 import { brazier, castsShadow, lamp, LAMP_MATERIALS, type LightSource, torch } from '../models/lamps';
-import { bush, flowers, grass, NATURE_MATERIALS, pine, rocks, tree } from '../models/nature';
-import { GROUND_MATERIALS, groundWithPond } from './props';
+import { bush, flowers, grass, lilies, NATURE_MATERIALS, natureLayer, pine, reeds, rocks, tree } from '../models/nature';
+import { GROUND_MATERIALS, groundWithPond, LEVEL } from './props';
 import { ROUTE_SECONDS, routeAt, type RouteStep, Walker } from './walker';
 import humanoidUrl from '../../assets/models/humanoide.glb?url';
 
@@ -70,7 +70,9 @@ export function garden(): Object3D[] {
     object.rotation.y = turn;
     return object;
   };
+  const float = (object: Object3D, x: number, z: number) => object.translateX(x).translateY(LEVEL).translateZ(z);
   return [
+    at(reeds(3), 0.42, 2.36), at(reeds(5, 0.6, 3), 2.98, 3.5), float(lilies(2), 0.95, 3.25), float(lilies(7, 3, 0.3), 2.15, 3.3),
     at(tree(3, 3.2), -5.6, -0.7), at(pine(5, 3.4), 1.3, -4.6), at(pine(8, 2.7), 3.3, -3.9), at(tree(11, 2.9), -5.4, 2.6),
     at(rocks(4, 0.6), ROCK.x, ROCK.z, 0.4), at(rocks(9, 0.5, 1), -1.2, 4), at(rocks(21, 0.32), 4.5, 1.9, 1),
     at(bush(7, 0.46, true), -0.75, 2.75), at(bush(2, 0.42), -0.05, -1.75), at(bush(13, 0.5), 4.1, 2.9, 2),
@@ -155,7 +157,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     engine.add(object, { material: byName, layer: buildingLayer, castShadow: buildingCastsShadow });
   }
 
-  for (const object of [...garden(), ...forest()]) engine.add(object, { material: byName });
+  for (const object of [...garden(), ...forest()]) engine.add(object, { material: byName, layer: natureLayer });
 
   const humanoid = human.scene;
   dress(humanoid);
