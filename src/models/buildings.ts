@@ -13,6 +13,7 @@ export const BUILDING_MATERIALS: Record<string, AsciiMaterialDef> = {
   reboco: { glyphs: '.,:;~=+cosaS$', color: '#d6c5a2', ink: [0.28, 0.95], gamma: 1.25, variety: 0.7, contour: 1.1, crease: 0, detail: { size: [0.7, 0.45, 0.7], strength: 0.3 } },
   chamine: { glyphs: '8%&#0S$963oxs=+:;.', color: '#a39c92', ink: [0.24, 0.95], gamma: 1.2, variety: 1, contour: 1.1, crease: 0.9, pattern: { kind: 'stones', size: [0.36, 0.22], strength: 0.95, relief: 0.7, tint: '#8b6f5c' } },
   viga: { glyphs: 'HMWN#I][!i:', color: '#74492c', ink: [0.3, 0.8], variety: 0.5, contour: 0, crease: 0, detail: { size: [0.16, 0.16, 0.16], strength: 0.4 } },
+  travessa: { glyphs: 'HM#%8=+~:', color: '#a87a4c', ink: [0.34, 0.86], variety: 0.4, contour: 0, crease: 0 },
   tabua: { glyphs: 'HMN#%8I][}{!i:;', color: '#8f6540', ink: [0.24, 0.9], gamma: 1.15, variety: 1, contour: 0, crease: 0, pattern: { kind: 'planks', size: [0.2, 1.7], strength: 0.95, relief: 0.4, tint: '#6d5846' } },
   telha: { glyphs: '#%&8UuOo0nmC=+:;.', color: '#b85a3e', ink: [0.3, 0.98], gamma: 1.05, variety: 1, contour: 1.2, crease: 0.9, pattern: { kind: 'tiles', size: [0.3, 0.27], strength: 0.95, relief: 0.6, tint: '#7c4f48' } },
   ferragem: { glyphs: '#%8X=+:', color: '#6f7580', ink: [0.35, 1], variety: 0.3, contour: 0 },
@@ -244,7 +245,7 @@ export function fence(points: readonly (readonly [number, number])[], height = 0
         f.prism('viga', [[-0.055, -0.055], [0.055, -0.055], [0.055, 0.055], [-0.055, 0.055]].map(([x, z]) => new Vector3(j * step + x!, 0, -z!)),
           [[-0.05, -0.05], [0.05, -0.05], [0.05, 0.05], [-0.05, 0.05]].map(([x, z]) => new Vector3(j * step + x! + lean, tall(j), -z!)));
       }
-      for (const y of [0.4, 0.78]) for (let j = 0; j < count; j++) f.beam('viga', j * step, height * y * (0.97 + 0.06 * (((n + j) * 0.71) % 1)), (j + 1) * step, height * y * (0.97 + 0.06 * (((n + j + 1) * 0.71) % 1)), 0.03, 0.085, 0.05);
+      for (const y of [0.4, 0.78]) for (let j = 0; j < count; j++) f.beam('travessa', j * step, height * y * (0.97 + 0.06 * (((n + j) * 0.71) % 1)), (j + 1) * step, height * y * (0.97 + 0.06 * (((n + j + 1) * 0.71) % 1)), 0.03, 0.085, 0.05);
       n += count;
     });
   }
