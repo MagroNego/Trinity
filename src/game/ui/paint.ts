@@ -82,16 +82,13 @@ export function wall(c: Cells, arches: readonly Arch[], floor: number, k: number
 }
 
 /** Uma lâmina de foice deitada: grossa na base, à esquerda, e fina na ponta, que sobe. `k` é quanto dela já passou. */
-export function blade(c: Cells, x: number, y: number, long: number, thick: number, k: number, from: Rgb, to: Rgb, t: number, alpha = 1, fill: (s: number) => 'cheia' | 'vazia' | 'perdida' = () => 'cheia'): void {
+export function blade(c: Cells, x: number, y: number, long: number, thick: number, k: number, from: Rgb, to: Rgb, t: number, alpha = 1): void {
   const { w, h } = c, n = Math.ceil((long * clamp(k)) / w);
   for (let i = 0; i < n; i++) {
     const s = (i * w) / long, mid = y - thick * 1.1 * s ** 2.2 + thick * 0.35 * Math.sin(Math.PI * s), half = (thick / 2) * Math.min(1, s * 9 + 0.35) * (1 - s) ** 0.7;
     const cx = Math.floor((x + i * w) / w), top = Math.floor((mid - half) / h), low = Math.max(top, Math.floor((mid + half) / h));
-    const what = fill(s);
     const wave = Math.exp(-(((s - ((t * 0.55) % 1.8)) / 0.07) ** 2)), tip = k < 1 ? Math.exp(-(n - i) / 5) : 0;
     for (let cy = top; cy <= low; cy++) {
-      if (what === 'vazia') { c.tone(cx, cy, NIGHT, 0.8 * alpha); c.ink(cx, cy, cy === low ? ':' : '.', mix(NIGHT, MOONLIGHT, 0.45), alpha); continue; }
-      if (what === 'perdida') { c.tone(cx, cy, mix(NIGHT, BLOOD, 0.5), 0.95 * alpha); c.ink(cx, cy, '%', BLOOD, alpha); continue; }
       const v = clamp(1.05 - 0.75 * s - (cy === low && low > top ? 0.25 : 0) + 0.5 * wave + tip);
       c.tone(cx, cy, mix(NIGHT, to, 0.4 * v), 0.85 * alpha);
       c.ink(cx, cy, ramp(0.35 + 0.65 * v, wild(cx, cy)), mix(to, from, v), alpha);
@@ -169,56 +166,11 @@ export function curtain(c: Cells, look: Look, k: number, t: number): void {
   }
 }
 
-/** A lua do herói, na fase em que está a reserva dela: nova quando vazia, cheia quando a maior das magias está pronta. */
-export function phase(c: Cells, px: number, py: number, radius: number, share: number, t: number): void {
-  const x0 = Math.floor((px - radius) / c.w), x1 = Math.ceil((px + radius) / c.w), y0 = Math.floor((py - radius) / c.h), y1 = Math.ceil((py + radius) / c.h), full = share >= 1, beat = full ? 0.5 + 0.5 * Math.sin(t * 4) : 0;
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const u = ((x + 0.5) * c.w - px) / radius, v = ((y + 0.5) * c.h - py) / radius, d = Math.hypot(u, v);
-    if (d > 1) continue;
-    const lit = u - Math.sqrt(1 - Math.min(1, v * v)) * (1 - 2 * share), z = Math.sqrt(1 - d * d), sea = smooth(0.55, 0.75, noise(x * 0.33 + 9, y * 0.45, 5));
-    if (lit <= 0 || share <= 0.005) { c.tone(x, y, mix(NIGHT, DEEP, 0.5 + 0.5 * z), 0.92); if (d > 0.86) c.ink(x, y, '.', MOONLIGHT, 0.5); else if (sea > 0.6) c.ink(x, y, '.', MOONLIGHT, 0.22); continue; }
-    const s = clamp(0.35 + 0.5 * z + 0.3 * Math.min(1, lit * 3) - 0.35 * sea + 0.3 * beat);
-    c.tone(x, y, mix(NIGHT, MOONLIGHT, 0.55 * s), 0.96);
-    c.ink(x, y, ramp(0.3 + 0.7 * s, wild(x, y)), mix(MOONLIGHT, PALE, s * s + 0.3 * beat));
-  }
-}
-
-/** Os sinais dos poderes, desenhados à mão, letra por letra. */
-export const SIGNS = {
-  investida: [' \\\\   \\\\   ', '  \\\\   \\\\  ', '   \\\\   \\\\ ', '   //   // ', '  //   //  ', ' //   //   '],
-  crescente: ['  o%8o.    ', '    %@8o   ', '     8@88  ', '     8@88  ', '    %@8o   ', '  o%8o     '],
-  constelacao: ['         * ', '        /  ', '  *    /   ', ' / \\  /    ', '/   -*     ', '*          '],
-  lua: ['   o%%%o   ', '  %8@8@8%  ', ' o8@8o8@8o ', ' o@8@88@8o ', '  %8o8@8%  ', '   o%%%o   '],
-} as const;
-/** Um sinal aceso de baixo para cima até `share`. */
-export function sign(c: Cells, id: keyof typeof SIGNS, px: number, py: number, share: number, flash: number): void {
-  const lines = SIGNS[id], x0 = Math.round(px / c.w) - 5, y0 = Math.round(py / c.h);
-  lines.forEach((line, y) => { for (let x = 0; x < line.length; x++) if (line[x] !== ' ') {
-    const on = 1 - (y + 0.5) / lines.length < share, full = share >= 1;
-    c.tone(x0 + x, y0 + y, mix(NIGHT, MOONLIGHT, (full ? 0.38 : on ? 0.22 : 0.06) + 0.5 * flash), 0.95);
-    c.ink(x0 + x, y0 + y, line[x]!, mix(full ? PALE : on ? MOONLIGHT : mix(NIGHT, MOONLIGHT, 0.42), PALE, flash));
-  } });
-}
 /** Um pedaço de noite sem borda, só em tom, para o que vem por cima ser lido. Centro e raios em pixels. */
 export function shade(c: Cells, px: number, py: number, rx: number, ry: number, color: Rgb, alpha: number): void {
   const x1 = Math.min(c.cols - 1, Math.ceil((px + rx) / c.w)), y1 = Math.min(c.rows - 1, Math.ceil((py + ry) / c.h));
   for (let y = Math.max(0, Math.floor((py - ry) / c.h)); y <= y1; y++) for (let x = Math.max(0, Math.floor((px - rx) / c.w)); x <= x1; x++) {
     const d = Math.hypot(((x + 0.5) * c.w - px) / rx, ((y + 0.5) * c.h - py) / ry), a = alpha * smooth(1, 0.35, d);
     if (a > 0.02) c.tone(x, y, color, a);
-  }
-}
-
-/** Uma lança de vida: afina nas duas pontas, arrematadas em ouro. */
-export function spear(c: Cells, px: number, py: number, long: number, share: number, ghost: number, color: Rgb, t: number): void {
-  const n = Math.round(long / c.w), x0 = Math.round((px - long / 2) / c.w), y0 = Math.round(py / c.h);
-  for (let i = -3; i < n + 3; i++) for (let j = 0; j < 2; j++) {
-    const s = (i + 0.5) / n, end = i < 0 ? -i : i >= n ? i - n + 1 : 0;
-    if (end) { if (end < 3 || j === 0) { c.tone(x0 + i, y0 + j, NIGHT, 0.85); c.ink(x0 + i, y0 + j, end === 3 ? 'o' : '#', GOLD); } continue; }
-    const half = Math.abs(s - 0.5) < 0.5 / n + 0.001, wave = Math.exp(-(((s - ((t * 0.3) % 1.6)) / 0.05) ** 2));
-    c.tone(x0 + i, y0 + j, s < share ? mix(NIGHT, color, 0.42) : s < ghost ? mix(NIGHT, BLOOD, 0.5) : NIGHT, 0.9);
-    if (half) c.ink(x0 + i, y0 + j, '#', GOLD);
-    else if (s < share) c.ink(x0 + i, y0 + j, '8@&8%8'[Math.floor(wild(i, j) * 6)]!, mix(color, PALE, 0.25 + 0.5 * (1 - j) + wave));
-    else if (s < ghost) c.ink(x0 + i, y0 + j, '%', BLOOD);
-    else if (j) c.ink(x0 + i, y0 + j, '.', mix(NIGHT, color, 0.5));
   }
 }

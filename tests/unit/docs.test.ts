@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MAX_CONTACT, MAX_DIRECTIONAL, MAX_POINT } from '../../src/engine';
+import { NO_OPTICS } from '../../src/engine/ascii/optics';
 import { MaterialLibrary } from '../../src/engine/materials/library';
 import { PATTERN_KINDS } from '../../src/engine/materials/patterns';
 import { SHADOW_HEIGHTS } from '../../src/engine/scene/shadow';
@@ -76,6 +77,11 @@ describe('docs/api.md', () => {
     for (const name of ['amount', 'speed', 'length'] as const) expect(Number(documented(`rain.${name}`)), name).toBe(w.rain[name]);
     expect(documented('fog.color')).toBe(`#${w.fog.color.getHexString()}`);
     expect(documented('rain.color')).toBe(`#${w.rain.color.getHexString()}`);
+  });
+
+  it('os padrões da luz e da lente são os do código', () => {
+    for (const [name, value] of Object.entries(NO_OPTICS)) expect(Number(documented(name)), name).toBe(value);
+    expect(Number(documented('wet'))).toBe(new Weather().wet);
   });
 
   it('os limites são os do código', () => {

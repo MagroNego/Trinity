@@ -47,7 +47,7 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 .placar .nota { font-size: 9rem; color: #fff; margin-bottom: 1rem; }
 .placar div { display: flex; justify-content: space-between; line-height: 2; color: var(--tinta); } .placar b { color: var(--claro); }
 
-.capitulo { position: absolute; left: 7.6rem; bottom: 8.8rem; animation: cartao 4s both; }
+.capitulo { position: absolute; left: 7.6rem; bottom: 23rem; animation: cartao 4s both; }
 .capitulo .numeral { color: var(--lugar); font-size: 2.4rem; margin-bottom: 13.4rem; } .capitulo .frase { font-size: 1.15rem; }
 @keyframes cartao { 0%, 10% { opacity: 0; } 24%, 84% { opacity: 1; } 100% { opacity: 0; } }
 .chefe { position: absolute; left: 12%; top: 66.5%; animation: nome 3s both; }
@@ -56,10 +56,27 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 @keyframes nome { 0%, 12% { opacity: 0; translate: 5rem 0; } 24% { opacity: 1; translate: 0 0; } 82% { opacity: 1; translate: -1.4rem 0; } 90%, 100% { opacity: 0; translate: -4rem 0; } }
 
 #hud { pointer-events: none; animation: none; transition: opacity .3s; } #hud.fora { opacity: 0; }
-#hud .poder { position: absolute; bottom: 9.25rem; width: 6rem; text-align: center; font-size: .92rem; color: var(--apagado); white-space: nowrap; }
-#hud .poder.pronto { color: var(--claro); }
-#hud .dona { position: absolute; left: 0; right: 0; top: 1.9rem; text-align: center; font-size: 3rem; opacity: 0; transition: opacity .6s; } #hud .dona.on { opacity: 1; }
+/* Só noite, sem moldura: o chão claro não pode disputar com as letras. */
+#hud::before { content: ""; position: absolute; inset: auto 0 0; height: 15rem; background: radial-gradient(46rem 13rem at 0 100%, rgb(6 9 21 / .88), transparent), radial-gradient(42rem 14rem at 100% 100%, rgb(6 9 21 / .88), transparent); }
+.minha { position: absolute; left: 4.4rem; bottom: 3.4rem; }
+.barra { position: relative; width: max-content; font-size: 1.7rem; line-height: 1; letter-spacing: -.12em; white-space: pre; }
+.barra i, .barra s, .barra b { font: inherit; font-weight: 500; text-decoration: none; } .barra s, .barra b { position: absolute; left: 0; top: 0; }
+.barra i { color: rgb(130 146 196 / .3); } .barra s { color: var(--sangue); }
+.vida b { color: var(--claro); text-shadow: 0 0 .5rem rgb(126 166 255 / .55); }
+.vida.fraca b { color: #ff8795; text-shadow: 0 0 .6rem rgb(232 50 74 / .8); animation: pulso .7s ease-in-out infinite alternate; } @keyframes pulso { to { opacity: .55; } }
+.barra.lua { font-size: 1.15rem; margin-top: .7rem; letter-spacing: 0; } .barra.lua b { color: var(--lua); text-shadow: 0 0 .5rem rgb(126 166 255 / .6); }
+.poderes { position: absolute; right: 4.4rem; bottom: 2.2rem; display: flex; gap: 1.5rem; align-items: flex-end; }
+#hud .poder { width: 4.6rem; text-align: center; font-size: .92rem; line-height: 1.5; color: var(--apagado); white-space: nowrap; }
+#hud .poder:last-child { width: 5.8rem; }
+.poder svg { display: block; width: 100%; margin-bottom: .45rem; overflow: visible; fill: #6f7fae; transition: fill .15s; }
+.poder .fundo { fill: rgb(6 9 21 / .78); stroke: rgb(130 146 196 / .28); stroke-width: 1; }
+.poder .anel { fill: none; stroke: #6f8fe0; stroke-width: 1.6; rotate: -90deg; transform-origin: 24px 24px; }
+.poder .fio { fill: none; stroke: #6f7fae; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+#hud .poder.pronto { color: var(--claro); } .pronto svg { fill: var(--claro); filter: drop-shadow(0 0 .45rem rgb(126 166 255 / .55)); } .pronto .fio { stroke: #a9c1ff; } .pronto .anel { stroke: #c6d6ff; }
+.acende svg { animation: acende .4s cubic-bezier(.2, 1.4, .4, 1); } @keyframes acende { from { scale: 1.28; filter: drop-shadow(0 0 1.2rem #a9c1ff) brightness(1.8); } }
+#hud .dona { position: absolute; left: 0; right: 0; top: 0; padding-top: 1.9rem; height: 9rem; display: grid; justify-items: center; align-content: start; gap: .7rem; font-size: 3rem; background: radial-gradient(48rem 8.5rem at 50% 0, rgb(6 9 21 / .8), transparent); opacity: 0; transition: opacity .6s; } #hud .dona.on { opacity: 1; }
 .dona em { font-style: normal; color: var(--gelo); }
+.inimiga { font-size: 1.5rem; } .inimiga b { color: var(--gelo); text-shadow: 0 0 .5rem rgb(120 200 255 / .5); }
 #hud .golpes { position: absolute; right: 5rem; top: 36%; text-align: right; opacity: 0; transition: opacity .35s; } #hud .golpes.on { opacity: 1; }
 .golpes b { display: inline-block; font-size: 7.4rem; } .golpes b.bate { animation: bate .2s cubic-bezier(.2, 1.6, .4, 1); } @keyframes bate { from { scale: 1.45; } }
 .golpes span { display: block; color: var(--lua); }
@@ -67,7 +84,7 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 .aviso .gotica { font-size: 3.6rem; }
 .grito-curto { position: absolute; left: 0; right: 0; top: 27%; text-align: center; font-size: 4.4rem; animation: curto 1s both; }
 @keyframes curto { 0% { opacity: 0; letter-spacing: .5em; } 18% { opacity: 1; letter-spacing: .04em; } 70% { opacity: 1; } 100% { opacity: 0; letter-spacing: .08em; } }
-#hud .quadro { position: absolute; right: 1.4rem; bottom: 1.2rem; text-align: right; white-space: pre; font-size: .8rem; color: var(--apagado); }
+#hud .quadro { position: absolute; right: 1.4rem; top: 1.2rem; text-align: right; white-space: pre; font-size: .8rem; color: var(--apagado); }
 #boot { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: var(--noite); color: var(--lua); transition: opacity .7s; white-space: pre; text-align: center; }
 #boot.on { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .item, .linha, .tela { animation-duration: .01s !important; animation-delay: 0s !important; } }

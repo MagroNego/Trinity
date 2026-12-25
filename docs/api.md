@@ -110,6 +110,7 @@ const engine = new AsciiEngine({ canvas, width: 1920, height: 1080 });
 | `materials` | [Materiais](#materiais) |
 | `weather` | [Clima](#clima) |
 | `depth`, `wash` | [Profundidade](#profundidade) |
+| `optics`, `grade`, `focusOn` | [Luz e lente](#luz-e-lente) |
 | `characterAnchor` | Objeto que carrega a grade `character`. É o primeiro adicionado com `layer: 'character'`, então adicione o personagem antes do que ele segura. O jogo pode trocar. Com `null`, a grade fica presa ao mundo |
 | `stats` | [Medição](#medição) |
 
@@ -211,6 +212,7 @@ já existe.
 | `shade` | `0` | Quanto a sombra apaga o caractere, de 0 a 1. Em 1, onde a luz direta não chega a célula fica só com o tom do fundo. Peça um espaço em `glyphs` e um pouco de `fill`, para o tom aparecer |
 | `glow` | `0` | Brilho próprio. Não ilumina os outros: para isso, junte uma `PointLight` |
 | `core` | igual a `color` | Cor do brilho próprio no miolo, para chama e lâmpada |
+| `mirror` | `0` | Quanto espelha o que está em cima, com `optics.reflections` ligado. Água que não cai começa em 0,55 |
 | `pattern` | nenhum | Desenho da superfície: pedra, tábua, telha |
 | `detail` | nenhum | Manchas suaves na luz |
 | `water` | nenhum | Transforma a malha em água |
@@ -320,6 +322,38 @@ por causa deles.
 
 `engine.wash` (padrão `0.1`) é o quanto o fundo de cada célula leva da cor do caractere.
 
+## Luz e lente
+
+`engine.optics` começa toda em zero, menos `sharp`: quem não usa não paga. As contas são por célula, depois que os
+caracteres já foram escolhidos. Elas só mudam o tom do fundo da célula e a cor da letra; nenhuma imagem pronta é
+borrada e a letra continua nítida.
+
+| Campo | Padrão | O que faz |
+|---|---|---|
+| `glow` | `0` | Quanto a luz do que tem `glow` no material vaza para as células em volta |
+| `reflections` | `0` | Quanto o chão molhado e os materiais com `mirror` espelham o que está em cima deles |
+| `blur` | `0` | Desfoque do que está longe do foco: letra apagada e tom misturado com o das vizinhas |
+| `sharp` | `0.45` | Meia largura da faixa nítida, em fração do que a tela alcança. `0.15` é retrato |
+| `motion` | `0` | Rastro da cor quando a câmera anda |
+| `shafts` | `0` | Feixes da luz principal no ar, com as sombras recortadas neles |
+| `halos` | `0` | Bruma em volta das lâmpadas |
+| `mix` | `0` | Fora de foco, quatro células da mesma superfície viram uma letra do dobro do tamanho |
+
+O foco fica no centro da tela. `engine.focusOn`, um `Vector3` do mundo, muda isso; `null` volta ao centro.
+
+`engine.grade` é a cor geral: `saturation` e `contrast` (1 não muda nada), `light`, que multiplica os claros, e
+`shadow`, que é somado nos escuros.
+
+```ts
+Object.assign(engine.optics, { glow: 0.8, reflections: 1, blur: 0.5, motion: 0.7, mix: 0.6 });
+engine.focusOn = hero.position;
+engine.grade.saturation = 0.95;
+engine.grade.shadow.set(0, 0.01, 0.04); // escuros azulados
+engine.weather.wet = 0.8;               // chão molhado: escurece e passa a espelhar
+```
+
+`tools/views.mjs --flicker` mede quanto isso pisca, e `npm run bench` quanto custa.
+
 ## Clima
 
 `engine.weather` começa desligado. O relógio é do jogo:
@@ -342,6 +376,7 @@ engine.weather.rain.amount = 0.8;
 | `rain.speed` | `7` | Velocidade da queda |
 | `rain.length` | `0.42` | Comprimento do risco |
 | `rain.color` | `#a9c1dc` | |
+| `wet` | `0` | Chão molhado, de 0 a 1. Com `optics.reflections`, espelha |
 
 Para trocar os caracteres da neblina densa, defina um material chamado `neblina` antes de ligá-la.
 
@@ -421,6 +456,8 @@ o tronco segue e se inclina um pouco para dentro. Sem ele, o corpo gira inteiro 
 | `addAction(clipe)` | Toca um clipe no corpo todo, como um golpe. Devolve uma `BodyAction`: a cada quadro, antes de `update`, o jogo põe `weight` (de 0 a 1) e `time` (segundos dentro do clipe); `duration` é quanto ele dura. Enquanto ela vale, os pés seguem o clipe; no fim, voltam a se prender no chão |
 | `phase`, `weight`, `running` | Ponto da passada, quanto está andando e quanto disso é corrida, de 0 a 1 |
 | `lean` | Quanto o tronco se joga para a frente em plena corrida, em radianos. A cabeça continua erguida. Começa em 0 e precisa de `torso` |
+| `sway` | Quanto o tronco responde ao peso, de 0 a 1: para a frente ao arrancar, para trás ao frear, para dentro na curva. Começa em 0 e precisa de `torso` |
+| `grip` | Quanto o pé de apoio fica preso no chão em plena corrida, de 0 a 1. Começa em 1; com menos, a perna corre mais solta e o pé escorrega um pouco |
 
 O que o modelo precisa ter: dois clipes em laço, sem deslocamento próprio e de frente para +Z;
 tamanho humano, em metros, ou a raiz com a mesma escala nos três eixos, para um gigante; e chão plano na altura da raiz. Os nomes dos ossos perdem pontos e espaços no
@@ -448,7 +485,7 @@ Na pasta da engine, `npm run bench` mede a demo em 1080p e mostra p50, p95 e p99
 - Objeto com menos de uma célula e meia some e volta quando a câmera anda. Aumente-o ou use `detail`.
 - Todos os personagens dividem a grade do `characterAnchor`. Os outros aparecem, mas trocam mais de caractere ao
   andar.
-- A água reflete as luzes, não os objetos.
+- A água reflete as luzes. Os objetos só aparecem nela com `optics.reflections`, e só o que está na tela.
 - Num corte brusco de luz, como do dia para a noite de uma vez, cerca de um terço dos caracteres do cenário continua
   o de antes, com o brilho novo. É a trava contra cintilação; `hold` menor a enfraquece.
 - Não há colisão, física, som nem interface: isso é do jogo.

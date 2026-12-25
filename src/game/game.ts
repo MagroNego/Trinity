@@ -77,7 +77,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.cast, moves.call, hit, fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
   let haunt = 0, chip = 0;
   // Correndo, ele se joga para a frente, e a foice desce do ombro e vai arrastada atrás.
-  demo.animator.lean = 0.12;
+  Object.assign(demo.animator, { lean: 0.12, sway: 1, grip: 0.25 });
   let gliding = false, towed = 0, still = 0;
   // As regras viram o herói num instante; o corpo chega lá como uma mola, sem tranco no começo nem no fim.
   const yaw = new Vector3(start.heading), yawSpeed = new Vector3(), yawGoal = new Vector3();
@@ -88,6 +88,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   engine.add(queen.root, { layer: 'character', material: byName });
   engine.contact(queen.root, 0.95, 0.6);
   const vm: ValkyrieMoves = queen.moves, lady = new Puppet(model, queen.root, [vm.sweep.clip, vm.back.clip, vm.chop.clip, vm.leap.clip, vm.call, vm.kneel], vm.carry), cleave = effects.trail(queen.weapon, 'gelo');
+  lady.animator.sway = 0.7;
   let ladyFlash = 0, veiled = false;
   // Ela é grande e fica entre ele e a câmera; justo nos golpes dela, sem o vulto, não se vê para onde desviar.
   const veil = (on: boolean) => { if (on !== veiled) engine.through(hero.root, (veiled = on) ? [queen.root] : [], 'vulto'); };
@@ -99,6 +100,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     engine.add(root, { layer: 'character', material: byName });
     engine.contact(root, FOES[kind].radius * 0.95, 0.35);
     const b = { actor, root, puppet: new Puppet(model, root, [actor.moves.blow.clip, hit, fall], actor.moves.carry), foe: null, flash: 0 };
+    Object.assign(b.puppet.animator, { sway: 0.8, grip: 0.4 });
     root.visible = false;
     bodies[kind].push(b);
     return b;

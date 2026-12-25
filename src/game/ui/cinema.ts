@@ -56,7 +56,7 @@ export class Cinema {
       const t = (now - card.from) / 1000;
       if (card.boss) cape(fine, height * 0.63, 16 * u, clamp(t / 0.55), smooth(2.3, 2.95, t), skin.time);
       else {
-        const e = skin.text(card.name, 12), k = smooth(0, 0.5, t) * (1 - smooth(3.4, 3.95, t)), x = 7 * u, y = height - 25 * u, w = e.cols * fine.w, h = e.rows * fine.h;
+        const e = skin.text(card.name, 12), k = smooth(0, 0.5, t) * (1 - smooth(3.4, 3.95, t)), x = 7 * u, y = height - 39.2 * u, w = e.cols * fine.w, h = e.rows * fine.h;
         // Um pouco de noite atrás das letras, só em tom.
         shade(veil, x + w * 0.42, y + h * 0.6, w * 0.85, h * 1.5, mix(NIGHT, skin.look.dark, 0.5), 0.88 * k);
         letters(fine, e, x, y, t - 0.15, PALE, skin.look.accent, 0, k);

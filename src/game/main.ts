@@ -135,7 +135,6 @@ async function start(): Promise<Game> {
       drawn = 0;
       skin.time += part;
       for (const c of [skin.veil, skin.fine, skin.top]) c.clear();
-      if (playing && !menu.now && !cinema.wide) hud.paint(skin, fight);
       menu.paint(skin, now, part);
       cinema.paint(now, part);
       for (const c of [skin.veil, skin.fine, skin.top]) c.flush();
