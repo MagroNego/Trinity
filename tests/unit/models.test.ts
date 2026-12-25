@@ -1,14 +1,14 @@
 import { Box3, type BufferGeometry, type Group, type Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { MaterialLibrary } from '../../src/engine/materials/library';
-import { BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house } from '../../src/models/buildings';
+import { barrel, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, woodpile } from '../../src/models/buildings';
 import { brazier, castsShadow, lamp, LAMP_MATERIALS, torch } from '../../src/models/lamps';
 import { bush, grass, NATURE_MATERIALS, pine, rocks, tree } from '../../src/models/nature';
 
 const MAKERS: Record<string, (seed: number) => Group> = {
   tree, pine, rocks, bush: (s) => bush(s, 0.42, true), grass, torch: (s) => torch(s).object, brazier: (s) => brazier(s).object,
   lamp: () => lamp(1.5, 'vidro-quente', '#fff').object, house: () => house().object, shed: () => house({ skin: 'tabua', chimney: false, roof: 0.9, shutters: false }).object,
-  fence: () => fence([[0, 0], [2, 1], [2.5, 3]]),
+  barrel: () => barrel(), woodpile: (s) => woodpile(s), fence: () => fence([[0, 0], [2, 1], [2.5, 3]]),
 };
 const ALL = { ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...BUILDING_MATERIALS };
 const meshes = (g: Group) => { const out: Mesh[] = []; g.traverse((o) => { if ((o as Mesh).isMesh) out.push(o as Mesh); }); return out; };
@@ -76,13 +76,13 @@ describe('construções', () => {
   const area = (m: Mesh) => { let sum = 0; const p = numbers(m.geometry, 'position'); for (let i = 0; i < p.length; i += 9) { const [ax, ay, az, bx, by, bz, cx, cy, cz] = p.slice(i, i + 9) as number[]; const u = [bx! - ax!, by! - ay!, bz! - az!], v = [cx! - ax!, cy! - ay!, cz! - az!]; sum += Math.hypot(u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!) / 2; } return sum; };
   const named = (g: Group, name: string) => meshes(g).filter((m) => nameOf(m) === name);
 
-  it('as janelas trocam de vidro ao acender, e só o vidro deixa a luz passar', () => {
+  it('as janelas trocam de vidro ao acender, e só o vidro e a fumaça deixam a luz passar', () => {
     const h = house();
     h.set(true);
     expect([named(h.object, 'janela-acesa')[0]!.visible, named(h.object, 'janela-apagada')[0]!.visible, h.light.visible]).toEqual([true, false, true]);
     h.set(false);
     expect([named(h.object, 'janela-acesa')[0]!.visible, named(h.object, 'janela-apagada')[0]!.visible, h.light.visible]).toEqual([false, true, false]);
-    for (const m of meshes(h.object)) expect(buildingCastsShadow(m)).toBe(!nameOf(m).startsWith('janela'));
+    for (const m of meshes(h.object)) expect(buildingCastsShadow(m)).toBe(!/^(janela|fumaca)/.test(nameOf(m)));
   });
   it('um vão tira parede: a área de reboco cai com cada janela a mais', () => {
     const window = (x: number) => ({ kind: 'window' as const, x, width: 0.6, bottom: 1, height: 0.7 });

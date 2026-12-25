@@ -2,7 +2,8 @@
  * Construções montadas com módulos: parede com vãos, telhado, porta, janela, chaminé e enxaimel. Tudo por
  * código, sem modelo de terceiros. As medidas estão em metros; o personagem tem cerca de 1,75.
  */
-import { Group, type Mesh, type MeshBasicMaterial, PointLight, Vector3 } from 'three';
+import { type BufferGeometry, CylinderGeometry, Group, IcosahedronGeometry, LatheGeometry, Mesh, MeshBasicMaterial, PointLight, Vector2, Vector3 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { AsciiMaterialDef } from 'glifo3d';
 import { Kit } from './kit';
 
@@ -18,6 +19,10 @@ export const BUILDING_MATERIALS: Record<string, AsciiMaterialDef> = {
   // De noite a janela acende; de dia o vidro só reflete o céu.
   'janela-acesa': { glyphs: '@#8%&0', color: '#ffbf5e', core: '#ffefb4', ink: [0.85, 1], variety: 0.4, contour: 0, crease: 0, glow: 2.4 },
   'janela-apagada': { glyphs: '~=+xoa', color: '#8fc0e0', ink: [0.5, 0.95], variety: 0.3, contour: 0, crease: 0 },
+  lenha: { glyphs: 'HM#%8&I][!i:', color: '#7b5a42', ink: [0.3, 0.9], variety: 0.8, contour: 0, crease: 0 },
+  // A ponta serrada é clara: é ela que diz que aquilo é um monte de lenha.
+  cerne: { glyphs: '@0Oo8Qe', color: '#d9b07a', ink: [0.5, 1], variety: 0.4, contour: 0.8, crease: 0 },
+  fumaca: { glyphs: ' .:~oOa', color: '#a3a9b8', ink: [0.12, 0.6], gamma: 1.2, variety: 0.6, contour: 0, crease: 0, hold: 0.6 },
   escuro: { glyphs: ' .:', color: '#2b2420', ink: [0.1, 0.4], contour: 0, crease: 0 },
 };
 
@@ -110,6 +115,8 @@ export interface House {
   light: PointLight;
   /** Acende ou apaga janelas e luz. */
   set(on: boolean): void;
+  /** Move a fumaça da chaminé. A mesma hora dá sempre a mesma fumaça. */
+  smoke(time: number): void;
 }
 
 /** Casa de duas águas, com a empena de frente para +z. A origem é o meio da frente, no chão. */
@@ -189,7 +196,38 @@ export function house(options: HouseOptions = {}): House {
     for (const m of dark) m.visible = !on;
   };
   set(true);
-  return { object, light, set };
+
+  // Fumaça: bolas que sobem, crescem, derivam com o vento e somem.
+  const puffs = chimney ? Array.from({ length: 7 }, () => part(new IcosahedronGeometry(1, 2), 'fumaca')) : [];
+  if (puffs.length) object.add(...puffs);
+  const smoke = (time: number) => puffs.forEach((puff, i) => {
+    const t = (time * 0.16 + i / puffs.length) % 1, size = (0.1 + 0.3 * t) * Math.min(1, (1 - t) * 3.5);
+    puff.scale.set(size, size * 0.8, size);
+    puff.position.set(w * 0.42 + t * t * 0.9 + 0.07 * Math.sin(t * 9 + i), ridge + 0.62 + t * 2.1, -length * 0.68 - t * t * 0.5 + 0.06 * Math.cos(t * 8 + i * 2));
+  });
+  smoke(0);
+  return { object, light, set, smoke };
+}
+
+const part = (geometry: BufferGeometry, material: string) => new Mesh(geometry, Object.assign(new MeshBasicMaterial(), { name: material }));
+
+/** Barril em pé, com aros de ferro. */
+export function barrel(height = 0.74, radius = 0.25): Group {
+  const bulge = (t: number) => radius * (0.8 + 0.8 * t * (1 - t)), rings = Array.from({ length: 9 }, (_, i) => new Vector2(bulge(i / 8), (height * i) / 8));
+  const hoop = (t: number) => new CylinderGeometry(bulge(t) + 0.014, bulge(t) + 0.014, 0.05, 16, 1, true).translate(0, height * t, 0);
+  return new Group().add(part(new LatheGeometry(rings, 16), 'tabua'), part(new CylinderGeometry(radius * 0.78, radius * 0.78, 0.02, 16).translate(0, height - 0.03, 0), 'lenha'), part(mergeGeometries([0.2, 0.8].map(hoop)), 'ferragem'));
+}
+
+/** Pilha de lenha com as pontas viradas para +x, encostada em x = 0 e centrada em z. */
+export function woodpile(seed = 1, columns = 7, rows = 4, deep = 0.42): Group {
+  const bark: BufferGeometry[] = [], ends: BufferGeometry[] = [], r = 0.085;
+  for (let row = 0; row < rows; row++) for (let i = 0; i < columns - row; i++) {
+    const wild = Math.abs(Math.sin(seed * 12.9 + row * 78.2 + i * 37.7)), size = r * (0.86 + 0.24 * wild), reach = deep * (0.9 + 0.2 * ((wild * 7) % 1));
+    const at = (g: BufferGeometry, x: number) => g.rotateZ(-Math.PI / 2).translate(x, r + row * r * 1.72, (i - (columns - row - 1) / 2) * r * 2);
+    bark.push(at(new CylinderGeometry(size, size, reach, 9, 1, true), reach / 2));
+    ends.push(at(new CylinderGeometry(size * 0.86, size * 0.86, 0.012, 9), reach));
+  }
+  return new Group().add(part(mergeGeometries(bark), 'lenha'), part(mergeGeometries(ends), 'cerne'));
 }
 
 /** Cerca de estacas e duas travessas ao longo de pontos do chão (x, z). As estacas variam de altura e de prumo. */
@@ -218,7 +256,7 @@ const nameOf = (mesh: Mesh, source: { name: string } = mesh.material as MeshBasi
  * Paredes e o que há nelas vão para a grade fina; na do cenário, uma viga teria só uma célula e meia de
  * largura. Telhado e chaminé, grandes e lisos, ficam na do cenário.
  */
-const LARGE = new Set(['telha', 'chamine', 'escuro']);
+const LARGE = new Set(['telha', 'chamine', 'escuro', 'fumaca']);
 export const buildingLayer = (mesh: Mesh, source: { name: string }) => (LARGE.has(nameOf(mesh, source)) ? 'scenery' : 'detail');
-/** Vidro aceso não faz sombra. */
-export const buildingCastsShadow = (mesh: Mesh) => !nameOf(mesh).startsWith('janela');
+/** Vidro e fumaça não fazem sombra. */
+export const buildingCastsShadow = (mesh: Mesh) => !/^(janela|fumaca)/.test(nameOf(mesh));

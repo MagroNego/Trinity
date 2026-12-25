@@ -2,7 +2,7 @@ import { DirectionalLight, HemisphereLight, IcosahedronGeometry, Mesh, MeshBasic
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AsciiEngine, type CellSize, DEFAULT_CELL, WalkAnimator } from '../engine';
 import { CLOTHES_MATERIALS, dress, holdInHand, HUMANOID_LEGS, TORCH_ARM } from '../models/humanoid';
-import { BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house } from '../models/buildings';
+import { barrel, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, woodpile } from '../models/buildings';
 import { brazier, castsShadow, lamp, LAMP_MATERIALS, type LightSource, torch } from '../models/lamps';
 import { bush, grass, NATURE_MATERIALS, pine, rocks, tree } from '../models/nature';
 import { GROUND_MATERIALS, groundWithPond } from './props';
@@ -146,7 +146,8 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   });
   shed.object.remove(shed.light);
   const yard = [fence([[-4.9, 1.0], [-4.4, 3.2], [-3.2, 4.9]]), fence([[4.9, 1.9], [6.4, 0.7], [7.3, -1.0]])];
-  for (const [object, x, z] of [[cottage.object, ...PLACES.house], [shed.object, ...PLACES.shed], ...yard.map((f) => [f, 0, 0] as const)] as const) {
+  for (const [object, x, z] of [[cottage.object, ...PLACES.house], [shed.object, ...PLACES.shed], [barrel(), -1.95, -0.6], [barrel(0.6, 0.21), 3.75, -4.05], [woodpile(), -0.66, -3.05],
+    ...yard.map((f) => [f, 0, 0] as const)] as const) {
     object.position.set(x, 0, z);
     engine.add(object, { material: byName, layer: buildingLayer, castShadow: buildingCastsShadow });
   }
@@ -201,6 +202,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   const clock = (t: number) => {
     engine.weather.time = t;
     for (const l of lamps) l.burn(t);
+    cottage.smoke(t);
     carried.burn(t);
     firefly.position.set(1.35 + Math.cos(t * 0.5) * 1.1, 0.55 + Math.sin(t * 1.3) * 0.12, 3.1 + Math.sin(t * 0.5) * 0.7);
   };
