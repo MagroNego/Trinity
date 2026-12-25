@@ -1,11 +1,13 @@
 /** Os menus: título, capítulos, opções, controles, pausa e fim. Cada tela é uma lista de linhas; teclado, mouse e controle andam nela do mesmo jeito. */
 import { type Graphics, PROFILES, type Quality } from '../graphics';
 import { REALMS, type RealmId } from '../realms';
-import { again, el } from './dom';
+import { mix, MOONLIGHT, NIGHT, PALE, smooth } from './cells';
+import { el } from './dom';
 import { rank, type Tally } from './hud';
 import type { Input, Step } from './input';
-import { createLogo, type Logo } from './logo';
+import { type Arch, blade, letters, LOOKS, moon, star, thread, wall } from './paint';
 import { type Action, DEFAULT_KEYS, keyName, rebind, save, type Settings } from './settings';
+import type { Skin } from './skin';
 
 export type ScreenName = 'titulo' | 'capitulos' | 'opcoes' | 'controles' | 'pausa' | 'derrota' | 'vitoria';
 /** O que o menu pede ao jogo. */
@@ -35,14 +37,14 @@ const ABOUT: Partial<Record<Action, string>> = {
   investida: 'Três seguidas, depois recarrega. Sair na hora exata de um golpe deixa o mundo lento, devolve a investida e enche a lua.',
   crescente: 'Uma lua fina que atravessa todos na linha. Gasta 15 de lua.', constelacao: 'Marca até seis inimigos e estoura todos juntos. Gasta 35 de lua.', lua: 'Derruba a lua inteira onde a luta está. Precisa da barra cheia.',
 };
-/** Cor de cada carta e os sinais que caem nela enquanto está fechada. */
-const LOOKS: Record<RealmId, readonly [back: string, ink: string, glyphs: string, share: number]> = {
-  bosque: ['#6b3a17', 'rgb(255 178 92 / .5)', 'vY*^o,', 0.13], vila: ['#1c3560', 'rgb(140 178 255 / .45)', "/'/,", 0.2], passo: ['#4d6c98', 'rgb(236 246 255 / .6)', '*.+·o', 0.15], lua: ['#2a2358', 'rgb(182 170 255 / .5)', '8o@*.', 0.1],
-};
-const sky = (glyphs: string, share: number, seed: number) => {
-  const at = (i: number) => { const s = Math.sin((i + 1) * 12.9898 + seed * 78.233) * 43758.5453; return s - Math.floor(s); };
-  return Array.from({ length: 46 }, (_, y) => Array.from({ length: 110 }, (_, x) => { const r = at(y * 110 + x); return r < share ? glyphs[Math.floor((r / share) * glyphs.length)] : ' '; }).join('')).join('\n');
-};
+/** Um valor de 0 a 1 em letras, como as barras da cena. */
+const gauge = (v: number) => { const n = Math.round(v * 20); return `<span class="cheia">${'8'.repeat(n)}</span><span class="vazia">${'.'.repeat(20 - n)}</span><em>${Math.round(v * 100)}%</em>`; };
+/** Onde a lua fica em cada tipo de tela, em `rem`: centro e raio. */
+const DISC = { lista: [-2, 64], tabela: [-4, 80] } as const;
+/** Largura dos arcos, em fração da tela. */
+const CLOSED = 0.056, OPENED = 0.15, GAP = 0.036;
+/** Onde o arco aberto fica quando a carta `at` é a escolhida: o herói é posto no meio dele. */
+export const archCenter = (at: number, n = REALMS.length): number => (1 - 2 * (CLOSED * (n - 1) + OPENED) - GAP * (n - 1)) / 2 + at * (2 * CLOSED + GAP) + OPENED;
 
 export class Menu {
   private readonly stack: ScreenName[] = [];
@@ -50,11 +52,14 @@ export class Menu {
   private nodes: HTMLElement[] = [];
   private at = 0;
   private screen: HTMLElement | null = null;
-  private echo: HTMLElement | null = null;
   private about: HTMLElement | null = null;
-  private logo: Logo | null = null;
   private born = 0;
-  private drawn = 0;
+  private chosen = 0;
+  /** A lua e a parede entram, saem e mudam de tamanho sem recomeçar a cada tela. */
+  private readonly disc = { x: DISC.lista[0] as number, r: DISC.lista[1] as number, k: 0 };
+  private wallK = 0;
+  private readonly opened = REALMS.map(() => 0);
+  private live = false;
   private pad = false;
   private readonly remembered = new Map<ScreenName, number>();
 
@@ -67,9 +72,47 @@ export class Menu {
   close(): void { this.stack.length = 0; this.leaveScreen(); this.rows = []; this.nodes = []; }
   setPad(on: boolean): void { this.pad = on; const tip = this.screen?.querySelector<HTMLElement>('.dica'); if (tip) tip.innerHTML = this.tips(); }
   /** O lugar da carta aberta terminou de ser montado: a janela pode abrir. */
-  ready(): void { this.nodes[this.at]?.classList.add('pronta'); }
-  /** Uma vez por quadro: só o nome do jogo tem desenho próprio, e 20 vezes por segundo bastam. */
-  update(now: number): void { if (this.logo && now - this.drawn > 50) { this.drawn = now; this.born ||= now; this.logo.draw((now - this.born) / 1000); } }
+  ready(): void { this.live = true; }
+
+  /** A parte em células de cada tela. */
+  paint(skin: Skin, now: number, dt: number): void {
+    const { veil, fine, u, height, time } = skin, { disc, now: name } = this, look = name === 'derrota' ? LOOKS.queda : skin.look, cards = name === 'capitulos', table = name === 'opcoes' || name === 'controles', near = 1 - Math.exp(-9 * dt);
+    const [x, r] = table ? DISC.tabela : DISC.lista, t = (now - this.born) / 1000, s = (now - this.chosen) / 1000;
+    disc.k += ((name && !cards ? 1 : 0) - disc.k) * near;
+    this.wallK += ((cards ? 1 : 0) - this.wallK) * (1 - Math.exp(-12 * dt));
+    if (disc.k < 0.05) Object.assign(disc, { x, r }); else { disc.x += (x - disc.x) * near; disc.r += (r - disc.r) * near; }
+    if (disc.k > 0.02) moon(veil, look, disc.x * u, height / 2, disc.r * u, smooth(0, 1, disc.k), time);
+    if (this.wallK > 0.02) this.paintWall(skin, near);
+    if (!name || !this.screen) return;
+    if (cards) return;
+    const node = this.nodes[this.at];
+    if (table) {
+      if (node) { const b = skin.box(node), y = b.y + b.height / 2; star(fine, b.x - 1.9 * u, y, 1.1, look.accent, time); blade(fine, b.x - 0.4 * u, b.y + b.height - 0.45 * u, b.width * 0.94, 0.36 * u, s / 0.16, PALE, look.accent, time); }
+      return;
+    }
+    if (name === 'titulo') letters(fine, skin.text('Trinity', 19), 5.6 * u, 2.4 * u, t, PALE, look.accent, Math.max(0, t - 0.85));
+    else if (name !== 'pausa') letters(fine, skin.text(name === 'vitoria' ? 'A lua venceu' : 'Você caiu', name === 'vitoria' ? 10.2 : 12.4), 6 * u, 6 * u, t, PALE, name === 'vitoria' ? MOONLIGHT : look.accent);
+    // A constelação liga uma escolha à outra; a estrela da vez acende, e a lâmina passa por baixo do nome.
+    const box = this.screen.querySelector('.lista')!.getBoundingClientRect(), ratio = devicePixelRatio || 1, at = (i: number) => [(box.x * ratio) + (LIST_X[i % LIST_X.length]! - 1.6) * u, (box.y * ratio) + (i * PITCH + 2.6) * u] as const, n = this.rows.length;
+    const nodes = [[1.2 * u, box.y * ratio - 5 * u] as const, ...this.rows.map((_, i) => at(i)), [2.4 * u, box.y * ratio + (n * PITCH + 4) * u] as const];
+    for (let i = 1; i < nodes.length; i++) thread(fine, nodes[i - 1]!, nodes[i]!, mix(NIGHT, look.accent, 0.75), t * 5 - i * 0.7);
+    for (let i = 0; i < n; i++) if (t > 0.12 + i * 0.09) star(fine, ...at(i), i === this.at ? 1.15 : 0.5, look.accent, time);
+    if (node) { const b = skin.box(node.querySelector('b')!); blade(fine, b.x - 0.6 * u, b.y + b.height + 0.25 * u, b.width + 7 * u, 1.05 * u, (s - 0.03) / 0.15, PALE, look.accent, time); }
+  }
+  private paintWall(skin: Skin, near: number): void {
+    const { width, height, u } = skin, floor = height - 14 * u, arches: Arch[] = [], cards = this.now === 'capitulos';
+    REALMS.forEach((_, i) => { this.opened[i]! += ((cards && i === this.at ? 1 : 0) - this.opened[i]!) * near; });
+    const halves = this.opened.map((o) => (CLOSED + (OPENED - CLOSED) * o) * width);
+    let x = (width - halves.reduce((a, h) => a + 2 * h, 0) - GAP * width * (REALMS.length - 1)) / 2;
+    REALMS.forEach((r, i) => {
+      const half = halves[i]!, o = this.opened[i]!, apex = (17.5 - 5.5 * o) * u, node = cards ? this.nodes[i] : null;
+      // A janela só abre quando o lugar dela já está montado atrás.
+      arches.push({ x: x + half, half, spring: apex + 1.414 * half, look: LOOKS[r.id], open: i === this.at && this.live ? smooth(0.5, 1, o) : 0 });
+      if (node) { const k = devicePixelRatio || 1; node.style.left = `${x / k}px`; node.style.width = `${(2 * half) / k}px`; node.style.setProperty('--topo', `${(apex - 4 * u) / k}px`); node.style.setProperty('--chao', `${floor / k}px`); }
+      x += 2 * half + GAP * width;
+    });
+    wall(skin.veil, arches, floor, this.wallK, skin.time);
+  }
 
   private push(name: ScreenName): void { if (this.now) this.remembered.set(this.now, this.at); this.stack.push(name); this.draw(); }
   private back(): void {
@@ -78,7 +121,7 @@ export class Menu {
     this.stack.pop();
     this.draw();
   }
-  private leaveScreen(): void { const old = this.screen; this.screen = this.echo = this.about = this.logo = null; if (old) { old.classList.add('sai'); setTimeout(() => old.remove(), 260); } }
+  private leaveScreen(): void { const old = this.screen; this.screen = this.about = null; if (old) { old.classList.add('sai'); setTimeout(() => old.remove(), 170); } }
 
   // -------------------------------------------------------------------------------------------------------- as linhas
   private list(name: ScreenName): Row[] {
@@ -101,9 +144,9 @@ export class Menu {
 
   private options(): Row[] {
     const { settings, host } = this, done = () => { save(settings); host.apply(); this.refresh(); }, mine = () => { settings.quality = 'sua'; done(); };
-    const arrows = (text: string) => `<i>◂</i><span>${text}</span><i>▸</i>`;
+    const arrows = (text: string) => `<i>&lt; </i>${text}<i> &gt;</i>`;
     const slide = (name: string, key: 'glow' | 'reflections' | 'focus' | 'motion' | 'shafts' | 'mix' | 'shake', about: string): Row => ({
-      name, about, value: () => { const v = Math.min(1, settings.graphics[key]); return `<span class="trilho"><u style="transform:scaleX(${v})"></u></span><em>${Math.round(v * 100)}%</em>`; },
+      name, about, value: () => { const v = Math.min(1, settings.graphics[key]); return gauge(v); },
       turn: (d) => { const v = Math.round(Math.min(1, Math.max(0, settings.graphics[key] + d * 0.1)) * 10) / 10; if (v !== settings.graphics[key]) { settings.graphics[key] = v; mine(); } },
     });
     const flip = (name: string, about: string, get: () => boolean, set: (on: boolean) => void): Row => { const turn = () => set(!get()); return { name, about, value: () => arrows(get() ? 'sim' : 'não'), turn, go: turn }; };
@@ -149,17 +192,20 @@ export class Menu {
     this.rows = this.list(name);
     this.at = Math.min(this.remembered.get(name) ?? 0, this.rows.length - 1);
     this.screen = s;
+    this.born = performance.now();
+    const head = { opcoes: 'Opções', controles: 'Controles', pausa: 'Pausa', capitulos: 'Capítulos' }[name as string];
+    if (head) s.append(el('h1', 'gotica', head));
     if (name === 'capitulos') this.drawCards(s);
     else {
-      const table = name === 'opcoes' || name === 'controles';
-      s.append(el('div', `lamina ${table ? 'larga' : ''}`), el('div', 'fio'), el('div', 'fio'), (this.echo = el('div', 'eco cartaz')));
-      if (table) this.drawTable(s, name === 'opcoes' ? 'Opções' : 'Controles'); else this.drawList(s, name);
+      if (name === 'opcoes' || name === 'controles') this.drawTable(s); else this.drawList(s, name);
+      s.append((this.about = el('p', 'sobre')));
     }
     s.append(el('div', 'dica', this.tips()));
     this.root.append(s);
+    this.refresh();
     this.nodes.forEach((n, i) => {
       n.addEventListener('pointermove', () => this.select(i));
-      n.addEventListener('click', (e) => { this.select(i); const r = this.rows[i]!; if (r.turn && !(e.target as HTMLElement).closest('.cartaz')) { const b = n.getBoundingClientRect(); r.turn(e.clientX > b.left + b.width * 0.72 ? 1 : -1); } else r.go?.(); });
+      n.addEventListener('click', (e) => { this.select(i); const r = this.rows[i]!; if (r.turn && (e.target as HTMLElement).closest('.valor')) { const b = n.querySelector('.valor')!.getBoundingClientRect(); r.turn(e.clientX > b.left + b.width / 2 ? 1 : -1); } else r.go?.(); });
     });
     const at = this.at;
     this.at = -1;
@@ -167,58 +213,39 @@ export class Menu {
   }
 
   private drawList(s: HTMLElement, name: ScreenName): void {
-    const box = el('nav', 'lista'), points = this.rows.map((_, i) => [LIST_X[i % LIST_X.length]!, i * PITCH + 2.3] as const);
-    // As linhas da constelação ligam uma opção à outra.
-    box.innerHTML = `<svg width="1rem" height="1rem" viewBox="0 0 1 1"><defs><path id="estrela" d="M0-.62 .13-.13 .62 0 .13 .13 0 .62-.13 .13-.62 0-.13-.13z"/></defs><path d="M-5 -7 L${points.map((p) => p.join(' ')).join(' L')} L-3.5 ${points.length * PITCH + 6}"/>${points.map(([x, y]) => `<use href="#estrela" x="${x}" y="${y}"/>`).join('')}</svg>`;
-    this.nodes = this.rows.map((r, i) => { const b = el('button', 'item', `<b class="cartaz">${r.name}</b><small>${r.about}</small>`); b.style.cssText = `--i:${i};left:${points[i]![0] + 1.3}rem;top:${i * PITCH}rem`; return b; });
+    const box = el('nav', 'lista');
+    this.nodes = this.rows.map((r, i) => { const b = el('button', 'item', `<b class="gotica">${r.name}</b>`); b.style.cssText = `--i:${i};left:${LIST_X[i % LIST_X.length]}rem;top:${i * PITCH}rem`; return b; });
     box.append(...this.nodes);
-    if (name === 'titulo') {
-      const logo = el('div', 'logo');
-      this.logo = createLogo('TRINITY', 'Anton');
-      this.born = 0;
-      logo.append(this.logo.canvas, el('p', '', 'a foice, a lua e o inverno'));
-      s.append(logo);
-    } else if (name === 'pausa') s.append(el('div', 'cabeca cartaz', 'Pausa'));
-    else {
-      const won = name === 'vitoria', t = this.host.tally();
-      s.classList.add('fim', won ? 'venceu' : 'perdeu');
-      s.append(el('div', 'grito cartaz', won ? 'A lua venceu<small>o inverno acabou. por enquanto.</small>' : 'Você caiu<small>a lua espera quem levanta.</small>'));
-      if (won) s.append(el('div', 'placar', `<span class="cartaz nota">${rank(t)}</span>${[['tempo', `${Math.floor(t.time / 60)}:${String(Math.floor(t.time % 60)).padStart(2, '0')}`], ['maior sequência', t.best], ['esquivas exatas', t.evades], ['dano sofrido', Math.round(t.hurt)], ['quedas', t.falls]].map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join('')}`));
+    if (name === 'titulo') s.append(el('p', 'lema', 'a foice, a lua e o inverno'));
+    else if (name !== 'pausa') s.classList.add('fim');
+    if (name === 'vitoria') {
+      const t = this.host.tally(), time = `${Math.floor(t.time / 60)}:${String(Math.floor(t.time % 60)).padStart(2, '0')}`;
+      s.append(el('div', 'placar', `<span class="gotica nota">${rank(t)}</span>${[['tempo', time], ['sequência', t.best], ['esquivas', t.evades], ['dano', Math.round(t.hurt)], ['quedas', t.falls]].map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join('')}`));
     }
     s.append(box);
   }
-
-  private drawTable(s: HTMLElement, title: string): void {
+  private drawTable(s: HTMLElement): void {
     const box = el('nav', 'tabela');
-    this.nodes = this.rows.map((r, i) => { const b = el('button', 'linha', `<span class="cartaz">${r.name}</span><span class="valor"></span>`); b.style.setProperty('--i', String(i)); return b; });
+    this.nodes = this.rows.map((r, i) => { const b = el('button', 'linha', `<span class="gotica">${r.name}</span><span class="valor"></span>`); b.style.setProperty('--i', String(i)); return b; });
     box.append(...this.nodes);
-    s.append(el('div', 'cabeca cartaz', title), box, (this.about = el('div', 'explica')));
-    this.refresh();
+    s.append(box);
   }
-
   private drawCards(s: HTMLElement): void {
-    const box = el('nav', 'cartas');
-    this.nodes = REALMS.map((r, i) => {
-      const [a, b, glyphs, share] = LOOKS[r.id], c = el('button', 'carta', `<pre></pre><span class="cartaz numeral">${r.numeral}</span><span class="sobre"><span class="cartaz" style="color:var(--claro)">${r.name}</span><span>${r.line}</span></span>`);
-      c.style.cssText = `--a:${a};--b:${b}`;
-      c.querySelector('pre')!.textContent = sky(glyphs, share, i + 1);
-      return c;
-    });
-    box.append(el('div', 'borda'), ...this.nodes, el('div', 'borda'));
-    s.append(box, el('div', 'faixa alto'), el('div', 'faixa baixo'), el('div', 'cabeca cartaz', 'Capítulos'));
+    this.nodes = REALMS.map((r) => { const b = el('button', 'carta', `<span class="gotica numeral">${r.numeral}</span><span class="gotica nome">${r.name}</span><span class="frase">${r.line}</span>`); b.style.setProperty('--lugar', `rgb(${LOOKS[r.id].accent.map((v) => Math.round(v * 255)).join(' ')})`); return b; });
+    s.append(...this.nodes);
   }
 
   private refresh(): void { this.rows.forEach((r, i) => { const v = this.nodes[i]?.querySelector('.valor'); if (v && r.value) { const html = r.value(); if (v.innerHTML !== html) v.innerHTML = html; } }); }
 
   private select(i: number): void {
     if (i === this.at) return;
-    this.nodes[this.at]?.classList.remove('on', 'pronta');
+    this.nodes[this.at]?.classList.remove('on');
     this.at = i;
     const row = this.rows[i]!, node = this.nodes[i]!;
     node.classList.add('on');
-    node.classList.remove('pronta');
-    if (this.echo) { this.echo.textContent = row.name; again(this.echo, 'cartaz'); this.echo.style.animation = 'none'; void this.echo.offsetWidth; this.echo.style.animation = ''; }
-    if (this.about) this.about.innerHTML = `<span class="cartaz">${row.name}</span><p>${row.about}</p>`;
+    this.live = false;
+    this.chosen = performance.now();
+    if (this.about) this.about.textContent = row.about;
     this.host.look(this.now!, i);
   }
 
