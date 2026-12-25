@@ -1,12 +1,16 @@
-import type { BufferGeometry, Group, Mesh } from 'three';
+import { Box3, type BufferGeometry, type Group, type Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { MaterialLibrary } from '../../src/engine/materials/library';
-import { castsShadow, lamp, LAMP_MATERIALS, torch } from '../../src/models/lamps';
+import { BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house } from '../../src/models/buildings';
+import { brazier, castsShadow, lamp, LAMP_MATERIALS, torch } from '../../src/models/lamps';
 import { bush, grass, NATURE_MATERIALS, pine, rocks, tree } from '../../src/models/nature';
 
 const MAKERS: Record<string, (seed: number) => Group> = {
-  tree, pine, rocks, bush: (s) => bush(s, 0.42, true), grass, torch: (s) => torch(s).object, lamp: () => lamp(1.5, 'vidro-quente', '#fff').object,
+  tree, pine, rocks, bush: (s) => bush(s, 0.42, true), grass, torch: (s) => torch(s).object, brazier: (s) => brazier(s).object,
+  lamp: () => lamp(1.5, 'vidro-quente', '#fff').object, house: () => house().object, shed: () => house({ skin: 'tabua', chimney: false, roof: 0.9, shutters: false }).object,
+  fence: () => fence([[0, 0], [2, 1], [2.5, 3]]),
 };
+const ALL = { ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...BUILDING_MATERIALS };
 const meshes = (g: Group) => { const out: Mesh[] = []; g.traverse((o) => { if ((o as Mesh).isMesh) out.push(o as Mesh); }); return out; };
 const nameOf = (m: Mesh) => (m.material as { name: string }).name;
 const numbers = (g: BufferGeometry, name: string) => Array.from(g.getAttribute(name).array);
@@ -27,8 +31,7 @@ describe.each(Object.entries(MAKERS))('modelo por código: %s', (_name, make) =>
     }
   });
   it('só usa materiais definidos junto com ele', () => {
-    const known = { ...NATURE_MATERIALS, ...LAMP_MATERIALS };
-    for (const m of meshes(make(1))) expect(known).toHaveProperty([nameOf(m)]);
+    for (const m of meshes(make(1))) expect(ALL).toHaveProperty([nameOf(m)]);
   });
 });
 
@@ -41,30 +44,58 @@ it('sementes diferentes dão formas diferentes', () => {
 
 it('a engine aceita todos os materiais dos modelos', () => {
   const library = new MaterialLibrary();
-  for (const [name, def] of Object.entries({ ...NATURE_MATERIALS, ...LAMP_MATERIALS })) library.define(name, def);
-  expect(library.all).toHaveLength(Object.keys(NATURE_MATERIALS).length + Object.keys(LAMP_MATERIALS).length);
+  for (const [name, def] of Object.entries(ALL)) library.define(name, def);
+  expect(library.all).toHaveLength(Object.keys(NATURE_MATERIALS).length + Object.keys(LAMP_MATERIALS).length + Object.keys(BUILDING_MATERIALS).length);
 });
 
 describe('tochas e lampiões', () => {
   it('fogo e vidro aceso não tapam a própria luz', () => {
-    for (const source of [torch(1), lamp(1.5, 'vidro-frio', '#fff')]) {
-      const lit = meshes(source.object).filter((m) => !castsShadow(m)).map(nameOf);
+    for (const source of [torch(1), brazier(1), lamp(1.5, 'vidro-frio', '#fff')]) {
+      const lit = meshes(source.object).filter((m) => !castsShadow(m) && !m.userData.open).map(nameOf);
       expect(lit.length).toBeGreaterThan(0);
       expect(lit.every((n) => /^(chama|vidro-(quente|frio))$/.test(n))).toBe(true);
     }
   });
   it('a chama depende só da hora, e a luz treme pouco', () => {
-    const a = torch(3), b = torch(3), seen = new Set<number>();
-    for (let t = 0; t < 4; t += 0.05) { a.burn(t); seen.add(Number(a.light.intensity.toFixed(4))); expect(Math.abs(a.light.intensity / 3.2 - 1)).toBeLessThan(0.12); }
+    const a = brazier(3), b = brazier(3), rest = 2.5, seen = new Set<number>();
+    for (let t = 0; t < 4; t += 0.05) { a.burn(t); seen.add(Number(a.light.intensity.toFixed(4))); expect(Math.abs(a.light.intensity / rest - 1)).toBeLessThan(0.12); }
     a.burn(1.7);
     b.burn(1.7);
     expect(a.light.intensity).toBe(b.light.intensity);
     expect(seen.size).toBeGreaterThan(40);
   });
   it('apagada, some a chama e a luz', () => {
-    const t = torch(1);
+    const t = brazier(1);
     t.set(false);
     expect(t.light.visible).toBe(false);
     expect(meshes(t.object).filter((m) => nameOf(m) === 'chama').every((m) => !m.parent!.visible)).toBe(true);
+  });
+});
+
+describe('construções', () => {
+  const area = (m: Mesh) => { let sum = 0; const p = numbers(m.geometry, 'position'); for (let i = 0; i < p.length; i += 9) { const [ax, ay, az, bx, by, bz, cx, cy, cz] = p.slice(i, i + 9) as number[]; const u = [bx! - ax!, by! - ay!, bz! - az!], v = [cx! - ax!, cy! - ay!, cz! - az!]; sum += Math.hypot(u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!) / 2; } return sum; };
+  const named = (g: Group, name: string) => meshes(g).filter((m) => nameOf(m) === name);
+
+  it('as janelas trocam de vidro ao acender, e só o vidro deixa a luz passar', () => {
+    const h = house();
+    h.set(true);
+    expect([named(h.object, 'janela-acesa')[0]!.visible, named(h.object, 'janela-apagada')[0]!.visible, h.light.visible]).toEqual([true, false, true]);
+    h.set(false);
+    expect([named(h.object, 'janela-acesa')[0]!.visible, named(h.object, 'janela-apagada')[0]!.visible, h.light.visible]).toEqual([false, true, false]);
+    for (const m of meshes(h.object)) expect(buildingCastsShadow(m)).toBe(!nameOf(m).startsWith('janela'));
+  });
+  it('um vão tira parede: a área de reboco cai com cada janela a mais', () => {
+    const window = (x: number) => ({ kind: 'window' as const, x, width: 0.6, bottom: 1, height: 0.7 });
+    const wall = (openings: ReturnType<typeof window>[]) => area(named(house({ front: openings, side: [] }).object, 'reboco')[0]!);
+    // Sai o buraco (0,42 m²) e entram as quatro faces de dentro dele (0,22 m de fundo).
+    expect(wall([]) - wall([window(0.5)])).toBeCloseTo(0.6 * 0.7 - 2 * (0.6 + 0.7) * 0.22, 5);
+    expect(wall([]) - wall([window(0.5), window(-0.5)])).toBeCloseTo(2 * (0.6 * 0.7 - 2 * (0.6 + 0.7) * 0.22), 5);
+  });
+  it('a casa é bem mais alta que o personagem, e telhado e chaminé ficam na grade do cenário', () => {
+    const h = house(), box = new Box3().setFromObject(h.object);
+    expect(box.max.y).toBeGreaterThan(3.5);
+    expect(box.min.y).toBeGreaterThanOrEqual(0);
+    const source = (name: string) => buildingLayer(named(h.object, name)[0]!, { name });
+    expect([source('telha'), source('chamine'), source('reboco'), source('viga')]).toEqual(['scenery', 'scenery', 'detail', 'detail']);
   });
 });
