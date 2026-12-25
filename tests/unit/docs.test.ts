@@ -85,6 +85,16 @@ describe('docs/api.md', () => {
     expect(doc).toContain(`entre as alturas ${SHADOW_HEIGHTS[0]} e ${SHADOW_HEIGHTS[1]}`);
   });
 
+  it('a quantidade de glifos e de materiais é a que a biblioteca aceita', () => {
+    const [, low, high] = /De (\d+) a (\d+) caracteres ASCII/.exec(doc)!, most = Number(/Até (\d+) materiais/.exec(doc)![1]);
+    const lib = new MaterialLibrary(), all = Array.from({ length: 94 }, (_, i) => String.fromCharCode(33 + i)).filter((c) => !'/\\|-()'.includes(c)).join('');
+    let made = 0;
+    const accepts = (count: number) => { try { lib.define(`m${made}`, { glyphs: all.slice(0, count), color: '#fff' }); made++; return true; } catch { return false; } };
+    expect([accepts(Number(low) - 1), accepts(Number(low)), accepts(Number(high)), accepts(Number(high) + 1)]).toEqual([false, true, true, false]);
+    while (made < most) expect(accepts(2)).toBe(true);
+    expect(accepts(2)).toBe(false);
+  });
+
   it('as mensagens de erro citadas existem no código', () => {
     const code = ['engine.ts', 'materials/library.ts', 'scene/lights.ts', 'animation/walk-animator.ts'].map((f) => read(`src/engine/${f}`)).join('\n');
     const table = doc.slice(doc.indexOf('## Avisos e erros')).split('\n').filter((l) => l.startsWith('| `'));

@@ -110,7 +110,7 @@ const engine = new AsciiEngine({ canvas, width: 1920, height: 1080 });
 | `materials` | [Materiais](#materiais) |
 | `weather` | [Clima](#clima) |
 | `depth`, `wash` | [Profundidade](#profundidade) |
-| `characterAnchor` | Personagem que carrega a grade fina. É o primeiro adicionado com `layer: 'character'`; o jogo pode trocar. Com `null`, a grade fica presa ao mundo |
+| `characterAnchor` | Objeto que carrega a grade `character`. É o primeiro adicionado com `layer: 'character'`, então adicione o personagem antes do que ele segura. O jogo pode trocar. Com `null`, a grade fica presa ao mundo |
 | `stats` | [Medição](#medição) |
 
 | Método | O que faz |
@@ -171,7 +171,9 @@ Regras que valem para todo objeto:
 
 - Só malhas aparecem: `Mesh`, `SkinnedMesh` e `InstancedMesh`. Linhas, pontos e sprites, não.
 - `engine.add` vale para os filhos que existem naquela hora. Se acrescentar outro depois, chame `add` nele.
-- Textura, transparência e cor por vértice são ignoradas. Quem dá a cor é o material ASCII.
+- Textura, transparência, cor por vértice e morph targets são ignorados. Quem dá a cor é o material ASCII.
+- Com `layer` em função, nenhum objeto vira `characterAnchor` sozinho. Defina-o você.
+- Ao remover o personagem, `characterAnchor` volta a `null`.
 - Chamar `add` de novo no mesmo objeto troca material e grade, sempre a partir dos materiais originais.
 - Se editar os vértices de uma malha parada, marque `geometry.attributes.position.needsUpdate = true`. É por aí
   que a sombra das lâmpadas sabe que precisa ser refeita.
@@ -202,7 +204,7 @@ já existe.
 | `contour` | `1.2` | Brilho do contorno. Em 0, o material não tem contorno |
 | `crease` | `0.8` | Força das dobras (quinas) dentro do objeto, de 0 a 1 |
 | `inner` | `1` | Força do contorno entre partes do mesmo objeto, de 0 a 1. Use 0 em folhagem |
-| `hold` | `1` | Quanto o caractere resiste a trocar, de 0 a 1. Menos para o que se move sozinho. Em água, 0,25 |
+| `hold` | `1` | Quanto o caractere resiste a trocar, de 0 a 1. Use menos no que se move sozinho, ou ele congela. Em água, o padrão é 0,25 |
 | `glow` | `0` | Brilho próprio. Não ilumina os outros: para isso, junte uma `PointLight` |
 | `core` | igual a `color` | Cor do brilho próprio no miolo, para chama e lâmpada |
 | `pattern` | nenhum | Desenho da superfície: pedra, tábua, telha |
@@ -216,7 +218,7 @@ Como escolher `glyphs`: misture vazios, médios e cheios. Do mais vazio para o m
 `` ` . ' , : ; " ~ ^ = + * v c x o s a 3 6 9 # $ % & 0 8 @ ``. Se faltar meio-termo, a superfície pula de vazia para
 cheia. Quando não houver caractere para o meio, aumente `variety`.
 
-**`pattern`** fica preso ao objeto, não desliza e some aos poucos com a distância.
+**`pattern`** fica preso ao objeto e não desliza. Com o zoom afastado, a peça dobra de tamanho e depois some.
 
 | Campo | Padrão | O que é |
 |---|---|---|
@@ -256,7 +258,7 @@ hero.position.addScaledVector(direction, speed * dt);
 engine.camera.target.lerp(hero.position, 1 - Math.exp(-6 * dt)); // segue com suavidade
 ```
 
-Andar a câmera não custa nada em estabilidade. Mudar zoom ou ângulo troca todos os caracteres da tela, então
+Andar com a câmera quase não troca caracteres. Mudar zoom ou ângulo troca todos os caracteres da tela, então
 prefira cortes a um zoom contínuo.
 
 ## Luzes e sombras
@@ -272,7 +274,7 @@ São as luzes do Three.js, com as mesmas contas de intensidade, `distance` e `de
 `AmbientLight`, `SpotLight` e `RectAreaLight` não iluminam. No lugar da primeira, use uma `HemisphereLight`.
 
 A sombra de uma `PointLight` é guardada e só é refeita quando a luz ou algo perto dela se move. Luz parada com
-objetos parados não custa nada. Uma tocha na mão refaz a dela a cada quadro. Para uma chama que treme, mude a
+objetos parados não refaz nada. Uma tocha na mão refaz a dela a cada quadro. Para uma chama que treme, mude a
 `intensity`, não a posição.
 
 **Sombra de contato.** O que está nas grades finas não escurece o chão sozinho e parece flutuar. Diga onde ele
@@ -371,14 +373,13 @@ engine.stats.reset();
 `summary()` devolve `count`, `mean`, `p50`, `p95`, `p99` e `max` das últimas 600 medidas. `cpu` é o tempo dentro de
 `render()`. Para outra lista de números, `summarize(valores)` faz a mesma conta.
 
-O que mais pesa, em ordem: o tamanho da imagem, a sombra das luzes que se movem e a quantidade de triângulos na
-tela. Para a meta de 60 FPS, meça na sua máquina com `npm run bench`.
+Na pasta da engine, `npm run bench` mede a demo em 1080p e mostra p50, p95 e p99.
 
 ## Limites
 
 - Chão plano: `WalkAnimator`, respingo da chuva e sombra de contato supõem isso.
 - A sombra do sol só cai entre as alturas -1 e 5 do mundo.
-- Até 256 materiais.
+- Até 256 materiais. Eles não podem ser redefinidos nem apagados.
 - Objeto com menos de uma célula e meia some e volta quando a câmera anda. Aumente-o ou use `detail`.
 - Todos os personagens dividem a grade do `characterAnchor`. Os outros aparecem, mas trocam mais de caractere ao
   andar.

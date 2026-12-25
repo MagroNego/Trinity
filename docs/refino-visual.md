@@ -78,18 +78,29 @@ Troca de glifo com a câmera andando e o relógio parado, em 12 quadros (`npm ru
 O 0,3713% são 3 trocas em 12 quadros, todas em lâminas de capim mais finas que a célula. Em 24 quadros a taxa
 cai para 0,1586%, o que combina com nenhuma troca nova: assenta no começo e não fica piscando.
 
-Com a câmera parada
-e o fogo variando, à noite, grama, terra, telha, reboco e viga não trocam de glifo; trocam a chama, os
+Com a câmera parada e o fogo variando, à noite, grama, terra, telha, reboco e viga não trocam de glifo; trocam a chama, os
 vaga-lumes, a água e a pele do personagem (`--flicker --clock`).
 
-## Pontos ainda fracos
+## Pontos fracos da entrega, corrigidos depois
 
-1. **Terra junto ao fogo.** Falta no ASCII um caractere de densidade média que não pareça letra. Bem
-   iluminada, a terra mostra `cxz`.
-2. **Lado da casa na sombra.** Vigas, venezianas e janelas ocupam quase toda a parede, e sobra pouco reboco
-   para descansar a vista.
-3. **Contorno dos pinheiros na vista ampla.** Com célula de 12×20, cada degrau da silhueta tem uma ou duas
-   células, e a borda sai recortada.
+Os três foram corrigidos no branch `etapa-4`, um commit para cada:
+
+| Ponto fraco | Causa | Correção |
+|---|---|---|
+| Terra junto ao fogo com fileiras de `cxz` | O ASCII não tem caractere de densidade média que não pareça letra | Pontilhado: `variety` 4 mistura caracteres vazios e cheios, em vez de procurar o meio-termo que não existe. De longe, o olho soma |
+| Lado da casa na sombra sem reboco livre | Duas janelas e as vigas ocupavam a parede | Uma janela só, solta da viga, e uma escora no vão liso |
+| Pinheiros recortados na vista ampla | A barra de cada camada tinha dentes de uma ou duas células | Barra mais lisa e contorno mais fraco (`contour` 0,75) |
+
+Tentado e descartado nesta rodada:
+
+| Tentativa | Por que saiu |
+|---|---|
+| Terra com `coxz` e `variety` 3 | As fileiras continuam |
+| Terra com `~+coxz` ou `~+=*` | `~` lembra água; a segunda vira listras |
+| Terra com `!~+*oc`, `!+xs%` ou `"+oc%` | Barulho |
+| Terra com `+ox`, `variety` 5 e `gamma` 2,3 | Densa demais, volta a disputar com o personagem |
+| Pinheiro sem contorno | A árvore se desmancha no fundo |
+| Pinheiro só com o contorno mais fraco | Os dentes continuam |
 
 ## Limites
 
