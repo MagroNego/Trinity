@@ -10,6 +10,8 @@ const TAKE = 0.055, LEAVE = 0.16;
 export class Puppet {
   readonly animator: WalkAnimator;
   private readonly actions = new Map<AnimationClip, BodyAction>();
+  /** Quanto cada golpe já tomou do corpo, antes de suavizar. */
+  private readonly shares = new Map<BodyAction, number>();
   private readonly carried: PoseOverlay | null;
   private now: BodyAction | null = null;
 
@@ -17,7 +19,7 @@ export class Puppet {
   constructor(model: Model, readonly root: Object3D, clips: readonly AnimationClip[], carry: AnimationClip | null, own?: { animator: WalkAnimator; carry: PoseOverlay }) {
     this.animator = own?.animator ?? new WalkAnimator(root, { idle: clipOf(model, 'Idle_Loop'), walk: clipOf(model, 'Walk_Loop'), run: clipOf(model, 'Jog_Fwd_Loop'), legs: HUMANOID_LEGS, torso: HUMANOID_TORSO });
     this.carried = own?.carry ?? (carry ? this.animator.addOverlay(carry, 'DEF-shoulderR') : null);
-    for (const c of clips) this.actions.set(c, this.animator.addAction(c));
+    for (const c of clips) { const a = this.animator.addAction(c); this.actions.set(c, a); this.shares.set(a, 0); }
   }
 
   /** O golpe deste quadro e em que segundo ele está; `null` solta o corpo. */
@@ -29,12 +31,15 @@ export class Puppet {
   /** Mistura as poses. Quem chama move o corpo antes e atualiza `animator` depois. */
   blend(dt: number): void {
     let busy = 0;
-    for (const a of this.actions.values()) {
-      a.weight = a === this.now ? Math.min(1, a.weight + dt / TAKE) : Math.max(0, a.weight - dt / LEAVE);
+    for (const [a, was] of this.shares) {
+      const share = a === this.now ? Math.min(1, was + dt / TAKE) : Math.max(0, was - dt / LEAVE);
+      this.shares.set(a, share);
+      // Entra e sai sem canto: a pose não arranca nem para de uma vez.
+      a.weight = share * share * (3 - 2 * share);
       busy = Math.max(busy, a.weight);
     }
     if (this.carried) this.carried.weight = 1 - busy;
   }
 
-  reset(): void { this.now = null; this.animator.reset(); if (this.carried) this.carried.weight = 1; }
+  reset(): void { this.now = null; for (const a of this.shares.keys()) this.shares.set(a, 0); this.animator.reset(); if (this.carried) this.carried.weight = 1; }
 }

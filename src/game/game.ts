@@ -4,13 +4,14 @@ import type { AsciiEngine } from '../engine';
 import { createDemoScene, type DemoScene } from '../demo/scene';
 import { type Actor, clipOf, fallen, valkyrie } from '../models/cast';
 import type { FallenMoves } from '../models/fallen';
+import { chase } from '../models/moves';
 import { BLUE_MOON } from '../models/scythe';
 import { ICE, type ValkyrieMoves } from '../models/valkyrie';
 import { iceGate } from './arena';
 import { Effects } from './effects';
 import { ARENA, fromCenter, PATH, THRONE, toWall } from './place';
 import { Puppet } from './puppet';
-import { type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, isFoe, type Orders, SLASHES } from './rules';
+import { type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, isFoe, type Orders, SLASHES, wrapAngle } from './rules';
 
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
 const SHOTS = { caminho: 165, arena: 132, chefe: 106 } as const;
@@ -33,6 +34,9 @@ export interface Game {
   skipTo(wave: number): void;
 }
 
+/** Força da mola que vira o corpo do herói: em 0,1 s ele já fez 80% da volta. */
+const TURN = 30;
+
 interface FoeBody { puppet: Puppet; actor: Actor<FallenMoves>; root: Object3D; foe: Foe | null; flash: number }
 
 export async function createGame(canvas: HTMLCanvasElement, width: number, height: number): Promise<Game> {
@@ -50,6 +54,11 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   const fight = new Fight(start), effects = new Effects(engine);
   const hit = clipOf(model, 'Hit_Chest'), fall = clipOf(model, 'Death01'), { moves } = hero;
   const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.cast, moves.call, hit, fall], null, demo), slash = effects.trail(hero.weapon, 'lua');
+  // Correndo, ele se joga para a frente, e a foice desce do ombro e vai arrastada atrás.
+  demo.animator.lean = 0.12;
+  let towed = 0, still = 0;
+  // As regras viram o herói num instante; o corpo chega lá como uma mola, sem tranco no começo nem no fim.
+  const yaw = new Vector3(start.heading), yawSpeed = new Vector3(), yawGoal = new Vector3();
 
   // ------------------------------------------------------------------------------------------------------ a valquíria
   const queen = valkyrie(model);
@@ -155,10 +164,17 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     } else if (act.kind === 'investida') body.show(moves.dash);
     else if (act.kind === 'magia') { const moonfall = act.spell === 'lua'; body.show(moonfall ? moves.call : moves.cast, moonfall ? act.t * 1.1 : act.t); }
     else body.show(act.kind === 'caido' ? fall : hit, act.t);
-    walker.place(h.x, h.z, h.heading);
+    yawGoal.x = yaw.x + wrapAngle(h.heading - yaw.x);
+    chase(yaw, yawSpeed, yawGoal, TURN, dt);
+    walker.place(h.x, h.z, yaw.x);
     walker.speed = h.speed;
     body.blend(dt);
     demo.advance(dt);
+    // Desce depressa; ao parar, espera baixa um instante e só então volta ao ombro, sem pressa. Uma parada curta não a balança.
+    const running = !act && h.speed > HERO.speed * 0.6;
+    still = running ? 0 : still + dt;
+    if (running || still > 0.4) towed = Math.min(1, Math.max(0, towed + dt * (running ? 1 / 0.2 : -1 / 0.6)));
+    hero.tow.update(dt, demo.carry.weight * towed * towed * (3 - 2 * towed));
     slash.cut(dt, cutting);
     // Na investida ele quase vira luz.
     engine.look(hero.root, { color: act?.kind === 'ferido' ? '#ff8a74' : '#8fb6ff', flash: act?.kind === 'investida' ? 0.55 * (1 - act.t / DASH.time) + 0.2 : act?.kind === 'ferido' ? 0.6 * Math.max(0, 1 - act.t / 0.15) : 0, vanish: act?.kind === 'investida' ? 0.22 * Math.sin((Math.PI * act.t) / DASH.time) : 0 });
@@ -275,6 +291,9 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   const settled = new Vector3(start.x, 1, start.z);
 
   const settle = () => {
+    yaw.set(fight.hero.heading, 0, 0);
+    yawSpeed.set(0, 0, 0);
+    towed = 0;
     walker.place(fight.hero.x, fight.hero.z, fight.hero.heading);
     demo.advance(0);
     demo.settle();

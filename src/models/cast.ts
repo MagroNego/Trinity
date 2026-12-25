@@ -3,9 +3,9 @@ import type { AnimationClip, Object3D, PointLight, Vector3 } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { AsciiMaterialDef } from 'glifo3d';
 import { BRUTE, FALLEN_MATERIALS, type FallenKind, fallenMoves, type FallenMoves, fallenOutfit, fallenWeapon } from './fallen';
-import { arm } from './moves';
+import { arm, type Tow, tow } from './moves';
 import { REAPER } from './reaper';
-import { scythe, SCYTHE_MATERIALS, type ScytheMoves, scytheMoves } from './scythe';
+import { scythe, SCYTHE_MATERIALS, SCYTHE_TOW, type ScytheMoves, scytheMoves } from './scythe';
 import { dress, type Dressed } from './tailor';
 import { GIANT, iceAxe, VALKYRIE, type ValkyrieMoves, valkyrieMoves } from './valkyrie';
 
@@ -23,10 +23,10 @@ export function clipOf(model: Model, name: string): AnimationClip {
 const base = (model: Model) => ({ root: clone(model.scene), idle: clipOf(model, 'Idle_Loop'), fist: clipOf(model, 'Idle_Torch_Loop') });
 
 /** O ceifador, com a foice na mão. */
-export function reaper(model: Model): Actor<ScytheMoves> & { weapon: Weapon } {
+export function reaper(model: Model): Actor<ScytheMoves> & { weapon: Weapon; /** A foice arrastada, para correr. */ tow: Tow } {
   const { root, idle, fist } = base(model), moves = scytheMoves(root, idle, fist), dressed = dress(root, REAPER), weapon = scythe();
   arm(root, weapon.object);
-  return { root, dressed, moves, weapon };
+  return { root, dressed, moves, weapon, tow: tow(root, SCYTHE_TOW) };
 }
 
 /** A valquíria, já no tamanho dela. */

@@ -420,6 +420,7 @@ o tronco segue e se inclina um pouco para dentro. Sem ele, o corpo gira inteiro 
 | `addOverlay(clipe, osso, peso?)` | Toca outro clipe só daquele osso para baixo, como o braço que segura a tocha. Devolve um `PoseOverlay`, com `weight` de 0 a 1 |
 | `addAction(clipe)` | Toca um clipe no corpo todo, como um golpe. Devolve uma `BodyAction`: a cada quadro, antes de `update`, o jogo põe `weight` (de 0 a 1) e `time` (segundos dentro do clipe); `duration` é quanto ele dura. Enquanto ela vale, os pés seguem o clipe; no fim, voltam a se prender no chão |
 | `phase`, `weight`, `running` | Ponto da passada, quanto está andando e quanto disso é corrida, de 0 a 1 |
+| `lean` | Quanto o tronco se joga para a frente em plena corrida, em radianos. A cabeça continua erguida. Começa em 0 e precisa de `torso` |
 
 O que o modelo precisa ter: dois clipes em laço, sem deslocamento próprio e de frente para +Z;
 tamanho humano, em metros, ou a raiz com a mesma escala nos três eixos, para um gigante; e chão plano na altura da raiz. Os nomes dos ossos perdem pontos e espaços no

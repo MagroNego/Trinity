@@ -3,7 +3,7 @@ import { type AnimationClip, BufferGeometry, CatmullRomCurve3, CylinderGeometry,
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { AsciiMaterialDef } from 'glifo3d';
 import { part } from './lamps';
-import { choreographer, type Stance } from './moves';
+import { choreographer, type Stance, type TowOptions } from './moves';
 
 /** Luar azul, a magia dele. O gelo da valquíria é ciano claro, e a água, verde: nenhum se confunde com este. */
 export const MOONLIGHT = '#6f9bff';
@@ -90,6 +90,9 @@ export function sweep(angle: number, rise: number, toward: 1 | -1): Pick<Stance,
 export function chop(angle: number, side = 0): Pick<Stance, 'way' | 'edge'> {
   return { way: [side, Math.cos(angle), Math.sin(angle)], edge: [0, -Math.sin(angle), Math.cos(angle)] };
 }
+
+/** Correndo: a mão baixa, ao lado do quadril, e a lâmina rente ao chão, atrás dele. */
+export const SCYTHE_TOW = { hand: [-0.16, -0.5, -0.2], way: [-0.3, -0.3, -0.9] } as const satisfies TowOptions;
 
 /** Um golpe: o clipe, e de que segundo a que segundo ele fere. */
 export interface Strike { clip: AnimationClip; from: number; to: number }

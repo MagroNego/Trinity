@@ -26,11 +26,13 @@ export interface Stance {
   low?: number;
   /** Mão esquerda fora do cabo, neste lugar. */
   free?: V3;
+  /** Giro do corpo inteiro, com arma e pés, em volta do próprio eixo. Passa de uma volta: 6,28 é uma pirueta. */
+  spin?: number;
 }
 
 /** Pose de partida: de lado, joelhos soltos. */
 const STAND = {
-  hips: [0, -0.05, 0], turn: [0, 0, 0], bend: [0, 0, 0], look: [0, 0, 0], left: [0.17, 0, 0.2, 0.15], right: [-0.18, 0, -0.17, -0.5], low: 0.5,
+  hips: [0, -0.05, 0], turn: [0, 0, 0], bend: [0, 0, 0], look: [0, 0, 0], left: [0.17, 0, 0.2, 0.15], right: [-0.18, 0, -0.17, -0.5], low: 0.5, spin: 0,
 } as const satisfies Omit<Stance, 'grip' | 'way' | 'edge'>;
 
 /** O nó, na mão direita, que carrega a arma. */
@@ -111,6 +113,74 @@ function heading(times: readonly number[], frames: readonly Quaternion[], t: num
   return new Quaternion(mix(before.x, a.x, b.x, after.x), mix(before.y, a.y, b.y, after.y), mix(before.z, a.z, b.z, after.z), mix(before.w, a.w, b.w, after.w)).normalize();
 }
 
+/** A mão segura o cabo em `at`, com o cabo na direção `way`; as costas dela seguem o antebraço. Medidas no mundo. */
+function hold(bone: (name: string) => Object3D, side: 'L' | 'R', at: Vector3, way: Vector3, pole: Vector3): void {
+  const clavicle = bone(`DEF-shoulder${side}`), upper = bone(`DEF-upper_arm${side}`), lower = bone(`DEF-forearm${side}`), hand = bone(`DEF-hand${side}`);
+  // O ombro acompanha um pouco: sem isso o braço parece preso num boneco.
+  const base = place(clavicle), now = place(upper).sub(base).normalize(), to = at.clone().sub(base).normalize();
+  rotate(clavicle, new Quaternion().slerp(new Quaternion().setFromUnitVectors(now, to), 0.2));
+  for (let i = 0; i < 4; i++) {
+    rotate(hand, new Quaternion().setFromUnitVectors(HANDLE[side].clone().applyQuaternion(facing(hand)), way));
+    const flat = (v: Vector3) => v.addScaledVector(way, -v.dot(way)).normalize(), along = flat(place(hand).sub(place(lower))), palm = flat(UP.clone().applyQuaternion(facing(hand)));
+    rotate(hand, new Quaternion().setFromAxisAngle(way, Math.atan2(way.dot(palm.clone().cross(along)), palm.dot(along))));
+    const keep = facing(hand);
+    reach(upper, lower, hand, at.clone().sub(GRIP[side].clone().applyQuaternion(keep)), pole);
+    orient(hand, keep);
+  }
+}
+
+/** Giro da arma com o cabo na direção `way` e o fio para o lado de `edge`. */
+function aimOf(way: Vector3, edge: Vector3): Quaternion {
+  const y = way.clone().normalize(), z = edge.clone().addScaledVector(y, -edge.dot(y)).normalize().cross(y).normalize();
+  return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(y.clone().cross(z), y, z));
+}
+
+/** Aproxima `value` de `target` como uma mola que não passa do ponto. Dá o mesmo em qualquer passo de tempo. */
+export function chase(value: Vector3, speed: Vector3, target: Vector3, pull: number, dt: number): void {
+  const fade = Math.exp(-pull * dt), off = value.clone().sub(target), push = speed.clone().addScaledVector(off, pull).multiplyScalar(dt);
+  value.copy(target).addScaledVector(off.add(push), fade);
+  speed.addScaledVector(push, -pull).multiplyScalar(fade);
+}
+
+/** Arma comprida levada numa mão só, baixa e atrás do corpo, com peso: atrasa no passo e abre nas curvas. */
+export interface Tow {
+  /** Chame depois de animar o corpo. `share` vai de 0 (o braço fica como a animação o deixou) a 1 (a arma vai arrastada). */
+  update(dt: number, share: number): void;
+}
+export interface TowOptions {
+  /** Onde fica a mão, a partir do ombro, e para onde vai o cabo. No espaço do personagem. */
+  hand: V3;
+  way: V3;
+}
+
+export function tow(humanoid: Object3D, { hand, way }: TowOptions): Tow {
+  const bones = ['DEF-shoulderR', 'DEF-upper_armR', 'DEF-forearmR', 'DEF-handR', WEAPON].map((n) => { const b = humanoid.getObjectByName(n); if (!b) throw new Error(`O humanoide não tem "${n}"`); return b; });
+  const find = (name: string) => bones.find((b) => b.name === name)!, before = bones.map(() => new Quaternion());
+  const rest = new Vector3(...hand), dir = new Vector3(...way).normalize(), grip = new Vector3(), gripSpeed = new Vector3(), tail = new Vector3(), tailSpeed = new Vector3();
+  let idle = true;
+  return {
+    update(dt, share) {
+      if (share <= 0) { idle = true; return; }
+      humanoid.updateWorldMatrix(true, false);
+      const turn = facing(humanoid), wish = humanoid.worldToLocal(place(find('DEF-upper_armR'))).add(rest), line = dir.clone().applyQuaternion(turn);
+      if (idle) { grip.copy(wish); tail.copy(line); gripSpeed.set(0, 0, 0); tailSpeed.set(0, 0, 0); idle = false; }
+      // A mão segue o ombro no espaço do corpo; a ponta fica para trás no mundo, e por isso abre quando ele vira.
+      chase(grip, gripSpeed, wish, 11, dt);
+      // A ponta também sente o sobe e desce da mão: vai um pouco para o lado contrário.
+      chase(tail, tailSpeed, line.addScaledVector(gripSpeed.clone().applyQuaternion(turn), -0.25), 13, dt);
+      const off = tail.angleTo(line);
+      if (off > MAX_SWING) tail.lerp(line, 1 - MAX_SWING / off);
+      const along = tail.clone().normalize();
+      bones.forEach((b, i) => before[i]!.copy(b.quaternion));
+      hold(find, 'R', humanoid.localToWorld(grip.clone()), along, new Vector3(-0.5, -0.2, -0.85).applyQuaternion(turn));
+      orient(find(WEAPON), aimOf(along, along.clone().cross(UP)));
+      if (share < 1) { bones.forEach((b, i) => b.quaternion.slerpQuaternions(before[i]!, b.quaternion.clone(), share)); bones[0]!.updateMatrixWorld(true); }
+    },
+  };
+}
+/** Quanto a ponta pode abrir numa curva, em radianos. */
+const MAX_SWING = 0.75;
+
 const SIDES = ['L', 'R'] as const;
 const BODY = ['DEF-hips', 'DEF-spine001', 'DEF-spine002', 'DEF-spine003', 'DEF-neck', 'DEF-head', ...SIDES.flatMap((s) => ['DEF-shoulder', 'DEF-upper_arm', 'DEF-forearm', 'DEF-hand', 'DEF-thigh', 'DEF-shin', 'DEF-foot', 'DEF-toe'].map((n) => n + s)), WEAPON];
 
@@ -142,22 +212,6 @@ export function choreographer(humanoid: Object3D, idle: AnimationClip, fist: Ani
     humanoid.updateMatrixWorld(true);
   };
 
-  /** A mão segura o cabo em `at`, com o cabo na direção `way`; as costas dela seguem o antebraço. */
-  function hold(side: 'L' | 'R', at: Vector3, way: Vector3, pole: Vector3): void {
-    const clavicle = bone(`DEF-shoulder${side}`), upper = bone(`DEF-upper_arm${side}`), lower = bone(`DEF-forearm${side}`), hand = bone(`DEF-hand${side}`);
-    // O ombro acompanha um pouco: sem isso o braço parece preso num boneco.
-    const base = place(clavicle), now = place(upper).sub(base).normalize(), to = at.clone().sub(base).normalize();
-    rotate(clavicle, new Quaternion().slerp(new Quaternion().setFromUnitVectors(now, to), 0.2));
-    for (let i = 0; i < 4; i++) {
-      rotate(hand, new Quaternion().setFromUnitVectors(HANDLE[side].clone().applyQuaternion(facing(hand)), way));
-      const flat = (v: Vector3) => v.addScaledVector(way, -v.dot(way)).normalize(), along = flat(place(hand).sub(place(lower))), palm = flat(UP.clone().applyQuaternion(facing(hand)));
-      rotate(hand, new Quaternion().setFromAxisAngle(way, Math.atan2(way.dot(palm.clone().cross(along)), palm.dot(along))));
-      const keep = facing(hand);
-      reach(upper, lower, hand, at.clone().sub(GRIP[side].clone().applyQuaternion(keep)), pole);
-      orient(hand, keep);
-    }
-  }
-
   function pose(s: Required<Omit<Stance, 'free' | 'way' | 'edge'>> & { free: V3; hold: number; aim: Quaternion }): void {
     start();
     const feet = SIDES.map((side) => ({ side, sole: place(bone(`DEF-foot${side}`)), turn: facing(bone(`DEF-foot${side}`)) }));
@@ -185,7 +239,7 @@ export function choreographer(humanoid: Object3D, idle: AnimationClip, fist: Ani
     }
     const rest = euler(s.turn).multiply(euler(s.bend)), out = (x: number, y: number, z: number) => new Vector3(x, y, z).applyQuaternion(rest);
     const way = UP.clone().applyQuaternion(s.aim);
-    hold('R', new Vector3(...s.grip), way, out(-0.8, -0.55, -0.35));
+    hold(bone, 'R', new Vector3(...s.grip), way, out(-0.8, -0.55, -0.35));
     orient(bone(WEAPON), s.aim);
     // A direita pode não ter chegado: a esquerda procura o cabo onde ele ficou de verdade, na altura mais perto da pedida.
     const at = place(bone(WEAPON)), shoulder = place(bone('DEF-upper_armL')), armLong = 0.6;
@@ -198,23 +252,28 @@ export function choreographer(humanoid: Object3D, idle: AnimationClip, fist: Ani
     // Fora do cabo, o braço vai para o lugar pedido, com a mão relaxada na direção dele.
     if (s.hold < 1) {
       const free = new Vector3(...s.free), calm = out(0.25, -0.2, 1).normalize();
-      hold('L', free.lerp(grip, s.hold), calm.lerp(way, s.hold).normalize(), out(0.8, -0.6, -0.4));
-    } else hold('L', grip, way, out(0.8, -0.6, -0.4));
+      hold(bone, 'L', free.lerp(grip, s.hold), calm.lerp(way, s.hold).normalize(), out(0.8, -0.6, -0.4));
+    } else hold(bone, 'L', grip, way, out(0.8, -0.6, -0.4));
+    if (s.spin) {
+      // Tudo sai do quadril: girar só ele em volta do eixo leva a pose inteira.
+      const by = new Quaternion().setFromAxisAngle(UP, s.spin), to = place(hips).applyQuaternion(by), way = by.multiply(facing(hips));
+      hips.position.copy(hips.parent!.worldToLocal(to));
+      orient(hips, way);
+    }
   }
 
   /** Um clipe a partir de poses e do segundo de cada uma. Com uma pose só, o clipe é parado. */
   return function clip(name: string, keys: readonly (readonly [seconds: number, pose: Stance])[], fps = 60): AnimationClip {
     const times = keys.map(([t]) => t), end = Math.max(times.at(-1)!, 0.1), saved = all.map((o) => [o, o.position.clone(), o.quaternion.clone()] as const);
     const read = <K extends keyof typeof STAND>(k: K) => keys.map(([, p]) => (typeof (p[k] ?? STAND[k]) === 'number' ? [(p[k] ?? STAND[k]) as number] : [...((p[k] ?? STAND[k]) as readonly number[])]));
-    const channels = { hips: read('hips'), turn: read('turn'), bend: read('bend'), look: read('look'), left: read('left'), right: read('right'), low: read('low'), grip: keys.map(([, p]) => [...p.grip]), hold: keys.map(([, p]) => [p.free ? 0 : 1]), free: keys.map(([, p], i) => [...(p.free ?? keys.slice(i).find(([, q]) => q.free)?.[1].free ?? keys.find(([, q]) => q.free)?.[1].free ?? [0.3, 1, 0.1])]) };
+    const channels = { hips: read('hips'), turn: read('turn'), bend: read('bend'), look: read('look'), left: read('left'), right: read('right'), low: read('low'), spin: read('spin'), grip: keys.map(([, p]) => [...p.grip]), hold: keys.map(([, p]) => [p.free ? 0 : 1]), free: keys.map(([, p], i) => [...(p.free ?? keys.slice(i).find(([, q]) => q.free)?.[1].free ?? keys.find(([, q]) => q.free)?.[1].free ?? [0.3, 1, 0.1])]) };
     const aims = keys.map(([, p]) => {
-      const y = new Vector3(...p.way).normalize(), x = new Vector3(...p.edge), z = x.clone().addScaledVector(y, -x.dot(y)).normalize().cross(y).normalize();
-      return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(y.clone().cross(z), y, z));
+      return aimOf(new Vector3(...p.way), new Vector3(...p.edge));
     });
     const frames = keys.length === 1 ? 1 : Math.round(end * fps), stamps: number[] = [], turns = new Map(BODY.map((n) => [n, [] as number[]])), hips: number[] = [];
     for (let i = 0; i <= frames; i++) {
       const t = (i / frames) * end, at = Object.fromEntries(Object.entries(channels).map(([k, v]) => [k, curve(times, v, t)])) as Record<keyof typeof channels, number[]>;
-      pose({ ...at, low: at.low[0]!, hold: at.hold[0]!, aim: heading(times, aims, t) } as unknown as Parameters<typeof pose>[0]);
+      pose({ ...at, low: at.low[0]!, spin: at.spin[0]!, hold: at.hold[0]!, aim: heading(times, aims, t) } as unknown as Parameters<typeof pose>[0]);
       stamps.push(t);
       for (const n of BODY) {
         const list = turns.get(n)!, q = bone(n).quaternion, k = list.length;
