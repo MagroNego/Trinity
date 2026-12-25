@@ -131,6 +131,9 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
     return out;
   };
   const byActor = touchedBy(A, S), byDetail = D && touchedBy(D, S), detailByActor = D && touchedBy(A, D);
+  // O halo do personagem, uma vez por célula do cenário: escurece a tinta, nunca muda o glifo.
+  const mask = new Uint8Array(cells.scenery.cols * cells.scenery.rows * 4);
+  engine.renderer.readRenderTargetPixels(engine.mask!, 0, 0, cells.scenery.cols, cells.scenery.rows, mask);
   const bg = [0x07, 0x08, 0x0b].map((v) => v / 255);
   // A chuva troca a célula do cenário quando é mais clara que ela, menos nos contornos.
   let raindrops = 0;
@@ -142,7 +145,7 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
     seen.glyph.set(wet.glyph.subarray(i, i + 4), i);
     seen.ink.set(wet.ink.subarray(i, i + 4), i);
   }
-  let maxDiff = 0, actorPixels = 0, detailPixels = 0;
+  let maxDiff = 0, actorPixels = 0, detailPixels = 0, haloPixels = 0;
   const wrong = { contourInVolume: 0, volumeInContour: 0 };
   for (const c of Object.values(cells)) for (let i = 0; i < c.cols * c.rows; i++) {
     const contour = CONTOUR_GLYPHS.includes(CHARSET[c.glyph[i * 4]!]!), mode = c.glyph[i * 4 + 1];
@@ -158,14 +161,16 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
     const layer = (grid ?? S).cells, at = cellAt(grid ?? S) * 4;
     let ink = 0;
     if (grid) ink = layer.atlas.bitmapOf(layer.glyph[at]!)[((y + grid.at.y.offset) % grid.h) * grid.w + ((x + grid.at.x.offset) % grid.w)]! / 255;
+    const halo = grid === A ? 1 : 1 - (engine.depth.halo * mask[place * 4 + (grid === D ? 3 : 2)]!) / 255;
+    if (halo < 1) haloPixels++;
     if (grid === A) actorPixels++;
     if (grid === D && D) detailPixels++;
     for (let k = 0; k < 3; k++) {
-      const expected = 255 * (bg[k]! * (1 - ink) + half(layer.ink[at + k]!) * ink);
+      const expected = 255 * (bg[k]! * (1 - ink) + half(layer.ink[at + k]!) * halo * ink);
       maxDiff = Math.max(maxDiff, Math.abs(expected - image.px[(y * image.w + x) * 4 + k]!));
     }
   }
-  return { maxDiff, actorPixels, detailPixels, raindrops, ...wrong };
+  return { maxDiff, actorPixels, detailPixels, haloPixels, raindrops, ...wrong };
 }
 
 /**

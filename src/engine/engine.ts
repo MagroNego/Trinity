@@ -1,7 +1,8 @@
-import { Color, type ColorRepresentation, type Material, Mesh, NoToneMapping, type Object3D, Scene, type ShaderMaterial, Vector2, Vector3, WebGLRenderer } from 'three';
+import { Color, type ColorRepresentation, type Material, Mesh, NearestFilter, NoToneMapping, type Object3D, Scene, type ShaderMaterial, UnsignedByteType, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget } from 'three';
 import type { FontWeight } from './atlas/glyph-atlas';
 import { createComposePass } from './ascii/compose-pass';
 import { AsciiLayer, type DepthCues, type Occluder } from './ascii/layer';
+import { createMaskPass } from './ascii/mask-pass';
 import { GridCamera, type GridFrame } from './camera/grid-camera';
 import { MaterialLibrary } from './materials/library';
 import { createSurfaceMaterial, type LayerUniforms } from './materials/surface-material';
@@ -70,9 +71,11 @@ export class AsciiEngine {
   readonly weather = new Weather();
   /**
    * Reforço da profundidade, de 0 a 1. `occlusion` escurece os cantos e o que fica logo atrás de um
-   * contorno; `fade` apaga aos poucos o que está mais ao fundo que o centro da tela.
+   * contorno; `fade` apaga aos poucos o que está mais ao fundo que o centro da tela e `haze` puxa
+   * essa parte para a cor do céu. `halo` apaga o que está atrás do personagem, em volta dele, e `rim`
+   * acende a borda do corpo. Nada disso escolhe glifo: só muda a tinta (e a luz do personagem).
    */
-  readonly depth = { occlusion: 0.75, fade: 0.45 };
+  readonly depth = { occlusion: 0.75, fade: 0.45, haze: 0.5, halo: 0.6, rim: 0.5 };
   readonly stats: FrameStats;
   /**
    * Personagem que carrega a grade da camada `character`. Andando, o corpo dele não atravessa
@@ -99,6 +102,10 @@ export class AsciiEngine {
   /** @internal */
   pointShadows: PointShadows | null = null;
   private readonly compose = createComposePass();
+  private readonly maskPass = createMaskPass();
+  /** @internal Uma amostra por célula do cenário; ver mask-pass.ts. */
+  mask: WebGLRenderTarget | null = null;
+  private readonly air = new Color();
   private readonly surfaces = new Map<string, ShaderMaterial>();
   /** Materiais de antes do `add`, devolvidos no `remove`. */
   private readonly originals = new WeakMap<Object3D, Material | Material[]>();
@@ -131,7 +138,7 @@ export class AsciiEngine {
     this.stats = new FrameStats(gl);
     options.canvas.addEventListener('webglcontextrestored', this.onRestored);
     const occlusion = (on: boolean): LayerUniforms => ({
-      uCellWorld: { value: new Vector2(1, 1) },
+      uCellWorld: { value: new Vector2(1, 1) }, uRim: { value: 0 },
       uOcclude: { value: on }, tOccluder: { value: null }, uOccluderScale: { value: new Vector2(1, 1) }, uOccluderShift: { value: new Vector2() }, uOccludeBias: { value: 0.04 },
     });
     this.occlusion = { scenery: occlusion(false), detail: occlusion(true), character: occlusion(true) };
@@ -252,6 +259,7 @@ export class AsciiEngine {
     this.weather.update(this.materials);
     this.castShadows();
 
+    this.occlusion.character.uRim.value = this.depth.rim;
     this.occlusion.scenery.uCellWorld.value.set(cellWidth / ppu, cellHeight / ppu);
     for (const name of ['detail', 'character'] as const) this.occlusion[name].uCellWorld.value.set(fineWidth / ppu, fineHeight / ppu);
     const pass = { renderer: this.renderer, scene: this.scene, camera: this.camera.object, pixelsPerUnit: ppu, library: this.materials };
@@ -277,13 +285,30 @@ export class AsciiEngine {
     this.scene.matrixWorldAutoUpdate = true;
     this.frames = { scenery: frame, detail: small, character: actor };
 
+    this.mask ??= new WebGLRenderTarget(1, 1, { type: UnsignedByteType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false });
+    this.mask.setSize(scenery.cols, scenery.rows);
+    const k = this.maskPass.uniforms;
+    k.tSceneInk.value = scenery.ink;
+    k.tActorGlyph.value = character.glyphs;
+    k.tActorInk.value = character.ink;
+    k.tDetailGlyph.value = detail.glyphs;
+    k.tDetailInk.value = detail.ink;
+    k.uDetailed.value = this.detailed;
+    k.uOffset.value.set(frame.x.offset, frame.y.offset);
+    k.uCell.value.set(cellWidth, cellHeight);
+    k.uFine.value.set(fineWidth, fineHeight);
+    k.uActorOffset.value.set(actor.x.offset, actor.y.offset);
+    k.uDetailOffset.value.set(small.x.offset, small.y.offset);
+    this.maskPass.render(this.renderer, this.mask);
+
     const u = this.compose.uniforms;
+    u.tMask.value = this.mask.texture;
+    u.uHalo.value = this.depth.halo;
     u.tSceneGlyph.value = scenery.glyphs;
     u.tSceneInk.value = scenery.ink;
     u.tSceneAtlas.value = scenery.bitmap;
     u.tActorGlyph.value = character.glyphs;
     u.tActorInk.value = character.ink;
-    u.uDetailed.value = this.detailed;
     u.tDetailGlyph.value = detail.glyphs;
     u.tDetailInk.value = detail.ink;
     u.tFineAtlas.value = character.bitmap;
@@ -312,6 +337,8 @@ export class AsciiEngine {
     this.depthMaterial.dispose();
     for (const m of this.surfaces.values()) m.dispose();
     this.compose.dispose();
+    this.maskPass.dispose();
+    this.mask?.dispose();
     this.renderer.dispose();
   }
 
@@ -360,12 +387,15 @@ export class AsciiEngine {
     u.uShadowOffset.value = this.shadow.offset;
   }
 
-  /** O foco é o centro da tela; no alto dela, o chão já está apagado por inteiro. */
+  /** O foco é o centro da tela; no alto dela, o chão já está apagado por inteiro. De perto, a névoa não encolhe junto. */
   private cues(layer: LayerName): DepthCues {
     const { camera, depth } = this, { center, back, height } = camera.view(this.width, this.height);
     // `object` fica à frente de tudo; a profundidade gravada é a distância até ele.
     const focus = back.dot(camera.object.position) - back.dot(center);
-    return { occlusion: depth.occlusion, reach: REACH[layer], fade: depth.fade, focus, range: Math.max(0.5, (height / 2 / Math.tan(camera.pitch)) * 1.15) };
+    // O ar tem a cor do céu, clareada até o brilho 1: a névoa muda o tom, e `fade` cuida do brilho.
+    const air = this.air.copy(this.lights.uniforms.uSky.value).convertLinearToSRGB(), shine = air.r * 0.299 + air.g * 0.587 + air.b * 0.114;
+    if (shine > 1e-3) air.multiplyScalar(1 / shine); else air.setRGB(1, 1, 1);
+    return { occlusion: depth.occlusion, reach: REACH[layer], fade: depth.fade, haze: depth.haze, air, focus, range: Math.max(4.5, (height / 2 / Math.tan(camera.pitch)) * 1.15) };
   }
 
   private renderRain(frame: GridFrame): AsciiLayer | null {

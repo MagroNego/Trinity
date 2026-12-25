@@ -63,6 +63,7 @@ uniform vec3 uCore;
 uniform int uMaterialId;
 uniform int uObjectId;
 // Oclusão da camada de personagens pelo cenário.
+uniform float uRim;
 uniform bool uOcclude;
 uniform sampler2D tOccluder;
 uniform vec2 uOccluderScale;
@@ -94,6 +95,8 @@ void main() {
   ${pattern ? 'vec3 facing = n;\n  grain *= applyPattern(vLocal, vLocalNormal, n, albedo, tile);' : 'vec3 facing = n;'}
   vec3 color = ${water ? 'waterColor(vWorld, toCamera)' : 'albedo * diffuseLight(vWorld, n)'} * grain;
   if (!uOcclude) color *= contactShade(vWorld, n);
+  // Luz de recorte: solta o personagem do fundo, sem depender de onde estão as lâmpadas.
+  if (uRim > 0.0) color += (uSky + vec3(0.10, 0.13, 0.19)) * uRim * pow(1.0 - clamp(dot(facing, toCamera), 0.0, 1.0), 2.5);
   color += mix(uAlbedo, uCore, smoothstep(0.3, 0.8, abs(dot(facing, toCamera)))) * uGlow * grain;
   vec4 seen = applyFog(color, vWorld, toCamera.y);
   oColor = vec4(seen.rgb, 1.0);
@@ -108,6 +111,8 @@ void main() {
 export interface LayerUniforms {
   /** Tamanho da célula, em unidades de mundo. */
   uCellWorld: { value: Vector2 };
+  /** Força da luz de recorte. */
+  uRim: { value: number };
   uOcclude: { value: boolean };
   tOccluder: { value: unknown };
   uOccluderScale: { value: unknown };

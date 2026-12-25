@@ -14,9 +14,10 @@ precision highp sampler2D;
 layout(location = 0) out vec4 oColor;
 uniform sampler2D tSceneGlyph, tSceneInk, tSceneAtlas;
 uniform sampler2D tActorGlyph, tActorInk;
-uniform bool uDetailed;
 uniform sampler2D tDetailGlyph, tDetailInk;
 uniform sampler2D tFineAtlas; // o mesmo para detalhes e personagens
+uniform sampler2D tMask; // ver mask-pass.ts
+uniform float uHalo;
 uniform bool uRaining;
 uniform sampler2D tRainGlyph, tRainInk;
 uniform ivec2 uOffset, uCell, uFine, uActorOffset, uDetailOffset;
@@ -44,14 +45,17 @@ void main() {
   ivec2 cell = p / uCell;
   ivec2 local = p - cell * uCell;
   // Uma célula do cenário tocada por personagem ou detalhe some por inteiro: nada de glifo cortado.
-  ivec2 corner = cell * uCell - uOffset;
-  bool actor = occupied(tActorGlyph, corner + uActorOffset, uCell), detail = uDetailed && occupied(tDetailGlyph, corner + uDetailOffset, uCell);
+  vec4 mask = texelFetch(tMask, cell, 0);
+  bool actor = mask.r > 0.5, detail = mask.g > 0.5;
   float ink = 0.0; vec3 color = vec3(0.0);
   if (actor || detail) {
     ivec2 q = ivec2(gl_FragCoord.xy) + uActorOffset, d = ivec2(gl_FragCoord.xy) + uDetailOffset;
     if (actor && texelFetch(tActorGlyph, q / uFine, 0).g > 0.0) ink = fine(tActorGlyph, tActorInk, q, color);
     // O mesmo entre as duas grades finas: detalhe tocado pelo personagem some por inteiro.
-    else if (detail && !(actor && occupied(tActorGlyph, d / uFine * uFine - uDetailOffset + uActorOffset, uFine))) ink = fine(tDetailGlyph, tDetailInk, d, color);
+    else if (detail && !(actor && occupied(tActorGlyph, d / uFine * uFine - uDetailOffset + uActorOffset, uFine))) {
+      ink = fine(tDetailGlyph, tDetailInk, d, color);
+      color *= 1.0 - uHalo * mask.a;
+    }
   } else {
     // A chuva usa a grade do cenário e nunca cobre o personagem: a silhueta dele vem primeiro.
     vec4 glyph = texelFetch(tSceneGlyph, cell, 0);
@@ -64,6 +68,7 @@ void main() {
       bool contour = int(glyph.g * 255.0 + 0.5) == MODE_contour;
       if (drop.g > 0.0 && !contour && max(wet.r, max(wet.g, wet.b)) > behind) { glyph = drop; color = wet; }
     }
+    color *= 1.0 - uHalo * mask.b;
     ink = texelFetch(tSceneAtlas, ivec2(int(glyph.r * 255.0 + 0.5) * uCell.x, 0) + local, 0).r;
   }
   oColor = vec4(mix(uBackground, color, ink), 1.0);
@@ -88,7 +93,7 @@ export function createComposePass() {
   return new FullscreenPass('ascii:compose', FRAGMENT, {
     tSceneGlyph: tex(), tSceneInk: tex(), tSceneAtlas: tex(),
     tActorGlyph: tex(), tActorInk: tex(),
-    uDetailed: { value: false }, tDetailGlyph: tex(), tDetailInk: tex(),
+    tMask: tex(), uHalo: { value: 0 }, tDetailGlyph: tex(), tDetailInk: tex(),
     tFineAtlas: tex(),
     uRaining: { value: false }, tRainGlyph: tex(), tRainInk: tex(),
     uOffset: { value: new Vector2() },

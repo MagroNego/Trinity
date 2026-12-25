@@ -1,4 +1,4 @@
-import { DataTexture, FloatType, NearestFilter, RGBAFormat, type Texture, Vector2 } from 'three';
+import { Color, DataTexture, FloatType, NearestFilter, RGBAFormat, type Texture, Vector2 } from 'three';
 import type { GlyphAtlas } from '../atlas/glyph-atlas';
 import { MATERIAL_HEADER } from '../materials/library';
 import { FullscreenPass } from './fullscreen';
@@ -39,8 +39,9 @@ uniform bool uHasDetail;
 uniform ivec2 uDetailShift;
 uniform sampler2D tDetailGlyph, tDetailInk;
 uniform float uParentBias;
-// O que está além do foco vai se apagando.
-uniform float uFade, uFocus, uFadeRange;
+// O que está além do foco vai se apagando e puxando para a cor do ar.
+uniform float uFade, uHaze, uFocus, uFadeRange;
+uniform vec3 uAir;
 
 float brightness(vec3 c) {
   float y = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -98,18 +99,19 @@ void main() {
     if (prevMode != MODE_empty) prevKey = h.b + h.a * 256;
   }
 
-  vec3 color[NS]; float light[NS]; float edge[NS]; float depth[NS]; int key[NS]; int tile[NS];
+  vec3 color[NS]; float light[NS]; float edge[NS]; float depth[NS]; int key[NS]; int tile[NS]; float outer[NS];
   int covered = 0;
   float mass = 0.0, nearest = 1e9;
   int edgeKey = -1;
   for (int i = 0; i < NS; i++) {
     ivec2 s = base + ivec2(i % SX, i / SX);
     vec4 c = texelFetch(tColor, s, 0);
-    light[i] = 0.0; edge[i] = 0.0; depth[i] = 0.0; key[i] = -1; tile[i] = 0;
+    light[i] = 0.0; edge[i] = 0.0; depth[i] = 0.0; key[i] = -1; tile[i] = 0; outer[i] = 0.0;
     color[i] = c.rgb;
     if (c.a < 0.5) continue;
     covered++;
-    vec3 e = texelFetch(tEdge, s, 0).rgb;
+    vec4 e = texelFetch(tEdge, s, 0);
+    outer[i] = e.a;
     c.rgb *= 1.0 - e.b;
     color[i] = c.rgb;
     ivec4 id = ivec4(texelFetch(tId, s, 0) * 255.0 + 0.5);
@@ -147,9 +149,10 @@ void main() {
       if (same && best >= kept - P_contourMargin) { best = kept; bestGlyph = prevGlyph; }
       if (best <= (same ? P_contourMaxCostKeep : P_contourMaxCost)) {
         glyph = bestGlyph; mode = MODE_contour; owner = edgeKey; cellDepth = nearest;
-        float w = 0.0;
-        for (int i = 0; i < NS; i++) if (key[i] == edgeKey && edge[i] > 0.0) { ink += color[i]; w += 1.0; }
-        ink = inkFor(ink / w, style, style.w);
+        // Traço entre objetos, forte; dobra ou tufo do próprio objeto, discreto; e tudo mais fraco ao longe.
+        float w = 0.0, other = 0.0, away = smoothstep(0.0, uFadeRange, nearest - uFocus);
+        for (int i = 0; i < NS; i++) if (key[i] == edgeKey && edge[i] > 0.0) { ink += color[i]; w += 1.0; other += outer[i]; }
+        ink = inkFor(ink / w, style, style.w * mix(0.75, 1.12, min(1.0, 2.0 * other / w)) * (1.0 - 0.7 * uFade * away));
       }
     }
   }
@@ -208,7 +211,9 @@ void main() {
   if (uHasDetail && behind(tDetailGlyph, tDetailInk, uCellPx, cell * uCellPx + uDetailShift, cellDepth)) return;
   oGlyph = vec4(float(glyph), float(mode), float(owner & 255), float((owner >> 8) & 255)) / 255.0;
   // Só a tinta: o glifo não pode depender de onde a câmera está, ou trocaria com ela andando.
-  oInk = vec4(ink * (1.0 - uFade * smoothstep(0.0, uFadeRange, cellDepth - uFocus)), cellDepth);
+  float away = smoothstep(0.0, uFadeRange, cellDepth - uFocus);
+  ink = mix(ink, uAir * dot(ink, vec3(0.299, 0.587, 0.114)), uHaze * away);
+  oInk = vec4(ink * (1.0 - uFade * away), cellDepth);
 }`;
 
 function table(data: Float32Array, width: number, height: number): DataTexture {
@@ -253,6 +258,6 @@ export function createSelectPass(atlas: GlyphAtlas) {
     tParentGlyph: tex(), tParentInk: tex(),
     uHasDetail: { value: false }, uDetailShift: { value: new Vector2() }, tDetailGlyph: tex(), tDetailInk: tex(),
     uParentBias: { value: 0.2 },
-    uFade: { value: 0 }, uFocus: { value: 0 }, uFadeRange: { value: 1 },
+    uFade: { value: 0 }, uHaze: { value: 0 }, uAir: { value: new Color(1, 1, 1) }, uFocus: { value: 0 }, uFadeRange: { value: 1 },
   });
 }
