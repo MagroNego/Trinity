@@ -17,7 +17,7 @@ export function dice(seed: number): () => number {
 
 // ---------------------------------------------------------------------------------------------------- números do herói
 
-export const HERO = { radius: 0.36, life: 100, speed: 4.3, gain: 26, turn: 15, moon: 100 } as const;
+export const HERO = { radius: 0.36, life: 100, speed: 4.8, gain: 26, turn: 15, moon: 100 } as const;
 /** `safe` é quanto da investida ninguém acerta; `rest`, o tempo até a próxima, contado do começo. */
 export const DASH = { time: 0.24, distance: 3.6, safe: 0.2, rest: 0.62 } as const;
 /**

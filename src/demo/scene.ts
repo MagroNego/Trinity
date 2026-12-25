@@ -1,11 +1,10 @@
 import { DirectionalLight, HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshBasicMaterial, type Object3D, PointLight, Vector3 } from 'three';
 import { AsciiEngine, type CellSize, DEFAULT_CELL, type LayerName, WalkAnimator } from '../engine';
-import { type Actor, CAST_MATERIALS, clipOf, type Model, reaper, type Weapon } from '../models/cast';
+import { CAST_MATERIALS, clipOf, type Model, reaper } from '../models/cast';
 import { holdInHand, HUMANOID_LEGS, HUMANOID_TORSO, TORCH_ARM } from '../models/humanoid';
 import { barrel, bridge, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, well, woodpile } from '../models/buildings';
 import { brazier, castsShadow, lamp, LAMP_MATERIALS, type LightSource, torch } from '../models/lamps';
 import { crystal, MAGIC_MATERIALS } from '../models/magic';
-import type { ScytheMoves } from '../models/scythe';
 import { fallingLeaves, LEAF_MATERIALS } from '../models/leaves';
 import { bush, flowers, grass, lilies, NATURE_MATERIALS, natureLayer, pebbles, pine, reeds, rocks, tree } from '../models/nature';
 import { type Bed, drift, foamLines, gravel, LEVEL, RIVER_MATERIALS, riverStones, type Stone, stoneFoam, waterway } from '../models/river';
@@ -45,7 +44,7 @@ export interface DemoScene {
   engine: AsciiEngine;
   /** De onde sai todo personagem. */
   model: Model;
-  hero: Actor<ScytheMoves> & { weapon: Weapon };
+  hero: ReturnType<typeof reaper>;
   humanoid: Object3D;
   animator: WalkAnimator;
   /** O braço que leva a foice no ombro. O jogo o solta durante um golpe. */
@@ -261,7 +260,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   for (const leg of HUMANOID_LEGS) engine.contact(humanoid.getObjectByName(leg.toe)!, 0.1);
   engine.contact(humanoid, 0.3, 0.42);
   const clip = (name: string) => clipOf(model, name);
-  const animator = new WalkAnimator(humanoid, { idle: clip('Idle_Loop'), walk: clip('Walk_Loop'), run: clip('Jog_Fwd_Loop'), legs: HUMANOID_LEGS, torso: HUMANOID_TORSO });
+  const animator = new WalkAnimator(humanoid, { idle: clip('Idle_Loop'), walk: clip('Walk_Loop'), run: clip('Sprint_Loop'), legs: HUMANOID_LEGS, torso: HUMANOID_TORSO });
   const walker = new Walker(animator.naturalSpeed);
 
   // A tocha vai na mão esquerda: acompanha o osso, e o clipe levanta só o braço.

@@ -107,6 +107,8 @@ export class WalkAnimator {
   weight = 0;
   /** Quanto da passada é corrida, de 0 a 1. */
   running = 0;
+  /** Quanto o tronco se joga para a frente em plena corrida, em radianos. A cabeça continua erguida. Precisa de `torso`. */
+  lean = 0;
 
   /** @internal */
   readonly feet: readonly [Foot, Foot];
@@ -270,7 +272,7 @@ export class WalkAnimator {
     this.act();
     // Num golpe ou numa esquiva quem manda nos pés é o clipe; quando ele acaba, eles seguem de onde ficaram.
     const busy = Math.min(1, this.actions.reduce((sum, a) => sum + a.weight, 0));
-    if (busy < 0.5) this.turnTorso(speed);
+    if (busy < 1) this.turnTorso(speed, 1 - busy);
     if (busy > 0) this.freeFeet(yaw);
     else if (this.footLock) this.plantFeet(dt, advance, yaw);
   }
@@ -304,9 +306,17 @@ export class WalkAnimator {
     return { contactStart: mix(f.timing.contactStart, f.runTiming.contactStart), contactEnd: mix(f.timing.contactEnd, f.runTiming.contactEnd) };
   }
 
-  private turnTorso(speed: number): void {
-    if (!this.torso || Math.abs(this.spin) < 1e-3) return;
-    const look = Math.min(MAX_LOOK, Math.max(-MAX_LOOK, this.spin * LOOK_TIME)), bank = Math.min(MAX_BANK, Math.max(-MAX_BANK, this.spin * speed * BANK));
+  /** `share` é a parte do corpo que ainda é da passada, e não de um golpe. */
+  private turnTorso(speed: number, share: number): void {
+    if (!this.torso) return;
+    const lean = this.lean * this.running * this.weight * share;
+    if (lean > 1e-3) {
+      const side = q.set(1, 0, 0).transformDirection(this.root.matrixWorld);
+      rotateWorld(this.torso.spine, spin.setFromAxisAngle(side, lean));
+      rotateWorld(this.torso.head, spin.setFromAxisAngle(side, -lean * 0.75));
+    }
+    if (Math.abs(this.spin) < 1e-3) return;
+    const look = Math.min(MAX_LOOK, Math.max(-MAX_LOOK, this.spin * LOOK_TIME)) * share, bank = Math.min(MAX_BANK, Math.max(-MAX_BANK, this.spin * speed * BANK)) * share;
     rotateWorld(this.torso.spine, spin.setFromAxisAngle(UP, look * SPINE_SHARE));
     rotateWorld(this.torso.spine, spin.setFromAxisAngle(q.set(0, 0, 1).transformDirection(this.root.matrixWorld), -bank));
     rotateWorld(this.torso.head, spin.setFromAxisAngle(UP, look * (1 - SPINE_SHARE)));

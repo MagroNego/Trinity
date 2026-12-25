@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { ROUTE_SECONDS, type RouteStep, Walker } from '../../src/demo/walker';
 import { solveTwoBone } from '../../src/engine/animation/two-bone-ik';
 import type { WalkAnimator } from '../../src/engine/animation/walk-animator';
-import { HUMANOID_LEGS, TORCH_ARM } from '../../src/models/humanoid';
+import { HUMANOID_LEGS, HUMANOID_TORSO, TORCH_ARM } from '../../src/models/humanoid';
 import { type FrameSample, loadHumanoid, loadModel, simulate, slide } from '../walk-simulation';
 
 let animator: WalkAnimator, route: FrameSample[], sole: number;
@@ -128,6 +128,16 @@ describe('movimento contínuo', () => {
     expect(after).toBeLessThan(0.1);
   });
 
+  it('`lean` inclina o tronco só na corrida, e a cabeça continua erguida', async () => {
+    const { WalkAnimator: Animator } = await import('../../src/engine/animation/walk-animator'), { clip, animator: { root } } = await loadModel();
+    const runner = new Animator(root, { idle: clip('Idle_Loop'), walk: clip('Walk_Loop'), run: clip('Sprint_Loop'), legs: HUMANOID_LEGS, torso: HUMANOID_TORSO });
+    const pitch = (name: string) => { const v = new Vector3(0, 1, 0).transformDirection(runner.root.getObjectByName(name)!.matrixWorld); return Math.atan2(v.z, v.y); };
+    const move = (speed: number, lean: number) => { runner.lean = lean; runner.root.position.set(0, 0, 0); runner.reset(); let spine = 0, head = 0; for (let i = 0; i < 120; i++) { runner.root.position.z += speed / 60; runner.update(1 / 60); if (i >= 60) { spine += pitch('DEF-spine003') / 60; head += pitch('DEF-head') / 60; } } return { spine, head }; };
+    const [walk, walkLean, run, runLean] = [move(1, 0), move(1, 0.3), move(5.5, 0), move(5.5, 0.3)];
+    expect(walkLean.spine).toBeCloseTo(walk.spine, 3);
+    expect(runLean.spine - run.spine).toBeGreaterThan(0.1);
+    expect(runLean.head - run.head).toBeLessThan((runLean.spine - run.spine) * 0.4);
+  });
   it('teletransporte replanta os pés em vez de esticar a perna', () => {
     simulate(animator, 1, straight(9));
     animator.root.position.set(30, 0, -20);

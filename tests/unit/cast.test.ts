@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { AnimationMixer, Box3, type Mesh, type Object3D, Vector3 } from 'three';
+import { AnimationMixer, Box3, type Mesh, type Object3D, Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { fallen, type Model, reaper, valkyrie } from '../../src/models/cast';
@@ -52,6 +52,44 @@ describe('golpes da foice', () => {
     expect(hand).toBeLessThan(0.16); // o osso é o punho; os dedos chegam a 11 cm dele
     expect(sole).toBeLessThan(0.16);
     expect(head).toBeGreaterThan(0.2);
+  });
+});
+
+describe('foice arrastada', () => {
+  /** Vira o herói 90° de uma vez, no segundo 0,5, com a foice arrastada; devolve a direção do cabo a cada passo. */
+  const drag = async (fps: number) => {
+    const hero = reaper(await load()), { root, weapon } = hero, ways: Vector3[] = [], tips: Vector3[] = [];
+    // No jogo, a animação refaz a pose do braço a cada quadro.
+    const pose: [Object3D, Quaternion][] = [];
+    root.traverse((o) => void pose.push([o, o.quaternion.clone()]));
+    for (let i = 0; i < fps * 1.5; i++) {
+      for (const [o, q] of pose) o.quaternion.copy(q);
+      root.rotation.y = i < fps * 0.5 ? 0 : Math.PI / 2;
+      root.updateMatrixWorld(true);
+      hero.tow.update(1 / fps, 1);
+      ways.push(new Vector3(0, 1, 0).transformDirection(weapon.object.matrixWorld));
+      tips.push(root.worldToLocal(weapon.object.localToWorld(weapon.tip.clone())));
+    }
+    return { ways, tips, fps };
+  };
+  it('fica baixa e atrás dele, sem entrar no chão', async () => {
+    const { tips, fps } = await drag(60), rest = tips[fps / 2 - 1]!;
+    expect(rest.z).toBeLessThan(-0.9);
+    expect(rest.y).toBeGreaterThan(0.05);
+    expect(rest.y).toBeLessThan(0.8);
+  });
+  it('na virada se atrasa e chega sem passar do ponto, igual a 30 e a 120 quadros por segundo', async () => {
+    const [slow, fast] = [await drag(30), await drag(120)], turned = ({ ways, fps }: typeof slow, t: number) => ways[Math.round((0.5 + t) * fps) - 1]!.angleTo(ways[fps / 2 - 1]!);
+    expect(turned(fast, 0.05)).toBeLessThan(1.3);
+    expect(turned(fast, 0.95)).toBeCloseTo(turned(slow, 0.95), 2);
+    expect(turned(slow, 0.2)).toBeCloseTo(turned(fast, 0.2), 1);
+    const path = fast.ways.slice(60).map((w) => w.angleTo(fast.ways.at(-1)!));
+    for (let i = 1; i < path.length; i++) expect(path[i]!).toBeLessThan(path[i - 1]! + 0.01);
+  });
+  it('com parte 0 não mexe no braço', async () => {
+    const hero = reaper(await load()), hand = hero.root.getObjectByName('DEF-handR')!, was = hand.quaternion.clone();
+    hero.tow.update(1 / 60, 0);
+    expect(hand.quaternion.equals(was)).toBe(true);
   });
 });
 

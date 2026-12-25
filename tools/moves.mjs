@@ -13,7 +13,7 @@ const s = await open({ args: ['--ignore-gpu-blocklist'] });
 const page = await s.browser.newPage();
 page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/ReadPixels|404/.test(m.text())) console.error('[página]', m.text().slice(0, 1200)); });
 page.on('pageerror', (e) => console.error('[erro]', e.message));
-await page.goto(`${s.url}studio.html`);
+await page.goto(`${s.url}studio.html${args.includes('--run') ? `?corrida=${opt('--run')}` : ''}`);
 await page.waitForFunction(() => window.studioReady, null, { timeout: 60_000 });
 if (!clip) console.log((await page.evaluate((w) => window.clips(w), who)).join('\n'));
 else {
