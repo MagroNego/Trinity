@@ -13,11 +13,11 @@ export const BUILDING_MATERIALS: Record<string, AsciiMaterialDef> = {
   chamine: { glyphs: '8%&#0S$963oxs=+:;.', color: '#a39c92', ink: [0.24, 0.95], gamma: 1.2, variety: 1, contour: 1.1, crease: 0.9, pattern: { kind: 'stones', size: [0.36, 0.22], strength: 0.95, relief: 0.7, tint: '#8b6f5c' } },
   viga: { glyphs: 'HMWN#I][!i:', color: '#74492c', ink: [0.3, 0.8], variety: 0.5, contour: 0, crease: 0, detail: { size: [0.16, 0.16, 0.16], strength: 0.4 } },
   tabua: { glyphs: 'HMN#%8I][}{!i:;', color: '#8f6540', ink: [0.24, 0.9], gamma: 1.15, variety: 1, contour: 0, crease: 0, pattern: { kind: 'planks', size: [0.2, 1.7], strength: 0.95, relief: 0.4, tint: '#6d5846' } },
-  telha: { glyphs: '#%&8UuOo0nmC=+:;.', color: '#a5553c', ink: [0.24, 0.95], gamma: 1.2, variety: 1, contour: 1.2, crease: 0.9, pattern: { kind: 'tiles', size: [0.3, 0.27], strength: 0.95, relief: 0.6, tint: '#7c4f48' } },
+  telha: { glyphs: '#%&8UuOo0nmC=+:;.', color: '#b85a3e', ink: [0.3, 0.98], gamma: 1.05, variety: 1, contour: 1.2, crease: 0.9, pattern: { kind: 'tiles', size: [0.3, 0.27], strength: 0.95, relief: 0.6, tint: '#7c4f48' } },
   ferragem: { glyphs: '#%8X=+:', color: '#6f7580', ink: [0.35, 1], variety: 0.3, contour: 0 },
   // De noite a janela acende; de dia o vidro só reflete o céu.
   'janela-acesa': { glyphs: '@#8%&0', color: '#ffbf5e', core: '#ffefb4', ink: [0.85, 1], variety: 0.4, contour: 0, crease: 0, glow: 2.4 },
-  'janela-apagada': { glyphs: '.:;=+x', color: '#5f7f96', ink: [0.25, 0.75], variety: 0.4, contour: 0, crease: 0 },
+  'janela-apagada': { glyphs: '~=+xoa', color: '#8fc0e0', ink: [0.5, 0.95], variety: 0.3, contour: 0, crease: 0 },
   escuro: { glyphs: ' .:', color: '#2b2420', ink: [0.1, 0.4], contour: 0, crease: 0 },
 };
 

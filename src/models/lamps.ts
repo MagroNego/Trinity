@@ -11,6 +11,8 @@ export const LAMP_MATERIALS: Record<string, AsciiMaterialDef> = {
   poste: { glyphs: 'HMWN#I][!i:', color: '#a87650', ink: [0.36, 0.95], variety: 0.5, contour: 0, crease: 0, detail: { size: [0.1, 0.3, 0.1], strength: 0.45 } },
   soco: { glyphs: '8%&#0S$oxs=+:', color: '#9b9a94', ink: [0.3, 0.95], variety: 0.8, contour: 0, crease: 0 },
   ferro: { glyphs: 'HMWN#8%X=+!i:', color: '#80848e', ink: [0.35, 0.95], variety: 0.35, contour: 0, crease: 0 },
+  // A bacia é a única peça larga de ferro: com contorno, a boca redonda aparece.
+  bacia: { glyphs: '#%&8X=+:', color: '#757b88', ink: [0.4, 0.95], variety: 0.15, contour: 1.15, crease: 0 },
   pano: { glyphs: '#%&8XZ=+~:', color: '#a08a72', ink: [0.3, 0.95], variety: 0.4, contour: 0, crease: 0 },
   'vidro-quente': { glyphs: '@#8%&0', color: '#ffab4a', core: '#fff2c0', ink: [0.88, 1], variety: 0.25, contour: 0, crease: 0, glow: 1.5 },
   'vidro-frio': { glyphs: '@#8%&0', color: '#5cc0ff', core: '#e8fbff', ink: [0.88, 1], variety: 0.25, contour: 0, crease: 0, glow: 1.5 },
@@ -144,12 +146,12 @@ function burning(seed: number, body: readonly Mesh[], at: number, spread: number
 export function brazier(seed: number, { height = 0.62, intensity = 2.5, distance = 5.4 } = {}): LightSource {
   const around = (i: number, n: number, r: number, y: number) => new Vector3(Math.cos(seed + (i * 2 * Math.PI) / n) * r, y, Math.sin(seed + (i * 2 * Math.PI) / n) * r);
   const iron = mergeGeometries([
-    tube(0.25, 0.12, 0.17, height - 0.085, 12), tube(0.28, 0.28, 0.045, height, 12), tube(0.06, 0.1, 0.05, height - 0.19, 8),
     ...[0, 1, 2].map((i) => rod(around(i, 3, 0.27, 0), around(i, 3, 0.15, height - 0.06), 0.027)),
     ...[0, 1, 2].map((i) => rod(around(i, 3, 0.23, height * 0.36), around(i + 1, 3, 0.23, height * 0.36), 0.016)),
   ]);
-  const wood = mergeGeometries([0, 1, 2, 3].map((i) => rod(around(i, 4, 0.24, height + 0.02), around(i + 2, 4, 0.02, height + 0.2), 0.034)));
-  return burning(seed, [part(iron, 'ferro'), part(wood, 'estaca')], height + 0.05, 0.17, 0.62, 5, intensity, distance);
+  const bowl = mergeGeometries([tube(0.25, 0.12, 0.19, height - 0.095, 14), tube(0.28, 0.27, 0.05, height, 14)]);
+  const wood = mergeGeometries([0, 1, 2, 3].map((i) => rod(around(i, 4, 0.19, height), around(i + 2, 4, 0.03, height + 0.22), 0.036)));
+  return burning(seed, [part(iron, 'ferro'), part(bowl, 'bacia'), part(wood, 'estaca')], height + 0.05, 0.17, 0.62, 5, intensity, distance);
 }
 
 /** Tocha de mão: vara com a ponta enrolada em pano. A origem é onde a mão segura, a `grip` do pé da vara. */
