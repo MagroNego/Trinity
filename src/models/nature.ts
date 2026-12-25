@@ -103,7 +103,7 @@ function clump(at: Vector3, size: Vector3, heart: Vector3, seed: number, rough =
 }
 
 /** Árvore de copa larga. Malhas `tronco` e `folha`. `detail` menor serve para as que só aparecem de longe. */
-export function tree(seed: number, height = 3.2, detail = 6): Group {
+export function tree(seed: number, height = 3.2, detail = 4): Group {
   const r = random(seed), h = height, wood: BufferGeometry[] = [], leaves: BufferGeometry[] = [];
   const lean = new Vector3((r() - 0.5) * 0.16 * h, 0, (r() - 0.5) * 0.16 * h);
   const fork = lean.clone().multiplyScalar(0.6).setY(h * 0.42), top = lean.clone().setY(h * 0.74);
@@ -127,7 +127,7 @@ export function tree(seed: number, height = 3.2, detail = 6): Group {
 
 /** Pinheiro: saias de galhos, cada uma com a barra recortada. Malhas `tronco` e `pinheiro`. */
 export function pine(seed: number, height = 3.6): Group {
-  const r = random(seed), h = height, out = new Builder(), LAYERS = 4, SIDES = 44, RINGS = 6;
+  const r = random(seed), h = height, out = new Builder(), LAYERS = 4, SIDES = 36, RINGS = 5;
   const wood = limb([new Vector3(0, -0.05, 0), new Vector3(0, h * 0.3, 0), new Vector3(0, h * 0.8, 0)], [0.045 * h, 0.034 * h, 0.01 * h]);
   for (let k = 0; k < LAYERS; k++) {
     const t = k / (LAYERS - 1), rim = h * (0.28 - 0.17 * t), low = h * (0.2 + 0.56 * t), high = low + h * (0.3 - 0.08 * t);
@@ -207,7 +207,7 @@ export function rocks(seed: number, size = 0.8, extra = 2): Group {
 export function bush(seed: number, size = 0.42, fruit = false): Group {
   const r = random(seed), heart = new Vector3(0, size * 0.25, 0), leaves: BufferGeometry[] = [], berries: BufferGeometry[] = [];
   const add = (at: Vector3, s: number) => {
-    leaves.push(clump(at, new Vector3(s, s * 0.85, s), heart, seed + leaves.length * 5.3, 1.15));
+    leaves.push(clump(at, new Vector3(s, s * 0.85, s), heart, seed + leaves.length * 5.3, 1.15, 3));
     if (!fruit) return;
     for (let i = 0; i < 5; i++) {
       const a = r() * Math.PI * 2, d = new Vector3(Math.cos(a), 0.5 + r() * 0.9, Math.sin(a)).normalize();

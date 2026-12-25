@@ -86,7 +86,7 @@ export function garden(): Object3D[] {
 
 /** Mata em volta: poucos modelos repetidos com giro e tamanho diferentes, para dar fundo à vista ampla. */
 export function forest(): Object3D[] {
-  const kinds = [pine(31, 4.2), tree(37, 3.9, 4), pine(43, 3.7), tree(47, 3.4, 4)];
+  const kinds = [pine(31, 4.2), tree(37, 3.9, 3), pine(43, 3.7), tree(47, 3.4, 3)];
   const spots: readonly (readonly [x: number, z: number, kind: number, size: number])[] = [
     [-6.6, -3.2, 0, 1], [-5.6, -5.6, 1, 1.05], [-3.6, -6.4, 2, 1.1], [-1.2, -7.2, 0, 1.08], [0.9, -7.4, 3, 1.1], [3, -7.8, 2, 1], [5.3, -7.7, 0, 1.12],
     [7.6, -6.2, 1, 1], [8.4, -3.8, 2, 1.1], [9.6, -1.4, 0, 1], [-7.9, -0.9, 2, 1.1], [-7.4, 1.6, 3, 1.05], [-7.2, 4, 0, 0.95], [-5.6, 6, 1, 0.95],
