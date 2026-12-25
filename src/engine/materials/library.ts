@@ -48,7 +48,10 @@ export interface AsciiMaterialDef {
   ink?: [number, number];
   /** >1 usa glifos mais vazios no meio-tom; <1, mais cheios. */
   gamma?: number;
-  /** Variação entre glifos de densidade parecida, 0..1. */
+  /**
+   * Quanto o sorteio mistura os glifos. Até 1, só os de densidade parecida; acima disso (3 a 6) a densidade
+   * vira um pontilhado, bom quando o conjunto dá um salto. Padrão 0,5.
+   */
   variety?: number;
   detail?: SurfaceDetail;
   pattern?: SurfacePattern;
