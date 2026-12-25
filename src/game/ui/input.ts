@@ -51,7 +51,8 @@ export class Input {
     });
     on('mousedown', (e: MouseEvent) => {
       if (this.capture) { e.preventDefault(); e.stopPropagation(); this.finish(`Mouse${e.button}`); return; }
-      if (this.menu) return;
+      // Num menu, o botão direito volta.
+      if (this.menu) { if (e.button === 2) this.onStep('volta'); return; }
       // O botão do meio ligaria a rolagem automática do navegador.
       if (e.button === 1) e.preventDefault();
       const a = this.actionOf(`Mouse${e.button}`);
@@ -118,6 +119,7 @@ export class Input {
     if (p.has('investida')) o.dash = true;
     if (p.has('pesado')) o.hard = true;
     if (p.has('aparar')) o.parry = true;
+    if (p.has('falar')) o.talk = true;
     for (const s of ['crescente', 'constelacao', 'eclipse', 'encanto', 'lua'] as const) if (p.has(s)) o[s] = true;
     p.clear();
     return o;

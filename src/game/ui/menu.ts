@@ -1,6 +1,9 @@
 /** Os menus: título, capítulos, opções, controles, pausa e fim. Cada tela é uma lista de linhas; teclado, mouse e controle andam nela do mesmo jeito. */
+import { FOLK, type NeighborId } from '../folk';
 import { type Graphics, PROFILES, type Quality } from '../graphics';
+import type { Journey } from '../journey';
 import { REALMS, type RealmId } from '../realms';
+import { FLOORS } from '../tower';
 import { mix, MOONLIGHT, NIGHT, PALE, smooth } from './cells';
 import { el } from './dom';
 import { rank, type Tally } from './hud';
@@ -8,8 +11,9 @@ import type { Input, Step } from './input';
 import { type Arch, blade, dusk, letters, LOOKS, moon, star, thread, wall } from './paint';
 import { type Action, DEFAULT_KEYS, keyMark, keyName, PAD, rebind, save, type Settings } from './settings';
 import type { Skin } from './skin';
+import { churchRows, coins, type Desk, packRows, type Row, sellRows, shopRows, sparks, sums, towerRows } from './trade';
 
-export type ScreenName = 'titulo' | 'capitulos' | 'opcoes' | 'controles' | 'pausa' | 'combos' | 'derrota' | 'vitoria';
+export type ScreenName = 'titulo' | 'capitulos' | 'opcoes' | 'controles' | 'pausa' | 'combos' | 'derrota' | 'vitoria' | 'loja' | 'vender' | 'mochila' | 'igreja' | 'torre';
 /** O que o menu pede ao jogo. */
 export interface MenuHost {
   start(id: RealmId): void;
@@ -22,20 +26,32 @@ export interface MenuHost {
   /** Qual tela está aberta; nos capítulos, qual carta. Serve para enquadrar o que aparece atrás. */
   look(screen: ScreenName, at: number): void;
   tally(): Tally;
+  /** Está num lugar de descanso: não há luta para refazer. */
+  resting(): boolean;
+  /** O que se lê quando ele vence. */
+  ending(): string;
   /** O lugar e a altura da luta, numa linha só. */
   where(): string;
-  /** Onde o herói está na tela, de 0 a 1. */
+  /** O que o herói juntou, e o aviso de que mudou: guardar e recalcular é com o jogo. */
+  journey: Journey;
+  changed(): void;
+  /** O que está em foco atrás do menu, de 0 a 1 na tela: o herói, ou quem fala com ele. */
   hero(): readonly [x: number, y: number];
 }
-interface Row { name: string; about: string; go?: () => void; turn?: (d: 1 | -1) => void; value?: () => string }
 
-const LIST_X = [0, 2.6, 0.9, 3.4, 1.6], PITCH = 5.7;
+const LIST_X = [0, 2.6, 0.9, 3.4, 1.6, 0.4];
+/** Distância entre as linhas de uma lista de `n`, em `rem`. */
+const pitch = (n: number) => (n > 5 ? 4.9 : 5.7), HUNG_PITCH = 4.1;
+/** Telas em tabela; as da praça mostram também a bolsa e as contas do herói. */
+const TRADE: ReadonlySet<ScreenName> = new Set(['loja', 'vender', 'mochila', 'igreja', 'torre'] as const), TABLES: ReadonlySet<ScreenName> = new Set(['opcoes', 'controles', 'combos', ...TRADE] as const);
+/** As que se abrem por cima do jogo parado, e fecham de volta para ele. */
+const OVER: ReadonlySet<ScreenName> = new Set(['pausa', 'loja', 'igreja', 'torre'] as const);
 const QUALITIES: readonly Quality[] = ['leve', 'equilibrado', 'cinema'];
 const LETTERS: readonly (readonly [name: string, scale: number, fine: boolean])[] = [['finas', 1, true], ['pequenas', 1, false], ['médias', 0.75, false], ['grandes', 0.6, false]];
 const ACTIONS: readonly (readonly [Action, string, string])[] = [
   ['cima', 'Andar para cima', 'Alavanca esquerda'], ['baixo', 'Andar para baixo', 'Alavanca esquerda'], ['esquerda', 'Andar para a esquerda', 'Alavanca esquerda'], ['direita', 'Andar para a direita', 'Alavanca esquerda'],
   ...([['ataque', 'Ataque normal'], ['pesado', 'Ataque carregado'], ['investida', 'Investida'], ['aparar', 'Aparar'], ['crescente', 'Crescente'], ['constelacao', 'Constelação'], ['eclipse', 'Eclipse'], ['encanto', 'Lâmina acesa'], ['lua', 'Lua cheia']] as const).map(([a, name]) => [a, name, PAD[a][1]] as const),
-  ['pausa', 'Pausa', 'Menu'],
+  ['falar', 'Falar', PAD.falar[1]], ['pausa', 'Pausa', 'Menu'],
 ];
 /** O que cada ordem de toques faz: `L` é o golpe normal, `P` o pesado, `S` o pesado segurado, `I` a investida, `A` aparar. */
 const COMBOS: readonly (readonly [keys: string, name: string, about: string])[] = [
@@ -57,6 +73,7 @@ const ABOUT: Partial<Record<Action, string>> = {
   aparar: 'Quem vai bater acende um instante antes: aparar ali desvia o golpe, abre a guarda dele e enche a lua. Vale para os golpes da valquíria, menos o salto. Errar deixa você parado.',
   crescente: 'Uma lua fina que atravessa todos na linha. Gasta 15 de lua.', constelacao: 'Marca até seis inimigos e estoura todos juntos. Gasta 35 de lua.',
   eclipse: 'Um sol negro que puxa todos para o meio e estoura. Gasta 45 de lua.', encanto: 'A lanterna acende a foice por sete segundos: fere mais, alcança mais, e a crescente sai em leque. Gasta 25 de lua.', lua: 'Derruba a lua inteira onde a luta está. Precisa da barra cheia.',
+  falar: 'No refúgio, abre a conversa com quem está perto. O golpe normal também serve.',
 };
 /** Um valor de 0 a 1 em letras, como as barras da cena. */
 const gauge = (v: number) => { const n = Math.round(v * 20); return `<span class="cheia">${'8'.repeat(n)}</span><span class="vazia">${'.'.repeat(20 - n)}</span><em>${Math.round(v * 100)}%</em>`; };
@@ -85,15 +102,20 @@ export class Menu {
   private live = false;
   private pad = false;
   private readonly remembered = new Map<ScreenName, number>();
+  /** Com quem ele fala, e quantas vezes já falou com cada um. */
+  private who: NeighborId = 'mirela';
+  private readonly visits = new Map<NeighborId, number>();
 
   constructor(private readonly root: HTMLElement, private readonly settings: Settings, private readonly input: Input, private readonly host: MenuHost) {
     input.onStep = (s) => this.step(s);
   }
 
   /** Aberto por cima da luta: não há lua nenhuma, só a noite. */
-  private get hung(): boolean { return this.stack[0] === 'pausa'; }
+  private get hung(): boolean { return OVER.has(this.stack[0]!); }
   get now(): ScreenName | null { return this.stack.at(-1) ?? null; }
   open(name: ScreenName): void { this.stack.length = 0; this.remembered.clear(); this.push(name); }
+  /** Abre a conversa com alguém da praça: a loja, a igreja ou a escada da torre. */
+  talk(id: NeighborId): void { this.who = id; this.visits.set(id, (this.visits.get(id) ?? -1) + 1); this.open(FOLK[id].sells ? 'loja' : id === 'celeste' ? 'igreja' : 'torre'); }
   close(): void { this.stack.length = 0; this.leaveScreen(); this.rows = []; this.nodes = []; }
   setPad(on: boolean): void { this.pad = on; const tip = this.screen?.querySelector<HTMLElement>('.dica'); if (tip) tip.innerHTML = this.tips(); }
   /** O lugar da carta aberta terminou de ser montado: a janela pode abrir. */
@@ -101,14 +123,14 @@ export class Menu {
 
   /** A parte em células de cada tela. */
   paint(skin: Skin, now: number, dt: number): void {
-    const { veil, fine, u, height, time } = skin, { disc, now: name } = this, look = name === 'derrota' ? LOOKS.queda : skin.look, cards = name === 'capitulos', table = name === 'opcoes' || name === 'controles' || name === 'combos', near = 1 - Math.exp(-9 * dt);
+    const { veil, fine, u, height, time } = skin, { disc, now: name } = this, look = name === 'derrota' ? LOOKS.queda : skin.look, cards = name === 'capitulos', table = !!name && TABLES.has(name), near = 1 - Math.exp(-9 * dt);
     const [x, r] = table ? DISC.tabela : DISC.lista, t = (now - this.born) / 1000, s = (now - this.chosen) / 1000;
     disc.k += ((name && !cards && !this.hung ? 1 : 0) - disc.k) * near;
     this.wallK += ((cards ? 1 : 0) - this.wallK) * (1 - Math.exp(-12 * dt));
     if (disc.k < 0.05) Object.assign(disc, { x, r }); else { disc.x += (x - disc.x) * near; disc.r += (r - disc.r) * near; }
     if (disc.k > 0.02) moon(veil, look, disc.x * u, height / 2, disc.r * u, smooth(0, 1, disc.k), time);
     if (this.wallK > 0.02) this.paintWall(skin, near);
-    this.paintNight(skin, name === 'pausa', dt);
+    this.paintNight(skin, name === 'pausa' || (!!name && TRADE.has(name)), dt);
     if (!name || !this.screen) return;
     if (cards) return;
     const node = this.nodes[this.at];
@@ -121,21 +143,24 @@ export class Menu {
       return;
     }
     if (name === 'titulo') letters(fine, skin.text('Trinity', 19), 5.6 * u, 2.4 * u, t, PALE, look.accent, Math.max(0, t - 0.85));
-    else letters(fine, skin.text(name === 'vitoria' ? 'A lua venceu' : 'Você caiu', name === 'vitoria' ? 10.2 : 12.4), 6 * u, 6 * u, t, PALE, name === 'vitoria' ? MOONLIGHT : look.accent);
+    else letters(fine, skin.text(name === 'vitoria' ? this.host.ending() : 'Você caiu', name === 'vitoria' ? 10.2 : 12.4), 6 * u, 6 * u, t, PALE, name === 'vitoria' ? MOONLIGHT : look.accent);
     // A constelação liga uma escolha à outra; a estrela da vez acende, e a lâmina passa por baixo do nome.
-    const box = this.screen.querySelector('.lista')!.getBoundingClientRect(), ratio = devicePixelRatio || 1, at = (i: number) => [(box.x * ratio) + (LIST_X[i % LIST_X.length]! - 1.6) * u, (box.y * ratio) + (i * PITCH + 2.6) * u] as const, n = this.rows.length;
+    const box = this.screen.querySelector('.lista')!.getBoundingClientRect(), ratio = devicePixelRatio || 1, at = (i: number) => [(box.x * ratio) + (LIST_X[i % LIST_X.length]! - 1.6) * u, (box.y * ratio) + (i * PITCH + 2.6) * u] as const, n = this.rows.length, PITCH = pitch(n);
     const nodes = [[1.2 * u, box.y * ratio - 5 * u] as const, ...this.rows.map((_, i) => at(i)), [2.4 * u, box.y * ratio + (n * PITCH + 4) * u] as const];
     for (let i = 1; i < nodes.length; i++) thread(fine, nodes[i - 1]!, nodes[i]!, mix(NIGHT, look.accent, 0.75), t * 5 - i * 0.7);
     for (let i = 0; i < n; i++) if (t > 0.12 + i * 0.09) star(fine, ...at(i), i === this.at ? 1.15 : 0.5, look.accent, time);
     if (node) { const b = skin.box(node.querySelector('b')!); blade(fine, b.x - 0.6 * u, b.y + b.height + 0.25 * u, b.width + 7 * u, 1.05 * u, (s - 0.03) / 0.15, PALE, look.accent, time); }
   }
   /** Por trás da pausa: a noite fecha a cena e deixa uma clareira em volta do herói. Nas telas de dentro, ela aperta. */
+  /** Numa conversa só o lado da lista escurece: quem fala com ele continua na luz da praça. */
+  private beside = false;
   private paintNight({ veil, u, width, height }: Skin, here: boolean, dt: number): void {
     const { night } = this, [x, y] = this.host.hero();
+    if (this.hung) this.beside = this.stack[0] !== 'pausa';
     night.k += ((this.hung ? 1 : 0) - night.k) * (1 - Math.exp(-(this.hung ? 11 : 16) * dt));
     if (night.k < 0.02) { night.k = 0; return; }
     night.open += ((here ? 1 : 0.35) - night.open) * (1 - Math.exp(-9 * dt));
-    dusk(veil, x * width, y * height, 21 * u, night.open, night.k);
+    dusk(veil, x * width, y * height, 21 * u, night.open, night.k, this.beside);
   }
   private paintWall(skin: Skin, near: number): void {
     const { width, height, u } = skin, floor = height - 14 * u, arches: Arch[] = [], cards = this.now === 'capitulos';
@@ -154,8 +179,7 @@ export class Menu {
 
   private push(name: ScreenName): void { if (this.now) this.remembered.set(this.now, this.at); this.stack.push(name); this.draw(); }
   private back(): void {
-    if (this.now === 'pausa') return this.host.resume();
-    if (this.stack.length < 2) return;
+    if (this.stack.length < 2) return this.hung ? this.host.resume() : undefined;
     this.stack.pop();
     this.draw();
   }
@@ -163,17 +187,22 @@ export class Menu {
 
   // -------------------------------------------------------------------------------------------------------- as linhas
   private list(name: ScreenName): Row[] {
-    const { host, settings } = this, reached = REALMS.find((r) => r.id === settings.reached), options: Row[] = [{ name: 'Opções', about: 'imagem, efeitos e tamanho das letras', go: () => this.push('opcoes') }, { name: 'Controles', about: 'teclado, mouse e controle', go: () => this.push('controles') }];
+    const { host, settings } = this, reached = REALMS.find((r) => r.id === settings.reached), desk: Desk = { journey: host.journey, done: () => { host.changed(); this.mark('feito'); this.refresh(); }, deny: () => this.mark('nega') }, haven = (about: string): Row => ({ name: 'Refúgio', about, go: () => host.start('refugio') }), options: Row[] = [{ name: 'Opções', about: 'imagem, efeitos e tamanho das letras', go: () => this.push('opcoes') }, { name: 'Controles', about: 'teclado, mouse e controle', go: () => this.push('controles') }];
     switch (name) {
       case 'titulo': return [
         ...(reached && reached !== REALMS[0] ? [{ name: 'Continuar', about: `capítulo ${reached.numeral}, ${reached.name}`, go: () => host.start(reached.id) }] : []),
         { name: 'Nova jornada', about: 'do bosque até a lua', go: () => host.start('bosque') },
-        { name: 'Capítulos', about: 'quatro lugares, quatro céus', go: () => this.push('capitulos') }, ...options];
-      case 'pausa': return [{ name: 'Voltar', about: 'a luta continua de onde parou', go: () => host.resume() }, { name: 'Combos', about: 'as sequências da foice', go: () => this.push('combos') }, { name: 'Refazer', about: 'volta à entrada da arena, com vida cheia', go: () => host.retry() }, ...options, { name: 'Sair', about: 'volta ao título; o capítulo fica guardado', go: () => host.leave() }];
-      case 'derrota': return [{ name: 'Levantar', about: 'volta à entrada da arena, na mesma onda', go: () => host.retry() }, { name: 'Sair', about: 'volta ao título; o capítulo fica guardado', go: () => host.leave() }];
-      case 'vitoria': return [{ name: 'Enfrentar de novo', about: 'a valquíria, outra vez', go: () => host.retry() }, { name: 'Capítulos', about: 'escolher outro lugar', go: () => this.push('capitulos') }, { name: 'Sair', about: 'volta ao título', go: () => host.leave() }];
+        haven('as lojas, a igreja e a Torre de Babel'), { name: 'Capítulos', about: 'quatro lugares, quatro céus', go: () => this.push('capitulos') }, ...options];
+      case 'pausa': return [{ name: 'Voltar', about: host.resting() ? 'de volta à praça' : 'a luta continua de onde parou', go: () => host.resume() }, { name: 'Combos', about: 'as sequências da foice', go: () => this.push('combos') }, { name: 'Mochila', about: 'amuletos, anéis, armadura e encaixes', go: () => this.push('mochila') }, ...(host.resting() ? [] : [{ name: 'Refazer', about: 'volta à entrada da arena, com vida cheia', go: () => host.retry() }, haven('larga esta luta e volta à praça; o que você juntou vai junto')]), ...options, { name: 'Sair', about: 'volta ao título; o capítulo fica guardado', go: () => host.leave() }];
+      case 'derrota': return [{ name: 'Levantar', about: 'volta à entrada da arena, na mesma onda', go: () => host.retry() }, haven('gastar o que juntou e voltar mais forte'), { name: 'Sair', about: 'volta ao título; o capítulo fica guardado', go: () => host.leave() }];
+      case 'vitoria': return [haven('gastar o que ganhou; a escada da torre espera'), { name: 'Enfrentar de novo', about: 'o mesmo inimigo, outra vez', go: () => host.retry() }, { name: 'Capítulos', about: 'escolher outro lugar', go: () => this.push('capitulos') }, { name: 'Sair', about: 'volta ao título', go: () => host.leave() }];
       case 'capitulos': return REALMS.map((r) => ({ name: r.name, about: r.line, go: () => host.start(r.id) }));
       case 'combos': return COMBOS.map(([keys, name, about]) => ({ name, about, value: () => [...keys].map((k) => { const a = ({ L: 'ataque', P: 'pesado', S: 'pesado', I: 'investida', A: 'aparar' } as const)[k as 'L' | 'P' | 'S' | 'I' | 'A']; return `${k === 'S' ? '<em class="segura">segurar</em>' : ''}<span class="golpe${a === 'pesado' ? ' forte' : ''}">${this.pad ? ACTIONS.find(([id]) => id === a)![2] : keyMark(settings.keys[a])}</span>`; }).join('') }));
+      case 'loja': return shopRows(desk, this.who, () => this.push('vender'));
+      case 'vender': return sellRows(desk);
+      case 'mochila': return packRows(desk);
+      case 'igreja': return churchRows(desk);
+      case 'torre': return towerRows(desk, (n) => host.start(FLOORS[n - 1]!.id));
       case 'opcoes': return this.options();
       case 'controles': return [
         ...ACTIONS.flatMap(([a, label, pad]): Row[] => [...(a === 'ataque' ? [{ name: 'Mirar', about: 'Golpes, carga e magias vão para onde o cursor aponta. Quem ataca pelo teclado mira para onde anda.\nNo controle: Alavanca direita.', value: () => '<span class="tecla">Mouse</span>' }] : []), ({ name: label, about: `${ABOUT[a] ?? ''}${ABOUT[a] ? '\n' : ''}No controle: ${pad}.`, value: () => settings.keys[a].map((k) => `<span class="tecla">${keyName(k)}</span>`).join(''), go: () => { void this.listen(a); } })]),
@@ -221,26 +250,29 @@ export class Menu {
 
   // -------------------------------------------------------------------------------------------------------- o desenho
   private tips(): string {
-    const key = (k: string, what: string) => `<kbd>${k}</kbd>${what}`, turns = this.now === 'opcoes', reads = this.now === 'combos', ok = this.pad ? 'A' : 'Enter', no = this.pad ? 'B' : 'Esc';
-    return [key(this.now === 'capitulos' ? '← →' : '↑ ↓', 'escolhe'), ...(turns ? [key('← →', 'ajusta')] : reads ? [] : [key(ok, this.now === 'controles' ? 'troca a tecla' : 'confirma')]), ...(this.stack.length > 1 || this.now === 'pausa' ? [key(no, 'volta')] : [])].join('     ');
+    const key = (k: string, what: string) => `<kbd>${k}</kbd>${what}`, turns = this.now === 'opcoes' || this.now === 'igreja', reads = this.now === 'combos', ok = this.pad ? 'A' : 'Enter', no = this.pad ? 'B' : 'Esc';
+    return [key(this.now === 'capitulos' ? '← →' : '↑ ↓', 'escolhe'), ...(turns ? [key('← →', 'ajusta')] : reads ? [] : [key(ok, this.now === 'controles' ? 'troca a tecla' : 'confirma')]), ...(this.stack.length > 1 || this.hung ? [`<button class="volta">${key(no, 'volta')}</button>`] : [])].join('     ');
   }
 
   private draw(): void {
     this.leaveScreen();
     const name = this.now!, s = el('div', `tela ${name}`);
     this.rows = this.list(name);
-    this.at = Math.min(this.remembered.get(name) ?? 0, this.rows.length - 1);
+    this.at = Math.min(this.remembered.get(name) ?? (name === 'torre' ? FLOORS.length - this.host.journey.floor : 0), this.rows.length - 1);
     this.screen = s;
     this.born = performance.now();
-    const head = { opcoes: 'Opções', controles: 'Controles', combos: 'Combos', pausa: 'Pausa', capitulos: 'Capítulos' }[name as string];
+    const head = { opcoes: 'Opções', controles: 'Controles', combos: 'Combos', pausa: 'Pausa', capitulos: 'Capítulos', vender: 'Vender', mochila: 'Mochila', loja: FOLK[this.who].name, igreja: FOLK.celeste.name, torre: 'Torre de Babel' }[name as string];
     if (head) s.append(el('h1', 'gotica', head));
     if (name === 'pausa') s.append(el('p', 'onde', this.host.where()));
+    if (TRADE.has(name)) { s.classList.add('troca'); if (this.stack.length === 1) { const { trade, says } = FOLK[this.who]; s.append(el('p', 'onde', `${trade}<q>${says[this.visits.get(this.who)! % says.length]}</q>`)); } s.append(el('div', 'bolsa'), el('div', 'soma')); }
     if (name === 'capitulos') this.drawCards(s);
     else {
-      if (name === 'opcoes' || name === 'controles' || name === 'combos') this.drawTable(s); else this.drawList(s, name);
+      if (TABLES.has(name)) this.drawTable(s); else this.drawList(s, name);
       s.append((this.about = el('p', 'sobre')));
     }
-    s.append(el('div', 'dica', this.tips()));
+    const tips = el('div', 'dica', this.tips());
+    tips.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.volta')) this.back(); });
+    s.append(tips);
     this.root.append(s);
     this.refresh();
     this.nodes.forEach((n, i) => {
@@ -254,7 +286,7 @@ export class Menu {
 
   private drawList(s: HTMLElement, name: ScreenName): void {
     const box = el('nav', 'lista');
-    this.nodes = this.rows.map((r, i) => { const b = el('button', 'item', `<b class="gotica">${r.name}</b>`); b.style.cssText = `--i:${i};left:${name === 'pausa' ? 0 : LIST_X[i % LIST_X.length]}rem;top:${i * (name === 'pausa' ? 5 : PITCH)}rem`; return b; });
+    this.nodes = this.rows.map((r, i) => { const b = el('button', 'item', `<b class="gotica">${r.name}</b>`); b.style.cssText = `--i:${i};left:${name === 'pausa' ? 0 : LIST_X[i % LIST_X.length]}rem;top:${i * (name === 'pausa' ? HUNG_PITCH : pitch(this.rows.length))}rem`; return b; });
     box.append(...this.nodes);
     if (name === 'titulo') s.append(el('p', 'lema', 'a foice, a lua e o inverno'));
     else if (name !== 'pausa') s.classList.add('fim');
@@ -266,7 +298,7 @@ export class Menu {
   }
   private drawTable(s: HTMLElement): void {
     const box = el('nav', 'tabela');
-    this.nodes = this.rows.map((r, i) => { const b = el('button', 'linha', `<span class="gotica">${r.name}</span><span class="valor"></span>`); b.style.setProperty('--i', String(i)); return b; });
+    this.nodes = this.rows.map((r, i) => { const b = el('button', 'linha', `<span class="gotica">${r.name}</span>${r.mid ? '<span class="meio"></span>' : ''}<span class="valor"></span>`); b.style.setProperty('--i', String(i)); return b; });
     box.append(...this.nodes);
     s.append(box);
   }
@@ -275,17 +307,27 @@ export class Menu {
     s.append(...this.nodes);
   }
 
-  private refresh(): void { this.rows.forEach((r, i) => { const v = this.nodes[i]?.querySelector('.valor'); if (v && r.value) { const html = r.value(); if (v.innerHTML !== html) v.innerHTML = html; } }); }
+  private refresh(): void {
+    const write = (e: Element | null | undefined, html: string | undefined) => { if (e && html !== undefined && e.innerHTML !== html) e.innerHTML = html; }, { journey: j } = this.host;
+    this.rows.forEach((r, i) => { const n = this.nodes[i]; write(n?.querySelector('.valor'), r.value?.()); write(n?.querySelector('.meio'), r.mid?.()); n?.classList.toggle('apagada', !!r.off?.()); });
+    write(this.screen?.querySelector('.bolsa'), coins(j.coins) + sparks(j.sparks));
+    write(this.screen?.querySelector('.soma'), sums(j));
+    this.tell();
+  }
+  /** O que a linha escolhida é. */
+  private tell(): void { const row = this.rows[this.at]; if (this.about && row) this.about.textContent = typeof row.about === 'string' ? row.about : row.about(); }
+  /** Um clarão na linha escolhida, ou um tranco quando não dá. */
+  private mark(how: 'feito' | 'nega'): void { const n = this.nodes[this.at]; if (!n) return; n.classList.remove('feito', 'nega'); void n.offsetWidth; n.classList.add(how); }
 
   private select(i: number): void {
     if (i === this.at) return;
     this.nodes[this.at]?.classList.remove('on');
     this.at = i;
-    const row = this.rows[i]!, node = this.nodes[i]!;
+    const node = this.nodes[i]!;
     node.classList.add('on');
     this.live = false;
     this.chosen = performance.now();
-    if (this.about) this.about.textContent = row.about;
+    this.tell();
     this.host.look(this.now!, i);
   }
 
@@ -295,6 +337,6 @@ export class Menu {
     if (s === 'cima' || s === 'baixo') { if (!across) move(s === 'cima' ? -1 : 1); }
     else if (s === 'esquerda' || s === 'direita') { const d = s === 'esquerda' ? -1 : 1; if (across) move(d); else row.turn?.(d); }
     else if (s === 'sim') row.go?.();
-    else if (s === 'volta' || (s === 'pausa' && this.now === 'pausa')) this.back();
+    else if (s === 'volta' || (s === 'pausa' && this.hung && this.stack.length === 1)) this.back();
   }
 }

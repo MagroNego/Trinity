@@ -1,4 +1,5 @@
 /** Painel da luta: vida, lua, poderes com a recarga, sequência de golpes, o chefe, o que ele acabou de juntar e o recado da hora. */
+import { FOLK, type NeighborId } from '../folk';
 import { ELEMENTS } from '../guardians';
 import { type Journey, LOOT } from '../journey';
 import { DASH, type Fight, type GameEvent, HERO, SPELLS } from '../rules';
@@ -148,9 +149,10 @@ export class Hud {
 
   private message(f: Fight): string {
     const key = (a: Fighting) => `<b class="golpe">${this.pad ? PAD[a][1] : keyMark(this.settings.keys[a])}</b>`;
+    if (f.stage === 'refugio') { const p = f.near ? FOLK[f.near as NeighborId] : null; return p ? `<span class="gotica quem">${p.name}</span>\n${key('falar')} ${p.ask}` : f.since > 3 && f.since < 11 ? 'chegue perto de alguém para falar\na passagem da lua leva de volta à jornada' : ''; }
     return f.stage === 'caminho' && !f.ambushed && f.since > 4 && f.since < 13 ? `${key('ataque')} golpe     ${key('pesado')} segure e solte: carregado     ${key('investida')} investida     ${key('aparar')} aparar\nquem vai bater acende: é a hora de aparar, e o golpe seguinte é o contra-ataque\no mouse mira; a lista de combos está na pausa` : '';
   }
   private headline(f: Fight): string {
-    return f.stage === 'onda' && f.since < 2 ? `Onda ${f.wave + 1} de ${f.place.waves.length}` : f.stage === 'passagem' && f.since > 1 ? 'A passagem abriu' : '';
+    return f.stage === 'onda' && f.since < 2 ? `Onda ${f.wave + 1} de ${f.place.waves.length}` : f.stage === 'vencido' && f.since > 1.2 ? 'Andar vencido' : f.stage === 'passagem' && f.since > 1 ? (f.place.climb ? 'A escada abriu' : 'A passagem abriu') : '';
   }
 }

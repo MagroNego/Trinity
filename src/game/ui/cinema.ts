@@ -1,5 +1,4 @@
 /** O que liga uma cena à outra: a cortina, as tarjas, o cartão de capítulo e a entrada da valquíria. */
-import type { REALMS } from '../realms';
 import { clamp, mix, NIGHT, PALE, smooth } from './cells';
 import { el } from './dom';
 import { cape, curtain, letterbox, letters, type Look, shade } from './paint';
@@ -43,7 +42,7 @@ export class Cinema {
     this.skin.root.append(node);
     setTimeout(() => { node.remove(); if (this.card === card) this.card = null; }, ms);
   }
-  chapter({ numeral, name, line }: (typeof REALMS)[number]): void { this.show(el('div', 'capitulo solta', `<div class="gotica numeral">Capítulo ${numeral}</div><div class="frase">${line}</div>`), name, false, CARD); }
+  chapter({ over, name, line }: { over: string; name: string; line: string }): void { this.show(el('div', 'capitulo solta', `<div class="gotica numeral">${over || '&nbsp;'}</div><div class="frase">${line}</div>`), name, false, CARD); }
   boss({ name, line }: { name: string; line: string }): void { this.show(el('div', 'chefe', `<div class="gotica nome">${name}</div><div class="frase">${line}</div>`), '', true, BOSS); }
   /** Tira o cartão e as tarjas. */
   clear(): void { this.card?.node.remove(); this.card = null; this.bars = false; this.tall = 0; }

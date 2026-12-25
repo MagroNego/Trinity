@@ -158,7 +158,10 @@ describe('refúgio', () => {
     f.travel(HOME);
     f.hero.moon = 100;
     const seen = run(f, 1, { ...STILL, attack: true, hard: true, parry: true, lua: true, crescente: true });
-    expect(seen).toEqual([]);
+    // Perto de alguém, o botão do golpe é o de falar; longe, não faz nada.
+    expect(seen).toEqual([{ type: 'conversa', id: 'ourives' }]);
+    f.hero.x -= 5;
+    expect(run(f, 1, { ...STILL, attack: true, hard: true, parry: true, lua: true, crescente: true })).toEqual([]);
     expect(f.hero.moon).toBe(100);
     for (let t = 0; t < 6; t += STEP) f.update(STEP, { x: 1, z: 0, dash: true });
     expect(f.stage).toBe('refugio');

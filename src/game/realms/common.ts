@@ -72,6 +72,8 @@ export interface Realm {
   roots: readonly Object3D[];
   update(time: number, dt: number, hero: Spot & { speed: number }): void;
   gate: Gate;
+  /** Antes de o lugar aparecer: a hora de vestir os materiais que ele divide com outros. */
+  enter?(): void;
   /** Zoom no caminho e na arena, quando não é o de sempre. */
   zoom?: readonly [path: number, arena: number];
   /** Pontos bonitos para a câmera do menu: onde olhar, zoom e segundos. */
@@ -145,6 +147,11 @@ export class Site {
   build<T extends Object3D>(o: T, u: number, v: number, turn = FACING, layer: LayerName | null = null): T {
     this.put(o, u, v, turn);
     return this.engine.add(o, { material: byName, layer: layer ?? buildingLayer, castShadow: buildingCastsShadow });
+  }
+  /** Construção com partes de tamanhos diferentes: o que é miúdo (`fine`) vai na grade do detalhe, e o que brilha (`lit`) não faz sombra. */
+  mount<T extends Object3D>(o: T, u: number, v: number, turn: number, y: number, fine: RegExp, lit: RegExp): T {
+    this.put(o, u, v, turn, y);
+    return this.engine.add(o, { material: byName, layer: (_m, s) => (fine.test(s.name) ? 'detail' : 'scenery'), castShadow: (m) => !lit.test((m.material as { name: string }).name) });
   }
   /** Peça que não projeta sombra: chão, água, brilho. */
   lay<T extends Object3D>(o: T, u: number, v: number, turn = 0, layer: LayerName = 'scenery', y = 0): T {

@@ -17,10 +17,16 @@ import { ELEMENTS, type Guardian, VALKYRIE_GUARD } from './guardians';
 import { fromCenter, THRONE, toWall } from './place';
 import { Puppet } from './puppet';
 import { createWorlds, type RealmId, REALMS, type Worlds } from './realms';
+import { FACING } from './realms/common';
+import { floorOf, FLOORS } from './tower';
 import { type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, LANES, lastCut, type Orders, PARRY, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
 
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
-const SHOTS = { caminho: 172, arena: 146, chefe: 112 } as const;
+const SHOTS = { caminho: 172, arena: 146, chefe: 112, conversa: 236 } as const;
+/** O que o quadro de um chefe guarda livre, em pixels na altura 1080: a barra de vida em cima, um respiro embaixo. */
+const ROOM = { top: 132, foot: 64 } as const;
+/** Em quantos degraus o quadro se abre quando os dois se afastam. São poucos: a cada mudança de zoom a grade inteira se refaz. */
+const WIDER = [1, 0.8, 0.64] as const;
 
 const byName = (_mesh: Object3D, source: { name: string }) => source.name;
 
@@ -51,8 +57,10 @@ export interface Game {
   idle(dt: number): void;
   /** Enquadra o herói numa fração da tela: 0,5 e 0,5 é o meio. O passeio da câmera até lá leva uns décimos. */
   frame(x: number, y: number, zoom: number, dt: number): void;
-  /** Onde o herói está na tela, de 0 a 1 a partir do alto, à esquerda. */
-  spot(): readonly [x: number, y: number];
+  /** Conversa: a câmera chega perto de alguém e o deixa à direita, para a lista caber ao lado. */
+  approach(who: { x: number; z: number }, dt: number): void;
+  /** Onde o herói, ou outro ponto do chão, está na tela, de 0 a 1 a partir do alto, à esquerda. */
+  spot(who?: { x: number; z: number }): readonly [x: number, y: number];
   /** O lugar do mundo sob um ponto da tela, em metros a partir do herói. É a mira do mouse. */
   under(x: number, y: number): { x: number; z: number };
   /** Aplica as opções gráficas. `lens` abre o foco raso, para o menu. */
@@ -403,9 +411,9 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     effects.hurled(fight.thrown, pace);
     effects.update(pace, fight.shots, lantern.heart);
     sparkle(pace);
-    closing = MathUtils.clamp(closing + (fight.closed && fight.stage !== 'vitoria' ? pace : -pace) / 0.5, 0, 1);
+    closing = MathUtils.clamp(closing + (fight.closed && fight.stage !== 'vitoria' && fight.stage !== 'refugio' ? pace : -pace) / 0.5, 0, 1);
     gate.grow(closing);
-    crossing = MathUtils.clamp(crossing + (fight.stage === 'passagem' || fight.stage === 'travessia' ? pace : -pace) / 0.8, 0, 1);
+    crossing = MathUtils.clamp(crossing + (fight.stage === 'passagem' || fight.stage === 'travessia' || fight.stage === 'refugio' ? pace : -pace) / 0.8, 0, 1);
     const { grade } = worlds.now.air;
     engine.grade.saturation = grade.saturation * (1 - 0.62 * effects.hush);
     engine.grade.contrast = grade.contrast + 0.12 * effects.hush;
@@ -431,7 +439,21 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       if (near.length) { aim.set(0, 1, 0); for (const f of near) { aim.x += f.x / near.length; aim.z += f.z / near.length; } goal.lerp(aim, Math.min(0.32, 2.6 / Math.max(0.1, goal.distanceTo(aim)))); }
       else goal.add(aim.set(Math.sin(h.heading), 0, Math.cos(h.heading)).multiplyScalar(0.8));
     }
-    const zoom = b ? Math.round(SHOTS.chefe / (0.5 + 0.5 * b.guard.size)) : fromCenter(h.x, h.z, fight.place) < fight.place.arena.r + 1.5 ? worlds.now.zoom?.[1] ?? SHOTS.arena : worlds.now.zoom?.[0] ?? SHOTS.caminho;
+    let wide = 0;
+    if (b && b.state !== 'vencida') {
+      // Quanto os dois ocupam de alto a baixo da tela, em metros: a cabeça de quem estiver mais em cima e os pés de quem estiver mais embaixo.
+      const sin = Math.sin(camera.pitch), cos = Math.cos(camera.pitch), away = (p: { x: number; z: number }) => -(p.x * Math.sin(FACING) + p.z * Math.cos(FACING)) * sin, tall = (b.state === 'desce' ? 5 : 6.3) * b.guard.size, base = SHOTS.chefe / (0.5 + 0.5 * b.guard.size);
+      const top = Math.max(away(b) + tall * cos, away(h) + 2 * cos), foot = Math.min(away(b), away(h)) - 0.3, fits = (1080 - ROOM.top - ROOM.foot) / (top - foot);
+      wide = WIDER.findIndex((k) => base * k <= fits);
+      if (wide < 0) wide = WIDER.length - 1;
+      // Só fecha de novo com folga, para não ficar indo e vindo na divisa.
+      if (wide < opened && base * WIDER[wide]! * 1.14 > fits) wide = opened;
+      const px = base * WIDER[wide]!, at = away(goal) + (goal.y) * cos, high = top - (540 - ROOM.top) / px, low = foot + (540 - ROOM.foot) / px;
+      // O herói manda: se não couber tudo, o que sai do quadro é a ponta de cima do chefe.
+      goal.y += (Math.min(Math.max(at, high), low) - at) / cos;
+    }
+    opened = wide;
+    const zoom = b ? Math.round((SHOTS.chefe / (0.5 + 0.5 * b.guard.size)) * WIDER[wide]!) : fromCenter(h.x, h.z, fight.place) < fight.place.arena.r + 1.5 ? worlds.now.zoom?.[1] ?? SHOTS.arena : worlds.now.zoom?.[0] ?? SHOTS.caminho;
     if (zoom !== from.zoomTo) Object.assign(from, { zoom: from.now, zoomTo: zoom, k: 0 });
     from.k = Math.min(1, from.k + dt / 0.9);
     from.now = MathUtils.lerp(from.zoom, from.zoomTo, MathUtils.smoothstep(from.k, 0, 1));
@@ -443,6 +465,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       camera.target.add(camera.groundDirection(1, 0, side).multiplyScalar(Math.sin(t * 1.3) * effects.shake * graphics.shake)).add(side.set(0, Math.cos(t * 1.7) * effects.shake * graphics.shake, 0));
     }
   };
+  let opened = 0;
   const settled = new Vector3(start.x, 1, start.z);
 
   const settle = () => {
@@ -469,7 +492,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   const game: Game = {
     engine, demo, fight, effects, step, follow, worlds,
     get graphics() { return graphics; },
-    get next() { return REALMS[REALMS.findIndex((r) => r.id === worlds.id) + 1]?.id ?? null; },
+    get next() { const i = REALMS.findIndex((r) => r.id === worlds.id), n = floorOf(worlds.id); return n ? FLOORS[n]?.id ?? null : i < 0 ? null : REALMS[i + 1]?.id ?? null; },
     onCross: (to) => game.travel(to),
     setGraphics(g, open = 0) { graphics = g; lens = open; demo.sun.castShadow = g.shadows; applyGraphics(engine, g, worlds.now.air, open); },
     travel(id) {
@@ -491,7 +514,15 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       framed.x = NaN;
     },
     idle(dt) { moveHero(dt); effects.update(dt, [], lantern.heart); sparkle(dt); worlds.update(engine.weather.time, dt, fight.hero); },
-    spot() { at.set(hero.root.position.x, 1.1, hero.root.position.z).project(engine.camera.object); return [(at.x + 1) / 2, (1 - at.y) / 2]; },
+    approach(who, dt) {
+      const { camera } = engine, k = 1 - Math.exp(-4.5 * dt);
+      // O herói e quem fala com ele cabem os dois; ao sair, `follow` abre o quadro a partir daqui.
+      Object.assign(from, { now: from.now + (SHOTS.conversa - from.now) * k, zoomTo: NaN });
+      camera.pixelsPerUnit = Math.round(from.now * (height / 1080));
+      goal.set((who.x * 2 + fight.hero.x) / 3, 1.05, (who.z * 2 + fight.hero.z) / 3).sub(camera.groundDirection(1, 0, side).multiplyScalar((0.27 * engine.renderer.domElement.width) / camera.pixelsPerUnit));
+      camera.target.copy(settled.lerp(goal, k));
+    },
+    spot(who = hero.root.position) { at.set(who.x, 1.1, who.z).project(engine.camera.object); return [(at.x + 1) / 2, (1 - at.y) / 2]; },
     under(x, y) {
       // Na altura do peito, e não no chão: quem mira põe o cursor no corpo do inimigo.
       const { camera } = engine, h = fight.hero;

@@ -16,13 +16,13 @@ canvas#view { display: block; }
 
 h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size: 7.4rem; color: #fff; animation: chega .35s both; }
 .capitulos h1.gotica { top: 2.6rem; font-size: 4.6rem; left: 5rem; }
-.pausa h1.gotica { left: 7.4rem; top: 9.4rem; font-size: 6.4rem; }
-.onde { position: absolute; left: 7.6rem; top: 17rem; margin: 0; color: var(--lugar); animation: chega .4s .06s both; }
-.pausa .lista { left: 7.6rem; top: 24rem; }
-.pausa .item { color: #7886ae; } .pausa .item b { font-size: 3.5rem; } .pausa .item.on { color: #fff; } .pausa .item.on b { scale: 1.1; text-shadow: 0 0 1.4rem rgb(160 190 255 / .55); }
+.pausa h1.gotica { left: 7.4rem; top: 6.4rem; font-size: 6.4rem; }
+.onde { position: absolute; left: 7.6rem; top: 14rem; margin: 0; color: var(--lugar); animation: chega .4s .06s both; }
+.pausa .lista { left: 7.6rem; top: 20.4rem; }
+.pausa .item { color: #7886ae; } .pausa .item b { font-size: 3.05rem; } .pausa .item.on { color: #fff; } .pausa .item.on b { scale: 1.1; text-shadow: 0 0 1.4rem rgb(160 190 255 / .55); }
 .pausa .sobre { left: 7.6rem; } .pausa .dica { left: 7.6rem; }
 .lema { position: absolute; left: 7.6rem; top: 24.6rem; margin: 0; color: var(--apagado); letter-spacing: .22em; font-size: .95rem; }
-.lista { position: absolute; left: 7rem; top: 31rem; }
+.lista { position: absolute; left: 7rem; top: 29.6rem; }
 .fim .lista { top: 33rem; }
 .item { position: absolute; border: 0; padding: 0; background: none; font: inherit; text-align: left; white-space: nowrap; cursor: pointer; color: var(--tinta); animation: chega .4s calc(.1s + var(--i) * .05s) cubic-bezier(.16, 1, .3, 1) both; }
 .item b { display: inline-block; padding: .2rem 0 .5rem; font-size: 3.7rem; transform-origin: 0 70%; transition: scale .16s cubic-bezier(.2, 1.4, .4, 1), color .12s; }
@@ -30,6 +30,7 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 @keyframes chega { from { translate: -3rem 0; opacity: 0; } }
 .sobre { position: absolute; left: 7.6rem; bottom: 6.6rem; width: 44rem; margin: 0; color: var(--lugar); white-space: pre-line; }
 .dica { position: absolute; left: 7.6rem; bottom: 2.7rem; color: var(--apagado); white-space: pre; font-size: .95rem; }
+.volta { border: 0; padding: 0; background: none; font: inherit; color: inherit; cursor: pointer; } .volta:hover { color: var(--claro); }
 .dica kbd, .tecla { font: inherit; color: var(--claro); } .dica kbd { margin-right: .6rem; }
 .dica kbd::before, .tecla::before { content: "["; color: var(--apagado); } .dica kbd::after, .tecla::after { content: "]"; color: var(--apagado); }
 
@@ -47,6 +48,18 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 .segura { color: var(--apagado); font-size: .9rem; }
 .golpe.forte { border-color: #cbb079; color: #f3dfae; }
 .linha.ouvindo .valor { color: var(--ouro); }
+
+/* A praça: loja, venda, mochila, igreja e torre. A lista à esquerda; quem fala com ele, à direita. */
+.troca h1.gotica { font-size: 6rem; top: 3.4rem; } .troca .onde { top: 10.2rem; } .onde q { margin-left: 1.6rem; color: var(--tinta); font-style: normal; }
+.troca .tabela { top: 14.6rem; width: 60rem; } .troca .linha { grid-template-columns: 19rem 1fr auto; height: 3.6rem; } .troca .linha .valor { grid-column: 3; }
+.meio { color: var(--apagado); white-space: nowrap; } .on .meio { color: var(--tinta); } .usa { font-weight: 500; color: var(--ouro); }
+.apagada .gotica { color: #6f7ba4; } .apagada.on .gotica { color: #b9c2e0; } .apagada .valor { opacity: .6; }
+.torre .linha { height: 3.15rem; } .troca .cheia, .troca .vazia { letter-spacing: .1em; }
+.troca .sobre { bottom: 9.6rem; width: 60rem; }
+.soma { position: absolute; left: 7.6rem; bottom: 6rem; color: var(--apagado); animation: chega .4s .12s both; } .soma span { margin-right: 2.6rem; }
+.troca .bolsa { position: absolute; right: 4rem; top: 3.6rem; font-size: 1.5rem; }
+.feito { animation: feito .5s; } @keyframes feito { from { color: var(--ouro); } }
+.nega { animation: nega .3s; } @keyframes nega { 20%, 60% { translate: .8rem 0; } 40%, 80% { translate: 2rem 0; } }
 
 .carta { position: absolute; top: 0; bottom: 0; border: 0; padding: 0; background: none; color: var(--tinta); font: inherit; text-align: center; cursor: pointer; }
 .carta .numeral { position: absolute; left: 0; right: 0; bottom: calc(100% - var(--topo)); font-size: 2.8rem; color: var(--lugar); }
@@ -74,6 +87,9 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 #hud .dona { position: absolute; left: 0; right: 0; top: 2.9rem; text-align: center; font-size: 1.1rem; letter-spacing: .5em; text-indent: .5em; text-transform: uppercase; color: var(--gelo); opacity: 0; transition: opacity .6s; } #hud .dona.on { opacity: 1; }
 #hud .golpes { position: absolute; text-align: right; letter-spacing: .2em; color: var(--lua); opacity: 0; transition: opacity .3s; } #hud .golpes.on { opacity: 1; }
 .aviso { position: absolute; left: 0; right: 0; bottom: 21%; text-align: center; white-space: pre; line-height: 1.9; opacity: 0; transition: opacity .4s; } .aviso.on { opacity: 1; }
+/* Numa praça não há luta: sobram a bolsa e os recados. */
+#hud.calmo .folha, #hud.calmo .poder, #hud.calmo::before { opacity: 0; } #hud .folha, #hud .poder { transition: opacity .5s; }
+.quem { font-size: 2.6rem; }
 #hud .bolsa { position: absolute; right: 2.4rem; top: 1.9rem; font-size: 1.2rem; opacity: 0; transition: opacity .5s; } #hud .bolsa.on { opacity: 1; }
 .moedas, .centelhas { margin-left: 1.8rem; color: var(--claro); } .moedas::before { content: "o"; margin-right: .5rem; color: var(--ouro); } .centelhas::before { content: "*"; margin-right: .5rem; color: var(--lua); }
 #hud .achados { position: absolute; right: 2.4rem; top: 4.3rem; text-align: right; line-height: 1.7; color: #e9d9b0; } .achados div { animation: chega-dir .3s both, some .6s 3s forwards; }
