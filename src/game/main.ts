@@ -2,6 +2,7 @@
 import mono from '../../assets/fonts/jetbrains-mono-latin-500.woff2?inline';
 import gothic from '../../assets/fonts/pirata-one-latin-400.woff2?inline';
 import { createGame, type Game } from './game';
+import { loadJourney, might, saveJourney } from './journey';
 import { type RealmId, REALMS } from './realms';
 import type { Orders } from './rules';
 import { Cinema } from './ui/cinema';
@@ -18,7 +19,7 @@ const style = document.createElement('style');
 style.textContent = `@font-face { font-family: "Pirata One"; src: url(${gothic}) format("woff2"); }\n@font-face { font-family: "Letra do mundo"; src: url(${mono}) format("woff2"); }\n${css}`;
 document.head.append(style);
 
-const settings = load();
+const settings = load(), journey = loadJourney();
 const size = () => {
   const r = (devicePixelRatio || 1) * settings.graphics.scale;
   canvas.style.width = `${innerWidth}px`;
@@ -34,6 +35,7 @@ async function start(): Promise<Game> {
   const skin = new Skin(engine, ui), input = new Input(settings), hud = new Hud(settings), cinema = new Cinema(skin);
   ui.append(hud.root);
   hud.resize(skin);
+  fight.might = might(journey);
   let playing = false, tally = freshTally(), over = false, lens = 0, shape = size().join();
   const applied = () => { game.setGraphics(settings.graphics, lens); const s = size(); if (s.join() !== shape) { shape = s.join(); game.resize(...s); } };
   const setLens = (v: number) => { lens = v; applied(); };
@@ -72,7 +74,7 @@ async function start(): Promise<Game> {
   const pause = () => { if (!playing || cinema.busy || menu.now) return; input.menu = true; input.release(); setLens(1); menu.open('pausa'); };
   const menu = new Menu(ui, settings, input, {
     look, apply: applied, tally: () => tally,
-    where() { const r = REALMS.find((o) => o.id === game.worlds.id)!, { stage, wave: n, place } = fight; return `${r.name}  ·  ${fight.boss ? 'a valquíria' : stage === 'onda' || stage === 'pausa' ? `onda ${n + 1} de ${place.waves.length}` : stage === 'passagem' ? 'a passagem está aberta' : 'a caminho'}`; },
+    where() { const r = REALMS.find((o) => o.id === game.worlds.id)!, { stage, wave: n, place } = fight; return `${r.name}  ·  ${fight.boss ? fight.boss.guard.name : stage === 'onda' || stage === 'pausa' ? `onda ${n + 1} de ${place.waves.length}` : stage === 'passagem' ? 'a passagem está aberta' : 'a caminho'}`; },
     hero: () => game.spot(),
     start(id) { void cinema.cross(LOOKS[id], () => { tally = freshTally(); enter(id); }); },
     resume: closeMenu,
@@ -100,8 +102,10 @@ async function start(): Promise<Game> {
       hud.react(fight.events, tally);
       for (const e of fight.events) {
         if (e.type === 'chefe') cinema.letterbox(true);
-        else if (e.type === 'pouso') { if (fight.stage === 'descida') cinema.boss(); }
+        else if (e.type === 'pouso') { if (fight.stage === 'descida') cinema.boss(fight.boss!.guard); }
         else if (e.type === 'queda') tally.falls++;
+        // Guardado a cada queda: fechar a página no meio da luta não perde nada.
+        else if (e.type === 'despojo') { journey.coins += e.coins; journey.sparks += e.sparks; if (e.loot) journey.bag[e.loot] += e.count; saveJourney(journey); }
       }
       first = { x: first.x, z: first.z, holding: first.holding, look: first.look };
       dt -= part;
@@ -152,7 +156,7 @@ async function start(): Promise<Game> {
       const f = engine.stats.interval.summary(), g = engine.stats.gpu.samples.summary();
       stats = settings.stats ? `quadro p50 ${f.p50.toFixed(1)}  p95 ${f.p95.toFixed(1)}  p99 ${f.p99.toFixed(1)} ms${g.count ? `\nGPU p50 ${g.p50.toFixed(1)}  p95 ${g.p95.toFixed(1)}  p99 ${g.p99.toFixed(1)} ms` : ''}` : '';
     }
-    if (playing) hud.update(fight, dt, stats);
+    if (playing) hud.update(fight, dt, stats, journey);
   };
   requestAnimationFrame(loop);
   boot.classList.add('on');
