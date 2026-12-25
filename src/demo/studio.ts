@@ -3,8 +3,10 @@ import { AnimationClip, DirectionalLight, HemisphereLight, Mesh, type Object3D, 
 import { AsciiEngine, WalkAnimator } from '../engine';
 import { HUMANOID_LEGS, HUMANOID_TORSO } from '../models/humanoid';
 import { CAST_MATERIALS, clipOf, fallen, guardian, reaper, valkyrie } from '../models/cast';
+import { FOLK_IDS, FOLK_MATERIALS, type FolkId, person } from '../models/folk';
 import { GUARD_IDS, guardPaint } from '../models/guardians';
 import { ELEMENTS, TOWER_GUARDS } from '../game/guardians';
+import { LAMP_MATERIALS } from '../models/lamps';
 import type { Lantern } from '../models/lantern';
 import type { Tow } from '../models/moves';
 import { loadModel } from './model';
@@ -17,7 +19,7 @@ declare global { interface Window { sheet: (o: SheetOptions) => string; clips: (
 /** O mesmo do jogo. */
 const LEAN = 0.12;
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!, engine = new AsciiEngine({ canvas, width: 320, height: 420 });
-for (const [name, def] of Object.entries({ ...GROUND_MATERIALS, ...CAST_MATERIALS })) engine.materials.define(name, def);
+for (const [name, def] of Object.entries({ ...GROUND_MATERIALS, ...LAMP_MATERIALS, ...CAST_MATERIALS, ...FOLK_MATERIALS })) engine.materials.define(name, def);
 engine.add(new Mesh(new PlaneGeometry(60, 60).rotateX(-Math.PI / 2)), { material: 'terra', castShadow: false });
 const sun = new DirectionalLight(), sky = new HemisphereLight(), fill = new DirectionalLight();
 sun.position.set(-3, 6, 4.5);
@@ -51,14 +53,33 @@ function actor(who: CastName) {
   return a;
 }
 
+/** Quem mora no refúgio não tem golpes: só a pose do ofício, olhando para onde `t` aponta. */
+const neighbors = new Map<string, ReturnType<typeof person>>();
+function neighbor(who: string, heading: number, look: number) {
+  for (const o of actors.values()) o.root.visible = false;
+  let p = neighbors.get(who);
+  if (!p) { neighbors.set(who, (p = person(model, who as FolkId, 0, 0, heading))); engine.add(p.root, { layer: 'character', material: byName }); }
+  for (const [name, o] of neighbors) o.root.visible = name === who;
+  engine.characterAnchor = p.root;
+  const to = heading + look, hero = look ? { x: Math.sin(to) * 2, z: Math.cos(to) * 2 } : { x: 99, z: 99 };
+  for (let i = 0; i < 90; i++) p.update(1 / 60, hero);
+}
+
 window.clips = (who) => [...actor(who).actions.keys()];
 window.sheet = ({ who, clip, times, heading = 0.35, zoom = 205, night = false, width = 330, height = 460 }) => {
   sun.color.set(night ? '#9db8f0' : '#ffe9c8'); sun.intensity = night ? 0.46 : 1.65;
   sky.color.set(night ? '#5574b8' : '#86a4d8'); sky.groundColor.set(night ? '#2a3048' : '#5c5244'); sky.intensity = night ? 0.28 : 0.82;
   fill.color.set(night ? '#5a78c8' : '#b4c4e6'); fill.intensity = night ? 0.14 : 0.42;
-  const a = actor(who), scale = a.root.scale.y, out = Object.assign(document.createElement('canvas'), { width: width * times.length, height }), g = out.getContext('2d')!;
+  const out = Object.assign(document.createElement('canvas'), { width: width * times.length, height }), g = out.getContext('2d')!;
   engine.resize(width, height);
   engine.camera.pixelsPerUnit = zoom;
+  if ((FOLK_IDS as readonly string[]).includes(who)) {
+    engine.camera.target.set(0, 0.95, 0);
+    times.forEach((t, i) => { neighbor(who, heading, t); for (let k = 0; k < 2; k++) engine.render(); g.drawImage(canvas, i * width, 0); });
+    return out.toDataURL('image/png');
+  }
+  for (const o of neighbors.values()) o.root.visible = false;
+  const a = actor(who), scale = a.root.scale.y;
   a.root.position.set(0, 0, 0);
   engine.camera.target.set(0, 0.95 * scale, 0);
   times.forEach((t, i) => {
