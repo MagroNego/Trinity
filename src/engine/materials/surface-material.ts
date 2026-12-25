@@ -1,4 +1,4 @@
-import { DoubleSide, GLSL3, GreaterDepth, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
+import { DoubleSide, GLSL3, GreaterDepth, ShaderMaterial, Vector2, Vector4 } from 'three';
 import type { AsciiMaterialRecord } from './library';
 import { LIGHT_GLSL, type LightUniforms } from '../scene/lights';
 import { NOISE_GLSL, WEATHER_GLSL, type WeatherUniforms } from '../scene/weather';
@@ -152,21 +152,11 @@ export function createSurfaceMaterial(def: AsciiMaterialRecord, lights: LightUni
     side: DoubleSide,
     defines: def.water?.current ? { CURRENT: '' } : {},
     uniforms: {
-      uAlbedo: { value: def.color },
-      uDetailSize: { value: new Vector3(...def.detail.size) },
-      uDetailStrength: { value: def.detail.strength },
-      uDetailFlow: { value: new Vector3(...(def.detail.flow ?? [0, 0, 0])) },
-      uCore: { value: def.core },
-      uPatternSize: { value: new Vector2(...(def.pattern?.size ?? [1, 1])) },
-      uPatternStrength: { value: def.pattern?.strength ?? 0 },
-      uRelief: { value: def.pattern?.relief ?? 0 },
-      uTint: { value: def.pattern?.tint ?? def.color },
-      uTintAmount: { value: def.pattern?.tint ? 1 : 0 },
+      ...def.live,
       uMaterialId: { value: def.id },
       uObjectId: { value: 0 },
       uFlash: { value: new Vector4(0, 0, 0, 0) },
       uVanish: { value: 0 },
-      uGlow: { value: def.glow },
       uWaves: { value: def.water?.waves ?? 0 },
       uShine: { value: def.water?.shine ?? 1 },
       uMirror: { value: def.water?.mirror ?? 1 },

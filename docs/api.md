@@ -217,6 +217,10 @@ já existe.
 | `detail` | nenhum | Manchas suaves na luz |
 | `water` | nenhum | Transforma a malha em água |
 
+`materials.retune(nome, opções)` troca a aparência de um material já em uso: tudo que é feito dele muda no mesmo quadro,
+sem refazer malha nem shader. Serve para dar outra paleta a um lugar ou a um personagem sem gastar mais um dos 256 materiais.
+O tipo do `pattern` tem de continuar o mesmo, e água não troca.
+
 Os caracteres `/ \ | - ( )` são recusados em `glyphs`. Eles são só dos contornos, que a engine desenha sozinha
 onde há borda ou dobra de verdade.
 

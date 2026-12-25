@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHARSET, CONTOUR_GLYPHS, GlyphAtlas, glyphIndex } from '../../src/engine/atlas/glyph-atlas';
 import { MODE } from '../../src/engine/ascii/params';
+import { Color } from 'three';
 import { MaterialLibrary } from '../../src/engine/materials/library';
 import { type CellResult, EMPTY_CELL, type Sample, selectGlyph } from '../select-reference';
 
@@ -164,6 +165,19 @@ describe('materiais', () => {
     expect(() => l.define('a', { glyphs: '@#', color: '#fff' })).toThrow(/já foi definido/);
     expect(() => l.define('b', { glyphs: '@█', color: '#fff' })).toThrow(/fora do ASCII/);
     expect(() => l.define('c', { glyphs: '@', color: '#fff' })).toThrow(/2 a/);
+  });
+  it('`retune` muda a aparência de quem já está na cena, sem trocar os objetos que o shader lê', () => {
+    const l = new MaterialLibrary(), look = { glyphs: '=o8', color: '#ff0000', pattern: { kind: 'cells' as const, size: [1, 1] as [number, number] } }, made = l.define('piso', look), { live, id } = made, color = live.uAlbedo, before = l.version;
+    l.retune('piso', { ...look, glyphs: '+x', color: '#0000ff', core: '#ffffff', glow: 1.2, mirror: 0.4, pattern: { kind: 'cells', size: [2, 3], tint: '#00ff00' } });
+    expect([l.get('piso'), made.id, made.live, made.live.uAlbedo]).toEqual([made, id, live, color]);
+    expect(live.uAlbedo).toBe(color);
+    expect((color!.value as Color).getHexString()).toBe('0000ff');
+    expect([live.uGlow!.value, live.uTintAmount!.value, (live.uPatternSize!.value as { x: number }).x, made.mirror, made.glyphs.length]).toEqual([1.2, 1, 2, 0.4, 2]);
+    expect(l.version).toBeGreaterThan(before);
+    // O padrão faz parte do shader, e água é outro shader.
+    expect(() => l.retune('piso', { glyphs: '=o8', color: '#fff' })).toThrow(/padrão/);
+    expect(() => l.retune('piso', { ...look, water: {} })).toThrow(/água/);
+    expect(() => l.retune('nada', look)).toThrow(/não definido/);
   });
 });
 

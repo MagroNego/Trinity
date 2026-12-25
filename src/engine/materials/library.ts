@@ -1,5 +1,5 @@
 import type { PatternKind } from './patterns';
-import { Color, type ColorRepresentation, DataTexture, FloatType, NearestFilter, RGBAFormat } from 'three';
+import { Color, type ColorRepresentation, DataTexture, FloatType, NearestFilter, RGBAFormat, Vector2, Vector3 } from 'three';
 import { CHARSET, CONTOUR_ONLY, type GlyphAtlas } from '../atlas/glyph-atlas';
 
 export interface SurfaceDetail {
@@ -127,7 +127,15 @@ export interface AsciiMaterialRecord {
   mirror: number;
   core: Color;
   water: { waves: number; shine: number; mirror: number; current: Color | null; speed: number; fall: boolean } | null;
+  /** @internal O que o shader da superfície lê: os mesmos objetos para todas as peças deste material. */
+  live: Record<string, { value: unknown }>;
 }
+const alive = (r: Omit<AsciiMaterialRecord, 'live'>): AsciiMaterialRecord['live'] => ({
+  uAlbedo: { value: r.color }, uCore: { value: r.core }, uGlow: { value: r.glow },
+  uDetailSize: { value: new Vector3(...r.detail.size) }, uDetailStrength: { value: r.detail.strength }, uDetailFlow: { value: new Vector3(...(r.detail.flow ?? [0, 0, 0])) },
+  uPatternSize: { value: new Vector2(...(r.pattern?.size ?? [1, 1])) }, uPatternStrength: { value: r.pattern?.strength ?? 0 }, uRelief: { value: r.pattern?.relief ?? 0 },
+  uTint: { value: r.pattern?.tint ?? r.color }, uTintAmount: { value: r.pattern?.tint ? 1 : 0 },
+});
 
 /** @internal Máximo de glifos por material. */
 export const MAX_SET = 28;
@@ -142,16 +150,40 @@ export class MaterialLibrary {
   version = 0;
 
   define(name: string, def: AsciiMaterialDef): AsciiMaterialRecord {
+    if (this.byName.has(name)) throw new Error(`Material "${name}" já foi definido`);
+    const id = this.records.length;
+    if (id >= MAX_MATERIALS) throw new Error(`Limite de ${MAX_MATERIALS} materiais`);
+    const made = this.make(id, name, def), record = { ...made, live: alive(made) };
+    this.records[id] = record;
+    this.byName.set(name, record);
+    this.version++;
+    return record;
+  }
+
+  /**
+   * Troca a aparência de um material já em uso: tudo que é feito dele muda junto, sem refazer malha nem shader. Serve para vestir um
+   * lugar ou um personagem com outra paleta. O tipo do padrão não muda (ele faz parte do shader), e água fica de fora.
+   */
+  retune(name: string, def: AsciiMaterialDef): AsciiMaterialRecord {
+    const old = this.get(name), next = this.make(old.id, name, def);
+    if (old.water || next.water) throw new Error(`Material "${name}": água não troca de aparência`);
+    if (old.pattern?.kind !== next.pattern?.kind) throw new Error(`Material "${name}": o padrão era "${old.pattern?.kind ?? 'nenhum'}" e não pode virar "${next.pattern?.kind ?? 'nenhum'}"`);
+    // Só o que está dentro de cada objeto muda: as peças prontas apontam para ele.
+    const fresh = alive(next);
+    for (const [key, u] of Object.entries(old.live)) u.value = fresh[key]!.value;
+    Object.assign(old, next);
+    this.version++;
+    return old;
+  }
+
+  private make(id: number, name: string, def: AsciiMaterialDef): Omit<AsciiMaterialRecord, 'live'> {
     const chars = [...new Set(def.glyphs)];
     const forbidden = chars.filter((c) => CONTOUR_ONLY.includes(c));
     if (forbidden.length) throw new Error(`Material "${name}": ${forbidden.join(' ')} só pode aparecer em contornos`);
     const unknown = chars.filter((c) => !CHARSET.includes(c));
     if (unknown.length) throw new Error(`Material "${name}": glifo fora do ASCII imprimível: ${unknown.join(' ')}`);
     if (chars.length < 2 || chars.length > MAX_SET) throw new Error(`Material "${name}": use de 2 a ${MAX_SET} glifos`);
-    if (this.byName.has(name)) throw new Error(`Material "${name}" já foi definido`);
-    const id = this.records.length;
-    if (id >= MAX_MATERIALS) throw new Error(`Limite de ${MAX_MATERIALS} materiais`);
-    const record: AsciiMaterialRecord = {
+    return {
       id, name,
       glyphs: chars.map((c) => CHARSET.indexOf(c)),
       color: new Color(def.color),
@@ -174,10 +206,6 @@ export class MaterialLibrary {
         current: def.water.current === undefined ? null : new Color(def.water.current),
       } : null,
     };
-    this.records[id] = record;
-    this.byName.set(name, record);
-    this.version++;
-    return record;
   }
 
   has(name: string): boolean { return this.byName.has(name); }
