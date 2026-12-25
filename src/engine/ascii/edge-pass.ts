@@ -6,6 +6,7 @@ import { FullscreenPass } from './fullscreen';
  *   r: silhueta — salto de profundidade maior que a inclinação da superfície explica
  *   g: dobra    — quina entre normais, sem confundir com a curvatura suave
  *   b: oclusão  — quanto a amostra está encaixada num canto ou logo atrás de algo
+ *   a: outro     — a silhueta é contra outro objeto ou contra o vazio, e não contra o próprio
  * Só o lado da frente é marcado; por isso o traço tem uma amostra de espessura e a cor
  * do objeto dono da borda.
  */
@@ -14,6 +15,7 @@ precision highp float;
 precision highp int;
 layout(location = 0) out vec4 oEdge;
 uniform sampler2D tNormalDepth;
+uniform sampler2D tId;
 uniform vec2 uSampleWorld;
 uniform float uDepthThreshold;
 uniform float uCreaseThreshold;
@@ -74,10 +76,14 @@ void main() {
         float front = inside ? texelFetch(tOccluder, at, 0).a : 0.0;
         if (front > 0.0 && front < me.w) continue;
       }
-      oEdge.r = 1.0;
+      oEdge.ra = vec2(1.0);
       continue;
     }
-    if (next.w - me.w > uDepthThreshold + dist * slope * 1.5) { oEdge.r = 1.0; continue; }
+    if (next.w - me.w > uDepthThreshold + dist * slope * 1.5) {
+      oEdge.r = 1.0;
+      if (texelFetch(tId, p, 0).gb != texelFetch(tId, p + dir, 0).gb) oEdge.a = 1.0;
+      continue;
+    }
     // Dobra: marcada uma vez por par de amostras, só para a direita e para cima.
     if (i == 1 || i == 3) continue;
     if (abs(next.w - me.w) > uDepthThreshold + dist * slope * 1.5) continue;
@@ -91,6 +97,7 @@ void main() {
 export function createEdgePass() {
   return new FullscreenPass('ascii:edge', FRAGMENT, {
     tNormalDepth: { value: null as Texture | null },
+    tId: { value: null as Texture | null },
     uSampleWorld: { value: new Vector2() },
     uDepthThreshold: { value: 0.12 },
     uCreaseThreshold: { value: 0.12 },

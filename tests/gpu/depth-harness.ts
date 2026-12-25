@@ -7,7 +7,7 @@ import { half, readCanvas, readCells } from './cells';
 import { samples, world } from './weather-harness';
 
 const plainBox = (x: number, y: number, z: number) => new Mesh(new BoxGeometry(x, y, z), new MeshBasicMaterial());
-const quiet = (engine: AsciiEngine) => Object.assign(engine.depth, { occlusion: 0, fade: 0 });
+const quiet = (engine: AsciiEngine) => Object.assign(engine.depth, { occlusion: 0, fade: 0, haze: 0, halo: 0, rim: 0 });
 
 /** Sombra de um bloco pela lâmpada, contra a conta exata: a reta do ponto até a luz cruza o bloco? */
 export function lampShadow(lampX: number, lampY: number, lampZ: number) {

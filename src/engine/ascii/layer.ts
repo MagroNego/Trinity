@@ -1,4 +1,4 @@
-import { NearestFilter, HalfFloatType, UnsignedByteType, type Vector2, WebGLRenderTarget, type Camera, type DataTexture, type Scene, type WebGLRenderer } from 'three';
+import { type Color, NearestFilter, HalfFloatType, UnsignedByteType, type Vector2, WebGLRenderTarget, type Camera, type DataTexture, type Scene, type WebGLRenderer } from 'three';
 import { GlyphAtlas, type FontWeight } from '../atlas/glyph-atlas';
 import type { GridFrame } from '../camera/grid-camera';
 import type { MaterialLibrary } from '../materials/library';
@@ -18,8 +18,8 @@ export interface LayerOptions {
   depthThreshold: number;
 }
 
-/** Sombra de canto (0..1, e o alcance em unidades) e o quanto o fundo se apaga além do foco. */
-export interface DepthCues { occlusion: number; reach: number; fade: number; focus: number; range: number }
+/** Sombra de canto (0..1, e o alcance em unidades) e o quanto o fundo se apaga e puxa para `air` além do foco. */
+export interface DepthCues { occlusion: number; reach: number; fade: number; haze: number; air: Color; focus: number; range: number }
 
 /** Camada já desenhada que pode tapar esta, e o deslocamento, em pixels, desta grade para a dela. */
 export interface Occluder { layer: AsciiLayer; shift: { x: number; y: number } }
@@ -114,6 +114,7 @@ export class AsciiLayer {
 
     const e = this.edgePass.uniforms;
     e.tNormalDepth.value = this.gbuffer.normalDepth;
+    e.tId.value = this.gbuffer.ids;
     e.uSampleWorld.value.set(cellWidth / samplesX, cellHeight / samplesY).divideScalar(pixelsPerUnit);
     e.uShade.value = cues.occlusion;
     e.uReach.value = cues.reach;
@@ -138,6 +139,8 @@ export class AsciiLayer {
     if (this.previous) s.uHistoryShift.value.set(world.x - this.previous.x, world.y - this.previous.y);
     s.tHistory.value = this.cells[0].textures[0]!;
     s.uFade.value = cues.fade;
+    s.uHaze.value = cues.haze;
+    s.uAir.value.copy(cues.air);
     s.uFocus.value = cues.focus;
     s.uFadeRange.value = cues.range;
     s.uHasParent.value = occluder !== null;
