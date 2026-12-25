@@ -1,5 +1,6 @@
 /** O que o jogo precisa saber sobre o esqueleto de `assets/models/humanoide.glb`. */
-import { MeshBasicMaterial, type Object3D, type SkinnedMesh, Vector3 } from 'three';
+import { BoxGeometry, Mesh, MeshBasicMaterial, type Object3D, type SkinnedMesh, Vector3 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { AsciiMaterialDef, LegBones } from 'glifo3d';
 
 const leg = (side: 'L' | 'R'): LegBones => ({ thigh: `DEF-thigh${side}`, shin: `DEF-shin${side}`, foot: `DEF-foot${side}`, toe: `DEF-toe${side}` });
@@ -22,7 +23,8 @@ export function holdInHand(humanoid: Object3D, object: Object3D): void {
 /** Roupa do humanoide; o nome do material na malha é a chave daqui. */
 export const CLOTHES_MATERIALS: Record<string, AsciiMaterialDef> = {
   pele: { glyphs: '0Oo8Q9Cesc=~', color: '#f2c9a2', ink: [0.5, 1], gamma: 0.9, variety: 0.2, crease: 0.55 },
-  cabelo: { glyphs: '%#&8mwnu~"', color: '#8a5a36', ink: [0.42, 1], variety: 0.4, crease: 0.4 },
+  cabelo: { glyphs: '%#&8mwnu~"', color: '#65422b', ink: [0.42, 1], variety: 0.4, crease: 0.4 },
+  olho: { glyphs: '#@', color: '#3a2a26', ink: [0.5, 1], variety: 0, contour: 0, crease: 0 },
   tunica: { glyphs: '8&%S$B3Z5Xaxos=+:', color: '#5f9be8', ink: [0.45, 1], gamma: 0.95, variety: 0.3, crease: 0.55 },
   camisa: { glyphs: '8&@S$QOaecosx=+~', color: '#f3e6cc', ink: [0.45, 1], gamma: 0.95, variety: 0.25, crease: 0.55 },
   calca: { glyphs: 'HNMW%#XZx=+!i:', color: '#b79468', ink: [0.42, 1], variety: 0.3, crease: 0.5 },
@@ -31,7 +33,8 @@ export const CLOTHES_MATERIALS: Record<string, AsciiMaterialDef> = {
 
 /** Que peça cobre um ponto do corpo, pelo osso que mais o move e pelo lugar na pose de repouso (de braços abertos). */
 function garment(bone: string, x: number, y: number, z: number): string {
-  if (/head/.test(bone)) return y > 1.765 || (z < 0.015 && y > 1.6) ? 'cabelo' : 'pele';
+  // A câmera olha de cima: com a linha do cabelo mais baixa, a testa toda viraria cabelo e o rosto sumiria.
+  if (/head/.test(bone)) return y > 1.8 || (z < -0.01 && y > 1.6) ? 'cabelo' : 'pele';
   if (/neck/.test(bone)) return y > 1.53 ? 'pele' : 'tunica';
   if (/shoulder|upper_arm|forearm/.test(bone)) return Math.abs(x) < 0.17 ? 'tunica' : Math.abs(x) < 0.68 ? 'camisa' : 'couro';
   if (/spine|hips/.test(bone)) return y > 0.995 && y < 1.06 ? 'couro' : 'tunica';
@@ -84,4 +87,17 @@ export function dress(humanoid: Object3D): void {
     });
     mesh.material = materials;
   });
+  addEyes(humanoid);
+}
+
+/** Dois pontos escuros presos ao osso da cabeça. Sem eles, de frente e de costas o personagem é quase igual. */
+function addEyes(humanoid: Object3D): void {
+  const skins: SkinnedMesh[] = [];
+  humanoid.traverse((o) => { if ((o as SkinnedMesh).isSkinnedMesh) skins.push(o as SkinnedMesh); });
+  const { skeleton, bindMatrix } = skins[0]!, head = skeleton.bones.findIndex((b) => /head$/i.test(b.name));
+  if (head < 0) throw new Error('O humanoide não tem um osso de cabeça');
+  // Medidas na pose de repouso; a inversa do osso leva para o espaço dele.
+  const eyes = mergeGeometries([-0.034, 0.034].map((x) => new BoxGeometry(0.03, 0.026, 0.02).translate(x, 1.705, 0.112)));
+  eyes.applyMatrix4(skeleton.boneInverses[head]!.clone().multiply(bindMatrix));
+  skeleton.bones[head]!.add(new Mesh(eyes, Object.assign(new MeshBasicMaterial(), { name: 'olho' })));
 }

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { type Mesh, type SkinnedMesh, Vector3 } from 'three';
+import { Box3, type Mesh, type SkinnedMesh, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { expect, it } from 'vitest';
 import { CLOTHES_MATERIALS, dress } from '../../src/models/humanoid';
@@ -34,5 +34,15 @@ it('vestir não perde triângulo, não abre a malha e só usa materiais definido
     for (const group of seen.values()) for (const v of group) torn = Math.max(torn, v.distanceTo(group[0]!));
     expect(torn).toBeLessThan(0.05);
   });
+  // Os olhos são uma malha à parte, na frente do rosto e na altura certa em pé.
+  human.updateMatrixWorld(true);
+  const eyes: Mesh[] = [];
+  human.traverse((o) => { if (((o as Mesh).material as { name?: string } | undefined)?.name === 'olho') eyes.push(o as Mesh); });
+  expect(eyes.length).toBe(1);
+  used.add('olho');
+  const at = new Box3().setFromObject(eyes[0]!).getCenter(new Vector3());
+  expect(at.y).toBeGreaterThan(1.6);
+  expect(at.z).toBeGreaterThan(0.05);
+  expect(Math.abs(at.x)).toBeLessThan(0.03);
   expect([...used].sort()).toEqual(Object.keys(CLOTHES_MATERIALS).sort());
 });
