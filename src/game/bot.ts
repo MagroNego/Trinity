@@ -1,12 +1,14 @@
 /** Um jogador de mentira, para as prévias e os testes: segue o caminho, bate, desvia na hora do golpe e usa as magias. */
-import { ARENA, fromCenter, PATH, type Spot } from './place';
+import { fromCenter, type Spot } from './place';
 import { BOSS, DASH, type Fight, FOES, isFoe, type Orders, radiusOf, SPELLS } from './rules';
 
 const distance = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export function createBot(): (fight: Fight) => Orders {
-  let leg = 0, hold = false;
+  let leg = 0, hold = false, here = '';
   return (fight) => {
+    const { arena: ARENA, path: PATH, throne, id } = fight.place;
+    if (id !== here) { here = id; leg = 0; }
     const { hero: h } = fight, go = (to: Spot, most = 1): Orders => { const d = distance(h, to); return d < 0.05 ? { x: 0, z: 0 } : { x: ((to.x - h.x) / d) * most, z: ((to.z - h.z) / d) * most }; };
     if (h.life <= 0) return { x: 0, z: 0 };
     // Uma tecla de ação por vez, solta no passo seguinte.
@@ -16,7 +18,7 @@ export function createBot(): (fight: Fight) => Orders {
       const flee = (from: Spot): Orders => {
         // Para longe do golpe, sem encostar no muro.
         const d = distance(h, from) || 1, side = Math.sin(h.x * 3 + h.z) > 0 ? 1 : -1; let x = (h.x - from.x) / d, z = (h.z - from.z) / d;
-        if (fromCenter(h.x + x * DASH.distance, h.z + z * DASH.distance) > ARENA.r - 0.6) [x, z] = [z * side, -x * side];
+        if (fromCenter(h.x + x * DASH.distance, h.z + z * DASH.distance, fight.place) > ARENA.r - 0.6) [x, z] = [z * side, -x * side];
         return press({ x, z, dash: true });
       };
       for (const f of fight.foes) { const k = FOES[f.kind]; if (f.state === 'golpe' && !f.struck && f.t > k.from - 0.13 && f.t < k.to && distance(h, f) < k.reach + 0.7 && h.dash <= 0) return flee(f); }
@@ -34,9 +36,12 @@ export function createBot(): (fight: Fight) => Orders {
         if (away > 3 && away < 9 && h.moon >= 45 && h.rest.crescente <= 0 && !b) return press({ ...to, crescente: true });
         if (away > 4.6 && h.dash <= 0) return press({ ...to, dash: true });
       }
+      // De passagem, abre a lâmina.
+      if (h.act?.kind === 'investida' && away < 1.6) return press({ ...to, attack: true });
       if (away < (isFoe(near) ? 2.1 : 2)) return press({ ...to, attack: true });
       return to;
     }
+    if (fight.stage === 'passagem') return go(throne);
     if (fight.closed) return distance(h, ARENA) > 2 ? go(ARENA) : { x: 0, z: 0 };
     while (leg < PATH.length && distance(h, { x: PATH[leg]![0], z: PATH[leg]![1] }) < 0.7) leg++;
     return go(leg < PATH.length ? { x: PATH[leg]![0], z: PATH[leg]![1] } : ARENA);

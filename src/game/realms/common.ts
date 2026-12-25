@@ -1,0 +1,265 @@
+/** O que os lugares novos têm em comum: medidas na direção da tela, chão, ar, passagem e enxames que acompanham a câmera. */
+import { Group, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry, PointLight, RingGeometry, ExtrudeGeometry, Shape, ShapeGeometry, Vector2, Vector3, Path } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { type AsciiEngine, type AsciiMaterialDef, type LayerName, LooseGlyphs, type LooseGlyphsOptions } from '../../engine';
+import { trail } from '../../demo/props';
+import { buildingCastsShadow, buildingLayer, type House } from '../../models/buildings';
+import { castsShadow, type LightSource, part } from '../../models/lamps';
+import { fallingLeaves } from '../../models/leaves';
+import { natureLayer } from '../../models/nature';
+import { MOONLIGHT } from '../../models/scythe';
+import { bare, constellation, moon } from '../arena';
+import { type FoeKind, fromCenter, offPath, type Place, type Spot } from '../place';
+
+const HALF = Math.SQRT1_2;
+/** Medidas na direção da tela: `u` para a direita, `v` para quem olha. Os lugares são pensados assim, e o mundo fica na diagonal. */
+export const frame = (origin: Spot) => (u: number, v: number): Spot => ({ x: origin.x + (u + v) * HALF, z: origin.z + (v - u) * HALF });
+export type Frame = ReturnType<typeof frame>;
+/** Giro que deixa a frente (+z) de um objeto virada para a câmera. */
+export const FACING = Math.PI / 4;
+
+export interface Layout {
+  id: string;
+  origin: Spot;
+  path: readonly (readonly [u: number, v: number, half: number])[];
+  arena: readonly [u: number, v: number, r: number];
+  leash?: number;
+  gate?: number;
+  ambush: { at: readonly [u: number, v: number]; wake: number; foes: readonly (readonly [kind: FoeKind, du: number, dv: number])[] };
+  posts?: readonly (readonly [u: number, v: number, r: number])[];
+  pillars?: readonly (readonly [u: number, v: number, r: number])[];
+  waves: readonly (readonly FoeKind[])[];
+}
+/** Passa um lugar pensado na tela para os números que as regras usam. O portão nasce onde o caminho encontra a arena. */
+export function layPlace(l: Layout): Place {
+  const at = frame(l.origin), arena = { ...at(l.arena[0], l.arena[1]), r: l.arena[2] }, points = l.path.map(([u, v, half]) => [at(u, v).x, at(u, v).z, half] as const);
+  const [lx, lz] = points.at(-1)!, away = Math.hypot(lx - arena.x, lz - arena.z), dx = (lx - arena.x) / away, dz = (lz - arena.z) / away, on = (r: number) => ({ x: arena.x + dx * r, z: arena.z + dz * r });
+  const gate = on(arena.r), inside = on(arena.r - 2.4), check = on(arena.r - 1.9), [sx, sz] = points[0]!, [nx, nz] = points[1]!;
+  const back = at(l.arena[0], l.arena[1] - l.arena[2] * 0.76);
+  return {
+    id: l.id, start: { x: sx, z: sz, heading: Math.atan2(nx - sx, nz - sz) }, arena, gate: { ...gate, half: l.gate ?? 1.8 },
+    path: [...points, [gate.x, gate.z, 1], [inside.x, inside.z, 1.1]], leash: l.leash ?? 2.6,
+    ambush: { ...at(...l.ambush.at), wake: l.ambush.wake, foes: l.ambush.foes.map(([kind, du, dv]) => { const p = at(du, dv); return [kind, p.x - l.origin.x, p.z - l.origin.z] as const; }) },
+    posts: (l.posts ?? []).map(([u, v, r]) => ({ ...at(u, v), r })), pillars: (l.pillars ?? []).map(([u, v, r]) => ({ ...at(u, v), r })),
+    throne: back, checkpoint: check, waves: l.waves, boss: false,
+  };
+}
+
+/** Luz, clima e cor de um lugar. */
+export interface Air {
+  sun: { color: string; intensity: number; from: readonly [x: number, y: number, z: number] };
+  sky: { color: string; ground: string; intensity: number };
+  fill: { color: string; intensity: number };
+  wet: number;
+  rain: number;
+  wind: readonly [x: number, z: number];
+  fog: { density: number; height: number; patches: number; color: string };
+  /** Cor geral: saturação, contraste, claros e escuros. */
+  grade: { saturation: number; contrast: number; light: readonly [number, number, number]; shadow: readonly [number, number, number] };
+  shafts: number;
+  halos: number;
+}
+
+/** Um lugar montado. */
+export interface Realm {
+  place: Place;
+  air: Air;
+  roots: readonly Object3D[];
+  update(time: number, dt: number, hero: Spot & { speed: number }): void;
+  gate: Gate;
+  /** Zoom no caminho e na arena, quando não é o de sempre. */
+  zoom?: readonly [path: number, arena: number];
+  /** Pontos bonitos para a câmera do menu: onde olhar, zoom e segundos. */
+  shots: readonly { at: Spot; up: number; zoom: number }[];
+}
+
+const plain = (name: string) => Object.assign(new MeshBasicMaterial(), { name });
+export const byName = (_mesh: Object3D, source: { name: string }) => source.name;
+
+/** Junta tudo de um lugar: cada coisa entra na engine e na lista que liga e desliga o lugar inteiro. */
+export class Site {
+  readonly at: Frame;
+  readonly roots: Object3D[] = [];
+  readonly gate: Gate;
+  readonly fires: LightSource[] = [];
+  readonly houses: House[] = [];
+  private readonly loops: { update(dt: number, x: number, z: number, speed: number): void }[] = [];
+  private readonly tiles: Tiles[] = [];
+  constructor(readonly engine: AsciiEngine, readonly layout: Layout, readonly place = layPlace(layout)) {
+    this.at = frame(layout.origin);
+    const [u, v, r] = layout.arena;
+    this.gate = moonGate(engine, this.at(u, v - r - 0.35));
+    this.roots.push(this.gate.object, this.gate.glow);
+  }
+
+  /** Cabe aqui algo de altura `h`? Nem no caminho nem na arena, e sem tapar quem passa por trás. */
+  free(u: number, v: number, h: number, margin = 0.5): boolean {
+    for (let k = 0; k <= h * 1.42; k += 0.5) {
+      const { x, z } = this.at(u, v - k);
+      if (offPath(x, z, this.place) < this.place.leash + margin || fromCenter(x, z, this.place) < this.place.arena.r + margin + 0.7) return false;
+    }
+    return true;
+  }
+  /** Espalha `count` coisas numa caixa da tela, sem encostar umas nas outras nem no caminho. */
+  scatter(count: number, seed: number, [u0, u1, v0, v1]: readonly [number, number, number, number], apart: number, h: number, put: (u: number, v: number, i: number) => void, taken: [number, number][] = []): [number, number][] {
+    for (let i = 0, n = 0; n < count && i < count * 30; i++) {
+      const u = u0 + (u1 - u0) * wild(seed + i * 1.37), v = v0 + (v1 - v0) * wild(seed + i * 2.71 + 50);
+      if (!this.free(u, v, h) || taken.some(([a, b]) => Math.hypot(a - u, b - v) < apart)) continue;
+      taken.push([u, v]);
+      put(u, v, n++);
+    }
+    return taken;
+  }
+  /** Folhas que se soltam das copas quando ele passa. */
+  shed(trees: readonly Object3D[], material = 'folha-solta'): void {
+    const leaves = fallingLeaves(trees, { count: 46 });
+    dress(leaves.object, { 'folha-solta': material });
+    this.roots.push(leaves.object);
+    this.engine.add(leaves.object, { layer: 'detail', material: byName, castShadow: false });
+    this.loops.push(leaves);
+  }
+  update(time: number, dt: number, hero: Spot & { speed: number }): void {
+    for (const f of this.fires) f.burn(time);
+    for (const h of this.houses) h.smoke(time);
+    for (const l of this.loops) l.update(dt, hero.x, hero.z, hero.speed);
+    for (const t of this.tiles) t.follow(this.engine.camera.target);
+  }
+  finish(air: Air, shots: Realm['shots']): Realm { return { zoom: [140, 122], place: this.place, air, roots: this.roots, gate: this.gate, shots, update: (t, dt, hero) => this.update(t, dt, hero) }; }
+
+  private put<T extends Object3D>(o: T, u: number, v: number, turn: number, y = 0): T {
+    const { x, z } = this.at(u, v);
+    o.position.set(x, y, z);
+    o.rotation.y = turn;
+    this.roots.push(o);
+    return o;
+  }
+  plant<T extends Object3D>(o: T, u: number, v: number, turn = u * 1.7 + v, size = 1): T {
+    this.put(o, u, v, turn).scale.multiplyScalar(size);
+    return this.engine.add(o, { material: byName, layer: natureLayer });
+  }
+  build<T extends Object3D>(o: T, u: number, v: number, turn = FACING, layer: LayerName | null = null): T {
+    this.put(o, u, v, turn);
+    return this.engine.add(o, { material: byName, layer: layer ?? buildingLayer, castShadow: buildingCastsShadow });
+  }
+  /** Peça que não projeta sombra: chão, água, brilho. */
+  lay<T extends Object3D>(o: T, u: number, v: number, turn = 0, layer: LayerName = 'scenery', y = 0): T {
+    this.put(o, u, v, turn, y);
+    return this.engine.add(o, { material: byName, layer, castShadow: false });
+  }
+  light(source: LightSource, u: number, v: number, turn = 0, shadow = false): LightSource {
+    this.put(source.object, u, v, turn);
+    source.light.castShadow = shadow;
+    this.engine.add(source.object, { layer: 'detail', material: byName, castShadow: castsShadow });
+    this.engine.contact(source.object, 0.17);
+    this.fires.push(source);
+    return source;
+  }
+  home(h: House, u: number, v: number, turn = FACING): House {
+    this.build(h.object, u, v, turn);
+    this.houses.push(h);
+    return h;
+  }
+  swarm(s: Tiles): void { this.tiles.push(s); this.roots.push(...s.tiles); this.engine.scene.add(...s.tiles); }
+  /** Chão inteiro e faixas por cima dele, em medidas da tela. */
+  ground(material: string, trails: readonly { material: string; seed: number; points: readonly (readonly [u: number, v: number, half: number])[] }[], discs: readonly { material: string; u: number; v: number; r: number; seed: number }[] = []): void {
+    const land = new Mesh(new PlaneGeometry(150, 150).rotateX(-Math.PI / 2), plain(material));
+    this.lay(land, 16, 0);
+    const lift = (i: number) => 0.0006 * (i + 1);
+    discs.forEach((d, i) => {
+      const edge = new Shape(Array.from({ length: 80 }, (_, k) => { const a = (k / 80) * Math.PI * 2, r = d.r * (1 + 0.045 * Math.sin(a * 5 + d.seed) + 0.03 * Math.sin(a * 11 + d.seed * 2)); return new Vector2(Math.cos(a) * r, Math.sin(a) * r); }));
+      this.lay(part(bare(new ShapeGeometry(edge).rotateX(-Math.PI / 2)), d.material), d.u, d.v, 0, 'scenery', lift(i + trails.length));
+    });
+    const zero = this.at(0, 0);
+    trails.forEach((t, i) => {
+      const shape = new Shape(trail(t.points.map(([u, v, half]) => { const p = this.at(u, v); return [p.x - zero.x, p.z - zero.z, half] as const; }), t.seed).map((p) => new Vector2(p.x, -p.y)));
+      this.lay(part(bare(new ShapeGeometry(shape).rotateX(-Math.PI / 2)), t.material), 0, 0, 0, 'scenery', lift(i));
+    });
+  }
+}
+
+/** Troca os materiais de um modelo pronto: a mesma árvore em outra estação. */
+export function dress<T extends Object3D>(o: T, names: Readonly<Record<string, string>>): T {
+  o.traverse((c) => {
+    const m = c as Mesh, now = (m.material as MeshBasicMaterial | undefined)?.name;
+    if (now && names[now]) m.material = plain(names[now]!);
+  });
+  return o;
+}
+
+export const REALM_MATERIALS: Record<string, AsciiMaterialDef> = {
+  // Outono.
+  'folha-outono': { glyphs: '@&%8#S$oxc*v"~+^:;', color: '#b8803f', ink: [0.2, 0.92], variety: 1, crease: 0, inner: 0, pattern: { kind: 'cells', size: [0.36, 0.3], strength: 0.75, relief: 0.8, grain: 0.5, tint: '#8c4d34' } },
+  'folha-rubra': { glyphs: '@&%8#S$oxc*v"~+^:;', color: '#a4523f', ink: [0.2, 0.92], variety: 1, crease: 0, inner: 0, pattern: { kind: 'cells', size: [0.36, 0.3], strength: 0.75, relief: 0.8, grain: 0.5, tint: '#73333a' } },
+  'folha-caindo': { glyphs: "*o+~'", color: '#e09a4c', ink: [0.6, 1], variety: 0.3, contour: 0, crease: 0, hold: 0.4 },
+  'grama-outono': { glyphs: ` .,'\`:;"^vwyYV*`, color: '#8f8c4c', ink: [0.1, 0.85], gamma: 2.9, variety: 2.6, shade: 1, fill: 0.42, contour: 0, pattern: { kind: 'tufts', size: [0.36, 0.25], strength: 0.95, relief: 0.3, grain: 0.85, tint: '#b5783c' } },
+  // Piso de templo tomado pela grama: pedra clara com verde nas juntas.
+  ruina: { glyphs: ` .,'\`:;=+oxs`, color: '#a59a84', ink: [0.1, 0.84], gamma: 1.9, variety: 1.4, shade: 1, fill: 0.4, contour: 0, pattern: { kind: 'cells', size: [1.05, 0.85], strength: 1, relief: 0.8, grain: 0.45, tint: '#7f8a5c' } },
+  'capim-seco': { glyphs: 'WYVvy*+^:;,', color: '#c2a066', ink: [0.3, 0.9], variety: 0.6, crease: 0 },
+  // Chuva.
+  'grama-chuva': { glyphs: ` .,'\`:;"^vwyYV*`, color: '#4c6660', ink: [0.1, 0.76], gamma: 2.7, variety: 2.2, shade: 1, fill: 0.34, contour: 0, pattern: { kind: 'tufts', size: [0.36, 0.25], strength: 0.95, relief: 0.3, grain: 0.85, tint: '#5c7a68' } },
+  calcada: { glyphs: ` .,:;=+oxsn0`, color: '#7f8698', ink: [0.12, 0.86], gamma: 1.5, variety: 0.8, shade: 1, fill: 0.32, mirror: 0.34, contour: 0, pattern: { kind: 'cells', size: [0.42, 0.34], strength: 1, relief: 0.7, grain: 0.3, tint: '#6a6f86' } },
+  praca: { glyphs: ` .,'\`:;=+ox`, color: '#8a90a4', ink: [0.1, 0.78], gamma: 1.8, variety: 0.7, shade: 1, fill: 0.3, mirror: 0.42, contour: 0, pattern: { kind: 'cells', size: [0.86, 0.7], strength: 0.95, relief: 0.6, grain: 0.3, tint: '#747a92' } },
+  'agua-parada': { glyphs: ' .:~=', color: '#5f93b8', core: '#cfe9f7', ink: [0.1, 0.6], variety: 0.6, shade: 1, fill: 0.5, mirror: 0.6, contour: 0, crease: 0, hold: 0.4, detail: { size: [0.3, 0.3, 0.3], strength: 0.6, flow: [0.05, 0, 0.08] } },
+  // Inverno.
+  nevado: { glyphs: ` .,'\`:;*`, color: '#dce6f4', ink: [0.04, 0.7], gamma: 3.4, variety: 2.2, shade: 1, fill: 0.62, contour: 0, pattern: { kind: 'tufts', size: [1.9, 0.8], strength: 0.7, relief: 0.8, grain: 0.7, tint: '#a9c0dd' } },
+  'neve-pisada': { glyphs: ` .,'\`:;=+ox`, color: '#9db0cc', ink: [0.08, 0.76], gamma: 2.6, variety: 2.4, shade: 1, fill: 0.5, contour: 0, pattern: { kind: 'tufts', size: [0.5, 0.3], strength: 0.8, relief: 0.6, grain: 0.8, tint: '#7f8fae' } },
+  'gelo-lago': { glyphs: ` .,:;=+x`, color: '#6f9cc6', core: '#dff3ff', ink: [0.04, 0.62], gamma: 3, variety: 1.4, shade: 1, fill: 0.55, mirror: 0.72, contour: 0, pattern: { kind: 'cells', size: [2.6, 2.1], strength: 0.75, relief: 0.35, grain: 0.15, tint: '#4d78ad' } },
+  'telha-neve': { glyphs: '#%&8UuOo0nmC=+:;.', color: '#d3deec', ink: [0.2, 0.9], gamma: 1.2, variety: 0.9, contour: 1.1, crease: 0.8, pattern: { kind: 'tiles', size: [0.3, 0.27], strength: 0.6, relief: 0.6, tint: '#9db2cc' } },
+  'pedra-neve': { glyphs: ' .:~+*=irscxznvuopqwdaQ0%&#@', color: '#b9c6da', ink: [0, 1], gamma: 1.2, variety: 1.1, fill: 0.34, shade: 1, contour: 0, crease: 0, pattern: { kind: 'cells', size: [0.4, 0.28], strength: 0.55, relief: 0.9, grain: 0.8, tint: '#8291ae' } },
+  'passagem-pedra': { glyphs: ' .:=+oxs0%#8@', color: '#a9b0c8', ink: [0.1, 1], gamma: 1.1, variety: 0.6, fill: 0.3, shade: 1, contour: 0.9, crease: 0.5 },
+  'passagem-luz': { glyphs: '+*xo8', color: '#6f9bff', core: '#eaf2ff', ink: [0.75, 1], variety: 0.3, contour: 0, crease: 0, hold: 0.5, glow: 1.7 },
+  'passagem-veu': { glyphs: ' .:+*', color: '#4f7dff', core: '#a9c8ff', ink: [0.2, 0.8], variety: 1.5, contour: 0, crease: 0, hold: 0.3, glow: 0.8, fill: 0.5, detail: { size: [0.35, 0.35, 0.35], strength: 0.9, flow: [0.25, 0.5, 0] } },
+};
+
+export interface Gate { object: Object3D; glow: Object3D; /** 0 fechada, 1 aberta. */ open(k: number): void; light: PointLight }
+
+/** A passagem: uma lua de pedra em pé, com constelação na borda. Aberta, acende e enche de luz. */
+export function moonGate(engine: AsciiEngine, at: Spot): Gate {
+  const object = new Group(), glow = new Group(), R = 1.75, inner = 1.42, shift = [0.16, 0.14] as const, up = R - 0.12;
+  const stand = (o: ExtrudeGeometry | ShapeGeometry) => bare(o).translate(0, up, 0);
+  object.add(part(stand(new ExtrudeGeometry(moon(R, inner, ...shift), { depth: 0.42, bevelEnabled: false, curveSegments: 36 }).translate(0, 0, -0.21) as ExtrudeGeometry), 'passagem-pedra'));
+  const base = new Shape([new Vector2(-1.5, 0), new Vector2(1.5, 0), new Vector2(1.2, 0.22), new Vector2(-1.2, 0.22)]);
+  object.add(part(bare(new ExtrudeGeometry(base, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5)), 'passagem-pedra'));
+  const rim = new Shape().absarc(shift[0], shift[1], inner, 0, Math.PI * 2, false);
+  rim.holes.push(new Path().absarc(shift[0], shift[1], inner - 0.07, 0, Math.PI * 2, true));
+  const marks = [[-1.2, 0.72, 0.12], [-1.42, 0.1, 0.16], [-1.3, -0.5, 0.12], [-0.95, -1.05, 0.15]] as const;
+  glow.add(part(mergeGeometries([stand(new ExtrudeGeometry(rim, { depth: 0.08, bevelEnabled: false, curveSegments: 40 }).translate(0, 0, 0.18) as ExtrudeGeometry), stand(new ExtrudeGeometry(constellation(marks, [[0, 1], [1, 2], [2, 3]], 0.04), { depth: 0.03, bevelEnabled: false }).translate(0, 0, 0.22) as ExtrudeGeometry)]), 'passagem-luz'));
+  const veil = part(stand(new ShapeGeometry(new Shape().absarc(shift[0], shift[1], inner - 0.05, 0, Math.PI * 2, false), 40)), 'passagem-veu'), light = new PointLight(MOONLIGHT, 0, 7, 1.3);
+  light.position.set(0, 1.4, 0.9);
+  for (const g of [object, glow]) { g.position.set(at.x, 0, at.z); g.rotation.y = FACING; }
+  glow.add(veil, light);
+  engine.add(object, { material: byName });
+  engine.add(glow, { material: byName, layer: 'detail', castShadow: false });
+  const open = (k: number) => { glow.visible = k > 0.01; veil.scale.setScalar(Math.max(0.01, k)); veil.position.y = up * (1 - k); light.intensity = 7 * k; };
+  open(0);
+  return { object, glow, open, light };
+}
+
+/**
+ * Enxame sem fim: o mesmo ladrilho de caminhos repetido em volta da câmera. Cada ladrilho fica parado no mundo e só muda de
+ * lugar quando sai da tela, então o que cai continua preso ao cenário, e não à lente.
+ */
+export class Tiles {
+  readonly tiles: LooseGlyphs[];
+  constructor(readonly side: number, options: Omit<LooseGlyphsOptions, 'paths'> & { paths?: never }, at: (q: (k: number) => number, t: number) => readonly [x: number, y: number, z: number, light: number], count = 260) {
+    const { steps } = options, wild = (n: number) => { const s = Math.sin(n * 57.31 + 11.7) * 43758.5453; return s - Math.floor(s); }, paths = new Float32Array(count * steps * 4);
+    for (let i = 0; i < count; i++) for (let k = 0; k < steps; k++) {
+      const [x, y, z, light] = at((j) => wild(i * 5.17 + j * 2.93 + count), k / (steps - 1));
+      paths.set([x * side, y, z * side, light], (i * steps + k) * 4);
+    }
+    this.tiles = [0, 1, 2, 3].map(() => new LooseGlyphs({ ...options, paths }));
+  }
+  follow({ x, z }: Spot): void {
+    const s = this.side;
+    this.tiles.forEach((t, i) => {
+      const ox = i & 1 ? s : 0, oz = i >> 1 ? s : 0;
+      t.position.set(Math.round((x - ox) / (2 * s)) * 2 * s + ox, 0, Math.round((z - oz) / (2 * s)) * 2 * s + oz);
+      t.updateMatrixWorld();
+    });
+  }
+}
+
+/** Anel chato no chão. */
+export const annulus = (a: number, b: number, material: string) => part(bare(new RingGeometry(a, b, 72).rotateX(-Math.PI / 2)), material);
+export const v3 = (x: number, y: number, z: number) => new Vector3(x, y, z);
+export const wild = (n: number) => { const s = Math.sin(n * 91.7 + 13.1) * 43758.5453; return s - Math.floor(s); };

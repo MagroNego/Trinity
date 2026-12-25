@@ -17,7 +17,7 @@ const plain = (name: string) => Object.assign(new MeshBasicMaterial(), { name })
 
 const noise = new ImprovedNoise();
 /** Faixa de largura variável ao longo de pontos do chão, com a beirada irregular. */
-function trail(points: readonly (readonly [number, number, number])[], seed: number): Vector2[] {
+export function trail(points: readonly (readonly [number, number, number])[], seed: number): Vector2[] {
   const curve = new CatmullRomCurve3(points.map(([x, z]) => new Vector3(x, 0, z))), STEPS = points.length * 14;
   const left: Vector2[] = [], right: Vector2[] = [];
   for (let i = 0; i <= STEPS; i++) {

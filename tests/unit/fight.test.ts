@@ -2,7 +2,11 @@
 import { describe, expect, it } from 'vitest';
 import { createBot } from '../../src/game/bot';
 import { ARENA, CHECKPOINT, fromCenter, GATE, keepIn, keepNear, LEASH, offPath, PATH, POSTS, STONES, toWall } from '../../src/game/place';
-import { BOSS, DASH, type Boss, Fight, type Foe, FOES, type GameEvent, HERO, MOONLIT, type Orders, SLASHES, SPELLS, WAVES } from '../../src/game/rules';
+import { layPlace } from '../../src/game/realms/common';
+import { LAYOUT as BOSQUE } from '../../src/game/realms/bosque';
+import { LAYOUT as PASSO } from '../../src/game/realms/passo';
+import { LAYOUT as VILA } from '../../src/game/realms/vila';
+import { BOSS, DASH, type Boss, EVADE, Fight, type Foe, FOES, type GameEvent, HASTE, HERO, MOONLIT, type Orders, RIP, SLASHES, SPELLS, WAVES } from '../../src/game/rules';
 
 const START = { x: -2.4, z: 7, heading: 0 }, STILL: Orders = { x: 0, z: 0 }, STEP = 1 / 60;
 const run = (f: Fight, time: number, orders: Orders = STILL, each: () => void = () => {}): GameEvent[] => {
@@ -36,9 +40,9 @@ function boss(state: Boss['state'] = 'anda', ahead = 3.6): { f: Fight; b: Boss }
 describe('golpes: janela curta, dano alto', () => {
   it('a lâmina só fere dentro da janela', () => {
     const { f, foe } = duel(), life = foe.life, [s] = SLASHES;
-    run(f, s.from - STEP, { ...STILL, attack: true });
+    run(f, s.from / HASTE - STEP, { ...STILL, attack: true });
     expect(foe.life).toBe(life);
-    run(f, s.to - s.from + 2 * STEP);
+    run(f, (s.to - s.from) / HASTE + 2 * STEP);
     expect(foe.life).toBe(life - s.damage);
   });
   it('cada golpe fere cada inimigo uma vez só', () => {
@@ -98,13 +102,33 @@ describe('investida', () => {
       expect(f.hero.life < HERO.life, `${late} s depois`).toBe(hurt);
     }
   });
-  it('saem duas emendadas, e a terceira só depois da recarga', () => {
+  it('saem três emendadas, e a quarta só depois da recarga', () => {
     const { f } = duel('bruto', -8);
     const when: number[] = [];
-    for (let t = 0; t < 1.4; t += STEP) { f.update(STEP, { x: Math.sin(t * 3), z: Math.cos(t * 3), dash: true }); if (count(f.events, 'investida')) when.push(t); }
-    expect(when).toHaveLength(3);
-    expect(when[1]! - when[0]!).toBeCloseTo(DASH.link, 1);
-    expect(when[2]! - when[1]!).toBeCloseTo(DASH.rest, 1);
+    for (let t = 0; t < DASH.link * 2 + DASH.rest + 0.2; t += STEP) { f.update(STEP, { x: Math.sin(t * 3), z: Math.cos(t * 3), dash: true }); if (count(f.events, 'investida')) when.push(t); }
+    expect(when).toHaveLength(DASH.links + 1);
+    for (let i = 1; i < DASH.links; i++) expect(when[i]! - when[i - 1]!).toBeCloseTo(DASH.link, 1);
+    expect(when.at(-1)! - when.at(-2)!).toBeCloseTo(DASH.rest, 1);
+  });
+  it('atacando no meio dela, corta uma vez cada um que estiver no caminho, e só esses', () => {
+    const { f, foe } = duel('bruto', 2), behind: Foe = { ...foe, id: 90, z: ARENA.z - 3, push: { x: 0, z: 0 } };
+    f.foes.push(behind);
+    f.update(STEP, { x: 0, z: 1, dash: true });
+    const seen = run(f, DASH.time, { x: 0, z: 1, attack: true });
+    expect([count(seen, 'rasgo'), count(seen, 'acerto')]).toEqual([1, 1]);
+    expect([foe.life, behind.life]).toEqual([FOES.bruto.life - RIP.damage, FOES.bruto.life]);
+  });
+  it('sair na hora do golpe atrasa o mundo por um instante, devolve a investida e dá lua', () => {
+    const { f, foe } = duel('bruto', 1.6), moon = f.hero.moon;
+    Object.assign(foe, { heading: Math.PI, state: 'golpe', t: FOES.bruto.from - 0.03, struck: false });
+    const seen = run(f, 0.1, { x: 1, z: 0, dash: true });
+    expect(count(seen, 'esquiva')).toBe(1);
+    expect(f.hero.life).toBe(HERO.life);
+    expect(f.hero.moon).toBe(moon + EVADE.moon);
+    expect(f.hero.dash).toBe(0);
+    expect(f.update(STEP, STILL)).toBeCloseTo(STEP * EVADE.pace, 4);
+    run(f, EVADE.time);
+    expect(f.update(STEP, STILL)).toBeCloseTo(STEP, 6);
   });
   it('o golpe colado nela sai com luar e fere mais', () => {
     const { f, foe } = duel('bruto', 5.4);
@@ -249,5 +273,32 @@ describe('partida inteira', () => {
     expect([f.hero.life, f.foes.length, f.closed]).toEqual([HERO.life, 0, true]);
     run(f, 3);
     expect([f.stage, f.wave]).toEqual(['onda', 1]);
+  });
+});
+
+describe('capítulos', () => {
+  const places = [BOSQUE, VILA, PASSO].map((l) => layPlace(l));
+  it('em todos dá para ir do começo à passagem, lutando, em qualquer sorte', () => {
+    for (const place of places) for (const seed of [1, 5, 9]) {
+      const f = new Fight(place.start, seed, place), bot = createBot();
+      let t = 0;
+      for (; t < 150 && !['travessia', 'derrota'].includes(f.stage); t += STEP) f.update(STEP, bot(f));
+      expect(f.stage, `${place.id}, semente ${seed}, ${t.toFixed(0)} s`).toBe('travessia');
+    }
+  });
+  it('viajar limpa a luta, cura e guarda a lua', () => {
+    const f = new Fight(places[0]!.start, 3, places[0]!);
+    f.skipTo(1);
+    run(f, 3);
+    Object.assign(f.hero, { life: 20, moon: 90 });
+    f.travel(places[1]!);
+    expect([f.stage, f.wave, f.closed, f.foes.length, f.hero.life, f.hero.moon]).toEqual(['caminho', -1, false, 0, HERO.life, 90]);
+    expect(f.hero).toMatchObject({ x: places[1]!.start.x, z: places[1]!.start.z });
+  });
+  it('a passagem cabe na arena, e nada do caminho esbarra em pilar', () => {
+    for (const { throne, arena, pillars, path, posts, id } of places) {
+      expect(Math.hypot(throne.x - arena.x, throne.z - arena.z), id).toBeLessThan(arena.r - HERO.radius);
+      for (const p of [...pillars, ...posts]) for (const [x, z] of path) expect(Math.hypot(p.x - x, p.z - z), id).toBeGreaterThan(p.r + HERO.radius);
+    }
   });
 });

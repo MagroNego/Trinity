@@ -24,22 +24,58 @@ export const POSTS: readonly (Spot & { readonly r: number })[] = [...STONES.map(
 /** Até onde dá para sair da linha do caminho: além disso é mata fechada. */
 export const LEASH = 2.4;
 
+/** Quem vem lutar, por onda. */
+export type FoeKind = 'guerreiro' | 'lanceiro' | 'bruto';
+
+/** Um lugar do jogo, só em números: um caminho que termina numa arena redonda. As regras não sabem mais nada dele. */
+export interface Place {
+  readonly id: string;
+  /** Onde o herói começa, e para onde olha. */
+  readonly start: Spot & { readonly heading: number };
+  readonly arena: Spot & { readonly r: number };
+  readonly gate: Spot & { readonly half: number };
+  readonly path: readonly (readonly [x: number, z: number, half: number])[];
+  /** Até onde dá para sair da linha do caminho. */
+  readonly leash: number;
+  readonly ambush: Spot & { readonly wake: number; readonly foes: readonly (readonly [kind: FoeKind, dx: number, dz: number])[] };
+  readonly posts: readonly (Spot & { readonly r: number })[];
+  readonly pillars: readonly (Spot & { readonly r: number })[];
+  readonly throne: Spot;
+  readonly checkpoint: Spot;
+  readonly waves: readonly (readonly FoeKind[])[];
+  /** Depois das ondas: a valquíria, ou a passagem para o próximo lugar. */
+  readonly boss: boolean;
+}
+
+/** O quintal, a trilha e a arena da lua: o último capítulo. */
+export const MOON: Place = {
+  id: 'lua', start: { x: PATH[0]![0], z: PATH[0]![1] + 0.2, heading: 0.1 }, arena: ARENA, gate: GATE, path: PATH, leash: LEASH,
+  ambush: { ...AMBUSH, foes: [['guerreiro', -0.6, 0.4], ['guerreiro', -1.9, -0.9], ['guerreiro', 0.4, 1.9]] },
+  posts: POSTS, pillars: PILLARS, throne: THRONE, checkpoint: CHECKPOINT,
+  waves: [
+    ['guerreiro', 'guerreiro', 'guerreiro', 'guerreiro'],
+    ['guerreiro', 'lanceiro', 'guerreiro', 'guerreiro', 'lanceiro', 'guerreiro'],
+    ['bruto', 'guerreiro', 'lanceiro', 'guerreiro', 'lanceiro', 'guerreiro', 'bruto', 'guerreiro'],
+  ],
+  boss: true,
+};
+
 /** O ponto da linha do caminho mais perto de um lugar, e a distância até ele. */
-function onPath(x: number, z: number): Spot & { away: number } {
+function onPath(x: number, z: number, { path }: Place): Spot & { away: number } {
   let best = { x, z, away: Infinity };
-  for (let i = 0; i + 1 < PATH.length; i++) {
-    const [ax, az] = PATH[i]!, [bx, bz] = PATH[i + 1]!, dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+  for (let i = 0; i + 1 < path.length; i++) {
+    const [ax, az] = path[i]!, [bx, bz] = path[i + 1]!, dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
     const px = ax + dx * t, pz = az + dz * t, away = Math.hypot(x - px, z - pz);
     if (away < best.away) best = { x: px, z: pz, away };
   }
   return best;
 }
 /** Distância até a linha do caminho. */
-export const offPath = (x: number, z: number): number => onPath(x, z).away;
+export const offPath = (x: number, z: number, place = MOON): number => onPath(x, z, place).away;
 /** Fora da arena: segura quem se afasta demais do caminho, deslizando pela beira da mata. */
-export function keepNear(to: Spot, r: number): Spot {
-  const near = onPath(to.x, to.z), k = near.away > LEASH ? LEASH / near.away : 1;
-  return around(POSTS, { x: near.x + (to.x - near.x) * k, z: near.z + (to.z - near.z) * k }, r);
+export function keepNear(to: Spot, r: number, place = MOON): Spot {
+  const near = onPath(to.x, to.z, place), k = near.away > place.leash ? place.leash / near.away : 1;
+  return around(place.posts, { x: near.x + (to.x - near.x) * k, z: near.z + (to.z - near.z) * k }, r);
 }
 /** Empurra para fora dos obstáculos redondos. */
 function around(all: readonly (Spot & { r: number })[], { x, z }: Spot, r: number): Spot {
@@ -50,26 +86,27 @@ function around(all: readonly (Spot & { r: number })[], { x, z }: Spot, r: numbe
   return { x, z };
 }
 /** Quanto falta até o muro, andando reto a partir de um ponto de dentro. */
-export function toWall(at: { x: number; z: number; heading: number }): number {
-  const x = at.x - ARENA.x, z = at.z - ARENA.z, along = x * Math.sin(at.heading) + z * Math.cos(at.heading);
-  return -along + Math.sqrt(Math.max(0, along * along + ARENA.r ** 2 - x * x - z * z));
+export function toWall(at: { x: number; z: number; heading: number }, { arena } = MOON): number {
+  const x = at.x - arena.x, z = at.z - arena.z, along = x * Math.sin(at.heading) + z * Math.cos(at.heading);
+  return -along + Math.sqrt(Math.max(0, along * along + arena.r ** 2 - x * x - z * z));
 }
-export const fromCenter = (x: number, z: number) => Math.hypot(x - ARENA.x, z - ARENA.z);
+export const fromCenter = (x: number, z: number, { arena } = MOON) => Math.hypot(x - arena.x, z - arena.z);
 
 /**
  * Põe um corpo de raio `r` num lugar permitido. Quem está dentro da arena não atravessa o muro, a não ser pelo portão
  * aberto; quem está fora, também não. `closed` é o portão fechado.
  */
-export function keepIn(from: Spot, to: Spot, r: number, closed: boolean): Spot {
+export function keepIn(from: Spot, to: Spot, r: number, closed: boolean, place = MOON): Spot {
+  const { arena, gate, pillars } = place;
   let { x, z } = to;
-  const inside = fromCenter(from.x, from.z) < ARENA.r;
+  const inside = fromCenter(from.x, from.z, place) < arena.r;
   // De lado para o portão: 0 é o meio dele.
-  const gx = (GATE.x - ARENA.x) / ARENA.r, gz = (GATE.z - ARENA.z) / ARENA.r, across = Math.abs(-(x - ARENA.x) * gz + (z - ARENA.z) * gx), ahead = (x - ARENA.x) * gx + (z - ARENA.z) * gz;
-  const throughGate = !closed && ahead > 0 && across < GATE.half - r;
-  const away = fromCenter(x, z), limit = inside ? ARENA.r - r : ARENA.r + r + 0.4;
+  const gx = (gate.x - arena.x) / arena.r, gz = (gate.z - arena.z) / arena.r, across = Math.abs(-(x - arena.x) * gz + (z - arena.z) * gx), ahead = (x - arena.x) * gx + (z - arena.z) * gz;
+  const throughGate = !closed && ahead > 0 && across < gate.half - r;
+  const away = fromCenter(x, z, place), limit = inside ? arena.r - r : arena.r + r + 0.4;
   if (!throughGate && away > 0 && (inside ? away > limit : away < limit)) {
-    x = ARENA.x + ((x - ARENA.x) / away) * limit;
-    z = ARENA.z + ((z - ARENA.z) / away) * limit;
+    x = arena.x + ((x - arena.x) / away) * limit;
+    z = arena.z + ((z - arena.z) / away) * limit;
   }
-  return around(PILLARS, { x, z }, r);
+  return around(pillars, { x, z }, r);
 }
