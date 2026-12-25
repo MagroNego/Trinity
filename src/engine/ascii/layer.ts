@@ -1,4 +1,4 @@
-import { NearestFilter, HalfFloatType, UnsignedByteType, Vector2, WebGLRenderTarget, type Camera, type DataTexture, type Scene, type WebGLRenderer } from 'three';
+import { NearestFilter, HalfFloatType, UnsignedByteType, type Vector2, WebGLRenderTarget, type Camera, type DataTexture, type Scene, type WebGLRenderer } from 'three';
 import { GlyphAtlas, type FontWeight } from '../atlas/glyph-atlas';
 import type { GridFrame } from '../camera/grid-camera';
 import type { MaterialLibrary } from '../materials/library';
@@ -15,10 +15,11 @@ export interface LayerOptions {
   weight: FontWeight;
   /** Camada do Three.js (Object3D.layers) desenhada aqui. */
   threeLayer: number;
-  /** Células desta camada por lado da célula do cenário: 1 no cenário, 2 no personagem. */
-  ratio: number;
   depthThreshold: number;
 }
+
+/** Camada já desenhada que pode tapar esta, e o deslocamento, em pixels, desta grade para a dela. */
+export interface Occluder { layer: AsciiLayer; shift: { x: number; y: number } }
 
 /** Uma grade de caracteres completa: passe de cena, bordas, escolha do glifo e histórico. */
 export class AsciiLayer {
@@ -63,9 +64,9 @@ export class AsciiLayer {
 
   invalidateHistory(): void { this.previous = null; }
 
-  render(renderer: WebGLRenderer, scene: Scene, camera: Camera, frame: GridFrame, pixelsPerUnit: number, library: MaterialLibrary, parent: AsciiLayer | null): void {
-    const { ratio, samplesX, samplesY, cellWidth, cellHeight } = this.options;
-    const cols = frame.x.count * ratio, rows = frame.y.count * ratio;
+  render(renderer: WebGLRenderer, scene: Scene, camera: Camera, frame: GridFrame, pixelsPerUnit: number, library: MaterialLibrary, occluder: Occluder | null): void {
+    const { samplesX, samplesY, cellWidth, cellHeight } = this.options;
+    const cols = frame.x.count, rows = frame.y.count;
     if (cols !== this.cols || rows !== this.rows) {
       this.cols = cols;
       this.rows = rows;
@@ -88,14 +89,14 @@ export class AsciiLayer {
     const e = this.edgePass.uniforms;
     e.tNormalDepth.value = this.gbuffer.normalDepth;
     e.uSampleWorld.value.set(cellWidth / samplesX, cellHeight / samplesY).divideScalar(pixelsPerUnit);
-    e.uOcclude.value = parent !== null;
-    if (parent) {
-      e.tOccluder.value = parent.gbuffer.normalDepth;
-      e.uOccluderScale.value.copy(this.samplesToParent(parent));
+    e.uOcclude.value = occluder !== null;
+    if (occluder) {
+      e.tOccluder.value = occluder.layer.gbuffer.normalDepth;
+      this.samplesTo(occluder, e.uOccluderScale.value, e.uOccluderShift.value);
     }
     this.edgePass.render(renderer, this.edges);
 
-    const world = { x: frame.x.cell * ratio, y: frame.y.cell * ratio };
+    const world = { x: frame.x.cell, y: frame.y.cell };
     const s = this.selectPass.uniforms;
     s.tColor.value = this.gbuffer.color;
     s.tNormalDepth.value = this.gbuffer.normalDepth;
@@ -104,21 +105,29 @@ export class AsciiLayer {
     s.tMaterials.value = this.materialTexture;
     s.uWorldCell.value.set(world.x, world.y);
     s.uHistoryValid.value = this.useHistory && this.previous !== null;
-    // Mesma célula de mundo no quadro anterior: soma o quanto a câmera andou, em células.
+    // Mesma célula no quadro anterior: soma o quanto a câmera andou em relação à grade.
     if (this.previous) s.uHistoryShift.value.set(world.x - this.previous.x, world.y - this.previous.y);
     s.tHistory.value = this.cells[0].textures[0]!;
-    s.uParentRatio.value = parent ? ratio : 0;
-    s.tParentGlyph.value = parent?.glyphs ?? null;
-    s.tParentInk.value = parent?.ink ?? null;
+    s.uHasParent.value = occluder !== null;
+    if (occluder) {
+      const { layer, shift } = occluder;
+      s.uCellPx.value.set(cellWidth, cellHeight);
+      s.uParentCellPx.value.set(layer.options.cellWidth, layer.options.cellHeight);
+      s.uParentShift.value.set(shift.x, shift.y);
+      s.tParentGlyph.value = layer.glyphs;
+      s.tParentInk.value = layer.ink;
+    }
     this.selectPass.render(renderer, this.cells[1]);
     this.cells = [this.cells[1], this.cells[0]];
     this.previous = world;
   }
 
-  /** Fator que leva uma amostra desta camada à amostra correspondente do cenário. */
-  samplesToParent(parent: AsciiLayer): Vector2 {
-    const o = this.options, p = parent.options;
-    return new Vector2(p.samplesX / (o.samplesX * o.ratio), p.samplesY / (o.samplesY * o.ratio));
+  /** Leva uma amostra desta camada à amostra correspondente da camada que a tapa. */
+  samplesTo({ layer, shift }: Occluder, scale: Vector2, offset: Vector2): void {
+    const o = this.options, p = layer.options;
+    const sx = p.samplesX / p.cellWidth, sy = p.samplesY / p.cellHeight; // amostras por pixel
+    scale.set((o.cellWidth / o.samplesX) * sx, (o.cellHeight / o.samplesY) * sy);
+    offset.set(shift.x * sx, shift.y * sy);
   }
 
   dispose(): void {

@@ -16,7 +16,7 @@ await page.goto(`${s.url}capture.html`);
 await page.waitForFunction(() => window.ready);
 const images = await page.evaluate((size) => {
   window.capture({ size });
-  const { engine } = window.stage;
+  const { engine } = window.demo;
   const result = {};
   for (const [name, layer] of Object.entries(engine.layers)) {
     const rt = layer.gbuffer.target, w = rt.width, h = rt.height;

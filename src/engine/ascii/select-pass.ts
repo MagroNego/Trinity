@@ -30,8 +30,9 @@ uniform sampler2D tColor, tNormalDepth, tId, tEdge, tHistory, tShapes, tTemplate
 uniform bool uHistoryValid;
 uniform ivec2 uHistoryShift;
 uniform ivec2 uWorldCell;
-// Camada de personagens: célula do cenário que contém esta (0 = camada do próprio cenário).
-uniform int uParentRatio;
+// Camada de personagens: onde ela cai na grade do cenário, em pixels.
+uniform bool uHasParent;
+uniform ivec2 uCellPx, uParentCellPx, uParentShift;
 uniform sampler2D tParentGlyph, tParentInk;
 uniform float uParentBias;
 
@@ -181,9 +182,13 @@ void main() {
   }
 
   // 3. Célula inteira do cenário na frente do personagem: ela vence, sem glifo cortado.
-  if (uParentRatio > 0) {
-    ivec2 parent = cell / uParentRatio;
-    if (texelFetch(tParentGlyph, parent, 0).g > 0.0 && texelFetch(tParentInk, parent, 0).a < cellDepth - uParentBias) return;
+  if (uHasParent) {
+    ivec2 low = cell * uCellPx + uParentShift, high = low + uCellPx - 1;
+    ivec2 last = textureSize(tParentGlyph, 0) - 1;
+    ivec2 from = max(low, ivec2(0)) / uParentCellPx, to = min(max(high, ivec2(0)) / uParentCellPx, last);
+    for (int y = from.y; y <= to.y; y++) for (int x = from.x; x <= to.x; x++) {
+      if (texelFetch(tParentGlyph, ivec2(x, y), 0).g > 0.0 && texelFetch(tParentInk, ivec2(x, y), 0).a < cellDepth - uParentBias) return;
+    }
   }
   oGlyph = vec4(float(glyph), float(mode), float(owner & 255), float((owner >> 8) & 255)) / 255.0;
   oInk = vec4(ink, cellDepth);
@@ -224,8 +229,11 @@ export function createSelectPass(atlas: GlyphAtlas) {
     uHistoryValid: { value: false },
     uHistoryShift: { value: new Vector2() },
     uWorldCell: { value: new Vector2() },
-    uParentRatio: { value: 0 },
+    uHasParent: { value: false },
+    uCellPx: { value: new Vector2(1, 1) },
+    uParentCellPx: { value: new Vector2(1, 1) },
+    uParentShift: { value: new Vector2() },
     tParentGlyph: tex(), tParentInk: tex(),
-    uParentBias: { value: 0.5 },
+    uParentBias: { value: 0.2 },
   });
 }

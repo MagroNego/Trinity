@@ -13,8 +13,7 @@ precision highp sampler2D;
 layout(location = 0) out vec4 oColor;
 uniform sampler2D tSceneGlyph, tSceneInk, tSceneAtlas;
 uniform sampler2D tActorGlyph, tActorInk, tActorAtlas;
-uniform ivec2 uOffset, uCell, uActorCell;
-uniform int uRatio;
+uniform ivec2 uOffset, uCell, uActorOffset, uActorCell;
 uniform vec3 uBackground;
 
 void main() {
@@ -23,15 +22,17 @@ void main() {
   ivec2 local = p - cell * uCell;
   // Uma célula do cenário tocada pelo personagem some por inteiro: nada de glifo cortado.
   bool actor = false;
-  for (int y = 0; y < uRatio; y++) for (int x = 0; x < uRatio; x++) {
-    actor = actor || texelFetch(tActorGlyph, cell * uRatio + ivec2(x, y), 0).g > 0.0;
+  ivec2 low = cell * uCell + uActorOffset - uOffset, high = low + uCell - 1;
+  ivec2 from = max(low, ivec2(0)) / uActorCell, to = min(max(high, ivec2(0)) / uActorCell, textureSize(tActorGlyph, 0) - 1);
+  for (int y = from.y; y <= to.y; y++) for (int x = from.x; x <= to.x; x++) {
+    actor = actor || texelFetch(tActorGlyph, ivec2(x, y), 0).g > 0.0;
   }
   float ink; vec3 color;
   if (actor) {
-    ivec2 sub = local / uActorCell;
-    ivec2 at = cell * uRatio + sub;
+    ivec2 q = ivec2(gl_FragCoord.xy) + uActorOffset;
+    ivec2 at = q / uActorCell;
     int g = int(texelFetch(tActorGlyph, at, 0).r * 255.0 + 0.5);
-    ink = texelFetch(tActorAtlas, ivec2(g * uActorCell.x, 0) + local - sub * uActorCell, 0).r;
+    ink = texelFetch(tActorAtlas, ivec2(g * uActorCell.x, 0) + q - at * uActorCell, 0).r;
     color = texelFetch(tActorInk, at, 0).rgb;
   } else {
     int g = int(texelFetch(tSceneGlyph, cell, 0).r * 255.0 + 0.5);
@@ -62,8 +63,8 @@ export function createComposePass() {
     tActorGlyph: tex(), tActorInk: tex(), tActorAtlas: tex(),
     uOffset: { value: new Vector2() },
     uCell: { value: new Vector2() },
+    uActorOffset: { value: new Vector2() },
     uActorCell: { value: new Vector2() },
-    uRatio: { value: 2 },
     uBackground: { value: new Color() },
   });
 }

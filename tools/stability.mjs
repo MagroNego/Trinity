@@ -1,6 +1,7 @@
 /**
  * Mede cintilação: com a cena parada e a câmera andando, que fração das células troca de
- * glifo em relação à MESMA célula de mundo do quadro anterior. O ideal é 0%.
+ * glifo em relação à MESMA célula do quadro anterior. O ideal é 0%.
+ * Para o personagem andando, use tools/stability-walk.mjs.
  *
  * Uso: node tools/stability.mjs [--frames 90] [--size m] [--all]
  */
@@ -16,20 +17,19 @@ const page = await s.browser.newPage();
 await page.goto(`${s.url}capture.html`);
 await page.waitForFunction(() => window.ready);
 const result = await page.evaluate(({ frames, size, all }) => {
-  const { engine } = window.stage;
+  const { demo } = window, { engine } = demo;
   const run = (snap, history) => {
-    window.capture({ size, t: 0 });
+    window.draw({ size, t: 0 });
     engine.camera.snap = snap;
     for (const l of Object.values(engine.layers)) { l.useHistory = history; l.invalidateHistory(); }
     const total = { scenery: [0, 0], character: [0, 0] }, prev = {}, worst = { scenery: 0, character: 0 };
     for (let f = 0; f < frames; f++) {
-      window.stage.walkCamera(f / 60);
+      demo.walkCamera(f / 60);
       engine.render();
-      const frame = engine.camera.align(1920, 1080, engine.layers.scenery.options.cellWidth, engine.layers.scenery.options.cellHeight);
       for (const [name, l] of Object.entries(engine.layers)) {
         const w = l.cols, h = l.rows, data = new Uint8Array(w * h * 4);
         engine.renderer.readRenderTargetPixels(l.target, 0, 0, w, h, data, undefined, 0);
-        const ox = frame.x.cell * l.options.ratio, oy = frame.y.cell * l.options.ratio;
+        const ox = engine.frames[name].x.cell, oy = engine.frames[name].y.cell;
         const p = prev[name];
         let changed = 0, seen = 0;
         if (p) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {

@@ -38,6 +38,13 @@ describe('imagem final', () => {
     expect(r.volumeInContour).toBe(0);
   }, 60_000);
 
+  it.each([2.35, 11.6])('personagem andando (%f s): grades desencontradas, e ainda só glifos inteiros', async (t) => {
+    const r = await call<{ maxDiff: number; actorPixels: number; contourInVolume: number; volumeInContour: number }>('reconstruct', 'm', t, false, true);
+    expect(r.actorPixels).toBeGreaterThan(1000);
+    expect(r.maxDiff).toBeLessThanOrEqual(1.01);
+    expect(r.contourInVolume + r.volumeInContour).toBe(0);
+  }, 60_000);
+
   it.each(['p', 'm', 'g'])('célula %s: mover a câmera desloca a imagem sem trocar glifos', async (size) => {
     const same = await call<number>('pan', size, [[1, 0], [7, -3], [-23, 11], [40, 40], [-5, -61]]);
     expect(same).toBeGreaterThan(0.999);
@@ -45,15 +52,31 @@ describe('imagem final', () => {
 });
 
 it('personagem respeita a oclusão do cenário', async () => {
-  const r = await call<Record<'alone' | 'behindWall' | 'inFrontOfWall' | 'half' | 'hidden' | 'leakedSamples' | 'leakedCells', number>>('occlusion');
+  const r = await call<Record<'alone' | 'behindWall' | 'inFrontOfWall' | 'half' | 'hidden' | 'leakedSamples' | 'leakedCells' | 'shifts' | 'partly', number>>('occlusion');
   expect(r.alone).toBeGreaterThan(50);
   expect(r.behindWall).toBe(0);
   expect(r.inFrontOfWall).toBe(r.alone);
   expect(r.half).toBeGreaterThan(r.alone * 0.2);
   expect(r.half).toBeLessThan(r.alone * 0.8);
   expect(r.hidden).toBe(0);
+  // As posições sorteadas só valem se as grades se desencontrarem e a parede tapar uma parte.
+  expect(r.shifts).toBeGreaterThan(12);
+  expect(r.partly).toBeGreaterThan(12);
   expect(r.leakedSamples).toBe(0);
   expect(r.leakedCells).toBe(0);
+});
+
+describe('personagem em movimento', () => {
+  it.each(['segue', 'fica parada'])('deslizando sem mudar de pose, nenhum glifo troca (a câmera %s)', async (camera) => {
+    const r = await call<{ changed: number; seen: number }>('glide', true, camera === 'segue');
+    expect(r.seen).toBeGreaterThan(5000);
+    // Sobra só erro de ponto flutuante em amostras bem na borda do modelo.
+    expect(r.changed / r.seen).toBeLessThan(0.002);
+  }, 60_000);
+  it('com a grade presa no mundo, trocariam (o teste acima mede o que diz medir)', async () => {
+    const r = await call<{ changed: number; seen: number }>('glide', false, true);
+    expect(r.changed / r.seen).toBeGreaterThan(0.3);
+  }, 60_000);
 });
 
 it('nenhum erro de shader ou de página', () => expect(errors).toEqual([]));

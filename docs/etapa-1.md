@@ -1,5 +1,7 @@
 # Etapa 1 — cena parada, câmera andando, três tamanhos de célula
 
+Retrato da tag `etapa-1`. O que mudou depois está em [etapa-2.md](etapa-2.md).
+
 ## Implementado
 
 - Atlas próprio: contornos vetoriais da fonte viram bitmaps de célula e vetores de forma, com

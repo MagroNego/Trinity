@@ -3,9 +3,10 @@
 Engine gráfica ASCII para jogos 3D, em TypeScript e WebGL2. Só a parte gráfica: cena, câmera,
 luz, animação e desenho em caracteres.
 
-**Situação:** Etapa 1 implementada, com célula M (12×20) escolhida como padrão. A meta de 60 FPS
-em 1080p na RX 6650 XT ainda não foi medida.
-Detalhes, limites e o que é plano: [docs/etapa-1.md](docs/etapa-1.md).
+**Situação:** Etapas 1 (cena, câmera e célula M, 12×20) e 2 (personagem andando) implementadas.
+A meta de 60 FPS em 1080p na RX 6650 XT ainda não foi medida.
+Detalhes, limites e o que é plano: [docs/etapa-2.md](docs/etapa-2.md) e
+[docs/etapa-1.md](docs/etapa-1.md).
 
 ## Rodar
 
@@ -13,13 +14,14 @@ Precisa de Node 22 ou mais novo e de um navegador Chromium (Chrome, Chromium, Br
 
 ```sh
 npm ci
-npm run dev          # demo; teclas 1 2 3 trocam a célula, espaço pausa a câmera
+npm run dev          # demo; WASD ou setas andam, Shift só gira, R volta ao percurso
 npm test             # unidade + GPU (sobe um Chromium sem janela)
 npm run bench        # tempo de quadro em 1080p: p50, p95 e p99
 ```
 
-Outros: `npm run capture -- --video` (imagens e vídeo em `saida/`), `npm run stability`
-(cintilação), `npm run demo:single` (demo em um HTML só). Se o navegador não for achado:
+Outros: `npm run capture` (imagens em `saida/`; com `-- --video`, o percurso em vídeo),
+`npm run sheet` (folhas com as poses), `npm run stability` (cintilação com a câmera andando),
+`npm run stability:walk` (cintilação do personagem), `npm run demo:single` (demo em um HTML só). Se o navegador não for achado:
 `CHROME_PATH=/usr/bin/brave npm run bench`.
 
 ## Como a imagem nasce
@@ -31,8 +33,9 @@ Outros: `npm run capture -- --video` (imagens e vídeo em `saida/`), `npm run st
 | 3. Escolha | `ascii/select-pass.ts` | Um cálculo por célula: compara a forma da célula com a de cada glifo permitido |
 | 4. Composição | `ascii/compose-pass.ts` | Monta a tela só com glifo, cor e fundo; não recebe nenhuma textura da cena |
 
-Personagens repetem 1 a 3 em uma grade 2×2 dentro da célula do cenário. Outros módulos:
-`atlas` (glifos e suas formas), `camera` (alinhamento à grade), `metrics` (tempos de quadro).
+Personagens repetem 1 a 3 em uma grade própria, com células de metade do tamanho, presa ao corpo do
+personagem principal (`engine.characterAnchor`). Outros módulos: `atlas` (glifos e suas formas),
+`camera` (alinhamento às grades), `animation` (passada e apoio dos pés), `metrics` (tempos de quadro).
 
 ## Uso
 
@@ -48,6 +51,14 @@ engine.add(heroi, { layer: 'character', material: 'pedra' });
 engine.scene.add(sol);                 // DirectionalLight e HemisphereLight do Three.js
 engine.camera.target.copy(heroi.position);
 engine.render();                       // uma vez por quadro
+```
+
+Para o personagem andar, o jogo só move e gira o objeto. A passada sai do movimento:
+
+```ts
+const passos = new WalkAnimator(heroi, { idle, walk, legs }); // clipes parado e andando, e os ossos
+heroi.position.x += velocidade * dt;
+passos.update(dt);                     // depois de mover, uma vez por quadro
 ```
 
 Fontes e licenças de modelos e fonte: [assets/CREDITOS.md](assets/CREDITOS.md).

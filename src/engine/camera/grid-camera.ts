@@ -3,10 +3,12 @@ import { Matrix4, OrthographicCamera, Vector3 } from 'three';
 /**
  * Alinhamento de um eixo. Tudo em pixels inteiros, então vale sempre, sem erro de float:
  *
- *   cell * cellPx + offset === round(centerPx) - floor(viewportPx / 2)
+ *   anchorPx + cell * cellPx + offset === round(centerPx) - floor(viewportPx / 2)
  *
  * A cena é desenhada em `cell` (múltiplo exato da célula) e a imagem final é deslocada por
  * `offset`. Para um objeto parado, as amostras caem sempre no mesmo lugar da sua célula.
+ * `anchorPx` (inteiro) é onde a grade começa: 0 a prende no mundo; a posição do personagem a
+ * prende nele, e então quem não troca de célula é o corpo em movimento.
  */
 export interface AxisAlignment {
   /** Coordenada, na grade fixa no mundo, da primeira célula da tela. */
@@ -17,8 +19,8 @@ export interface AxisAlignment {
   count: number;
 }
 
-export function alignAxis(centerPx: number, viewportPx: number, cellPx: number): AxisAlignment {
-  const origin = Math.round(centerPx) - Math.floor(viewportPx / 2);
+export function alignAxis(centerPx: number, viewportPx: number, cellPx: number, anchorPx = 0): AxisAlignment {
+  const origin = Math.round(centerPx) - Math.floor(viewportPx / 2) - anchorPx;
   const cell = Math.floor(origin / cellPx);
   return { cell, offset: origin - cell * cellPx, count: Math.ceil(viewportPx / cellPx) + 1 };
 }
@@ -53,19 +55,24 @@ export class GridCamera {
   private readonly back = new Vector3();
   private readonly basis = new Matrix4();
 
-  /** @internal */
-  align(viewportW: number, viewportH: number, cellW: number, cellH: number): GridFrame {
+  /** @internal Calcula a grade e posiciona `object` nela. `anchor`: ponto do mundo que carrega a grade. */
+  align(viewportW: number, viewportH: number, cellW: number, cellH: number, anchor: Vector3 | null = null): GridFrame {
     const { right, up, back, target, object, pixelsPerUnit: ppu } = this;
     back.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
     right.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     up.crossVectors(back, right);
 
-    const x = alignAxis(target.dot(right) * ppu, viewportW, cellW);
-    const y = alignAxis(target.dot(up) * ppu, viewportH, cellH);
+    const cx = target.dot(right) * ppu, cy = target.dot(up) * ppu;
+    const ax = anchor ? anchor.dot(right) * ppu : 0, ay = anchor ? anchor.dot(up) * ppu : 0;
+    // Arredondar a distância até a câmera, e não a posição, evita que o personagem trema 1 px
+    // quando os dois andam juntos.
+    const x = alignAxis(cx, viewportW, cellW, anchor ? Math.round(cx) + Math.round(ax - cx) : 0);
+    const y = alignAxis(cy, viewportH, cellH, anchor ? Math.round(cy) + Math.round(ay - cy) : 0);
 
     const width = (x.count * cellW) / ppu, height = (y.count * cellH) / ppu;
     const depth = Math.round(target.dot(back) / DEPTH_STEP) * DEPTH_STEP + DISTANCE;
-    let left = x.cell * cellW, bottom = y.cell * cellH;
+    // Aqui entra a posição exata, não a arredondada: as amostras não tremem com a fração de pixel.
+    let left = ax + x.cell * cellW, bottom = ay + y.cell * cellH;
     if (!this.snap) {
       left += x.offset;
       bottom += y.offset;

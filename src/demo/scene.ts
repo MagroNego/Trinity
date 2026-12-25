@@ -1,6 +1,8 @@
-import { DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, AnimationMixer, type Object3D } from 'three';
+import { DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Object3D } from 'three';
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { AsciiEngine, type CellSize, DEFAULT_CELL } from '../engine';
+import { AsciiEngine, type CellSize, DEFAULT_CELL, WalkAnimator } from '../engine';
+import { HUMANOID_LEGS } from './humanoid';
+import { ROUTE_SECONDS, routeAt, type RouteStep, Walker } from './walker';
 import humanoidUrl from '../../assets/models/humanoide.glb?url';
 import rockUrl from '../../assets/models/pedra.glb?url';
 import treeUrl from '../../assets/models/arvore.glb?url';
@@ -14,10 +16,20 @@ export const CELL_OPTIONS: readonly CellOption[] = [
   { key: 'g', label: 'G', cell: { width: 16, height: 26 } },
 ];
 
-export interface Stage1 {
+export interface DemoScene {
   engine: AsciiEngine;
   humanoid: Object3D;
-  /** Posiciona a câmera num percurso fechado e determinístico; t em segundos. */
+  animator: WalkAnimator;
+  walker: Walker;
+  /** Move o personagem um passo de tempo. */
+  step(dt: number, order: RouteStep): void;
+  /** Volta o personagem ao ponto de partida, parado. */
+  restart(): void;
+  /** Roda o percurso de demonstração do início até `t`, sempre em passos de 1/60 s. */
+  playRoute(t: number): void;
+  /** Põe a câmera no personagem. `dt` infinito encaixa na hora. */
+  follow(dt: number): void;
+  /** Personagem parado; câmera num percurso fechado e determinístico, t em segundos. */
   walkCamera(t: number): void;
   /** Leva o humanoide para trás da árvore, para conferir a oclusão. */
   hideBehindTree(on: boolean): void;
@@ -31,7 +43,7 @@ function loadModel(url: string): Promise<GLTF> {
   return loader.parseAsync(bytes.buffer, '');
 }
 
-export async function createStage1(canvas: HTMLCanvasElement, width: number, height: number, cell: CellSize): Promise<Stage1> {
+export async function createDemoScene(canvas: HTMLCanvasElement, width: number, height: number, cell: CellSize = DEFAULT_CELL): Promise<DemoScene> {
   const engine = new AsciiEngine({ canvas, width, height, cell });
   const m = engine.materials;
   m.define('chao', { glyphs: ' .`:~"+*=x', color: '#7a7261', ink: [0.1, 0.5], gamma: 2.6, variety: 1, contour: 0, detail: { size: [1.1, 1.1, 1.1], strength: 0.9 } });
@@ -56,12 +68,10 @@ export async function createStage1(canvas: HTMLCanvasElement, width: number, hei
   engine.add(tree!.scene, { material: (_mesh, src) => (src.name === 'woodBark' ? 'tronco' : 'folha') });
 
   const humanoid = human!.scene;
-  humanoid.rotation.y = 0.55;
   engine.add(humanoid, { layer: 'character', material: (_mesh, src) => (src.name === 'M_Joints' ? 'juntas' : 'corpo') });
-  // Etapa 1: parado. Só fixa a pose de repouso, em vez da pose em T do arquivo.
-  const mixer = new AnimationMixer(humanoid);
-  mixer.clipAction(human!.animations.find((a) => a.name === 'Idle_Loop')!).play();
-  mixer.setTime(0);
+  const clip = (name: string) => human!.animations.find((a) => a.name === name)!;
+  const animator = new WalkAnimator(humanoid, { idle: clip('Idle_Loop'), walk: clip('Walk_Loop'), legs: HUMANOID_LEGS });
+  const walker = new Walker(animator.naturalSpeed);
 
   const sun = new DirectionalLight('#fff3df', 1.7);
   sun.position.set(-3, 6, 4.5);
@@ -71,13 +81,45 @@ export async function createStage1(canvas: HTMLCanvasElement, width: number, hei
   const home = { x: 0.05, y: 1.0, z: -0.15 };
   engine.camera.target.set(home.x, home.y, home.z);
 
+  const place = () => {
+    humanoid.position.set(walker.x, 0, walker.z);
+    humanoid.rotation.y = walker.heading;
+  };
+  const step = (dt: number, order: RouteStep) => {
+    walker.update(dt, order.want, order.walk);
+    place();
+    animator.update(dt);
+  };
+  const restart = () => {
+    walker.place(0, 0, 0.55);
+    place();
+    animator.reset();
+    played = 0;
+  };
+  let played = 0;
+  restart();
+
   return {
-    engine,
-    humanoid,
+    engine, humanoid, animator, walker, step, restart,
+    playRoute(t) {
+      const frame = Math.round(t * 60);
+      if (frame < played) restart();
+      for (; played < frame; played++) step(1 / 60, routeAt((played / 60) % ROUTE_SECONDS));
+    },
+    follow(dt) {
+      const k = 1 - Math.exp(-dt * 6), { target } = engine.camera;
+      target.x += (walker.x - target.x) * k;
+      target.z += (walker.z - target.z) * k;
+      target.y = home.y - 0.1;
+    },
     walkCamera(t) {
       const a = (t / 10) * Math.PI * 2;
       engine.camera.target.set(home.x + Math.sin(a) * 1.7, home.y, home.z + Math.sin(a * 2) * 0.9);
     },
-    hideBehindTree(on) { humanoid.position.set(on ? -2.75 : 0, 0, on ? -2.05 : 0); },
+    hideBehindTree(on) {
+      walker.place(on ? -2.75 : 0, on ? -2.05 : 0, 0.55);
+      place();
+      animator.reset();
+    },
   };
 }

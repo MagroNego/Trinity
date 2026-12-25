@@ -58,6 +58,7 @@ uniform vec3 uGround;
 uniform bool uOcclude;
 uniform sampler2D tOccluder;
 uniform vec2 uOccluderScale;
+uniform vec2 uOccluderShift;
 uniform float uOccludeBias;
 
 float hash3(ivec3 p) {
@@ -77,7 +78,9 @@ float valueNoise(vec3 p) {
 }
 void main() {
   if (uOcclude) {
-    float front = texelFetch(tOccluder, ivec2(gl_FragCoord.xy * uOccluderScale), 0).a;
+    ivec2 at = ivec2(floor(gl_FragCoord.xy * uOccluderScale + uOccluderShift));
+    bool inside = all(greaterThanEqual(at, ivec2(0))) && all(lessThan(at, textureSize(tOccluder, 0)));
+    float front = inside ? texelFetch(tOccluder, at, 0).a : 0.0;
     if (front > 0.0 && front < vDepth - uOccludeBias) discard;
   }
   float side = gl_FrontFacing ? 1.0 : -1.0;
@@ -98,6 +101,7 @@ export interface OcclusionUniforms {
   uOcclude: { value: boolean };
   tOccluder: { value: unknown };
   uOccluderScale: { value: unknown };
+  uOccluderShift: { value: unknown };
   uOccludeBias: { value: number };
 }
 
