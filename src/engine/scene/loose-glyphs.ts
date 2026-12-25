@@ -56,6 +56,11 @@ export interface LooseGlyphsOptions {
   full?: number;
   /** Quanto escurece o que está logo atrás de cada um, de 0 a 1, para ele se ler. */
   plate?: number;
+  /**
+   * Toca uma vez só, do começo ao fim do caminho, a cada `play()`; antes e depois não aparece. É para o que acontece num
+   * instante, como o estilhaço de um golpe. Todos começam juntos: para atrasar um, deixe a opacidade em 0 no começo.
+   */
+  once?: boolean;
 }
 
 /**
@@ -69,10 +74,12 @@ export class LooseGlyphs extends Object3D {
   readonly glyphs: readonly number[];
   /** Caixa por onde os glifos visíveis passam: fora da tela, a engine nem desenha o enxame. */
   readonly bounds = new Box3();
+  /** @internal Quando o último `play()` começou, em `weather.time`, e quantos já houve. */
+  shot = { from: -Infinity, count: 0 };
 
   constructor(options: LooseGlyphsOptions) {
     super();
-    this.options = { size: [1, 1], turn: 0, stretch: 0, glow: 0.4, tint: 0.1, plate: 0.5, full: 205, ragged: 1, ...options };
+    this.options = { size: [1, 1], turn: 0, stretch: 0, glow: 0.4, tint: 0.1, plate: 0.5, full: 205, ragged: 1, once: false, ...options };
     const { glyphs, colors, paths, steps, period, count, own } = this.options;
     this.glyphs = [...glyphs].map(glyphIndex);
     const bad = [...glyphs].filter((ch, i) => this.glyphs[i]! < 1 || CONTOUR_ONLY.includes(ch));
@@ -82,6 +89,12 @@ export class LooseGlyphs extends Object3D {
     if (own && own.length < count * 3) throw new RangeError('glifo3d: `own` precisa de 3 números por glifo: caminho, fase e opacidade');
     for (let i = 0, at = new Vector3(); i < paths.length; i += 4) if (paths[i + 3]! > 0) this.bounds.expandByPoint(at.fromArray(paths, i));
   }
+
+  /** Com `once`, começa agora. `time` é o `weather.time` do momento; pode ser um pouco à frente. */
+  play(time: number): void { this.shot = { from: time, count: this.shot.count + 1 }; }
+
+  /** Há algo para desenhar nesta hora? */
+  playing(time: number): boolean { return !this.options.once || (time >= this.shot.from && time < this.shot.from + this.options.period); }
 
   /** Avisa a engine para liberar o que criou na GPU. */
   dispose(): void { this.dispatchEvent({ type: 'dispose' } as never); }
@@ -93,6 +106,7 @@ uniform vec2 uView, uCells, uSpan, uSize, uCellPx, uFogShape;
 uniform sampler2D tPaths, tScenery, tDetail, tActor;
 uniform vec4 uSceneryGrid, uDetailGrid, uActorGrid; // amostras por pixel, e a sobra da grade em pixels
 uniform bool uDetailed, uOwnPath;
+uniform vec2 uShot; // com \`once\`: quando começou e quantos já houve; senão, o segundo é negativo
 uniform vec2 uVeil;
 uniform float uPpu;
 flat out vec4 vSpot;
@@ -118,8 +132,9 @@ bool covered(sampler2D depth, vec4 grid, vec2 px, float own) {
 void main() {
   int i = gl_InstanceID;
   ivec2 table = textureSize(tPaths, 0);
-  float clock = uTime / uPeriod + (uOwnPath ? own.y : hash(i, 0, 0)), along = fract(clock) * float(table.x - 1);
-  int turn = int(floor(clock)), step = int(along), row = uOwnPath ? int(own.x + 0.5) : int(hash(i, turn, 1) * float(table.y));
+  bool once = uShot.y >= 0.0;
+  float clock = once ? clamp((uTime - uShot.x) / uPeriod, 0.0, 0.9999) : uTime / uPeriod + (uOwnPath ? own.y : hash(i, 0, 0)), along = fract(clock) * float(table.x - 1);
+  int turn = once ? int(uShot.y) : int(floor(clock)), step = int(along), row = uOwnPath ? int(own.x + 0.5) : int(hash(i, turn, 1) * float(table.y));
   vec4 a = texelFetch(tPaths, ivec2(step, row), 0), b = texelFetch(tPaths, ivec2(step + 1, row), 0);
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); // fora da tela
   vUv = position.xy + 0.5;
@@ -275,6 +290,7 @@ export class LoosePass {
       if (!this.view.intersectsBox(this.box)) continue;
       const mesh = this.meshOf(s);
       mesh.matrixWorld.copy(s.matrixWorld);
+      if (s.options.once) (mesh.material.uniforms.uShot!.value as Vector2).set(s.shot.from, s.shot.count % 4096);
       mesh.geometry.instanceCount = Math.ceil(s.options.count * Math.min(1, (ppu / s.options.full) ** 2));
       meshes.push(mesh);
     }
@@ -330,7 +346,7 @@ export class LoosePass {
       name: 'ascii:loose', glslVersion: GLSL3, vertexShader, fragmentShader: o.veil ? veilShader : fragmentShader, defines: o.veil ? { VEIL: 1 } : {}, ...OVER,
       uniforms: {
         ...this.shared, tPaths: { value: paths }, uOwnPath: { value: !!o.own }, uPeriod: { value: o.period }, uTurn: { value: o.turn }, uTint: { value: o.tint }, uStretch: { value: o.stretch }, uGlow: { value: o.glow }, uPlate: { value: o.plate },
-        uSize: { value: new Vector2(...o.size) }, uVeil: { value: new Vector2(...(o.veil ?? [0, 0])) }, uRagged: { value: o.ragged },
+        uSize: { value: new Vector2(...o.size) }, uVeil: { value: new Vector2(...(o.veil ?? [0, 0])) }, uRagged: { value: o.ragged }, uShot: { value: new Vector2(0, -1) },
         uGlyphs: { value: Array.from({ length: MAX_GLYPHS }, (_, i) => s.glyphs[i] ?? 0) }, uGlyphCount: { value: s.glyphs.length },
         // Como no passe final, a cor sai em sRGB.
         uColors: { value: Array.from({ length: MAX_COLORS }, (_, i) => new Color(o.colors[i] ?? 0).convertLinearToSRGB()) }, uColorCount: { value: o.colors.length },

@@ -7,6 +7,8 @@ export interface WalkAnimatorOptions {
   /** Clipes em laço, sem deslocamento próprio (o personagem anda no lugar, de frente para +Z). */
   idle: AnimationClip;
   walk: AnimationClip;
+  /** Clipe de corrida, opcional. Entra aos poucos quando o corpo passa da velocidade de caminhada. */
+  run?: AnimationClip;
   legs: readonly [LegBones, LegBones];
   /**
    * Ossos que antecipam a curva: a cabeça olha antes para onde vai, o tronco segue e se inclina para dentro.
@@ -21,7 +23,19 @@ export interface PoseOverlay {
   weight: number;
 }
 
-interface Overlay extends PoseOverlay { time: number; duration: number; tracks: { bone: Object3D; curve: Interpolant }[] }
+/** Um clipe que assume o corpo inteiro por um momento: golpe, esquiva, queda. Quem cuida do tempo é o jogo. */
+export interface BodyAction {
+  /** 0 não muda nada; 1, vale só o clipe, e os pés deixam de ser presos ao chão. */
+  weight: number;
+  /** Segundos dentro do clipe. O jogo avança, segura ou acelera à vontade. */
+  time: number;
+  readonly duration: number;
+}
+
+interface Track { bone: Object3D; curve: Interpolant }
+interface Action extends BodyAction { turns: Track[]; moves: Track[] }
+
+interface Overlay extends PoseOverlay { time: number; duration: number; tracks: Track[] }
 
 /** O que o clipe de caminhada revela sobre um pé. Fases de 0 a 1. */
 export interface FootTiming { contactStart: number; contactEnd: number; speed: number }
@@ -29,6 +43,8 @@ export interface FootTiming { contactStart: number; contactEnd: number; speed: n
 interface Foot {
   bones: { thigh: Object3D; shin: Object3D; foot: Object3D; toe: Object3D };
   timing: FootTiming;
+  /** O apoio na corrida, já na fase da caminhada. */
+  runTiming: FootTiming | null;
   /** Ponta do pé ao longo do clipe de caminhada, no espaço do personagem. */
   path: Vector3[];
   planted: boolean;
@@ -76,23 +92,35 @@ const p = new Vector3(), q = new Vector3(), r = new Vector3(), UP = new Vector3(
  * Anima um bípede a partir do movimento real dele: o jogo só move e gira o objeto raiz, e a cada
  * quadro chama `update`. A passada acompanha a distância percorrida e o pé de apoio fica preso ao
  * chão, inclusive ao arrancar, parar e girar no lugar.
- * Supõe chão plano na altura da raiz, raiz sem escala e um corpo de tamanho humano, em metros.
+ * Supõe chão plano na altura da raiz e um corpo de tamanho humano, em metros. Um gigante é o mesmo corpo com a raiz
+ * em escala, igual nos três eixos: a passada e o ajuste dos pés crescem junto.
  */
 export class WalkAnimator {
   /** Velocidade, em unidades por segundo, em que o clipe de caminhada não desliza. */
   readonly naturalSpeed: number;
+  /** O mesmo para o clipe de corrida; sem ele, igual a `naturalSpeed`. */
+  readonly runSpeed: number;
   /** @internal Desligado só para medir a linha de base. */
   footLock = true;
   /** Fase da passada (0 a 1) e peso da caminhada (0 parado, 1 andando). */
   phase = 0;
   weight = 0;
+  /** Quanto da passada é corrida, de 0 a 1. */
+  running = 0;
 
   /** @internal */
   readonly feet: readonly [Foot, Foot];
   private readonly mixer: AnimationMixer;
   private readonly idle: AnimationAction;
   private readonly walk: AnimationAction;
+  private readonly run: AnimationAction | null;
+  /** Quanto a corrida está adiantada em relação à caminhada, para o mesmo pé pisar junto nas duas. */
+  private runShift = 0;
   private readonly animated: { bone: Object3D; rotation: Quaternion }[];
+  private readonly shifted: { bone: Object3D; position: Vector3 }[] = [];
+  private readonly actions: Action[] = [];
+  /** Tamanho da raiz no mundo. */
+  private size = 1;
   private readonly torso: { spine: Object3D; head: Object3D } | null;
   private readonly overlays: Overlay[] = [];
   private readonly lastPosition = new Vector3();
@@ -115,9 +143,10 @@ export class WalkAnimator {
     this.mixer = new AnimationMixer(root);
     this.idle = this.mixer.clipAction(options.idle).play();
     this.walk = this.mixer.clipAction(options.walk).play();
+    this.run = options.run ? this.mixer.clipAction(options.run).play() : null;
     const makeFoot = (l: LegBones): Foot => ({
       bones: { thigh: bone(l.thigh), shin: bone(l.shin), foot: bone(l.foot), toe: bone(l.toe) },
-      timing: { contactStart: 0, contactEnd: 0, speed: 0 }, path: [], planted: true,
+      timing: { contactStart: 0, contactEnd: 0, speed: 0 }, runTiming: null, path: [], planted: true,
       lock: new Vector3(), lockYaw: 0, fromOffset: new Vector3(), fromYaw: 0,
       swing: 1, offset: new Vector3(), yaw: 0,
     });
@@ -125,8 +154,19 @@ export class WalkAnimator {
     this.animated = this.feet.flatMap((f) => [f.bones.thigh, f.bones.shin, f.bones.foot]).map((b) => ({ bone: b, rotation: b.quaternion.clone() }));
     this.torso = options.torso ? { spine: bone(options.torso.spine), head: bone(options.torso.head) } : null;
     if (this.torso) for (const b of Object.values(this.torso)) this.animated.push({ bone: b, rotation: b.quaternion.clone() });
-    for (const f of this.feet) f.timing = this.measureContact(f);
-    this.naturalSpeed = (this.feet[0].timing.speed + this.feet[1].timing.speed) / 2;
+    this.size = root.getWorldScale(p).y;
+    const speed = (timing: (f: Foot) => FootTiming) => ((timing(this.feet[0]).speed + timing(this.feet[1]).speed) / 2) * this.size;
+    for (const f of this.feet) f.timing = this.measureContact(f, this.walk, f.path);
+    this.naturalSpeed = speed((f) => f.timing);
+    this.runSpeed = this.naturalSpeed;
+    if (this.run) {
+      this.running = 1;
+      const raw = this.feet.map((f) => this.measureContact(f, this.run!, [])), middle = (t: FootTiming) => t.contactStart + wrap(t.contactEnd - t.contactStart) / 2;
+      this.running = 0;
+      this.runShift = wrap(middle(raw[0]!) - middle(this.feet[0].timing));
+      this.feet.forEach((f, i) => { const t = raw[i]!; f.runTiming = { speed: t.speed, contactStart: wrap(t.contactStart - this.runShift), contactEnd: wrap(t.contactEnd - this.runShift) }; });
+      this.runSpeed = speed((f) => f.runTiming!);
+    }
     this.pose(0, 0);
   }
 
@@ -151,13 +191,41 @@ export class WalkAnimator {
     return overlay;
   }
 
+  /**
+   * Prepara um clipe de corpo inteiro: um golpe, uma esquiva. Nada toca sozinho: a cada quadro, antes de `update`, o jogo
+   * diz em que segundo do clipe está e quanto ele vale. Usa as rotações e o deslocamento do quadril. Vale por cima
+   * dos `addOverlay`; duas ações ao mesmo tempo se misturam na ordem em que foram criadas.
+   */
+  addAction(clip: AnimationClip): BodyAction {
+    const action: Action = { weight: 0, time: 0, duration: clip.duration, turns: [], moves: [] };
+    for (const track of clip.tracks) {
+      const { nodeName, propertyName } = PropertyBinding.parseTrackName(track.name), bone = this.root.getObjectByName(nodeName);
+      if (!bone || (propertyName !== 'quaternion' && propertyName !== 'position')) continue;
+      const curve = (track as unknown as { createInterpolant(): Interpolant }).createInterpolant();
+      if (propertyName === 'position') {
+        // Só o quadril anda; os outros ossos ficam na distância que têm.
+        if (track.values.every((v, i) => Math.abs(v - track.values[i % 3]!) < 1e-5)) continue;
+        action.moves.push({ bone, curve });
+        if (!this.shifted.some((e) => e.bone === bone)) this.shifted.push({ bone, position: bone.position.clone() });
+        continue;
+      }
+      action.turns.push({ bone, curve });
+      if (!this.animated.some((e) => e.bone === bone)) this.animated.push({ bone, rotation: bone.quaternion.clone() });
+    }
+    if (!action.turns.length) throw new Error(`WalkAnimator: o clipe "${clip.name}" não gira nenhum osso deste modelo`);
+    this.actions.push(action);
+    return action;
+  }
+
   /** Volta à pose parada, com os pés onde o corpo está agora. Use depois de teletransportar. */
   reset(): void {
     this.root.updateWorldMatrix(true, false);
     this.weight = 0;
     this.spin = 0;
     this.moving = false;
+    this.running = 0;
     for (const o of this.overlays) o.time = 0;
+    for (const a of this.actions) a.weight = a.time = 0;
     this.pose(0, 0);
     this.lastPosition.setFromMatrixPosition(this.root.matrixWorld);
     this.lastYaw = this.yaw();
@@ -176,7 +244,8 @@ export class WalkAnimator {
     this.root.updateWorldMatrix(true, false);
     p.setFromMatrixPosition(this.root.matrixWorld);
     const travelled = Math.hypot(p.x - this.lastPosition.x, p.z - this.lastPosition.z);
-    if (!this.started || travelled > TELEPORT) { this.reset(); return; }
+    this.size = this.root.getWorldScale(q).y;
+    if (!this.started || travelled > TELEPORT * Math.max(1, this.size)) { this.reset(); return; }
     if (dt <= 0) return;
     const yaw = this.yaw();
     for (const o of this.overlays) o.time = (o.time + dt) % o.duration;
@@ -186,18 +255,53 @@ export class WalkAnimator {
     this.lastYaw = yaw;
 
     const ratio = speed / this.naturalSpeed;
+    if (this.run) this.running = approach(this.running, smooth(Math.min(1, Math.max(0, (speed / this.naturalSpeed - 1.15) / (this.runSpeed / this.naturalSpeed * 0.85 - 1.15)))), dt * 6);
     const wasMoving = this.moving;
     this.moving = ratio > (wasMoving ? 0.06 : 0.12);
     if (this.moving && !wasMoving && this.weight < 0.05) this.phase = this.matchPhase();
     // Devagar, a passada encurta (peso) e também desacelera: os dois juntos dão a velocidade.
     this.weight = approach(this.weight, this.moving ? Math.min(1, Math.sqrt(ratio)) : 0, dt * 5);
     // Na curva os pés também precisam vencer o giro, então a cadência sobe.
-    const path = travelled + Math.abs(turned) * TURN_RADIUS;
-    const advance = this.weight > 0.02 ? path / this.naturalSpeed / Math.max(0.35, this.weight) / this.walk.getClip().duration : 0;
+    const path = travelled + Math.abs(turned) * TURN_RADIUS * this.size;
+    const strides = [this.naturalSpeed * this.walk.getClip().duration, this.runSpeed * (this.run ?? this.walk).getClip().duration] as const;
+    const advance = this.weight > 0.02 ? path / Math.max(0.35, this.weight) / (strides[0] + (strides[1] - strides[0]) * this.running) : 0;
     this.phase = wrap(this.phase + advance);
     this.pose(this.idle.time + dt, this.weight);
-    this.turnTorso(speed);
-    if (this.footLock) this.plantFeet(dt, advance, yaw);
+    this.act();
+    // Num golpe ou numa esquiva quem manda nos pés é o clipe; quando ele acaba, eles seguem de onde ficaram.
+    const busy = Math.min(1, this.actions.reduce((sum, a) => sum + a.weight, 0));
+    if (busy < 0.5) this.turnTorso(speed);
+    if (busy > 0) this.freeFeet(yaw);
+    else if (this.footLock) this.plantFeet(dt, advance, yaw);
+  }
+
+  /** Aplica as ações por cima da passada. */
+  private act(): void {
+    let any = false;
+    for (const a of this.actions) if (a.weight > 0) {
+      const k = Math.min(1, a.weight), t = Math.min(a.duration, Math.max(0, a.time));
+      for (const { bone, curve } of a.turns) bone.quaternion.slerp(spin.fromArray(curve.evaluate(t)), k);
+      for (const { bone, curve } of a.moves) bone.position.lerp(r.fromArray(curve.evaluate(t)), k);
+      any = true;
+    }
+    if (any) this.root.updateMatrixWorld(true);
+  }
+
+  private freeFeet(yaw: number): void {
+    for (const f of this.feet) {
+      f.planted = true;
+      f.lock.setFromMatrixPosition(f.bones.toe.matrixWorld);
+      f.lockYaw = yaw;
+      f.offset.set(0, 0, 0);
+      f.yaw = 0;
+    }
+  }
+
+  /** Quando o pé está no chão, entre a caminhada e a corrida. */
+  private contactOf(f: Foot): { contactStart: number; contactEnd: number } {
+    if (!f.runTiming || this.running <= 0) return f.timing;
+    const mix = (a: number, b: number) => wrap(a + (wrap(b - a + 0.5) - 0.5) * this.running);
+    return { contactStart: mix(f.timing.contactStart, f.runTiming.contactStart), contactEnd: mix(f.timing.contactEnd, f.runTiming.contactEnd) };
   }
 
   private turnTorso(speed: number): void {
@@ -216,12 +320,18 @@ export class WalkAnimator {
   /** Avalia os clipes. Antes, desfaz a correção dos pés: o mixer só regrava o que mudou. */
   private pose(idleTime: number, weight: number): void {
     for (const { bone, rotation } of this.animated) bone.quaternion.copy(rotation);
+    for (const { bone, position } of this.shifted) bone.position.copy(position);
     this.idle.time = idleTime % this.idle.getClip().duration;
     this.walk.time = this.phase * this.walk.getClip().duration;
     this.idle.setEffectiveWeight(1 - weight);
-    this.walk.setEffectiveWeight(weight);
+    this.walk.setEffectiveWeight(weight * (1 - this.running));
+    if (this.run) {
+      this.run.time = wrap(this.phase + this.runShift) * this.run.getClip().duration;
+      this.run.setEffectiveWeight(weight * this.running);
+    }
     this.mixer.update(0);
     for (const entry of this.animated) entry.rotation.copy(entry.bone.quaternion);
+    for (const entry of this.shifted) entry.position.copy(entry.bone.position);
     for (const o of this.overlays) if (o.weight > 0) {
       for (const { bone, curve } of o.tracks) bone.quaternion.slerp(spin.fromArray(curve.evaluate(o.time)), Math.min(1, o.weight));
     }
@@ -229,8 +339,8 @@ export class WalkAnimator {
   }
 
   /** Percorre o clipe e acha quando a ponta do pé está no chão e a que velocidade ela recua. */
-  private measureContact(foot: Foot): FootTiming {
-    const N = SAMPLES, points = foot.path;
+  private measureContact(foot: Foot, gait: AnimationAction, points: Vector3[]): FootTiming {
+    const N = SAMPLES;
     this.root.updateWorldMatrix(true, false);
     for (let i = 0; i < N; i++) {
       this.phase = i / N;
@@ -239,8 +349,8 @@ export class WalkAnimator {
     }
     this.phase = 0;
     const floor = Math.min(...points.map((v) => v.y));
-    this.sole = floor;
-    const step = this.walk.getClip().duration / N;
+    if (gait === this.walk) this.sole = floor;
+    const step = gait.getClip().duration / N;
     const speedAt = (i: number) => (points[i]!.z - points[(i + 1) % N]!.z) / step;
     const down = points.map((v, i) => v.y < floor + 0.02 && speedAt(i) > 0);
     let start = 0, length = 0;
@@ -250,7 +360,7 @@ export class WalkAnimator {
       while (n < N && down[(i + n) % N]) n++;
       if (n > length) { start = i; length = n; }
     }
-    if (!length) throw new Error('WalkAnimator: nenhum apoio de pé no clipe de caminhada');
+    if (!length) throw new Error(`WalkAnimator: nenhum apoio de pé no clipe "${gait.getClip().name}"`);
     const speeds = Array.from({ length }, (_, k) => speedAt((start + k) % N)).sort((x, y) => x - y);
     return { contactStart: start / N, contactEnd: wrap((start + length) / N), speed: speeds[length >> 1]! };
   }
@@ -272,22 +382,24 @@ export class WalkAnimator {
   }
 
   private plantFeet(dt: number, advance: number, yaw: number): void {
+    const { size } = this;
     for (const f of this.feet) {
+      const timing = this.contactOf(f);
       p.setFromMatrixPosition(f.bones.toe.matrixWorld); // onde a animação quer a ponta do pé
       if (f.planted) {
         f.offset.set(f.lock.x - p.x, 0, f.lock.z - p.z);
         const twist = wrapAngle(f.lockYaw - yaw), distance = f.offset.length();
         f.yaw = Math.min(MAX_TWIST, Math.max(-MAX_TWIST, twist));
-        f.offset.clampLength(0, MAX_OFFSET);
+        f.offset.clampLength(0, MAX_OFFSET * size);
         f.lock.copy(p).add(f.offset);
         f.offset.y = Math.max(0, this.root.localToWorld(q.set(0, this.sole, 0)).y - p.y);
         f.lockYaw = yaw + f.yaw;
         const other = f === this.feet[0] ? this.feet[1] : this.feet[0];
-        const walkSwing = this.moving && !inArc(this.phase, f.timing.contactStart, f.timing.contactEnd);
-        const adjust = !this.moving && other.planted && (distance > STEP_DISTANCE || Math.abs(twist) > STEP_ANGLE);
+        const walkSwing = this.moving && !inArc(this.phase, timing.contactStart, timing.contactEnd);
+        const adjust = !this.moving && other.planted && (distance > STEP_DISTANCE * size || Math.abs(twist) > STEP_ANGLE);
         if (walkSwing || adjust) this.release(f);
       } else {
-        const { contactStart, contactEnd } = f.timing;
+        const { contactStart, contactEnd } = timing;
         const contact = inArc(this.phase, contactStart, contactEnd);
         // Andando, a correção some junto com o passo; parado, em um tempo fixo.
         const progress = !this.moving || contact ? dt / STEP_TIME : (1 - f.swing) * advance / (advance + wrap(contactStart - this.phase));
@@ -299,7 +411,7 @@ export class WalkAnimator {
         q.setFromMatrixPosition(this.root.matrixWorld).sub(p).negate().setY(0);
         f.offset.copy(q).applyAxisAngle(UP, lead).sub(q).addScaledVector(f.fromOffset, rest);
         // Andando, a própria animação levanta o pé; quanto mais parado, mais este arco assume.
-        f.offset.y = STEP_LIFT * (1 - this.weight) * Math.sin(Math.PI * f.swing);
+        f.offset.y = STEP_LIFT * size * (1 - this.weight) * Math.sin(Math.PI * f.swing);
         f.yaw = f.fromYaw * rest + lead;
         if (landed) {
           f.planted = true;
