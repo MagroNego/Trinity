@@ -1,5 +1,5 @@
 /** Cenas pequenas e conhecidas para conferir luz, sombra e clima contra a conta feita à mão. */
-import { BoxGeometry, Color, DirectionalLight, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Vector3 } from 'three';
+import { BoxGeometry, BufferAttribute, Color, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Vector3 } from 'three';
 import { AsciiEngine } from '../../src/engine';
 import { CHARSET } from '../../src/engine/atlas/glyph-atlas';
 import { half, readCells } from './cells';
@@ -229,4 +229,37 @@ export function water() {
   }
   engine.dispose();
   return { sameTime: differ(a.light, b.light), later: differ(a.light, c.light), soon: a.light.reduce((sum, v, i) => sum + Math.abs(v - soon.light[i]!), 0) / a.light.length, rings: differ(a.light, wet.light), strange, used: used.size };
+}
+
+/** Rio (ou queda) descendo na vertical da tela, a uma unidade por segundo. */
+export function current(fall: boolean) {
+  const { engine } = world(), g = new PlaneGeometry(60, 60).rotateX(-Math.PI / 2), p = g.getAttribute('position'), down = engine.camera.groundDirection(0, -1);
+  const flow = new Float32Array(p.count * 4);
+  for (let i = 0; i < p.count; i++) flow.set([p.getX(i) * down.z - p.getZ(i) * down.x, p.getX(i) * down.x + p.getZ(i) * down.z, 1, 0], i * 4);
+  g.setAttribute('flow', new BufferAttribute(flow, 4));
+  engine.materials.define('rio', { glyphs: ' .:~=*#', color: fall ? '#ffffff' : '#204060', water: { waves: 0, current: '#40ffc0', fall } });
+  engine.add(new Mesh(g, new MeshBasicMaterial()), { material: 'rio', castShadow: false });
+  engine.scene.add(new HemisphereLight('#fff', '#fff', 1));
+  const at = (t: number) => {
+    engine.weather.time = t;
+    engine.layers.scenery.invalidateHistory();
+    engine.render();
+    return { rgb: samples(engine).map((s) => s.rgb), cells: readCells(engine).scenery };
+  };
+  const { width: w } = engine.layers.scenery.gbuffer.target, set = engine.materials.get('rio').glyphs;
+  const a = at(3), again = at(3), rows = a.cells.rows, tall = a.rgb.length / w / rows;
+  // Quanto tempo a água leva para descer exatas 4 células: o ponto do chão que fica essa distância abaixo na tela.
+  const cell = CELL.height / engine.camera.pixelsPerUnit, seconds = (4 * cell) / Math.sin(Math.asin(1 / Math.sqrt(3)));
+  const b = at(3 + seconds), half = at(3 + seconds / 2);
+  const differ = (x: number[][], y: number[][], shift = 0) => {
+    let bad = 0, n = 0;
+    for (let i = 0; i + shift * w < x.length; i++, n++) if (x[i + shift * w]!.some((v, k) => Math.abs(v - y[i]![k]!) > 0.03)) bad++;
+    return bad / n;
+  };
+  let strange = 0;
+  const used = new Set<number>();
+  for (let i = 0; i < b.cells.glyph.length; i += 4) if (b.cells.glyph[i + 1] === 1) { used.add(b.cells.glyph[i]!); if (!set.includes(b.cells.glyph[i]!)) strange++; }
+  const green = a.rgb.filter(([r, g2]) => g2! > r! * 1.5 && g2! > 0.3).length / a.rgb.length, white = a.rgb.filter(([r, g2, b2]) => Math.min(r!, g2!, b2!) > 0.75 * Math.max(r!, g2!, b2!)).length / a.rgb.length;
+  engine.dispose();
+  return { sameTime: differ(a.rgb, again.rgb), moved: differ(a.rgb, b.rgb), carried: differ(a.rgb, b.rgb, Math.round(4 * tall)), half: differ(a.rgb, half.rgb), strange, used: used.size, green, white };
 }

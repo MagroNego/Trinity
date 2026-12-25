@@ -7,7 +7,7 @@ import { MODE } from '../../src/engine/ascii/params';
 import { createSelectPass } from '../../src/engine/ascii/select-pass';
 import { MaterialLibrary } from '../../src/engine/materials/library';
 import { half, readCanvas, readCells } from './cells';
-import { fog, pointLight, rain, shadow, water } from './weather-harness';
+import { current, fog, pointLight, rain, shadow, water } from './weather-harness';
 import * as depth from './depth-harness';
 import { type CellResult, EMPTY_CELL, type Sample, selectGlyph } from '../select-reference';
 
@@ -339,5 +339,5 @@ function glide(anchored: boolean, followed: boolean) {
 }
 
 declare global { interface Window { gpuTests: Record<string, (...a: never[]) => unknown>; gpuReady: boolean } }
-window.gpuTests = { parity, reconstruct, pan, occlusion, glide, rain, fog, pointLight, shadow, water, ...depth };
+window.gpuTests = { parity, reconstruct, pan, occlusion, glide, rain, fog, pointLight, shadow, water, current, ...depth };
 window.gpuReady = true;
