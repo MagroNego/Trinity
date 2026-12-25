@@ -31,7 +31,7 @@ interface Row { name: string; about: string; go?: () => void; turn?: (d: 1 | -1)
 
 const LIST_X = [0, 2.6, 0.9, 3.4, 1.6], PITCH = 5.7;
 const QUALITIES: readonly Quality[] = ['leve', 'equilibrado', 'cinema'];
-const SCALES = [1, 0.75, 0.6];
+const LETTERS: readonly (readonly [name: string, scale: number, fine: boolean])[] = [['finas', 1, true], ['pequenas', 1, false], ['médias', 0.75, false], ['grandes', 0.6, false]];
 const ACTIONS: readonly (readonly [Action, string, string])[] = [
   ['cima', 'Andar para cima', 'Alavanca esquerda'], ['baixo', 'Andar para baixo', 'Alavanca esquerda'], ['esquerda', 'Andar para a esquerda', 'Alavanca esquerda'], ['direita', 'Andar para a direita', 'Alavanca esquerda'],
   ['ataque', 'Ataque normal', 'X'], ['pesado', 'Ataque carregado', 'Y'], ['investida', 'Investida', 'A'], ['crescente', 'Crescente', 'RB'], ['constelacao', 'Constelação', 'B'], ['eclipse', 'Eclipse', 'LT'], ['encanto', 'Lâmina acesa', 'LB'], ['lua', 'Lua cheia', 'RT'], ['pausa', 'Pausa', 'Menu'],
@@ -190,10 +190,10 @@ export class Menu {
       const i = settings.quality === 'sua' ? (d > 0 ? -1 : QUALITIES.length) : QUALITIES.indexOf(settings.quality), q = QUALITIES[(i + d + QUALITIES.length) % QUALITIES.length]!;
       settings.quality = q; settings.graphics = { ...(PROFILES[q] as Graphics) }; done();
     };
-    const size = (d: 1 | -1) => { const i = SCALES.indexOf(settings.graphics.scale); settings.graphics.scale = SCALES[(Math.max(0, i) + d + SCALES.length) % SCALES.length]!; mine(); };
+    const letter = () => Math.max(0, LETTERS.findIndex(([, scale, fine]) => scale === settings.graphics.scale && fine === settings.graphics.fine)), size = (d: 1 | -1) => { const [, scale, fine] = LETTERS[(letter() + d + LETTERS.length) % LETTERS.length]!; Object.assign(settings.graphics, { scale, fine }); mine(); };
     return [
       { name: 'Qualidade', about: 'Leve tira os efeitos de lente e de luz. Cinema liga todos.\nMexer em qualquer linha abaixo faz a sua própria.', value: () => arrows(settings.quality), turn: quality, go: () => quality(1) },
-      { name: 'Tamanho das letras', about: 'Letras maiores desenham menos caracteres por quadro: a imagem fica mais simples, e o jogo, mais leve.', value: () => arrows(['pequenas', 'médias', 'grandes'][SCALES.indexOf(settings.graphics.scale)] ?? 'pequenas'), turn: size, go: () => size(1) },
+      { name: 'Tamanho das letras', about: 'Letras maiores desenham menos caracteres por quadro: a imagem fica mais simples, e o jogo, mais leve.', value: () => arrows(LETTERS[letter()]![0]), turn: size, go: () => size(1) },
       slide('Letras misturadas', 'mix', 'Ao longe, quatro células viram uma letra só, maior. Perto do herói a grade continua fina.'),
       slide('Brilho', 'glow', 'A luz que magia, fogo e gelo derramam nas células em volta.'),
       slide('Reflexos', 'reflections', 'Poças, gelo e pedra polida devolvem a cena, célula por célula.'),

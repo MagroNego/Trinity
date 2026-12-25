@@ -111,11 +111,16 @@ describe('menus', () => {
     const before = await place();
     await press('ArrowDown', 'Enter');
     expect(await screen()).toBe('opcoes');
+    const cell = () => page.evaluate("import('/src/game/main.ts').then(({ game }) => game.engine.layers.scenery.options.cellWidth)");
+    expect(await cell()).toBe(10);
     await press('ArrowDown', 'ArrowRight');
+    expect([await cell(), (await place()).scale]).toEqual([12, 1]); // finas para pequenas: só a célula muda
+    await press('ArrowRight');
     const after = await place();
     expect([after.scale, after.width]).toEqual([0.75, before.width * 0.75]);
     expect(JSON.parse(await page.evaluate("localStorage.getItem('trinity.opcoes.2')"))).toMatchObject({ quality: 'sua', graphics: { scale: 0.75 } });
-    await press('ArrowLeft', 'Escape');
+    await press('ArrowLeft', 'ArrowLeft', 'Escape');
+    expect(await cell()).toBe(10);
   }, 60_000);
   it('uma tecla trocada funciona no jogo, e Esc pausa e volta', async () => {
     await press('ArrowDown', 'Enter');

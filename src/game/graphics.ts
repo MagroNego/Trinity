@@ -1,10 +1,12 @@
 /** Opções gráficas do jogador: três perfis prontos e cada efeito em separado. Quem multiplica pelo clima é o jogo. */
-import type { AsciiEngine } from '../engine';
+import { type AsciiEngine, DEFAULT_CELL } from '../engine';
 import type { Air } from './realms/common';
 
 export interface Graphics {
   /** Resolução em relação à tela. Abaixo de 1 as letras ficam maiores, e o quadro, mais barato. */
   scale: number;
+  /** Células menores no quadro inteiro: 10 x 16 no cenário e 5 x 8 nos personagens. São 44% de células a mais. */
+  fine: boolean;
   glow: number;
   reflections: number;
   focus: number;
@@ -17,13 +19,18 @@ export interface Graphics {
 }
 export type Quality = 'leve' | 'equilibrado' | 'cinema';
 export const PROFILES: Readonly<Record<Quality, Graphics>> = {
-  leve: { scale: 0.75, glow: 0.7, reflections: 0, focus: 0, motion: 0, shafts: 0, mix: 0, shadows: true, shake: 1 },
-  equilibrado: { scale: 1, glow: 0.8, reflections: 1, focus: 0.3, motion: 0.7, shafts: 0, mix: 0.6, shadows: true, shake: 1 },
-  cinema: { scale: 1, glow: 0.8, reflections: 1, focus: 0.5, motion: 1, shafts: 1, mix: 0.7, shadows: true, shake: 1 },
+  leve: { scale: 0.75, fine: false, glow: 0.7, reflections: 0, focus: 0, motion: 0, shafts: 0, mix: 0, shadows: true, shake: 1 },
+  equilibrado: { scale: 1, fine: false, glow: 0.8, reflections: 1, focus: 0.3, motion: 0.7, shafts: 0, mix: 0.6, shadows: true, shake: 1 },
+  cinema: { scale: 1, fine: true, glow: 0.8, reflections: 1, focus: 0.5, motion: 1, shafts: 1, mix: 0.7, shadows: true, shake: 1 },
 };
+
+/** Menor que isto, a letra do personagem deixa de se ler e vira textura. */
+const FINE = { width: 10, height: 16 } as const;
 
 /** `lens` abre mais o foco raso: é o do menu. */
 export function applyGraphics(engine: AsciiEngine, g: Graphics, air: Pick<Air, 'shafts' | 'halos'>, lens = 0): void {
+  const cell = g.fine ? FINE : DEFAULT_CELL;
+  if (engine.layers.scenery.options.cellWidth !== cell.width) engine.setCell(cell);
   Object.assign(engine.optics, {
     glow: g.glow, reflections: g.reflections, blur: Math.min(1, g.focus + lens * (g.focus > 0 ? 0.3 : 0)), sharp: 0.35 - 0.15 * lens, motion: g.motion,
     shafts: g.shafts * air.shafts, halos: Math.min(1, g.glow) * air.halos, mix: g.mix,
