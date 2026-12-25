@@ -90,6 +90,35 @@ export function lampCache() {
   return { first, still, cameraMoved, farMoved, flicker, moved, hidden, lampMoved, before, after };
 }
 
+/** Guardar por face não pode mudar a imagem: depois de cada movimento, o mapa guardado e o refeito do zero dão o mesmo quadro. */
+export function lampFaces() {
+  const { engine, plane, box } = world();
+  quiet(engine);
+  plane('chao');
+  const blocks = [box(0.4, 0.6, 0.4), box(0.3, 0.9, 0.3), box(0.5, 0.3, 0.5)], lamp = new PointLight('#fff', 2, 3, 1.4);
+  blocks[1]!.position.set(-0.9, 0.45, 0.5);
+  blocks[2]!.position.set(0.3, 0.15, 1.1);
+  lamp.position.set(0, 0.8, 0);
+  lamp.castShadow = true;
+  engine.scene.add(lamp);
+  let different = 0, seen = 0, fewest = 6, most = 0;
+  const light = () => samples(engine).map((s) => s.light);
+  for (let k = 0; k < 14; k++) {
+    // O bloco dá a volta na lâmpada: passa de uma face para a outra e pelas quinas do cubo.
+    const a = (k / 14) * Math.PI * 2 + 0.1;
+    blocks[0]!.position.set(Math.cos(a) * 0.8, 0.3, Math.sin(a) * 0.8);
+    engine.render();
+    const faces = engine.pointShadows!.redrawnFaces, kept = light();
+    if (k) { fewest = Math.min(fewest, faces); most = Math.max(most, faces); }
+    engine.pointShadows!.invalidate();
+    engine.render();
+    const fresh = light();
+    fresh.forEach((v, i) => { seen++; if (v !== kept[i]) different++; });
+  }
+  engine.dispose();
+  return { different, seen, fewest, most };
+}
+
 /** Mais lâmpadas que o limite: valem as que alcançam a tela e, entre elas, as mais perto do centro. */
 export function lampChoice() {
   const { engine, plane } = world();

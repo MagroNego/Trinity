@@ -19,20 +19,30 @@ export interface PointCaster { position: Vector3; distance: number }
 /** Alcance do mapa de uma luz; vai também para o shader, que refaz a mesma projeção. */
 export const shadowReach = (distance: number) => (distance > 0 ? distance : UNLIMITED);
 
+/** Uma esfera em `to` (a partir da luz) aparece na pirâmide de 90° da face que olha para `ahead`? Na dúvida, sim. */
+export function touchesFace(to: Vector3, radius: number, ahead: Vector3): boolean {
+  const depth = to.dot(ahead), slack = radius * Math.SQRT2;
+  if (depth < -radius) return false;
+  // Nos dois eixos de lado, a borda da pirâmide é o plano a 45°.
+  return (['x', 'y', 'z'] as const).every((a) => ahead[a] !== 0 || Math.abs(to[a]) <= depth + slack);
+}
+
 /**
  * Sombra das luzes pontuais: um atlas de profundidade com uma linha por luz e uma coluna por face
- * do cubo em volta dela. Só redesenha a linha de uma luz quando ela ou algo ao alcance dela mudou:
- * oito luzes seriam 48 passadas por quadro, e quase tudo num mapa fica parado.
+ * do cubo em volta dela. Só redesenha uma face quando a luz ou algo que aparece naquela face mudou:
+ * oito luzes seriam 48 passadas por quadro, e quase tudo num mapa fica parado. Um corpo que anda
+ * perto de uma lâmpada costuma ocupar uma a três faces; as outras ficam como estão.
  */
 export class PointShadows {
   private readonly camera = new PerspectiveCamera(90, 1, NEAR, 1);
   private readonly target: WebGLRenderTarget;
   private readonly look = new Vector3();
   private readonly sphere = new Sphere();
-  /** O que estava no mapa de cada luz da última vez que ele foi desenhado. */
-  private readonly drawn: (number[] | null)[];
-  /** Quantas luzes foram redesenhadas no último quadro. */
+  /** O que estava em cada face de cada luz da última vez que ela foi desenhada. */
+  private readonly drawn: (number[] | null)[][];
+  /** Quantas luzes foram redesenhadas no último quadro, e quantas faces ao todo. */
   redrawn = 0;
+  redrawnFaces = 0;
 
   constructor(casterLayer: number, private readonly material: ShaderMaterial, rows: number, private readonly size = POINT_SHADOW_SIZE) {
     const width = size * FACES.length, height = size * rows;
@@ -44,26 +54,32 @@ export class PointShadows {
     });
     this.target.scissorTest = true;
     this.camera.layers.set(casterLayer);
-    this.drawn = Array.from({ length: rows }, () => null);
+    this.drawn = Array.from({ length: rows }, () => FACES.map(() => null));
   }
 
   get texture() { return this.target.depthTexture; }
 
   /** Esquece os mapas: o próximo quadro redesenha todos. */
-  invalidate(): void { this.drawn.fill(null); }
+  invalidate(): void { for (const faces of this.drawn) faces.fill(null); }
 
-  /** Tudo de que o mapa da luz depende; null quando algo ao alcance se deforma e o mapa não pode ser guardado. */
-  private contents(light: PointCaster, casters: readonly Mesh[]): number[] | null {
-    const reach = shadowReach(light.distance), out = [light.position.x, light.position.y, light.position.z, reach];
+  /** Tudo de que cada face depende; null quando algo nela se deforma e o mapa não pode ser guardado. */
+  private contents(light: PointCaster, casters: readonly Mesh[]): (number[] | null)[] {
+    const reach = shadowReach(light.distance), out: (number[] | null)[] = FACES.map(() => [light.position.x, light.position.y, light.position.z, reach]);
     for (const mesh of casters) {
       const { geometry } = mesh, instanced = (mesh as InstancedMesh).isInstancedMesh, skinned = (mesh as SkinnedMesh).isSkinnedMesh;
       if (!geometry.boundingSphere) geometry.computeBoundingSphere();
       this.sphere.copy(geometry.boundingSphere!).applyMatrix4(mesh.matrixWorld);
       // O corpo animado sai da esfera da pose de descanso; as instâncias, da esfera de uma só.
       if (skinned) this.sphere.radius *= 1.5;
-      if (!instanced && mesh.frustumCulled && this.sphere.center.distanceTo(light.position) > this.sphere.radius + reach) continue;
-      if (skinned) return null;
-      out.push(mesh.id, geometry.id, (geometry.getAttribute('position') as BufferAttribute).version, instanced ? (mesh as InstancedMesh).instanceMatrix.version : 0, ...mesh.matrixWorld.elements);
+      const everywhere = instanced || !mesh.frustumCulled;
+      if (!everywhere && this.sphere.center.distanceTo(light.position) > this.sphere.radius + reach) continue;
+      const key = [mesh.id, geometry.id, (geometry.getAttribute('position') as BufferAttribute).version, instanced ? (mesh as InstancedMesh).instanceMatrix.version : 0, ...mesh.matrixWorld.elements];
+      const to = this.look.copy(this.sphere.center).sub(light.position);
+      FACES.forEach(({ ahead }, i) => {
+        if (!everywhere && !touchesFace(to, this.sphere.radius, ahead)) return;
+        if (skinned) out[i] = null;
+        else out[i]?.push(...key);
+      });
     }
     return out;
   }
@@ -71,27 +87,28 @@ export class PointShadows {
   /** `lights[i]` ocupa a linha i; null pula a linha. `casters` são as malhas visíveis que fazem sombra. */
   render(renderer: WebGLRenderer, scene: Scene, lights: readonly (PointCaster | null)[], casters: readonly Mesh[]): void {
     const { target, camera, size } = this;
-    this.redrawn = 0;
+    this.redrawn = this.redrawnFaces = 0;
     scene.overrideMaterial = this.material;
     try {
       lights.forEach((light, row) => {
         if (!light) return;
-        const now = this.contents(light, casters), before = this.drawn[row];
-        if (now && before && now.length === before.length && now.every((v, i) => v === before[i])) return;
+        const now = this.contents(light, casters), before = this.drawn[row]!;
+        const stale = now.map((n, i) => { const b = before[i]; return !(n && b && n.length === b.length && n.every((v, k) => v === b[k])); });
+        if (!stale.includes(true)) return;
         this.drawn[row] = now;
         this.redrawn++;
-        target.scissor.set(0, row * size, size * FACES.length, size);
-        renderer.setRenderTarget(target);
-        renderer.clear(true, true, false);
         camera.far = shadowReach(light.distance);
         camera.updateProjectionMatrix();
         camera.position.copy(light.position);
         FACES.forEach(({ ahead, up }, column) => {
+          if (!stale[column]) return;
+          this.redrawnFaces++;
           camera.up.copy(up);
           camera.lookAt(this.look.copy(light.position).add(ahead));
           target.viewport.set(column * size, row * size, size, size);
           target.scissor.copy(target.viewport);
           renderer.setRenderTarget(target);
+          renderer.clear(true, true, false);
           renderer.render(scene, camera);
         });
       });
