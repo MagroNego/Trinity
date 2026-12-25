@@ -190,6 +190,14 @@ describe('pose só do braço, por cima da caminhada', () => {
     const a = pose(plain.animator), b = pose(held.animator);
     expect(Math.max(...Object.keys(a).map((n) => far(a[n]!, b[n]!)))).toBeLessThan(1e-6); // os clipes guardam ângulos em 32 bits
   });
+  it('reset() zera também o braço: depois dele, a mesma sequência dá a mesma pose', async () => {
+    const [fresh, used] = await Promise.all([loadModel(), loadModel()]);
+    for (const m of [fresh, used]) m.animator.addOverlay(m.clip('Idle_Torch_Loop'), TORCH_ARM);
+    simulate(used.animator, 1.37);
+    used.animator.root.position.set(0, 0, 0);
+    const after = [fresh, used].map(({ animator }) => { animator.reset(); simulate(animator, 0.5); return pose(animator); });
+    expect(Math.max(...Object.keys(after[0]!).map((n) => far(after[0]![n]!, after[1]![n]!)))).toBeLessThan(1e-6);
+  });
   it('recusa osso que não existe e clipe que não mexe nele', async () => {
     const { animator: a, clip } = await loadModel();
     expect(() => a.addOverlay(clip('Idle_Torch_Loop'), 'rabo')).toThrow(/rabo/);

@@ -18,8 +18,9 @@ async function visit(path: string) {
   const page = await session.browser.newPage({ viewport: { width: 320, height: 180 } }), errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/404|GPU stall|GL Driver/.test(m.text())) errors.push(m.text()); });
-  await page.clock.install();
+  await page.clock.install({ time: 0 });
   await page.goto(session.url + path);
+  await page.clock.pauseAt(60_000); // sem isto ele continua andando sozinho entre um passo e outro
   return { page, errors };
 }
 

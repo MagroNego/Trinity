@@ -83,7 +83,7 @@ vaga-lumes, a água e a pele do personagem (`--flicker --clock`).
 
 ## Pontos fracos da entrega, corrigidos depois
 
-Os três foram corrigidos no branch `etapa-4`, um commit para cada:
+Os três foram corrigidos no começo da Etapa 4, um commit para cada:
 
 | Ponto fraco | Causa | Correção |
 |---|---|---|

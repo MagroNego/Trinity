@@ -30,7 +30,7 @@ npm install -D vite typescript @types/three@0.188
 ```
 
 - O pacote traz TypeScript, não JavaScript pronto. Quem compila é o Vite do jogo.
-- O Three.js é do jogo, e a engine usa o mesmo. Com duas cópias na página, uma não reconhece os objetos da outra.
+- O Three.js é do jogo, e a engine usa o mesmo. Com duas cópias na página, o Three.js avisa no console, e os objetos de uma podem falhar na outra.
 - O navegador precisa de WebGL2 com `EXT_color_buffer_float`. Qualquer placa de vídeo de mesa recente tem.
 
 ## Primeiro jogo
@@ -384,6 +384,8 @@ Na pasta da engine, `npm run bench` mede a demo em 1080p e mostra p50, p95 e p99
 - Todos os personagens dividem a grade do `characterAnchor`. Os outros aparecem, mas trocam mais de caractere ao
   andar.
 - A água reflete as luzes, não os objetos.
+- Num corte brusco de luz, como do dia para a noite de uma vez, cerca de um terço dos caracteres do cenário continua
+  o de antes, com o brilho novo. É a trava contra cintilação; `hold` menor a enfraquece.
 - Não há colisão, física, som nem interface: isso é do jogo.
 
 ## Avisos e erros

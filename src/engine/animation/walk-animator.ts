@@ -145,6 +145,7 @@ export class WalkAnimator {
     this.weight = 0;
     this.spin = 0;
     this.moving = false;
+    for (const o of this.overlays) o.time = 0;
     this.pose(0, 0);
     this.lastPosition.setFromMatrixPosition(this.root.matrixWorld);
     this.lastYaw = this.yaw();
