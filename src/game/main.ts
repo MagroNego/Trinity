@@ -1,5 +1,5 @@
 /** A página do jogo: teclado, mouse, relógio e painel. `?onda=3` começa na valquíria. */
-import { createGame } from './game';
+import { createGame, type Game } from './game';
 import { createHud } from './hud';
 import type { Orders } from './rules';
 
@@ -13,7 +13,7 @@ const size = () => {
 const MOVES: Record<string, readonly [number, number]> = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 const ACTIONS: Record<string, 'attack' | 'dash' | 'crescente' | 'constelacao' | 'lua'> = { KeyJ: 'attack', Space: 'dash', ShiftLeft: 'dash', KeyK: 'dash', KeyQ: 'crescente', KeyE: 'constelacao', KeyR: 'lua' };
 
-try {
+async function start(): Promise<Game> {
   const game = await createGame(canvas, ...size()), { engine, fight } = game, hud = createHud(), held = new Set<string>(), pressed = new Set<(typeof ACTIONS)[string]>();
   const wave = new URLSearchParams(location.search).get('onda');
   if (wave !== null) game.skipTo(Number(wave));
@@ -57,7 +57,10 @@ try {
     hud.update(fight, stats);
   };
   requestAnimationFrame(loop);
-} catch (e) {
+  return game;
+}
+
+export const game = await start().catch((e: unknown) => {
   hero.textContent = `Falhou ao iniciar: ${e instanceof Error ? e.message : e}`;
   throw e;
-}
+});

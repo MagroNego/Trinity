@@ -62,7 +62,7 @@ function column(k: Kit, x: number, z: number, height: number, r: number, broken:
   if (!broken) { k.prism('muro-claro', ring(height, r * 1.12), ring(height + 0.16, r * 1.4)); k.prism('muro-claro', ring(height + 0.16, r * 1.4), ring(height + 0.32, r * 1.4)); }
 }
 
-export interface Monolith extends Spot { object: Object3D; /** 0 apagada, 1 acesa. */ set(lit: number): void }
+export interface Monolith extends Spot { object: Object3D; /** `lit`: 0 apagada, 1 acesa. `near`: quanto da luz chega em volta. */ set(lit: number, near?: number): void }
 export interface Arena {
   object: Group;
   /** Desenho de prata no piso. */
@@ -139,7 +139,7 @@ export function arena(): Arena {
     g.add(...slab.build(), dark, lit, light);
     g.position.set(x, 0, z);
     g.rotation.y = Math.PI / 4 + (wild(i) - 0.5) * 0.5;
-    const set = (on: number) => { lit.visible = light.visible = on > 0.02; dark.visible = !lit.visible; light.intensity = 1.5 * on; };
+    const set = (on: number, near = 1) => { lit.visible = on > 0.02; dark.visible = !lit.visible; light.intensity = 1.5 * on * near; };
     set(0);
     return { x, z, object: g, set };
   });

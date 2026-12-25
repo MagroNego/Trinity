@@ -41,6 +41,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   // Luar mais forte que o do quintal: aqui é preciso ler cada braço e cada lâmina.
   demo.sun.intensity = 0.78;
   demo.sky.intensity = 0.36;
+  // Longe do caminho, e a luz dele tomaria o lugar da de uma pedra da lua.
+  demo.firefly.visible = false;
   // As armas não param quietas: com sombra própria, a cena inteira seria redesenhada em volta delas a cada quadro.
   hero.weapon.light.castShadow = false;
 
@@ -235,7 +237,10 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     closing = MathUtils.clamp(closing + (fight.closed && fight.stage !== 'vitoria' ? pace : -pace) / 0.5, 0, 1);
     gate.grow(closing);
     for (const o of stones) {
-      if (o.lit < 1 && Math.hypot(o.s.x - fight.hero.x, o.s.z - fight.hero.z) < 3.2) { if (o.lit === 0) effects.burst('brilho', o.s.x, 1.3, o.s.z, 0, 2); o.lit = Math.min(1, o.lit + pace / 0.6); o.s.set(o.lit); }
+      // O desenho fica aceso para sempre; a luz em volta, só enquanto ele está por perto.
+      const away = Math.hypot(o.s.x - fight.hero.x, o.s.z - fight.hero.z);
+      if (o.lit === 0 && away < 3.2) effects.burst('brilho', o.s.x, 1.3, o.s.z, 0, 2);
+      if (o.lit > 0 || away < 3.2) { o.lit = Math.min(1, o.lit + pace / 0.6); o.s.set(o.lit, 1 - MathUtils.smoothstep(away, 3, 5)); }
     }
   };
 
