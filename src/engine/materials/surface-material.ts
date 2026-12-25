@@ -1,4 +1,4 @@
-import { DoubleSide, GLSL3, ShaderMaterial, Vector2, Vector3 } from 'three';
+import { DoubleSide, GLSL3, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
 import type { AsciiMaterialRecord } from './library';
 import { LIGHT_GLSL, type LightUniforms } from '../scene/lights';
 import { NOISE_GLSL, WEATHER_GLSL, type WeatherUniforms } from '../scene/weather';
@@ -69,6 +69,8 @@ uniform float uGlow;
 uniform vec3 uCore;
 uniform int uMaterialId;
 uniform int uObjectId;
+uniform vec4 uFlash; // cor e quanto: engine.look
+uniform float uVanish;
 // Oclusão da camada de personagens pelo cenário.
 uniform float uRim;
 uniform bool uOcclude;
@@ -90,6 +92,13 @@ void main() {
     float front = inside ? texelFetch(tOccluder, at, 0).a : 0.0;
     if (front > 0.0 && front < vDepth - uOccludeBias) discard;
   }
+  // Some em pedaços, presos ao corpo: a borda que falta comer fica acesa logo antes de sumir.
+  float eaten = 0.0;
+  if (uVanish > 0.0) {
+    float grain = valueNoise(vLocal * 7.0) * 0.7 + valueNoise(vLocal * 19.0 + 5.0) * 0.3;
+    if (grain < uVanish * 1.05 - 0.02) discard;
+    eaten = 1.0 - smoothstep(0.0, 0.12, grain - uVanish * 1.05 + 0.02);
+  }
   float side = gl_FrontFacing ? 1.0 : -1.0;
   vec3 n = normalize(vWorldNormal) * side;
   vec3 toCamera = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
@@ -106,6 +115,7 @@ void main() {
   // Luz de recorte: solta o personagem do fundo, sem depender de onde estão as lâmpadas.
   if (uRim > 0.0) color += (uSky + vec3(0.10, 0.13, 0.19)) * uRim * pow(1.0 - clamp(dot(facing, toCamera), 0.0, 1.0), 2.5);
   color += mix(uAlbedo, uCore, smoothstep(0.3, 0.8, abs(dot(facing, toCamera)))) * uGlow * grain;
+  color = mix(color, uFlash.rgb, max(uFlash.a, eaten * 0.9));
   vec4 seen = applyFog(color, vWorld, toCamera.y);
   oColor = vec4(seen.rgb, 1.0 + unlit); // de 1 a 2: existe superfície aqui, e quanto dela está na sombra
   oNormalDepth = vec4(normalize(vViewNormal) * side, vDepth);
@@ -149,6 +159,8 @@ export function createSurfaceMaterial(def: AsciiMaterialRecord, lights: LightUni
       uTintAmount: { value: def.pattern?.tint ? 1 : 0 },
       uMaterialId: { value: def.id },
       uObjectId: { value: 0 },
+      uFlash: { value: new Vector4(0, 0, 0, 0) },
+      uVanish: { value: 0 },
       uGlow: { value: def.glow },
       uWaves: { value: def.water?.waves ?? 0 },
       uShine: { value: def.water?.shine ?? 1 },

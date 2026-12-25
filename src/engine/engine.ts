@@ -1,4 +1,4 @@
-import { Color, type ColorRepresentation, type Material, Mesh, NearestFilter, NoToneMapping, type Object3D, Scene, type ShaderMaterial, UnsignedByteType, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { Color, type ColorRepresentation, type Material, Mesh, NearestFilter, NoToneMapping, type Object3D, Scene, type ShaderMaterial, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
 import type { FontWeight } from './atlas/glyph-atlas';
 import { createComposePass } from './ascii/compose-pass';
 import { AsciiLayer, type DepthCues, type Occluder } from './ascii/layer';
@@ -62,7 +62,7 @@ const SAMPLES = { scenery: { x: 5, y: 8 }, fine: { x: 4, y: 6 } } as const;
 const REACH = { scenery: 0.34, detail: 0.13, character: 0.13 } as const;
 
 const ANCHOR = new Vector3();
-const BLACK = new Color(0);
+const BLACK = new Color(0), COLOR = new Color();
 
 type Sorted = { z: number; id: number; object: Object3D; geometry: { boundingSphere: { radius: number } | null } };
 /**
@@ -129,6 +129,8 @@ export class AsciiEngine {
   /** Materiais de antes do `add`, devolvidos no `remove`. */
   private readonly originals = new WeakMap<Object3D, Material | Material[]>();
   private readonly strangers = new WeakSet<Object3D>();
+  /** O que `look` pediu, por objeto adicionado. */
+  private readonly looks = new WeakMap<Object3D, { flash: Vector4; vanish: number }>();
   /** Malhas visíveis que fazem sombra neste quadro. */
   private readonly casters: Mesh[] = [];
   private contacts: Contact[] = [];
@@ -205,7 +207,8 @@ export class AsciiEngine {
    */
   add<T extends Object3D>(object: T, options: AddOptions): T {
     this.release(object); // de novo no mesmo objeto: a escolha parte dos materiais originais
-    const id = this.nextObjectId++ & 0xffff;
+    const id = this.nextObjectId++ & 0xffff, look = { flash: new Vector4(0, 0, 0, 0), vanish: 0 };
+    this.looks.set(object, look);
     object.traverse((o) => {
       if (!(o as Mesh).isMesh) return;
       const mesh = o as Mesh, casts = options.castShadow ?? true, first = Array.isArray(mesh.material) ? mesh.material[0]! : mesh.material;
@@ -219,6 +222,8 @@ export class AsciiEngine {
         const m = material as ShaderMaterial;
         if (!m.uniforms.uObjectId) return; // passe de sombra
         m.uniforms.uObjectId.value = id;
+        m.uniforms.uFlash!.value.copy(look.flash);
+        m.uniforms.uVanish!.value = look.vanish;
         m.uniformsNeedUpdate = true;
       };
     });
@@ -236,6 +241,19 @@ export class AsciiEngine {
     const old = this.contacts.find((c) => c.object === object);
     if (old) Object.assign(old, { radius, height });
     else this.contacts.push({ object, radius, height });
+  }
+
+  /**
+   * Muda a aparência de um objeto inteiro sem trocar o material dele. `flash` puxa a cor para `color`, de 0 a 1: é o clarão
+   * de quem levou um golpe. `vanish` desfaz o corpo em pedaços, de 0 (inteiro) a 1 (sumiu), com a borda na mesma cor. O que
+   * não for dito fica como está. Vale para o que entrou com `add(object)`; um filho adicionado à parte tem a sua.
+   */
+  look(object: Object3D, { flash, vanish, color }: { flash?: number; vanish?: number; color?: ColorRepresentation }): void {
+    const look = this.looks.get(object);
+    if (!look) throw new Error('glifo3d: look() vale para objeto que entrou com engine.add()');
+    if (color !== undefined) { const c = COLOR.set(color); look.flash.set(c.r, c.g, c.b, look.flash.w); }
+    if (flash !== undefined) look.flash.w = Math.min(1, Math.max(0, flash));
+    if (vanish !== undefined) look.vanish = Math.min(1, Math.max(0, vanish));
   }
 
   /** Tira da cena e devolve os materiais originais. Geometrias e texturas continuam sendo do jogo. */
@@ -378,7 +396,7 @@ export class AsciiEngine {
 
   /** Sem material ASCII a malha não grava os dados que a engine lê, e simplesmente não aparece. */
   private readonly inspect = (o: Object3D): void => {
-    if ((o as LooseGlyphs).isLooseGlyphs) { this.swarms.push(o as LooseGlyphs); return; }
+    if ((o as LooseGlyphs).isLooseGlyphs) { if ((o as LooseGlyphs).playing(this.weather.time)) this.swarms.push(o as LooseGlyphs); return; }
     if (this.originals.has(o)) {
       if (o.layers.isEnabled(CASTERS)) this.casters.push(o as Mesh);
       if (o.layers.isEnabled(THREE_LAYER.detail)) this.detailed = true;

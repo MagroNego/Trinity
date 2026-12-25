@@ -14,7 +14,7 @@ import { prune, resample } from '@gltf-transform/functions';
 const [ual] = process.argv.slice(2);
 if (!ual) throw new Error('uso: node tools/prepare-models.mjs <pasta-ual>');
 const outDir = new URL('../assets/models/', import.meta.url).pathname;
-const KEEP = new Set(['Idle_Loop', 'Walk_Loop', 'Idle_Torch_Loop']);
+const KEEP = new Set(['Idle_Loop', 'Walk_Loop', 'Idle_Torch_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Sword_Idle', 'Sword_Attack', 'Hit_Chest', 'Death01']);
 
 const io = new NodeIO();
 const doc = await io.read(join(ual, 'glTF/AnimationLibrary_Godot_Standard.gltf'));

@@ -118,6 +118,7 @@ const engine = new AsciiEngine({ canvas, width: 1920, height: 1080 });
 | `add(objeto, opções)` | Põe o objeto na cena com materiais ASCII e o devolve |
 | `remove(objeto)` | Tira da cena e devolve os materiais originais. Geometrias e texturas continuam sendo do jogo |
 | `contact(objeto, raio, altura?)` | Escurece o chão em volta do objeto. Veja [Luzes e sombras](#luzes-e-sombras) |
+| `look(objeto, { flash?, vanish?, color? })` | Muda a aparência de um objeto adicionado, sem trocar o material. `flash`, de 0 a 1, puxa tudo para `color`: é o clarão de quem levou um golpe. `vanish`, de 0 a 1, desfaz o corpo em pedaços, com a borda na mesma cor. O que não for dito fica como está |
 | `render()` | Desenha um quadro. Chame uma vez por quadro, depois de mover tudo |
 | `resize(largura, altura)` | Novo tamanho da imagem, em pixels físicos |
 | `setCell({ width, height })` | Troca a célula com o jogo rodando |
@@ -242,7 +243,6 @@ unidades por segundo). É o `flow` que faz a chama subir.
 | `shine` | `70` | Concentração dos reflexos das luzes |
 | `mirror` | `1` | Quanto ela espelha as luzes, de 0 a 1. Baixo, ela clareia perto do fogo mas continua da própria cor |
 | `current` | nenhuma | Cor dos riscos que descem com a corrente. Sem ela, a água é parada |
-| `mist` | `0` | Troca os riscos por manchas macias da mesma cor, como espuma rala sobre água escura, de 0 a 1. Elas descem com a corrente e se juntam onde há espuma |
 | `speed` | `1` | Velocidade da corrente, em unidades por segundo |
 | `fall` | `false` | Queda d'água: fios soltos na cor do material, com a cor de `current` nas beiradas. Nos vãos não há água, e aparece o que estiver atrás |
 
@@ -368,6 +368,10 @@ entra com `engine.scene.add`. Tudo depende só de `weather.time`, então a mesma
 | `full` | `205` | Zoom em que aparecem todos. De mais longe, só os primeiros da lista |
 | `veil` | nenhum | Largura e altura em metros. Em vez de glifo, cada um tinge o fundo das células por onde passa, uma cor por célula. É para névoa e para o corpo da água |
 | `ragged` | `1` | Quanto o véu é desfiado: 0 é liso |
+| `once` | `false` | Toca uma vez só, a cada `play()`, em vez de repetir para sempre. Todos começam juntos; para atrasar um, comece o caminho dele com opacidade 0 |
+
+Com `once: true`, `play(hora)` solta o enxame e `playing(hora)` diz se ele ainda está no ar; a hora é `weather.time`. É para o
+que acontece num instante, como o estilhaço de um golpe. Parado, ele não custa nada.
 
 Um glifo solto some inteiro atrás de um objeto. O véu é cortado célula a célula. Chame `dispose()` ao tirar da cena.
 
@@ -401,6 +405,8 @@ hero.position.addScaledVector(direction, steps.naturalSpeed * dt);
 steps.update(dt); // uma vez por quadro, depois de mover
 ```
 
+`run`, opcional, é o clipe de corrida: acima do passo natural ele entra aos poucos, com o mesmo pé no chão que a caminhada.
+
 `torso: { spine, head }`, opcional, dá o nome de um osso do tronco e o da cabeça. Com ele, na curva a cabeça vira antes,
 o tronco segue e se inclina um pouco para dentro. Sem ele, o corpo gira inteiro de uma vez.
 
@@ -408,12 +414,14 @@ o tronco segue e se inclina um pouco para dentro. Sem ele, o corpo gira inteiro 
 |---|---|
 | `update(dt)` | Avança a animação. `dt` em segundos |
 | `naturalSpeed` | Velocidade em que o clipe de andar não desliza. Boa para a velocidade máxima |
+| `runSpeed` | O mesmo para `run`. Sem corrida, é igual a `naturalSpeed` |
 | `reset()` | Volta à pose parada. Use depois de teletransportar |
 | `addOverlay(clipe, osso, peso?)` | Toca outro clipe só daquele osso para baixo, como o braço que segura a tocha. Devolve um `PoseOverlay`, com `weight` de 0 a 1 |
-| `phase`, `weight` | Ponto da passada e quanto está andando, de 0 a 1 |
+| `addAction(clipe)` | Toca um clipe no corpo todo, como um golpe. Devolve uma `BodyAction`: a cada quadro, antes de `update`, o jogo põe `weight` (de 0 a 1) e `time` (segundos dentro do clipe); `duration` é quanto ele dura. Enquanto ela vale, os pés seguem o clipe; no fim, voltam a se prender no chão |
+| `phase`, `weight`, `running` | Ponto da passada, quanto está andando e quanto disso é corrida, de 0 a 1 |
 
-O que o modelo precisa ter: dois clipes em laço, sem deslocamento próprio e de frente para +Z; raiz sem escala;
-tamanho humano, em metros; e chão plano na altura da raiz. Os nomes dos ossos perdem pontos e espaços no
+O que o modelo precisa ter: dois clipes em laço, sem deslocamento próprio e de frente para +Z;
+tamanho humano, em metros, ou a raiz com a mesma escala nos três eixos, para um gigante; e chão plano na altura da raiz. Os nomes dos ossos perdem pontos e espaços no
 `GLTFLoader`.
 
 ## Medição
