@@ -30,16 +30,16 @@ export const CLOTHES_MATERIALS: Record<string, AsciiMaterialDef> = {
   pele: { glyphs: '0Oo8Q9Cesc=~', color: '#f2c9a2', ink: [0.5, 1], gamma: 0.9, variety: 0.2, crease: 0.55 },
   cabelo: { glyphs: '%#&8mwnu~"', color: '#5d4a3f', ink: [0.42, 1], variety: 0.4, crease: 0.4 },
   olho: { glyphs: '#@', color: '#3a2a26', ink: [0.5, 1], variety: 0, contour: 0, crease: 0 },
-  tunica: { glyphs: '8&%S$B3Z5Xaxos=+:', color: '#93a0ab', ink: [0.45, 1], gamma: 0.95, variety: 0.3, crease: 0.3 },
-  camisa: { glyphs: '8&@S$QOaecosx=+~', color: '#e4d9c2', ink: [0.45, 1], gamma: 0.95, variety: 0.25, crease: 0.3 },
-  calca: { glyphs: 'HNMW%#XZx=+!i:', color: '#77716f', ink: [0.42, 1], variety: 0.3, crease: 0.5 },
-  couro: { glyphs: '@#%&8DBX=+', color: '#76604f', ink: [0.42, 1], variety: 0.3, crease: 0.5 },
+  tunica: { glyphs: '8&%S$B3Z5Xaxos=+:', color: '#5f86b0', ink: [0.4, 0.92], gamma: 0.95, variety: 0.3, crease: 0.3 },
+  camisa: { glyphs: '8&@S$QOaecosx=+~', color: '#e2d4b8', ink: [0.5, 1], gamma: 0.95, variety: 0.25, crease: 0.3 },
+  calca: { glyphs: 'HNMW%#XZx=+!i:', color: '#625b5a', ink: [0.3, 0.74], variety: 0.3, crease: 0.5 },
+  couro: { glyphs: '@#%&8DBX=+', color: '#7a5f4a', ink: [0.32, 0.86], variety: 0.3, crease: 0.5 },
   // Mais finas que duas células: com contorno seriam só riscos. Quem as mostra é a cor.
-  correia: { glyphs: '#%&8X=+', color: '#8c6848', ink: [0.5, 1], variety: 0.1, contour: 0, crease: 0 },
+  correia: { glyphs: '#%&8X=+', color: '#a0713f', ink: [0.5, 1], variety: 0.1, contour: 0, crease: 0 },
   bolsa: { glyphs: '@#%&8X=+', color: '#a58a68', ink: [0.5, 1], variety: 0.1, contour: 0, crease: 0 },
   barra: { glyphs: '#%&8X=+', color: '#c4a771', ink: [0.5, 1], variety: 0.1, contour: 0, crease: 0 },
   metal: { glyphs: '@8&%S$0X=+', color: '#8b95a6', ink: [0.5, 1], gamma: 0.9, variety: 0.1, contour: 0.9, crease: 0 },
-  capa: { glyphs: '8&%S$B3Z5Xaxos=+:', color: '#93505a', ink: [0.4, 1], variety: 0.3, crease: 0.4 },
+  capa: { glyphs: '8&%S$B3Z5Xaxos=+:', color: '#9a4a56', ink: [0.38, 1], variety: 0.3, crease: 0.4 },
 };
 
 /** Que peça cobre um ponto do corpo, pelo osso que mais o move e pelo lugar na pose de repouso (de braços abertos). */
