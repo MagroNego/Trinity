@@ -68,8 +68,8 @@ export function vila(engine: AsciiEngine): Realm {
   site.swarm(new Tiles(14, { count: 90, period: 0.9, steps: 8, glyphs: "'.+*", colors: ['#a9c1dc', '#7f9cc4'], size: [0.7, 1.1], glow: 0.45, tint: 0.35, plate: 0, full: 90 },
     (q, t) => { const a = q(3) * 6.28, far = 0.012 * t; return [q(1) - 0.5 + Math.cos(a) * far, 0.02 + 0.5 * t * (0.7 - t), q(2) - 0.5 + Math.sin(a) * far, t < 0.6 ? 0.85 * (1 - t / 0.6) : 0]; }, 420));
   return site.finish({
-    sun: { color: '#8fa8e6', intensity: 0.9, from: [-3, 6, 4.5] }, sky: { color: '#4f6cb0', ground: '#34364f', intensity: 0.62 }, fill: { color: '#4b67b8', intensity: 0.26 },
+    sun: { color: '#8fa8e6', intensity: 1.6, from: [-3.6, 4.2, 3.6] }, sky: { color: '#4f6cb0', ground: '#34364f', intensity: 0.44 }, fill: { color: '#4b67b8', intensity: 0.2 },
     wet: 0.85, rain: 0.6, wind: [0.9, -0.5], fog: { density: 0.22, height: 0.9, patches: 0.6, color: '#7d92bd' },
-    grade: { saturation: 1.04, contrast: 1.08, light: [1.02, 1, 0.98], shadow: [0, 0.01, 0.035] }, shafts: 0.12, halos: 1,
+    grade: { saturation: 1.04, contrast: 1.08, light: [1.02, 1, 0.98], shadow: [0, 0.01, 0.035] }, shafts: 0.12, halos: 1, lamp: 0.8,
   }, [{ at: site.at(8.2, 2.7), up: 1.4, zoom: 118 }, { at: site.at(au, -1.5), up: 1.2, zoom: 92 }]);
 }

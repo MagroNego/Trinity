@@ -70,7 +70,7 @@ window.sheet = ({ who, clip, times, heading = 0.35, zoom = 205, night = false, w
       if (act) { act.weight = 1; act.time = Math.max(0, t - (39 - k) / 60); }
       a.animator.update(1 / 60);
       a.tow?.update(1 / 60, towed);
-      a.held?.update(1 / 60, 0, 0.8, 0);
+      a.held?.update(1 / 60, 0, 0.8, 0, engine.camera.groundDirection(1, 0));
       if (k === 0) a.reset(); else a.update(1 / 60);
     }
     if (pace) for (let k = 0; k < Math.round(t * 60); k++) {
@@ -78,7 +78,7 @@ window.sheet = ({ who, clip, times, heading = 0.35, zoom = 205, night = false, w
       a.root.position.z += Math.cos(a.root.rotation.y) * pace / 60;
       a.animator.update(1 / 60);
       a.tow?.update(1 / 60, towed);
-      a.held?.update(1 / 60, 0, 0.8, 0);
+      a.held?.update(1 / 60, 0, 0.8, 0, engine.camera.groundDirection(1, 0));
       a.update(1 / 60);
     }
     engine.camera.target.set(a.root.position.x, 0.95 * scale, a.root.position.z);

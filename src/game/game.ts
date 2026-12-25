@@ -18,7 +18,7 @@ import { createWorlds, type RealmId, REALMS, type Worlds } from './realms';
 import { type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, lastCut, type Orders, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
 
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
-const SHOTS = { caminho: 165, arena: 132, chefe: 106 } as const;
+const SHOTS = { caminho: 172, arena: 146, chefe: 112 } as const;
 
 const byName = (_mesh: Object3D, source: { name: string }) => source.name;
 
@@ -84,7 +84,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
 
   const worlds = createWorlds(engine, demo, home), fight = new Fight(), { start } = fight.place;
   let graphics: Graphics = PROFILES.cinema, lens = 0, crossing = 0;
-  worlds.onAir = (air) => applyGraphics(engine, graphics, air, lens);
+  worlds.onAir = (air) => { hero.lantern.reach = air.lamp; applyGraphics(engine, graphics, air, lens); };
   worlds.enter('lua');
   const effects = new Effects(engine);
   const hit = clipOf(model, 'Hit_Chest'), fall = clipOf(model, 'Death01'), { moves } = hero;
@@ -229,7 +229,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     hero.weapon.object.visible = !fight.thrown;
     // Apagada, a foice não gasta uma das luzes da tela: quem ilumina em volta é a lanterna.
     hero.weapon.light.visible = lit.k > 0.05;
-    lantern.update(dt, engine.weather.time, h.moon / HERO.moon, (cast && t < cast) || (act?.kind === 'golpe' && act.held && act.charge) ? 1 : 0);
+    lantern.update(dt, engine.weather.time, h.moon / HERO.moon, (cast && t < cast) || (act?.kind === 'golpe' && act.held && act.charge) ? 1 : 0, engine.camera.groundDirection(1, 0, beside));
+  const beside = new Vector3();
     effects.pour(lantern, hero.weapon, flow.head, flow.tail);
   };
 
