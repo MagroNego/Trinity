@@ -28,7 +28,7 @@ export const LAMP_MATERIALS: Record<string, AsciiMaterialDef> = {
 
 const nameOf = (mesh: Mesh) => (mesh.material as MeshBasicMaterial).name;
 /** Fogo e vidro aceso não fazem sombra: a luz está dentro deles. */
-const GLOWING = new Set(['vidro-quente', 'vidro-frio', 'chama', 'brasa']);
+const GLOWING = new Set(['vidro-quente', 'vidro-frio', 'chama', 'brasa', 'cristal', 'magia']);
 export const castsShadow = (mesh: Mesh) => !GLOWING.has(nameOf(mesh)) && !mesh.userData.open;
 
 export interface LightSource {
@@ -40,10 +40,10 @@ export interface LightSource {
   burn(time: number): void;
 }
 
-const part = (geometry: BufferGeometry, material: string) => new Mesh(geometry, Object.assign(new MeshBasicMaterial(), { name: material }));
+export const part = (geometry: BufferGeometry, material: string) => new Mesh(geometry, Object.assign(new MeshBasicMaterial(), { name: material }));
 const tube = (top: number, bottom: number, height: number, y: number, sides = 10) => new CylinderGeometry(top, bottom, height, sides).translate(0, y, 0);
 /** Vara reta entre dois pontos. */
-const rod = (a: Vector3, b: Vector3, radius: number, sides = 6) => {
+export const rod = (a: Vector3, b: Vector3, radius: number, sides = 6) => {
   const along = b.clone().sub(a);
   return new CylinderGeometry(radius, radius, along.length(), sides).applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), along.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
 };
@@ -84,7 +84,7 @@ export function lamp(height: number, glass: 'vidro-quente' | 'vidro-frio', color
 }
 
 /** Soma de ondas sem período curto: treme sem parecer um laço. */
-const flutter = (t: number, seed: number) => (Math.sin(t * 9.1 + seed) + Math.sin(t * 14.7 + seed * 2.3) * 0.6 + Math.sin(t * 23.3 + seed * 4.1) * 0.4) / 2;
+export const flutter = (t: number, seed: number) => (Math.sin(t * 9.1 + seed) + Math.sin(t * 14.7 + seed * 2.3) * 0.6 + Math.sin(t * 23.3 + seed * 4.1) * 0.4) / 2;
 
 /** Língua de fogo de altura 1, com o pé em y = 0: barriga embaixo, ponta fina em cima e corpo torto. */
 function tongue(radius: number, bend: number, phase: number) {
