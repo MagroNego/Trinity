@@ -1,0 +1,33 @@
+import { Box3, type Mesh, type Object3D, Raycaster, Vector3 } from 'three';
+import { expect, it } from 'vitest';
+import { garden, PLACES } from '../../src/demo/scene';
+import { ROUTE_SECONDS, routeAt, Walker } from '../../src/demo/walker';
+import { house } from '../../src/models/buildings';
+
+const materialOf = (o: Object3D) => ((o as Mesh).material as { name: string } | undefined)?.name;
+
+it('o percurso do demo não encosta em casa, pedra, tronco nem luz', () => {
+  const home = house().object;
+  home.position.set(PLACES.house[0], 0, PLACES.house[1]);
+  home.updateMatrixWorld(true);
+  const walls = new Box3();
+  for (const m of home.children) if (materialOf(m) === 'alvenaria') walls.expandByObject(m);
+  // Capim é para ser pisado, e copa não conta: o raio desce da altura da cintura.
+  const solid = garden().flatMap((o) => { o.updateMatrixWorld(true); return o.children.filter((m) => !['capim', 'folha', 'pinheiro'].includes(materialOf(m)!)); });
+  const lights = [...PLACES.lamps, ...PLACES.braziers].map(([x, z]) => new Vector3(x, 0, z));
+  const walker = new Walker(1.09), at = new Vector3(), ray = new Raycaster(), down = new Vector3(0, -1, 0), touched = new Set<string>();
+  walker.place(0, 0, 0.55);
+  for (let f = 0; f < 60 * ROUTE_SECONDS; f++) {
+    const step = routeAt(f / 60);
+    walker.update(1 / 60, step.want, step.walk);
+    at.set(walker.x, 0, walker.z);
+    if (walls.distanceToPoint(at) < 0.2) touched.add('casa');
+    for (const l of lights) if (l.distanceTo(at) < 0.45) touched.add(`luz (${l.x}, ${l.z})`);
+    if (f % 6) continue;
+    for (let a = 0; a < 8; a++) {
+      ray.set(new Vector3(walker.x + Math.cos(a * Math.PI / 4) * 0.16, 0.9, walker.z + Math.sin(a * Math.PI / 4) * 0.16), down);
+      for (const hit of ray.intersectObjects(solid, false)) touched.add(`${materialOf(hit.object)} (${hit.object.parent!.position.x}, ${hit.object.parent!.position.z})`);
+    }
+  }
+  expect([...touched]).toEqual([]);
+});
