@@ -74,6 +74,8 @@ export class LooseGlyphs extends Object3D {
   readonly glyphs: readonly number[];
   /** Caixa por onde os glifos visíveis passam: fora da tela, a engine nem desenha o enxame. */
   readonly bounds = new Box3();
+  /** @internal As cores como o shader as lê. */
+  readonly inks: readonly Color[];
   /** @internal Quando o último `play()` começou, em `weather.time`, e quantos já houve. */
   shot = { from: -Infinity, count: 0 };
 
@@ -87,7 +89,14 @@ export class LooseGlyphs extends Object3D {
     if (!glyphs || glyphs.length > MAX_GLYPHS || !colors.length || colors.length > MAX_COLORS) throw new RangeError(`glifo3d: glifos soltos pedem de 1 a ${MAX_GLYPHS} glifos e de 1 a ${MAX_COLORS} cores`);
     if (steps < 2 || !paths.length || paths.length % (steps * 4) || !(period > 0) || count < 1) throw new RangeError('glifo3d: `paths` precisa de 4 números por ponto e `steps` pontos por caminho');
     if (own && own.length < count * 3) throw new RangeError('glifo3d: `own` precisa de 3 números por glifo: caminho, fase e opacidade');
+    // Como no passe final, a cor sai em sRGB.
+    this.inks = Array.from({ length: MAX_COLORS }, (_, i) => new Color(colors[i] ?? 0).convertLinearToSRGB());
     for (let i = 0, at = new Vector3(); i < paths.length; i += 4) if (paths[i + 3]! > 0) this.bounds.expandByPoint(at.fromArray(paths, i));
+  }
+
+  /** Troca as cores, no mesmo quadro. São tantas quantas ele já tinha; faltando, a última se repete. */
+  paint(colors: readonly ColorRepresentation[]): void {
+    this.options.colors.forEach((_, i) => this.inks[i]!.set(colors[Math.min(i, colors.length - 1)]!).convertLinearToSRGB());
   }
 
   /** Com `once`, começa agora. `time` é o `weather.time` do momento; pode ser um pouco à frente. */
@@ -348,8 +357,7 @@ export class LoosePass {
         ...this.shared, tPaths: { value: paths }, uOwnPath: { value: !!o.own }, uPeriod: { value: o.period }, uTurn: { value: o.turn }, uTint: { value: o.tint }, uStretch: { value: o.stretch }, uGlow: { value: o.glow }, uPlate: { value: o.plate },
         uSize: { value: new Vector2(...o.size) }, uVeil: { value: new Vector2(...(o.veil ?? [0, 0])) }, uRagged: { value: o.ragged }, uShot: { value: new Vector2(0, -1) },
         uGlyphs: { value: Array.from({ length: MAX_GLYPHS }, (_, i) => s.glyphs[i] ?? 0) }, uGlyphCount: { value: s.glyphs.length },
-        // Como no passe final, a cor sai em sRGB.
-        uColors: { value: Array.from({ length: MAX_COLORS }, (_, i) => new Color(o.colors[i] ?? 0).convertLinearToSRGB()) }, uColorCount: { value: o.colors.length },
+        uColors: { value: s.inks }, uColorCount: { value: o.colors.length },
       },
     }));
     mesh.frustumCulled = false;

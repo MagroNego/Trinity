@@ -1,7 +1,9 @@
-/** Painel da luta: vida, lua, poderes com a recarga, sequência de golpes, a valquíria e o recado da hora. */
-import { BOSS, DASH, type Fight, type GameEvent, HERO, SPELLS } from '../rules';
+/** Painel da luta: vida, lua, poderes com a recarga, sequência de golpes, o chefe, o que ele acabou de juntar e o recado da hora. */
+import { ELEMENTS } from '../guardians';
+import { type Journey, LOOT } from '../journey';
+import { DASH, type Fight, type GameEvent, HERO, SPELLS } from '../rules';
 import { el } from './dom';
-import { BLOOD, ICE, mix, MOONLIGHT, PALE } from './cells';
+import { BLOOD, ICE, mix, MOONLIGHT, PALE, type Rgb, rgb } from './cells';
 import { blade, flame, sign, spear } from './paint';
 import { Plate, type Power, POWERS, ROW } from './plate';
 import { type Fighting, keyMark, PAD, type Settings } from './settings';
@@ -9,6 +11,8 @@ import type { Skin } from './skin';
 
 /** Quanto tempo a sequência espera o próximo acerto. */
 const CHAIN = 2.2;
+/** Quanto tempo a bolsa e um despojo ficam à vista depois de ganhos. */
+const PURSE = 4.5, FOUND = 3.6;
 export interface Tally { time: number; hits: number; best: number; hurt: number; evades: number; parries: number; falls: number }
 export const freshTally = (): Tally => ({ time: 0, hits: 0, best: 0, hurt: 0, evades: 0, parries: 0, falls: 0 });
 /** Nota de uma partida: conta o dano que levou e quantas vezes caiu. */
@@ -25,6 +29,10 @@ export class Hud {
   private readonly chain = el('div', 'golpes solta', 'golpes');
   private readonly note = el('div', 'aviso solta');
   private readonly stats = el('div', 'quadro solta');
+  private readonly purse = el('div', 'bolsa solta');
+  private readonly finds = el('div', 'achados solta');
+  /** O que a bolsa mostra, contando até o que ele tem de verdade, e há quanto tempo mudou. */
+  private readonly sum = { coins: -1, sparks: -1, t: 9 };
   private combo = 0;
   private wait = 0;
   /** O que cada barra mostra, e o rastro do que acabou de perder. */
@@ -34,6 +42,8 @@ export class Hud {
   /** O número da sequência: o último, o tranco e o quanto ainda se vê. */
   private readonly tale = { n: 0, beat: 0, seen: 0 };
   private seen = 0;
+  /** A cor de quem está na barra de cima. */
+  private tone: Rgb = ICE;
   /** Pixels por `rem` e a tela, em pixels. */
   private readonly size = { u: 16, width: 0, height: 0 };
   private readonly big = { text: '', t: 0, alpha: 0, on: false };
@@ -41,7 +51,7 @@ export class Hud {
 
   constructor(private readonly settings: Settings) {
     this.root.id = 'hud';
-    this.root.append(this.plate.cells.canvas, ...this.powers.map((p) => p.e), this.lady, this.chain, this.note, this.stats);
+    this.root.append(this.plate.cells.canvas, ...this.powers.map((p) => p.e), this.lady, this.chain, this.note, this.stats, this.purse, this.finds);
   }
 
   /** Só mexe na página quando o texto muda. */
@@ -56,13 +66,23 @@ export class Hud {
       else if (e.type === 'esquiva') { tally.evades++; this.shout('Esquiva exata'); }
       else if (e.type === 'aparou') { tally.parries++; this.shout('Aparou'); }
       else if (e.type === 'contra') this.shout('Contra ataque');
-      else if (e.type === 'joelhos') this.shout('Ela caiu');
+      else if (e.type === 'joelhos') this.shout('Caiu');
+      else if (e.type === 'despojo' && e.loot) this.found(e.count > 1 ? `${e.count} ${LOOT[e.loot].many}` : LOOT[e.loot].name);
     }
   }
 
-  update(fight: Fight, dt: number, stats: string): void {
+  /** Um despojo novo: uma linha embaixo da bolsa, que some sozinha. */
+  private found(text: string): void { const e = el('div', '', text); this.finds.append(e); while (this.finds.children.length > 4) this.finds.firstChild!.remove(); setTimeout(() => e.remove(), FOUND * 1000); }
+
+  update(fight: Fight, dt: number, stats: string, { coins, sparks }: Pick<Journey, 'coins' | 'sparks'>): void {
+    const { sum } = this;
+    if (sum.coins < 0) Object.assign(sum, { coins, sparks });
+    sum.t = Math.round(sum.coins) === coins && Math.round(sum.sparks) === sparks ? sum.t + dt : 0;
+    for (const [k, v] of [['coins', coins], ['sparks', sparks]] as const) sum[k] = Math.abs(v - sum[k]) < 0.6 ? v : sum[k] + (v - sum[k]) * (1 - Math.exp(-7 * dt));
+    this.write(this.purse, `<span class="moedas">${Math.round(sum.coins)}</span><span class="centelhas">${Math.round(sum.sparks)}</span>`);
+    this.purse.classList.toggle('on', sum.t < PURSE || fight.stage === 'refugio');
     const h = fight.hero, b = fight.boss, fade = 1 - Math.exp(-4 * dt);
-    for (const [bar, v] of [[this.life, h.life / HERO.life], [this.foe, b ? b.life / BOSS.life : 1]] as const) { bar.now = Math.max(0, v); bar.ghost = v > bar.ghost ? v : bar.ghost + (v - bar.ghost) * fade; }
+    for (const [bar, v] of [[this.life, h.life / fight.might.life], [this.foe, b ? b.life / b.guard.life : 1]] as const) { bar.now = Math.max(0, v); bar.ghost = v > bar.ghost ? v : bar.ghost + (v - bar.ghost) * fade; }
     this.moon += (h.moon / HERO.moon - this.moon) * (1 - Math.exp(-12 * dt));
     if (h.moon >= HERO.moon && this.moon > 0.985) this.moon = 1;
     for (const p of this.powers) {
@@ -85,6 +105,12 @@ export class Hud {
     tale.seen = ease(tale.seen, this.combo > 1, 0.3);
     this.seen = ease(this.seen, here, 0.6);
     this.lady.classList.toggle('on', here);
+    if (b && this.last.get(this.lady) !== b.guard.name) {
+      const { element } = b.guard, { color, core } = ELEMENTS[element];
+      this.write(this.lady, b.guard.name);
+      this.tone = element === 'gelo' ? ICE : mix(rgb(color), rgb(core), 0.35);
+      this.lady.style.color = `rgb(${this.tone.map((v) => Math.round(v * 255)).join(' ')})`;
+    }
     const say = this.message(fight), title = this.headline(fight);
     this.note.classList.toggle('on', !!say);
     if (say) this.write(this.note, say);
@@ -109,14 +135,14 @@ export class Hud {
     const { plate, life, foe, moon, tale, big, cry } = this, { cells: c } = plate, { cols, rows } = c, { u, width, height } = this.size;
     c.clear();
     if (tale.seen > 0) plate.words(String(tale.n), cols - 9, Math.round(rows * 0.36), 1, tale.beat, tale.seen);
-    if (big.alpha > 0) plate.words(big.text, cols / 2, Math.round(rows * 0.72), 0.5, 0, big.alpha, big.t / 0.5);
+    if (big.alpha > 0) plate.words(big.text, cols / 2, Math.round(rows * 0.17), 0.5, 0, big.alpha, big.t / 0.5);
     if (cry.t < 1) plate.words(cry.text, cols / 2, Math.round(rows * 0.26), 0.5, Math.exp(-cry.t * 6), Math.min(1, (1 - cry.t) * 4), cry.t / 0.18);
     plate.spread();
     const low = life.now < 0.3 && life.now > 0, throb = low ? 0.5 + 0.5 * Math.sin(time * 9) : 0;
     flame(c, 8 * u, height - 3.2 * u, 13.6 * u, 3.3 * u, moon, time);
     blade(c, 13 * u, height - 5.6 * u, 34 * u, 2.7 * u, 1, mix(PALE, BLOOD, low ? 0.6 + 0.4 * throb : 0), low ? BLOOD : MOONLIGHT, time, 1, (s) => (s < life.now ? 'cheia' : s < life.ghost ? 'perdida' : 'vazia'));
     this.powers.forEach((p, i) => sign(c, plate.icon(p.id, ROW.size * u), (ROW.x + i * ROW.step) * u, height - ROW.up * u, p.ready ? 1 : p.share * 0.98, p.lit ? 0.4 : p.flash));
-    if (this.seen > 0.5) spear(c, width / 2, 5.4 * u, 62 * u, foe.now, foe.ghost, ICE, time);
+    if (this.seen > 0.5) spear(c, width / 2, 5.4 * u, 62 * u, foe.now, foe.ghost, this.tone, time);
     c.flush();
   }
 

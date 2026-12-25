@@ -1,12 +1,13 @@
 /** Tudo que brilha no combate. Cada efeito é feito uma vez, guardado e tocado de novo: durante a luta nada é criado. */
-import { BufferAttribute, BufferGeometry, CylinderGeometry, DynamicDrawUsage, ExtrudeGeometry, Group, type Mesh, type Object3D, OctahedronGeometry, PointLight, Quaternion, RingGeometry, Shape, ShapeGeometry, SphereGeometry, Vector2, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, DynamicDrawUsage, ExtrudeGeometry, Group, type Mesh, type Object3D, OctahedronGeometry, PointLight, Quaternion, RingGeometry, Shape, ShapeGeometry, SphereGeometry, Vector2, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type AsciiEngine, type AsciiMaterialDef, LooseGlyphs, type LooseGlyphsOptions } from '../engine';
 import type { Weapon } from '../models/cast';
 import type { Lantern } from '../models/lantern';
 import { part } from '../models/lamps';
 import { BLUE_MOON, crescent, MOONLIGHT, type Scythe, scythe } from '../models/scythe';
-import { ICE } from '../models/valkyrie';
+import { VALKYRIE } from '../models/valkyrie';
+import { type Element, ELEMENTS } from './guardians';
 import { BOSS, type Crescent, type Hazard, isFoe, type Moon, RIFT, SPELLS, type Stars, type Thrown, type Well } from './rules';
 
 /** Perigo é vermelho, magia dele é azul-lua, gelo dela é ciano claro. Nenhuma das três se confunde com as outras. */
@@ -33,6 +34,9 @@ export const EFFECT_MATERIALS: Record<string, AsciiMaterialDef> = {
   aviso: { glyphs: '+x*', color: DANGER, ink: [0.8, 1], variety: 0.2, ...flat, glow: 1 },
   'aviso-fundo': { glyphs: '.,', color: '#a83f38', ink: [0.5, 0.5], variety: 0, ...flat, glow: 0.4 },
   'alvo-fundo': { glyphs: '.,', color: '#4f74d6', ink: [0.5, 0.5], variety: 0, ...flat, glow: 0.4 },
+  // O que os caídos deixam: moedas e centelhas, que voam para a lanterna.
+  moeda: { glyphs: 'o8', color: '#f0b95a', core: '#fff1c4', ink: [0.8, 1], variety: 0, ...flat, glow: 1.9 },
+  centelha: { glyphs: '+*', color: '#7fb0ff', core: '#f3f8ff', ink: [0.8, 1], variety: 0, ...flat, glow: 2 },
   'alvo-lua': { glyphs: '+x*', color: BLUE_MOON, core: '#dbe8ff', ink: [0.8, 1], variety: 0.2, ...flat, glow: 1.2 },
 };
 
@@ -191,13 +195,20 @@ class Pour {
     this.mesh.geometry.getAttribute('position').needsUpdate = true;
   }
 }
-const C = new Vector3();
+const C = new Vector3(), A_COLOR = new Color(), B_COLOR = new Color();
 const A = new Vector3(), B = new Vector3(), UP = new Vector3(0, 1, 0), FRONT = new Vector3(0, 0, 1), TILT = new Vector3(1, 0, -1).normalize(), TURN = new Quaternion();
 
 /** `step` recebe de 0 a 1; devolvendo `false`, acaba antes da hora. */
 interface Timed { t: number; time: number; step: (k: number) => void | false; end: () => void }
 
 type Aim = { x: number; z: number; heading: number };
+
+/** O que sai do chão tem a forma do elemento: cristal, jorro que sobe e se abre, ou espinho que se curva. */
+const STAKE: Readonly<Record<Element, 'cristal' | 'jorro' | 'espinho'>> = {
+  gelo: 'cristal', estrela: 'cristal', rubi: 'cristal', luz: 'cristal', areia: 'jorro', brasa: 'jorro', agua: 'jorro', tinta: 'jorro', fio: 'espinho', seiva: 'espinho', bronze: 'espinho',
+};
+/** Uma moeda ou centelha no ar: sai de onde o corpo caiu, espera um instante e corre para ele. */
+interface Mote { o: Object3D; t: number; wait: number; from: Vector3; push: Vector3; at: Vector3 }
 
 export class Effects {
   private readonly bursts = new Map<Burst, { list: LooseGlyphs[]; next: number }>();
@@ -206,6 +217,10 @@ export class Effects {
   private readonly pools = new Map<string, Object3D[]>();
   private readonly lights: PointLight[];
   private readonly crescents = new Map<Crescent, Object3D>();
+  private readonly motes: Mote[] = [];
+  private element: Element = 'gelo';
+  /** A cor do elemento deste lugar: a do gelo dela, ou a do guardião da vez. */
+  get tone(): string { return ELEMENTS[this.element].color; }
   /** Tremor da câmera, em metros de tela; o jogo o soma ao alvo. */
   shake = 0;
   /** Quanto a cena perde a cor, no susto de uma esquiva exata. */
@@ -262,7 +277,7 @@ export class Effects {
 
   /** Faz tudo uma vez, visível, para a placa de vídeo já conhecer cada peça antes da luta. */
   warm(): () => void {
-    const all = [this.disc('aviso'), this.disc('alvo-lua'), this.lane(), this.sector(), this.wave('magia-lua'), this.wave('rastro-gelo'), this.star(), this.link(), this.spikes(), this.sphere(), this.blade(), this.gash(), this.corona(), this.rift()];
+    const all = [this.disc('aviso'), this.disc('alvo-lua'), this.lane(), this.sector(), this.wave('magia-lua'), this.wave('rastro-gelo'), this.star(), this.link(), this.spikes('cristal'), this.spikes('jorro'), this.spikes('espinho'), this.mote('moeda'), this.mote('centelha'), this.sphere(), this.blade(), this.gash(), this.corona(), this.rift()];
     this.stream.mesh.visible = this.flying.visible = true;
     const { time } = this.engine.weather, lamps = all.flatMap((o) => o.children.filter((c) => c instanceof PointLight));
     for (const l of lamps) l.visible = false;
@@ -293,7 +308,17 @@ export class Effects {
     });
   }
   private link() { return this.take('ligação', () => part(bare(new CylinderGeometry(0.028, 0.028, 1, 5, 1, true).translate(0, 0.5, 0)), 'fio-estrela')); }
-  private spikes() {
+  private mote(kind: 'moeda' | 'centelha') { return this.take(kind, () => part(bare(new OctahedronGeometry(kind === 'moeda' ? 0.095 : 0.08, 0)), kind)); }
+  private spikes(form: (typeof STAKE)[Element]) {
+    if (form === 'jorro') return this.take('jorro', () => {
+      // Uma coluna no meio e seis línguas que se abrem para fora.
+      const tongue = (i: number) => { const h = i ? 0.75 + 0.45 * wild(i + 20) : 1.7, r = i ? 0.1 : 0.2, g = new CylinderGeometry(0.015, r, h, 7, 6).translate(0, h / 2, 0), p = g.getAttribute('position'); for (let k = 0; k < p.count; k++) { const y = p.getY(k) / h; p.setX(k, p.getX(k) + (i ? 0.5 : 0.08) * y ** 2); } g.computeVertexNormals(); return bare(g.translate(i ? 0.16 : 0, 0, 0).rotateY(i * 1.05)); };
+      return part(mergeGeometries([0, 1, 2, 3, 4, 5, 6].map(tongue)), 'gelo');
+    });
+    if (form === 'espinho') return this.take('espinho', () => {
+      const thorn = (i: number) => { const h = 0.9 + 0.75 * wild(i + 40), g = new CylinderGeometry(0.008, 0.075, h, 5, 7).translate(0, h / 2, 0), p = g.getAttribute('position'); for (let k = 0; k < p.count; k++) { const y = p.getY(k) / h; p.setX(k, p.getX(k) + 0.5 * Math.sin(y * 2.6) * (0.5 + 0.6 * wild(i))); } g.computeVertexNormals(); return bare(g.translate(-0.22, 0, 0).rotateY(i * 0.9 + 0.3)); };
+      return part(mergeGeometries([0, 1, 2, 3, 4, 5, 6].map(thorn)), 'gelo');
+    });
     return this.take('estacas', () => {
       const shard = (i: number) => { const a = i * 2.3, h = i ? 0.55 + 0.25 * wild(i) : 1.05; return bare(new OctahedronGeometry(1, 0).scale(0.13 + 0.05 * wild(i + 3), h, 0.13)).translate(0, h * 0.55, 0).rotateZ(i ? 0.42 : 0.05).rotateY(a).translate(i ? Math.cos(-a) * 0.3 : 0, 0, i ? Math.sin(-a) * 0.3 : 0); };
       return part(mergeGeometries([0, 1, 2, 3, 4].map(shard)), 'gelo');
@@ -344,6 +369,41 @@ export class Effects {
 
   // --------------------------------------------------------------------------------------------------------- comandos
 
+  /** O lugar tem um elemento: a arma do chefe, o que ele chama do chão e as lascas ficam todos dessa cor. */
+  soak(element: Element): void {
+    this.element = element;
+    const { color, core } = ELEMENTS[element], cold = element === 'gelo';
+    for (const name of ['gelo', 'fio-gelo'] as const) { const def = VALKYRIE.materials[name]!; this.engine.materials.retune(name, cold ? def : { ...def, color, core }); }
+    this.engine.materials.retune('rastro-gelo', cold ? EFFECT_MATERIALS['rastro-gelo']! : { ...EFFECT_MATERIALS['rastro-gelo']!, color, core });
+    for (const name of ['estilhaco', 'nevasca'] as const) for (const b of this.bursts.get(name)!.list) b.paint(cold ? COLD : [core, `#${A_COLOR.set(color).lerp(B_COLOR.set(core), 0.45).getHexString()}`, color]);
+  }
+
+  /** Solta `coins` moedas e `sparks` centelhas de um ponto. `update` as leva até ele. */
+  loot(x: number, y: number, z: number, coins: number, sparks: number): void {
+    const n = coins + sparks;
+    for (let i = 0; i < n; i++) {
+      const o = this.mote(i < coins ? 'moeda' : 'centelha'), a = (i / n) * Math.PI * 2 + Math.random(), far = 0.5 + 0.7 * Math.random();
+      this.motes.push({ o, t: 0, wait: 0.42 + 0.035 * i, from: new Vector3(x, y, z), push: new Vector3(Math.cos(a) * far, 0.7 + 0.5 * Math.random(), Math.sin(a) * far), at: new Vector3() });
+      o.position.set(x, y, z);
+    }
+  }
+  private gather(dt: number, to: Vector3): void {
+    for (let i = this.motes.length - 1; i >= 0; i--) {
+      const m = this.motes[i]!;
+      m.t += dt;
+      const open = out(Math.min(1, m.t / m.wait), 3), run = Math.max(0, m.t - m.wait) / 0.42, k = run ** 2.2;
+      m.at.copy(m.from).addScaledVector(m.push, open);
+      m.at.y += 0.06 * Math.sin(m.t * 9 + i);
+      m.o.position.lerpVectors(m.at, to, Math.min(1, k));
+      m.o.rotation.y = m.t * 7 + i;
+      m.o.scale.setScalar((0.5 + 0.5 * open) * (1 - 0.35 * Math.min(1, k)));
+      if (k < 1) continue;
+      m.o.visible = false;
+      this.motes.splice(i, 1);
+      if (i % 3 === 0) this.burst('brilho', to.x, to.y, to.z);
+    }
+  }
+
   burst(name: Burst, x: number, y: number, z: number, heading = 0, scale = 1): void {
     const b = this.bursts.get(name)!, o = b.list[b.next]!;
     b.next = (b.next + 1) % b.list.length;
@@ -384,12 +444,13 @@ export class Effects {
     this.run(time, (k) => { fill.scale.set(Math.max(0.02, k), 1, Math.max(0.02, k)); }, () => { o.visible = false; });
   }
   /** A faixa e o leque acompanham quem dá o golpe: ela ainda gira no começo do preparo. */
-  warnLane(who: Aim, half: number, length: (who: Aim) => number, time: number, alive: () => boolean): void {
+  warnLane(who: Aim, half: number, length: (who: Aim) => number, time: number, alive: () => boolean, off = 0): void {
     const o = this.lane(), fill = o.children[1]!;
     this.run(time, (k) => {
+      const heading = who.heading + off;
       o.position.set(who.x, 0.03, who.z);
-      o.rotation.y = who.heading;
-      o.scale.set(half, 1, length(who));
+      o.rotation.y = heading;
+      o.scale.set(half, 1, length({ x: who.x, z: who.z, heading }));
       fill.scale.set(1, 1, Math.max(0.02, k));
       return alive() ? undefined : false;
     }, () => { o.visible = false; });
@@ -420,12 +481,12 @@ export class Effects {
   }
 
   spike(h: Hazard): void {
-    const o = this.spikes(), size = h.kind === 'chuva' ? 1.35 : 1.15;
+    const o = this.spikes(STAKE[h.element]), size = h.kind === 'chuva' ? 1.35 : 1.15;
     o.position.set(h.x, 0, h.z);
     o.rotation.y = h.id * 1.7;
     this.burst('estilhaco', h.x, 0.1, h.z);
-    if (h.id % 2) this.flash(ICE, h.x, 0.8, h.z, 5, 0.35);
-    this.run(1, (k) => { o.scale.set(size, size * Math.max(0.02, 1 - (1 - Math.min(1, k * 14)) ** 2), size); this.engine.look(o, { vanish: Math.max(0, k - 0.6) / 0.4, color: ICE }); }, () => { o.visible = false; });
+    if (h.id % 2) this.flash(this.tone, h.x, 0.8, h.z, 5, 0.35);
+    this.run(1, (k) => { o.scale.set(size, size * Math.max(0.02, 1 - (1 - Math.min(1, k * 14)) ** 2), size); this.engine.look(o, { vanish: Math.max(0, k - 0.6) / 0.4, color: this.tone }); }, () => { o.visible = false; });
   }
 
   constellation(s: Stars): void {
@@ -533,8 +594,9 @@ export class Effects {
     this.run(0.95, (k) => { o.scale.set(1.35 * (1 - 0.5 * k), 1, long * Math.min(1, (k * 0.95) / RIFT.life)); this.engine.look(o, { vanish: Math.max(0, k - 0.4) / 0.6 }); }, () => { o.visible = false; });
   }
 
-  /** Avança tudo. `shots` são as crescentes no ar. */
-  update(dt: number, shots: readonly Crescent[]): void {
+  /** Avança tudo. `shots` são as crescentes no ar; `home`, para onde vai o que ele recolhe. */
+  update(dt: number, shots: readonly Crescent[], home: Vector3): void {
+    this.gather(dt, home);
     this.shake *= Math.exp(-9 * dt);
     this.hush *= Math.exp(-5 * dt);
     for (const e of this.timed) {
@@ -567,6 +629,8 @@ export class Effects {
     for (const o of this.crescents.values()) o.visible = false;
     this.crescents.clear();
     this.tails.clear();
+    for (const m of this.motes) m.o.visible = false;
+    this.motes.length = 0;
     this.shake = this.hush = 0;
   }
 }

@@ -44,7 +44,7 @@ export class Cinema {
     setTimeout(() => { node.remove(); if (this.card === card) this.card = null; }, ms);
   }
   chapter({ numeral, name, line }: (typeof REALMS)[number]): void { this.show(el('div', 'capitulo solta', `<div class="gotica numeral">Capítulo ${numeral}</div><div class="frase">${line}</div>`), name, false, CARD); }
-  boss(): void { this.show(el('div', 'chefe', '<div class="gotica nome">Valquíria do Inverno</div><div class="frase">ela não veio te levar. veio te impedir.</div>'), '', true, BOSS); }
+  boss({ name, line }: { name: string; line: string }): void { this.show(el('div', 'chefe', `<div class="gotica nome">${name}</div><div class="frase">${line}</div>`), '', true, BOSS); }
   /** Tira o cartão e as tarjas. */
   clear(): void { this.card?.node.remove(); this.card = null; this.bars = false; this.tall = 0; }
 

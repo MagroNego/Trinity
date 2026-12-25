@@ -1020,7 +1020,7 @@ export class Fight {
 }
 
 /** De que lado saem as linhas do talho: a do meio primeiro. */
-const LANES = [0, -0.44, 0.44] as const;
+export const LANES = [0, -0.44, 0.44] as const;
 export const isFoe = (t: Foe | Boss): t is Foe => 'kind' in t;
 export const radiusOf = (t: Foe | Boss) => (isFoe(t) ? FOES[t.kind].radius : BOSS.radius * t.guard.size);
 const crowd = (all: readonly Spot[], at: Spot) => all.filter((t) => distance(t, at) < SPELLS.lua.radius).length;
