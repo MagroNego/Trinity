@@ -53,7 +53,7 @@ it('os acessórios ficam no corpo: nenhum longe demais, nem solto do esqueleto',
   dress(human);
   human.updateMatrixWorld(true);
   const bands = skins(human).filter((m) => !Array.isArray(m.material)), body = skins(human).find((m) => Array.isArray(m.material))!;
-  expect(bands.length).toBe(6); // cinto, alça, dois canos e dois punhos
+  expect(bands.length).toBe(10); // saia e a barra dela, cinto, alça, dois canos e quatro aros de braçadeira
   for (const b of bands) {
     expect(b.skeleton).toBe(body.skeleton);
     const g = b.geometry.getAttribute('position'), w = b.geometry.getAttribute('skinWeight');

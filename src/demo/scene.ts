@@ -5,6 +5,7 @@ import { CLOTHES_MATERIALS, dress, holdInHand, HUMANOID_LEGS, HUMANOID_TORSO, TO
 import { barrel, bridge, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, well, woodpile } from '../models/buildings';
 import { brazier, castsShadow, lamp, LAMP_MATERIALS, type LightSource, torch } from '../models/lamps';
 import { crystal, MAGIC_MATERIALS, staff } from '../models/magic';
+import { greatsword, holdSword, sheatheSword, shoulderCarry, SWORD_ARM, SWORD_MATERIALS } from '../models/greatsword';
 import { fallingLeaves, LEAF_MATERIALS } from '../models/leaves';
 import { bush, flowers, grass, lilies, NATURE_MATERIALS, natureLayer, pebbles, pine, reeds, rocks, tree } from '../models/nature';
 import { type Bed, LEVEL, waterway } from '../models/river';
@@ -23,10 +24,10 @@ export const CELL_OPTIONS: readonly CellOption[] = [
 ];
 
 /** Cada parte do clima e da luz, ligada ou não. */
-export interface Mood { night: boolean; lamps: boolean; torch: boolean; staff: boolean; shadows: boolean; fog: boolean; rain: boolean }
+export interface Mood { night: boolean; lamps: boolean; torch: boolean; staff: boolean; /** Montante no ombro; sem isto, nas costas. */ sword: boolean; shadows: boolean; fog: boolean; rain: boolean }
 /** A cena das Etapas 1 e 2: dia limpo, uma luz, sem sombra. */
-export const CLEAR: Readonly<Mood> = { night: false, lamps: false, torch: false, staff: false, shadows: false, fog: false, rain: false };
-export const FULL: Readonly<Mood> = { night: true, lamps: true, torch: true, staff: false, shadows: true, fog: true, rain: true };
+export const CLEAR: Readonly<Mood> = { night: false, lamps: false, torch: false, staff: false, sword: false, shadows: false, fog: false, rain: false };
+export const FULL: Readonly<Mood> = { night: true, lamps: true, torch: true, staff: false, sword: true, shadows: true, fog: true, rain: true };
 /** Lê "tudo", "limpo" ou uma lista como "night,fog". */
 export function parseMood(text: string): Mood {
   if (text === 'tudo') return { ...FULL };
@@ -133,7 +134,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   const engine = new AsciiEngine({ canvas, width, height, cell });
   const m = engine.materials;
 
-  for (const [name, def] of Object.entries({ ...CLOTHES_MATERIALS, ...GROUND_MATERIALS, ...BUILDING_MATERIALS, ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...MAGIC_MATERIALS, ...WATERFALL_MATERIALS, ...LEAF_MATERIALS })) m.define(name, def);
+  for (const [name, def] of Object.entries({ ...CLOTHES_MATERIALS, ...GROUND_MATERIALS, ...BUILDING_MATERIALS, ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...MAGIC_MATERIALS, ...WATERFALL_MATERIALS, ...LEAF_MATERIALS, ...SWORD_MATERIALS })) m.define(name, def);
 
   const human = await loadModel(humanoidUrl);
 
@@ -209,6 +210,12 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     holdInHand(humanoid, object);
   }
   const arm = animator.addOverlay(clip('Idle_Torch_Loop'), TORCH_ARM, 0);
+  // Um montante só, em dois lugares: o que está na mão e o que está nas costas nunca aparecem juntos.
+  const drawn = greatsword(), stowed = greatsword();
+  for (const sword of [drawn, stowed]) engine.add(sword, { layer: 'character', material: byName });
+  holdSword(humanoid, drawn);
+  sheatheSword(humanoid, stowed);
+  const carry = animator.addOverlay(shoulderCarry(humanoid, clip('Idle_Loop'), clip('Idle_Torch_Loop')), SWORD_ARM, 0);
 
   // Três papéis: o sol modela e faz sombra, o céu dá o piso de luz, e o preenchimento, fraco e sem
   // sombra, separa as faces que o sol não alcança. Lampiões e braseiros são as luzes locais.
@@ -234,6 +241,9 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     carried.staff.object.visible = mood.staff;
     carried.torch.object.visible = mood.torch && !mood.staff;
     arm.weight = mood.torch || mood.staff ? 1 : 0;
+    carry.weight = mood.sword ? 1 : 0;
+    drawn.visible = mood.sword;
+    stowed.visible = !mood.sword;
     firefly.visible = mood.lamps;
     engine.weather.fog.density = mood.fog ? 1.1 : 0;
     engine.weather.rain.amount = mood.rain ? 0.8 : 0;
