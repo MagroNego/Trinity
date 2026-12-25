@@ -159,12 +159,13 @@ void main() {
  * da tela, e a distância dele cresce em linha reta: basta subir célula por célula e ver quem está nessa linha.
  */
 const mirrorShader = `${HEAD}
+layout(location = 1) out vec4 oLetter; // glifo da grade fina que está ali de cabeça para baixo, e se há um
 uniform sampler2D tNormal;
 uniform vec2 uSamples; // amostras do cenário por pixel
 uniform float uReflect, uWet, uSlope, uTime, uRainy;
 uniform vec3 uAir;
 ${NOISE_GLSL}
-bool hit(sampler2D glyphs, sampler2D inks, ivec2 q, ivec2 size, float line, inout vec3 color, inout float emits, inout float near) {
+bool hit(sampler2D glyphs, sampler2D inks, ivec2 q, ivec2 size, float line, inout vec3 color, inout float emits, inout float near, inout vec2 letter) {
   ivec2 c = q / size;
   if (q.x < 0 || q.y < 0 || !within(glyphs, c)) return false;
   vec4 g = texelFetch(glyphs, c, 0), ink = texelFetch(inks, c, 0);
@@ -172,14 +173,17 @@ bool hit(sampler2D glyphs, sampler2D inks, ivec2 q, ivec2 size, float line, inou
   color = ink.rgb;
   emits = optical(g.b).z;
   near = ink.a;
+  // Traço de contorno não entra: repetido linha após linha, viraria escada.
+  letter = size == uFine && int(g.g * 255.0 + 0.5) == MODE_volume ? vec2(g.r, 1.0) : vec2(0.0);
   return true;
 }
 void main() {
-  oColor = vec4(0.0);
+  oColor = oLetter = vec4(0.0);
   ivec2 at = ivec2(gl_FragCoord.xy) * uFine + uFine / 2, cell = at / uCell;
   if (!within(tSceneGlyph, cell)) return;
   vec4 g = texelFetch(tSceneGlyph, cell, 0);
   float depth = texelFetch(tSceneInk, cell, 0).a, wet = 0.0;
+  vec2 letter = vec2(0.0);
   bool small = false;
   // A distância guardada é a do meio da célula; num plano deitado ela cresce com a altura na tela.
   float climb = uUp.y / uBack.y / uPpu, off = float(at.y - cell.y * uCell.y) - 0.5 * float(uCell.y);
@@ -202,6 +206,9 @@ void main() {
   }
   strength *= uReflect;
   if (strength <= 0.004) return;
+  // Pedra fosca só guarda um tom do que está em cima dela; superfície polida guarda a figura, mais longe e mais clara.
+  // Poça fica no tom discreto: um lençol claro no chão molhado pareceria tinta.
+  float polish = smoothstep(0.38, 0.85, strength) * (wet > 0.0 ? 0.0 : 1.0);
   // A superfície treme: anéis de chuva e ondas curtas empurram o reflexo para os lados.
   float sway = (valueNoise(vec3(world.x * 3.1, world.z * 3.1, uTime * (0.9 + 2.2 * uRainy))) - 0.5) * (0.6 + 1.6 * uRainy);
   float rise = 0.0, stride = float(uFine.y) * 0.8, emits = 0.0;
@@ -214,23 +221,24 @@ void main() {
     stride *= 1.035;
     ivec2 q = at + ivec2(round(sway * (4.0 + rise * 0.09)), rise);
     float line = depth + uSlope * rise / uPpu, near = 1e9;
-    found = hit(tActorGlyph, tActorInk, q + uActorShift, uFine, line, color, emits, near) || found;
-    if (uDetailed && (!small || rise > clear)) found = hit(tDetailGlyph, tDetailInk, q + uDetailShift, uFine, line, color, emits, near) || found;
-    if (small || rise > clear) found = hit(tSceneGlyph, tSceneInk, q, uCell, line, color, emits, near) || found;
+    found = hit(tActorGlyph, tActorInk, q + uActorShift, uFine, line, color, emits, near, letter) || found;
+    if (uDetailed && (!small || rise > clear)) found = hit(tDetailGlyph, tDetailInk, q + uDetailShift, uFine, line, color, emits, near, letter) || found;
+    if (small || rise > clear) found = hit(tSceneGlyph, tSceneInk, q, uCell, line, color, emits, near, letter) || found;
     if (found) break;
   }
   if (found) {
-    float fade = exp(-rise / uPpu * mix(0.55, 0.16, min(1.0, emits)));
-    color *= 0.55 + 0.6 * min(1.0, emits);
+    float fade = exp(-rise / uPpu * mix(0.55, 0.16, min(1.0, emits)) * mix(1.0, 0.6, polish));
+    color *= mix(0.55, 0.7, polish) + 0.6 * min(1.0, emits) * (1.0 - 0.3 * polish);
     // Fonte muito clara não vira chapa branca no chão: o teto guarda a cor dela.
     float most = max(color.r, max(color.g, color.b));
-    if (most > 0.0) color *= 0.5 * (1.0 - exp(-most * 2.4)) / most;
+    if (most > 0.0) color *= mix(0.5, 0.62, polish) * (1.0 - exp(-most * 2.4)) / most;
     // Quem devolve a luz é a superfície, com a cor dela.
     vec3 own = texelFetch(tSceneInk, cell, 0).rgb;
     float full = max(own.r, max(own.g, own.b));
-    if (full > 0.0) color *= mix(vec3(1.0), own / full, 0.65);
+    if (full > 0.0) color *= mix(vec3(1.0), own / full, mix(0.65, 0.3, polish));
     float a = strength * mix(0.3, 1.0, fade);
     oColor = vec4(color * fade * a, a);
+    oLetter = vec4(letter, 0.0, 0.0);
   } else if (wet > 0.0) oColor = vec4(uAir * 0.075 * strength * 0.7, strength * 0.7);
 }`;
 
@@ -344,7 +352,7 @@ export interface OpticsFrame {
 }
 
 /** O que a composição recebe; `null` é desligado. */
-export interface OpticsResult { air: Texture | null; mirror: Texture | null; lens: Texture | null; place: Texture | null; coarse: CoarseGrid | null }
+export interface OpticsResult { air: Texture | null; mirror: Texture | null; /** A letra que cada célula fina reflete, com o reflexo. */ mirrored: Texture | null; lens: Texture | null; place: Texture | null; coarse: CoarseGrid | null }
 
 export class OpticsPass {
   private readonly shared;
@@ -365,7 +373,9 @@ export class OpticsPass {
     const soft = (filter: typeof LinearFilter | typeof NearestFilter = LinearFilter, count = 1) => new WebGLRenderTarget(1, 1, { count, type: HalfFloatType, minFilter: filter, magFilter: filter, depthBuffer: false });
     this.glow = [soft(NearestFilter), soft(NearestFilter)];
     this.airTarget = soft();
-    this.mirrorTarget = soft();
+    this.mirrorTarget = soft(LinearFilter, 2);
+    this.mirrorTarget.textures[1]!.minFilter = this.mirrorTarget.textures[1]!.magFilter = NearestFilter;
+    this.mirrorTarget.textures[1]!.type = UnsignedByteType;
     this.lensTarget = soft(LinearFilter, 2);
     this.lensTarget.textures[1]!.minFilter = this.lensTarget.textures[1]!.magFilter = NearestFilter;
     this.lensTarget.textures[1]!.type = UnsignedByteType;
@@ -398,7 +408,7 @@ export class OpticsPass {
     u.uRight.value.copy(view.right); u.uUp.value.copy(view.up); u.uBack.value.copy(view.back);
     u.uEye.value = view.back.dot(camera.object.position);
     u.uPpu.value = camera.pixelsPerUnit;
-    const result: OpticsResult = { air: null, mirror: null, lens: null, place: null, coarse: null };
+    const result: OpticsResult = { air: null, mirror: null, mirrored: null, lens: null, place: null, coarse: null };
 
     if (o.glow > 0 || o.shafts > 0 || o.halos > 0) {
       const [one, two] = this.glow, s = this.spread.uniforms;
@@ -424,7 +434,8 @@ export class OpticsPass {
       v.uSlope.value = 1 / Math.tan(2 * camera.pitch);
       v.uAir.value.set(f.air.r, f.air.g, f.air.b);
       this.mirror.render(renderer, this.mirrorTarget);
-      result.mirror = this.mirrorTarget.texture;
+      result.mirror = this.mirrorTarget.textures[0]!;
+      result.mirrored = this.mirrorTarget.textures[1]!;
     }
     const streak = { x: (f.velocity.x / own.cellWidth) * o.motion, y: (f.velocity.y / own.cellHeight) * o.motion };
     if (o.blur > 0 || o.mix > 0 || Math.hypot(streak.x, streak.y) > 0.25) {

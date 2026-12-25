@@ -25,7 +25,7 @@ uniform ivec2 uOffset, uCell, uFine, uActorOffset, uDetailOffset;
 uniform vec3 uBackground;
 // Luz e lente, uma cor por célula; ver optics.ts. Desligadas, não são lidas.
 uniform bool uAired, uMirrored, uLensed, uMixed;
-uniform sampler2D tAir, tMirror, tLens, tPlace, tCoarseGlyph, tCoarseAtlas;
+uniform sampler2D tAir, tMirror, tLetter, tLens, tPlace, tCoarseGlyph, tCoarseAtlas;
 uniform ivec2 uParity;
 uniform vec4 uFocus; // distância, alcance, faixa nítida, força
 uniform vec2 uTone; // saturação, contraste
@@ -141,14 +141,32 @@ void main() {
     ground = mix(ground, tone * (0.12 + 0.4 * max(tone.r, max(tone.g, tone.b))), loose);
     color *= 1.0 - 0.62 * loose;
   }
+  // Em superfície polida, quem está em cima aparece embaixo com as próprias letras, viradas.
+  float flipped = 0.0, seenInk = 0.0;
+  vec3 seenColor = vec3(0.0);
   if (uMirrored && !front) {
     // Pedra polida não é espelho: o reflexo se espalha para os lados, e a beira dele some em vez de cortar.
     vec2 one = 1.0 / vec2(textureSize(tMirror, 0)), here = vec2(p) / vec2(uFine) * one;
-    vec4 seen = 0.26 * texture(tMirror, here) + 0.21 * (texture(tMirror, here + one * vec2(1.6, 0.5)) + texture(tMirror, here - one * vec2(1.6, 0.5)))
+    // Quanto mais polida, menos ela espalha: o que era mancha vira figura.
+    vec4 middle = texture(tMirror, here);
+    float polish = smoothstep(0.3, 0.75, middle.a);
+    one *= 1.0 - 0.62 * polish;
+    vec4 seen = 0.26 * middle + 0.21 * (texture(tMirror, here + one * vec2(1.6, 0.5)) + texture(tMirror, here - one * vec2(1.6, 0.5)))
       + 0.16 * (texture(tMirror, here + one * vec2(3.7, -0.8)) + texture(tMirror, here - one * vec2(3.7, -0.8)));
     if (seen.a > 0.0) seen.rgb /= seen.a;
-    ground = ground * (1.0 - seen.a) + seen.rgb * seen.a * 0.85;
-    color = color * (1.0 - 0.72 * seen.a) + seen.rgb * seen.a * 0.5;
+    // Atrás de uma letra refletida o fundo escurece, ou ela não se leria.
+    ground = ground * (1.0 - seen.a) + seen.rgb * seen.a * mix(0.85, 0.3, flipped);
+    ivec2 low = p / uFine;
+    vec4 letter = texelFetch(tLetter, low, 0);
+    if (letter.g > 0.0 && polish > 0.0) {
+      ivec2 at = p - low * uFine;
+      seenInk = texelFetch(tFineAtlas, ivec2(int(letter.r * 255.0 + 0.5) * uFine.x, 0) + ivec2(at.x, uFine.y - 1 - at.y), 0).r;
+      // Junto do corpo o reflexo recua: a silhueta de quem está de pé vem primeiro.
+      seenColor = graded(min(vec3(1.0), middle.rgb / middle.a * 1.6)) * (1.0 - 0.6 * max(mask.b, mask.a));
+      flipped = polish;
+    }
+    // As letras do piso continuam as dele, e tomam a cor do que refletem.
+    color = color * (1.0 - 0.72 * seen.a) + seen.rgb * seen.a * (0.5 + 0.3 * polish);
   }
   color = graded(color);
   ground = graded(ground);
@@ -157,7 +175,8 @@ void main() {
     ground += air;
     color += air * 0.5 * (1.0 - color);
   }
-  oColor = vec4(mix(uBackground + ground, color, ink), 1.0);
+  color = mix(uBackground + ground, color, ink * (1.0 - 0.8 * flipped));
+  oColor = vec4(mix(color, seenColor, seenInk * flipped), 1.0);
 }`;
 
 /** Glifos lado a lado, um byte por pixel. */
@@ -189,7 +208,7 @@ export function createComposePass() {
     uFine: { value: new Vector2() },
     uBackground: { value: new Color() },
     uAired: { value: false }, uMirrored: { value: false }, uLensed: { value: false }, uMixed: { value: false },
-    tAir: tex(), tMirror: tex(), tLens: tex(), tPlace: tex(), tCoarseGlyph: tex(), tCoarseAtlas: tex(),
+    tAir: tex(), tMirror: tex(), tLetter: tex(), tLens: tex(), tPlace: tex(), tCoarseGlyph: tex(), tCoarseAtlas: tex(),
     uParity: { value: new Vector2() }, uFocus: { value: new Vector4(0, 1, 0, 0) },
     uTone: { value: new Vector2(1, 1) }, uLight: { value: new Vector3(1, 1, 1) }, uShadow: { value: new Vector3() },
   });
