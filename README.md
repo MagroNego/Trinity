@@ -2,8 +2,8 @@
 
 Engine gráfica ASCII para jogos 3D, em TypeScript e WebGL2, e um jogo curto feito com ela. A engine
 (`src/engine`) é só a parte gráfica: cena, câmera, luz, animação e desenho em caracteres. O jogo
-(`src/game`) tem as regras, os menus e quatro lugares (a vila, o bosque, o passo de neve e a arena da lua), com ondas de
-inimigos e uma valquíria no fim.
+(`src/game`) tem as regras, os menus, quatro capítulos (o bosque, a vila, o passo de neve e a arena da lua, com uma valquíria
+no fim), um refúgio com lojas e igreja e a Torre de Babel, de dez andares, com hordas e um guardião em cada um.
 
 **Situação:** as quatro etapas estão implementadas: [1](docs/etapa-1.md) (cena, câmera e célula),
 [2](docs/etapa-2.md) (personagem andando), [3](docs/etapa-3.md) (água, chuva, neblina, sombras e luzes) e
@@ -11,7 +11,7 @@ inimigos e uma valquíria no fim.
 de [cores, magia e personagem](docs/cores-e-personagem.md), outra de
 [cachoeira, rio, folhas e montante](docs/agua-folhas-montante.md), a do
 [jogo: foice, arena e valquíria](docs/arena-da-lua.md) e a de
-[lente, mundo, lanterna e menus](docs/mundo-e-menus.md). A meta de 60 FPS em
+[lente, mundo, menus, refúgio e torre](docs/mundo-e-menus.md). A meta de 60 FPS em
 1080p na RX 6650 XT **ainda não foi medida**.
 
 **Para usar no seu jogo:** [referência da API](docs/api.md).
@@ -22,11 +22,11 @@ Precisa de Node 22 ou mais novo e de um navegador Chromium (Chrome, Chromium, Br
 
 ```sh
 npm ci
-npm run dev          # o jogo; no endereço, `?capitulo=vila` (bosque, passo ou lua) pula o título, e `?onda=3` vai à valquíria
+npm run dev          # o jogo; no endereço, `?capitulo=vila` (bosque, passo, lua, refugio, andar1 a andar10) pula o título, e `?onda=9` vai ao chefe
 npm run example      # exemplo jogável mínimo: WASD ou setas andam, F guarda e pega a tocha, E acende e apaga a lâmina da foice
 npm run demo         # o quintal da engine; WASD ou setas andam, Shift só gira, R volta ao percurso, 1 a 7 ligam os efeitos, 8 mostra a cachoeira inteira
 npm test             # unidade + GPU (sobe um Chromium sem janela)
-npm run bench        # tempo de quadro em 1080p, quintal limpo, quintal completo e luta: p50, p95 e p99
+npm run bench        # tempo de quadro em 1080p, quintal limpo, quintal completo e luta nos perfis Cinema e Equilibrado: p50, p95 e p99
 ```
 
 | No jogo | Teclado e mouse | Controle |
@@ -39,6 +39,7 @@ npm run bench        # tempo de quadro em 1080p, quintal limpo, quintal completo
 | Aparar: na hora em que o inimigo acende; o golpe seguinte é o contra-ataque | V ou botão do meio | LB |
 | Crescente, constelação, eclipse | Q, E, F | RB, B, LT |
 | Lâmina acesa, lua cheia | C, R | Direcional para cima, RT |
+| Falar, no refúgio | T, Enter ou o ataque normal | X |
 | Pausa, com a lista de combos | Esc ou P | Menu |
 
 As teclas se trocam em Opções, Controles. Quem ataca pelo teclado mira para onde anda.
