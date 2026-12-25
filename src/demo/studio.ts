@@ -2,13 +2,15 @@
 import { AnimationClip, DirectionalLight, HemisphereLight, Mesh, type Object3D, PlaneGeometry } from 'three';
 import { AsciiEngine, WalkAnimator } from '../engine';
 import { HUMANOID_LEGS, HUMANOID_TORSO } from '../models/humanoid';
-import { CAST_MATERIALS, clipOf, fallen, reaper, valkyrie } from '../models/cast';
+import { CAST_MATERIALS, clipOf, fallen, guardian, reaper, valkyrie } from '../models/cast';
+import { GUARD_IDS, guardPaint } from '../models/guardians';
+import { ELEMENTS, TOWER_GUARDS } from '../game/guardians';
 import type { Lantern } from '../models/lantern';
 import type { Tow } from '../models/moves';
 import { loadModel } from './model';
 import { GROUND_MATERIALS } from './props';
 
-type CastName = 'ceifador' | 'valquiria' | 'guerreiro' | 'lanceiro' | 'bruto';
+type CastName = 'ceifador' | 'valquiria' | 'guerreiro' | 'lanceiro' | 'bruto' | (string & {});
 export interface SheetOptions { who: CastName; clip: string; times: readonly number[]; heading?: number; zoom?: number; night?: boolean; width?: number; height?: number }
 declare global { interface Window { sheet: (o: SheetOptions) => string; clips: (who: CastName) => string[]; studioReady: boolean } }
 
@@ -28,7 +30,7 @@ const byName = (_mesh: Mesh, src: { name: string }) => src.name;
 function actor(who: CastName) {
   let a = actors.get(who);
   if (!a) {
-    const shape = who === 'ceifador' ? reaper(model) : who === 'valquiria' ? valkyrie(model) : fallen(model, who)(), { root, moves, dressed } = shape;
+    const shape = who === 'ceifador' ? reaper(model) : who === 'valquiria' ? valkyrie(model) : GUARD_IDS.includes(who) ? guardian(model, who, TOWER_GUARDS.find((g) => g.id === who)!.size, ELEMENTS[TOWER_GUARDS.find((g) => g.id === who)!.element].color) : fallen(model, who as 'bruto')(), { root, moves, dressed } = shape;
     engine.add(root, { layer: 'character', material: byName });
     const animator = new WalkAnimator(root, { idle: clipOf(model, who === 'guerreiro' ? 'Sword_Idle' : 'Idle_Loop'), walk: clipOf(model, 'Walk_Loop'), run: clipOf(model, new URLSearchParams(location.search).get('corrida') ?? 'Sprint_Loop'), legs: HUMANOID_LEGS, torso: HUMANOID_TORSO });
     const clips = Object.values(moves).flat().flatMap((m) => (m instanceof AnimationClip ? [m] : m && 'clip' in m ? [m.clip] : [])).filter((c) => c !== moves.carry && !('bear' in moves && c === moves.bear));
@@ -41,6 +43,11 @@ function actor(who: CastName) {
   }
   for (const [name, o] of actors) o.root.visible = name === who;
   engine.characterAnchor = a.root;
+  if (GUARD_IDS.includes(who)) {
+    for (const [name, def] of Object.entries(guardPaint(who))) engine.materials.retune(name, def);
+    const { color, core } = ELEMENTS[TOWER_GUARDS.find((g) => g.id === who)!.element];
+    for (const name of ['gelo', 'fio-gelo']) engine.materials.retune(name, { ...CAST_MATERIALS[name]!, color, core });
+  }
   return a;
 }
 
