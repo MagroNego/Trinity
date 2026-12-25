@@ -85,7 +85,7 @@ export class AsciiEngine {
    * essa parte para a cor do céu. `halo` apaga o que está atrás do personagem, em volta dele, e `rim`
    * acende a borda do corpo. Nada disso escolhe glifo: só muda a tinta (e a luz do personagem).
    */
-  readonly depth = { occlusion: 0.75, fade: 0.45, haze: 0.5, halo: 0.6, rim: 0.5 };
+  readonly depth = { occlusion: 0.75, fade: 0.34, haze: 0.45, halo: 0.6, rim: 0.5 };
   /**
    * Fundo de cada célula, de 0 a 1: uma sombra da cor do próprio caractere, igual na célula inteira.
    * Fecha as superfícies sem clarear a cena; 0 deixa o fundo liso.
