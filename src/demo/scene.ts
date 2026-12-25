@@ -55,7 +55,13 @@ export interface DemoScene {
 }
 
 /** A pedra atrás da qual o personagem se esconde no teste de oclusão. */
-const ROCK = { x: 1.75, z: -0.5 };
+const ROCK = { x: 1.65, z: -0.15 };
+
+/** Onde ficam as construções (o meio da frente) e as luzes, em x e z. O demo não tem colisão: o percurso desvia. */
+export const PLACES = {
+  house: [-2.4, -0.95], shed: [5.1, -4.4],
+  lamps: [[-3.4, 0.35], [3.75, 0.6]], braziers: [[-0.35, 3.75], [2.55, -2.2], [-1.15, 1.75]],
+} as const;
 
 /** Vegetação e pedras: posição no chão (x, z) e giro. Ficam fora do caminho do percurso. */
 export function garden(): Object3D[] {
@@ -123,11 +129,9 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     engine.contact(source.object, 0.17);
     lamps.push(source);
   };
-  stand(lamp(1.5, 'vidro-quente', '#ffb066'), -3.4, 0.35);
-  stand(lamp(1.65, 'vidro-frio', '#5cc4ff'), 3.75, 0.6, Math.PI);
-  stand(brazier(1), -0.35, 3.75);
-  stand(brazier(2), 2.55, -2.2);
-  stand(brazier(3), -1.15, 1.75);
+  stand(lamp(1.5, 'vidro-quente', '#ffb066'), ...PLACES.lamps[0]);
+  stand(lamp(1.65, 'vidro-frio', '#5cc4ff'), ...PLACES.lamps[1], Math.PI);
+  PLACES.braziers.forEach(([x, z], i) => stand(brazier(i + 1), x, z));
   // Menor que uma célula e meia de altura, ele piscaria ao passar entre duas células.
   const firefly = new Mesh(new IcosahedronGeometry(0.08, 1), new MeshBasicMaterial());
   const glow = new PointLight('#b8ff70', 1.1, 2.4, 1.4);
@@ -142,7 +146,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   });
   shed.object.remove(shed.light);
   const yard = [fence([[-4.9, 1.0], [-4.4, 3.2], [-3.2, 4.9]]), fence([[4.9, 1.9], [6.4, 0.7], [7.3, -1.0]])];
-  for (const [object, x, z] of [[cottage.object, -2.4, -0.95], [shed.object, 5.1, -4.4], ...yard.map((f) => [f, 0, 0] as const)] as const) {
+  for (const [object, x, z] of [[cottage.object, ...PLACES.house], [shed.object, ...PLACES.shed], ...yard.map((f) => [f, 0, 0] as const)] as const) {
     object.position.set(x, 0, z);
     engine.add(object, { material: byName, layer: buildingLayer, castShadow: buildingCastsShadow });
   }
