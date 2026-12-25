@@ -28,7 +28,7 @@ window.draw = ({ size = 'm', t = 0, mode = 'camera', hidden = false, snap = fals
     demo.playRoute(t);
     demo.follow(t > 0 && !snap ? 1 / 60 : Infinity);
   } else {
-    demo.hideBehindTree(hidden);
+    demo.hideBehindRock(hidden);
     demo.walkCamera(t);
   }
   demo.engine.render();

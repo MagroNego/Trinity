@@ -110,7 +110,7 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
     stage.playRoute(t);
     stage.follow(Infinity);
   } else {
-    stage.hideBehindTree(hidden);
+    stage.hideBehindRock(hidden);
     stage.walkCamera(t);
   }
   engine.render();
@@ -178,7 +178,7 @@ function pan(size: string, moves: [number, number][], mood = 'limpo') {
   stage.setMood(parseMood(mood));
   engine.weather.time = 4.2;
   engine.setCell(CELL_OPTIONS.find((o) => o.key === size)!.cell);
-  stage.hideBehindTree(false);
+  stage.hideBehindRock(false);
   stage.walkCamera(0);
   engine.render();
   let before = readCanvas(engine);

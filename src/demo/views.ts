@@ -14,7 +14,7 @@ export interface View {
 export const VIEWS: Readonly<Record<string, View>> = {
   perto: { zoom: 400, target: [1.05, 0.85, 0.75], from: [0.1, 0.5], toward: [1, 0.25], seconds: 1.1 },
   jogo: { zoom: 205, target: [0.3, 0.9, 0.1], from: [-0.4, 0.75], toward: [1, -0.15], seconds: 1.0 },
-  construcao: { zoom: 172, target: [-1.9, 1.05, -2.1], from: [-0.35, 0.35], toward: [-0.6, -1], seconds: 0.5 },
+  construcao: { zoom: 146, target: [-1.9, 1.5, -2], from: [0.35, 0.1], toward: [-0.6, -1], seconds: 0.5 },
   ampla: { zoom: 92, target: [0.2, 0.6, 0.2], from: [0.1, 1.1], toward: [1, 0], seconds: 1.0 },
 };
 

@@ -37,8 +37,8 @@ export interface AsciiEngineOptions {
 }
 
 export interface AddOptions {
-  /** Padrão: `scenery`. */
-  layer?: LayerName;
+  /** Padrão: `scenery`. Com função, decide por malha: a parede numa grade, a porta em outra. */
+  layer?: LayerName | ((mesh: Mesh, source: Material) => LayerName);
   /** Nome do material ASCII, ou função que escolhe a partir da malha e do material original. */
   material: string | ((mesh: Mesh, source: Material) => string);
   /**
@@ -177,12 +177,12 @@ export class AsciiEngine {
    * prendê-lo a outro objeto, chame depois `pai.add(objeto)`.
    */
   add<T extends Object3D>(object: T, options: AddOptions): T {
-    const layer = options.layer ?? 'scenery';
     this.release(object); // de novo no mesmo objeto: a escolha parte dos materiais originais
     const id = this.nextObjectId++ & 0xffff;
     object.traverse((o) => {
       if (!(o as Mesh).isMesh) return;
-      const mesh = o as Mesh, casts = options.castShadow ?? true;
+      const mesh = o as Mesh, casts = options.castShadow ?? true, first = Array.isArray(mesh.material) ? mesh.material[0]! : mesh.material;
+      const layer = typeof options.layer === 'function' ? options.layer(mesh, first) : options.layer ?? 'scenery';
       mesh.layers.set(THREE_LAYER[layer]);
       if (typeof casts === 'function' ? casts(mesh) : casts) mesh.layers.enable(CASTERS);
       this.originals.set(mesh, mesh.material);
@@ -195,7 +195,7 @@ export class AsciiEngine {
         m.uniformsNeedUpdate = true;
       };
     });
-    if (layer === 'character') this.characterAnchor ??= object;
+    if (options.layer === 'character') this.characterAnchor ??= object;
     this.scene.add(object);
     return object;
   }

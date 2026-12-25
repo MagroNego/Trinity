@@ -2,6 +2,7 @@ import { DirectionalLight, HemisphereLight, IcosahedronGeometry, Mesh, MeshBasic
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AsciiEngine, type CellSize, DEFAULT_CELL, WalkAnimator } from '../engine';
 import { holdInHand, HUMANOID_LEGS, TORCH_ARM } from '../models/humanoid';
+import { BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house } from '../models/buildings';
 import { castsShadow, lamp, LAMP_MATERIALS, type LightSource, torch } from '../models/lamps';
 import { bush, grass, NATURE_MATERIALS, pine, rocks, tree } from '../models/nature';
 import { GROUND_MATERIALS, groundWithPond } from './props';
@@ -49,9 +50,12 @@ export interface DemoScene {
   follow(dt: number): void;
   /** Personagem parado; câmera num percurso fechado e determinístico, t em segundos. */
   walkCamera(t: number): void;
-  /** Leva o humanoide para trás da árvore, para conferir a oclusão. */
-  hideBehindTree(on: boolean): void;
+  /** Leva o humanoide para trás da pedra, para conferir a oclusão. */
+  hideBehindRock(on: boolean): void;
 }
+
+/** A pedra atrás da qual o personagem se esconde no teste de oclusão. */
+const ROCK = { x: 1.75, z: -0.5 };
 
 /** Vegetação e pedras: posição no chão (x, z) e giro. Ficam fora do caminho do percurso. */
 export function garden(): Object3D[] {
@@ -61,11 +65,29 @@ export function garden(): Object3D[] {
     return object;
   };
   return [
-    at(tree(3, 3.2), -1.7, 0.1), at(pine(5, 3.4), -0.5, -3.1), at(pine(8, 2.7), 4.4, -2.7), at(tree(11, 2.9), -3.6, 3.4),
-    at(rocks(4, 0.6), 1.75, -0.5, 0.4), at(rocks(9, 0.5, 1), -1.2, 4), at(rocks(21, 0.32), 4.5, 1.9, 1),
+    at(tree(3, 3.2), -5.6, -0.7), at(pine(5, 3.4), 1.3, -4.6), at(pine(8, 2.7), 3.3, -3.9), at(tree(11, 2.9), -5.4, 2.6),
+    at(rocks(4, 0.6), ROCK.x, ROCK.z, 0.4), at(rocks(9, 0.5, 1), -1.2, 4), at(rocks(21, 0.32), 4.5, 1.9, 1),
     at(bush(7, 0.46, true), -0.75, 2.75), at(bush(2, 0.42), -0.05, -1.75), at(bush(13, 0.5), 4.1, 2.9, 2),
     at(grass(1), 3.15, 2.45), at(grass(2, 0.42, 12), 0.15, 4.2), at(grass(5, 0.28, 7), 2.75, 4.05), at(grass(3), -1.05, 0.65), at(grass(4, 0.3), 0.85, -1.15),
   ];
+}
+
+/** Mata em volta: poucos modelos repetidos com giro e tamanho diferentes, para dar fundo à vista ampla. */
+export function forest(): Object3D[] {
+  const kinds = [pine(31, 4.2), tree(37, 3.9), pine(43, 3.7), tree(47, 3.4)];
+  const spots: readonly (readonly [x: number, z: number, kind: number, size: number])[] = [
+    [-6.6, -3.2, 0, 1], [-5.6, -5.6, 1, 1.05], [-3.6, -6.4, 2, 1.1], [-1.2, -7.2, 0, 1.08], [0.9, -7.4, 3, 1.1], [3, -7.8, 2, 1], [5.3, -7.7, 0, 1.12],
+    [7.6, -6.2, 1, 1], [8.4, -3.8, 2, 1.1], [9.6, -1.4, 0, 1], [-7.9, -0.9, 2, 1.1], [-7.4, 1.6, 3, 1.05], [-7.2, 4, 0, 0.95], [-5.6, 6, 1, 0.95],
+    [8.6, 1.6, 3, 1], [-8.4, -5.4, 0, 1.15], [-6.2, -8.4, 2, 1.2], [-2.6, -9.4, 0, 1.2], [2, -10, 1, 1.15], [6.6, -9.8, 0, 1.2], [10.4, -6.4, 0, 1.15], [11.4, -3, 1, 1.05],
+    [-10, -2, 1, 1.1], [-9.8, 1.4, 0, 1.1], [-9.4, 4.6, 2, 1.1],
+  ];
+  return spots.map(([x, z, kind, size], i) => {
+    const object = kinds[kind]!.clone();
+    object.position.set(x, 0, z);
+    object.rotation.y = i * 2.4;
+    object.scale.setScalar(size);
+    return object;
+  });
 }
 
 /** No demo de arquivo único o modelo vem embutido; decodificar aqui dispensa fetch em file://. */
@@ -82,7 +104,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   m.define('corpo', { glyphs: '@8%&#0S$B96MWRX5Zaeoxs=+:', color: '#e8dcc6', ink: [0.45, 1], variety: 0.35 });
   m.define('juntas', { glyphs: '@8%&#0S$B96MWRX5Zaeoxs=+:', color: '#a08a72', ink: [0.4, 0.95], variety: 0.35 });
 
-  for (const [name, def] of Object.entries({ ...GROUND_MATERIALS, ...NATURE_MATERIALS, ...LAMP_MATERIALS })) m.define(name, def);
+  for (const [name, def] of Object.entries({ ...GROUND_MATERIALS, ...BUILDING_MATERIALS, ...NATURE_MATERIALS, ...LAMP_MATERIALS })) m.define(name, def);
 
   const human = await loadModel(humanoidUrl);
 
@@ -103,19 +125,31 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     engine.contact(source.object, 0.17);
     lamps.push(source);
   };
-  stand(lamp(1.5, 'vidro-quente', '#ffb066'), -0.75, 1.35);
+  stand(lamp(1.5, 'vidro-quente', '#ffb066'), -3.4, 0.35);
   stand(lamp(1.65, 'vidro-frio', '#5cc4ff'), 3.75, 0.6, Math.PI);
   stand(torch(1), -0.35, 3.75);
   stand(torch(2), 2.55, -2.2);
-  stand(torch(3), -2.9, 1.7);
-  stand(torch(4), 5.2, -0.7);
+  stand(torch(3), -1.15, 1.75);
   // Menor que uma célula e meia de altura, ele piscaria ao passar entre duas células.
   const firefly = new Mesh(new IcosahedronGeometry(0.08, 1), new MeshBasicMaterial());
   const glow = new PointLight('#b8ff70', 1.1, 2.4, 1.4);
   firefly.add(glow);
   engine.add(firefly, { material: 'vagalume', castShadow: false });
 
-  for (const object of garden()) engine.add(object, { material: byName });
+  const cottage = house();
+  // Galpão: os mesmos módulos em outra proporção, de tábuas e sem chaminé.
+  const shed = house({
+    width: 2.5, length: 2.2, walls: 1.95, roof: 0.95, base: 0.22, skin: 'tabua', chimney: false, shutters: false,
+    front: [{ kind: 'door', x: -0.1, width: 1.15, bottom: 0.08, height: 1.6 }], side: [{ kind: 'window', x: 0, width: 0.5, bottom: 1.05, height: 0.45 }],
+  });
+  shed.object.remove(shed.light);
+  const yard = [fence([[-4.9, 1.0], [-4.4, 3.2], [-3.2, 4.9]]), fence([[4.9, 1.9], [6.4, 0.7], [7.3, -1.0]])];
+  for (const [object, x, z] of [[cottage.object, -2.4, -0.95], [shed.object, 5.1, -4.4], ...yard.map((f) => [f, 0, 0] as const)] as const) {
+    object.position.set(x, 0, z);
+    engine.add(object, { material: byName, layer: buildingLayer, castShadow: buildingCastsShadow });
+  }
+
+  for (const object of [...garden(), ...forest()]) engine.add(object, { material: byName });
 
   const humanoid = human.scene;
   engine.add(humanoid, { layer: 'character', material: (_mesh, src) => (src.name === 'M_Joints' ? 'juntas' : 'corpo') });
@@ -143,9 +177,11 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     sun.intensity = mood.night ? 0.62 : 1.65;
     sun.castShadow = mood.shadows;
     sky.color.set(mood.night ? '#5574b8' : '#86a4d8');
-    sky.groundColor.set(mood.night ? '#2a3048' : '#4a4238');
-    sky.intensity = mood.night ? 0.42 : 0.72;
+    sky.groundColor.set(mood.night ? '#2a3048' : '#5c5244');
+    sky.intensity = mood.night ? 0.42 : 0.82;
     for (const l of lamps) l.set(mood.lamps);
+    cottage.set(mood.lamps);
+    shed.set(mood.lamps);
     carried.object.visible = mood.torch;
     arm.weight = mood.torch ? 1 : 0;
     firefly.visible = mood.lamps;
@@ -204,8 +240,8 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
       const a = (t / 10) * Math.PI * 2;
       engine.camera.target.set(home.x + Math.sin(a) * 1.7, home.y, home.z + Math.sin(a * 2) * 0.9);
     },
-    hideBehindTree(on) {
-      walker.place(on ? -2.45 : 0, on ? -0.75 : 0, 0.55);
+    hideBehindRock(on) {
+      walker.place(on ? ROCK.x - 0.7 : 0, on ? ROCK.z - 0.7 : 0, 0.55);
       place();
       animator.reset();
     },
