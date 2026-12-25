@@ -37,7 +37,7 @@ const sheets = await page.evaluate((from) => {
       demo.walker.place(0.2, 1.6, (i * Math.PI) / 4);
       demo.humanoid.position.set(0.2, 0, 1.6);
       demo.humanoid.rotation.y = demo.walker.heading;
-      demo.animator.reset();
+      demo.settle();
       return `${i * 45} graus`;
     }),
   };
