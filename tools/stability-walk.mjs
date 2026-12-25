@@ -31,7 +31,7 @@ await page.waitForFunction(() => window.ready);
 const rows = await page.evaluate(({ from, to, runs }) => {
   const { demo } = window, { engine, humanoid, animator, walker } = demo, W = 260, H = 420;
   const hips = humanoid.getObjectByName('DEF-hips'), anchors = { mundo: null, raiz: humanoid, quadril: hips };
-  const at = humanoid.position.clone(), restHips = 0.87;
+  const at = humanoid.position.clone(), root = at.clone(), restHips = 0.87;
   const layer = engine.layers.character, { cellWidth: cw, cellHeight: ch } = layer.options;
   const inkCrop = (cells, bone, height) => {
     const { cols } = layer, out = new Uint8Array(W * H), { x, y } = engine.frames.character;
@@ -62,6 +62,9 @@ const rows = await page.evaluate(({ from, to, runs }) => {
       demo.follow(Infinity);
       engine.render();
       const cells = new Uint8Array(layer.cols * layer.rows * 4);
+      // O último passe do quadro (glifos soltos) deixa a câmera em outra grade; aqui ela volta para a do personagem.
+      const gl = engine.renderer.getContext();
+      engine.camera.align(gl.drawingBufferWidth, gl.drawingBufferHeight, cw, ch, engine.characterAnchor && root.setFromMatrixPosition(engine.characterAnchor.matrixWorld));
       engine.renderer.readRenderTargetPixels(layer.target, 0, 0, layer.cols, layer.rows, cells, undefined, 0);
       const now = [inkCrop(cells, humanoid, 0), inkCrop(cells, hips, restHips)];
       if (before) {
