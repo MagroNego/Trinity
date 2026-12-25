@@ -327,6 +327,7 @@ export class AsciiEngine {
     u.uWash.value = this.wash;
     u.tSceneGlyph.value = scenery.glyphs;
     u.tSceneInk.value = scenery.ink;
+    u.tMaterials.value = scenery.materialTexture;
     u.tSceneAtlas.value = scenery.bitmap;
     u.tActorGlyph.value = character.glyphs;
     u.tActorInk.value = character.ink;

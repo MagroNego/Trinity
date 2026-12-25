@@ -265,6 +265,62 @@ export function current(fall: boolean) {
   return { sameTime: differ(a.rgb, again.rgb), moved: differ(a.rgb, b.rgb), carried: differ(a.rgb, b.rgb, Math.round(4 * tall)), half: differ(a.rgb, half.rgb), strange, used: used.size, green, white };
 }
 
+/** Água azul perto de uma lâmpada laranja: de que cor ela fica, sem espelhar nada e espelhando tudo. */
+export function waterHue() {
+  const { engine, plane } = world(), lamp = new PointLight('#ff8020', 30);
+  engine.materials.define('lisa', { glyphs: ' .:~=*', color: '#4060c0', water: { mirror: 0 } });
+  engine.materials.define('espelho', { glyphs: ' .:~=*', color: '#4060c0', water: {} });
+  lamp.position.set(0, 1.2, 0);
+  engine.scene.add(lamp);
+  const own = new Color('#4060c0'), out: Record<string, number> = {};
+  for (const name of ['lisa', 'espelho']) {
+    const water = plane(name);
+    engine.layers.scenery.invalidateHistory();
+    engine.render();
+    // Quanto a proporção entre vermelho e azul se afasta da cor do material, no pior ponto iluminado.
+    const lit = samples(engine).filter(({ rgb }) => Math.max(...rgb) > 0.01);
+    out[name] = Math.max(...lit.map(({ rgb }) => Math.abs(rgb[0]! / Math.max(1e-4, rgb[2]!) - own.r / own.b)));
+    out[`${name}Lit`] = lit.length;
+    engine.remove(water);
+  }
+  engine.dispose();
+  return out;
+}
+
+/** Um bloco no chão ao sol, com `shade`: que células ficam sem letra, e se o tom continua lá. */
+export function shade() {
+  const { engine } = world(), look = { glyphs: ' .:+*#', color: '#fff', contour: 0, fill: 0.3 };
+  engine.materials.define('chao-liso', { ...look, shade: 1 });
+  engine.materials.define('chao-cheio', look);
+  const sun = new DirectionalLight('#fff', 1), sky = new HemisphereLight('#8090ff', '#8090ff', 0.4);
+  sun.position.set(-3, 4, 1);
+  sun.castShadow = true;
+  engine.scene.add(sun, sky);
+  const out: Record<string, number> = {};
+  for (const name of ['chao-liso', 'chao-cheio']) {
+    const ground = engine.add(new Mesh(new PlaneGeometry(200, 200).rotateX(-Math.PI / 2), new MeshBasicMaterial()), { material: name, castShadow: false });
+    const block = engine.add(new Mesh(new BoxGeometry(1, 1.4, 1), new MeshBasicMaterial()), { material: name });
+    block.position.set(0, 0.7, 0);
+    engine.layers.scenery.invalidateHistory();
+    engine.render();
+    const { glyph, ink, cols, rows } = readCells(engine).scenery, count = { shadow: 0, lit: 0, shadowBlank: 0, litBlank: 0, shadowTone: 0 };
+    for (let i = 0; i < cols * rows; i++) {
+      const red = half(ink[i * 4]!), blue = half(ink[i * 4 + 2]!), ratio = blue / Math.max(1e-4, red);
+      // A tinta é sRGB. Só com o céu (#8090ff) há 255/128 = 2 vezes mais azul que vermelho; com o sol junto, menos de 1,6.
+      const where = ratio > 1.9 ? 'shadow' : ratio < 1.6 ? 'lit' : null;
+      if (!where) continue;
+      count[where]++;
+      if (glyph[i * 4] === 0) count[`${where}Blank`]++;
+      if (where === 'shadow' && blue > 0.1) count.shadowTone++;
+    }
+    for (const [k, v] of Object.entries(count)) out[`${name}:${k}`] = v;
+    engine.remove(ground);
+    engine.remove(block);
+  }
+  engine.dispose();
+  return out;
+}
+
 /** Glifos soltos por cima da imagem das grades: que pixels mudam, para que cor, e atrás do quê eles somem. */
 export function loose() {
   const { engine, plane, box } = world(), { camera, scene, weather } = engine;

@@ -21,6 +21,9 @@ export const SELECT = {
   shapeFullContrast: 0.16,
   /** Peso do sorteio fixo no mundo, que alterna glifos de densidade parecida. */
   varietyWeight: 0.05,
+  /** Falta de luz direta em que o glifo começa a sumir / já sumiu, nos materiais com `shade`. */
+  shadeFrom: 0.3,
+  shadeTo: 0.85,
   /** Vantagem mínima para trocar o glifo do quadro anterior. */
   volumeMargin: 0.06,
   /** Vantagem de presença (fração das amostras) para a célula trocar de objeto. */

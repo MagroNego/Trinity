@@ -85,6 +85,27 @@ describe('volume', () => {
   });
 });
 
+describe('sombra sem letra', () => {
+  const l = new MaterialLibrary(), look = { glyphs: ' .:~+*xow#@', color: '#fff', contour: 0 };
+  for (const [name, shade] of [['comum', 0], ['some', 1], ['meio', 0.5]] as const) l.define(name, { ...look, shade });
+  const at = (material: number, unlit: number, v = 0.3, x = 0) => selectGlyph(cell((cx) => ({ color: grey(v * (0.6 + 0.2 * cx)), material, unlit })), { x, y: 7 }, EMPTY_CELL, atlas, l.all);
+  it('sem luz direta sobra o espaço, por mais que o sorteio varie; com ela, o glifo é o de sempre', () => {
+    for (let x = 0; x < 60; x++) {
+      expect(char(at(1, 1, 0.3, x))).toBe(' ');
+      expect(at(1, 1, 0.3, x).mode).toBe(MODE.volume); // a célula continua lá: é nela que fica o tom
+      expect(at(1, 0, 0.3, x).glyph).toBe(at(0, 0, 0.3, x).glyph);
+    }
+  });
+  it('a passagem é aos poucos, e quem não pede não muda', () => {
+    const mean = (material: number, unlit: number) => { let s = 0; for (let x = 0; x < 60; x++) s += atlas.density[at(material, unlit, 0.3, x).glyph]!; return s / 60; };
+    const steps = [0, 0.45, 0.6, 0.75, 1].map((u) => mean(1, u));
+    for (let i = 1; i < steps.length; i++) expect(steps[i]!).toBeLessThan(steps[i - 1]!);
+    expect(mean(0, 1)).toBe(mean(0, 0));
+    expect(mean(2, 1)).toBeGreaterThan(mean(1, 1));
+    expect(l.get('comum').shade).toBe(0);
+  });
+});
+
 describe('estabilidade no tempo', () => {
   const lit = (v: number) => cell(() => ({ color: grey(v), material: 1 }));
   it('mudança pequena mantém o glifo; mudança grande troca', () => {
@@ -116,6 +137,7 @@ describe('estabilidade no tempo', () => {
     expect(l.get('preso').hold).toBe(1);
     expect(l.define('agua', { glyphs, color: '#fff', water: {} }).hold).toBeLessThan(0.5);
     expect(l.define('pedra', { glyphs, color: '#fff' }).hold).toBe(1);
+    expect(l.get('pedra').fill).toBe(0); // fundo cheio só para quem pede
   });
   it('não herda o glifo de outro objeto', () => {
     const other: CellResult = { glyph: glyphIndex('.'), mode: MODE.volume, key: 1 + 99 * 256 };

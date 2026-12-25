@@ -12,7 +12,7 @@ precision highp float;
 precision highp int;
 precision highp sampler2D;
 layout(location = 0) out vec4 oColor;
-uniform sampler2D tSceneGlyph, tSceneInk, tSceneAtlas;
+uniform sampler2D tSceneGlyph, tSceneInk, tSceneAtlas, tMaterials;
 uniform sampler2D tActorGlyph, tActorInk;
 uniform sampler2D tDetailGlyph, tDetailInk;
 uniform sampler2D tFineAtlas; // o mesmo para detalhes e personagens
@@ -40,6 +40,24 @@ float fine(sampler2D glyphs, sampler2D inks, ivec2 q, out vec3 color) {
   color = texelFetch(inks, at, 0).rgb;
   return texelFetch(tFineAtlas, ivec2(g * uFine.x, 0) + q - at * uFine, 0).r;
 }
+/**
+ * Tom do fundo no pixel \`q\` de uma grade: mistura as quatro células em volta que são da mesma superfície, para a sombra
+ * passar aos poucos em vez de em quadrados, e a borda se apagar em vez de virar degrau. Só entram tintas já escolhidas,
+ * uma por célula. O tom cai mais depressa que a tinta: o claro fica claro, e a sombra, quase preta.
+ */
+vec3 toneAt(sampler2D glyphs, sampler2D inks, ivec2 size, ivec2 q, float surface) {
+  vec2 at = (vec2(q) + 0.5) / vec2(size) - 0.5, f = fract(at);
+  ivec2 low = ivec2(floor(at)), last = textureSize(glyphs, 0) - 1;
+  vec3 sum = vec3(0.0);
+  for (int k = 0; k < 4; k++) {
+    ivec2 o = ivec2(k & 1, k >> 1), c = clamp(low + o, ivec2(0), last);
+    vec4 g = texelFetch(glyphs, c, 0);
+    if (g.b != surface || int(g.g * 255.0 + 0.5) != MODE_volume) continue;
+    vec3 ink = texelFetch(inks, c, 0).rgb;
+    sum += ink * max(ink.r, max(ink.g, ink.b)) * (o.x == 0 ? 1.0 - f.x : f.x) * (o.y == 0 ? 1.0 - f.y : f.y);
+  }
+  return sum;
+}
 
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy) + uOffset;
@@ -49,15 +67,23 @@ void main() {
   vec4 mask = texelFetch(tMask, cell, 0);
   bool actor = mask.r > 0.5, detail = mask.g > 0.5;
   float ink = 0.0; vec3 color = vec3(0.0);
+  bool front = false; // há personagem neste pixel
+  // De quem é a superfície daqui: do detalhe, se houver, ou do cenário.
+  vec4 surface = texelFetch(tSceneGlyph, cell, 0);
   // Célula do cenário apagada por outra camada: sem glifo, mas com o fundo dela.
   vec3 under = texelFetch(tSceneInk, cell, 0).rgb * (1.0 - uHalo * mask.b);
+  bool small = false; // a superfície daqui é da grade de detalhes
   if (actor || detail) {
     ivec2 q = ivec2(gl_FragCoord.xy) + uActorOffset, d = ivec2(gl_FragCoord.xy) + uDetailOffset;
-    if (actor && texelFetch(tActorGlyph, q / uFine, 0).g > 0.0) ink = fine(tActorGlyph, tActorInk, q, color);
+    if (actor && texelFetch(tActorGlyph, q / uFine, 0).g > 0.0) { ink = fine(tActorGlyph, tActorInk, q, color); front = true; }
     // O mesmo entre as duas grades finas: detalhe tocado pelo personagem some por inteiro.
     else if (detail && !(actor && occupied(tActorGlyph, d / uFine * uFine - uDetailOffset + uActorOffset, uFine))) {
       ink = fine(tDetailGlyph, tDetailInk, d, color);
       color *= 1.0 - uHalo * mask.a;
+    }
+    if (detail && texelFetch(tDetailGlyph, d / uFine, 0).g > 0.0) {
+      surface = texelFetch(tDetailGlyph, d / uFine, 0);
+      small = true;
     }
   } else {
     // A chuva usa a grade do cenário e nunca cobre o personagem: a silhueta dele vem primeiro.
@@ -75,7 +101,15 @@ void main() {
     ink = texelFetch(tSceneAtlas, ivec2(int(glyph.r * 255.0 + 0.5) * uCell.x, 0) + local, 0).r;
   }
   bool own = ink > 0.0 || color != vec3(0.0);
-  oColor = vec4(mix(uBackground + (own ? color : under) * uWash, color, ink), 1.0);
+  vec3 ground = (own ? color : under) * uWash;
+  // Superfície com \`fill\`: o tom dela enche o fundo, menos onde há personagem.
+  if (!front && int(surface.g * 255.0 + 0.5) == MODE_volume) {
+    float fill = texelFetch(tMaterials, ivec2(3, int(surface.b * 255.0 + 0.5)), 0).x;
+    if (fill > 0.0) ground = fill * (small
+      ? toneAt(tDetailGlyph, tDetailInk, uFine, ivec2(gl_FragCoord.xy) + uDetailOffset, surface.b) * (1.0 - uHalo * mask.a)
+      : toneAt(tSceneGlyph, tSceneInk, uCell, p, surface.b) * (1.0 - uHalo * mask.b));
+  }
+  oColor = vec4(mix(uBackground + ground, color, ink), 1.0);
 }`;
 
 /** Glifos lado a lado, um byte por pixel. */
@@ -97,7 +131,7 @@ export function createComposePass() {
   return new FullscreenPass('ascii:compose', FRAGMENT, {
     tSceneGlyph: tex(), tSceneInk: tex(), tSceneAtlas: tex(),
     tActorGlyph: tex(), tActorInk: tex(),
-    tMask: tex(), uHalo: { value: 0 }, uWash: { value: 0 }, tDetailGlyph: tex(), tDetailInk: tex(),
+    tMaterials: tex(), tMask: tex(), uHalo: { value: 0 }, uWash: { value: 0 }, tDetailGlyph: tex(), tDetailInk: tex(),
     tFineAtlas: tex(),
     uRaining: { value: false }, tRainGlyph: tex(), tRainInk: tex(),
     uOffset: { value: new Vector2() },

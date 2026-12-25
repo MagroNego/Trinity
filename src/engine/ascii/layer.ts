@@ -47,7 +47,8 @@ export class AsciiLayer {
   private cells: [WebGLRenderTarget, WebGLRenderTarget];
   private readonly edgePass = createEdgePass();
   private readonly selectPass;
-  private materialTexture: DataTexture | null = null;
+  /** Tabela de materiais da última passada; ver `MaterialLibrary.toTexture`. */
+  materialTexture: DataTexture | null = null;
   private materialVersion = -1;
   private previous: { x: number; y: number } | null = null;
   cols = 0;

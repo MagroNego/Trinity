@@ -17,6 +17,8 @@ export interface Sample {
   crease: boolean;
   /** Peça do padrão, 1 a 255; sem padrão, 0. */
   piece?: number;
+  /** Quanto falta de luz direta, 0 a 1. */
+  unlit?: number;
 }
 export interface CellResult { glyph: number; mode: number; key: number }
 export const EMPTY_CELL: CellResult = { glyph: EMPTY_GLYPH, mode: MODE.empty, key: -1 };
@@ -94,8 +96,10 @@ export function selectGlyph(
   const m = materials[owner & 255]!;
   const set = [...m.glyphs].sort((a, b) => atlas.density[a]! - atlas.density[b]!);
   const low = atlas.density[set[0]!]!, range = Math.max(atlas.density[set.at(-1)!]! - low, 1e-4);
-  const target = Math.pow(mean, m.gamma) * (0.6 + 0.4 * (filled.length / n));
-  const contrast = Math.min(1, deviation(mine) / P.shapeFullContrast);
+  const dark = own.reduce((a, s) => a + (s.unlit ?? 0), 0) / own.length, k = Math.min(1, Math.max(0, (dark - P.shadeFrom) / (P.shadeTo - P.shadeFrom)));
+  const lit = 1 - m.shade * k * k * (3 - 2 * k);
+  const target = Math.pow(mean, m.gamma) * (0.6 + 0.4 * (filled.length / n)) * lit;
+  const contrast = Math.min(1, deviation(mine) / P.shapeFullContrast) * lit;
   const shape = normalizeShape(mine);
   const middle = samples[Math.floor(n / 2)], piece = middle && keyOf(middle) === owner ? middle.piece ?? 0 : 0;
   const grain = piece ? m.pattern?.grain ?? 0 : 1;
@@ -103,7 +107,7 @@ export function selectGlyph(
   let best = Infinity, kept = Infinity, glyph = 0;
   for (const g of set) {
     const miss = target - (atlas.density[g]! - low) / range;
-    const cost = miss * miss - P.shapeWeight * contrast * dot(shape, atlas.shapeOf(g)) + P.varietyWeight * m.variety * draw(g);
+    const cost = miss * miss - P.shapeWeight * contrast * dot(shape, atlas.shapeOf(g)) + P.varietyWeight * m.variety * lit * draw(g);
     if (cost < best) { best = cost; glyph = g; }
     if (g === prev.glyph) kept = cost;
   }

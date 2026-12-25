@@ -107,7 +107,7 @@ void main() {
   if (uRim > 0.0) color += (uSky + vec3(0.10, 0.13, 0.19)) * uRim * pow(1.0 - clamp(dot(facing, toCamera), 0.0, 1.0), 2.5);
   color += mix(uAlbedo, uCore, smoothstep(0.3, 0.8, abs(dot(facing, toCamera)))) * uGlow * grain;
   vec4 seen = applyFog(color, vWorld, toCamera.y);
-  oColor = vec4(seen.rgb, 1.0);
+  oColor = vec4(seen.rgb, 1.0 + unlit); // de 1 a 2: existe superfície aqui, e quanto dela está na sombra
   oNormalDepth = vec4(normalize(vViewNormal) * side, vDepth);
   // Neblina densa vira material próprio, com glifos dela. No personagem não: a silhueta vem primeiro.
   bool veiled = !uOcclude && seen.a > 0.5;
@@ -152,6 +152,7 @@ export function createSurfaceMaterial(def: AsciiMaterialRecord, lights: LightUni
       uGlow: { value: def.glow },
       uWaves: { value: def.water?.waves ?? 0 },
       uShine: { value: def.water?.shine ?? 1 },
+      uMirror: { value: def.water?.mirror ?? 1 },
       uCurrent: { value: def.water?.current ?? def.color },
       uCurrentSpeed: { value: def.water?.speed ?? 0 },
       ...lights,

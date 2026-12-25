@@ -152,19 +152,31 @@ float sunlit(int i, vec3 world, vec3 n) {
   if (any(lessThan(p, vec3(0.0))) || any(greaterThan(p, vec3(1.0)))) return 1.0;
   return texture(tShadow, p);
 }
+/** Quanto a luz direta falta aqui: 0 iluminado, 1 em plena sombra. Quem preenche é \`diffuseLight\`. */
+float unlit = 0.0;
 vec3 diffuseLight(vec3 world, vec3 n) {
+  int key = max(uShadowLight, 0);
+  float direct = 0.0, full = uDirCount > 0 ? max(uDirColor[key].r, max(uDirColor[key].g, uDirColor[key].b)) : 0.0;
   vec3 light = mix(uGround, uSky, n.y * 0.5 + 0.5);
   for (int i = 0; i < uDirCount; i++) {
     float facing = dot(n, uDirDirection[i]);
-    if (facing > 0.0) light += uDirColor[i] * facing * sunlit(i, world, n);
+    if (facing <= 0.0) continue;
+    vec3 sent = uDirColor[i] * facing * sunlit(i, world, n);
+    light += sent;
+    if (i == key) direct += max(sent.r, max(sent.g, sent.b));
   }
   for (int i = 0; i < uPointCount; i++) {
     vec3 to = uPointPosition[i] - world;
     float d2 = dot(to, to), far = uPointRange[i].x;
     if (dot(n, to) <= 0.0 || (far > 0.0 && d2 >= far * far)) continue; // a maioria das luzes não chega aqui
     float d = max(sqrt(d2), 1e-3), facing = dot(n, to / d), reach = falloff(i, d);
-    if (reach > 0.0) light += uPointColor[i] * facing * reach * lampReaches(i, world, n);
+    if (reach <= 0.0) continue;
+    vec3 sent = uPointColor[i] * facing * reach * lampReaches(i, world, n);
+    light += sent;
+    direct += max(sent.r, max(sent.g, sent.b));
   }
+  // Metade da luz principal já conta como iluminado. O céu e o preenchimento não contam: eles são a cor da sombra.
+  unlit = full > 0.0 ? 1.0 - clamp(direct / (0.5 * full), 0.0, 1.0) : 0.0;
   return light;
 }
 /** Quanto do céu as bolas de contato tapam. Conta exata para uma bola e um ponto com normal. */

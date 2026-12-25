@@ -38,6 +38,8 @@ export interface WaterDef {
   waves?: number;
   /** Concentração dos reflexos das luzes: maior, pontos menores e mais raros. */
   shine?: number;
+  /** Quanto a água espelha as luzes, 0..1. Padrão 1. Baixo, ela guarda a própria cor perto do fogo. */
+  mirror?: number;
   /**
    * Cor dos riscos que descem com a corrente. Sem ela, a água é parada. A malha precisa do atributo `flow`, com
    * quatro números por vértice: posição de margem a margem, posição rio abaixo (as duas em unidades de mundo),
@@ -86,6 +88,16 @@ export interface AsciiMaterialDef {
    * uma chama ou de uma lâmpada. Sem ela, o brilho inteiro tem a cor do material.
    */
   core?: ColorRepresentation;
+  /**
+   * Quanto da cor da célula enche o fundo dela, 0..1. Padrão 0: vale o `engine.wash`, que é leve. Perto de 1 a superfície
+   * fica lisa, sem glifo à vista: é para água limpa. Não vale para personagem.
+   */
+  fill?: number;
+  /**
+   * Quanto a sombra apaga o glifo, 0..1. Padrão 0. Em 1, onde a luz direta não chega a célula fica só com o tom de fundo
+   * (peça um espaço em `glyphs`, e um pouco de `fill` para o tom aparecer). O volume passa a ser lido pela sombra.
+   */
+  shade?: number;
   /** Superfície de água: ondas, reflexo das luzes e anéis de chuva. Pensada para malhas planas. */
   water?: WaterDef;
 }
@@ -105,14 +117,16 @@ export interface AsciiMaterialRecord {
   inner: number;
   hold: number;
   glow: number;
+  fill: number;
+  shade: number;
   core: Color;
-  water: { waves: number; shine: number; current: Color | null; speed: number; fall: boolean } | null;
+  water: { waves: number; shine: number; mirror: number; current: Color | null; speed: number; fall: boolean } | null;
 }
 
 /** @internal Máximo de glifos por material. */
 export const MAX_SET = 28;
 /** @internal Texels de cabeçalho por linha na textura de materiais. */
-export const MATERIAL_HEADER = 3;
+export const MATERIAL_HEADER = 4;
 const MAX_MATERIALS = 256;
 
 export class MaterialLibrary {
@@ -145,9 +159,11 @@ export class MaterialLibrary {
       inner: def.inner ?? 1,
       hold: def.hold ?? (def.water ? 0.25 : 1),
       glow: def.glow ?? 0,
+      fill: def.fill ?? 0,
+      shade: def.shade ?? 0,
       core: new Color(def.core ?? def.color),
       water: def.water ? {
-        waves: def.water.waves ?? 1, shine: def.water.shine ?? 70, speed: def.water.speed ?? 1, fall: def.water.fall ?? false,
+        waves: def.water.waves ?? 1, shine: def.water.shine ?? 70, mirror: def.water.mirror ?? 1, speed: def.water.speed ?? 1, fall: def.water.fall ?? false,
         current: def.water.current === undefined ? null : new Color(def.water.current),
       } : null,
     };
@@ -173,7 +189,8 @@ export class MaterialLibrary {
    * [0] quantidade, densidade mínima, densidade máxima, gama
    * [1] tinta mínima, tinta máxima, variedade, contorno
    * [2] peso das dobras, resistência à troca de glifo, contorno interno, sorteio por célula
-   * [3...] índice e densidade de cada glifo
+   * [3] fundo cheio, quanto a sombra apaga o glifo
+   * [4...] índice e densidade de cada glifo
    */
   toTexture(atlas: GlyphAtlas): DataTexture {
     const width = MATERIAL_HEADER + MAX_SET, height = Math.max(1, this.records.length);
@@ -183,7 +200,7 @@ export class MaterialLibrary {
       const row = m.id * width * 4;
       data.set([sorted.length, atlas.density[sorted[0]!]!, atlas.density[sorted.at(-1)!]!, m.gamma], row);
       data.set([m.ink[0], m.ink[1], m.variety, m.contour], row + 4);
-      data.set([m.crease, m.hold, m.inner, m.pattern?.grain ?? 0], row + 8);
+      data.set([m.crease, m.hold, m.inner, m.pattern?.grain ?? 0, m.fill, m.shade, 0, 0], row + 8);
       sorted.forEach((g, i) => data.set([g, atlas.density[g]!, 0, 0], row + (MATERIAL_HEADER + i) * 4));
     }
     const t = new DataTexture(data, width, height, RGBAFormat, FloatType);

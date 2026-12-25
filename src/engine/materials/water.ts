@@ -5,6 +5,7 @@
 export const WATER_GLSL = /* glsl */ `
 uniform float uWaves;
 uniform float uShine;
+uniform float uMirror;
 
 /** xy: inclinação da superfície; z: altura, por volta de -1..1. */
 vec3 waves(vec2 p) {
@@ -46,6 +47,8 @@ float glint(vec2 slope, vec3 light, vec3 toCamera) {
   float along = dot(miss, ahead), across = dot(miss, vec2(-ahead.y, ahead.x));
   return exp(-uShine * (1.5 * across * across + 0.12 * along * along));
 }
+/** Quanto menos a água espelha, menos ela pega a cor da luz: fica o brilho, e a cor continua a dela. */
+vec3 ownHue(vec3 light) { return mix(vec3(max(light.r, max(light.g, light.b))), light, uMirror); }
 /** \`swell\`: quanto as ondas aparecem, de 0 a 1. Onde há corrente elas somem, para não brigar com ela. */
 vec3 waterColor(vec3 world, vec3 toCamera, float swell) {
   vec3 w = waves(world.xz) * swell, drops = uRain > 0.0 ? raindrops(world.xz) : vec3(0.0);
@@ -67,8 +70,8 @@ vec3 waterColor(vec3 world, vec3 toCamera, float swell) {
     open += uPointColor[i] * reach * 0.12;
     if (shine > 0.004) mirror += uPointColor[i] * shine * sqrt(reach) * 1.5 * lampReaches(i, world, vec3(0.0, 1.0, 0.0));
   }
-  vec3 color = uAlbedo * open * (0.3 + 1.2 * crest * crest + 2.2 * drops.z) + uSky * grazing * grazing * grazing * 1.6;
-  mirror *= 0.12 + 1.1 * crest * crest; // a crista brilha, o vale fica escuro: são os riscos
+  vec3 color = uAlbedo * ownHue(open) * (0.3 + 1.2 * crest * crest + 2.2 * drops.z) + uSky * grazing * grazing * grazing * 1.6 * uMirror;
+  mirror = ownHue(mirror) * uMirror * (0.12 + 1.1 * crest * crest); // a crista brilha, o vale fica escuro: são os riscos
   // Onde o reflexo é forte ele toma o lugar da cor da água, em vez de clarear as duas até o branco.
   float strong = max(mirror.r, max(mirror.g, mirror.b));
   color = color / (1.0 + 2.5 * strong) + mirror;
