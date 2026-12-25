@@ -1,4 +1,5 @@
 import { Color, type DirectionalLight, type HemisphereLight, Matrix4, type Mesh, type Object3D, type PointLight, type Scene, Vector2, Vector3, Vector4 } from 'three';
+import type { LooseGlyphs } from './loose-glyphs';
 import { pointShadowGlsl, shadowReach } from './point-shadow';
 import type { ShadowView } from './shadow';
 
@@ -93,7 +94,7 @@ export class LightRig {
         const l = o as HemisphereLight;
         u.uSky.value.add(l.color.clone().multiplyScalar(l.intensity));
         u.uGround.value.add(l.groundColor.clone().multiplyScalar(l.intensity));
-      } else if ((o as Mesh).material) onDrawable(o);
+      } else if ((o as Mesh).material || (o as LooseGlyphs).isLooseGlyphs) onDrawable(o);
     });
     u.uDirCount.value = dirs;
     if (this.seen.length > MAX_POINT) {

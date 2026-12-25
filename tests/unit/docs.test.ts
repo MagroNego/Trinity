@@ -37,7 +37,7 @@ describe('docs/api.md', () => {
   it.each([
     ['src/engine/engine.ts', 'AsciiEngineOptions'], ['src/engine/engine.ts', 'AddOptions'],
     ['src/engine/materials/library.ts', 'AsciiMaterialDef'], ['src/engine/materials/library.ts', 'SurfacePattern'],
-    ['src/engine/materials/library.ts', 'SurfaceDetail'], ['src/engine/materials/library.ts', 'WaterDef'],
+    ['src/engine/materials/library.ts', 'SurfaceDetail'], ['src/engine/materials/library.ts', 'WaterDef'], ['src/engine/scene/loose-glyphs.ts', 'LooseGlyphsOptions'],
     ['src/engine/animation/walk-animator.ts', 'WalkAnimatorOptions'], ['src/engine/animation/walk-animator.ts', 'LegBones'],
   ])('%s: cita todo campo de %s', (file, name) => {
     const all = fields(file, name);
