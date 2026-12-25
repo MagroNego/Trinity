@@ -1,16 +1,16 @@
 import { DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, AnimationMixer, type Object3D } from 'three';
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { AsciiEngine, type CellSize } from '../engine';
+import { AsciiEngine, type CellSize, DEFAULT_CELL } from '../engine';
 import humanoidUrl from '../../assets/models/humanoide.glb?url';
 import rockUrl from '../../assets/models/pedra.glb?url';
 import treeUrl from '../../assets/models/arvore.glb?url';
 
 export interface CellOption { key: string; label: string; cell: CellSize }
 
-/** Os três tamanhos em comparação na Etapa 1. A célula do personagem é sempre a metade. */
+/** Os três tamanhos comparados na Etapa 1; o M foi o escolhido. A célula do personagem é sempre a metade. */
 export const CELL_OPTIONS: readonly CellOption[] = [
   { key: 'p', label: 'P', cell: { width: 10, height: 16 } },
-  { key: 'm', label: 'M', cell: { width: 12, height: 20 } },
+  { key: 'm', label: 'M', cell: DEFAULT_CELL },
   { key: 'g', label: 'G', cell: { width: 16, height: 26 } },
 ];
 

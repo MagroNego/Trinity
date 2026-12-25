@@ -2,7 +2,8 @@
  * Mede o tempo de quadro em 1920x1080, sem limite de vsync, com a câmera andando.
  *
  * Uso: npm run bench                     (janela visível, GPU de verdade)
- *      npm run bench -- --seconds 30     (padrão: 15 s por tamanho de célula)
+ *      npm run bench -- --seconds 30     (padrão: 15 s)
+ *      npm run bench -- --sizes p,m,g    (padrão: só o M, o tamanho escolhido)
  *      npm run bench -- --headless       (só para conferir que o script roda)
  *      CHROME_PATH=/usr/bin/brave npm run bench
  */
@@ -32,7 +33,7 @@ try {
   const f = (x) => x.toFixed(2).padStart(7);
   const line = (name, m) => console.log(`  ${name.padEnd(9)} p50 ${f(m.p50)}   p95 ${f(m.p95)}   p99 ${f(m.p99)}   máx ${f(m.max)} ms   (${m.count} quadros)`);
   const results = [];
-  for (const key of opt('--sizes', 'p,m,g').split(',')) {
+  for (const key of opt('--sizes', 'm').split(',')) {
     const r = await page.evaluate(([k, n, w]) => window.bench(k, n, w), [key, seconds, warmup]);
     results.push(r);
     console.log(`Célula ${r.cell}`);

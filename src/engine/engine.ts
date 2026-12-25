@@ -12,13 +12,16 @@ export type LayerName = 'scenery' | 'character';
 
 export interface CellSize { width: number; height: number }
 
+/** Tamanho M, escolhido na Etapa 1. A célula do personagem fica com 6x10. */
+export const DEFAULT_CELL: Readonly<CellSize> = { width: 12, height: 20 };
+
 export interface AsciiEngineOptions {
   canvas: HTMLCanvasElement | OffscreenCanvas;
   /** Tamanho da imagem em pixels físicos. */
   width: number;
   height: number;
-  /** Célula do cenário. Largura e altura pares: a do personagem tem metade de cada lado. */
-  cell: CellSize;
+  /** Célula do cenário; sem ela, `DEFAULT_CELL`. Largura e altura pares: a do personagem tem metade de cada lado. */
+  cell?: CellSize;
   background?: ColorRepresentation;
   weight?: { scenery?: FontWeight; character?: FontWeight };
 }
@@ -77,7 +80,7 @@ export class AsciiEngine {
     this.compose.uniforms.uBackground.value.set(options.background ?? '#07080b');
     // O passe final trabalha em sRGB, como texto de tela; o Color guarda linear.
     this.compose.uniforms.uBackground.value.convertLinearToSRGB();
-    this.setCell(options.cell);
+    this.setCell(options.cell ?? DEFAULT_CELL);
     this.resize(options.width, options.height);
   }
 
