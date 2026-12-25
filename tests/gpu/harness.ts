@@ -1,6 +1,6 @@
 /** Roda no navegador, chamado por gpu.test.ts. Cada função devolve números; quem julga é o teste. */
-import { BoxGeometry, DataTexture, FloatType, Mesh, MeshBasicMaterial, NearestFilter, RGBAFormat, UnsignedByteType, WebGLRenderer, WebGLRenderTarget } from 'three';
-import { CELL_OPTIONS, createStage1 } from '../../src/demo/stage1';
+import { BoxGeometry, DataTexture, FloatType, Vector2, Mesh, MeshBasicMaterial, NearestFilter, RGBAFormat, UnsignedByteType, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { CELL_OPTIONS, createDemoScene } from '../../src/demo/scene';
 import { AsciiEngine } from '../../src/engine';
 import { CHARSET, CONTOUR_GLYPHS, GlyphAtlas } from '../../src/engine/atlas/glyph-atlas';
 import { MODE } from '../../src/engine/ascii/params';
@@ -92,7 +92,7 @@ function parity(samplesX: number, samplesY: number, cellWidth: number, cellHeigh
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
-const stage = await createStage1(canvas, 1920, 1080, CELL_OPTIONS[1]!.cell);
+const stage = await createDemoScene(canvas, 1920, 1080);
 
 function readCells(engine: AsciiEngine) {
   return Object.fromEntries(Object.entries(engine.layers).map(([name, l]) => {
@@ -115,15 +115,27 @@ const half = (x: number) => { const e = (x >> 10) & 31, f = x & 1023; return (x 
  * Refaz a imagem só com índice do glifo, cor e atlas e compara com o canvas. Se algum pixel
  * da cena 3D vazasse, ou um glifo saísse cortado, a diferença apareceria aqui.
  */
-function reconstruct(size: string, t: number, hidden: boolean) {
+function reconstruct(size: string, t: number, hidden: boolean, walking = false) {
   const { engine } = stage;
   engine.setCell(CELL_OPTIONS.find((o) => o.key === size)!.cell);
-  stage.hideBehindTree(hidden);
-  stage.walkCamera(t);
+  if (walking) {
+    stage.playRoute(t);
+    stage.follow(Infinity);
+  } else {
+    stage.hideBehindTree(hidden);
+    stage.walkCamera(t);
+  }
   engine.render();
   const image = readCanvas(engine), cells = readCells(engine);
   const { cellWidth: cw, cellHeight: ch } = engine.layers.scenery.options;
-  const frame = engine.camera.align(image.w, image.h, cw, ch);
+  const frame = engine.frames.scenery, own = engine.frames.character;
+  // Células do cenário tocadas por qualquer pixel de uma célula ocupada do personagem.
+  const touched = new Uint8Array(cells.scenery.cols * cells.scenery.rows);
+  for (let y = 0; y < cells.character.rows * (ch / 2); y++) for (let x = 0; x < cells.character.cols * (cw / 2); x++) {
+    if (!cells.character.glyph[(Math.floor(y / (ch / 2)) * cells.character.cols + Math.floor(x / (cw / 2))) * 4 + 1]) continue;
+    const sx = Math.floor((x - own.x.offset + frame.x.offset) / cw), sy = Math.floor((y - own.y.offset + frame.y.offset) / ch);
+    if (sx >= 0 && sy >= 0 && sx < cells.scenery.cols && sy < cells.scenery.rows) touched[sy * cells.scenery.cols + sx] = 1;
+  }
   const bg = [0x07, 0x08, 0x0b].map((v) => v / 255);
   let maxDiff = 0, actorPixels = 0;
   const wrong = { contourInVolume: 0, volumeInContour: 0 };
@@ -133,12 +145,9 @@ function reconstruct(size: string, t: number, hidden: boolean) {
     if (mode === MODE.contour && !contour) wrong.volumeInContour++;
   }
   for (let y = 0; y < image.h; y++) for (let x = 0; x < image.w; x++) {
-    const px = x + frame.x.offset, py = y + frame.y.offset;
-    const cx = Math.floor(px / cw), cy = Math.floor(py / ch);
-    const a = cells.character;
-    let actor = false;
-    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) actor ||= a.glyph[((cy * 2 + j) * a.cols + cx * 2 + i) * 4 + 1]! > 0;
-    const layer = actor ? a : cells.scenery, w = actor ? cw / 2 : cw, h = actor ? ch / 2 : ch;
+    const actor = touched[Math.floor((y + frame.y.offset) / ch) * cells.scenery.cols + Math.floor((x + frame.x.offset) / cw)]!;
+    const layer = actor ? cells.character : cells.scenery, w = actor ? cw / 2 : cw, h = actor ? ch / 2 : ch;
+    const px = x + (actor ? own : frame).x.offset, py = y + (actor ? own : frame).y.offset;
     const at = (Math.floor(py / h) * layer.cols + Math.floor(px / w)) * 4;
     const ink = layer.atlas.bitmapOf(layer.glyph[at]!)[(py % h) * w + (px % w)]! / 255;
     if (actor) actorPixels++;
@@ -191,18 +200,31 @@ function occlusionLeaks(engine: AsciiEngine) {
     engine.renderer.readRenderTargetPixels(t, 0, 0, t.width, t.height, data, undefined, 1);
     return { data, w: t.width, h: t.height };
   };
-  const back = read(scenery), front = read(character), scale = character.samplesToParent(scenery);
+  const back = read(scenery), front = read(character), scale = new Vector2(), offset = new Vector2();
+  const { frames } = engine, shift = { x: frames.scenery.x.offset - frames.character.x.offset, y: frames.scenery.y.offset - frames.character.y.offset };
+  character.samplesTo({ layer: scenery, shift }, scale, offset);
   let samples = 0;
   for (let y = 0; y < front.h; y++) for (let x = 0; x < front.w; x++) {
     const mine = front.data[(y * front.w + x) * 4 + 3]!;
-    const wall = back.data[(Math.floor((y + 0.5) * scale.y) * back.w + Math.floor((x + 0.5) * scale.x)) * 4 + 3]!;
+    const bx = Math.floor((x + 0.5) * scale.x + offset.x), by = Math.floor((y + 0.5) * scale.y + offset.y);
+    if (bx < 0 || by < 0 || bx >= back.w || by >= back.h) continue;
+    const wall = back.data[(by * back.w + bx) * 4 + 3]!;
     if (mine > 0 && wall > 0 && wall < mine - 0.1) samples++;
   }
   const c = readCells(engine);
   let cells = 0;
   for (let y = 0; y < c.character.rows; y++) for (let x = 0; x < c.character.cols; x++) {
-    const i = (y * c.character.cols + x) * 4, j = (Math.floor(y / 2) * c.scenery.cols + Math.floor(x / 2)) * 4;
-    if (c.character.glyph[i + 1] && c.scenery.glyph[j + 1] && half(c.scenery.ink[j + 3]!) < half(c.character.ink[i + 3]!) - 0.6) cells++;
+    const i = (y * c.character.cols + x) * 4;
+    if (!c.character.glyph[i + 1]) continue;
+    // Os quatro cantos bastam: a célula do personagem é menor que a do cenário.
+    const { cellWidth: w, cellHeight: h } = character.options, { cellWidth: W, cellHeight: H } = scenery.options;
+    const hidden = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]].some(([dx, dy]) => {
+      const sx = Math.floor((x * w + dx! + shift.x) / W), sy = Math.floor((y * h + dy! + shift.y) / H);
+      if (sx < 0 || sy < 0 || sx >= c.scenery.cols || sy >= c.scenery.rows) return false;
+      const j = (sy * c.scenery.cols + sx) * 4;
+      return c.scenery.glyph[j + 1]! > 0 && half(c.scenery.ink[j + 3]!) < half(c.character.ink[i + 3]!) - 0.3;
+    });
+    if (hidden) cells++;
   }
   return { leakedSamples: samples, leakedCells: cells };
 }
@@ -234,11 +256,19 @@ function occlusion() {
   wall.position.set(2 + 1.06, 2, 2 - 1.06);
   const half_ = count();
   // Várias posições: a quina da parede precisa cair também no meio de uma célula.
-  const leaks = { leakedSamples: 0, leakedCells: 0 };
-  for (let k = 0; k < 10; k++) {
+  // O personagem anda junto, para a grade dele cair em sobras diferentes da grade do cenário.
+  const leaks = { leakedSamples: 0, leakedCells: 0 }, shifts = new Set<string>();
+  let partly = 0;
+  for (let k = 0; k < 24; k++) {
     wall.position.x += 0.009;
     wall.position.z -= 0.009;
-    engine.render();
+    actor.position.set(((k * 7) % 24) * 0.011, 0, ((k * 5) % 24) * -0.007);
+    // E a câmera também: parada, o desencontro cairia sempre para o mesmo lado e esconderia erros.
+    engine.camera.target.set(((k * 11) % 24) * 0.013, 0, ((k * 5) % 24) * 0.009);
+    const seen = count();
+    if (seen > alone * 0.15 && seen < alone * 0.95) partly++;
+    const { scenery, character } = engine.frames;
+    shifts.add(`${scenery.x.offset - character.x.offset},${scenery.y.offset - character.y.offset}`);
     const l = occlusionLeaks(engine);
     leaks.leakedSamples += l.leakedSamples;
     leaks.leakedCells += l.leakedCells;
@@ -246,9 +276,42 @@ function occlusion() {
   actor.visible = false;
   const hidden = count();
   engine.dispose();
-  return { alone, behindWall, inFrontOfWall, half: half_, hidden, ...leaks };
+  return { alone, behindWall, inFrontOfWall, half: half_, hidden, ...leaks, shifts: shifts.size, partly };
+}
+
+/**
+ * Personagem em pose fixa sendo empurrado em frações de pixel: conta glifos trocados, casando
+ * cada célula com a mesma célula do corpo no quadro anterior.
+ */
+function glide(anchored: boolean, followed: boolean) {
+  const { engine, humanoid, walker } = stage;
+  engine.setCell(CELL_OPTIONS[1]!.cell);
+  stage.restart();
+  stage.follow(Infinity);
+  engine.characterAnchor = anchored ? humanoid : null;
+  let before: { glyph: Uint8Array; x: number; y: number } | null = null, changed = 0, seen = 0;
+  for (let i = 0; i < 24; i++) {
+    humanoid.position.set(0.2 + i * 0.0171, 0, 1.2 + i * 0.0093);
+    walker.x = humanoid.position.x;
+    walker.z = humanoid.position.z;
+    if (followed || !i) stage.follow(Infinity);
+    engine.render();
+    const now = { glyph: readCells(engine).character.glyph, x: engine.frames.character.x.cell, y: engine.frames.character.y.cell };
+    const { cols, rows } = engine.layers.character;
+    if (before) for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const px = x + now.x - before.x, py = y + now.y - before.y;
+      if (px < 0 || py < 0 || px >= cols || py >= rows) continue;
+      const a = (y * cols + x) * 4, b = (py * cols + px) * 4;
+      if (!now.glyph[a + 1] && !before.glyph[b + 1]) continue;
+      seen++;
+      if (now.glyph[a] !== before.glyph[b] || now.glyph[a + 1] !== before.glyph[b + 1]) changed++;
+    }
+    before = now;
+  }
+  engine.characterAnchor = humanoid;
+  return { changed, seen };
 }
 
 declare global { interface Window { gpuTests: Record<string, (...a: never[]) => unknown>; gpuReady: boolean } }
-window.gpuTests = { parity, reconstruct, pan, occlusion };
+window.gpuTests = { parity, reconstruct, pan, occlusion, glide };
 window.gpuReady = true;

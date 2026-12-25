@@ -14,7 +14,7 @@ export const SELECT = {
   /** Custo máximo aceito para um contorno; acima disso não há traço que combine. */
   contourMaxCost: 0.7,
   contourMaxCostKeep: 0.8,
-  contourMargin: 0.07,
+  contourMargin: 0.12,
   /** Peso da forma da luz dentro da célula contra o peso da densidade (1). */
   shapeWeight: 0.16,
   /** Desvio-padrão da luminância em que a forma passa a valer por inteiro. */
@@ -22,7 +22,7 @@ export const SELECT = {
   /** Peso do sorteio fixo no mundo, que alterna glifos de densidade parecida. */
   varietyWeight: 0.05,
   /** Vantagem mínima para trocar o glifo do quadro anterior. */
-  volumeMargin: 0.025,
+  volumeMargin: 0.06,
   /** Vantagem de presença (fração das amostras) para a célula trocar de objeto. */
   ownerMargin: 0.12,
 } as const;

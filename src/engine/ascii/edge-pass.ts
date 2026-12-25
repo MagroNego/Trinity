@@ -19,6 +19,7 @@ uniform float uCreaseThreshold;
 uniform bool uOcclude;
 uniform sampler2D tOccluder;
 uniform vec2 uOccluderScale;
+uniform vec2 uOccluderShift;
 
 vec4 fetchAt(ivec2 p) {
   ivec2 size = textureSize(tNormalDepth, 0);
@@ -42,7 +43,9 @@ void main() {
     if (next.w == 0.0) {
       // Vazio ao lado: é silhueta, a menos que o vizinho esteja coberto por algo na frente.
       if (uOcclude) {
-        float front = texelFetch(tOccluder, ivec2((vec2(p + dir) + 0.5) * uOccluderScale), 0).a;
+        ivec2 at = ivec2(floor((vec2(p + dir) + 0.5) * uOccluderScale + uOccluderShift));
+        bool inside = all(greaterThanEqual(at, ivec2(0))) && all(lessThan(at, textureSize(tOccluder, 0)));
+        float front = inside ? texelFetch(tOccluder, at, 0).a : 0.0;
         if (front > 0.0 && front < me.w) continue;
       }
       oEdge.r = 1.0;
@@ -68,5 +71,6 @@ export function createEdgePass() {
     uOcclude: { value: false },
     tOccluder: { value: null as Texture | null },
     uOccluderScale: { value: new Vector2(1, 1) },
+    uOccluderShift: { value: new Vector2() },
   });
 }

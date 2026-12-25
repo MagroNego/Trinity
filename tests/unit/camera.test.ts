@@ -68,4 +68,30 @@ describe('GridCamera', () => {
       expect(Math.abs((p.y * 0.5 + 0.5) * f.y.count * 20 - f.y.offset - 540)).toBeLessThanOrEqual(1);
     }
   });
+
+  it('grade presa a um personagem: ele não muda de célula, andando ele, a câmera ou os dois', () => {
+    const r = random(11), cam = new GridCamera(), actor = new Vector3();
+    let ref: [number, number] | null = null;
+    for (let i = 0; i < 500; i++) {
+      actor.set((r() - 0.5) * 60, r(), (r() - 0.5) * 60);
+      cam.target.copy(actor).add(new Vector3((r() - 0.5) * 6, 0, (r() - 0.5) * 6));
+      const f = cam.align(1920, 1080, 6, 10, actor);
+      const p = actor.clone().add(new Vector3(0.2, 1.1, -0.3)).project(cam.object); // um ponto do corpo
+      const cell: [number, number] = [(p.x * 0.5 + 0.5) * f.x.count + f.x.cell, (p.y * 0.5 + 0.5) * f.y.count + f.y.cell];
+      ref ??= cell;
+      expect(Math.abs(cell[0] - ref[0])).toBeLessThan(1e-4);
+      expect(Math.abs(cell[1] - ref[1])).toBeLessThan(1e-4);
+    }
+  });
+
+  it('câmera colada no personagem: ele fica no mesmo pixel, sem tremer', () => {
+    const cam = new GridCamera(), actor = new Vector3(), seen = new Set<string>();
+    for (let i = 0; i < 400; i++) {
+      actor.set(i * 0.0137, 0, i * 0.0071);
+      cam.target.copy(actor).add(new Vector3(0.123, 0.9, 0.456));
+      const f = cam.align(1920, 1080, 6, 10, actor);
+      seen.add(`${-(f.x.cell * 6 + f.x.offset)},${-(f.y.cell * 10 + f.y.offset)}`);
+    }
+    expect(seen.size).toBe(1);
+  });
 });

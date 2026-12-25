@@ -1,0 +1,162 @@
+import { Bone, Object3D, Quaternion, Vector3 } from 'three';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { ROUTE_SECONDS, type RouteStep, Walker } from '../../src/demo/walker';
+import { solveTwoBone } from '../../src/engine/animation/two-bone-ik';
+import type { WalkAnimator } from '../../src/engine/animation/walk-animator';
+import { type FrameSample, loadHumanoid, simulate, slide } from '../walk-simulation';
+
+let animator: WalkAnimator, route: FrameSample[], sole: number;
+const straight = (seconds: number): (t: number) => RouteStep => (t) => ({ seconds: 0, want: t < seconds ? { x: 0, z: 1 } : null });
+
+beforeAll(async () => {
+  animator = await loadHumanoid();
+  route = simulate(animator, ROUTE_SECONDS);
+  sole = Math.min(...route.slice(0, 30).flatMap((s) => s.toes.map((v) => v.y)));
+});
+
+describe('leitura do clipe de caminhada', () => {
+  it('descobre a velocidade em que o pé de apoio não desliza', () => {
+    // Medida à parte, direto nos quadros do clipe: o pé recua 0,058 m (esq.) e 0,063 m (dir.) por 1/24 de ciclo.
+    expect(animator.naturalSpeed).toBeGreaterThan(1.03);
+    expect(animator.naturalSpeed).toBeLessThan(1.15);
+  });
+  it('acha um apoio por pé, em metades opostas do ciclo', () => {
+    const [a, b] = animator.feet.map((f) => f.timing);
+    const gap = Math.abs(a!.contactStart - b!.contactStart);
+    expect(gap).toBeGreaterThan(0.45);
+    expect(gap).toBeLessThan(0.55);
+  });
+  it('recusa osso que não existe', async () => {
+    const { WalkAnimator: Animator } = await import('../../src/engine/animation/walk-animator');
+    expect(() => new Animator(new Object3D(), { idle: null!, walk: null!, legs: [{ thigh: 'x', shin: 'x', foot: 'x', toe: 'x' }, { thigh: 'x', shin: 'x', foot: 'x', toe: 'x' }] })).toThrow();
+  });
+});
+
+describe('pés no chão', () => {
+  it('andando reto, o pé plantado não sai do lugar', () => {
+    const s = simulate(animator, 3, straight(9)).filter((x) => x.t > 1);
+    let worst = 0, checked = 0;
+    for (let i = 1; i < s.length; i++) for (const k of [0, 1]) if (s[i]!.planted[k] && s[i - 1]!.planted[k]) {
+      const a = s[i - 1]!.toes[k]!, b = s[i]!.toes[k]!;
+      worst = Math.max(worst, Math.hypot(b.x - a.x, b.z - a.z));
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(80);
+    expect(worst).toBeLessThan(0.002); // 2 mm; uma célula do personagem tem 29 mm
+  });
+  it('andando reto, a cadência casa com a velocidade: os pés quase não precisam de correção', () => {
+    let worst = 0;
+    const s = simulate(animator, 4, (t) => { if (t > 2) for (const f of animator.feet) worst = Math.max(worst, Math.hypot(f.offset.x, f.offset.z)); return { seconds: 0, want: { x: 0, z: 1 } }; });
+    expect(s.at(-1)!.speed).toBeCloseTo(animator.naturalSpeed);
+    expect(worst).toBeLessThan(0.13); // 10 cm vêm do próprio clipe, que freia o pé antes de tirá-lo do chão
+  });
+  it('dentro de um objeto elevado, os pés acompanham a altura dele', () => {
+    const low = simulate(animator, 4), platform = new Object3D();
+    platform.position.y = 2;
+    platform.add(animator.root);
+    platform.updateMatrixWorld(true);
+    const high = simulate(animator, 4);
+    platform.remove(animator.root);
+    high.forEach((s, i) => s.toes.forEach((toe, k) => expect(Math.abs(toe.y - 2 - low[i]!.toes[k]!.y)).toBeLessThan(1e-4)));
+  });
+  it('no percurso inteiro, escorrega ao menos cinco vezes menos que a mistura simples de clipes', () => {
+    animator.footLock = false;
+    const plain = slide(simulate(animator, ROUTE_SECONDS), sole);
+    animator.footLock = true;
+    const planted = slide(route, sole);
+    expect(plain.mean).toBeGreaterThan(20);
+    expect(planted.mean).toBeLessThan(plain.mean / 5);
+  });
+  it('nunca atravessa o chão nem deixa os dois pés no ar por muito tempo', () => {
+    let both = 0, longest = 0;
+    for (const s of route) {
+      for (const v of s.toes) expect(v.y).toBeGreaterThan(sole - 0.012);
+      both = s.planted.some(Boolean) ? 0 : both + 1;
+      longest = Math.max(longest, both);
+    }
+    expect(longest).toBeLessThanOrEqual(6); // 0,1 s
+  });
+});
+
+describe('movimento contínuo', () => {
+  it('nenhum pé ou joelho dá um tranco', () => {
+    let toe = 0, knee = 0;
+    for (let i = 1; i < route.length; i++) for (const k of [0, 1]) {
+      toe = Math.max(toe, route[i]!.toes[k]!.distanceTo(route[i - 1]!.toes[k]!) * 60);
+      knee = Math.max(knee, route[i]!.knees[k]!.distanceTo(route[i - 1]!.knees[k]!) * 60);
+    }
+    // No clipe original a ponta do pé chega a 4,3 m/s andando.
+    expect(toe).toBeLessThan(6);
+    expect(knee).toBeLessThan(5);
+  });
+  it('o joelho nunca dobra para trás', () => {
+    for (const s of route) for (const k of [0, 1]) {
+      const thigh = s.knees[k]!.clone().sub(s.hips[k]!), shin = s.ankles[k]!.clone().sub(s.knees[k]!);
+      expect(thigh.cross(shin).dot(s.left)).toBeGreaterThan(-0.004);
+    }
+  });
+  it('ao parar, termina com os dois pés no chão, imóveis e na pose parada', () => {
+    const s = simulate(animator, 4, straight(2)), end = s.slice(-60);
+    expect(end[0]!.weight).toBe(0);
+    for (const f of end) expect(f.planted).toEqual([true, true]);
+    for (const k of [0, 1]) expect(end[59]!.toes[k]!.distanceTo(end[0]!.toes[k]!)).toBeLessThan(0.002);
+  });
+  it('girando no lugar, dá passos em vez de arrastar', () => {
+    const s = simulate(animator, 2.5, () => ({ seconds: 0, want: { x: 0, z: -1 }, walk: false }));
+    const steps = [0, 1].map((k) => s.filter((x, i) => i > 0 && !x.planted[k] && s[i - 1]!.planted[k]).length);
+    expect(Math.min(...steps)).toBeGreaterThanOrEqual(2);
+    expect(slide(s, sole).mean).toBeLessThan(6);
+  });
+  it('teletransporte replanta os pés em vez de esticar a perna', () => {
+    simulate(animator, 1, straight(9));
+    animator.root.position.set(30, 0, -20);
+    animator.update(1 / 60);
+    animator.root.updateMatrixWorld(true);
+    for (const f of animator.feet) expect(new Vector3().setFromMatrixPosition(f.bones.toe.matrixWorld).distanceTo(animator.root.position)).toBeLessThan(0.6);
+  });
+  it('dá o mesmo resultado a 30, 60 e 144 quadros por segundo', () => {
+    const ends = [30, 60, 144].map((fps) => simulate(animator, 4, straight(2), fps).at(-1)!);
+    for (const e of ends) for (const k of [0, 1]) expect(e.toes[k]!.distanceTo(ends[1]!.toes[k]!)).toBeLessThan(0.12);
+  });
+});
+
+describe('perna (dois ossos)', () => {
+  const leg = (bend: number) => {
+    const hip = new Bone(), knee = new Bone(), ankle = new Bone(), root = new Object3D();
+    root.add(hip); hip.add(knee); knee.add(ankle);
+    hip.position.y = 0.9;
+    knee.position.y = ankle.position.y = -0.45;
+    knee.rotation.x = bend;
+    root.updateMatrixWorld(true);
+    return { hip, knee, ankle, at: (b: Object3D) => new Vector3().setFromMatrixPosition(b.matrixWorld) };
+  };
+  const hinge = new Vector3(1, 0, 0);
+  it.each([0.4, 0.02, 0, -0.05])('dobra inicial %f: acerta o alvo, com o joelho para a frente', (bend) => {
+    const l = leg(bend), before = l.ankle.getWorldQuaternion(new Quaternion()), target = new Vector3(0.05, 0.2, 0.15);
+    expect(solveTwoBone(l.hip, l.knee, l.ankle, target, hinge)).toBeCloseTo(0, 6);
+    expect(l.at(l.ankle).distanceTo(target)).toBeLessThan(1e-4);
+    const middle = l.at(l.hip).add(l.at(l.ankle)).multiplyScalar(0.5);
+    expect(l.at(l.knee).z).toBeGreaterThan(middle.z);
+    expect(l.ankle.getWorldQuaternion(new Quaternion()).angleTo(before)).toBeLessThan(1e-3);
+  });
+  it('alvo fora do alcance: estica sem quebrar e diz quanto faltou', () => {
+    const l = leg(0.3), missing = solveTwoBone(l.hip, l.knee, l.ankle, new Vector3(0, -0.4, 0), hinge);
+    expect(missing).toBeCloseTo(1.3 - 0.9 * 0.995, 4);
+    expect(l.at(l.ankle).y).toBeCloseTo(0.9 - 0.9 * 0.995, 3);
+  });
+});
+
+describe('controle do demo', () => {
+  it('chega à direção pedida sem passar do ponto e só então embala', () => {
+    const w = new Walker(1.1);
+    let over = 0;
+    for (let i = 0; i < 180; i++) {
+      w.update(1 / 60, { x: -0.1, z: -1 });
+      const error = Math.atan2(-0.1, -1) - w.heading, wrapped = error - Math.PI * 2 * Math.round(error / (Math.PI * 2));
+      if (Math.abs(wrapped) > 1.2) expect(w.speed).toBeCloseTo(0);
+      over = Math.max(over, wrapped);
+    }
+    expect(over).toBeLessThan(0.02);
+    expect(w.speed).toBeCloseTo(1.1);
+  });
+});

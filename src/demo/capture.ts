@@ -1,20 +1,34 @@
-/** Página controlada por tools/capture.mjs: desenha um quadro por vez, sem relógio real. */
-import { CELL_OPTIONS, createStage1, type Stage1 } from './stage1';
+/** Página controlada por tools/: desenha um quadro por vez, sem relógio real. */
+import { CELL_OPTIONS, createDemoScene, type DemoScene } from './scene';
 
-declare global { interface Window { compare: () => string; capture: (o: { size: string; t?: number; hidden?: boolean }) => string; stage: Stage1; ready: boolean } }
+export interface Shot {
+  size?: string;
+  t?: number;
+  /** `camera`: personagem parado, câmera andando (Etapa 1). `route`: personagem andando (Etapa 2). */
+  mode?: 'camera' | 'route';
+  hidden?: boolean;
+  /** Encaixa a câmera no personagem em vez de seguir com atraso. */
+  snap?: boolean;
+}
+declare global { interface Window { compare: () => string; draw: (o: Shot) => void; capture: (o: Shot) => string; demo: DemoScene; ready: boolean } }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
 const params = new URLSearchParams(location.search);
-const stage = await createStage1(canvas, Number(params.get('w') ?? 1920), Number(params.get('h') ?? 1080), CELL_OPTIONS[1]!.cell);
+const demo = await createDemoScene(canvas, Number(params.get('w') ?? 1920), Number(params.get('h') ?? 1080));
 let current = 'm';
-window.stage = stage;
-window.capture = ({ size, t = 0, hidden = false }) => {
-  if (size !== current) { stage.engine.setCell(CELL_OPTIONS.find((o) => o.key === size)!.cell); current = size; }
-  stage.hideBehindTree(hidden);
-  stage.walkCamera(t);
-  stage.engine.render();
-  return canvas.toDataURL('image/png');
+window.demo = demo;
+window.draw = ({ size = 'm', t = 0, mode = 'camera', hidden = false, snap = false }) => {
+  if (size !== current) { demo.engine.setCell(CELL_OPTIONS.find((o) => o.key === size)!.cell); current = size; }
+  if (mode === 'route') {
+    demo.playRoute(t);
+    demo.follow(t > 0 && !snap ? 1 / 60 : Infinity);
+  } else {
+    demo.hideBehindTree(hidden);
+    demo.walkCamera(t);
+  }
+  demo.engine.render();
 };
+window.capture = (o) => { window.draw(o); return canvas.toDataURL('image/png'); };
 /** Três faixas da mesma câmera, uma por tamanho, em pixels reais (sem ampliar nem reduzir). */
 window.compare = () => {
   const out = document.createElement('canvas');

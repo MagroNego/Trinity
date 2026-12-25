@@ -1,8 +1,8 @@
-import { Color, type ColorRepresentation, type Material, Mesh, NoToneMapping, type Object3D, Scene, type ShaderMaterial, Vector2, WebGLRenderer } from 'three';
+import { Color, type ColorRepresentation, type Material, Mesh, NoToneMapping, type Object3D, Scene, type ShaderMaterial, Vector2, Vector3, WebGLRenderer } from 'three';
 import type { FontWeight } from './atlas/glyph-atlas';
 import { createComposePass } from './ascii/compose-pass';
 import { AsciiLayer } from './ascii/layer';
-import { GridCamera } from './camera/grid-camera';
+import { GridCamera, type GridFrame } from './camera/grid-camera';
 import { MaterialLibrary } from './materials/library';
 import { createSurfaceMaterial, type OcclusionUniforms } from './materials/surface-material';
 import { FrameStats } from './metrics/frame-stats';
@@ -33,20 +33,31 @@ export interface AddOptions {
 }
 
 const THREE_LAYER: Record<LayerName, number> = { scenery: 0, character: 1 };
-/** Células de personagem por lado da célula do cenário. Inteiro, para as grades se encaixarem. */
+/** Células de personagem por lado da célula do cenário. */
 export const CHARACTER_RATIO = 2;
 /** Amostras da cena por célula, em cada camada. */
 const SAMPLES = { scenery: { x: 5, y: 8 }, character: { x: 4, y: 6 } } as const;
+
+const ANCHOR = new Vector3();
 
 export class AsciiEngine {
   readonly scene = new Scene();
   readonly camera = new GridCamera();
   readonly materials = new MaterialLibrary();
   readonly stats: FrameStats;
+  /**
+   * Personagem que carrega a grade da camada `character`. Andando, o corpo dele não atravessa
+   * células, então só troca de glifo o que muda de pose. É o primeiro personagem adicionado, a
+   * menos que o jogo escolha outro; null prende a grade no mundo.
+   */
+  characterAnchor: Object3D | null = null;
   /** @internal Exposto para testes e ferramentas. */
   readonly renderer: WebGLRenderer;
   /** @internal */
   layers!: Record<LayerName, AsciiLayer>;
+
+  /** @internal Onde cada grade caiu no último quadro. */
+  frames!: Record<LayerName, GridFrame>;
 
   private readonly weight: Required<NonNullable<AsciiEngineOptions['weight']>>;
   private readonly lights = new LightRig();
@@ -57,6 +68,7 @@ export class AsciiEngine {
   private height: number;
   private nextObjectId = 1;
   private viewKey = '';
+  private lastAnchor: Object3D | null = null;
 
   constructor(options: AsciiEngineOptions) {
     this.width = options.width;
@@ -74,7 +86,7 @@ export class AsciiEngine {
     this.renderer.setPixelRatio(1);
     this.stats = new FrameStats(gl);
     const occlusion = (on: boolean): OcclusionUniforms => ({
-      uOcclude: { value: on }, tOccluder: { value: null }, uOccluderScale: { value: new Vector2(1, 1) }, uOccludeBias: { value: 0.04 },
+      uOcclude: { value: on }, tOccluder: { value: null }, uOccluderScale: { value: new Vector2(1, 1) }, uOccluderShift: { value: new Vector2() }, uOccludeBias: { value: 0.04 },
     });
     this.occlusion = { scenery: occlusion(false), character: occlusion(true) };
     this.compose.uniforms.uBackground.value.set(options.background ?? '#07080b');
@@ -94,11 +106,11 @@ export class AsciiEngine {
     this.layers = {
       scenery: new AsciiLayer({
         cellWidth: w, cellHeight: h, samplesX: SAMPLES.scenery.x, samplesY: SAMPLES.scenery.y,
-        weight: this.weight.scenery, threeLayer: THREE_LAYER.scenery, ratio: 1, depthThreshold: 0.14,
+        weight: this.weight.scenery, threeLayer: THREE_LAYER.scenery, depthThreshold: 0.14,
       }),
       character: new AsciiLayer({
         cellWidth: w / CHARACTER_RATIO, cellHeight: h / CHARACTER_RATIO, samplesX: SAMPLES.character.x, samplesY: SAMPLES.character.y,
-        weight: this.weight.character, threeLayer: THREE_LAYER.character, ratio: CHARACTER_RATIO, depthThreshold: 0.06,
+        weight: this.weight.character, threeLayer: THREE_LAYER.character, depthThreshold: 0.06,
       }),
     };
   }
@@ -125,11 +137,15 @@ export class AsciiEngine {
         m.uniformsNeedUpdate = true;
       };
     });
+    if (layer === 'character') this.characterAnchor ??= object;
     this.scene.add(object);
     return object;
   }
 
-  remove(object: Object3D): void { this.scene.remove(object); }
+  remove(object: Object3D): void {
+    this.scene.remove(object);
+    if (this.characterAnchor === object) this.characterAnchor = null;
+  }
 
   render(): void {
     this.stats.begin();
@@ -144,14 +160,22 @@ export class AsciiEngine {
       character.invalidateHistory();
       this.viewKey = viewKey;
     }
+    if (this.characterAnchor !== this.lastAnchor) {
+      character.invalidateHistory();
+      this.lastAnchor = this.characterAnchor;
+    }
     this.scene.updateMatrixWorld();
     this.lights.collect(this.scene);
 
     scenery.render(this.renderer, this.scene, this.camera.object, frame, ppu, this.materials, null);
     const o = this.occlusion.character;
     o.tOccluder.value = scenery.gbuffer.normalDepth;
-    (o.uOccluderScale.value as Vector2).copy(character.samplesToParent(scenery));
-    character.render(this.renderer, this.scene, this.camera.object, frame, ppu, this.materials, scenery);
+    const anchor = this.characterAnchor && ANCHOR.setFromMatrixPosition(this.characterAnchor.matrixWorld);
+    const actor = this.camera.align(this.width, this.height, character.options.cellWidth, character.options.cellHeight, anchor);
+    const occluder = { layer: scenery, shift: { x: frame.x.offset - actor.x.offset, y: frame.y.offset - actor.y.offset } };
+    character.samplesTo(occluder, o.uOccluderScale.value as Vector2, o.uOccluderShift.value as Vector2);
+    character.render(this.renderer, this.scene, this.camera.object, actor, ppu, this.materials, occluder);
+    this.frames = { scenery: frame, character: actor };
 
     const u = this.compose.uniforms;
     u.tSceneGlyph.value = scenery.glyphs;
@@ -163,7 +187,7 @@ export class AsciiEngine {
     u.uOffset.value.set(frame.x.offset, frame.y.offset);
     u.uCell.value.set(cellWidth, cellHeight);
     u.uActorCell.value.set(character.options.cellWidth, character.options.cellHeight);
-    u.uRatio.value = CHARACTER_RATIO;
+    u.uActorOffset.value.set(actor.x.offset, actor.y.offset);
     this.compose.render(this.renderer, null);
     this.stats.end();
   }

@@ -1,4 +1,5 @@
-import { CELL_OPTIONS, createStage1 } from './stage1';
+import { createDemoScene } from './scene';
+import { ROUTE_SECONDS, routeAt, type RouteStep } from './walker';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
 const buttons = document.querySelector('#buttons')!;
@@ -10,44 +11,65 @@ const size = () => {
   return [Math.round(innerWidth * r), Math.round(innerHeight * r)] as const;
 };
 
-try {
-  const stage = await createStage1(canvas, ...size(), CELL_OPTIONS[1]!.cell);
-  const { engine } = stage;
-  addEventListener('resize', () => engine.resize(...size()));
+// Direções da tela no mundo: a câmera olha em diagonal, então "para cima" é -x e -z.
+const KEYS: Record<string, readonly [number, number]> = {
+  KeyW: [-1, -1], ArrowUp: [-1, -1], KeyS: [1, 1], ArrowDown: [1, 1],
+  KeyA: [-1, 1], ArrowLeft: [-1, 1], KeyD: [1, -1], ArrowRight: [1, -1],
+};
 
-  let walking = true, hidden = false, clock = 0;
-  const button = (label: string, onClick: () => void) => {
-    const b = document.createElement('button');
-    b.textContent = label;
-    b.onclick = onClick;
-    buttons.append(b);
-    return b;
+try {
+  const demo = await createDemoScene(canvas, ...size());
+  const { engine } = demo, held = new Set<string>();
+  let route = true, routeTime = 0;
+
+  const button = document.createElement('button');
+  button.textContent = 'percurso automático';
+  const setRoute = (on: boolean) => {
+    if (on && !route) { demo.restart(); routeTime = 0; }
+    route = on;
+    button.setAttribute('aria-pressed', String(on));
   };
-  const sizeButtons = CELL_OPTIONS.map((o) => button(`${o.label} ${o.cell.width}×${o.cell.height}`, () => { engine.setCell(o.cell); engine.stats.reset(); press(o.key); }));
-  const press = (key: string) => sizeButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(CELL_OPTIONS[i]!.key === key)));
-  press('m');
-  const walk = button('câmera andando', () => walk.setAttribute('aria-pressed', String((walking = !walking))));
-  walk.setAttribute('aria-pressed', 'true');
-  const hide = button('atrás da árvore', () => { stage.hideBehindTree((hidden = !hidden)); hide.setAttribute('aria-pressed', String(hidden)); });
+  button.onclick = () => { setRoute(!route); button.blur(); };
+  buttons.append(button);
+  setRoute(true);
+
+  addEventListener('resize', () => engine.resize(...size()));
+  addEventListener('blur', () => held.clear());
+  addEventListener('keyup', (e) => held.delete(e.code));
   addEventListener('keydown', (e) => {
-    const i = ['1', '2', '3'].indexOf(e.key);
-    if (i >= 0) sizeButtons[i]!.click();
-    if (e.key === ' ') walk.click();
+    if (e.code === 'KeyR') setRoute(true);
+    if (!KEYS[e.code]) return;
+    e.preventDefault();
+    held.add(e.code);
+    setRoute(false);
   });
+  let shift = false;
+  for (const type of ['keydown', 'keyup'] as const) addEventListener(type, (e) => { shift = e.shiftKey; });
+
+  const order = (): RouteStep => {
+    if (route) return routeAt(routeTime % ROUTE_SECONDS);
+    let x = 0, z = 0;
+    for (const code of held) { x += KEYS[code]![0]; z += KEYS[code]![1]; }
+    return { seconds: 0, want: x || z ? { x, z } : null, walk: !shift };
+  };
 
   let last = performance.now(), shown = 0;
+  demo.follow(Infinity);
   const loop = (now: number) => {
     requestAnimationFrame(loop);
-    if (walking) clock += Math.min(0.1, (now - last) / 1000);
+    // Aba parada ou engasgo: o personagem não pode dar um salto.
+    const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    stage.walkCamera(clock);
+    demo.step(dt, order());
+    demo.follow(dt);
+    if (route) routeTime += dt;
     engine.render();
     if (now - shown > 500) {
       shown = now;
       const f = engine.stats.interval.summary(), g = engine.stats.gpu.samples.summary();
       stats.textContent = `quadro p50 ${f.p50.toFixed(1)}  p95 ${f.p95.toFixed(1)}  p99 ${f.p99.toFixed(1)} ms`
         + (g.count ? `\nGPU    p50 ${g.p50.toFixed(2)}  p95 ${g.p95.toFixed(2)}  p99 ${g.p99.toFixed(2)} ms` : '\nGPU: medição indisponível neste navegador')
-        + '\nteclas: 1 2 3 trocam a célula, espaço pausa';
+        + '\nWASD ou setas andam, Shift só gira, R volta ao percurso';
     }
   };
   requestAnimationFrame(loop);
