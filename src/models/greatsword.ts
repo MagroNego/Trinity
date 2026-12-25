@@ -75,7 +75,8 @@ export function shoulderCarry(humanoid: Object3D, idle: AnimationClip, fist: Ani
     pose.set(name, facing(parent).invert().multiply(by).multiply(facing(name)));
   };
   const [upper, lower, hand] = ['DEF-upper_armR', 'DEF-forearmR', 'DEF-handR'] as const;
-  const grip = new Vector3(-0.235, 1.3, 0.2), blade = new Vector3(-0.1, 0.24, -0.3).normalize(), pole = new Vector3(-0.75, -0.65, 0.1);
+  // Mais em pé que os 35° de onde a câmera olha: senão, de costas, a lâmina apontaria para ela e sumiria.
+  const grip = new Vector3(-0.25, 1.07, 0.15), blade = new Vector3(-0.03, 0.46, -0.28).normalize(), pole = new Vector3(-0.75, -0.3, -0.6);
   const shoulder = at(upper), long = shoulder.distanceTo(at(lower)), short = at(lower).distanceTo(at(hand));
   for (let i = 0; i < 12; i++) {
     // A mão: o cabo na direção da lâmina, e as costas dela seguindo o antebraço.

@@ -36,16 +36,20 @@ describe('montante no personagem', () => {
       }
     }
   };
-  it('no ombro: a mão fica na frente do peito, a lâmina sobe para trás e não corta a cabeça', async () => {
-    let closest = 9, shoulder = 9;
+  it('no ombro: a mão fica na frente do corpo, a lâmina sobe para trás e não corta a cabeça', async () => {
+    let closest = 9, shoulder = 9, seen = 9;
     await poses((root, sword) => {
       const points = blade(sword), tip = points.at(-1)!, head = at(root, 'DEF-head').add(new Vector3(0, 0.12, 0)), hand = at(root, 'DEF-handR');
       expect(hand.z).toBeGreaterThan(at(root, 'DEF-upper_armR').z);
       expect(tip.y).toBeGreaterThan(head.y);
+      // Vista de qualquer lado pela câmera isométrica, sobra um bom pedaço de lâmina na tela.
+      const dir = tip.clone().sub(points[0]!), long = dir.length();
+      for (let i = 0; i < 24; i++) { const a2 = (i / 24) * Math.PI * 2, eye = new Vector3(Math.sin(a2), Math.SQRT1_2, Math.cos(a2)).normalize(); seen = Math.min(seen, Math.sqrt(long ** 2 - dir.dot(eye) ** 2)); }
       expect(tip.z).toBeLessThan(head.z - 0.2);
       for (const p of points) { closest = Math.min(closest, p.distanceTo(head)); shoulder = Math.min(shoulder, p.distanceTo(at(root, 'DEF-upper_armR'))); }
     }, true);
     expect(closest).toBeGreaterThan(0.13);
+    expect(seen).toBeGreaterThan(0.35);
     expect(shoulder).toBeLessThan(0.25); // apoiada, não solta no ar
   });
   it('nas costas: cabo no ombro direito, ponta para baixo e à esquerda, sem arrastar no chão nem atravessar o corpo', async () => {
