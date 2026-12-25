@@ -4,9 +4,9 @@ Engine gráfica ASCII para jogos 3D, em TypeScript e WebGL2. Só a parte gráfic
 luz, animação e desenho em caracteres.
 
 **Situação:** Etapas 1 (cena, câmera e célula M, 12×20), 2 (personagem andando) e 3 (água, chuva,
-neblina, sombras e várias luzes) implementadas. A meta de 60 FPS em 1080p na RX 6650 XT ainda não foi
-medida. Detalhes, limites e o que é plano: [etapa 3](docs/etapa-3.md), [etapa 2](docs/etapa-2.md) e
-[etapa 1](docs/etapa-1.md).
+neblina, sombras e várias luzes) implementadas, com um [refino visual](docs/refino-visual.md) por
+cima. A meta de 60 FPS em 1080p na RX 6650 XT ainda não foi medida. Detalhes, limites e o que é plano:
+[etapa 3](docs/etapa-3.md), [etapa 2](docs/etapa-2.md) e [etapa 1](docs/etapa-1.md).
 
 ## Rodar
 
@@ -19,7 +19,8 @@ npm test             # unidade + GPU (sobe um Chromium sem janela)
 npm run bench        # tempo de quadro em 1080p, cena limpa e completa: p50, p95 e p99
 ```
 
-Outros: `npm run capture` (imagens em `saida/`; com `-- --video`, o percurso em vídeo),
+Outros: `npm run views` (quatro câmeras fixas; com `-- --flicker` ou `-- --time`, mede cintilação e tempo),
+`npm run capture` (imagens em `saida/`; com `-- --video`, o percurso em vídeo),
 `npm run sheet` (folhas com as poses), `npm run stability` (cintilação com a câmera andando),
 `npm run stability:walk` (cintilação do personagem), `npm run stability:weather` (o que troca sozinho no
 cenário), `npm run demo:single` (demo em um HTML só). Se o navegador não for achado:
