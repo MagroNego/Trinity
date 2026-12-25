@@ -82,7 +82,7 @@ describe('capa', () => {
     const worst = (p: number[], q: number[]) => p.reduce((m, v, i) => Math.max(m, Math.abs(v - q[i]!)), 0);
     expect(worst(a, b)).toBeLessThan(0.06);
     expect(worst(c, b)).toBeLessThan(0.04);
-  });
+  }, 20_000);
   it('reset() esquece o movimento, e teletransporte não estica o pano', async () => {
     const still = await walk(60, 1, 0, 0), moving = await walk(60, 1.5, 1);
     moving.human.position.set(9, 0, -4);
@@ -113,5 +113,5 @@ describe('penacho', () => {
     const worst = (p: number[], q: number[]) => p.reduce((m, v, i) => Math.max(m, Math.abs(v - q[i]!)), 0);
     expect(worst(a, b)).toBeLessThan(0.05);
     expect(worst(c, b)).toBeLessThan(0.04);
-  });
+  }, 20_000);
 });

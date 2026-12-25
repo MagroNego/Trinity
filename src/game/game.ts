@@ -104,7 +104,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         const heavy = e.heavy && !e.magic;
         effects.burst(e.heavy ? 'forte' : 'corte', e.x - Math.sin(e.heading) * 0.2, e.y, e.z - Math.cos(e.heading) * 0.2, e.heading);
         if (heavy) { effects.flash(BLUE_MOON, e.x, 1.4, e.z, 9, 0.25); effects.shake = Math.max(effects.shake, 0.06); }
-        if (isFoe(e.target)) { const b = bodyOf(e.target); if (b) b.flash = 1; } else ladyFlash = e.heavy ? 0.24 : 0.13;
+        if (isFoe(e.target)) { const b = bodyOf(e.target); if (b) b.flash = 1; } else ladyFlash = e.heavy ? 0.1 : 0.05;
         break;
       }
       case 'nasce': {
