@@ -1,4 +1,6 @@
 /** Onde fica cada coisa do percurso, em metros. Só números: servem às regras e a quem monta o cenário. */
+import { type Guardian, VALKYRIE_GUARD } from './guardians';
+
 export interface Spot { readonly x: number; readonly z: number }
 
 /** A arena: um piso redondo de laje cercado de muros quebrados. */
@@ -43,8 +45,15 @@ export interface Place {
   readonly throne: Spot;
   readonly checkpoint: Spot;
   readonly waves: readonly (readonly FoeKind[])[];
-  /** Depois das ondas: a valquíria, ou a passagem para o próximo lugar. */
-  readonly boss: boolean;
+  /** Depois das ondas: um chefe, ou a passagem para o próximo lugar. */
+  readonly boss: Guardian | null;
+  /** Vencido o chefe, abre a passagem em vez de acabar: é assim que se sobe a torre. */
+  readonly climb?: boolean;
+  /** Quanto os inimigos daqui aguentam, ferem e deixam, em relação aos de sempre. */
+  readonly tier?: { readonly life: number; readonly harm: number; readonly gain: number };
+  /** Lugar de descanso: ninguém luta. `folk` são as pessoas com quem se fala. */
+  readonly safe?: boolean;
+  readonly folk?: readonly (Spot & { readonly id: string })[];
 }
 
 /** O quintal, a trilha e a arena da lua: o último capítulo. */
@@ -57,7 +66,7 @@ export const MOON: Place = {
     ['guerreiro', 'lanceiro', 'guerreiro', 'guerreiro', 'lanceiro', 'guerreiro'],
     ['bruto', 'guerreiro', 'lanceiro', 'guerreiro', 'lanceiro', 'guerreiro', 'bruto', 'guerreiro'],
   ],
-  boss: true,
+  boss: VALKYRIE_GUARD,
 };
 
 /** O ponto da linha do caminho mais perto de um lugar, e a distância até ele. */

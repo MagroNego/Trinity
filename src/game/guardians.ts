@@ -1,0 +1,78 @@
+/**
+ * Os chefes, só em números: a valquíria e os dez guardiões da Torre de Babel. Todos obedecem às mesmas regras e aos mesmos tempos de
+ * golpe (`BOSS`); o que muda é o tamanho, o ritmo, o que preferem fazer e o desenho que marcam no chão.
+ */
+import type { Loot } from './journey';
+import type { FoeKind } from './place';
+
+/** De que é feito o que sai do chão. Cada um tem a sua cor. */
+export type Element = 'gelo' | 'areia' | 'fio' | 'brasa' | 'agua' | 'tinta' | 'seiva' | 'bronze' | 'estrela' | 'rubi' | 'luz';
+export const ELEMENTS: Readonly<Record<Element, { color: string; core: string }>> = {
+  gelo: { color: '#22aef5', core: '#d9f7ff' }, areia: { color: '#c99a5a', core: '#ffe6b8' }, fio: { color: '#d2465f', core: '#ffd6dc' }, brasa: { color: '#f2682c', core: '#ffe2a0' },
+  agua: { color: '#2fb8a6', core: '#d8fff4' }, tinta: { color: '#7d8cc4', core: '#f1efe0' }, seiva: { color: '#7fae4a', core: '#eaffb8' }, bronze: { color: '#d08a3e', core: '#ffe7b0' },
+  estrela: { color: '#8b6cf0', core: '#efe6ff' }, rubi: { color: '#d62f4a', core: '#ffd0b8' }, luz: { color: '#f0c659', core: '#ffffff' },
+};
+/**
+ * O desenho que o chefe chama no chão. Cada um pede uma resposta: `chuva` não deixa parar, `anel` abre em ondas a partir dele, `cruz` gira,
+ * `grade` alterna as casas de um tabuleiro, `espiral` varre, `rastro` persegue, `muralha` atravessa a arena com uma brecha, `leque` corre
+ * para a frente e `corte` chama gente.
+ */
+export type Pattern = 'chuva' | 'anel' | 'cruz' | 'grade' | 'espiral' | 'rastro' | 'muralha' | 'leque' | 'corte';
+
+export interface Guardian {
+  readonly id: string;
+  readonly name: string;
+  /** Aparece embaixo do nome, na entrada. */
+  readonly line: string;
+  /** Tamanho em relação à valquíria: alcance, corpo e saltos seguem junto. */
+  readonly size: number;
+  readonly life: number;
+  /** Multiplicadores sobre os números de `BOSS`. */
+  readonly harm: number;
+  readonly speed: number;
+  readonly turn: number;
+  /** Quanto descansa entre um golpe e outro. */
+  readonly rest: number;
+  /** Dano acumulado que o põe de joelhos. */
+  readonly poise: number;
+  /** Ritmo dos golpes, na primeira metade da vida e na segunda. */
+  readonly pace: readonly [number, number];
+  /** De perto, a chance da varrida e a do talho; o resto é salto. De longe, a do talho. */
+  readonly near: readonly [sweep: number, chop: number];
+  readonly far: number;
+  /** Chance de emendar a volta da varrida na primeira metade. */
+  readonly back: number;
+  /** Altura do salto, em metros. Perto de zero, ele vem rente ao chão. */
+  readonly hop: number;
+  /** Quantas linhas saem do talho. */
+  readonly lanes: number;
+  readonly element: Element;
+  /** Os desenhos, um de cada vez, a partir de qual metade da vida e de quantos em quantos segundos. */
+  readonly calls: readonly Pattern[];
+  readonly from: 1 | 2;
+  readonly every: number;
+  /** Quem vem quando ele chama. */
+  readonly court?: readonly FoeKind[];
+  readonly spoils: { readonly coins: number; readonly sparks: number; readonly loot: Loot; readonly count: number };
+}
+
+export const VALKYRIE_GUARD: Guardian = {
+  id: 'valquiria', name: 'Valquíria do Inverno', line: 'ela não veio te levar. veio te impedir.', size: 1, life: 7400, harm: 1, speed: 1, turn: 1, rest: 1, poise: 1100, pace: [1.08, 1.25],
+  near: [0.62, 0.26], far: 0.45, back: 0.4, hop: 4.2, lanes: 1, element: 'gelo', calls: ['chuva'], from: 2, every: 11, spoils: { coins: 120, sparks: 260, loot: 'pluma', count: 1 },
+};
+
+const base = { harm: 1, turn: 1, rest: 1, back: 0.4, hop: 4.2, lanes: 1, from: 1 } as const;
+const spoils = (floor: number, count = 1) => ({ coins: 60 + 30 * floor, sparks: 150 + 75 * floor, loot: 'selo', count }) as const;
+/** Um por andar, de baixo para cima. */
+export const TOWER_GUARDS: readonly Guardian[] = [
+  { ...base, id: 'porteiro', name: 'O Porteiro', line: 'pergunta um nome que ninguém mais lembra', size: 0.84, life: 3200, speed: 0.72, turn: 0.8, rest: 1.35, poise: 800, pace: [0.92, 1.08], near: [0.34, 0.5], far: 0.62, back: 0.15, element: 'areia', calls: ['chuva'], from: 2, every: 12, spoils: spoils(1) },
+  { ...base, id: 'tecela', name: 'A Tecelã', line: 'cada fio é uma palavra que ela puxou', size: 0.78, life: 4000, speed: 1.25, turn: 1.2, rest: 0.9, poise: 850, pace: [1.1, 1.26], near: [0.66, 0.24], far: 0.3, back: 0.6, element: 'fio', calls: ['cruz'], every: 9, spoils: spoils(2) },
+  { ...base, id: 'forneiro', name: 'O Forneiro', line: 'queimou os tijolos, e depois os nomes neles', size: 0.96, life: 5200, speed: 0.8, turn: 0.85, rest: 1.15, poise: 1150, pace: [0.98, 1.14], near: [0.3, 0.42], far: 0.5, back: 0.2, element: 'brasa', calls: ['anel'], every: 10, spoils: spoils(3) },
+  { ...base, id: 'cisterna', name: 'A Dama da Cisterna', line: 'a água aprendeu a falar antes de nós', size: 0.86, life: 6300, speed: 1.05, rest: 1, poise: 1100, pace: [1.06, 1.2], near: [0.56, 0.3], far: 0.6, hop: 1.4, element: 'agua', calls: ['muralha'], every: 9.5, spoils: spoils(4) },
+  { ...base, id: 'escriba', name: 'O Escriba', line: 'escreve o seu fim enquanto você sobe', size: 0.9, life: 7800, speed: 0.9, rest: 1, poise: 1250, pace: [1.06, 1.22], near: [0.5, 0.36], far: 0.7, lanes: 3, element: 'tinta', calls: ['grade'], every: 9.5, spoils: spoils(5) },
+  { ...base, id: 'jardineira', name: 'A Jardineira', line: 'poda tudo o que tenta subir', size: 0.8, life: 9300, speed: 1.35, turn: 1.3, rest: 0.8, poise: 1200, pace: [1.14, 1.3], near: [0.6, 0.16], far: 0.2, back: 0.8, hop: 2.4, element: 'seiva', calls: ['rastro', 'cruz'], every: 9, spoils: spoils(6) },
+  { ...base, id: 'sineiro', name: 'O Sineiro', line: 'toca para uma cidade que já partiu', size: 1.04, life: 11400, speed: 0.78, turn: 0.85, rest: 1.05, poise: 1700, pace: [1, 1.16], near: [0.26, 0.4], far: 0.45, back: 0.3, hop: 5, element: 'bronze', calls: ['anel', 'leque'], every: 8.5, spoils: spoils(7) },
+  { ...base, id: 'astronoma', name: 'A Astrônoma', line: 'contou as estrelas até faltar uma', size: 0.86, life: 13200, speed: 1.15, turn: 1.15, rest: 0.85, poise: 1500, pace: [1.12, 1.3], near: [0.46, 0.34], far: 0.6, hop: 3, lanes: 3, element: 'estrela', calls: ['espiral', 'grade'], every: 8, spoils: spoils(8) },
+  { ...base, id: 'rainha', name: 'A Rainha sem Língua', line: 'a corte inteira fala por ela', size: 0.94, life: 15400, speed: 1, rest: 0.95, poise: 1700, pace: [1.1, 1.26], near: [0.54, 0.26], far: 0.5, back: 0.6, element: 'rubi', calls: ['corte', 'muralha', 'cruz'], every: 9, court: ['guerreiro', 'lanceiro', 'guerreiro'], spoils: spoils(9) },
+  { ...base, id: 'arquiteto', name: 'O Primeiro Arquiteto', line: 'todas as línguas eram uma. era a dele.', size: 1.16, life: 19500, speed: 1, rest: 0.8, poise: 2100, pace: [1.1, 1.32], near: [0.44, 0.32], far: 0.5, back: 0.7, hop: 5, lanes: 3, element: 'luz', calls: ['espiral', 'anel', 'grade', 'muralha', 'rastro'], every: 7.5, spoils: spoils(10, 3) },
+];

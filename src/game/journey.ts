@@ -1,0 +1,208 @@
+/**
+ * O que o herói junta e em que se torna: moedas, despojos, amuletos, anéis, armaduras, encaixes da foice, nível e poderes.
+ * Só contas, sem tela e sem combate: quem luta lê `might`, e quem vende chama `buy`, `sell` e `wear`.
+ */
+import type { FoeKind } from './place';
+import type { Spell } from './rules';
+
+// ------------------------------------------------------------------------------------------------------------ despojos
+
+export type Loot = 'retalho' | 'ponta' | 'placa' | 'pluma' | 'selo';
+export const LOOT: Readonly<Record<Loot, { name: string; many: string; price: number; about: string }>> = {
+  retalho: { name: 'Retalho de estandarte', many: 'Retalhos de estandarte', price: 6, about: 'Pano dos guerreiros caídos. O ourives desfia o cobre da borda.' },
+  ponta: { name: 'Ponta de lança', many: 'Pontas de lança', price: 9, about: 'Ainda gelada. O armeiro a derrete.' },
+  placa: { name: 'Placa rachada', many: 'Placas rachadas', price: 22, about: 'Ferro grosso de um bruto.' },
+  pluma: { name: 'Pluma de prata', many: 'Plumas de prata', price: 160, about: 'Caiu das asas da valquíria.' },
+  selo: { name: 'Selo da torre', many: 'Selos da torre', price: 70, about: 'Cada guardião da Torre de Babel guarda o seu.' },
+};
+export const LOOTS = Object.keys(LOOT) as readonly Loot[];
+/** O que cada caído deixa: moedas, centelhas e a chance de um despojo. */
+export const SPOILS: Readonly<Record<FoeKind, { coins: number; sparks: number; loot: Loot; chance: number }>> = {
+  guerreiro: { coins: 4, sparks: 10, loot: 'retalho', chance: 0.45 },
+  lanceiro: { coins: 5, sparks: 12, loot: 'ponta', chance: 0.45 },
+  bruto: { coins: 14, sparks: 34, loot: 'placa', chance: 0.8 },
+};
+
+// ----------------------------------------------------------------------------------------------------- o que se compra
+
+export type Kind = 'amuleto' | 'anel' | 'armadura' | 'encaixe';
+/** Quantos de cada tipo se usam ao mesmo tempo. */
+export const SLOTS: Readonly<Record<Kind, number>> = { amuleto: 1, anel: 2, armadura: 1, encaixe: 2 };
+/** O que um item muda. Frações somam: 0,1 é 10%. */
+export interface Gift {
+  /** Dano de tudo. */ power?: number;
+  /** Quanto do dano recebido não chega. */ guard?: number;
+  life?: number;
+  /** Lua ganha por acerto e por inimigo caído. */ moon?: number;
+  /** Vida que volta a cada inimigo caído. */ thirst?: number;
+  /** Dano do contra-ataque. */ riposte?: number;
+  /** Dano das magias. */ magic?: number;
+  /** Investidas emendadas a mais. */ links?: number;
+  /** Dano dos golpes carregados e pesados. */ heavy?: number;
+}
+export interface Item extends Gift { id: string; kind: Kind; name: string; about: string; price: number; /** Despojos que o artesão pede, além das moedas. */ needs?: Partial<Record<Loot, number>> }
+export const ITEMS = [
+  { id: 'dente', kind: 'amuleto', name: 'Dente de corvo', about: 'Um colar simples. A lâmina entra mais fundo.', price: 60, power: 0.1 },
+  { id: 'ambar', kind: 'amuleto', name: 'Âmbar do outono', about: 'Há uma folha presa dentro, e ela ainda cai.', price: 190, needs: { retalho: 6 }, power: 0.22 },
+  { id: 'estilhaco', kind: 'amuleto', name: 'Estilhaço do trono', about: 'Um pedaço do gelo onde ela desceu.', price: 460, needs: { pluma: 1, ponta: 8 }, power: 0.38, magic: 0.1 },
+  { id: 'cobre', kind: 'anel', name: 'Anel de cobre', about: 'Esquenta antes de um golpe chegar.', price: 50, guard: 0.07 },
+  { id: 'sal', kind: 'anel', name: 'Anel de sal', about: 'Quem o usa sangra menos.', price: 160, needs: { ponta: 5 }, guard: 0.12 },
+  { id: 'vigilia', kind: 'anel', name: 'Anel da vigília', about: 'Forjado para quem fica de guarda a noite inteira.', price: 380, needs: { placa: 5, selo: 1 }, guard: 0.18, life: 15 },
+  { id: 'viagem', kind: 'armadura', name: 'Couro de viagem', about: 'Leve: não prende o ombro da foice.', price: 80, life: 25 },
+  { id: 'lamelar', kind: 'armadura', name: 'Lamelar azulado', about: 'Placas pequenas, costuradas uma a uma.', price: 240, needs: { placa: 4 }, life: 50, guard: 0.06 },
+  { id: 'noturna', kind: 'armadura', name: 'Couraça noturna', about: 'Escura como o vão entre duas estrelas.', price: 560, needs: { placa: 10, selo: 3 }, life: 85, guard: 0.12 },
+  { id: 'eco', kind: 'encaixe', name: 'Eco', about: 'O contra-ataque soa duas vezes.', price: 150, needs: { ponta: 3 }, riposte: 0.5 },
+  { id: 'sede', kind: 'encaixe', name: 'Sede', about: 'Cada caído devolve um pouco de vida.', price: 170, needs: { retalho: 5 }, thirst: 4 },
+  { id: 'mare', kind: 'encaixe', name: 'Maré', about: 'A lua enche mais depressa a cada golpe.', price: 180, needs: { retalho: 4, ponta: 2 }, moon: 0.4 },
+  { id: 'vendaval', kind: 'encaixe', name: 'Vendaval', about: 'Mais uma investida antes do descanso.', price: 260, needs: { placa: 3 }, links: 1 },
+  { id: 'bigorna', kind: 'encaixe', name: 'Bigorna', about: 'O que é pesado fica mais pesado.', price: 240, needs: { placa: 4 }, heavy: 0.3 },
+  { id: 'zenite', kind: 'encaixe', name: 'Zênite', about: 'As magias queimam mais forte.', price: 320, needs: { selo: 2 }, magic: 0.3 },
+] as const satisfies readonly Item[];
+export type ItemId = (typeof ITEMS)[number]['id'];
+export const itemOf = (id: ItemId): Item => ITEMS.find((i) => i.id === id)!;
+
+// ------------------------------------------------------------------------------------------------------ nível e poderes
+
+export const TOP_LEVEL = 30;
+/** Cada poder vai até aqui. O primeiro nível já vem com ele. */
+export const TOP_SKILL = 5;
+/** O que mais se aprende na igreja, além das magias. */
+export type Skill = Spell | 'foice' | 'aparo';
+export const SKILLS: readonly Skill[] = ['foice', 'aparo', 'crescente', 'constelacao', 'eclipse', 'encanto', 'lua'];
+/** Quanto cada nível acima do primeiro acrescenta. */
+export const PER_LEVEL = { life: 6, power: 0.04 } as const;
+export const PER_SKILL = { /** Dano de uma magia. */ spell: 0.22, /** Descanso a menos. */ rest: 0.07, /** Dano dos golpes da foice. */ blade: 0.09, /** Segundos a mais na janela de aparar. */ window: 0.02, /** Dano do contra-ataque. */ riposte: 0.18 } as const;
+/** Centelhas para sair do nível `level`. */
+export const toNext = (level: number): number => Math.round(40 * level ** 1.35);
+
+export interface Journey {
+  coins: number;
+  /** Centelhas: a moeda da igreja. */
+  sparks: number;
+  level: number;
+  skills: Record<Skill, number>;
+  bag: Record<Loot, number>;
+  owned: ItemId[];
+  worn: ItemId[];
+  /** O andar mais alto da torre que já se abriu, a partir de 1. */
+  floor: number;
+  /** O topo da torre já caiu. */
+  crowned: boolean;
+}
+const each = <K extends string, V>(keys: readonly K[], v: V) => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, V>;
+export const freshJourney = (): Journey => ({ coins: 0, sparks: 0, level: 1, skills: each(SKILLS, 1), bag: each(LOOTS, 0), owned: [], worn: [], floor: 1, crowned: false });
+
+/** Pontos de poder ainda não gastos: um por nível acima do primeiro. */
+export const freePoints = (j: Journey): number => j.level - 1 - SKILLS.reduce((n, s) => n + j.skills[s] - 1, 0);
+export function levelUp(j: Journey): boolean {
+  const cost = toNext(j.level);
+  if (j.level >= TOP_LEVEL || j.sparks < cost) return false;
+  j.sparks -= cost;
+  j.level++;
+  return true;
+}
+/** Sobe ou desce um poder. Descer devolve o ponto: na igreja se escolhe de novo quando quiser. */
+export function tune(j: Journey, s: Skill, by: 1 | -1): boolean {
+  const to = j.skills[s] + by;
+  if (to < 1 || to > TOP_SKILL || (by > 0 && freePoints(j) < 1)) return false;
+  j.skills[s] = to;
+  return true;
+}
+
+// -------------------------------------------------------------------------------------------------------------- a loja
+
+/** O que falta para comprar; vazio, pode. */
+export function lacks(j: Journey, id: ItemId): { coins: number; loot: Partial<Record<Loot, number>> } | null {
+  const { price, needs = {} } = itemOf(id), loot: Partial<Record<Loot, number>> = {};
+  for (const k of LOOTS) { const miss = (needs[k] ?? 0) - j.bag[k]; if (miss > 0) loot[k] = miss; }
+  const coins = Math.max(0, price - j.coins);
+  return coins || Object.keys(loot).length ? { coins, loot } : null;
+}
+export function buy(j: Journey, id: ItemId): boolean {
+  if (j.owned.includes(id) || lacks(j, id)) return false;
+  const { price, needs = {}, kind } = itemOf(id);
+  j.coins -= price;
+  for (const k of LOOTS) j.bag[k] -= needs[k] ?? 0;
+  j.owned.push(id);
+  // Com lugar sobrando, já sai vestido.
+  if (wornOf(j, kind).length < SLOTS[kind]) j.worn.push(id);
+  return true;
+}
+/** Vende até `n` de um despojo e devolve as moedas ganhas. */
+export function sell(j: Journey, loot: Loot, n = 1): number {
+  const k = Math.min(Math.max(0, Math.floor(n)), j.bag[loot]), won = k * LOOT[loot].price;
+  j.bag[loot] -= k;
+  j.coins += won;
+  return won;
+}
+export const wornOf = (j: Journey, kind: Kind): ItemId[] => j.worn.filter((id) => itemOf(id).kind === kind);
+/** Veste ou tira. Sem lugar, sai o que está há mais tempo. */
+export function wear(j: Journey, id: ItemId): void {
+  if (!j.owned.includes(id)) return;
+  if (j.worn.includes(id)) { j.worn = j.worn.filter((w) => w !== id); return; }
+  const { kind } = itemOf(id), same = wornOf(j, kind);
+  if (same.length >= SLOTS[kind]) j.worn = j.worn.filter((w) => w !== same[0]);
+  j.worn.push(id);
+}
+
+// ------------------------------------------------------------------------------------------------------- o que isso dá
+
+/** O que o combate usa. Tudo já multiplicado: 1 é não mudar nada. */
+export interface Might {
+  life: number;
+  power: number;
+  /** Fração do dano que chega. */
+  taken: number;
+  moon: number;
+  thirst: number;
+  riposte: number;
+  magic: number;
+  heavy: number;
+  blade: number;
+  links: number;
+  /** Segundos somados à janela de aparar. */
+  window: number;
+  /** Dano e descanso de cada magia. */
+  spell: Readonly<Record<Spell, number>>;
+  rest: Readonly<Record<Spell, number>>;
+}
+export const SPELL_NAMES = ['crescente', 'constelacao', 'eclipse', 'encanto', 'lua'] as const satisfies readonly Spell[];
+/** Nem com tudo vestido alguém fica quase imune. */
+export const LEAST_TAKEN = 0.5;
+export function might(j: Journey): Might {
+  const sum = (k: keyof Gift) => j.worn.reduce((n, id) => n + (itemOf(id)[k] ?? 0), 0), up = (s: Skill) => j.skills[s] - 1;
+  return {
+    life: 100 + (j.level - 1) * PER_LEVEL.life + sum('life'),
+    power: (1 + (j.level - 1) * PER_LEVEL.power) * (1 + sum('power')),
+    taken: Math.max(LEAST_TAKEN, 1 - sum('guard')),
+    moon: 1 + sum('moon'), thirst: sum('thirst'), magic: 1 + sum('magic'), heavy: 1 + sum('heavy'), links: sum('links'),
+    riposte: 1 + sum('riposte') + up('aparo') * PER_SKILL.riposte, blade: 1 + up('foice') * PER_SKILL.blade, window: up('aparo') * PER_SKILL.window,
+    spell: Object.fromEntries(SPELL_NAMES.map((s) => [s, 1 + up(s) * PER_SKILL.spell])) as Record<Spell, number>,
+    rest: Object.fromEntries(SPELL_NAMES.map((s) => [s, 1 - up(s) * PER_SKILL.rest])) as Record<Spell, number>,
+  };
+}
+
+// --------------------------------------------------------------------------------------------------------------- guardar
+
+const PLACE = 'trinity.jornada.1';
+/** Junta o que foi guardado com uma jornada nova, campo a campo: um valor estragado não derruba o jogo nem dá o que não se ganhou. */
+export function restoreJourney(text: string | null): Journey {
+  const j = freshJourney();
+  try {
+    const old = JSON.parse(text ?? '{}') as Partial<Journey>, whole = (v: unknown, low: number, high: number, or: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(high, Math.max(low, Math.floor(v))) : or);
+    j.coins = whole(old.coins, 0, 1e7, 0);
+    j.sparks = whole(old.sparks, 0, 1e7, 0);
+    j.level = whole(old.level, 1, TOP_LEVEL, 1);
+    j.floor = whole(old.floor, 1, 10, 1);
+    j.crowned = old.crowned === true;
+    for (const k of LOOTS) j.bag[k] = whole(old.bag?.[k], 0, 1e5, 0);
+    for (const s of SKILLS) j.skills[s] = whole(old.skills?.[s], 1, TOP_SKILL, 1);
+    if (freePoints(j) < 0) j.skills = each(SKILLS, 1);
+    const known = (v: unknown): ItemId[] => (Array.isArray(v) ? ITEMS.map((i) => i.id).filter((id) => v.includes(id)) : []);
+    j.owned = known(old.owned);
+    for (const id of known(old.worn)) if (j.owned.includes(id) && wornOf(j, itemOf(id).kind).length < SLOTS[itemOf(id).kind]) j.worn.push(id);
+  } catch { return freshJourney(); }
+  return j;
+}
+export function loadJourney(): Journey { try { return restoreJourney(localStorage.getItem(PLACE)); } catch { return freshJourney(); } }
+export function saveJourney(j: Journey): void { try { localStorage.setItem(PLACE, JSON.stringify(j)); } catch { /* sem permissão: vale só agora */ } }
