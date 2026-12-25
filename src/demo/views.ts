@@ -20,6 +20,8 @@ export const VIEWS: Readonly<Record<string, View>> = {
   altura: { zoom: 46, target: [2.9, 12.3, -4.7], from: [2.2, -1.75], toward: [0.6, 1], seconds: 0.9 },
   topo: { zoom: 140, target: [1.9, 18.3, -6.1], from: [2.2, -1.75], toward: [0.6, 1], seconds: 0.9 },
   lago: { zoom: 270, target: [1.15, 0.2, 2.75], from: [0.5, 1.15], toward: [1, 0.1], seconds: 0.9 },
+  trilha: { zoom: 150, target: [-5.2, 0.9, 14.2], from: [-3.6, 11.6], toward: [-0.4, 0.9], seconds: 0.9 },
+  arena: { zoom: 100, target: [-15.6, 1.2, 26.4], from: [-13.4, 25.2], toward: [-0.8, 0.5], seconds: 0.9 },
 };
 
 /** Monta a câmera e o personagem sempre do mesmo jeito, a partir do mesmo ponto. */

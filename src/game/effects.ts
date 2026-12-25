@@ -1,0 +1,353 @@
+/** Tudo que brilha no combate. Cada efeito é feito uma vez, guardado e tocado de novo: durante a luta nada é criado. */
+import { BufferAttribute, BufferGeometry, CylinderGeometry, DynamicDrawUsage, ExtrudeGeometry, Group, type Mesh, type Object3D, OctahedronGeometry, PointLight, RingGeometry, Shape, ShapeGeometry, SphereGeometry, Vector2, Vector3 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { type AsciiEngine, type AsciiMaterialDef, LooseGlyphs, type LooseGlyphsOptions } from '../engine';
+import type { Weapon } from '../models/cast';
+import { part } from '../models/lamps';
+import { BLUE_MOON, crescent, MOONLIGHT } from '../models/scythe';
+import { ICE } from '../models/valkyrie';
+import { BOSS, type Crescent, type Hazard, isFoe, type Moon, SPELLS, type Stars } from './rules';
+
+/** Perigo é vermelho, magia dele é azul-lua, gelo dela é ciano claro. Nenhuma das três se confunde com as outras. */
+const DANGER = '#ff5b4a';
+const flat = { contour: 0, crease: 0, hold: 0.5 } as const;
+export const EFFECT_MATERIALS: Record<string, AsciiMaterialDef> = {
+  'rastro-lua': { glyphs: '*+x=~8', color: '#4f86ff', core: '#eaf2ff', ink: [0.6, 1], variety: 0.3, ...flat, glow: 1.7 },
+  'rastro-gelo': { glyphs: '*+x=~8', color: '#48b4e6', core: '#effcff', ink: [0.55, 1], variety: 0.3, ...flat, glow: 1.5 },
+  'magia-lua': { glyphs: '8@&*0', color: BLUE_MOON, core: '#f3f8ff', ink: [0.85, 1], variety: 0.15, contour: 0.6, crease: 0, glow: 2.2 },
+  'fio-estrela': { glyphs: '.:+*', color: '#7fa9ff', core: '#eaf2ff', ink: [0.75, 1], variety: 0.2, ...flat, glow: 1.6 },
+  'lua-cheia': { glyphs: '@#8&0Oo*', color: '#7ea6ff', core: '#f6faff', ink: [0.7, 1], variety: 0.4, contour: 0.8, crease: 0, glow: 1.3, pattern: { kind: 'cells', size: [0.55, 0.5], strength: 0.5, relief: 0.5, grain: 0.3, tint: '#4f74d6' } },
+  aviso: { glyphs: '+x*', color: DANGER, ink: [0.8, 1], variety: 0.2, ...flat, glow: 1 },
+  'aviso-fundo': { glyphs: '.,', color: '#a83f38', ink: [0.5, 0.5], variety: 0, ...flat, glow: 0.4 },
+  'alvo-fundo': { glyphs: '.,', color: '#4f74d6', ink: [0.5, 0.5], variety: 0, ...flat, glow: 0.4 },
+  'alvo-lua': { glyphs: '+x*', color: BLUE_MOON, core: '#dbe8ff', ink: [0.8, 1], variety: 0.2, ...flat, glow: 1.2 },
+};
+
+const wild = (n: number) => { const s = Math.sin(n * 71.3 + 5.7) * 43758.5453; return s - Math.floor(s); };
+const smooth = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
+const bare = (g: BufferGeometry) => (g.index ? g.toNonIndexed() : g).deleteAttribute('uv') as BufferGeometry;
+const ground = (g: BufferGeometry) => bare(g).rotateX(-Math.PI / 2);
+
+/** `n` caminhos de `steps` pontos: `at(i, t)` diz onde o glifo i está em t (0 a 1) e a opacidade. A frente do efeito é +z. */
+function paths(n: number, steps: number, at: (q: (k: number) => number, t: number, i: number) => readonly [x: number, y: number, z: number, light: number]): Float32Array {
+  const out = new Float32Array(n * steps * 4);
+  for (let i = 0; i < n; i++) for (let k = 0; k < steps; k++) out.set(at((j) => wild(i * 7.13 + j * 3.71 + n), k / (steps - 1), i), (i * steps + k) * 4);
+  return out;
+}
+
+const once = (o: Omit<LooseGlyphsOptions, 'once' | 'paths' | 'steps'> & { at: Parameters<typeof paths>[2]; steps?: number }) => {
+  const { at, steps = 12, ...rest } = o;
+  return () => new LooseGlyphs({ glow: 1, tint: 0, plate: 0.25, full: 90, ...rest, steps, paths: paths(o.count, steps, at), once: true });
+};
+/** Freia no ar: anda quase tudo no começo. */
+const out = (t: number, k = 3) => (1 - Math.exp(-k * t)) / (1 - Math.exp(-k));
+
+const BLUE = ['#f3f8ff', '#a9ccff', '#6f9bff', '#4a86ff'], COLD = ['#f4fdff', '#bfeaff', '#6fd8ff'];
+const BURSTS = {
+  // Lascas para onde a lâmina ia, num leque: poucas e rápidas.
+  corte: { pool: 8, make: once({ count: 20, period: 0.34, glyphs: "*+x'.", colors: BLUE, size: [0.7, 1.15], turn: 0.6, at: (q, t) => { const a = (q(1) - 0.5) * 1.7, far = (0.5 + 1.7 * q(2)) * out(t); return [Math.sin(a) * far, (q(3) - 0.3) * 0.9 * out(t) - 0.6 * t * t, Math.cos(a) * far, 1 - t ** 3]; } }) },
+  forte: { pool: 5, make: once({ count: 46, period: 0.55, glyphs: "*+x8o'.", colors: BLUE, size: [0.8, 1.4], turn: 0.8, at: (q, t) => { const a = (q(1) - 0.5) * 3.6, far = (0.7 + 2.5 * q(2) ** 1.5) * out(t, 4); return [Math.sin(a) * far, (0.2 + 1.5 * q(3)) * out(t, 4) - 2.2 * t * t, Math.cos(a) * far, 1 - t ** 3]; } }) },
+  // Quem cai vira estrela e sobe.
+  alma: { pool: 8, make: once({ count: 20, period: 1.5, steps: 16, glyphs: "*+.'", colors: BLUE, size: [0.7, 1.1], at: (q, t) => { const a = q(1) * 6.28, r = 0.15 + 0.5 * q(2), late = Math.max(0, (t - q(4) * 0.4) / 0.6); return [Math.cos(a) * r + 0.12 * Math.sin(t * 7 + q(3) * 6), 0.15 + q(3) * 0.4 + 2.2 * late, Math.sin(a) * r, late <= 0 ? 0 : Math.min(1, late * 5) * (1 - late ** 2) * 0.95]; } }) },
+  poeira: { pool: 8, make: once({ count: 22, period: 0.7, glyphs: ".,:o'", colors: ['#8f93a6', '#6f7488', '#b3b7c6'], glow: 0.55, tint: 0.4, size: [0.8, 1.2], at: (q, t) => { const a = q(1) * 6.28, far = 0.3 + (0.5 + 0.9 * q(2)) * out(t); return [Math.cos(a) * far, 0.08 + 0.45 * q(3) * out(t, 2), Math.sin(a) * far, (1 - t) * 0.8]; } }) },
+  estilhaco: { pool: 14, make: once({ count: 18, period: 0.6, glyphs: "*+x'.", colors: COLD, size: [0.8, 1.3], turn: 0.9, at: (q, t) => { const a = q(1) * 6.28, far = 0.2 + (0.4 + 1.1 * q(2)) * out(t, 2); return [Math.cos(a) * far, 0.3 + (1.3 + 1.6 * q(3)) * t * 1.6 - 3.4 * t * t, Math.sin(a) * far, 1 - t ** 3]; } }) },
+  // Fica no caminho da investida, soltando-se conforme ele passa.
+  investida: { pool: 3, make: once({ count: 42, period: 0.62, steps: 16, glyphs: "*+x'.", colors: BLUE, size: [0.7, 1.15], at: (q, t) => { const along = q(1), late = (t * 0.62 - along * 0.2) / 0.4; return [(q(2) - 0.5) * 0.7, 0.2 + 1.35 * q(3) + 0.18 * Math.max(0, late), along * 3.5 - 0.5 * Math.max(0, late), late < 0 ? 0 : late > 1 ? 0 : 1 - late * late]; } }) },
+  // Sopro de estrelas da barra da capa, do penacho e da lâmina.
+  brilho: { pool: 16, make: once({ count: 3, period: 0.95, glyphs: "*+.'", colors: ['#d6e6ff', '#7fb0ff', '#4a86ff'], size: [0.55, 0.9], full: 60, at: (q, t) => [(q(1) - 0.5) * 0.32 + 0.1 * Math.sin(t * 5 + q(2) * 6), (q(3) - 0.4) * 0.2 + 0.42 * t, (q(4) - 0.5) * 0.32, Math.min(1, t * 8) * (1 - t) * 0.95] }) },
+  ferida: { pool: 2, make: once({ count: 16, period: 0.42, glyphs: '*+x.', colors: ['#ff8a74', '#d8483c', '#8f2f2a'], size: [0.7, 1.1], at: (q, t) => { const a = (q(1) - 0.5) * 2.2, far = (0.3 + 1.1 * q(2)) * out(t); return [Math.sin(a) * far, (q(3) - 0.2) * 0.9 * out(t) - 0.9 * t * t, Math.cos(a) * far, 1 - t ** 3]; } }) },
+  luar: { pool: 1, make: once({ count: 150, period: 1.25, steps: 18, glyphs: "*+x8o'.", colors: BLUE, size: [0.8, 1.5], turn: 0.7, at: (q, t) => { const a = q(1) * 6.28, far = 0.5 + (1.2 + 4.6 * q(2)) * out(t, 4); return [Math.cos(a) * far, 0.3 + (1 + 3.4 * q(3)) * out(t, 4) - 3 * t * t, Math.sin(a) * far, 1 - t ** 3]; } }) },
+  // Subida do gelo quando ela pousa ou se enfurece.
+  nevasca: { pool: 2, make: once({ count: 90, period: 1.3, steps: 18, glyphs: "*+x'.", colors: COLD, size: [0.7, 1.2], at: (q, t) => { const a = q(1) * 6.28 + t * 1.6, far = 0.9 + (0.6 + 3.6 * q(2)) * out(t, 3); return [Math.cos(a) * far, 0.1 + 2.4 * q(3) * out(t, 2), Math.sin(a) * far, 1 - t ** 2]; } }) },
+} as const;
+export type Burst = keyof typeof BURSTS;
+
+/** Rastro da lâmina: uma faixa entre o pé e a ponta dela nos últimos instantes, que afina até a ponta. */
+class Trail {
+  readonly mesh: Mesh;
+  private readonly spots: { heel: Vector3; tip: Vector3; age: number }[] = [];
+  private static readonly STEPS = 40;
+  private readonly array = new Float32Array(Trail.STEPS * 2 * 3);
+  constructor(private readonly weapon: Weapon, material: string, private readonly keep: number, private readonly wide: number) {
+    const g = new BufferGeometry(), index: number[] = [];
+    for (let i = 0; i + 1 < Trail.STEPS; i++) { const a = i * 2; index.push(a, a + 1, a + 3, a, a + 3, a + 2, a, a + 3, a + 1, a, a + 2, a + 3); }
+    g.setAttribute('position', new BufferAttribute(this.array, 3).setUsage(DynamicDrawUsage));
+    // Virada para cima: a luz própria manda, e o miolo claro aparece.
+    g.setAttribute('normal', new BufferAttribute(new Float32Array(this.array.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+    g.setIndex(index);
+    this.mesh = part(g, material);
+    this.mesh.frustumCulled = false;
+    this.mesh.visible = false;
+  }
+  update(dt: number, cutting: boolean): void {
+    for (const s of this.spots) s.age += dt;
+    while (this.spots.length && this.spots.at(-1)!.age > this.keep) this.spots.pop();
+    if (cutting) {
+      this.weapon.object.updateWorldMatrix(true, false);
+      this.spots.unshift({ heel: this.weapon.object.localToWorld(this.weapon.heel.clone()), tip: this.weapon.object.localToWorld(this.weapon.tip.clone()), age: 0 });
+    }
+    const n = this.spots.length;
+    this.mesh.visible = n > 1;
+    if (n < 2) return;
+    const at = (key: 'heel' | 'tip', u: number, v: Vector3) => {
+      // Curva pelos pontos guardados: entre um quadro e outro a lâmina gira muito.
+      const i = Math.min(n - 2, Math.floor(u)), f = u - i, p = (k: number) => this.spots[Math.min(n - 1, Math.max(0, k))]![key], a = p(i - 1), b = p(i), c = p(i + 1), d = p(i + 2);
+      return v.set(...(['x', 'y', 'z'] as const).map((k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * f * f + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * f ** 3)) as [number, number, number]);
+    };
+    for (let i = 0; i < Trail.STEPS; i++) {
+      const u = (i / (Trail.STEPS - 1)) * (n - 1), age = i / (Trail.STEPS - 1);
+      at('heel', u, A);
+      at('tip', u, B);
+      A.lerp(B, 1 - this.wide * (1 - age) ** 0.8);
+      A.toArray(this.array, i * 6);
+      B.toArray(this.array, i * 6 + 3);
+    }
+    this.mesh.geometry.getAttribute('position').needsUpdate = true;
+  }
+  clear(): void { this.spots.length = 0; this.mesh.visible = false; }
+}
+const A = new Vector3(), B = new Vector3(), UP = new Vector3(0, 1, 0);
+
+/** `step` recebe de 0 a 1; devolvendo `false`, acaba antes da hora. */
+interface Timed { t: number; time: number; step: (k: number) => void | false; end: () => void }
+
+type Aim = { x: number; z: number; heading: number };
+
+export class Effects {
+  private readonly bursts = new Map<Burst, { list: LooseGlyphs[]; next: number }>();
+  private readonly trails: Trail[] = [];
+  private readonly timed = new Set<Timed>();
+  private readonly pools = new Map<string, Object3D[]>();
+  private readonly lights: PointLight[];
+  private readonly crescents = new Map<Crescent, Object3D>();
+  /** Tremor da câmera, em metros de tela; o jogo o soma ao alvo. */
+  shake = 0;
+
+  constructor(private readonly engine: AsciiEngine) {
+    for (const [name, def] of Object.entries(EFFECT_MATERIALS)) engine.materials.define(name, def);
+    for (const [name, { pool, make }] of Object.entries(BURSTS)) {
+      const list = Array.from({ length: pool }, make);
+      engine.scene.add(...list);
+      this.bursts.set(name as Burst, { list, next: 0 });
+    }
+    // Três clarões bastam: as luzes na tela são contadas.
+    this.lights = Array.from({ length: 2 }, () => { const l = new PointLight(MOONLIGHT, 0, 7, 1.3); l.visible = false; engine.scene.add(l); return l; });
+  }
+
+  // ------------------------------------------------------------------------------------------------- peças guardadas
+
+  /** Pega uma peça livre deste tipo, ou faz mais uma. */
+  private take(kind: string, make: () => Object3D, layer: 'detail' | 'character' = 'detail'): Object3D {
+    let pool = this.pools.get(kind);
+    if (!pool) this.pools.set(kind, (pool = []));
+    let o = pool.find((p) => !p.visible);
+    if (!o) {
+      pool.push((o = make()));
+      this.engine.add(o, { layer, material: (_mesh, source) => source.name, castShadow: false });
+    }
+    o.visible = true;
+    o.scale.setScalar(1);
+    this.engine.look(o, { vanish: 0, flash: 0 });
+    return o;
+  }
+
+  /** Faz tudo uma vez, visível, para a placa de vídeo já conhecer cada peça antes da luta. */
+  warm(): () => void {
+    const all = [this.disc('aviso'), this.disc('alvo-lua'), this.lane(), this.sector(), this.wave('magia-lua'), this.wave('rastro-gelo'), this.star(), this.link(), this.spikes(), this.sphere(), this.blade()];
+    const { time } = this.engine.weather, lamps = all.flatMap((o) => o.children.filter((c) => c instanceof PointLight));
+    for (const l of lamps) l.visible = false;
+    for (const { list } of this.bursts.values()) list[0]!.play(time - 0.1);
+    return () => { for (const o of all) o.visible = false; for (const l of lamps) l.visible = true; for (const { list } of this.bursts.values()) for (const b of list) b.shot = { from: -Infinity, count: 0 }; };
+  }
+
+  private disc(material: string) {
+    return this.take(`disco-${material}`, () => new Group().add(part(ground(new RingGeometry(0.93, 1, 56)), material), new Group().add(part(ground(new RingGeometry(0.9, 0.96, 48)), material), part(ground(new RingGeometry(0, 0.9, 40)), material === 'aviso' ? 'aviso-fundo' : 'alvo-fundo'))));
+  }
+  private wave(material: string) { return this.take(`onda-${material}`, () => part(ground(new RingGeometry(0.9, 1, 64)), material)); }
+  private lane() {
+    return this.take('faixa', () => {
+      const side = (x: number) => new Shape([new Vector2(x - 0.05, 0), new Vector2(x + 0.05, 0), new Vector2(x + 0.05, 1), new Vector2(x - 0.05, 1)]);
+      return new Group().add(part(ground(new ShapeGeometry([side(-0.95), side(0.95)])).rotateY(Math.PI), 'aviso'), part(ground(new ShapeGeometry(new Shape([new Vector2(-0.9, 0), new Vector2(0.9, 0), new Vector2(0.9, 1), new Vector2(-0.9, 1)]))).rotateY(Math.PI), 'aviso-fundo'));
+    });
+  }
+  /** Leque da varrida, virado para +z. */
+  private sector() {
+    const { arc } = BOSS.varrida, from = -Math.PI / 2 - arc;
+    return this.take('leque', () => new Group().add(part(ground(new RingGeometry(0.965, 1, 60, 1, from, arc * 2)), 'aviso'), new Group().add(part(ground(new RingGeometry(0.935, 0.965, 60, 1, from, arc * 2)), 'aviso'), part(ground(new RingGeometry(0.3, 0.935, 48, 1, from, arc * 2)), 'aviso-fundo'))));
+  }
+  private star() {
+    return this.take('estrela', () => {
+      const shape = new Shape(Array.from({ length: 8 }, (_, i) => { const a = (i * Math.PI) / 4, k = i % 2 ? 0.1 : 0.34; return new Vector2(Math.cos(a) * k, Math.sin(a) * k); }));
+      // De frente para a câmera.
+      return new Group().add(part(bare(new ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: false })).rotateX(-0.6).rotateY(Math.PI / 4), 'magia-lua'));
+    });
+  }
+  private link() { return this.take('ligação', () => part(bare(new CylinderGeometry(0.028, 0.028, 1, 5, 1, true).translate(0, 0.5, 0)), 'fio-estrela')); }
+  private spikes() {
+    return this.take('estacas', () => {
+      const shard = (i: number) => { const a = i * 2.3, h = i ? 0.55 + 0.25 * wild(i) : 1.05; return bare(new OctahedronGeometry(1, 0).scale(0.13 + 0.05 * wild(i + 3), h, 0.13)).translate(0, h * 0.55, 0).rotateZ(i ? 0.42 : 0.05).rotateY(a).translate(i ? Math.cos(-a) * 0.3 : 0, 0, i ? Math.sin(-a) * 0.3 : 0); };
+      return part(mergeGeometries([0, 1, 2, 3, 4].map(shard)), 'gelo');
+    });
+  }
+  private sphere() { return this.take('lua cheia', () => part(bare(new SphereGeometry(1.55, 32, 22)), 'lua-cheia')); }
+  private blade() {
+    return this.take('crescente', () => {
+      const v = (...xy: readonly (readonly [number, number])[]) => xy.map(([x, y]) => new Vector2(x, y)), { half } = SPELLS.crescente;
+      const c = crescent(v([-half, -0.55], [-0.75, 0.62], [0.75, 0.62], [half, -0.55]), v([-half, -0.55], [-0.6, 0.12], [0.6, 0.12], [half, -0.55]), 0.1, 18, 0.45), light = new PointLight(MOONLIGHT, 4.5, 5, 1.3);
+      // Deitada, com a barriga para a frente, e um pouco tombada para a câmera ver a face.
+      const g = new Group().add(part(mergeGeometries([c.body, c.edge]).rotateX(Math.PI / 2 - 0.35), 'magia-lua'), light);
+      light.position.set(0, 0.3, -0.2);
+      return g;
+    });
+  }
+
+  private run(time: number, step: (k: number) => void | false, end: () => void = () => {}): void { step(0); this.timed.add({ t: 0, time, step, end }); }
+
+  // --------------------------------------------------------------------------------------------------------- comandos
+
+  burst(name: Burst, x: number, y: number, z: number, heading = 0, scale = 1): void {
+    const b = this.bursts.get(name)!, o = b.list[b.next]!;
+    b.next = (b.next + 1) % b.list.length;
+    o.position.set(x, y, z);
+    o.rotation.y = heading;
+    o.scale.setScalar(scale);
+    o.play(this.engine.weather.time);
+  }
+
+  flash(color: string, x: number, y: number, z: number, intensity: number, time: number): void {
+    const l = this.lights.find((o) => !o.visible) ?? this.lights[0]!;
+    l.color.set(color);
+    l.position.set(x, y, z);
+    l.visible = true;
+    this.run(time, (k) => { l.intensity = intensity * (1 - k) ** 2; }, () => { l.visible = false; });
+  }
+
+  trail(weapon: Weapon, kind: 'lua' | 'gelo'): { cut: (dt: number, on: boolean) => void; clear: () => void } {
+    const t = new Trail(weapon, `rastro-${kind}`, kind === 'lua' ? 0.13 : 0.17, kind === 'lua' ? 0.75 : 0.9);
+    this.engine.add(t.mesh, { layer: 'character', material: `rastro-${kind}`, castShadow: false });
+    t.mesh.visible = false;
+    this.trails.push(t);
+    return { cut: (dt, on) => t.update(dt, on), clear: () => t.clear() };
+  }
+
+  /** Anel que corre pelo chão. */
+  ring(kind: 'lua' | 'gelo', x: number, z: number, radius: number, time = 0.45): void {
+    const o = this.wave(kind === 'lua' ? 'magia-lua' : 'rastro-gelo');
+    o.position.set(x, 0.05, z);
+    this.run(time, (k) => { o.scale.setScalar(Math.max(0.05, radius * out(k, 2.5))); this.engine.look(o, { vanish: Math.max(0, k - 0.45) / 0.55 }); }, () => { o.visible = false; });
+  }
+
+  // Avisos: o fundo cresce até a borda, e chegar na borda é a hora do golpe.
+  warnCircle(x: number, z: number, radius: number, time: number, kind: 'aviso' | 'alvo-lua' = 'aviso'): void {
+    const o = this.disc(kind), fill = o.children[1]!;
+    o.position.set(x, 0.03, z);
+    o.scale.set(radius, 1, radius);
+    this.run(time, (k) => { fill.scale.set(Math.max(0.02, k), 1, Math.max(0.02, k)); }, () => { o.visible = false; });
+  }
+  /** A faixa e o leque acompanham quem dá o golpe: ela ainda gira no começo do preparo. */
+  warnLane(who: Aim, half: number, length: (who: Aim) => number, time: number, alive: () => boolean): void {
+    const o = this.lane(), fill = o.children[1]!;
+    this.run(time, (k) => {
+      o.position.set(who.x, 0.03, who.z);
+      o.rotation.y = who.heading;
+      o.scale.set(half, 1, length(who));
+      fill.scale.set(1, 1, Math.max(0.02, k));
+      return alive() ? undefined : false;
+    }, () => { o.visible = false; });
+  }
+  warnSector(who: Aim, radius: number, time: number, alive: () => boolean): void {
+    const o = this.sector(), fill = o.children[1]!;
+    o.scale.set(radius, 1, radius);
+    this.run(time, (k) => {
+      o.position.set(who.x, 0.03, who.z);
+      o.rotation.y = who.heading;
+      fill.scale.set(Math.max(0.05, k), 1, Math.max(0.05, k));
+      return alive() ? undefined : false;
+    }, () => { o.visible = false; });
+  }
+
+  spike(h: Hazard): void {
+    const o = this.spikes(), size = h.kind === 'chuva' ? 1.35 : 1.15;
+    o.position.set(h.x, 0, h.z);
+    o.rotation.y = h.id * 1.7;
+    this.burst('estilhaco', h.x, 0.1, h.z);
+    if (h.id % 2) this.flash(ICE, h.x, 0.8, h.z, 5, 0.35);
+    this.run(1, (k) => { o.scale.set(size, size * Math.max(0.02, 1 - (1 - Math.min(1, k * 14)) ** 2), size); this.engine.look(o, { vanish: Math.max(0, k - 0.6) / 0.4, color: ICE }); }, () => { o.visible = false; });
+  }
+
+  constellation(s: Stars): void {
+    const stars = s.marks.map((m, i) => {
+      const o = this.star(), top = new Vector3();
+      return { o, m, top, delay: i * 0.05 };
+    }), links = stars.slice(1).map(() => this.link()), { fuse } = SPELLS.constelacao;
+    this.run(fuse, (k) => {
+      const t = k * fuse, fall = smooth((t - fuse + 0.13) / 0.13);
+      for (const { o, m, top, delay } of stars) {
+        const on = smooth((t - delay) / 0.12), height = isFoe(m.target) ? 0.8 : 1.6;
+        top.set(m.target.x + m.dx, m.up + 0.06 * Math.sin(t * 9 + delay * 40), m.target.z + m.dz);
+        o.position.copy(top);
+        o.position.y += (height - top.y) * fall;
+        // Na queda ela estica: vira um risco de luz.
+        o.scale.set(on * (1 - 0.5 * fall), on * (1 + 2.2 * Math.sin(fall * Math.PI)), on * (1 - 0.5 * fall));
+        o.visible = on > 0;
+      }
+      links.forEach((l, i) => {
+        const a = stars[i]!.top, b = stars[i + 1]!.top, grow = smooth((t - stars[i + 1]!.delay) / 0.16);
+        l.visible = grow > 0.02 && fall < 0.5;
+        l.position.copy(a);
+        l.quaternion.setFromUnitVectors(UP, A.copy(b).sub(a).normalize());
+        l.scale.set(1, a.distanceTo(b) * grow, 1);
+      });
+    }, () => { for (const { o } of stars) o.visible = false; for (const l of links) l.visible = false; });
+  }
+
+  moonfall(m: Moon): void {
+    const o = this.sphere(), { fall, radius } = SPELLS.lua;
+    this.warnCircle(m.x, m.z, radius, fall, 'alvo-lua');
+    this.run(fall + 0.35, (k) => {
+      const t = Math.min(1, (k * (fall + 0.35)) / fall), after = Math.max(0, k * (fall + 0.35) - fall) / 0.35;
+      // Paira no alto e despenca.
+      o.position.set(m.x, 1.1 + 8.2 * (1 - t ** 3.2), m.z);
+      o.rotation.y = t * 1.2;
+      o.scale.setScalar(smooth(t * 4) * (1 + 0.25 * after));
+      this.engine.look(o, { vanish: after, color: '#eaf2ff' });
+    }, () => { o.visible = false; });
+  }
+  moonHit(m: Moon): void {
+    const { radius } = SPELLS.lua;
+    this.burst('luar', m.x, 0.2, m.z);
+    this.ring('lua', m.x, m.z, radius * 1.25, 0.6);
+    this.ring('lua', m.x, m.z, radius * 0.75, 0.42);
+    this.flash('#a9c4ff', m.x, 2.2, m.z, 26, 0.7);
+    this.shake = Math.max(this.shake, 0.16);
+  }
+
+  /** Avança tudo. `shots` são as crescentes no ar. */
+  update(dt: number, shots: readonly Crescent[]): void {
+    this.shake *= Math.exp(-9 * dt);
+    for (const e of this.timed) {
+      e.t += dt;
+      if (e.t >= e.time || e.step(e.t / e.time) === false) { e.end(); this.timed.delete(e); }
+    }
+    for (const c of shots) {
+      let o = this.crescents.get(c);
+      if (!o) this.crescents.set(c, (o = this.blade()));
+      const { life } = SPELLS.crescente;
+      o.position.set(c.x, 0.95, c.z);
+      o.rotation.y = c.heading;
+      o.scale.setScalar(smooth(c.t / 0.08));
+      this.engine.look(o, { vanish: Math.max(0, c.t / life - 0.75) * 4, color: '#eaf2ff' });
+    }
+    for (const [c, o] of this.crescents) if (!shots.includes(c)) { o.visible = false; this.crescents.delete(c); }
+  }
+
+  /** Apaga o que estiver no ar, para recomeçar. */
+  clear(): void {
+    for (const e of this.timed) e.end();
+    this.timed.clear();
+    for (const t of this.trails) t.clear();
+    for (const o of this.crescents.values()) o.visible = false;
+    this.crescents.clear();
+    this.shake = 0;
+  }
+}

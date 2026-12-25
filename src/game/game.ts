@@ -1,0 +1,285 @@
+/** Junta as regras (`rules.ts`) com a cena: a cada passo, lê o estado da luta e põe corpos, golpes, efeitos e câmera no lugar. */
+import { type AnimationClip, MathUtils, type Object3D, Vector3 } from 'three';
+import type { AsciiEngine } from '../engine';
+import { createDemoScene, type DemoScene } from '../demo/scene';
+import { type Actor, clipOf, fallen, valkyrie } from '../models/cast';
+import type { FallenMoves } from '../models/fallen';
+import { BLUE_MOON } from '../models/scythe';
+import { ICE, type ValkyrieMoves } from '../models/valkyrie';
+import { iceGate } from './arena';
+import { Effects } from './effects';
+import { ARENA, fromCenter, PATH, THRONE, toWall } from './place';
+import { Puppet } from './puppet';
+import { type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, isFoe, type Orders, SLASHES } from './rules';
+
+/** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
+const SHOTS = { caminho: 165, arena: 132, chefe: 106 } as const;
+
+const byName = (_mesh: Object3D, source: { name: string }) => source.name;
+
+export interface Game {
+  engine: AsciiEngine;
+  demo: DemoScene;
+  fight: Fight;
+  effects: Effects;
+  /** Avança o jogo. As teclas de ação valem só no passo em que descem. */
+  step(dt: number, orders: Orders): void;
+  resize(width: number, height: number): void;
+  /** `dt` infinito encaixa a câmera na hora. */
+  follow(dt: number): void;
+  /** Recomeça da entrada da arena, na onda em que caiu. */
+  retry(): void;
+  /** Vai direto a uma onda (0 a 2) ou à valquíria (3). */
+  skipTo(wave: number): void;
+}
+
+interface FoeBody { puppet: Puppet; actor: Actor<FallenMoves>; root: Object3D; foe: Foe | null; flash: number }
+
+export async function createGame(canvas: HTMLCanvasElement, width: number, height: number): Promise<Game> {
+  const demo = await createDemoScene(canvas, width, height), { engine, model, hero, walker, arena } = demo;
+  demo.setMood({ night: true, lamps: true, moon: true, shadows: true, torch: false, fog: false, rain: false });
+  // Luar mais forte que o do quintal: aqui é preciso ler cada braço e cada lâmina.
+  demo.sun.intensity = 0.78;
+  demo.sky.intensity = 0.36;
+  // As armas não param quietas: com sombra própria, a cena inteira seria redesenhada em volta delas a cada quadro.
+  hero.weapon.light.castShadow = false;
+
+  const start = { x: PATH[0]![0], z: PATH[0]![1] + 0.2, heading: 0.1 };
+  const fight = new Fight(start), effects = new Effects(engine);
+  const hit = clipOf(model, 'Hit_Chest'), fall = clipOf(model, 'Death01'), { moves } = hero;
+  const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.cast, moves.call, hit, fall], null, demo), slash = effects.trail(hero.weapon, 'lua');
+
+  // ------------------------------------------------------------------------------------------------------ a valquíria
+  const queen = valkyrie(model);
+  queen.weapon.light.castShadow = false;
+  engine.add(queen.root, { layer: 'character', material: byName });
+  engine.contact(queen.root, 0.95, 0.6);
+  const vm: ValkyrieMoves = queen.moves, lady = new Puppet(model, queen.root, [vm.sweep.clip, vm.back.clip, vm.chop.clip, vm.leap.clip, vm.call, vm.kneel], vm.carry), cleave = effects.trail(queen.weapon, 'gelo');
+  let ladyFlash = 0;
+
+  // --------------------------------------------------------------------------------------------------------- os caídos
+  const makers = { guerreiro: fallen(model, 'guerreiro'), lanceiro: fallen(model, 'lanceiro'), bruto: fallen(model, 'bruto') }, bodies: Record<FoeKind, FoeBody[]> = { guerreiro: [], lanceiro: [], bruto: [] };
+  const grow = (kind: FoeKind): FoeBody => {
+    const actor = makers[kind](), { root } = actor;
+    engine.add(root, { layer: 'character', material: byName });
+    engine.contact(root, FOES[kind].radius * 0.95, 0.35);
+    const b = { actor, root, puppet: new Puppet(model, root, [actor.moves.blow.clip, hit, fall], actor.moves.carry), foe: null, flash: 0 };
+    root.visible = false;
+    bodies[kind].push(b);
+    return b;
+  };
+  for (const [kind, n] of [['guerreiro', 6], ['lanceiro', 2], ['bruto', 2]] as const) for (let i = 0; i < n; i++) grow(kind);
+  const everyone = () => Object.values(bodies).flat();
+  const bodyOf = (foe: Foe) => everyone().find((b) => b.foe === foe);
+
+  const gate = iceGate('gelo');
+  engine.add(gate.object, { layer: 'detail', material: byName });
+  let closing = 0;
+
+  // Um quadro com tudo à vista: a placa de vídeo prepara cada material agora, e não no meio do primeiro golpe.
+  const stage = [queen.root, ...everyone().map((b) => b.root), gate.object];
+  gate.grow(1);
+  for (const o of stage) { o.visible = true; o.position.set(start.x - 1, 0, start.z); }
+  const done = effects.warm();
+  queen.weapon.light.visible = false;
+  engine.camera.target.set(start.x, 1, start.z);
+  engine.render();
+  done();
+  queen.weapon.light.visible = true;
+  for (const o of stage) o.visible = false;
+  gate.grow(0);
+  gate.object.position.copy(iceGate('gelo').object.position);
+  queen.root.position.set(THRONE.x, 0, THRONE.z);
+
+  // ------------------------------------------------------------------------------------------------------- o que houve
+  const react = (e: GameEvent) => {
+    const h = fight.hero;
+    switch (e.type) {
+      case 'investida':
+        effects.burst('investida', e.from.x, 0, e.from.z, Math.atan2(e.to.x - e.from.x, e.to.z - e.from.z));
+        break;
+      case 'acerto': {
+        const heavy = e.heavy && !e.magic;
+        effects.burst(e.heavy ? 'forte' : 'corte', e.x - Math.sin(e.heading) * 0.2, e.y, e.z - Math.cos(e.heading) * 0.2, e.heading);
+        if (heavy) { effects.flash(BLUE_MOON, e.x, 1.4, e.z, 9, 0.25); effects.shake = Math.max(effects.shake, 0.06); }
+        if (isFoe(e.target)) { const b = bodyOf(e.target); if (b) b.flash = 1; } else ladyFlash = e.heavy ? 0.24 : 0.13;
+        break;
+      }
+      case 'nasce': {
+        const b = bodies[e.foe.kind].find((o) => !o.foe) ?? grow(e.foe.kind);
+        Object.assign(b, { foe: e.foe, flash: 0 });
+        b.root.position.set(e.foe.x, 0, e.foe.z);
+        b.root.rotation.y = e.foe.heading;
+        b.puppet.reset();
+        effects.burst('poeira', e.foe.x, 0, e.foe.z);
+        break;
+      }
+      case 'morte': effects.burst('alma', e.foe.x, 0.1, e.foe.z); break;
+      case 'ferido': effects.burst('ferida', h.x, 1.1, h.z, e.heading); effects.shake = Math.max(effects.shake, 0.09); break;
+      case 'crescente': effects.flash(BLUE_MOON, h.x, 1.3, h.z, 8, 0.25); break;
+      case 'constelacao': effects.constellation(e.stars); break;
+      case 'estouro': for (const m of e.stars.marks) { effects.burst('corte', m.target.x + m.dx, isFoe(m.target) ? 0.9 : 1.7, m.target.z + m.dz); } if (e.stars.marks[0]) { const { target } = e.stars.marks[0]; effects.flash('#a9c4ff', target.x, 1.6, target.z, 14, 0.35); } break;
+      case 'lua': effects.moonfall(e.moon); break;
+      case 'impacto-lua': effects.moonHit(e.moon); break;
+      case 'perigo': if (e.hazard.kind === 'chuva') effects.warnCircle(e.hazard.x, e.hazard.z, e.hazard.radius, e.hazard.fuse); break;
+      case 'gelo': effects.spike(e.hazard); break;
+      case 'aviso': {
+        const b = fight.boss!, state = e.move, alive = () => fight.boss === b && b.state === state;
+        if (state === 'varrida' || state === 'reves') effects.warnSector(b, BOSS[state].reach, e.time, alive);
+        else if (state === 'talho') effects.warnLane(b, BOSS.line.half + 0.15, (w) => Math.min(BOSS.line.start + BOSS.line.length, toWall(w)), e.time, alive);
+        break;
+      }
+      case 'alvo': effects.warnCircle(e.x, e.z, e.radius, e.time); break;
+      case 'pancada': effects.ring('gelo', e.x, e.z, e.radius); effects.burst('estilhaco', e.x, 0.1, e.z, 0, 1.3); effects.burst('poeira', e.x, 0, e.z, 0, 1.5); effects.flash(ICE, e.x, 1.2, e.z, 12, 0.35); effects.shake = Math.max(effects.shake, 0.13); break;
+      case 'pouso': effects.ring('gelo', e.x, e.z, 5, 0.7); effects.burst('nevasca', e.x, 0, e.z, 0, 1.4); effects.flash(ICE, e.x, 2, e.z, 24, 0.9); effects.shake = Math.max(effects.shake, 0.22); break;
+      case 'furia': { const b = fight.boss!; effects.ring('gelo', b.x, b.z, 6, 0.8); effects.burst('nevasca', b.x, 0, b.z, 1, 1.5); effects.flash(ICE, b.x, 3, b.z, 22, 0.9); break; }
+      case 'joelhos': { const b = fight.boss!; effects.ring('lua', b.x, b.z, 4, 0.6); effects.shake = Math.max(effects.shake, 0.12); break; }
+      case 'vitoria': { const b = fight.boss!; effects.ring('lua', b.x, b.z, 9, 1.1); effects.burst('luar', b.x, 0.4, b.z); effects.flash('#a9c4ff', b.x, 3, b.z, 26, 1.2); break; }
+    }
+  };
+
+  // ----------------------------------------------------------------------------------------------------------- os corpos
+  const moveHero = (dt: number) => {
+    const h = fight.hero, { act } = h;
+    let cutting = false;
+    if (!act) body.show(null);
+    else if (act.kind === 'golpe') {
+      const s = SLASHES[act.index]!, m = moves.slashes[act.index]!;
+      body.show(m.clip, act.t);
+      cutting = act.t > s.from - 0.04 && act.t < s.to + 0.03;
+    } else if (act.kind === 'investida') body.show(moves.dash);
+    else if (act.kind === 'magia') { const moonfall = act.spell === 'lua'; body.show(moonfall ? moves.call : moves.cast, moonfall ? act.t * 1.1 : act.t); }
+    else body.show(act.kind === 'caido' ? fall : hit, act.t);
+    walker.place(h.x, h.z, h.heading);
+    walker.speed = h.speed;
+    body.blend(dt);
+    demo.advance(dt);
+    slash.cut(dt, cutting);
+    // Na investida ele quase vira luz.
+    engine.look(hero.root, { color: act?.kind === 'ferido' ? '#ff8a74' : '#8fb6ff', flash: act?.kind === 'investida' ? 0.55 * (1 - act.t / DASH.time) + 0.2 : act?.kind === 'ferido' ? 0.6 * Math.max(0, 1 - act.t / 0.15) : 0, vanish: act?.kind === 'investida' ? 0.22 * Math.sin((Math.PI * act.t) / DASH.time) : 0 });
+  };
+
+  const moveFoes = (dt: number) => {
+    for (const b of everyone()) {
+      const { foe: f, root, puppet, actor } = b;
+      if (f && !fight.foes.includes(f)) b.foe = null;
+      root.visible = !!b.foe;
+      if (!f || !b.foe) continue;
+      b.flash = Math.max(0, b.flash - dt / 0.13);
+      const rise = f.state === 'nasce' ? Math.min(1, f.t / 0.75) : 1, gone = f.state === 'morto' ? Math.max(0, f.t - 0.55) / 0.9 : 0;
+      root.position.set(f.x, -1.7 * (1 - rise) ** 2, f.z);
+      root.rotation.y = f.heading;
+      const clip: AnimationClip | null = f.state === 'golpe' ? actor.moves.blow.clip : f.state === 'ferido' ? hit : f.state === 'morto' ? fall : null;
+      puppet.show(clip, f.state === 'morto' ? 0.12 + f.t * 1.5 : f.t);
+      puppet.blend(dt);
+      puppet.animator.update(dt);
+      engine.look(root, { color: f.state === 'nasce' ? ICE : '#dce8ff', flash: b.flash * 0.85, vanish: f.state === 'nasce' ? 1 - rise : gone });
+    }
+  };
+
+  const moveQueen = (dt: number) => {
+    const b: Boss | null = fight.boss;
+    queen.root.visible = !!b && !(b.state === 'vencida' && b.t > 4.2);
+    if (!b) return;
+    ladyFlash = Math.max(0, ladyFlash - dt / 0.9);
+    queen.root.position.set(b.x, b.y, b.z);
+    queen.root.rotation.y = b.heading;
+    let cutting = false;
+    switch (b.state) {
+      case 'anda': lady.show(null); break;
+      // No ar com o machado erguido; no chão, o fim do salto.
+      case 'desce': lady.show(vm.leap.clip, b.t < 1.1 ? 0.8 + (b.t / 1.1) * 0.5 : 1.3 + (b.t - 1.1) * 0.75); break;
+      case 'varrida': lady.show(vm.sweep.clip, b.t); cutting = b.t > 0.8 && b.t < 1.06; break;
+      case 'reves': lady.show(vm.back.clip, b.t); cutting = b.t > 0.43 && b.t < 0.69; break;
+      case 'talho': lady.show(vm.chop.clip, b.t); cutting = b.t > 0.97 && b.t < 1.17; break;
+      case 'salto': lady.show(vm.leap.clip, b.t); cutting = b.t > 1.2 && b.t < 1.42; break;
+      case 'gelo': lady.show(vm.call, b.t); break;
+      case 'joelhos': lady.show(vm.kneel, Math.min(b.t * 1.6, 1)); break;
+      case 'vencida': lady.show(vm.kneel, Math.min(b.t, 1)); break;
+    }
+    lady.blend(dt);
+    lady.animator.update(dt);
+    queen.dressed.update(dt);
+    cleave.cut(dt, cutting);
+    if (b.state === 'vencida' && b.t > 1.4 && b.t < 4 && Math.floor(b.t * 5) !== Math.floor((b.t - dt) * 5)) effects.burst('alma', b.x + Math.sin(b.t * 9) * 0.7, 0.3 + (b.t % 1) * 1.6, b.z + Math.cos(b.t * 7) * 0.7, b.t, 1.5);
+    engine.look(queen.root, { color: b.state === 'vencida' ? '#cfe2ff' : '#eaf6ff', flash: Math.max(ladyFlash, b.state === 'desce' ? 0.7 * Math.max(0, 1 - b.t / 1.3) : 0), vanish: b.state === 'vencida' ? MathUtils.clamp((b.t - 1.6) / 2.5, 0, 1) : 0 });
+  };
+
+  /** Faíscas azuis que se soltam dele: da barra da capa, do penacho e da ponta da lâmina, uma de cada vez. */
+  const at = new Vector3(), { cape, plume } = hero.dressed;
+  let spark = 0, turn = 0;
+  const vertex = (mesh: { geometry: { getAttribute(n: string): { count: number; getX(i: number): number; getY(i: number): number; getZ(i: number): number } }; matrixWorld: Parameters<Vector3['applyMatrix4']>[0] }, from: number) => {
+    const p = mesh.geometry.getAttribute('position'), i = Math.min(p.count - 1, Math.floor((from + (1 - from) * Math.random()) * p.count));
+    return at.set(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(mesh.matrixWorld);
+  };
+  const sparkle = (dt: number) => {
+    spark -= dt;
+    if (spark > 0 || fight.hero.act?.kind === 'caido') return;
+    spark = 0.1;
+    const who = turn++ % 4;
+    if (who === 1 && plume) vertex(plume.object as never, 0.85);
+    else if (who === 3) hero.weapon.object.localToWorld(at.lerpVectors(hero.weapon.heel, hero.weapon.tip, 0.4 + 0.6 * Math.random()));
+    else if (cape) vertex(cape.object as never, 0.9);
+    effects.burst('brilho', at.x, at.y, at.z);
+  };
+
+  const stones = arena.stones.map((s) => ({ s, lit: 0 }));
+  const step = (dt: number, orders: Orders) => {
+    const pace = fight.update(dt, orders);
+    for (const e of fight.events) react(e);
+    moveHero(pace);
+    moveFoes(pace);
+    moveQueen(pace);
+    effects.update(pace, fight.shots);
+    sparkle(pace);
+    closing = MathUtils.clamp(closing + (fight.closed && fight.stage !== 'vitoria' ? pace : -pace) / 0.5, 0, 1);
+    gate.grow(closing);
+    for (const o of stones) {
+      if (o.lit < 1 && Math.hypot(o.s.x - fight.hero.x, o.s.z - fight.hero.z) < 3.2) { if (o.lit === 0) effects.burst('brilho', o.s.x, 1.3, o.s.z, 0, 2); o.lit = Math.min(1, o.lit + pace / 0.6); o.s.set(o.lit); }
+    }
+  };
+
+  // ------------------------------------------------------------------------------------------------------------ câmera
+  const goal = new Vector3(), side = new Vector3(), from = { zoom: SHOTS.caminho as number, zoomTo: SHOTS.caminho as number, now: SHOTS.caminho as number, k: 1 }, aim = new Vector3();
+  const follow = (dt: number) => {
+    const h = fight.hero, { camera } = engine, b = fight.boss, boss = !!b;
+    goal.set(h.x, 1, h.z);
+    // O quadro abre para onde a luta está, sem nunca perder o herói.
+    if (b) { goal.lerp(aim.set(b.x, 3.6 + b.y * (b.state === 'desce' ? 0 : 0.5), b.z), b.state === 'desce' ? 0.62 : 0.45); }
+    else {
+      const near = fight.foes.filter((f) => f.state !== 'morto');
+      if (near.length) { aim.set(0, 1, 0); for (const f of near) { aim.x += f.x / near.length; aim.z += f.z / near.length; } goal.lerp(aim, Math.min(0.32, 2.6 / Math.max(0.1, goal.distanceTo(aim)))); }
+      else goal.add(aim.set(Math.sin(h.heading), 0, Math.cos(h.heading)).multiplyScalar(0.8));
+    }
+    const zoom = boss ? SHOTS.chefe : fromCenter(h.x, h.z) < ARENA.r + 1.5 ? SHOTS.arena : SHOTS.caminho;
+    if (zoom !== from.zoomTo) Object.assign(from, { zoom: from.now, zoomTo: zoom, k: 0 });
+    from.k = Math.min(1, from.k + dt / 0.9);
+    from.now = MathUtils.lerp(from.zoom, from.zoomTo, MathUtils.smoothstep(from.k, 0, 1));
+    camera.pixelsPerUnit = Math.round(from.now * (height / 1080));
+    if (!Number.isFinite(dt)) settled.copy(goal); else settled.lerp(goal, 1 - Math.exp(-dt * 5));
+    camera.target.copy(settled);
+    if (effects.shake > 0.004) {
+      const t = engine.weather.time * 60;
+      camera.target.add(camera.groundDirection(1, 0, side).multiplyScalar(Math.sin(t * 1.3) * effects.shake)).add(side.set(0, Math.cos(t * 1.7) * effects.shake, 0));
+    }
+  };
+  const settled = new Vector3(start.x, 1, start.z);
+
+  const settle = () => {
+    walker.place(fight.hero.x, fight.hero.z, fight.hero.heading);
+    demo.advance(0);
+    demo.settle();
+    body.reset();
+    effects.clear();
+    for (const b of everyone()) { b.foe = null; b.root.visible = false; }
+    engine.look(hero.root, { flash: 0, vanish: 0 });
+    follow(Infinity);
+  };
+  settle();
+  return {
+    engine, demo, fight, effects, step, follow,
+    resize(w, h) { height = h; engine.resize(w, h); follow(Infinity); },
+    retry() { fight.retry(); closing = 1; settle(); },
+    skipTo(wave) { fight.skipTo(wave); closing = 1; settle(); },
+  };
+}

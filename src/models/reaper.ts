@@ -13,10 +13,6 @@ const thread = (from: Spot, to: Spot, w = 0.008): Spot[] => {
   const dx = to[0] - from[0], dy = to[1] - from[1], l = Math.hypot(dx, dy), at = (k: number, s: number): Spot => [from[0] + (dx * k) / 4 - (dy / l) * w * s, from[1] + (dy * k) / 4 + (dx / l) * w * s];
   return [0, 1, 2, 3].flatMap((k) => [at(k, 1), at(k, -1), at(k + 1, 1), at(k + 1, 1), at(k, -1), at(k + 1, -1)]);
 };
-const moonOn = ([x, y]: Spot, r: number): Spot[] => {
-  const N = 16, outer = (k: number): Spot => { const a = 0.5 + (k / N) * (Math.PI * 2 - 1); return [x + Math.cos(a) * r, y - Math.sin(a) * r]; }, inner = (k: number): Spot => { const [ox, oy] = outer(k), t = Math.sin((k / N) * Math.PI); return [ox + (x + r * 0.32 - ox) * 0.62 * t, oy + (y - oy) * 0.62 * t]; };
-  return Array.from({ length: N }, (_, k) => [outer(k), inner(k), outer(k + 1), outer(k + 1), inner(k), inner(k + 1)]).flat();
-};
 const STARS: readonly Spot[] = [[-0.2, 0.86], [-0.1, 0.72], [0.01, 0.8], [0.1, 0.65], [0.21, 0.73], [0.16, 0.9]];
 
 /** Gibão de couro cruzado por correias, um ombro só de aço, braçadeiras e botas leves. O que clareia é pouco e tem função. */
@@ -131,7 +127,7 @@ export const REAPER: Outfit = {
   },
   wear,
   cape: { cloth: 'capa-noite', trim: ['capa-luz', 'capa-brasa', 'barra-luz'], length: 1.42, width: 1.5, away: 0.05, ragged: 0.09,
-    stitch: [{ material: 'bordado', triangles: [...moonOn([-0.01, 0.4], 0.15), ...STARS.flatMap((p, i) => star(p, i % 2 ? 0.026 : 0.034)), ...STARS.slice(1).flatMap((p, i) => thread(STARS[i]!, p))].map(([x, y]) => [x / 0.31, y / 1.2] as const) }],
+    stitch: [{ material: 'bordado', triangles: [...STARS.flatMap((p, i) => star(p, i % 2 ? 0.026 : 0.034)), ...STARS.slice(1).flatMap((p, i) => thread(STARS[i]!, p))].map(([x, y]) => [x / 0.31, y / 1.2] as const) }],
   },
   plume: {
     material: ['penacho', 'penacho-luz', 'penacho-ponta'],
