@@ -1,17 +1,23 @@
 import { Color, type ColorRepresentation, type Material, Mesh, NoToneMapping, type Object3D, Scene, type ShaderMaterial, Vector2, Vector3, WebGLRenderer } from 'three';
 import type { FontWeight } from './atlas/glyph-atlas';
 import { createComposePass } from './ascii/compose-pass';
-import { AsciiLayer } from './ascii/layer';
+import { AsciiLayer, type DepthCues, type Occluder } from './ascii/layer';
 import { GridCamera, type GridFrame } from './camera/grid-camera';
 import { MaterialLibrary } from './materials/library';
 import { createSurfaceMaterial, type OcclusionUniforms } from './materials/surface-material';
 import { FrameStats } from './metrics/frame-stats';
-import { LightRig } from './scene/lights';
+import { LightRig, MAX_POINT } from './scene/lights';
 import { RainField } from './scene/rain';
-import { ShadowMap } from './scene/shadow';
+import { PointShadows } from './scene/point-shadow';
+import { createDepthMaterial, ShadowMap } from './scene/shadow';
 import { Weather } from './scene/weather';
 
-export type LayerName = 'scenery' | 'character';
+/**
+ * Grades de caracteres. `scenery` é a normal. `detail` tem células com metade do lado e também fica presa
+ * ao mundo: é para o que é pequeno e parado. `character` tem as mesmas células finas, mas anda junto com o
+ * personagem principal.
+ */
+export type LayerName = 'scenery' | 'detail' | 'character';
 
 export interface CellSize { width: number; height: number }
 
@@ -26,26 +32,35 @@ export interface AsciiEngineOptions {
   /** Célula do cenário; sem ela, `DEFAULT_CELL`. Largura e altura pares: a do personagem tem metade de cada lado. */
   cell?: CellSize;
   background?: ColorRepresentation;
+  /** Peso da letra em cada grade. As duas finas usam o mesmo. */
   weight?: { scenery?: FontWeight; character?: FontWeight };
 }
 
 export interface AddOptions {
+  /** Padrão: `scenery`. */
   layer?: LayerName;
   /** Nome do material ASCII, ou função que escolhe a partir da malha e do material original. */
   material: string | ((mesh: Mesh, source: Material) => string);
-  /** Projeta sombra da luz direcional com `castShadow`. Padrão: sim. */
-  castShadow?: boolean;
+  /**
+   * Tapa as luzes com `castShadow`. Padrão: sim. Com função, decide por malha: o vidro em volta de
+   * uma lâmpada, por exemplo, não pode projetar sombra.
+   */
+  castShadow?: boolean | ((mesh: Mesh) => boolean);
 }
 
-const THREE_LAYER: Record<LayerName, number> = { scenery: 0, character: 1 };
+const THREE_LAYER: Record<LayerName, number> = { scenery: 0, character: 1, detail: 3 };
 /** Camada do Three.js com tudo que projeta sombra, além da camada de desenho. */
 const CASTERS = 2;
-/** Células de personagem por lado da célula do cenário. */
+/** Células finas (de personagem e de detalhe) por lado da célula do cenário. */
 export const CHARACTER_RATIO = 2;
 /** Amostras da cena por célula, em cada camada. */
-const SAMPLES = { scenery: { x: 5, y: 8 }, character: { x: 4, y: 6 } } as const;
+const SAMPLES = { scenery: { x: 5, y: 8 }, fine: { x: 4, y: 6 } } as const;
+
+/** Alcance da sombra de canto, em unidades de mundo. */
+const REACH = { scenery: 0.34, detail: 0.13, character: 0.13 } as const;
 
 const ANCHOR = new Vector3();
+const BLACK = new Color(0);
 
 export class AsciiEngine {
   readonly scene = new Scene();
@@ -53,6 +68,11 @@ export class AsciiEngine {
   readonly materials = new MaterialLibrary();
   /** Relógio, vento, neblina e chuva. */
   readonly weather = new Weather();
+  /**
+   * Reforço da profundidade, de 0 a 1. `occlusion` escurece os cantos e o que fica logo atrás de um
+   * contorno; `fade` apaga aos poucos o que está mais ao fundo que o centro da tela.
+   */
+  readonly depth = { occlusion: 0.75, fade: 0.45 };
   readonly stats: FrameStats;
   /**
    * Personagem que carrega a grade da camada `character`. Andando, o corpo dele não atravessa
@@ -74,9 +94,19 @@ export class AsciiEngine {
   private readonly weight: Required<NonNullable<AsciiEngineOptions['weight']>>;
   private readonly lights = new LightRig();
   private readonly rain = new RainField(this.weather, this.lights.uniforms);
+  private readonly depthMaterial = createDepthMaterial();
   private shadow: ShadowMap | null = null;
+  /** @internal */
+  pointShadows: PointShadows | null = null;
   private readonly compose = createComposePass();
   private readonly surfaces = new Map<string, ShaderMaterial>();
+  /** Materiais de antes do `add`, devolvidos no `remove`. */
+  private readonly originals = new WeakMap<Object3D, Material | Material[]>();
+  private readonly strangers = new WeakSet<Object3D>();
+  /** Malhas visíveis que fazem sombra neste quadro. */
+  private readonly casters: Mesh[] = [];
+  /** Há algo visível na grade `detail`? Sem nada, ela não roda. */
+  private detailed = false;
   private readonly occlusion: Record<LayerName, OcclusionUniforms>;
   private width: number;
   private height: number;
@@ -96,13 +126,13 @@ export class AsciiEngine {
     if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('glifo3d: a GPU precisa de EXT_color_buffer_float');
     this.renderer.autoClear = false;
     this.renderer.toneMapping = NoToneMapping;
-    this.renderer.setClearColor(new Color(0), 0);
     this.renderer.setPixelRatio(1);
     this.stats = new FrameStats(gl);
+    options.canvas.addEventListener('webglcontextrestored', this.onRestored);
     const occlusion = (on: boolean): OcclusionUniforms => ({
       uOcclude: { value: on }, tOccluder: { value: null }, uOccluderScale: { value: new Vector2(1, 1) }, uOccluderShift: { value: new Vector2() }, uOccludeBias: { value: 0.04 },
     });
-    this.occlusion = { scenery: occlusion(false), character: occlusion(true) };
+    this.occlusion = { scenery: occlusion(false), detail: occlusion(true), character: occlusion(true) };
     this.compose.uniforms.uBackground.value.set(options.background ?? '#07080b');
     // O passe final trabalha em sRGB, como texto de tela; o Color guarda linear.
     this.compose.uniforms.uBackground.value.convertLinearToSRGB();
@@ -110,42 +140,50 @@ export class AsciiEngine {
     this.resize(options.width, options.height);
   }
 
-  /** Troca o tamanho da célula em tempo de execução. */
+  /** Troca o tamanho da célula em tempo de execução. Largura e altura pares. */
   setCell(cell: CellSize): void {
     const { width: w, height: h } = cell;
-    if (w % CHARACTER_RATIO || h % CHARACTER_RATIO) {
-      throw new RangeError(`Célula ${w}x${h}: use múltiplos de ${CHARACTER_RATIO}, para a grade do personagem se encaixar`);
+    if (!(w >= 4 && h >= 4) || w % CHARACTER_RATIO || h % CHARACTER_RATIO) {
+      throw new RangeError(`Célula ${w}x${h}: use múltiplos de ${CHARACTER_RATIO}, a partir de 4, para as grades finas se encaixarem`);
     }
     if (this.layers) for (const l of Object.values(this.layers)) l.dispose();
     this.rainLayer?.dispose();
     this.rainLayer = null;
+    const fine = (name: 'detail' | 'character') => new AsciiLayer({
+      cellWidth: w / CHARACTER_RATIO, cellHeight: h / CHARACTER_RATIO, samplesX: SAMPLES.fine.x, samplesY: SAMPLES.fine.y,
+      weight: this.weight.character, threeLayer: THREE_LAYER[name], depthThreshold: 0.06,
+    });
     this.layers = {
       scenery: new AsciiLayer({
         cellWidth: w, cellHeight: h, samplesX: SAMPLES.scenery.x, samplesY: SAMPLES.scenery.y,
         weight: this.weight.scenery, threeLayer: THREE_LAYER.scenery, depthThreshold: 0.14,
       }),
-      character: new AsciiLayer({
-        cellWidth: w / CHARACTER_RATIO, cellHeight: h / CHARACTER_RATIO, samplesX: SAMPLES.character.x, samplesY: SAMPLES.character.y,
-        weight: this.weight.character, threeLayer: THREE_LAYER.character, depthThreshold: 0.06,
-      }),
+      detail: fine('detail'),
+      character: fine('character'),
     };
   }
 
+  /** Novo tamanho da imagem, em pixels físicos. Uma janela minimizada informa 0: vale como 1. */
   resize(width: number, height: number): void {
-    this.width = width;
-    this.height = height;
-    this.renderer.setSize(width, height, false);
+    this.width = Math.max(1, Math.floor(width));
+    this.height = Math.max(1, Math.floor(height));
+    this.renderer.setSize(this.width, this.height, false);
   }
 
-  /** Coloca um objeto na cena, trocando os materiais dele pelos materiais ASCII. */
-  add(object: Object3D, options: AddOptions): Object3D {
+  /**
+   * Coloca um objeto na cena, trocando os materiais dele e dos filhos pelos materiais ASCII. Para
+   * prendê-lo a outro objeto, chame depois `pai.add(objeto)`.
+   */
+  add<T extends Object3D>(object: T, options: AddOptions): T {
     const layer = options.layer ?? 'scenery';
+    this.release(object); // de novo no mesmo objeto: a escolha parte dos materiais originais
     const id = this.nextObjectId++ & 0xffff;
     object.traverse((o) => {
-      o.layers.set(THREE_LAYER[layer]);
-      if (options.castShadow ?? true) o.layers.enable(CASTERS);
       if (!(o as Mesh).isMesh) return;
-      const mesh = o as Mesh;
+      const mesh = o as Mesh, casts = options.castShadow ?? true;
+      mesh.layers.set(THREE_LAYER[layer]);
+      if (typeof casts === 'function' ? casts(mesh) : casts) mesh.layers.enable(CASTERS);
+      this.originals.set(mesh, mesh.material);
       const pick = (m: Material) => this.surface(layer, typeof options.material === 'string' ? options.material : options.material(mesh, m));
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(pick) : pick(mesh.material);
       mesh.onBeforeRender = (_r, _s, _c, _g, material) => {
@@ -160,21 +198,27 @@ export class AsciiEngine {
     return object;
   }
 
+  /** Tira da cena e devolve os materiais originais. Geometrias e texturas continuam sendo do jogo. */
   remove(object: Object3D): void {
-    this.scene.remove(object);
+    object.removeFromParent();
+    this.release(object);
     if (this.characterAnchor === object) this.characterAnchor = null;
   }
 
+  /** Desenha um quadro. */
   render(): void {
     this.stats.begin();
-    const { scenery, character } = this.layers;
-    const { cellWidth, cellHeight } = scenery.options;
+    // O alfa 0 é o que diz "nada aqui". A cada quadro, porque o Three.js o perde junto com o contexto.
+    this.renderer.setClearColor(BLACK, 0);
+    const { scenery, detail, character } = this.layers;
+    const { cellWidth, cellHeight } = scenery.options, { cellWidth: fineWidth, cellHeight: fineHeight } = character.options;
     const ppu = this.camera.pixelsPerUnit;
     const frame = this.camera.align(this.width, this.height, cellWidth, cellHeight);
     // Zoom ou giro mudam o que cada célula de mundo significa: o histórico não vale mais.
     const viewKey = `${ppu}|${this.camera.yaw}|${this.camera.pitch}`;
     if (viewKey !== this.viewKey) {
       scenery.invalidateHistory();
+      detail.invalidateHistory();
       character.invalidateHistory();
       this.viewKey = viewKey;
     }
@@ -183,20 +227,35 @@ export class AsciiEngine {
       this.lastAnchor = this.characterAnchor;
     }
     this.scene.updateMatrixWorld();
-    this.lights.collect(this.scene);
+    this.scene.matrixWorldAutoUpdate = false; // já está em dia; são várias passadas por quadro
+    this.casters.length = 0;
+    this.detailed = false;
+    this.lights.collect(this.scene, this.camera.view(this.width, this.height), this.inspect);
     this.weather.update(this.materials);
     this.castShadows();
 
-    scenery.render(this.renderer, this.scene, this.camera.object, frame, ppu, this.materials, null);
-    const raining = this.renderRain(frame); // antes de a câmera ir para a grade do personagem
-    const o = this.occlusion.character;
-    o.tOccluder.value = scenery.gbuffer.normalDepth;
+    const pass = { renderer: this.renderer, scene: this.scene, camera: this.camera.object, pixelsPerUnit: ppu, library: this.materials };
+    scenery.render({ ...pass, frame, cues: this.cues('scenery'), occluder: null });
+    const raining = this.renderRain(frame); // antes de a câmera ir para as grades finas
+    const behind = (name: 'detail' | 'character', own: GridFrame, layer = scenery, grid = frame): Occluder => {
+      const occluder = { layer, shift: { x: grid.x.offset - own.x.offset, y: grid.y.offset - own.y.offset } };
+      if (layer !== scenery) return occluder;
+      const o = this.occlusion[name];
+      o.tOccluder.value = scenery.gbuffer.normalDepth;
+      this.layers[name].samplesTo(occluder, o.uOccluderScale.value as Vector2, o.uOccluderShift.value as Vector2);
+      return occluder;
+    };
+    const small = this.camera.align(this.width, this.height, fineWidth, fineHeight);
+    if (this.detailed) detail.render({ ...pass, frame: small, cues: this.cues('detail'), occluder: behind('detail', small) });
+    else detail.skip();
     const anchor = this.characterAnchor && ANCHOR.setFromMatrixPosition(this.characterAnchor.matrixWorld);
-    const actor = this.camera.align(this.width, this.height, character.options.cellWidth, character.options.cellHeight, anchor);
-    const occluder = { layer: scenery, shift: { x: frame.x.offset - actor.x.offset, y: frame.y.offset - actor.y.offset } };
-    character.samplesTo(occluder, o.uOccluderScale.value as Vector2, o.uOccluderShift.value as Vector2);
-    character.render(this.renderer, this.scene, this.camera.object, actor, ppu, this.materials, occluder);
-    this.frames = { scenery: frame, character: actor };
+    const actor = this.camera.align(this.width, this.height, fineWidth, fineHeight, anchor);
+    character.render({
+      ...pass, frame: actor, cues: this.cues('character'),
+      occluder: behind('character', actor), detail: this.detailed ? behind('character', actor, detail, small) : null,
+    });
+    this.scene.matrixWorldAutoUpdate = true;
+    this.frames = { scenery: frame, detail: small, character: actor };
 
     const u = this.compose.uniforms;
     u.tSceneGlyph.value = scenery.glyphs;
@@ -204,7 +263,10 @@ export class AsciiEngine {
     u.tSceneAtlas.value = scenery.bitmap;
     u.tActorGlyph.value = character.glyphs;
     u.tActorInk.value = character.ink;
-    u.tActorAtlas.value = character.bitmap;
+    u.uDetailed.value = this.detailed;
+    u.tDetailGlyph.value = detail.glyphs;
+    u.tDetailInk.value = detail.ink;
+    u.tFineAtlas.value = character.bitmap;
     u.uRaining.value = raining !== null;
     if (raining) {
       u.tRainGlyph.value = raining.glyphs;
@@ -212,30 +274,78 @@ export class AsciiEngine {
     }
     u.uOffset.value.set(frame.x.offset, frame.y.offset);
     u.uCell.value.set(cellWidth, cellHeight);
-    u.uActorCell.value.set(character.options.cellWidth, character.options.cellHeight);
+    u.uFine.value.set(fineWidth, fineHeight);
+    u.uDetailOffset.value.set(small.x.offset, small.y.offset);
     u.uActorOffset.value.set(actor.x.offset, actor.y.offset);
     this.compose.render(this.renderer, null);
     this.stats.end();
   }
 
+  /** Libera tudo que a engine criou na GPU. As geometrias do jogo ficam com ele. */
   dispose(): void {
+    this.renderer.domElement.removeEventListener('webglcontextrestored', this.onRestored);
     for (const l of Object.values(this.layers)) l.dispose();
     this.rainLayer?.dispose();
     this.rain.dispose();
     this.shadow?.dispose();
+    this.pointShadows?.dispose();
+    this.depthMaterial.dispose();
     for (const m of this.surfaces.values()) m.dispose();
     this.compose.dispose();
     this.renderer.dispose();
   }
 
+  /** O navegador devolveu a GPU (o computador dormiu, o driver reiniciou): nada do que havia nela vale. */
+  private readonly onRestored = (): void => {
+    this.viewKey = ''; // descarta o histórico das duas grades
+    this.pointShadows?.invalidate();
+    this.stats.gpu.restore();
+  };
+
+  /** Sem material ASCII a malha não grava os dados que a engine lê, e simplesmente não aparece. */
+  private readonly inspect = (o: Object3D): void => {
+    if (this.originals.has(o)) {
+      if (o.layers.isEnabled(CASTERS)) this.casters.push(o as Mesh);
+      if (o.layers.isEnabled(THREE_LAYER.detail)) this.detailed = true;
+      return;
+    }
+    if (this.strangers.has(o)) return;
+    this.strangers.add(o);
+    console.warn(`glifo3d: ${o.type} "${o.name}" está na cena sem material ASCII e não aparece. Só malhas são desenhadas, e elas entram com engine.add()`);
+  };
+
+  private release(object: Object3D): void {
+    object.traverse((o) => {
+      const material = this.originals.get(o);
+      if (!material) return;
+      (o as Mesh).material = material;
+      o.onBeforeRender = () => {};
+      this.originals.delete(o);
+    });
+  }
+
   private castShadows(): void {
     const u = this.lights.uniforms, index = u.uShadowLight.value;
+    const lamps = u.uPointShadow.value.map((reach, i) => (i < u.uPointCount.value && reach > 0 ? { position: u.uPointPosition.value[i]!, distance: reach } : null));
+    if (lamps.some(Boolean)) {
+      this.pointShadows ??= new PointShadows(CASTERS, this.depthMaterial, MAX_POINT);
+      this.pointShadows.render(this.renderer, this.scene, lamps, this.casters);
+      u.tPointShadow.value = this.pointShadows.texture;
+    }
     if (index < 0) return;
-    this.shadow ??= new ShadowMap(CASTERS);
+    this.shadow ??= new ShadowMap(CASTERS, this.depthMaterial);
     this.shadow.render(this.renderer, this.scene, u.uDirDirection.value[index]!, this.camera.view(this.width, this.height));
     u.tShadow.value = this.shadow.texture;
     u.uShadowMatrix.value.copy(this.shadow.matrix);
     u.uShadowOffset.value = this.shadow.offset;
+  }
+
+  /** O foco é o centro da tela; no alto dela, o chão já está apagado por inteiro. */
+  private cues(layer: LayerName): DepthCues {
+    const { camera, depth } = this, { center, back, height } = camera.view(this.width, this.height);
+    // `object` fica à frente de tudo; a profundidade gravada é a distância até ele.
+    const focus = back.dot(camera.object.position) - back.dot(center);
+    return { occlusion: depth.occlusion, reach: REACH[layer], fade: depth.fade, focus, range: Math.max(0.5, (height / 2 / Math.tan(camera.pitch)) * 1.15) };
   }
 
   private renderRain(frame: GridFrame): AsciiLayer | null {
@@ -246,7 +356,10 @@ export class AsciiEngine {
     this.rainLayer.useHistory = false;
     const sample = { x: o.cellWidth / o.samplesX / ppu, y: o.cellHeight / o.samplesY / ppu };
     this.rain.update(this.camera, this.width, this.height, sample, this.materials, scenery.gbuffer.normalDepth);
-    this.rainLayer.render(this.renderer, this.rain.scene, this.camera.object, frame, ppu, this.materials, { layer: scenery, shift: { x: 0, y: 0 } });
+    this.rainLayer.render({
+      renderer: this.renderer, scene: this.rain.scene, camera: this.camera.object, frame, pixelsPerUnit: ppu, library: this.materials,
+      cues: { ...this.cues('scenery'), occlusion: 0 }, occluder: { layer: scenery, shift: { x: 0, y: 0 } },
+    });
     return this.rainLayer;
   }
 

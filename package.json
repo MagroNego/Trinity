@@ -4,6 +4,7 @@
   "private": true,
   "description": "Engine gráfica ASCII para jogos 3D (TypeScript + WebGL2)",
   "type": "module",
+  "exports": "./src/engine/index.ts",
   "engines": {
     "node": ">=22"
   },

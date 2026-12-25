@@ -51,7 +51,7 @@ vec3 waterColor(vec3 world, vec3 toCamera) {
   for (int i = 0; i < uPointCount; i++) {
     vec3 to = uPointPosition[i] - world;
     float d = max(length(to), 1e-3);
-    color += uPointColor[i] * pow(max(dot(n, normalize(to / d + toCamera)), 0.0), uShine) * falloff(i, d);
+    color += uPointColor[i] * pow(max(dot(n, normalize(to / d + toCamera)), 0.0), uShine) * falloff(i, d) * lampReaches(i, world, vec3(0.0, 1.0, 0.0));
   }
   return color;
 }`;

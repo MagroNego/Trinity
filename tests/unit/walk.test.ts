@@ -3,7 +3,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { ROUTE_SECONDS, type RouteStep, Walker } from '../../src/demo/walker';
 import { solveTwoBone } from '../../src/engine/animation/two-bone-ik';
 import type { WalkAnimator } from '../../src/engine/animation/walk-animator';
-import { type FrameSample, loadHumanoid, simulate, slide } from '../walk-simulation';
+import { HUMANOID_LEGS, TORCH_ARM } from '../../src/models/humanoid';
+import { type FrameSample, loadHumanoid, loadModel, simulate, slide } from '../walk-simulation';
 
 let animator: WalkAnimator, route: FrameSample[], sole: number;
 const straight = (seconds: number): (t: number) => RouteStep => (t) => ({ seconds: 0, want: t < seconds ? { x: 0, z: 1 } : null });
@@ -158,5 +159,40 @@ describe('controle do demo', () => {
     }
     expect(over).toBeLessThan(0.02);
     expect(w.speed).toBeCloseTo(1.1);
+  });
+});
+
+describe('pose só do braço, por cima da caminhada', () => {
+  const pose = (a: WalkAnimator) => { const out: Record<string, number[]> = {}; a.root.traverse((o) => { if ((o as Bone).isBone) out[o.name] = o.quaternion.toArray(); }); return out; };
+  const far = (a: number[], b: number[]) => 1 - Math.abs(a.reduce((s, v, i) => s + v * b[i]!, 0));
+
+  it('levanta o braço e não toca no resto do corpo', async () => {
+    const [plain, held] = await Promise.all([loadModel(), loadModel()]);
+    held.animator.addOverlay(held.clip('Idle_Torch_Loop'), TORCH_ARM);
+    simulate(plain.animator, 2.5);
+    simulate(held.animator, 2.5);
+    const a = pose(plain.animator), b = pose(held.animator), arm = new Set<string>();
+    held.animator.root.getObjectByName(TORCH_ARM)!.traverse((o) => void arm.add(o.name));
+    const moved = Object.keys(a).filter((n) => far(a[n]!, b[n]!) > 1e-4);
+    expect(moved).toContain('DEF-upper_armL');
+    expect(moved.filter((n) => !arm.has(n))).toEqual([]);
+    const hand = new Vector3().setFromMatrixPosition(held.animator.root.getObjectByName('DEF-handL')!.matrixWorld);
+    expect(hand.y).toBeGreaterThan(1.15); // na altura do peito, e não pendurada
+  });
+  it('com peso 0 não muda nada, e voltar a 0 desfaz a pose', async () => {
+    const [plain, held] = await Promise.all([loadModel(), loadModel()]);
+    const overlay = held.animator.addOverlay(held.clip('Idle_Torch_Loop'), TORCH_ARM);
+    simulate(held.animator, 1);
+    overlay.weight = 0;
+    simulate(plain.animator, 1);
+    simulate(plain.animator, 2);
+    simulate(held.animator, 2);
+    const a = pose(plain.animator), b = pose(held.animator);
+    expect(Math.max(...Object.keys(a).map((n) => far(a[n]!, b[n]!)))).toBeLessThan(1e-6); // os clipes guardam ângulos em 32 bits
+  });
+  it('recusa osso que não existe e clipe que não mexe nele', async () => {
+    const { animator: a, clip } = await loadModel();
+    expect(() => a.addOverlay(clip('Idle_Torch_Loop'), 'rabo')).toThrow(/rabo/);
+    expect(HUMANOID_LEGS).toHaveLength(2);
   });
 });

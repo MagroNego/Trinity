@@ -32,13 +32,19 @@ export class SampleRing {
 
 /** Tempo de GPU por quadro. Fica sem dados onde o navegador não expõe a extensão. */
 export class GpuTimer {
-  private readonly ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
-  private readonly pending: WebGLQuery[] = [];
+  private ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
+  private pending: WebGLQuery[] = [];
   private active: WebGLQuery | null = null;
   readonly samples = new SampleRing();
 
   constructor(private readonly gl: WebGL2RenderingContext) {
     this.ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+  }
+  /** @internal Depois de perder o contexto, a extensão e as consultas antigas não valem mais. */
+  restore(): void {
+    this.ext = this.gl.getExtension('EXT_disjoint_timer_query_webgl2');
+    this.pending = [];
+    this.active = null;
   }
   get supported(): boolean { return this.ext !== null; }
 

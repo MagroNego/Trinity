@@ -1,4 +1,6 @@
-import { Color, type DirectionalLight, type HemisphereLight, Matrix4, type PointLight, type Scene, Vector2, Vector3 } from 'three';
+import { Color, type DirectionalLight, type HemisphereLight, Matrix4, type Mesh, type Object3D, type PointLight, type Scene, Vector2, Vector3 } from 'three';
+import { pointShadowGlsl, shadowReach } from './point-shadow';
+import type { ShadowView } from './shadow';
 
 export const MAX_DIRECTIONAL = 4;
 export const MAX_POINT = 8;
@@ -18,6 +20,9 @@ export class LightRig {
     uPointColor: { value: slots(MAX_POINT, () => new Color()) },
     /** x: alcance, 0 sem limite; y: decaimento. Os mesmos `distance` e `decay` do Three.js. */
     uPointRange: { value: slots(MAX_POINT, () => new Vector2()) },
+    /** Alcance do mapa de sombra de cada luz pontual; 0, sem sombra. */
+    uPointShadow: { value: slots(MAX_POINT, () => 0) },
+    tPointShadow: { value: null as unknown },
     uSky: { value: new Color(0) },
     uGround: { value: new Color(0) },
     /** Índice da luz direcional que projeta sombra; -1, nenhuma. */
@@ -27,11 +32,18 @@ export class LightRig {
     tShadow: { value: null as unknown },
   };
   private readonly tmp = new Vector3();
+  private readonly seen: { light: PointLight; at: Vector3; away: number }[] = [];
   private warned = false;
 
-  collect(scene: Scene): void {
+  /**
+   * Entre as luzes pontuais, conta só as que alcançam a tela; se ainda sobrarem, as mais próximas do
+   * centro dela. `onDrawable` recebe o que mais estiver visível e tiver material, para
+   * aproveitar a passada.
+   */
+  collect(scene: Scene, view: ShadowView, onDrawable: (o: Object3D) => void = () => {}): void {
     const u = this.uniforms;
-    let dirs = 0, points = 0, extra = 0;
+    let dirs = 0, extra = 0;
+    this.seen.length = 0;
     u.uSky.value.setRGB(0, 0, 0);
     u.uGround.value.setRGB(0, 0, 0);
     u.uShadowLight.value = -1;
@@ -48,22 +60,32 @@ export class LightRig {
       } else if ((o as PointLight).isPointLight) {
         const l = o as PointLight;
         if (l.intensity <= 0) return;
-        if (points === MAX_POINT) { extra++; return; }
-        u.uPointPosition.value[points]!.setFromMatrixPosition(l.matrixWorld);
-        u.uPointColor.value[points]!.copy(l.color).multiplyScalar(l.intensity);
-        u.uPointRange.value[points]!.set(l.distance, l.decay);
-        points++;
+        const at = new Vector3().setFromMatrixPosition(l.matrixWorld), d = this.tmp.copy(at).sub(view.center);
+        const x = Math.abs(d.dot(view.right)), y = Math.abs(d.dot(view.up));
+        if (l.distance > 0 && (x > view.width / 2 + l.distance || y > view.height / 2 + l.distance)) return;
+        this.seen.push({ light: l, at, away: Math.hypot(x, y) });
       } else if ((o as HemisphereLight).isHemisphereLight) {
         const l = o as HemisphereLight;
         u.uSky.value.add(l.color.clone().multiplyScalar(l.intensity));
         u.uGround.value.add(l.groundColor.clone().multiplyScalar(l.intensity));
-      }
+      } else if ((o as Mesh).material) onDrawable(o);
     });
     u.uDirCount.value = dirs;
-    u.uPointCount.value = points;
+    if (this.seen.length > MAX_POINT) {
+      this.seen.sort((a, b) => a.away - b.away);
+      extra += this.seen.length - MAX_POINT;
+      this.seen.length = MAX_POINT;
+    }
+    this.seen.forEach(({ light: l, at }, i) => {
+      u.uPointPosition.value[i]!.copy(at);
+      u.uPointColor.value[i]!.copy(l.color).multiplyScalar(l.intensity);
+      u.uPointRange.value[i]!.set(l.distance, l.decay);
+      u.uPointShadow.value[i] = l.castShadow ? shadowReach(l.distance) : 0;
+    });
+    u.uPointCount.value = this.seen.length;
     if (extra && !this.warned) {
       this.warned = true;
-      console.warn(`glifo3d: ${extra} luz(es) além do limite (${MAX_DIRECTIONAL} direcionais, ${MAX_POINT} pontuais) não iluminam`);
+      console.warn(`glifo3d: ${extra} luz(es) além do limite (${MAX_DIRECTIONAL} direcionais, ${MAX_POINT} pontuais na tela) não iluminam`);
     }
   }
 }
@@ -83,6 +105,8 @@ uniform int uShadowLight;
 uniform mat4 uShadowMatrix;
 uniform float uShadowOffset;
 uniform highp sampler2DShadow tShadow;
+
+${pointShadowGlsl(MAX_POINT)}
 
 /** Mesma curva de queda da PointLight do Three.js. */
 float falloff(int i, float d) {
@@ -108,8 +132,8 @@ vec3 diffuseLight(vec3 world, vec3 n) {
   }
   for (int i = 0; i < uPointCount; i++) {
     vec3 to = uPointPosition[i] - world;
-    float d = max(length(to), 1e-3);
-    light += uPointColor[i] * max(0.0, dot(n, to / d)) * falloff(i, d);
+    float d = max(length(to), 1e-3), facing = dot(n, to / d), reach = falloff(i, d);
+    if (facing > 0.0 && reach > 0.0) light += uPointColor[i] * facing * reach * lampReaches(i, world, n);
   }
   return light;
 }

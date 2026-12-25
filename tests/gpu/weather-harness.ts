@@ -6,7 +6,7 @@ import { half, readCells } from './cells';
 
 const CELL = { width: 12, height: 20 };
 
-function world(width = 480, height = 320) {
+export function world(width = 480, height = 320) {
   const engine = new AsciiEngine({ canvas: document.createElement('canvas'), width, height, cell: CELL });
   engine.camera.pixelsPerUnit = 80;
   engine.materials.define('chao', { glyphs: ' .:+*#', color: '#fff', contour: 0 });
@@ -18,7 +18,7 @@ function world(width = 480, height = 320) {
 }
 
 /** Todas as amostras do passe de cena do cenário: ponto no mundo e cor iluminada. */
-function samples(engine: AsciiEngine) {
+export function samples(engine: AsciiEngine) {
   const { target } = engine.layers.scenery.gbuffer, { width: w, height: h } = target, { renderer, camera } = engine;
   const color = new Uint16Array(w * h * 4), nd = new Float32Array(w * h * 4);
   renderer.readRenderTargetPixels(target, 0, 0, w, h, color, undefined, 0);

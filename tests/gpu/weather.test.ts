@@ -90,7 +90,9 @@ describe('tudo ligado ao mesmo tempo', () => {
     expect(r.contourInVolume! + r.volumeInContour!).toBe(0);
   }, 60_000);
   it('com o relógio parado, mover a câmera desloca a imagem sem trocar glifos', async () => {
-    expect(await call<number>('pan', 'm', [[1, 0], [7, -3], [-23, 11], [40, 40], [-5, -61]], 'tudo')).toBeGreaterThan(0.999);
+    const same = await call<{ inside: number; border: number }>('pan', 'm', [[1, 0], [7, -3], [-23, 11], [40, 40], [-5, -61]], 'tudo');
+    expect(same.inside).toBeGreaterThan(0.9999);
+    expect(same.border).toBeGreaterThan(0.99);
   }, 60_000);
 });
 

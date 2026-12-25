@@ -5,12 +5,14 @@ import type { GlyphAtlas } from '../../src/engine/atlas/glyph-atlas';
 export interface Cells { glyph: Uint8Array; ink: Uint16Array; cols: number; rows: number; atlas: GlyphAtlas }
 
 export function readCells(engine: AsciiEngine) {
-  return Object.fromEntries(Object.entries({ ...engine.layers, ...(engine.weather.rain.amount > 0 && engine.rainLayer ? { rain: engine.rainLayer } : {}) }).map(([name, l]) => {
+  const { detail, ...always } = engine.layers;
+  const drawn = { ...always, ...(detail.active ? { detail } : {}), ...(engine.weather.rain.amount > 0 && engine.rainLayer ? { rain: engine.rainLayer } : {}) };
+  return Object.fromEntries(Object.entries(drawn).map(([name, l]) => {
     const glyph = new Uint8Array(l.cols * l.rows * 4), ink = new Uint16Array(l.cols * l.rows * 4);
     engine.renderer.readRenderTargetPixels(l.target, 0, 0, l.cols, l.rows, glyph, undefined, 0);
     engine.renderer.readRenderTargetPixels(l.target, 0, 0, l.cols, l.rows, ink, undefined, 1);
     return [name, { glyph, ink, cols: l.cols, rows: l.rows, atlas: l.atlas }];
-  })) as { scenery: Cells; character: Cells; rain?: Cells };
+  })) as { scenery: Cells; character: Cells; detail?: Cells; rain?: Cells };
 }
 export function readCanvas(engine: AsciiEngine) {
   const gl = engine.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;

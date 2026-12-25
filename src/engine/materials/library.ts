@@ -6,6 +6,8 @@ export interface SurfaceDetail {
   size: [number, number, number];
   /** Quanto o grão clareia/escurece a superfície, 0..1. */
   strength: number;
+  /** Para onde o grão corre, em unidades por segundo de `weather.time`. É o que faz o fogo subir. */
+  flow?: [number, number, number];
 }
 
 export interface WaterDef {
@@ -37,6 +39,11 @@ export interface AsciiMaterialDef {
   hold?: number;
   /** Brilho próprio, somado à luz da cena. Não ilumina os outros: para isso, junte uma PointLight. */
   glow?: number;
+  /**
+   * Cor do brilho próprio onde a superfície encara a câmera; na borda fica `color`. Dá o miolo claro de
+   * uma chama ou de uma lâmpada. Sem ela, o brilho inteiro tem a cor do material.
+   */
+  core?: ColorRepresentation;
   /** Superfície de água: ondas, reflexo das luzes e anéis de chuva. Pensada para malhas planas. */
   water?: WaterDef;
 }
@@ -54,18 +61,20 @@ export interface AsciiMaterialRecord {
   crease: number;
   hold: number;
   glow: number;
+  core: Color;
   water: Required<WaterDef> | null;
 }
 
+/** @internal Máximo de glifos por material. */
 export const MAX_SET = 28;
-/** Texels de cabeçalho por linha na textura de materiais. */
+/** @internal Texels de cabeçalho por linha na textura de materiais. */
 export const MATERIAL_HEADER = 3;
 const MAX_MATERIALS = 256;
 
 export class MaterialLibrary {
   private readonly records: AsciiMaterialRecord[] = [];
   private readonly byName = new Map<string, AsciiMaterialRecord>();
-  /** Incrementa a cada definição; as camadas usam para saber quando refazer a textura. */
+  /** @internal Incrementa a cada definição; as camadas usam para saber quando refazer a textura. */
   version = 0;
 
   define(name: string, def: AsciiMaterialDef): AsciiMaterialRecord {
@@ -90,6 +99,7 @@ export class MaterialLibrary {
       crease: def.crease ?? 0.8,
       hold: def.hold ?? (def.water ? 0.25 : 1),
       glow: def.glow ?? 0,
+      core: new Color(def.core ?? def.color),
       water: def.water ? { waves: 1, shine: 70, ...def.water } : null,
     };
     this.records[id] = record;
@@ -109,6 +119,7 @@ export class MaterialLibrary {
   get all(): readonly AsciiMaterialRecord[] { return this.records; }
 
   /**
+   * @internal
    * Uma linha por material, com os glifos já em ordem de densidade no atlas da camada.
    * [0] quantidade, densidade mínima, densidade máxima, gama
    * [1] tinta mínima, tinta máxima, variedade, contorno

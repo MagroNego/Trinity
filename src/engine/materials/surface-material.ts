@@ -53,7 +53,9 @@ in float vDepth;
 uniform vec3 uAlbedo;
 uniform vec3 uDetailSize;
 uniform float uDetailStrength;
+uniform vec3 uDetailFlow;
 uniform float uGlow;
+uniform vec3 uCore;
 uniform int uMaterialId;
 uniform int uObjectId;
 // Oclusão da camada de personagens pelo cenário.
@@ -79,10 +81,11 @@ void main() {
   vec3 toCamera = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
   float grain = 1.0;
   if (uDetailStrength > 0.0) {
-    vec3 p = vLocal / uDetailSize;
+    vec3 p = (vLocal - uDetailFlow * uTime) / uDetailSize;
     grain += (valueNoise(p) * 0.65 + valueNoise(p * 2.7 + 11.0) * 0.35 - 0.5) * 2.0 * uDetailStrength;
   }
-  vec3 color = ${water ? 'waterColor(vWorld, toCamera)' : 'uAlbedo * diffuseLight(vWorld, n)'} * grain + uAlbedo * uGlow;
+  vec3 color = ${water ? 'waterColor(vWorld, toCamera)' : 'uAlbedo * diffuseLight(vWorld, n)'} * grain;
+  color += mix(uAlbedo, uCore, smoothstep(0.3, 0.8, abs(dot(n, toCamera)))) * uGlow * grain;
   vec4 seen = applyFog(color, vWorld, toCamera.y);
   oColor = vec4(seen.rgb, 1.0);
   oNormalDepth = vec4(normalize(vViewNormal) * side, vDepth);
@@ -110,6 +113,8 @@ export function createSurfaceMaterial(def: AsciiMaterialRecord, lights: LightUni
       uAlbedo: { value: def.color },
       uDetailSize: { value: new Vector3(...def.detail.size) },
       uDetailStrength: { value: def.detail.strength },
+      uDetailFlow: { value: new Vector3(...(def.detail.flow ?? [0, 0, 0])) },
+      uCore: { value: def.core },
       uMaterialId: { value: def.id },
       uObjectId: { value: 0 },
       uGlow: { value: def.glow },
