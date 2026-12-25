@@ -24,6 +24,11 @@ export interface SurfacePattern {
   strength?: number;
   /** Quanto a borda da peça tomba e responde à luz, 0..1. Padrão 0,5. */
   relief?: number;
+  /**
+   * Quanto cada célula sorteia o próprio glifo, 0..1. Em 0 (padrão) a peça inteira usa o mesmo, como um
+   * tijolo; perto de 1 os glifos se misturam dentro dela, como em grama, terra e folhagem.
+   */
+  grain?: number;
   /** Segunda cor: parte das peças puxa para ela. */
   tint?: ColorRepresentation;
 }
@@ -81,7 +86,7 @@ export interface AsciiMaterialRecord {
   gamma: number;
   variety: number;
   detail: SurfaceDetail;
-  pattern: { kind: PatternKind; size: [number, number]; strength: number; relief: number; tint: Color | null } | null;
+  pattern: { kind: PatternKind; size: [number, number]; strength: number; relief: number; grain: number; tint: Color | null } | null;
   contour: number;
   crease: number;
   inner: number;
@@ -121,7 +126,7 @@ export class MaterialLibrary {
       gamma: def.gamma ?? 1,
       variety: def.variety ?? 0.5,
       detail: def.detail ?? { size: [1, 1, 1], strength: 0 },
-      pattern: def.pattern ? { ...def.pattern, strength: def.pattern.strength ?? 0.8, relief: def.pattern.relief ?? 0.5, tint: def.pattern.tint === undefined ? null : new Color(def.pattern.tint) } : null,
+      pattern: def.pattern ? { ...def.pattern, strength: def.pattern.strength ?? 0.8, relief: def.pattern.relief ?? 0.5, grain: def.pattern.grain ?? 0, tint: def.pattern.tint === undefined ? null : new Color(def.pattern.tint) } : null,
       contour: def.contour ?? 1.2,
       crease: def.crease ?? 0.8,
       inner: def.inner ?? 1,
@@ -151,7 +156,7 @@ export class MaterialLibrary {
    * Uma linha por material, com os glifos já em ordem de densidade no atlas da camada.
    * [0] quantidade, densidade mínima, densidade máxima, gama
    * [1] tinta mínima, tinta máxima, variedade, contorno
-   * [2] peso das dobras, resistência à troca de glifo
+   * [2] peso das dobras, resistência à troca de glifo, contorno interno, sorteio por célula
    * [3...] índice e densidade de cada glifo
    */
   toTexture(atlas: GlyphAtlas): DataTexture {
@@ -162,7 +167,7 @@ export class MaterialLibrary {
       const row = m.id * width * 4;
       data.set([sorted.length, atlas.density[sorted[0]!]!, atlas.density[sorted.at(-1)!]!, m.gamma], row);
       data.set([m.ink[0], m.ink[1], m.variety, m.contour], row + 4);
-      data.set([m.crease, m.hold, m.inner, 0], row + 8);
+      data.set([m.crease, m.hold, m.inner, m.pattern?.grain ?? 0], row + 8);
       sorted.forEach((g, i) => data.set([g, atlas.density[g]!, 0, 0], row + (MATERIAL_HEADER + i) * 4));
     }
     const t = new DataTexture(data, width, height, RGBAFormat, FloatType);

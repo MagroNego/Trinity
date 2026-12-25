@@ -20,7 +20,7 @@ function parity(samplesX: number, samplesY: number, cellWidth: number, cellHeigh
   const r = random(seed), W = 64, H = 48, OX = -37, OY = 1201;
   const atlas = new GlyphAtlas({ cellWidth, cellHeight, samplesX, samplesY });
   const lib = new MaterialLibrary();
-  lib.define('a', { glyphs: '8@%&#0S$B9653ZXox=+:;', color: '#fff', variety: 0.9 });
+  lib.define('a', { glyphs: '8@%&#0S$B9653ZXox=+:;', color: '#fff', variety: 0.9, pattern: { kind: 'cells', size: [1, 1], grain: 0.6 } });
   lib.define('b', { glyphs: ' .`:~"+*=x', color: '#fff', gamma: 2.6, variety: 1, contour: 0, hold: 0.2 });
   lib.define('c', { glyphs: '@8%&WRX5Zaeoxs=+:', color: '#fff', variety: 0.35, crease: 0.3, inner: 0.4 });
   const w = W * samplesX, h = H * samplesY;
