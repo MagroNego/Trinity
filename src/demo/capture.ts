@@ -1,5 +1,6 @@
 /** Página controlada por tools/: desenha um quadro por vez, sem relógio real. */
 import { CELL_OPTIONS, createDemoScene, type DemoScene, parseMood } from './scene';
+import { goToView } from './views';
 
 export interface Shot {
   size?: string;
@@ -12,7 +13,7 @@ export interface Shot {
   /** `limpo` (padrão, a cena das Etapas 1 e 2), `tudo` ou uma lista como `night,fog`. */
   mood?: string;
 }
-declare global { interface Window { compare: () => string; draw: (o: Shot) => void; capture: (o: Shot) => string; demo: DemoScene; ready: boolean } }
+declare global { interface Window { view: (name: string, mood: string, warm?: number) => string; compare: () => string; draw: (o: Shot) => void; capture: (o: Shot) => string; demo: DemoScene; ready: boolean } }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
 const params = new URLSearchParams(location.search);
@@ -31,6 +32,13 @@ window.draw = ({ size = 'm', t = 0, mode = 'camera', hidden = false, snap = fals
     demo.walkCamera(t);
   }
   demo.engine.render();
+};
+/** Uma das câmeras fixas. Alguns quadros antes, para o histórico estar como no jogo. */
+window.view = (name, mood, warm = 3) => {
+  demo.setMood(parseMood(mood));
+  goToView(demo, name);
+  for (let i = 0; i <= warm; i++) demo.engine.render();
+  return canvas.toDataURL('image/png');
 };
 window.capture = (o) => { window.draw(o); return canvas.toDataURL('image/png'); };
 /** Três faixas da mesma câmera, uma por tamanho, em pixels reais (sem ampliar nem reduzir). */
