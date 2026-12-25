@@ -13,7 +13,7 @@ export const GROUND_MATERIALS: Record<string, AsciiMaterialDef> = {
   laje: { glyphs: ' .,:;=+oxs0#%8', color: '#8c8d90', ink: [0.2, 0.9], gamma: 1.35, variety: 1, contour: 0, pattern: { kind: 'cells', size: [0.44, 0.36], strength: 1, relief: 0.6, grain: 0.35, tint: '#9f9a90' } },
   margem: { glyphs: ' .:;i=+xo', color: '#6d6559', ink: [0.2, 0.75], variety: 0.8, contour: 1, pattern: { kind: 'cells', size: [0.24, 0.16], strength: 0.8 } },
   // O fundo fica escuro e azul; o verde-água é só do que se move.
-  agua: { glyphs: ' .:~=+*#%', color: '#2b6f9c', ink: [0.2, 1], gamma: 1.3, variety: 0, contour: 0.9, water: { waves: 1, shine: 70, current: '#6fe6cb', speed: 0.9 } },
+  agua: { glyphs: ' .:~=+*#%', color: '#2b6f9c', ink: [0.2, 1], gamma: 1.3, variety: 0, contour: 0.9, water: { waves: 1, shine: 70, current: '#2f9384', speed: 0.9 } },
 };
 
 const plain = (name: string) => Object.assign(new MeshBasicMaterial(), { name });

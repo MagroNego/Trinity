@@ -25,7 +25,7 @@ it('o percurso do demo não encosta em casa, pedra, tronco, luz, água nem pared
     at.set(walker.x, 0, walker.z);
     if (walls.distanceToPoint(at) < 0.2) touched.add('casa');
     if (way.shore(at.x, at.z) < 0.1) touched.add('água');
-    if (fall.above(at.x - 0.4, at.z - 0.4)) touched.add('paredão');
+    if ((fall.level(at.x - 0.4, at.z - 0.4) > 0)) touched.add('paredão');
     for (const l of lights) if (l.distanceTo(at) < 0.45) touched.add(`luz (${l.x}, ${l.z})`);
     if (f % 6) continue;
     for (let a = 0; a < 8; a++) {

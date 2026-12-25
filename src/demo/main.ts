@@ -44,6 +44,13 @@ try {
     return b;
   });
 
+  const whole = document.createElement('button');
+  whole.textContent = '9 cachoeira inteira';
+  whole.setAttribute('aria-pressed', 'false');
+  whole.onclick = () => { const on = whole.getAttribute('aria-pressed') !== 'true'; demo.wholeFall = on; whole.setAttribute('aria-pressed', String(on)); whole.blur(); };
+  buttons.append(whole);
+  switches.push(whole);
+
   addEventListener('resize', () => engine.resize(...size()));
   addEventListener('blur', () => held.clear());
   addEventListener('keyup', (e) => held.delete(e.code));
@@ -81,7 +88,7 @@ try {
       const f = engine.stats.interval.summary(), g = engine.stats.gpu.samples.summary();
       stats.textContent = `quadro p50 ${f.p50.toFixed(1)}  p95 ${f.p95.toFixed(1)}  p99 ${f.p99.toFixed(1)} ms`
         + (g.count ? `\nGPU    p50 ${g.p50.toFixed(2)}  p95 ${g.p95.toFixed(2)}  p99 ${g.p99.toFixed(2)} ms` : '\nGPU: medição indisponível neste navegador')
-        + '\nWASD ou setas andam, Shift só gira, R volta ao percurso, 1 a 8 ligam e desligam os efeitos';
+        + '\nWASD ou setas andam, Shift só gira, R volta ao percurso, 1 a 8 ligam e desligam os efeitos, 9 mostra a cachoeira inteira';
     }
   };
   requestAnimationFrame(loop);
