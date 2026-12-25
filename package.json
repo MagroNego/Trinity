@@ -32,6 +32,7 @@
     "test:gpu": "vitest run tests/gpu",
     "bench": "node tools/bench.mjs",
     "capture": "node tools/capture.mjs",
+    "views": "node tools/views.mjs",
     "sheet": "node tools/sheet.mjs",
     "stability": "node tools/stability.mjs",
     "stability:walk": "node tools/stability-walk.mjs",
