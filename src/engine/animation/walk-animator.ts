@@ -78,6 +78,8 @@ const TURN_RADIUS = 0.1;
 /** Correção máxima: além disso a perna ficaria torta, e o pé desliza o que faltar. */
 const MAX_OFFSET = 0.17;
 /** Na curva, quanto tempo à frente a cabeça olha, o ângulo máximo disso e a parte que o tronco faz. */
+/** Até onde o pescoço e o tronco viram juntos sem o corpo ir atrás. */
+const MAX_GAZE = 1.1;
 const LOOK_TIME = 0.15, MAX_LOOK = 0.5, SPINE_SHARE = 0.4;
 /** Inclinação para dentro da curva, em radianos por m/s² de aceleração lateral, e o máximo dela. */
 const BANK = 0.035, MAX_BANK = 0.14;
@@ -118,6 +120,8 @@ export class WalkAnimator {
    * e volta passando um pouco do ponto. Precisa de `torso`.
    */
   sway = 0;
+  /** Para onde a cabeça e o tronco olham além de onde o corpo vai, em radianos: positivo é para a esquerda dele. Precisa de `torso`. */
+  gaze = 0;
   /**
    * Quanto o pé de apoio fica preso no chão em plena corrida, de 0 a 1. Preso de todo, a perna arranca a cada passo;
    * com menos, o pé escorrega um pouco e o movimento flui. Andando, o pé está sempre preso.
@@ -358,8 +362,8 @@ export class WalkAnimator {
       rotateWorld(this.torso.spine, spin.setFromAxisAngle(side, lean));
       rotateWorld(this.torso.head, spin.setFromAxisAngle(side, -lean * 0.75));
     }
-    if (Math.abs(this.spin) < 1e-3) return;
-    const look = Math.min(MAX_LOOK, Math.max(-MAX_LOOK, this.spin * LOOK_TIME)) * share, bank = Math.min(MAX_BANK, Math.max(-MAX_BANK, this.spin * speed * BANK)) * share * (1 - this.sway);
+    if (Math.abs(this.spin) < 1e-3 && Math.abs(this.gaze) < 1e-3) return;
+    const look = (Math.min(MAX_LOOK, Math.max(-MAX_LOOK, this.spin * LOOK_TIME)) + Math.min(MAX_GAZE, Math.max(-MAX_GAZE, this.gaze))) * share, bank = Math.min(MAX_BANK, Math.max(-MAX_BANK, this.spin * speed * BANK)) * share * (1 - this.sway);
     rotateWorld(this.torso.spine, spin.setFromAxisAngle(UP, look * SPINE_SHARE));
     rotateWorld(this.torso.spine, spin.setFromAxisAngle(q.set(0, 0, 1).transformDirection(this.root.matrixWorld), -bank));
     rotateWorld(this.torso.head, spin.setFromAxisAngle(UP, look * (1 - SPINE_SHARE)));

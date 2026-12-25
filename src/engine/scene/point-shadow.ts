@@ -30,7 +30,7 @@ export function touchesFace(to: Vector3, radius: number, ahead: Vector3): boolea
 /**
  * Sombra das luzes pontuais: um atlas de profundidade com uma linha por luz e uma coluna por face
  * do cubo em volta dela. Só redesenha uma face quando a luz ou algo que aparece naquela face mudou:
- * oito luzes seriam 48 passadas por quadro, e quase tudo num mapa fica parado. Um corpo que anda
+ * dez luzes seriam 60 passadas por quadro, e quase tudo num mapa fica parado. Um corpo que anda
  * perto de uma lâmpada costuma ocupar uma a três faces; as outras ficam como estão.
  */
 export class PointShadows {
