@@ -185,7 +185,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     sun.castShadow = mood.shadows;
     sky.color.set(mood.night ? '#5574b8' : '#86a4d8');
     sky.groundColor.set(mood.night ? '#2a3048' : '#5c5244');
-    sky.intensity = mood.night ? 0.42 : 0.82;
+    sky.intensity = mood.night ? 0.36 : 0.82;
     fill.color.set(mood.night ? '#5a78c8' : '#b4c4e6');
     fill.intensity = mood.night ? 0.14 : 0.42;
     for (const l of lamps) l.set(mood.lamps);
