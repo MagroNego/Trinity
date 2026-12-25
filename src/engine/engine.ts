@@ -63,6 +63,16 @@ const REACH = { scenery: 0.34, detail: 0.13, character: 0.13 } as const;
 const ANCHOR = new Vector3();
 const BLACK = new Color(0);
 
+type Sorted = { z: number; id: number; object: Object3D; geometry: { boundingSphere: { radius: number } | null } };
+/**
+ * Desenha primeiro o que tem a ponta mais perto da câmera; o chão, enorme, fica por último. O que está
+ * tapado nem chega a ser colorido, e colorir é o que mais custa. A ordem padrão do Three.js é por material.
+ */
+const nearestFirst = (camera: { near: number; far: number }) => {
+  const reach = ({ z, object, geometry }: Sorted) => z + ((geometry.boundingSphere?.radius ?? 0) * object.matrixWorld.getMaxScaleOnAxis() * 2) / (camera.far - camera.near);
+  return (a: Sorted, b: Sorted) => reach(a) - reach(b) || a.id - b.id;
+};
+
 export class AsciiEngine {
   readonly scene = new Scene();
   readonly camera = new GridCamera();
@@ -135,6 +145,7 @@ export class AsciiEngine {
       canvas: options.canvas, antialias: false, alpha: false, depth: false, stencil: false,
       powerPreference: 'high-performance',
     });
+    this.renderer.setOpaqueSort(nearestFirst(this.camera.object));
     const gl = this.renderer.getContext() as WebGL2RenderingContext;
     if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('glifo3d: a GPU precisa de EXT_color_buffer_float');
     this.renderer.autoClear = false;
