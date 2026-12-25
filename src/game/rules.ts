@@ -18,16 +18,19 @@ export function dice(seed: number): () => number {
 // ---------------------------------------------------------------------------------------------------- números do herói
 
 export const HERO = { radius: 0.36, life: 100, speed: 4.8, gain: 26, turn: 15, moon: 100 } as const;
-/** `safe` é quanto da investida ninguém acerta; `rest`, o tempo até a próxima, contado do começo. */
-export const DASH = { time: 0.24, distance: 3.6, safe: 0.2, rest: 0.62 } as const;
+/**
+ * `safe` é quanto da investida ninguém acerta. Saem até `links` emendadas, uma a cada `link` segundos; depois da última é
+ * preciso esperar `rest`. Tempos contados do começo de cada uma.
+ */
+export const DASH = { time: 0.24, distance: 3.6, safe: 0.2, links: 2, link: 0.3, rest: 0.95 } as const;
 /**
  * O combo. Entre `from` e `to` a lâmina fere, uma vez cada inimigo: janela curta, dano alto. `next` é quando o golpe
- * seguinte pode sair, e `arc`, a meia abertura do que ela alcança.
+ * seguinte pode sair, e `arc`, a meia abertura do que ela alcança. O segundo é um giro de corpo inteiro: pega em volta toda.
  */
 export const SLASHES = [
-  { from: 0.14, to: 0.26, next: 0.32, end: 0.5, reach: 2.55, arc: 1.75, damage: 60, step: 0.75, heavy: false },
-  { from: 0.12, to: 0.24, next: 0.3, end: 0.48, reach: 2.55, arc: 1.75, damage: 60, step: 0.6, heavy: false },
-  { from: 0.25, to: 0.35, next: 0.6, end: 0.72, reach: 2.95, arc: 0.6, damage: 140, step: 1.0, heavy: true },
+  { from: 0.14, to: 0.26, next: 0.3, end: 0.5, reach: 2.55, arc: 1.75, damage: 60, step: 0.9, heavy: false },
+  { from: 0.12, to: 0.24, next: 0.34, end: 0.54, reach: 2.45, arc: Math.PI, damage: 60, step: 0.9, heavy: false },
+  { from: 0.26, to: 0.37, next: 0.6, end: 0.76, reach: 2.95, arc: 0.6, damage: 140, step: 1.5, heavy: true },
 ] as const;
 /** Golpe que sai colado numa investida: luar na lâmina. */
 export const MOONLIT = { within: 0.3, bonus: 1.5 } as const;
@@ -128,6 +131,8 @@ export class Fight {
   private pressed = { attack: 9, dash: 9 };
   private combo = { index: 0, since: 9 };
   private dashed = 9;
+  /** Quantas investidas já saíram emendadas, e há quanto tempo saiu a última. */
+  private chain = { count: 0, since: 9 };
   private frozen = 0;
   private ids = 0;
   ambushed = false;
@@ -205,6 +210,7 @@ export class Fight {
     h.safe = Math.max(0, h.safe - dt);
     h.dash = Math.max(0, h.dash - dt);
     this.dashed += dt;
+    this.chain.since += dt;
     this.combo.since += dt;
     for (const s of Object.keys(h.rest) as Spell[]) h.rest[s] = Math.max(0, h.rest[s] - dt);
     if (h.act?.kind === 'caido') { h.act.t += dt; return; }
@@ -267,7 +273,8 @@ export class Fight {
       this.pressed.dash = 9;
       h.act = { kind: 'investida', t: 0, x, z };
       h.heading = a;
-      h.dash = DASH.rest;
+      this.chain = { count: this.chain.since < DASH.rest && this.chain.count < DASH.links ? this.chain.count + 1 : 1, since: 0 };
+      h.dash = this.chain.count < DASH.links ? DASH.link : DASH.rest;
       h.safe = Math.max(h.safe, DASH.safe);
       this.events.push({ type: 'investida', from: { x: h.x, z: h.z }, to: { x: h.x + x * DASH.distance, z: h.z + z * DASH.distance } });
       return;
@@ -301,7 +308,8 @@ export class Fight {
       // Colado no corpo, o ângulo não quer dizer nada.
       if (away > s.reach || (away > 0.25 && Math.abs(wrapAngle(toward(h, t) - h.heading)) > s.arc + Math.asin(Math.min(1, radiusOf(t) / Math.max(radiusOf(t), distance(h, t)))))) continue;
       act.hit.add(t);
-      this.wound(t, s.damage * (act.moonlit ? MOONLIT.bonus : 1), h.heading, s.heavy || act.moonlit, false);
+      // No giro, cada um é jogado para longe dele, e não todos para a frente.
+      this.wound(t, s.damage * (act.moonlit ? MOONLIT.bonus : 1), s.arc >= Math.PI ? toward(h, t) : h.heading, s.heavy || act.moonlit, false);
       h.moon = Math.min(HERO.moon, h.moon + 7);
     }
   }

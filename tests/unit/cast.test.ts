@@ -40,18 +40,39 @@ describe('golpes da foice', () => {
       expect(inside).toBeGreaterThan(18); // rápido
     }
   });
-  it('as duas mãos ficam no cabo, os pés no chão e a lâmina não atravessa a cabeça', async () => {
+  it('as duas mãos ficam no cabo e a lâmina não atravessa a cabeça', async () => {
     const { root, moves, weapon } = reaper(await load());
-    let hand = 0, sole = 0, head = 9;
+    let hand = 0, head = 9;
     for (const strike of moves.slashes) play(root, strike, () => {
       const grip = weapon.object.worldToLocal(at(root, 'DEF-handL')), skull = at(root, 'DEF-head').add(new Vector3(0, 0.1, 0));
       hand = Math.max(hand, Math.hypot(grip.x, grip.z));
-      sole = Math.max(sole, Math.min(at(root, 'DEF-footL').y, at(root, 'DEF-footR').y));
       for (let k = 0; k <= 8; k++) head = Math.min(head, weapon.object.localToWorld(weapon.heel.clone().lerp(weapon.tip, k / 8)).distanceTo(skull));
     });
     expect(hand).toBeLessThan(0.16); // o osso é o punho; os dedos chegam a 11 cm dele
-    expect(sole).toBeLessThan(0.16);
     expect(head).toBeGreaterThan(0.2);
+  });
+  it('o primeiro golpe não tira os pés do chão, o giro sai rente e o terceiro salta; todos terminam pisando', async () => {
+    const { root, moves } = reaper(await load()), high = moves.slashes.map((strike) => {
+      let top = 0, end = 0;
+      play(root, strike, () => { end = Math.min(at(root, 'DEF-footL').y, at(root, 'DEF-footR').y); top = Math.max(top, end); });
+      expect(end, strike.clip.name).toBeLessThan(0.12); // o osso do pé fica a 10 cm da sola
+      return top;
+    });
+    expect(high[0]).toBeLessThan(0.16);
+    expect(high[1]).toBeLessThan(0.35);
+    expect(high[2]).toBeGreaterThan(0.5);
+  });
+  it('no segundo golpe o corpo dá uma volta inteira, e a lâmina passa pelas costas dentro da janela', async () => {
+    const { root, moves, weapon } = reaper(await load()), spin = moves.slashes[1]!;
+    let turned = 0, last: number | null = null, back = 9;
+    play(root, spin, (t) => {
+      const l = at(root, 'DEF-thighL').sub(at(root, 'DEF-thighR')), yaw = Math.atan2(-l.z, l.x);
+      if (last !== null) turned += yaw - last - Math.PI * 2 * Math.round((yaw - last) / (Math.PI * 2));
+      last = yaw;
+      if (t >= spin.from && t <= spin.to) back = Math.min(back, weapon.object.localToWorld(weapon.tip.clone()).z);
+    });
+    expect(turned).toBeGreaterThan(5);
+    expect(back).toBeLessThan(-1);
   });
 });
 

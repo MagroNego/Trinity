@@ -63,7 +63,14 @@ describe('golpes: janela curta, dano alto', () => {
     for (let t = 0; t < 1.4; t += STEP) { f.update(STEP, { ...STILL, attack: true }); for (const e of f.events) if (e.type === 'golpe') order.push(e.index); }
     expect(order.slice(0, 3)).toEqual([0, 1, 2]);
   });
-  it('não alcança quem está longe nem nas costas', () => {
+  it('o segundo golpe é um giro: pega quem está nas costas e o joga para longe', () => {
+    const { f, foe } = duel('bruto', -1.8);
+    f.hero.act = { kind: 'golpe', index: 1, t: 0, hit: new Set(), moonlit: false };
+    run(f, SLASHES[1].to + STEP);
+    expect(foe.life).toBe(FOES.bruto.life - SLASHES[1].damage);
+    expect(foe.push.z * (foe.z - f.hero.z)).toBeGreaterThan(0);
+  });
+  it('o primeiro não alcança quem está longe nem nas costas', () => {
     for (const ahead of [SLASHES[0].reach + FOES.bruto.radius + 1.2, -2.2]) {
       const { f, foe } = duel('bruto', ahead);
       run(f, 0.5, { ...STILL, attack: true });
@@ -91,11 +98,13 @@ describe('investida', () => {
       expect(f.hero.life < HERO.life, `${late} s depois`).toBe(hurt);
     }
   });
-  it('só sai de novo depois da recarga', () => {
+  it('saem duas emendadas, e a terceira só depois da recarga', () => {
     const { f } = duel('bruto', -8);
-    let dashes = 0;
-    for (let t = 0; t < DASH.rest * 2 - 0.05; t += STEP) { f.update(STEP, { x: Math.sin(t), z: Math.cos(t), dash: true }); dashes += count(f.events, 'investida'); }
-    expect(dashes).toBe(2);
+    const when: number[] = [];
+    for (let t = 0; t < 1.4; t += STEP) { f.update(STEP, { x: Math.sin(t * 3), z: Math.cos(t * 3), dash: true }); if (count(f.events, 'investida')) when.push(t); }
+    expect(when).toHaveLength(3);
+    expect(when[1]! - when[0]!).toBeCloseTo(DASH.link, 1);
+    expect(when[2]! - when[1]!).toBeCloseTo(DASH.rest, 1);
   });
   it('o golpe colado nela sai com luar e fere mais', () => {
     const { f, foe } = duel('bruto', 5.4);
