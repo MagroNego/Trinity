@@ -1,9 +1,11 @@
 /** A página do jogo: relógio, menus e a passagem de um capítulo a outro. `?capitulo=vila` pula o título; `?onda=3` vai direto à valquíria. */
 import mono from '../../assets/fonts/jetbrains-mono-latin-500.woff2?inline';
 import gothic from '../../assets/fonts/pirata-one-latin-400.woff2?inline';
+import type { NeighborId } from './folk';
 import { createGame, type Game } from './game';
 import { loadJourney, might, saveJourney } from './journey';
-import { type RealmId, REALMS } from './realms';
+import { cardOf, type RealmId, REALMS } from './realms';
+import { floorOf, FLOORS } from './tower';
 import type { Orders } from './rules';
 import { Cinema } from './ui/cinema';
 import { freshTally, Hud } from './ui/hud';
@@ -58,37 +60,52 @@ async function start(): Promise<Game> {
   };
 
   // ------------------------------------------------------------------------------------------------------- a partida
-  const closeMenu = () => { menu.close(); input.menu = false; input.release(); setLens(0); };
+  const closeMenu = () => { facing = null; menu.close(); input.menu = false; input.release(); setLens(0); };
   const enter = (id: RealmId) => {
     game.travel(id);
     wear(id);
-    settings.reached = id;
-    save(settings);
+    const chapter = REALMS.find((r) => r.id === id);
+    if (chapter) { settings.reached = chapter.id; save(settings); }
     playing = true;
     over = false;
     closeMenu();
     cinema.clear();
-    cinema.chapter(REALMS.find((r) => r.id === id)!);
+    cinema.chapter(cardOf(id));
   };
   const toTitle = () => { playing = over = false; cinema.clear(); input.menu = true; lens = 1; pose(REALMS.find((r) => r.id === settings.reached)?.id ?? 'vila'); applied(); menu.open('titulo'); };
+  /** Com quem ele fala agora. */
+  let facing: { x: number; z: number } | null = null;
+  const talk = (id: string) => {
+    if (menu.now || cinema.busy) return;
+    if (id === 'lua') { const to = settings.reached ?? 'bosque'; void cinema.cross(LOOKS[to], () => { tally = freshTally(); enter(to); }); return; }
+    facing = fight.place.folk!.find((p) => p.id === id)!;
+    input.menu = true;
+    input.release();
+    menu.talk(id as NeighborId);
+  };
   const pause = () => { if (!playing || cinema.busy || menu.now) return; input.menu = true; input.release(); setLens(1); menu.open('pausa'); };
   const menu = new Menu(ui, settings, input, {
-    look, apply: applied, tally: () => tally,
-    where() { const r = REALMS.find((o) => o.id === game.worlds.id)!, { stage, wave: n, place } = fight; return `${r.name}  ·  ${fight.boss ? fight.boss.guard.name : stage === 'onda' || stage === 'pausa' ? `onda ${n + 1} de ${place.waves.length}` : stage === 'passagem' ? 'a passagem está aberta' : 'a caminho'}`; },
-    hero: () => game.spot(),
+    look, apply: applied, tally: () => tally, journey, ending: () => (floorOf(game.worlds.id) ? 'O topo é seu' : 'A lua venceu'), resting: () => fight.stage === 'refugio',
+    changed() { saveJourney(journey); fight.might = might(journey); if (fight.stage === 'refugio') fight.hero.life = fight.might.life; else fight.hero.life = Math.min(fight.hero.life, fight.might.life); },
+    where() { const r = cardOf(game.worlds.id), { stage, wave: n, place } = fight; return `${r.name}  ·  ${fight.boss ? fight.boss.guard.name : stage === 'onda' || stage === 'pausa' ? `onda ${n + 1} de ${place.waves.length}` : stage === 'passagem' ? 'a passagem está aberta' : stage === 'refugio' ? 'ninguém luta aqui' : 'a caminho'}`; },
+    hero: () => game.spot(facing ?? undefined),
     start(id) { void cinema.cross(LOOKS[id], () => { tally = freshTally(); enter(id); }); },
     resume: closeMenu,
     retry() { void cinema.cross(skin.look, () => { if (over && fight.stage === 'vitoria') tally = freshTally(); over = false; cinema.clear(); game.retry(); closeMenu(); }); },
     leave() { void cinema.cross(LOOKS[settings.reached ?? 'vila'], toTitle); },
   });
-  game.onCross = (to) => { void cinema.cross(LOOKS[to], () => enter(to)); };
+  game.onCross = (to) => {
+    // Vencido um capítulo, a passagem dá no refúgio; de lá se segue para o próximo.
+    const next = REALMS.find((r) => r.id === to), place = next ? 'refugio' : to;
+    void cinema.cross(LOOKS[place], () => { if (next) { settings.reached = next.id; save(settings); } enter(place); });
+  };
   input.onPause = pause;
   input.onDevice = (pad) => { hud.pad = pad; menu.setPad(pad); };
   addEventListener('blur', pause);
   addEventListener('resize', () => { applied(); skin.resize(); hud.resize(skin); });
 
-  const query = new URLSearchParams(location.search), wave = query.get('onda'), chapter = REALMS.find((r) => r.id === (query.get('capitulo') ?? (wave === null ? '' : 'lua')));
-  if (chapter) { game.travel(chapter.id); wear(chapter.id); playing = true; closeMenu(); if (wave !== null) game.skipTo(Number(wave)); } else toTitle();
+  const query = new URLSearchParams(location.search), wave = query.get('onda'), chapter = (query.get('capitulo') ?? (wave === null ? '' : 'lua')) as RealmId;
+  if (chapter in LOOKS) { game.travel(chapter); wear(chapter); playing = true; closeMenu(); if (wave !== null) game.skipTo(Number(wave)); } else toTitle();
 
   // ------------------------------------------------------------------------------------------------------- o relógio
   let last = performance.now(), shown = 0, drawn = 1, stats = '';
@@ -104,6 +121,9 @@ async function start(): Promise<Game> {
         if (e.type === 'chefe') cinema.letterbox(true);
         else if (e.type === 'pouso') { if (fight.stage === 'descida') cinema.boss(fight.boss!.guard); }
         else if (e.type === 'queda') tally.falls++;
+        else if (e.type === 'conversa') talk(e.id);
+        // Vencer um andar abre o seguinte, mesmo que ele não suba agora.
+        else if (e.type === 'vitoria') { const n = floorOf(game.worlds.id); if (n) { journey.floor = Math.min(FLOORS.length, Math.max(journey.floor, n + 1)); if (n === FLOORS.length) journey.crowned = true; saveJourney(journey); } }
         // Guardado a cada queda: fechar a página no meio da luta não perde nada.
         else if (e.type === 'despojo') { journey.coins += e.coins; journey.sparks += e.sparks; if (e.loot) journey.bag[e.loot] += e.count; saveJourney(journey); }
       }
@@ -130,6 +150,8 @@ async function start(): Promise<Game> {
     input.poll(dt);
     // Com a cortina fechada, a luta espera.
     if (playing && (!menu.now || over)) play(cinema.busy && fight.stage !== 'travessia' ? 0.001 : dt);
+    // Na conversa a praça continua viva atrás da lista.
+    else if (playing && facing) { game.idle(dt); game.approach(facing, dt); }
     else if (!playing) {
       since += dt;
       game.idle(dt);
@@ -149,6 +171,7 @@ async function start(): Promise<Game> {
       if (playing && !menu.now) hud.paint(skin.time);
     }
     hud.root.classList.toggle('fora', !playing || !!menu.now || cinema.wide);
+    hud.root.classList.toggle('calmo', fight.stage === 'refugio');
     document.body.classList.toggle('mira', playing && !menu.now);
     engine.render();
     if (now - shown > 500) {

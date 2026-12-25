@@ -99,7 +99,7 @@ describe('menus', () => {
 
   it('do título aos capítulos: a carta parada monta o lugar dela atrás', async () => {
     expect(await screen()).toBe('titulo');
-    await press('ArrowDown', 'Enter');
+    await press('ArrowDown', 'ArrowDown', 'Enter'); // nova jornada, refúgio, capítulos
     expect(await screen()).toBe('capitulos');
     expect((await place()).id).toBe('bosque');
     await press('ArrowRight', 'ArrowRight');
@@ -161,7 +161,8 @@ describe('a luta desenhada', () => {
       return { low: Math.min(...zooms), high: Math.max(...zooms), stages: [...stages] };
     })()`) as { low: number; high: number; stages: string[] };
     expect(seen.stages).toEqual(expect.arrayContaining(['onda', 'descida', 'chefe', 'vitoria']));
-    expect(seen.low).toBeGreaterThanOrEqual(Math.round(106 / 6) - 1);
+    // Com o chefe longe, o quadro abre até 0,64 para caberem os dois.
+    expect(seen.low).toBeGreaterThanOrEqual(Math.round((112 * 0.64) / 6) - 1);
     expect(seen.high).toBeLessThanOrEqual(Math.round(165 / 6) + 1);
     expect(errors).toEqual([]);
   }, 100_000);

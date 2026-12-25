@@ -1,12 +1,12 @@
 /** O que o jogador escolheu e até onde foi. Fica no navegador dele; sem permissão para guardar, vale só nesta sessão. */
 import { type Graphics, PROFILES, type Quality } from '../graphics';
-import type { RealmId } from '../realms';
+import type { Chapter } from '../realms';
 
-export type Action = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'ataque' | 'investida' | 'pesado' | 'aparar' | 'crescente' | 'constelacao' | 'eclipse' | 'encanto' | 'lua' | 'pausa';
+export type Action = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'ataque' | 'investida' | 'pesado' | 'aparar' | 'crescente' | 'constelacao' | 'eclipse' | 'encanto' | 'lua' | 'falar' | 'pausa';
 export const DEFAULT_KEYS: Readonly<Record<Action, readonly string[]>> = {
   cima: ['KeyW', 'ArrowUp'], baixo: ['KeyS', 'ArrowDown'], esquerda: ['KeyA', 'ArrowLeft'], direita: ['KeyD', 'ArrowRight'],
   ataque: ['KeyJ', 'Mouse0'], investida: ['Space', 'ShiftLeft'], pesado: ['KeyK', 'Mouse2'], aparar: ['KeyV', 'Mouse1'],
-  crescente: ['KeyQ'], constelacao: ['KeyE'], eclipse: ['KeyF'], encanto: ['KeyC'], lua: ['KeyR'], pausa: ['Escape', 'KeyP'],
+  crescente: ['KeyQ'], constelacao: ['KeyE'], eclipse: ['KeyF'], encanto: ['KeyC'], lua: ['KeyR'], falar: ['KeyT', 'Enter'], pausa: ['Escape', 'KeyP'],
 };
 export interface Settings {
   quality: Quality | 'sua';
@@ -15,7 +15,7 @@ export interface Settings {
   /** Mostra o tempo de quadro no canto. */
   stats: boolean;
   /** O capítulo mais longe a que chegou. */
-  reached: RealmId | null;
+  reached: Chapter | null;
 }
 /** O número muda quando uma tecla padrão muda de dono: guardada de antes, ela ficaria com duas ações. */
 const PLACE = 'trinity.opcoes.2';
@@ -43,7 +43,7 @@ const NAMES: Record<string, string> = { Space: 'Espaço', Escape: 'Esc', ArrowUp
 export type Fighting = Exclude<Action, 'cima' | 'baixo' | 'esquerda' | 'direita' | 'pausa'>;
 /** O controle padrão do navegador: o número do botão e o nome escrito nele. */
 export const PAD: Readonly<Record<Fighting, readonly [button: number, name: string]>> = {
-  ataque: [2, 'X'], pesado: [3, 'Y'], investida: [0, 'A'], aparar: [4, 'LB'], crescente: [5, 'RB'], constelacao: [1, 'B'], eclipse: [6, 'LT'], encanto: [12, 'Direcional ↑'], lua: [7, 'RT'],
+  ataque: [2, 'X'], pesado: [3, 'Y'], investida: [0, 'A'], aparar: [4, 'LB'], crescente: [5, 'RB'], constelacao: [1, 'B'], eclipse: [6, 'LT'], encanto: [12, 'Direcional ↑'], lua: [7, 'RT'], falar: [2, 'X'],
 };
 /** Nome curto de uma tecla, como está escrito nela. */
 export const keyName = (code: string): string => NAMES[code] ?? code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ');

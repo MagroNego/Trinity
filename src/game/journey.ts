@@ -9,8 +9,8 @@ import type { Spell } from './rules';
 
 export type Loot = 'retalho' | 'ponta' | 'placa' | 'pluma' | 'selo';
 export const LOOT: Readonly<Record<Loot, { name: string; many: string; price: number; about: string }>> = {
-  retalho: { name: 'Retalho de estandarte', many: 'Retalhos de estandarte', price: 6, about: 'Pano dos guerreiros caídos. O ourives desfia o cobre da borda.' },
-  ponta: { name: 'Ponta de lança', many: 'Pontas de lança', price: 9, about: 'Ainda gelada. O armeiro a derrete.' },
+  retalho: { name: 'Retalho de estandarte', many: 'Retalhos de estandarte', price: 6, about: 'Pano dos guerreiros caídos. Mirela desfia o cobre da borda.' },
+  ponta: { name: 'Ponta de lança', many: 'Pontas de lança', price: 9, about: 'Ainda gelada. Bastião a derrete.' },
   placa: { name: 'Placa rachada', many: 'Placas rachadas', price: 22, about: 'Ferro grosso de um bruto.' },
   pluma: { name: 'Pluma de prata', many: 'Plumas de prata', price: 160, about: 'Caiu das asas da valquíria.' },
   selo: { name: 'Selo da torre', many: 'Selos da torre', price: 70, about: 'Cada guardião da Torre de Babel guarda o seu.' },

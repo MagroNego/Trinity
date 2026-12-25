@@ -2,19 +2,35 @@
 import type { Object3D } from 'three';
 import type { AsciiEngine } from '../../engine';
 import type { DemoScene } from '../../demo/scene';
+import type { Model } from '../../models/cast';
+import { TOWER_MATERIALS } from '../../models/tower';
 import { MOON, type Spot } from '../place';
+import { type FloorId, floorOf, FLOORS } from '../tower';
 import { bosque } from './bosque';
 import { type Air, moonGate, type Realm, REALM_MATERIALS } from './common';
 import { passo } from './passo';
+import { HAVEN_DEFS, refugio } from './refugio';
+import { torre } from './torre';
 import { vila } from './vila';
 
-export type RealmId = 'bosque' | 'vila' | 'passo' | 'lua';
-export const REALMS: readonly { id: RealmId; numeral: string; name: string; line: string }[] = [
+export type Chapter = 'bosque' | 'vila' | 'passo' | 'lua';
+export type RealmId = Chapter | 'refugio' | FloorId;
+/** Os capítulos, na ordem da história. */
+export const REALMS: readonly { id: Chapter; numeral: string; name: string; line: string }[] = [
   { id: 'bosque', numeral: 'I', name: 'Bosque das Folhas', line: 'O outono não acabou aqui. Alguém o prendeu.' },
   { id: 'vila', numeral: 'II', name: 'Vila da Chuva', line: 'As janelas estão acesas. Ninguém abre a porta.' },
   { id: 'passo', numeral: 'III', name: 'Passo da Nevasca', line: 'O gelo do lago guarda o reflexo de quem passou.' },
   { id: 'lua', numeral: 'IV', name: 'Arena da Lua', line: 'Ela desce quando a última tocha tremer.' },
 ];
+
+/** Onde ninguém luta: as lojas, a igreja e a porta da torre. */
+export const HAVEN = { id: 'refugio', name: 'Refúgio da Vigília', line: 'Aqui o sino ainda toca por quem volta.' } as const;
+/** O que vem escrito no cartão de entrada de um lugar. */
+export function cardOf(id: RealmId): { over: string; name: string; line: string } {
+  const r = REALMS.find((c) => c.id === id), f = FLOORS[floorOf(id) - 1];
+  if (f) return { over: `Andar ${f.numeral}`, name: f.name, line: f.line };
+  return r ? { over: `Capítulo ${r.numeral}`, name: r.name, line: r.line } : { over: '', name: HAVEN.name, line: HAVEN.line };
+}
 
 const MOON_AIR: Air = {
   sun: { color: '#a9c0f4', intensity: 1.9, from: [-3.6, 4.2, 3.6] }, sky: { color: '#5a78c0', ground: '#2c3350', intensity: 0.32 }, fill: { color: '#5a78c8', intensity: 0.14 },
@@ -33,10 +49,10 @@ export interface Worlds {
 }
 
 /** `home` são os objetos da cena de origem: o quintal, a trilha e a arena da lua. */
-export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 'sky' | 'fill'>, home: readonly Object3D[]): Worlds {
-  for (const [name, def] of Object.entries(REALM_MATERIALS)) engine.materials.define(name, def);
+export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 'sky' | 'fill'> & { model: Model }, home: readonly Object3D[]): Worlds {
+  for (const [name, def] of Object.entries({ ...REALM_MATERIALS, ...HAVEN_DEFS, ...TOWER_MATERIALS })) engine.materials.define(name, def);
   // A chefe não deixa passagem: a da arena da lua existe só para o tipo, longe de tudo.
-  const none = moonGate(engine, { x: -300, z: -300 }), makers = { bosque, vila, passo };
+  const none = moonGate(engine, { x: -300, z: -300 }), makers = { bosque, vila, passo, refugio };
   none.object.visible = none.glow.visible = false;
   const built = new Map<RealmId, Realm>([['lua', { place: MOON, air: MOON_AIR, roots: home, gate: none, shots: [{ at: { x: MOON.arena.x, z: MOON.arena.z }, up: 1.6, zoom: 92 }, { at: { x: -2.2, z: 1.4 }, up: 1.6, zoom: 116 }], update() {} }]]);
   /** O que já estava escondido em cada lugar continua escondido na volta. */
@@ -60,7 +76,8 @@ export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 
     enter(next) {
       if (next !== id) for (const o of now.roots) { hidden.set(o, o.visible); o.visible = false; }
       let realm = built.get(next);
-      if (!realm) built.set(next, (realm = makers[next as keyof typeof makers](engine)));
+      if (!realm) built.set(next, (realm = floorOf(next) ? torre(engine, next as FloorId) : makers[next as keyof typeof makers](engine, demo.model)));
+      realm.enter?.();
       for (const o of realm.roots) if (hidden.has(o)) { o.visible = hidden.get(o)!; hidden.delete(o); }
       [id, now] = [next, realm];
       breathe(realm.air);

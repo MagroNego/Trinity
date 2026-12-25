@@ -1,14 +1,21 @@
 /** Os desenhos da interface, todos em células: a lua que separa o menu do mundo, os arcos de pedra, a lâmina, o manto e a cortina. */
+import { ELEMENTS } from '../guardians';
 import type { RealmId } from '../realms';
+import { type FloorId, FLOORS } from '../tower';
 import { BLOOD, type Cells, clamp, DEEP, type Engraving, GOLD, mix, MOONLIGHT, NIGHT, noise, PALE, ramp, type Rgb, rgb, smooth, wild } from './cells';
 
 /** A cor e o que cai do céu em cada lugar: é o que a interface toma emprestado do mundo. */
 export interface Look { accent: Rgb; bright: Rgb; dark: Rgb; falls: string; count: number; drop: number; drift: number; sway: number }
+/** O que cai na cortina de cada andar da torre. */
+const FALLS = [".'", "~'", "*'.", ".'o", '=#o', '*o~', ".'", '*.+', 'o*~', "*'."];
+const floors = Object.fromEntries(FLOORS.map((f, i) => { const { color, core } = ELEMENTS[f.guard.element]; return [f.id, { accent: mix(rgb(color), rgb(core), 0.2), bright: rgb(core), dark: mix(NIGHT, rgb(color), 0.22), falls: FALLS[i]!, count: 48, drop: 0.09, drift: 0.05, sway: 1.2 }]; })) as Record<FloorId, Look>;
 export const LOOKS: Record<RealmId | 'queda', Look> = {
+  ...floors,
   bosque: { accent: rgb('#e59a4a'), bright: rgb('#ffe3b3'), dark: rgb('#2a1710'), falls: 'v*^oY', count: 44, drop: 0.055, drift: 0.05, sway: 1.6 },
   vila: { accent: rgb('#86a9f2'), bright: rgb('#ffdca0'), dark: rgb('#0f1a35'), falls: "'|'!", count: 120, drop: 0.75, drift: 0.06, sway: 0 },
   passo: { accent: rgb('#a9d2f5'), bright: rgb('#ffffff'), dark: rgb('#1a2847'), falls: '*.+.o', count: 110, drop: 0.12, drift: 0.2, sway: 1.2 },
   lua: { accent: rgb('#8a9dff'), bright: rgb('#f2f0ff'), dark: rgb('#15143a'), falls: '.*.+', count: 26, drop: 0.02, drift: 0.01, sway: 0.5 },
+  refugio: { accent: rgb('#e8a676'), bright: rgb('#ffe9c9'), dark: rgb('#2b1a22'), falls: 'v*.o', count: 30, drop: 0.045, drift: 0.05, sway: 1.5 },
   queda: { accent: BLOOD, bright: rgb('#ffc0b8'), dark: rgb('#26080f'), falls: '.:.', count: 40, drop: 0.05, drift: 0.02, sway: 0.8 },
 };
 
@@ -170,9 +177,9 @@ export function curtain(c: Cells, look: Look, k: number, t: number): void {
 }
 
 /** A noite que cai sobre a cena parada: mais fechada à esquerda, onde estão as palavras, e aberta em volta de quem luta, o tanto que `open` diz. Em pixels. */
-export function dusk(c: Cells, px: number, py: number, radius: number, open: number, k: number): void {
+export function dusk(c: Cells, px: number, py: number, radius: number, open: number, k: number, beside = false): void {
   for (let y = 0; y < c.rows; y++) for (let x = 0; x < c.cols; x++) {
-    const s = x / c.cols, d = Math.hypot((x + 0.5) * c.w - px, (y + 0.5) * c.h - py) / radius, a = (0.7 + 0.26 * smooth(0.62, 0.2, s)) * (1 - 0.72 * open * Math.exp(-d * d) * smooth(0.3, 0.55, s));
+    const s = x / c.cols, d = Math.hypot((x + 0.5) * c.w - px, (y + 0.5) * c.h - py) / radius, a = (beside ? 0.94 - 0.66 * smooth(0.5, 0.68, s) : 0.7 + 0.26 * smooth(0.62, 0.2, s)) * (1 - 0.72 * open * Math.exp(-d * d) * smooth(0.3, 0.55, s));
     c.tone(x, y, NIGHT, a * k);
   }
 }

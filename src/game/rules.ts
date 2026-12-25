@@ -222,6 +222,7 @@ export class Fight {
     this.roll = dice(seed);
     this.luck = dice(seed ^ 0x5bd1e995);
     this.hero = { x: start.x, z: start.z, heading: start.heading, speed: 0, life: HERO.life, moon: 40, act: null, safe: 0, dash: 0, rest: rested(), lit: 0, look: null, opening: null };
+    if (place.safe) this.stage = 'refugio';
   }
 
   /** Avança `dt` segundos e devolve quanto o mundo andou: num acerto, quase nada por um instante. */
@@ -428,7 +429,7 @@ export class Fight {
       // Num lugar de descanso a foice não sai do ombro.
       this.pressed.attack = this.pressed.hard = this.pressed.parry = 9;
       const near = this.near;
-      if (orders.talk && near) { this.events.push({ type: 'conversa', id: near }); return; }
+      if ((orders.talk || orders.attack) && near) { this.events.push({ type: 'conversa', id: near }); return; }
       orders = { x: orders.x, z: orders.z, look: orders.look };
     }
     // A investida corta tudo, menos a janela em que a lâmina está ferindo.
