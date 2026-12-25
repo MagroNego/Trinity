@@ -113,6 +113,7 @@ it('glifos soltos: só pintam com a cor declarada, somem atrás dos objetos e de
   expect(r.brightest).toBeGreaterThan(110); // metade de 255, do `glow` de 0,5
   expect(r.brightest).toBeLessThan(145);
   expect(r.gone).toBe(0);
+  expect([r.onScreen, r.atEdge, r.offScreen]).toEqual([1, 1, 0]);
   expect(r.veil).toBeGreaterThan(2000);
   expect(r.veilForeign).toBe(0);
   expect(r.veilOdd).toBe(0); // a mesma tinta na célula inteira: é o fundo dela, e não um borrão por cima

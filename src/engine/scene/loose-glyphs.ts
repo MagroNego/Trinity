@@ -1,6 +1,6 @@
 import {
-  BufferAttribute, Color, type ColorRepresentation, CustomBlending, DataTexture, FloatType, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter,
-  LinearMipmapLinearFilter, Mesh, Object3D, OneFactor, OneMinusSrcAlphaFactor, RGBAFormat, Scene, ShaderMaterial, type Texture, Vector2, Vector4, type WebGLRenderer,
+  BufferAttribute, Color, type ColorRepresentation, Box3, CustomBlending, DataTexture, FloatType, Frustum, HalfFloatType, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter,
+  LinearMipmapLinearFilter, Matrix4, Mesh, Object3D, OneFactor, OneMinusSrcAlphaFactor, RGBAFormat, Scene, ShaderMaterial, type Texture, Vector2, Vector3, Vector4, type WebGLRenderer, WebGLRenderTarget, NearestFilter, PlaneGeometry,
 } from 'three';
 import { bitmapTexture } from '../ascii/compose-pass';
 import type { AsciiLayer } from '../ascii/layer';
@@ -9,6 +9,8 @@ import type { GridCamera, GridFrame } from '../camera/grid-camera';
 import { LIGHT_GLSL, type LightUniforms } from './lights';
 import type { Weather } from './weather';
 
+/** Cor já multiplicada pela tinta: assim a chapa escura por trás do glifo não o suja. */
+const OVER = { depthTest: false, depthWrite: false, transparent: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor } as const;
 const MAX_GLYPHS = 32, MAX_COLORS = 8;
 /** Cada glifo é guardado neste tamanho e reduzido na hora: assim pode ter qualquer medida, giro e fração de pixel. */
 const STORED = { width: 24, height: 40 };
@@ -63,6 +65,8 @@ export class LooseGlyphs extends Object3D {
   readonly isLooseGlyphs = true;
   readonly options: Readonly<Required<Omit<LooseGlyphsOptions, 'own' | 'veil'>> & Pick<LooseGlyphsOptions, 'own' | 'veil'>>;
   readonly glyphs: readonly number[];
+  /** Caixa por onde os glifos visíveis passam: fora da tela, a engine nem desenha o enxame. */
+  readonly bounds = new Box3();
 
   constructor(options: LooseGlyphsOptions) {
     super();
@@ -74,6 +78,7 @@ export class LooseGlyphs extends Object3D {
     if (!glyphs || glyphs.length > MAX_GLYPHS || !colors.length || colors.length > MAX_COLORS) throw new RangeError(`glifo3d: glifos soltos pedem de 1 a ${MAX_GLYPHS} glifos e de 1 a ${MAX_COLORS} cores`);
     if (steps < 2 || !paths.length || paths.length % (steps * 4) || !(period > 0) || count < 1) throw new RangeError('glifo3d: `paths` precisa de 4 números por ponto e `steps` pontos por caminho');
     if (own && own.length < count * 3) throw new RangeError('glifo3d: `own` precisa de 3 números por glifo: caminho, fase e opacidade');
+    for (let i = 0, at = new Vector3(); i < paths.length; i += 4) if (paths[i + 3]! > 0) this.bounds.expandByPoint(at.fromArray(paths, i));
   }
 
   /** Avisa a engine para liberar o que criou na GPU. */
@@ -82,7 +87,7 @@ export class LooseGlyphs extends Object3D {
 
 const vertexShader = /* glsl */ `
 uniform float uTime, uPeriod, uTurn, uStretch, uGlow, uClimb, uFogDensity;
-uniform vec2 uView, uSpan, uSize, uCellPx, uFogShape;
+uniform vec2 uView, uCells, uSpan, uSize, uCellPx, uFogShape;
 uniform sampler2D tPaths, tScenery, tDetail, tActor;
 uniform vec4 uSceneryGrid, uDetailGrid, uActorGrid; // amostras por pixel, e a sobra da grade em pixels
 uniform bool uDetailed, uOwnPath;
@@ -145,7 +150,12 @@ void main() {
   vColor = vec4(uColors[int(hash(i, turn, 5) * float(uColorCount))] * mix(vec3(1.0), light / max(strong, 1e-3), 0.1) * clamp(strong, uGlow, 1.0), now.w * mist * (uOwnPath ? own.z : 1.0));
   vec2 q = position.xy * size;
   px += vec2(q.x * cos(tilt) - q.y * sin(tilt), q.x * sin(tilt) + q.y * cos(tilt));
+#ifdef VEIL
+  // Um ponto por célula, e não por pixel.
+  gl_Position = vec4((px + uActorGrid.zw) / uCellPx / uCells * 2.0 - 1.0, 0.0, 1.0);
+#else
   gl_Position = vec4(px / uView * 2.0 - 1.0, 0.0, 1.0);
+#endif
 }`;
 
 const fragmentShader = /* glsl */ `
@@ -189,7 +199,7 @@ float open(sampler2D depth, vec4 grid, vec2 px, float give) {
   return front > 0.0 ? 1.0 - smoothstep(0.1, 0.1 + give, vDeep.x - front) : 1.0;
 }
 void main() {
-  vec2 px = (floor((gl_FragCoord.xy + uActorGrid.zw) / uCellPx) + 0.5) * uCellPx - uActorGrid.zw, d = (px - vSpot.xy) / vSpot.zw;
+  vec2 px = gl_FragCoord.xy * uCellPx - uActorGrid.zw, d = (px - vSpot.xy) / vSpot.zw;
   float r = dot(d, d), give = uVeil.x * 0.32;
   if (r >= 1.0 || vColor.a <= 0.0) discard;
   float seen = min(open(tScenery, uSceneryGrid, px, give), open(tActor, uActorGrid, px, 0.05));
@@ -197,6 +207,15 @@ void main() {
   float body = noise(d * vec2(2.4, 1.7) + vDeep.y) * 0.65 + noise(d * vec2(6.5, 4.0) + vDeep.y * 1.7) * 0.35;
   oColor = vec4(vColor.rgb, 1.0) * vColor.a * (1.0 - r) * (1.0 - r) * mix(1.0, smoothstep(0.1, 0.8, body), uRagged) * seen;
 }`;
+
+/** Leva os véus, desenhados com um ponto por célula, para a imagem. */
+const spreadShader = /* glsl */ `
+precision highp float;
+layout(location = 0) out vec4 oColor;
+uniform sampler2D tVeils;
+uniform vec4 uActorGrid;
+uniform vec2 uCellPx;
+void main() { oColor = texelFetch(tVeils, ivec2((gl_FragCoord.xy + uActorGrid.zw) / uCellPx), 0); }`;
 
 /** O que a engine sabe do quadro e o enxame precisa. */
 export interface LooseFrame {
@@ -216,6 +235,13 @@ export class LoosePass {
   private readonly meshes = new Map<LooseGlyphs, Mesh<InstancedBufferGeometry, ShaderMaterial>>();
   private readonly shared;
   private readonly bitmap: Texture;
+  private readonly view = new Frustum();
+  private readonly matrix = new Matrix4();
+  private readonly box = new Box3();
+  private readonly veils = new WebGLRenderTarget(1, 1, { type: HalfFloatType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false });
+  private readonly sheet: Mesh<PlaneGeometry, ShaderMaterial>;
+  /** Quantos enxames entraram no último quadro. */
+  drawn = 0;
 
   constructor(weather: Weather, lights: LightUniforms) {
     this.bitmap = bitmapTexture(new GlyphAtlas({ cellWidth: STORED.width, cellHeight: STORED.height, samplesX: 1, samplesY: 1, weight: 'heavy' }));
@@ -224,27 +250,37 @@ export class LoosePass {
     this.bitmap.generateMipmaps = true;
     const { uTime, uFogDensity, uFogShape } = weather.uniforms, tex = () => ({ value: null as Texture | null });
     this.shared = {
-      uTime, uFogDensity, uFogShape, uClimb: { value: 1 }, tGlyphs: { value: this.bitmap }, uView: { value: new Vector2() }, uSpan: { value: new Vector2() }, uCellPx: { value: new Vector2() }, uPpu: { value: 1 },
+      uTime, uFogDensity, uFogShape, uClimb: { value: 1 }, tGlyphs: { value: this.bitmap }, uView: { value: new Vector2() }, uSpan: { value: new Vector2() }, uCellPx: { value: new Vector2() }, uCells: { value: new Vector2() }, uPpu: { value: 1 },
       tScenery: tex(), tDetail: tex(), tActor: tex(), uSceneryGrid: { value: new Vector4() }, uDetailGrid: { value: new Vector4() }, uActorGrid: { value: new Vector4() }, uDetailed: { value: false }, ...lights,
     };
     this.scene.matrixWorldAutoUpdate = false;
+    this.sheet = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
+      name: 'ascii:veils', glslVersion: GLSL3, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: spreadShader, ...OVER,
+      uniforms: { tVeils: { value: this.veils.texture }, uActorGrid: this.shared.uActorGrid, uCellPx: this.shared.uCellPx },
+    }));
+    this.sheet.frustumCulled = false;
   }
 
   render(renderer: WebGLRenderer, swarms: readonly LooseGlyphs[], { camera, width, height, layers, frames }: LooseFrame): void {
-    this.scene.children.length = 0;
     const ppu = (this.shared.uPpu.value = camera.pixelsPerUnit);
+    // Células de 1 pixel: a mesma vista das grades, sem sobra nenhuma.
+    const { x, y } = camera.align(width, height, 1, 1), { character, detail, scenery } = layers;
+    camera.object.updateMatrixWorld();
+    this.view.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.object.projectionMatrix, camera.object.matrixWorldInverse));
+    const meshes: Mesh[] = [];
     for (const s of swarms) {
+      // Folga: meio véu, e o glifo mais esticado que cabe.
+      this.box.copy(s.bounds).applyMatrix4(s.matrixWorld).expandByScalar(Math.max(...(s.options.veil ?? [0])) + 60 / ppu);
+      if (!this.view.intersectsBox(this.box)) continue;
       const mesh = this.meshOf(s);
       mesh.matrixWorld.copy(s.matrixWorld);
       mesh.geometry.instanceCount = Math.ceil(s.options.count * Math.min(1, (ppu / s.options.full) ** 2));
-      this.scene.children.push(mesh);
+      meshes.push(mesh);
     }
     const u = this.shared, grid = (at: Vector4, layer: AsciiLayer, frame: GridFrame) => {
       const o = layer.options;
       at.set(o.samplesX / o.cellWidth, o.samplesY / o.cellHeight, frame.x.offset, frame.y.offset);
     };
-    // Células de 1 pixel: a mesma vista das grades, sem sobra nenhuma.
-    const { x, y } = camera.align(width, height, 1, 1), { character, detail, scenery } = layers;
     u.uSpan.value.set(x.count, y.count);
     u.uView.value.set(width, height);
     u.uCellPx.value.set(character.options.cellWidth, character.options.cellHeight);
@@ -256,14 +292,29 @@ export class LoosePass {
     grid(u.uSceneryGrid.value, scenery, frames.scenery);
     grid(u.uActorGrid.value, character, frames.character);
     if (detail) grid(u.uDetailGrid.value, detail, frames.detail);
+    this.drawn = meshes.length;
     camera.object.layers.set(0);
-    renderer.setRenderTarget(null);
-    renderer.render(this.scene, camera.object);
+    const cols = Math.ceil((width + frames.character.x.offset) / u.uCellPx.value.x), rows = Math.ceil((height + frames.character.y.offset) / u.uCellPx.value.y);
+    // Na ordem da cena. Véus seguidos vão juntos para a folha de células, e dela para a imagem.
+    for (let i = 0; i < meshes.length;) {
+      const veiled = (m: Mesh) => 'VEIL' in (m.material as ShaderMaterial).defines, first = i, kind = veiled(meshes[i]!);
+      while (i < meshes.length && veiled(meshes[i]!) === kind) i++;
+      const draw = (children: Mesh[], to: WebGLRenderTarget | null) => { this.scene.children = children; renderer.setRenderTarget(to); if (to) renderer.clear(true, false, false); renderer.render(this.scene, camera.object); };
+      if (kind) {
+        this.veils.setSize(cols, rows);
+        u.uCells.value.set(cols, rows);
+        draw(meshes.slice(first, i), this.veils);
+        draw([this.sheet], null);
+      } else draw(meshes.slice(first, i), null);
+    }
   }
 
   dispose(): void {
     for (const s of [...this.meshes.keys()]) this.free(s);
     this.bitmap.dispose();
+    this.veils.dispose();
+    this.sheet.geometry.dispose();
+    this.sheet.material.dispose();
   }
 
   private meshOf(s: LooseGlyphs): Mesh<InstancedBufferGeometry, ShaderMaterial> {
@@ -275,9 +326,7 @@ export class LoosePass {
     if (o.own) geometry.setAttribute('own', new InstancedBufferAttribute(o.own, 3));
     paths.needsUpdate = true;
     mesh = new Mesh(geometry, new ShaderMaterial({
-      name: 'ascii:loose', glslVersion: GLSL3, vertexShader, fragmentShader: o.veil ? veilShader : fragmentShader, defines: o.veil ? { VEIL: 1 } : {}, depthTest: false, depthWrite: false, transparent: true,
-      // Cor já multiplicada pela tinta: assim a chapa escura por trás do glifo não o suja.
-      blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
+      name: 'ascii:loose', glslVersion: GLSL3, vertexShader, fragmentShader: o.veil ? veilShader : fragmentShader, defines: o.veil ? { VEIL: 1 } : {}, ...OVER,
       uniforms: {
         ...this.shared, tPaths: { value: paths }, uOwnPath: { value: !!o.own }, uPeriod: { value: o.period }, uTurn: { value: o.turn }, uStretch: { value: o.stretch }, uGlow: { value: o.glow }, uPlate: { value: o.plate },
         uSize: { value: new Vector2(...o.size) }, uVeil: { value: new Vector2(...(o.veil ?? [0, 0])) }, uRagged: { value: o.ragged },
