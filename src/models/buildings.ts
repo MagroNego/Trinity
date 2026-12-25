@@ -15,6 +15,8 @@ export const BUILDING_MATERIALS: Record<string, AsciiMaterialDef> = {
   viga: { glyphs: 'HMWN#I][!i:', color: '#633a20', ink: [0.3, 0.7], variety: 0.5, contour: 0, crease: 0, detail: { size: [0.16, 0.16, 0.16], strength: 0.4 } },
   travessa: { glyphs: 'HM#%8=+~:', color: '#a87a4c', ink: [0.34, 0.86], variety: 0.4, contour: 0, crease: 0 },
   tabua: { glyphs: 'HMN#%8I][}{!i:;', color: '#8f6540', ink: [0.24, 0.9], gamma: 1.15, variety: 1, contour: 0, crease: 0, pattern: { kind: 'planks', size: [0.2, 1.7], strength: 0.95, relief: 0.4, tint: '#6d5846' } },
+  // Tábua sem pintura, cinza de sol e chuva: separa a parede da estrutura escura.
+  'tabua-velha': { glyphs: 'HMN#%8I][}{!i:;', color: '#a8957c', ink: [0.3, 0.95], gamma: 1.05, variety: 1, contour: 0, crease: 0, pattern: { kind: 'planks', size: [0.24, 1.5], strength: 0.95, relief: 0.4, tint: '#8a8784' } },
   telha: { glyphs: '#%&8UuOo0nmC=+:;.', color: '#b85a3e', ink: [0.3, 0.98], gamma: 1.05, variety: 1, contour: 1.2, crease: 0.9, pattern: { kind: 'tiles', size: [0.3, 0.27], strength: 0.95, relief: 0.6, tint: '#7c4f48' } },
   ferragem: { glyphs: '#%8X=+:', color: '#6f7580', ink: [0.35, 1], variety: 0.3, contour: 0 },
   // De noite a janela acende; de dia o vidro só reflete o céu.
@@ -102,7 +104,7 @@ export interface HouseOptions {
   /** Altura da base de pedra. */
   base?: number;
   /** Parede acima da base: `reboco` com enxaimel ou `tabua`. */
-  skin?: 'reboco' | 'tabua';
+  skin?: 'reboco' | 'tabua' | 'tabua-velha';
   /** Vãos da empena da frente e do lado direito. */
   front?: readonly Opening[];
   side?: readonly Opening[];

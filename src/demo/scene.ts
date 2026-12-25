@@ -147,7 +147,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   const cottage = house();
   // Galpão: os mesmos módulos em outra proporção, de tábuas e sem chaminé.
   const shed = house({
-    width: 2.5, length: 2.2, walls: 1.95, roof: 0.95, base: 0.22, skin: 'tabua', chimney: false, shutters: false,
+    width: 2.5, length: 2.2, walls: 1.95, roof: 0.95, base: 0.22, skin: 'tabua-velha', chimney: false, shutters: false,
     front: [{ kind: 'door', x: -0.1, width: 1.15, bottom: 0.08, height: 1.6 }], side: [{ kind: 'window', x: 0, width: 0.5, bottom: 1.05, height: 0.45 }],
   });
   shed.object.remove(shed.light);

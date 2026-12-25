@@ -1,5 +1,5 @@
 /** Lampiões, braseiros e tochas feitos por código, cada um com a sua luz. */
-import { type BufferGeometry, CylinderGeometry, Group, LatheGeometry, Mesh, MeshBasicMaterial, PointLight, Quaternion, Vector2, Vector3 } from 'three';
+import { type BufferGeometry, CylinderGeometry, Group, LatheGeometry, Mesh, MeshBasicMaterial, PointLight, Quaternion, SphereGeometry, Vector2, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { AsciiMaterialDef } from 'glifo3d';
 import { Kit } from './kit';
@@ -17,6 +17,8 @@ export const LAMP_MATERIALS: Record<string, AsciiMaterialDef> = {
   'vidro-quente': { glyphs: '@#8%&0', color: '#ffab4a', core: '#fff2c0', ink: [0.88, 1], variety: 0.25, contour: 0, crease: 0, glow: 1.5 },
   'vidro-frio': { glyphs: '@#8%&0', color: '#5cc0ff', core: '#e8fbff', ink: [0.88, 1], variety: 0.25, contour: 0, crease: 0, glow: 1.5 },
   'vidro-apagado': { glyphs: 'xs=+:', color: '#8397a6', ink: [0.25, 0.8], variety: 0.2, contour: 0, crease: 0 },
+  // Brasa acesa mesmo sem chama: de dia é ela que diz que aquilo é um braseiro.
+  brasa: { glyphs: '@%#8&*o', color: '#e0451c', core: '#ffb347', ink: [0.6, 1], variety: 1, contour: 0, crease: 0, glow: 0.75, detail: { size: [0.07, 0.07, 0.07], strength: 0.75 } },
   // Pouco `hold`: o fogo precisa trocar de glifo, ou congela.
   chama: {
     glyphs: '@8&S$s*o+^~:', color: '#ff5414', core: '#ffe07a', ink: [0.66, 1], gamma: 1.1, variety: 0.5, contour: 0, crease: 0, hold: 0.3, glow: 1.15,
@@ -26,7 +28,7 @@ export const LAMP_MATERIALS: Record<string, AsciiMaterialDef> = {
 
 const nameOf = (mesh: Mesh) => (mesh.material as MeshBasicMaterial).name;
 /** Fogo e vidro aceso não fazem sombra: a luz está dentro deles. */
-const GLOWING = new Set(['vidro-quente', 'vidro-frio', 'chama']);
+const GLOWING = new Set(['vidro-quente', 'vidro-frio', 'chama', 'brasa']);
 export const castsShadow = (mesh: Mesh) => !GLOWING.has(nameOf(mesh)) && !mesh.userData.open;
 
 export interface LightSource {
@@ -150,8 +152,10 @@ export function brazier(seed: number, { height = 0.62, intensity = 4.2, distance
     ...[0, 1, 2].map((i) => rod(around(i, 3, 0.23, height * 0.36), around(i + 1, 3, 0.23, height * 0.36), 0.016)),
   ]);
   const bowl = mergeGeometries([tube(0.25, 0.12, 0.19, height - 0.095, 14), tube(0.28, 0.27, 0.05, height, 14)]);
-  const wood = mergeGeometries([0, 1, 2, 3].map((i) => rod(around(i, 4, 0.19, height), around(i + 2, 4, 0.03, height + 0.22), 0.036)));
-  return burning(seed, [part(iron, 'ferro'), part(bowl, 'bacia'), part(wood, 'estaca')], height + 0.05, 0.17, 0.62, 5, intensity, distance);
+  // Três toras em pé, afastadas: entre elas aparece o monte de brasas.
+  const wood = mergeGeometries([0, 1, 2].map((i) => rod(around(i, 3, 0.2, height), around(i, 3, 0.03, height + 0.24), 0.032)));
+  const coals = new SphereGeometry(0.235, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2).deleteAttribute('uv').scale(1, 0.5, 1).translate(0, height + 0.01, 0);
+  return burning(seed, [part(iron, 'ferro'), part(bowl, 'bacia'), part(coals, 'brasa'), part(wood, 'estaca')], height + 0.05, 0.17, 0.62, 5, intensity, distance);
 }
 
 /** Tocha de mão: vara com a ponta enrolada em pano. A origem é onde a mão segura, a `grip` do pé da vara. */
