@@ -5,6 +5,8 @@ import type { ShadowView } from './shadow';
 
 export const MAX_DIRECTIONAL = 4;
 export const MAX_POINT = 8;
+/** Em metros: a que distância de perder o lugar uma luz começa a sumir. */
+const HANDOVER = 1.5;
 /** Sombras de contato na tela ao mesmo tempo. */
 export const MAX_CONTACT = 16;
 
@@ -98,14 +100,17 @@ export class LightRig {
       } else if ((o as Mesh).material || (o as LooseGlyphs).isLooseGlyphs) onDrawable(o);
     });
     u.uDirCount.value = dirs;
+    let limit = Infinity;
     if (this.seen.length > MAX_POINT) {
       this.seen.sort((a, b) => a.away - b.away);
+      limit = this.seen[MAX_POINT]!.away;
       extra += this.seen.length - MAX_POINT;
       this.seen.length = MAX_POINT;
     }
-    this.seen.forEach(({ light: l, at }, i) => {
+    this.seen.forEach(({ light: l, at, away }, i) => {
       u.uPointPosition.value[i]!.copy(at);
-      u.uPointColor.value[i]!.copy(l.color).multiplyScalar(l.intensity);
+      // Perto de perder a vez para outra, a luz vai sumindo: quando a troca vem, já não há salto.
+      u.uPointColor.value[i]!.copy(l.color).multiplyScalar(l.intensity * Math.min(1, (limit - away) / HANDOVER));
       u.uPointRange.value[i]!.set(l.distance, l.decay);
       u.uPointShadow.value[i] = l.castShadow ? shadowReach(l.distance) : 0;
     });
