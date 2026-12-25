@@ -26,6 +26,9 @@ export const REALMS: readonly { id: Chapter; numeral: string; name: string; line
 /** Onde ninguém luta: as lojas, a igreja e a porta da torre. */
 export const HAVEN = { id: 'refugio', name: 'Refúgio da Vigília', line: 'Aqui o sino ainda toca por quem volta.' } as const;
 /** O que vem escrito no cartão de entrada de um lugar. */
+/** O nome vem de fora (endereço da página, linha de comando): só passa se o lugar existir. */
+export const isRealm = (id: string): id is RealmId => id === 'refugio' || REALMS.some((r) => r.id === id) || FLOORS.some((f) => f.id === id);
+
 export function cardOf(id: RealmId): { over: string; name: string; line: string } {
   const r = REALMS.find((c) => c.id === id), f = FLOORS[floorOf(id) - 1];
   if (f) return { over: `Andar ${f.numeral}`, name: f.name, line: f.line };
