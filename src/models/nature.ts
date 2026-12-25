@@ -4,7 +4,7 @@
  * zoom do demo; menores que isso, sumiriam na escolha do glifo.
  */
 import {
-  BufferAttribute, BufferGeometry, CatmullRomCurve3, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, Quaternion, Vector3,
+  BufferAttribute, BufferGeometry, CatmullRomCurve3, CircleGeometry, CylinderGeometry, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, Quaternion, Vector3,
 } from 'three';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -12,12 +12,15 @@ import type { AsciiMaterialDef } from 'glifo3d';
 
 /** Materiais usados pelas malhas deste arquivo; o nome da malha é o nome do material. */
 export const NATURE_MATERIALS: Record<string, AsciiMaterialDef> = {
-  pedra: { glyphs: '8@%&#0S$B9653ZXox=+:;', color: '#a4a7ad', ink: [0.24, 0.95], variety: 1, pattern: { kind: 'cells', size: [0.34, 0.26], strength: 0.55, relief: 0.4, tint: '#8f9484' } },
+  pedra: { glyphs: '8@%&#0S$B9653ZXox=+:;', color: '#a4a7ad', ink: [0.24, 0.95], variety: 1, pattern: { kind: 'cells', size: [0.34, 0.26], strength: 0.6, relief: 0.45, grain: 0.45, tint: '#8f9484' } },
   tronco: { glyphs: '8%&#HMWN$E3IJ!][}{i:;', color: '#8a6647', ink: [0.26, 0.9], variety: 0.9, pattern: { kind: 'planks', size: [0.13, 0.55], strength: 0.9, relief: 0.5, tint: '#6d5a48' } },
   folha: { glyphs: '&%@8#S$GQ693CaeoscvY*+~^:;', color: '#6f9a54', ink: [0.2, 0.92], variety: 1, crease: 0, inner: 0, pattern: { kind: 'cells', size: [0.36, 0.3], strength: 0.75, relief: 0.8, grain: 0.5, tint: '#94a34a' } },
   pinheiro: { glyphs: '&%@8#$AMWXYVvy*+^:;', color: '#4f8468', ink: [0.2, 0.9], variety: 1, crease: 0, inner: 0, pattern: { kind: 'planks', size: [0.2, 0.42], strength: 0.7, relief: 0.7, grain: 0.5, tint: '#3f7a72' } },
   arbusto: { glyphs: '&%@8#S$GQ693CaeoscvY*+~^:;', color: '#8fa24a', ink: [0.2, 0.92], variety: 1, crease: 0, inner: 0, pattern: { kind: 'cells', size: [0.2, 0.17], strength: 0.75, relief: 0.8, grain: 0.5, tint: '#b0a04a' } },
   capim: { glyphs: 'WYVvy*+^:;,', color: '#a3ad5c', ink: [0.3, 0.9], variety: 0.6, crease: 0 },
+  junco: { glyphs: 'WYVvy*+^:;,', color: '#7fa65a', ink: [0.3, 0.9], variety: 0.6, crease: 0 },
+  taboa: { glyphs: '#8%MH', color: '#a0683c', ink: [0.5, 0.95], variety: 0.4, contour: 0 },
+  ninfeia: { glyphs: 'oOQCUucn', color: '#5f9a4e', ink: [0.4, 0.9], variety: 0.8, contour: 0.8, crease: 0 },
   'flor-branca': { glyphs: '+*', color: '#e6e1ee', ink: [0.32, 0.95], variety: 1, contour: 0, crease: 0 },
   'flor-amarela': { glyphs: '+*', color: '#ecc24e', ink: [0.32, 0.95], variety: 1, contour: 0, crease: 0 },
   'flor-roxa': { glyphs: '+*', color: '#b283e0', ink: [0.32, 0.95], variety: 1, contour: 0, crease: 0 },
@@ -220,7 +223,7 @@ export function bush(seed: number, size = 0.42, fruit = false): Group {
 }
 
 /** Touceira de capim: lâminas que abrem para fora e pendem na ponta. Malha `capim`. */
-export function grass(seed: number, size = 0.34, blades = 9): Group {
+export function grass(seed: number, size = 0.34, blades = 9, material = 'capim'): Group {
   const r = random(seed), out = new Builder(), STEPS = 5;
   for (let i = 0; i < blades; i++) {
     const a = (i / blades) * Math.PI * 2 + r() * 0.5, side = new Vector3(-Math.sin(a), 0, Math.cos(a));
@@ -233,8 +236,11 @@ export function grass(seed: number, size = 0.34, blades = 9): Group {
       for (const c of [p, q, u, q, v, u]) out.push(c, n);
     }
   }
-  return new Group().add(mesh('capim', [out.build()]));
+  return new Group().add(mesh(material, [out.build()]));
 }
+
+/** Lâminas finas vão para a grade fina, onde cabem duas ou três por célula da grande. */
+export const natureLayer = (_mesh: Mesh, source: { name: string }) => (/^(capim|junco|taboa)$/.test(source.name) ? 'detail' : 'scenery');
 
 /** Moita de flores baixas: `count` flores espalhadas num raio, todas da mesma cor (`branca`, `amarela` ou `roxa`). */
 export function flowers(seed: number, kind: 'branca' | 'amarela' | 'roxa', count = 9, radius = 0.7): Group {
@@ -244,4 +250,28 @@ export function flowers(seed: number, kind: 'branca' | 'amarela' | 'roxa', count
     out.push(new IcosahedronGeometry(size, 1).deleteAttribute('uv').translate(Math.cos(a) * far, 0.09 + r() * 0.08, Math.sin(a) * far));
   }
   return new Group().add(mesh(`flor-${kind}`, out));
+}
+
+/** Touceira de taboas para a beira d'água: juncos altos e espigas marrons. */
+export function reeds(seed: number, size = 0.62, heads = 3): Group {
+  const r = random(seed), turn = r() * 6, tops: BufferGeometry[] = [], stems: BufferGeometry[] = [];
+  for (let i = 0; i < heads; i++) {
+    const a = turn + (i / heads) * Math.PI * 2 + r() * 0.5, far = 0.2 + r() * 0.1, tall = size * (1.05 + ((i * 0.618) % 1) * 0.5), x = Math.cos(a) * far, z = Math.sin(a) * far;
+    tops.push(new CylinderGeometry(0.03, 0.036, 0.17, 7).deleteAttribute('uv').translate(x, tall, z));
+    stems.push(new CylinderGeometry(0.01, 0.014, tall, 5).deleteAttribute('uv').translate(x, tall / 2, z));
+  }
+  return grass(seed, size, 11, 'junco').add(mesh('junco', stems), mesh('taboa', tops));
+}
+
+/** Folhas redondas boiando; o ponto mais baixo fica em y = 0, na linha d'água. Uma delas tem flor. */
+export function lilies(seed: number, count = 4, radius = 0.42): Group {
+  const r = random(seed), pads: BufferGeometry[] = [];
+  let flower: BufferGeometry[] = [];
+  for (let i = 0; i < count; i++) {
+    const a = i * 2.4 + r() * 0.5, far = radius * Math.sqrt((i + 0.3) / count), size = 0.13 + r() * 0.07, x = Math.cos(a) * far, z = Math.sin(a) * far;
+    // Um corte de fatia, como na planta de verdade.
+    pads.push(new CircleGeometry(size, 14, r() * 6, 5.6).deleteAttribute('uv').rotateX(-Math.PI / 2).translate(x, 0.012 + i * 0.002, z));
+    if (i === 0) flower = [new IcosahedronGeometry(0.075, 1).deleteAttribute('uv').translate(x, 0.06, z)];
+  }
+  return new Group().add(mesh('ninfeia', pads), mesh('flor-branca', flower));
 }
