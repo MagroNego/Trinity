@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { MaterialLibrary } from '../../src/engine/materials/library';
 import { barrel, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, well, woodpile } from '../../src/models/buildings';
 import { brazier, castsShadow, lamp, LAMP_MATERIALS, torch } from '../../src/models/lamps';
-import { bush, flowers, grass, lilies, NATURE_MATERIALS, pine, reeds, rocks, tree } from '../../src/models/nature';
+import { bush, flowers, grass, lilies, NATURE_MATERIALS, pebbles, pine, reeds, rocks, tree } from '../../src/models/nature';
 
 const MAKERS: Record<string, (seed: number) => Group> = {
-  tree, pine, rocks, bush: (s) => bush(s, 0.42, true), grass, flowers: (s) => flowers(s, 'roxa'), reeds, lilies, torch: (s) => torch(s).object, brazier: (s) => brazier(s).object,
+  tree, pine, rocks, bush: (s) => bush(s, 0.42, true), grass, flowers: (s) => flowers(s, 'roxa'), reeds, lilies, pebbles, torch: (s) => torch(s).object, brazier: (s) => brazier(s).object,
   lamp: () => lamp(1.5, 'vidro-quente', '#fff').object, house: () => house().object, shed: () => house({ skin: 'tabua', chimney: false, roof: 0.9, shutters: false }).object,
   barrel: () => barrel(), well: () => well(), woodpile: (s) => woodpile(s), fence: () => fence([[0, 0], [2, 1], [2.5, 3]]),
 };

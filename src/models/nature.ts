@@ -24,6 +24,7 @@ export const NATURE_MATERIALS: Record<string, AsciiMaterialDef> = {
   'flor-branca': { glyphs: '+*', color: '#e6e1ee', ink: [0.32, 0.95], variety: 1, contour: 0, crease: 0 },
   'flor-amarela': { glyphs: '+*', color: '#ecc24e', ink: [0.32, 0.95], variety: 1, contour: 0, crease: 0 },
   'flor-roxa': { glyphs: '+*', color: '#b283e0', ink: [0.32, 0.95], variety: 1, contour: 0, crease: 0 },
+  seixo: { glyphs: '.,:;coO0', color: '#a89a8a', ink: [0.3, 0.95], variety: 1, contour: 0, crease: 0 },
   fruta: { glyphs: '@0o*', color: '#e0604c', ink: [0.7, 1], variety: 0, contour: 0 },
 };
 
@@ -252,6 +253,16 @@ export function flowers(seed: number, kind: 'branca' | 'amarela' | 'roxa', count
     out.push(new IcosahedronGeometry(size, 1).deleteAttribute('uv').translate(Math.cos(a) * far, 0.09 + r() * 0.08, Math.sin(a) * far));
   }
   return new Group().add(mesh(`flor-${kind}`, out));
+}
+
+/** Pedrinhas soltas no chão, achatadas e baixas: dá para pisar nelas. */
+export function pebbles(seed: number, count = 9, radius = 0.7): Group {
+  const r = random(seed), out: BufferGeometry[] = [];
+  for (let i = 0; i < count; i++) {
+    const a = i * 2.4 + r(), far = radius * Math.sqrt((i + 0.4) / count), size = 0.03 + r() * r() * 0.05;
+    out.push(new IcosahedronGeometry(size, 1).deleteAttribute('uv').scale(1.2, 0.6, 0.9).rotateY(r() * 6).translate(Math.cos(a) * far, size * 0.3, Math.sin(a) * far));
+  }
+  return new Group().add(mesh('seixo', out));
 }
 
 /** Touceira de taboas para a beira d'água: juncos altos e espigas marrons. */
