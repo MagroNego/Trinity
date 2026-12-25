@@ -33,6 +33,7 @@ async function start(): Promise<Game> {
   const [game] = await Promise.all([createGame(canvas, ...size()), document.fonts.load(`40px ${FACE}`), document.fonts.load('16px "Letra do mundo"')]), { engine, fight } = game;
   const skin = new Skin(engine, ui), input = new Input(settings), hud = new Hud(settings), cinema = new Cinema(skin);
   ui.append(hud.root);
+  hud.resize(skin);
   let playing = false, tally = freshTally(), over = false, lens = 0, shape = size().join();
   const applied = () => { game.setGraphics(settings.graphics, lens); const s = size(); if (s.join() !== shape) { shape = s.join(); game.resize(...s); } };
   const setLens = (v: number) => { lens = v; applied(); };
@@ -82,7 +83,7 @@ async function start(): Promise<Game> {
   input.onPause = pause;
   input.onDevice = (pad) => { hud.pad = pad; menu.setPad(pad); };
   addEventListener('blur', pause);
-  addEventListener('resize', () => { applied(); skin.resize(); });
+  addEventListener('resize', () => { applied(); skin.resize(); hud.resize(skin); });
 
   const query = new URLSearchParams(location.search), wave = query.get('onda'), chapter = REALMS.find((r) => r.id === (query.get('capitulo') ?? (wave === null ? '' : 'lua')));
   if (chapter) { game.travel(chapter.id); wear(chapter.id); playing = true; closeMenu(); if (wave !== null) game.skipTo(Number(wave)); } else toTitle();
@@ -141,6 +142,7 @@ async function start(): Promise<Game> {
       menu.paint(skin, now, part);
       cinema.paint(now, part);
       for (const c of [skin.veil, skin.fine, skin.top]) c.flush();
+      if (playing && !menu.now) hud.paint(skin.time);
     }
     hud.root.classList.toggle('fora', !playing || !!menu.now || cinema.wide);
     document.body.classList.toggle('mira', playing && !menu.now);

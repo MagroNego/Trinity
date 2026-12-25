@@ -26,22 +26,26 @@ export const ramp = (v: number, r = 0.5): string => RAMP[Math.round(clamp(v + (r
 
 export class Cells {
   readonly canvas = document.createElement('canvas');
-  readonly w: number;
-  readonly h: number;
+  w = 1;
+  h = 1;
   cols = 0;
   rows = 0;
   private readonly ctx = this.canvas.getContext('2d')!;
   private image!: ImageData;
-  private readonly bits: Uint8Array;
+  private bits!: Uint8Array;
   /** Glifo e quatro cores por célula, agora e no que já está na tela. */
   private next = new Uint32Array(0);
   private shown = new Uint32Array(0);
 
   constructor(atlas: Pick<GlyphAtlas, 'cellWidth' | 'cellHeight' | 'bitmaps'>, className: string) {
+    this.use(atlas);
+    this.canvas.className = className;
+  }
+  /** Troca o tamanho da célula. Pede um `resize` em seguida. */
+  use(atlas: Pick<GlyphAtlas, 'cellWidth' | 'cellHeight' | 'bitmaps'>): void {
     this.w = atlas.cellWidth;
     this.h = atlas.cellHeight;
     this.bits = atlas.bitmaps;
-    this.canvas.className = className;
   }
 
   /** Tamanho em pixels de tela. */
@@ -72,11 +76,12 @@ export class Cells {
     this.next[i + 1] = ((byte(c[0]) << 24) | (byte(c[1]) << 16) | (byte(c[2]) << 8) | byte(a)) >>> 0;
   }
 
-  /** Leva à tela o que mudou desde a última vez. */
+  /** Leva à tela o que mudou desde a última vez, em faixas: duas mudanças em cantos opostos não custam a tela inteira. */
   flush(): void {
     const { cols, rows, w, h, next, shown, bits, image } = this, { data, width } = image;
     let x0 = cols, x1 = -1, y0 = rows, y1 = -1;
-    for (let y = 0, i = 0; y < rows; y++) for (let x = 0; x < cols; x++, i += 3) {
+    const push = () => { if (x1 >= 0) this.ctx.putImageData(image, 0, 0, x0 * w, y0 * h, (x1 - x0 + 1) * w, (y1 - y0 + 1) * h); x0 = cols; x1 = -1; y0 = rows; y1 = -1; };
+    for (let y = 0, i = 0; y < rows; y++) { if (y > y1 + 1) push(); for (let x = 0; x < cols; x++, i += 3) {
       const g = next[i]!, ink = next[i + 1]!, tone = next[i + 2]!;
       if (g === shown[i] && ink === shown[i + 1] && tone === shown[i + 2]) continue;
       shown[i] = g; shown[i + 1] = ink; shown[i + 2] = tone;
@@ -94,8 +99,8 @@ export class Cells {
           data[d + 3] = a * 255;
         }
       }
-    }
-    if (x1 >= 0) this.ctx.putImageData(image, 0, 0, x0 * w, y0 * h, (x1 - x0 + 1) * w, (y1 - y0 + 1) * h);
+    } }
+    push();
   }
 }
 
@@ -103,8 +108,10 @@ export class Cells {
 export interface Engraving { cols: number; rows: number; glyphs: Uint8Array; cover: Float32Array }
 const BODY = '8@%&#0$', EDGES = "/\\|-_()<>LJ7TYVvAF[]{}rj'`.,:;i!".split('');
 
-/** `draw` recebe um contexto em pixels de tela, do tamanho da área pedida. */
-export function engrave(atlas: GlyphAtlas, cols: number, rows: number, draw: (g: CanvasRenderingContext2D, width: number, height: number) => void): Engraving {
+/** Só traço na beira e um caractere no cheio, como nos objetos da cena. */
+const PLAIN = '/\\|-_()'.split('');
+/** `draw` recebe um contexto em pixels de tela, do tamanho da área pedida. `plain` usa só traço na beira e `8` no cheio. */
+export function engrave(atlas: GlyphAtlas, cols: number, rows: number, draw: (g: CanvasRenderingContext2D, width: number, height: number) => void, plain = false): Engraving {
   const { samplesX: sx, samplesY: sy, sampleCount, shapes, cellWidth: w, cellHeight: h } = atlas, sheet = document.createElement('canvas'), over = 2;
   sheet.width = cols * sx * over;
   sheet.height = rows * sy * over;
@@ -112,7 +119,7 @@ export function engrave(atlas: GlyphAtlas, cols: number, rows: number, draw: (g:
   g.scale(sheet.width / (cols * w), sheet.height / (rows * h));
   g.fillStyle = g.strokeStyle = '#fff';
   draw(g, cols * w, rows * h);
-  const { data } = g.getImageData(0, 0, sheet.width, sheet.height), glyphs = new Uint8Array(cols * rows), cover = new Float32Array(cols * rows), v = new Float32Array(sampleCount), edges = EDGES.map(glyph);
+  const { data } = g.getImageData(0, 0, sheet.width, sheet.height), glyphs = new Uint8Array(cols * rows), cover = new Float32Array(cols * rows), v = new Float32Array(sampleCount), edges = (plain ? PLAIN : EDGES).map(glyph);
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
     let sum = 0;
     // A forma do atlas começa pela linha de baixo.
@@ -124,6 +131,7 @@ export function engrave(atlas: GlyphAtlas, cols: number, rows: number, draw: (g:
     const c = sum / sampleCount, at = y * cols + x;
     if (c < 0.05) continue;
     cover[at] = c;
+    if (plain && c > 0.66) { glyphs[at] = glyph('8'); continue; }
     if (c > 0.8) { glyphs[at] = glyph(BODY[Math.floor(wild(x, y) * BODY.length)]!); continue; }
     let best = -Infinity;
     for (const e of edges) { let dot = 0; for (let k = 0; k < sampleCount; k++) dot += (v[k]! - c) * shapes[e * sampleCount + k]!; if (dot > best) { best = dot; glyphs[at] = e; } }

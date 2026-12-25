@@ -196,8 +196,8 @@ export function lanternOn(c: Cells, frame: Engraving, flame: Engraving, px: numb
   for (let y = 0; y < y0; y++) { const s = y / y0, x = Math.floor((topX + (px - topX) * s * s) / c.w), v = 0.35 + 0.65 * s ** 3; c.ink(x, y, y % 2 ? '8' : ':', mix(RUST, BRASS, v), k * (0.4 + 0.6 * v)); }
   for (let y = 0; y < frame.rows; y++) for (let x = 0; x < frame.cols; x++) {
     const i = y * frame.cols + x, f = flame.cover[i]!, b = frame.cover[i]!;
-    if (b > 0) { const lit = clamp(1.25 - Math.abs(y / frame.rows - 0.6) * 1.5 - 0.35 * Math.abs(x / frame.cols - 0.42)); c.tone(x0 + x, y0 + y, mix(NIGHT, BRASS, 0.42 * b * lit), k * Math.min(1, b * 1.6)); c.ink(x0 + x, y0 + y, frame.glyphs[i]!, mix(RUST, mix(BRASS, PALE, 0.3), lit), k); }
-    else if (f > 0) { const hot = clamp(f * beat); c.tone(x0 + x, y0 + y, mix(NIGHT, MOONFIRE, 0.75 * hot), k); c.ink(x0 + x, y0 + y, flame.glyphs[i]!, mix(MOONFIRE, PALE, hot), k); }
+    if (b > 0) { const lit = clamp(1.25 - Math.abs(y / frame.rows - 0.6) * 1.5 - 0.35 * Math.abs(x / frame.cols - 0.42)); if (b > 0.6) c.tone(x0 + x, y0 + y, mix(NIGHT, BRASS, 0.42 * b * lit), k); c.ink(x0 + x, y0 + y, frame.glyphs[i]!, mix(RUST, mix(BRASS, PALE, 0.3), lit), k); }
+    else if (f > 0) { const hot = clamp(f * beat); if (f > 0.6) c.tone(x0 + x, y0 + y, mix(NIGHT, MOONFIRE, 0.75 * hot), k); c.ink(x0 + x, y0 + y, flame.glyphs[i]!, mix(MOONFIRE, PALE, hot), k); }
   }
 }
 /** A luz dela na noite em volta, só em tom, e uns poucos ciscos que sobem nela. Por cima de `dusk`. */
