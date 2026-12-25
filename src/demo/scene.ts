@@ -11,6 +11,8 @@ import { bush, flowers, grass, lilies, NATURE_MATERIALS, natureLayer, pebbles, p
 import { type Bed, drift, foamLines, gravel, LEVEL, RIVER_MATERIALS, riverStones, type Stone, stoneFoam, waterway } from '../models/river';
 import { HIGHLAND_MATERIALS, snowfall, snowyPine } from '../models/highland';
 import { waterfall, WATERFALL_MATERIALS } from '../models/waterfall';
+import { type Arena, arena, ARENA_MATERIALS } from '../game/arena';
+import { PATH } from '../game/place';
 import { loadModel } from './model';
 import { GROUND_MATERIALS, groundWithWater } from './props';
 import { ROUTE_SECONDS, routeAt, type RouteStep, Walker } from './walker';
@@ -49,8 +51,14 @@ export interface DemoScene {
   /** O braço que leva a foice no ombro. O jogo o solta durante um golpe. */
   carry: { weight: number };
   walker: Walker;
+  arena: Arena;
+  /** O sol, ou a lua, e o céu. `setMood` acerta os dois; o jogo pode mudar depois. */
+  sun: DirectionalLight;
+  sky: HemisphereLight;
   /** Move o personagem um passo de tempo. */
   step(dt: number, order: RouteStep): void;
+  /** Só o corpo e o relógio, com `walker` já no lugar: para quem tem regras de movimento próprias. */
+  advance(dt: number): void;
   /** Pose parada e capa em repouso, depois de pôr o personagem em outro lugar. */
   settle(): void;
   /** Passa o tempo do mundo (fogo, água, vento) sem mexer no personagem. */
@@ -163,7 +171,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   const engine = new AsciiEngine({ canvas, width, height, cell });
   const m = engine.materials;
 
-  for (const [name, def] of Object.entries({ ...CAST_MATERIALS, ...GROUND_MATERIALS, ...RIVER_MATERIALS, ...BUILDING_MATERIALS, ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...MAGIC_MATERIALS, ...WATERFALL_MATERIALS, ...HIGHLAND_MATERIALS, ...LEAF_MATERIALS })) m.define(name, def);
+  for (const [name, def] of Object.entries({ ...CAST_MATERIALS, ...GROUND_MATERIALS, ...RIVER_MATERIALS, ...BUILDING_MATERIALS, ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...MAGIC_MATERIALS, ...WATERFALL_MATERIALS, ...HIGHLAND_MATERIALS, ...LEAF_MATERIALS, ...ARENA_MATERIALS })) m.define(name, def);
 
   const model = await loadModel();
 
@@ -174,7 +182,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   engine.add(groundWithWater(way, [
     // Da porta à clareira, e dela para fora do mapa pelos dois lados.
     { material: 'terra', seed: 3, points: [[-2.4, -1.0, 0.5], [-1.9, 0.0, 0.42], [-0.6, 0.85, 0.6], [1.2, 0.95, 0.72], [2.9, 0.55, 0.62], [3.7, -0.9, 0.5], [5.6, -2.3, 0.42], [9, -3.4, 0.45], [16, -5, 0.5]] },
-    { material: 'terra', seed: 8, points: [[-0.6, 0.8, 0.4], [-1.5, 2.1, 0.42], [-2.2, 4, 0.4], [-2.4, 7, 0.45], [-1.5, 14, 0.5]] },
+    { material: 'terra', seed: 8, points: [[-0.6, 0.8, 0.4], [-1.5, 2.1, 0.42], [-2.2, 4, 0.4], ...PATH] },
     { material: 'laje', seed: 5, points: [[-2.4, -1.15, 0.62], [-2.35, -0.6, 0.6], [-2.05, -0.05, 0.42]] },
   ]), { material: byName, castShadow: false, layer: waterLayer });
   // O corpo da queda vai para a grade fina; as gotas são glifos soltos, que não têm grade.
@@ -229,7 +237,18 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     tree.position.set(x, fall.level(x, z), z);
     woods.push(tree);
   }
-  const plants = [...garden(), ...woods];
+  // No fim da trilha, a arena.
+  const ruin = arena();
+  engine.add(ruin.object, { material: byName });
+  engine.add(ruin.inlay, { material: byName, layer: 'detail', castShadow: false }).position.copy(ruin.object.position);
+  engine.add(ruin.arch, { material: byName, layer: 'detail', castShadow: false }).position.copy(ruin.object.position);
+  for (const stone of ruin.stones) engine.add(stone.object, { material: byName, layer: (_mesh, source) => (/^inciso/.test(source.name) ? 'detail' : 'scenery') });
+  for (const f of ruin.fires) {
+    engine.add(f.object, { layer: 'detail', material: byName, castShadow: castsShadow });
+    engine.contact(f.object, 0.17);
+    lamps.push(f);
+  }
+  const plants = [...garden(), ...woods, ...ruin.plants];
   for (const object of plants) engine.add(object, { material: byName, layer: natureLayer });
   const leaves = fallingLeaves(plants, { floor: fall.level, water: way });
   engine.add(leaves.object, { layer: 'detail', material: byName, castShadow: false });
@@ -302,6 +321,13 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     return Math.abs(p.x) < 1.15 && Math.abs(p.z) < 0.36;
   };
   const blocked = (x: number, z: number) => (way.shore(x, z) < 0.1 && !onBridge(x, z)) || [0, 1, 2, 3, 4, 5].some((i) => fall.level(x + Math.cos(i * 1.05) * 0.5, z + Math.sin(i * 1.05) * 0.5) > 0);
+  const advance = (dt: number) => {
+    place();
+    animator.update(dt);
+    cloak.update(dt);
+    leaves.update(dt, walker.x, walker.z, walker.speed);
+    clock(engine.weather.time + dt);
+  };
   const step = (dt: number, order: RouteStep) => {
     const { x, z } = walker;
     walker.update(dt, order.want, order.walk);
@@ -311,11 +337,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
       else if (!blocked(x, walker.z)) walker.x = x;
       else { walker.x = x; walker.z = z; }
     }
-    place();
-    animator.update(dt);
-    cloak.update(dt);
-    leaves.update(dt, walker.x, walker.z, walker.speed);
-    clock(engine.weather.time + dt);
+    advance(dt);
   };
   /** Pose parada e capa em repouso, onde o personagem está agora. */
   const settle = () => { animator.reset(); cloak.reset(); leaves.reset(); };
@@ -332,7 +354,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   restart();
 
   return {
-    engine, model, hero, humanoid, animator, carry, walker, step, settle, restart, setMood,
+    engine, model, hero, humanoid, animator, carry, walker, sun, sky, arena: ruin, step, advance, settle, restart, setMood,
     get mood() { return mood; },
     wait: (dt) => clock(engine.weather.time + dt),
     playRoute(t) {

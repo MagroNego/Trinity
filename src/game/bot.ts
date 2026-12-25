@@ -1,0 +1,44 @@
+/** Um jogador de mentira, para as prévias e os testes: segue o caminho, bate, desvia na hora do golpe e usa as magias. */
+import { ARENA, fromCenter, PATH, type Spot } from './place';
+import { BOSS, DASH, type Fight, FOES, isFoe, type Orders, radiusOf, SPELLS } from './rules';
+
+const distance = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
+
+export function createBot(): (fight: Fight) => Orders {
+  let leg = 0, hold = false;
+  return (fight) => {
+    const { hero: h } = fight, go = (to: Spot, most = 1): Orders => { const d = distance(h, to); return d < 0.05 ? { x: 0, z: 0 } : { x: ((to.x - h.x) / d) * most, z: ((to.z - h.z) / d) * most }; };
+    if (h.life <= 0) return { x: 0, z: 0 };
+    // Uma tecla de ação por vez, solta no passo seguinte.
+    const press = (o: Orders): Orders => { if (hold) { hold = false; return { x: o.x, z: o.z }; } hold = true; return o; };
+    if (fight.fighting && fight.target.length) {
+      const near = [...fight.target].sort((a, b) => distance(h, a) - radiusOf(a) - distance(h, b) + radiusOf(b))[0]!, away = distance(h, near) - radiusOf(near);
+      const flee = (from: Spot): Orders => {
+        // Para longe do golpe, sem encostar no muro.
+        const d = distance(h, from) || 1, side = Math.sin(h.x * 3 + h.z) > 0 ? 1 : -1; let x = (h.x - from.x) / d, z = (h.z - from.z) / d;
+        if (fromCenter(h.x + x * DASH.distance, h.z + z * DASH.distance) > ARENA.r - 0.6) [x, z] = [z * side, -x * side];
+        return press({ x, z, dash: true });
+      };
+      for (const f of fight.foes) { const k = FOES[f.kind]; if (f.state === 'golpe' && !f.struck && f.t > k.from - 0.13 && f.t < k.to && distance(h, f) < k.reach + 0.7 && h.dash <= 0) return flee(f); }
+      const b = fight.boss;
+      if (b && h.dash <= 0) {
+        if ((b.state === 'varrida' || b.state === 'reves') && !b.struck && b.t > BOSS[b.state].from - 0.1 && b.t < BOSS[b.state].to && distance(h, b) < BOSS[b.state].reach + 1) return press({ x: Math.sin(b.heading + Math.PI) , z: Math.cos(b.heading + Math.PI), dash: true });
+        if (b.state === 'talho' && b.t > BOSS.talho.from - 0.14 && b.t < BOSS.talho.to) return press({ x: Math.cos(b.heading), z: -Math.sin(b.heading), dash: true });
+        if (b.state === 'salto' && b.t > BOSS.salto.from - 0.13 && b.t < BOSS.salto.to) return flee({ x: b.x + Math.sin(b.heading) * BOSS.salto.ahead, z: b.z + Math.cos(b.heading) * BOSS.salto.ahead });
+      }
+      for (const d of fight.hazards) if (d.fuse - d.t < 0.16 && distance(h, d) < d.radius + 0.4 && h.dash <= 0) return flee(d);
+      const to = go(near);
+      if (!h.act) {
+        if (h.moon >= SPELLS.lua.cost && fight.target.length && (b || fight.target.length > 2)) return press({ ...to, lua: true });
+        if (h.moon >= SPELLS.constelacao.cost + 20 && h.rest.constelacao <= 0 && (b ? b.life > 0 && h.moon < 80 : fight.target.length > 3)) return press({ ...to, constelacao: true });
+        if (away > 3 && away < 9 && h.moon >= 45 && h.rest.crescente <= 0 && !b) return press({ ...to, crescente: true });
+        if (away > 4.6 && h.dash <= 0) return press({ ...to, dash: true });
+      }
+      if (away < (isFoe(near) ? 2.1 : 2)) return press({ ...to, attack: true });
+      return to;
+    }
+    if (fight.closed) return distance(h, ARENA) > 2 ? go(ARENA) : { x: 0, z: 0 };
+    while (leg < PATH.length && distance(h, { x: PATH[leg]![0], z: PATH[leg]![1] }) < 0.7) leg++;
+    return go(leg < PATH.length ? { x: PATH[leg]![0], z: PATH[leg]![1] } : ARENA);
+  };
+}

@@ -1,0 +1,244 @@
+/** Regras da luta: rodam sem tela, então dá para jogar partidas inteiras aqui. */
+import { describe, expect, it } from 'vitest';
+import { createBot } from '../../src/game/bot';
+import { ARENA, CHECKPOINT, fromCenter, GATE, keepIn, keepNear, LEASH, offPath, PATH, POSTS, STONES, toWall } from '../../src/game/place';
+import { BOSS, DASH, type Boss, Fight, type Foe, FOES, type GameEvent, HERO, MOONLIT, type Orders, SLASHES, SPELLS, WAVES } from '../../src/game/rules';
+
+const START = { x: -2.4, z: 7, heading: 0 }, STILL: Orders = { x: 0, z: 0 }, STEP = 1 / 60;
+const run = (f: Fight, time: number, orders: Orders = STILL, each: () => void = () => {}): GameEvent[] => {
+  const seen: GameEvent[] = [];
+  for (let t = 0; t < time - 1e-9; t += STEP) { f.update(STEP, t === 0 ? orders : { x: orders.x, z: orders.z }); seen.push(...f.events); each(); }
+  return seen;
+};
+const count = (all: readonly GameEvent[], type: GameEvent['type']) => all.filter((e) => e.type === type).length;
+/** Herói no meio da arena, olhando para +z, com um único inimigo quieto à frente dele. */
+function duel(kind: Foe['kind'] = 'bruto', ahead = 1.8): { f: Fight; foe: Foe } {
+  const f = new Fight(START);
+  f.skipTo(kind === 'bruto' ? 2 : 0);
+  for (let i = 0; i < 600 && !f.foes.some((o) => o.kind === kind); i++) f.update(STEP, STILL);
+  const foe = f.foes.find((o) => o.kind === kind)!;
+  (f as unknown as { queue: unknown[] }).queue = [];
+  f.foes = [foe];
+  Object.assign(foe, { state: 'anda', t: 0, rest: 1e9, x: ARENA.x, z: ARENA.z + ahead });
+  Object.assign(f.hero, { x: ARENA.x, z: ARENA.z, heading: 0, safe: 0, act: null });
+  return { f, foe };
+}
+function boss(state: Boss['state'] = 'anda', ahead = 3.6): { f: Fight; b: Boss } {
+  const f = new Fight(START);
+  f.skipTo(WAVES.length);
+  for (let i = 0; i < 900 && f.stage !== 'chefe'; i++) f.update(STEP, STILL);
+  const b = f.boss!;
+  Object.assign(b, { x: ARENA.x, z: ARENA.z, heading: 0, state, t: 0, struck: false, y: 0, rest: 0 });
+  Object.assign(f.hero, { x: ARENA.x, z: ARENA.z + ahead, heading: Math.PI, safe: 0, act: null });
+  return { f, b };
+}
+
+describe('golpes: janela curta, dano alto', () => {
+  it('a lâmina só fere dentro da janela', () => {
+    const { f, foe } = duel(), life = foe.life, [s] = SLASHES;
+    run(f, s.from - STEP, { ...STILL, attack: true });
+    expect(foe.life).toBe(life);
+    run(f, s.to - s.from + 2 * STEP);
+    expect(foe.life).toBe(life - s.damage);
+  });
+  it('cada golpe fere cada inimigo uma vez só', () => {
+    const { f, foe } = duel(), seen = run(f, SLASHES[0].end + 0.2, { ...STILL, attack: true });
+    expect(count(seen, 'acerto')).toBe(1);
+    expect(foe.life).toBe(FOES.bruto.life - SLASHES[0].damage);
+  });
+  it('a janela é a mesma num computador lento', () => {
+    for (const dt of [1 / 144, 1 / 60, 1 / 20, 0.1, 0.135]) {
+      const { f, foe } = duel();
+      f.update(dt, { ...STILL, attack: true });
+      for (let t = dt; t < 0.6; t += dt) f.update(dt, STILL);
+      expect(foe.life, `passo de ${dt}`).toBe(FOES.bruto.life - SLASHES[0].damage);
+    }
+  });
+  it('as janelas são mesmo curtas, e o terceiro golpe é o mais forte', () => {
+    for (const s of SLASHES) expect(s.to - s.from).toBeLessThanOrEqual(0.12 + 1e-9);
+    expect(SLASHES[2].damage).toBeGreaterThan(2 * SLASHES[0].damage);
+  });
+  it('três toques seguidos encadeiam os três golpes', () => {
+    const { f } = duel('bruto', 6), order: number[] = [];
+    for (let t = 0; t < 1.4; t += STEP) { f.update(STEP, { ...STILL, attack: true }); for (const e of f.events) if (e.type === 'golpe') order.push(e.index); }
+    expect(order.slice(0, 3)).toEqual([0, 1, 2]);
+  });
+  it('não alcança quem está longe nem nas costas', () => {
+    for (const ahead of [SLASHES[0].reach + FOES.bruto.radius + 1.2, -2.2]) {
+      const { f, foe } = duel('bruto', ahead);
+      run(f, 0.5, { ...STILL, attack: true });
+      expect(foe.life, `a ${ahead} m`).toBe(FOES.bruto.life);
+    }
+  });
+});
+
+describe('investida', () => {
+  it('percorre a distância marcada em qualquer passo de tempo', () => {
+    for (const dt of [1 / 144, 1 / 60, 1 / 25]) {
+      const { f } = duel('bruto', -7);
+      f.update(dt, { x: 1, z: 0, dash: true });
+      for (let t = dt; f.hero.act?.kind === 'investida' && t < 1; t += dt) f.update(dt, STILL);
+      expect(f.hero.x - ARENA.x, `passo de ${dt}`).toBeCloseTo(DASH.distance, 1);
+    }
+  });
+  it('protege no começo, e depois não', () => {
+    for (const [late, hurt] of [[0.05, false], [DASH.safe + 0.12, true]] as const) {
+      const { f, foe } = duel('bruto', 1.6);
+      f.update(STEP, { x: 0, z: 1, dash: true });
+      run(f, late);
+      Object.assign(foe, { x: f.hero.x, z: f.hero.z - 1.4, heading: 0, state: 'golpe', t: FOES.bruto.from, struck: false });
+      run(f, STEP * 2);
+      expect(f.hero.life < HERO.life, `${late} s depois`).toBe(hurt);
+    }
+  });
+  it('só sai de novo depois da recarga', () => {
+    const { f } = duel('bruto', -8);
+    let dashes = 0;
+    for (let t = 0; t < DASH.rest * 2 - 0.05; t += STEP) { f.update(STEP, { x: Math.sin(t), z: Math.cos(t), dash: true }); dashes += count(f.events, 'investida'); }
+    expect(dashes).toBe(2);
+  });
+  it('o golpe colado nela sai com luar e fere mais', () => {
+    const { f, foe } = duel('bruto', 5.4);
+    f.update(STEP, { x: 0, z: 1, dash: true });
+    run(f, DASH.time);
+    run(f, 0.4, { ...STILL, attack: true });
+    expect(foe.life).toBe(FOES.bruto.life - SLASHES[0].damage * MOONLIT.bonus);
+  });
+});
+
+describe('magias', () => {
+  it('sem lua suficiente, nada sai e nada é gasto', () => {
+    const { f } = duel();
+    f.hero.moon = SPELLS.lua.cost - 1;
+    expect(count(run(f, 1, { ...STILL, lua: true }), 'lua')).toBe(0);
+    expect(f.hero.moon).toBe(SPELLS.lua.cost - 1);
+  });
+  it('a crescente atravessa todos na linha', () => {
+    const { f, foe } = duel('bruto', 3), other: Foe = { ...foe, id: 99, z: ARENA.z + 6, push: { x: 0, z: 0 } };
+    f.foes.push(other);
+    f.hero.moon = 50;
+    run(f, 1.2, { ...STILL, crescente: true });
+    expect([foe.life, other.life]).toEqual([FOES.bruto.life - SPELLS.crescente.damage, FOES.bruto.life - SPELLS.crescente.damage]);
+    expect(f.shots).toHaveLength(0);
+  });
+  it('a constelação marca e estoura; a lua cheia pega quem está embaixo', () => {
+    const a = duel('bruto', 4);
+    a.f.hero.moon = 60;
+    const seen = run(a.f, SPELLS.constelacao.cast + SPELLS.constelacao.fuse + 0.2, { ...STILL, constelacao: true });
+    expect([count(seen, 'constelacao'), count(seen, 'estouro')]).toEqual([1, 1]);
+    expect(a.foe.life).toBeLessThan(FOES.bruto.life);
+    const b = duel('bruto', 4);
+    b.f.hero.moon = SPELLS.lua.cost;
+    const moon = run(b.f, SPELLS.lua.cast + SPELLS.lua.fall + 0.2, { ...STILL, lua: true });
+    expect(count(moon, 'impacto-lua')).toBe(1);
+    expect(b.foe.state).toBe('morto');
+  });
+});
+
+describe('valquíria', () => {
+  const blow = (state: 'varrida' | 'reves' | 'talho', ahead: number) => { const { f, b } = boss(state, ahead); run(f, BOSS[state].to + 0.1, STILL, () => { b.heading = 0; }); return HERO.life - f.hero.life; };
+  it('acerta quem fica na área e poupa quem sai dela', () => {
+    expect(blow('varrida', 4)).toBe(BOSS.varrida.damage);
+    expect(blow('varrida', 8.5)).toBe(0);
+    expect(blow('talho', 4)).toBe(BOSS.talho.damage);
+  });
+  it('avisa todo golpe antes, com tempo de sair', () => {
+    const { f, b } = boss('anda', 5), first = new Map<string, number>();
+    b.life = BOSS.life * 0.4;
+    let clock = 0;
+    for (; clock < 60 && first.size < 5; clock += STEP) {
+      Object.assign(f.hero, { life: HERO.life, act: null });
+      f.update(STEP, STILL);
+      for (const e of f.events) if (e.type === 'aviso') { expect(e.time, e.move).toBeGreaterThan(0.35); first.set(e.move, clock); }
+    }
+    expect([...first.keys()].sort()).toEqual(['gelo', 'reves', 'salto', 'talho', 'varrida']);
+  });
+  it('o salto cai onde o aviso marcou', () => {
+    const { f } = boss('salto', 8);
+    let mark: Extract<GameEvent, { type: 'alvo' }> | null = null, fall: Extract<GameEvent, { type: 'pancada' }> | null = null, clock = 0, marked = 0;
+    for (; clock < 2 && !fall; clock += STEP) { f.update(STEP, STILL); for (const e of f.events) { if (e.type === 'alvo') { mark = { ...e }; marked = clock; } if (e.type === 'pancada') fall = { ...e }; } }
+    expect(fall!.x).toBeCloseTo(mark!.x, 5);
+    expect(fall!.z).toBeCloseTo(mark!.z, 5);
+    expect(clock - marked).toBeCloseTo(mark!.time, 1);
+  });
+  it('dano acumulado a põe de joelhos, e aí ela sofre mais', () => {
+    const { f, b } = boss('anda', 2.6);
+    b.hurt = BOSS.poise - 1;
+    b.rest = 9;
+    const seen = run(f, 0.4, { ...STILL, attack: true });
+    expect(count(seen, 'joelhos')).toBe(1);
+    expect(b.state).toBe('joelhos');
+    const life = b.life;
+    run(f, 0.6);
+    run(f, 0.4, { ...STILL, attack: true });
+    expect(life - b.life).toBe(Math.round(SLASHES[0].damage * BOSS.open));
+  });
+  it('entra em fúria na metade da vida e cai no fim', () => {
+    const { f, b } = boss('anda', 9);
+    b.life = BOSS.life * BOSS.rage - 1;
+    expect(count(run(f, 0.1), 'furia')).toBe(1);
+    expect(b.phase).toBe(2);
+    b.life = 0;
+    expect(count(run(f, 0.1), 'vitoria')).toBe(1);
+    expect(f.stage).toBe('vitoria');
+  });
+});
+
+describe('percurso', () => {
+  it('a linha do caminho não esbarra em nada, do quintal ao meio da arena', () => {
+    for (let i = 0; i + 1 < PATH.length; i++) for (let k = 0; k <= 1; k += 0.1) {
+      const p = { x: PATH[i]![0] + (PATH[i + 1]![0] - PATH[i]![0]) * k, z: PATH[i]![1] + (PATH[i + 1]![1] - PATH[i]![1]) * k };
+      const near = keepNear(p, HERO.radius), free = keepIn(p, p, HERO.radius, false);
+      expect(Math.hypot(near.x - p.x, near.z - p.z) + Math.hypot(free.x - p.x, free.z - p.z), `trecho ${i}, ${k}`).toBeCloseTo(0, 5);
+    }
+  });
+  it('ninguém sai do mapa, para onde quer que ande ou invista', () => {
+    for (let i = 0; i < 16; i++) {
+      const f = new Fight(START), a = (i / 16) * Math.PI * 2, go = { x: Math.sin(a), z: Math.cos(a) };
+      for (let t = 0; t < 12; t += STEP) {
+        f.update(STEP, { ...go, dash: i % 2 === 0 });
+        f.hero.life = HERO.life;
+        const { x, z } = f.hero;
+        expect(fromCenter(x, z) < ARENA.r + 0.5 || offPath(x, z) <= LEASH + 0.6, `${i}: ${x.toFixed(1)}, ${z.toFixed(1)}`).toBe(true);
+      }
+    }
+  });
+  it('contorna as pedras, o poço e a árvore', () => {
+    for (const p of POSTS) { const to = keepNear({ x: p.x + 0.05, z: p.z }, HERO.radius); expect(Math.hypot(to.x - p.x, to.z - p.z)).toBeGreaterThanOrEqual(p.r + HERO.radius - 1e-6); }
+    for (const s of STONES) expect(offPath(s.x, s.z)).toBeGreaterThan(0.8);
+  });
+  it('o portão fechado segura, e o aberto deixa passar', () => {
+    const from = { x: CHECKPOINT.x, z: CHECKPOINT.z }, out = { x: GATE.x + 0.4, z: GATE.z - 0.4 };
+    expect(keepIn(from, out, HERO.radius, false)).toEqual(out);
+    const held = keepIn(from, out, HERO.radius, true);
+    expect(fromCenter(held.x, held.z)).toBeCloseTo(ARENA.r - HERO.radius, 5);
+  });
+  it('a distância até o muro bate com a borda', () => {
+    for (const heading of [0, 1, 2.5, 4]) { const at = { x: ARENA.x + 3, z: ARENA.z - 2, heading }, d = toWall(at); expect(fromCenter(at.x + Math.sin(heading) * d, at.z + Math.cos(heading) * d)).toBeCloseTo(ARENA.r, 5); }
+  });
+});
+
+describe('partida inteira', () => {
+  it('dá para vencer: três ondas e a valquíria, em qualquer sorte', () => {
+    for (const seed of [1, 2, 3, 7]) {
+      const f = new Fight(START, seed), bot = createBot(), stages: string[] = [], dead = new Set<number>();
+      for (let t = 0; t < 200 && f.stage !== 'vitoria' && f.stage !== 'derrota'; t += STEP) {
+        f.update(STEP, bot(f));
+        for (const e of f.events) if (e.type === 'morte') dead.add(e.foe.id);
+        if (stages.at(-1) !== f.stage) stages.push(f.stage);
+      }
+      expect(stages, `sorte ${seed}`).toEqual(['caminho', 'emboscada', 'caminho', 'entrada', 'onda', 'pausa', 'onda', 'pausa', 'onda', 'pausa', 'descida', 'chefe', 'vitoria']);
+      expect(dead.size).toBe(3 + WAVES.flat().length);
+    }
+  });
+  it('quem fica parado perde, e recomeça na mesma onda com vida cheia', () => {
+    const f = new Fight(START);
+    f.skipTo(1);
+    run(f, 60, STILL);
+    expect(f.stage).toBe('derrota');
+    f.retry();
+    expect([f.hero.life, f.foes.length, f.closed]).toEqual([HERO.life, 0, true]);
+    run(f, 3);
+    expect([f.stage, f.wave]).toEqual(['onda', 1]);
+  });
+});

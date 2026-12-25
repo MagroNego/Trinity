@@ -66,7 +66,7 @@ export const VALKYRIE: Outfit = {
     manto: { glyphs: '8&%S$B3Z5Xaxos=+:', color: '#b3313a', ink: [0.36, 1], variety: 0.3, crease: 0.4 },
     'barra-manto': { glyphs: '#%&8X=+', color: '#e7c98a', ink: [0.5, 1], variety: 0.1, contour: 0, crease: 0 },
     // Louro quase branco: ao vento, é a linha clara contra o vermelho do manto.
-    cabeleira: { glyphs: '%#&8SsJ}{"~', color: '#ead6a4', ink: [0.48, 1], variety: 0.3, contour: 0.9, crease: 0.2 },
+    cabeleira: { glyphs: '%#&8SsJ}{"~', color: '#e8d5c4', ink: [0.48, 1], variety: 0.3, contour: 0.9, crease: 0.2 },
     'olho-gelo': { glyphs: '#@', color: ICE, core: '#ffffff', ink: [0.9, 1], variety: 0, contour: 0, crease: 0, glow: 1.6 },
     gelo: { glyphs: '@#%&8X*+', color: '#38b6ea', core: '#d9f7ff', ink: [0.75, 1], variety: 0.3, contour: 1, crease: 0.55, glow: 1.1 },
     'fio-gelo': { glyphs: '@#8&*o+', color: ICE, core: '#ffffff', ink: [0.85, 1], variety: 0.2, contour: 0.9, crease: 0, glow: 1.7 },

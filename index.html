@@ -3,18 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>glifo3d — Etapa 3</title>
+<link rel="icon" href="data:,">
+<title>glifo3d: a arena da lua</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #07080b; overflow: hidden; font: 13px/1.4 ui-monospace, monospace; color: #c9ccd3; }
+  html, body { margin: 0; height: 100%; background: #07080b; overflow: hidden; font: 14px/1.5 ui-monospace, "JetBrains Mono", monospace; color: #c9d2e6; cursor: default; user-select: none; }
   canvas { display: block; }
-  #hud { position: fixed; left: 12px; bottom: 12px; padding: 8px 10px; background: #07080be6; border: 1px solid #2a2e38; border-radius: 6px; white-space: pre; }
-  #hud button { font: inherit; color: inherit; background: #151821; border: 1px solid #2a2e38; border-radius: 4px; padding: 4px 9px; margin: 0 4px 6px 0; cursor: pointer; }
-  #hud button[aria-pressed=true] { background: #e8dcc6; color: #07080b; }
+  #hud { position: fixed; inset: 0; pointer-events: none; white-space: pre; text-shadow: 0 0 4px #07080b, 0 0 2px #07080b; }
+  /* Painel e recados têm fundo próprio: em cima da cena, letra sobre letra não se lê. */
+  #hero, #stats { background: rgb(7 8 11 / .86); padding: 6px 12px; }
+  #boss > span, #note > span { background: rgb(7 8 11 / .86); padding: 2px 12px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  #hero { position: absolute; left: 16px; bottom: 16px; }
+  #boss { position: absolute; top: 20px; left: 0; right: 0; text-align: center; opacity: 0; transition: opacity .6s; }
+  #note { position: absolute; bottom: 19%; left: 0; right: 0; text-align: center; font-size: 18px; opacity: 0; transition: opacity .5s; }
+  #stats { position: absolute; right: 16px; bottom: 16px; text-align: right; font-size: 12px; color: #77809a; }
+  .on { opacity: 1 !important; }
+  .life { color: #e8776a; } .moon { color: #7fb0ff; } .ice { color: #9fe4ff; } .dim { color: #5f6b8a; }
 </style>
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="hud"><div id="buttons"></div><div id="stats">carregando…</div></div>
-<script type="module" src="/src/demo/main.ts"></script>
+<div id="hud"><div id="hero">carregando…</div><div id="boss"></div><div id="note"></div><div id="stats"></div></div>
+<script type="module" src="/src/game/main.ts"></script>
 </body>
 </html>
