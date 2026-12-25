@@ -1,5 +1,5 @@
 /** Tudo que brilha no combate. Cada efeito é feito uma vez, guardado e tocado de novo: durante a luta nada é criado. */
-import { BufferAttribute, BufferGeometry, CylinderGeometry, DynamicDrawUsage, ExtrudeGeometry, Group, type Mesh, type Object3D, OctahedronGeometry, PointLight, RingGeometry, Shape, ShapeGeometry, SphereGeometry, Vector2, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, CylinderGeometry, DynamicDrawUsage, ExtrudeGeometry, Group, type Mesh, type Object3D, OctahedronGeometry, PointLight, Quaternion, RingGeometry, Shape, ShapeGeometry, SphereGeometry, Vector2, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type AsciiEngine, type AsciiMaterialDef, LooseGlyphs, type LooseGlyphsOptions } from '../engine';
 import type { Weapon } from '../models/cast';
@@ -15,6 +15,7 @@ export const EFFECT_MATERIALS: Record<string, AsciiMaterialDef> = {
   'rastro-lua': { glyphs: '*+x=~8', color: '#4f86ff', core: '#eaf2ff', ink: [0.6, 1], variety: 0.3, ...flat, glow: 1.7 },
   'rastro-gelo': { glyphs: '*+x=~8', color: '#48b4e6', core: '#effcff', ink: [0.55, 1], variety: 0.3, ...flat, glow: 1.5 },
   'magia-lua': { glyphs: '8@&*0', color: BLUE_MOON, core: '#f3f8ff', ink: [0.85, 1], variety: 0.15, contour: 0.6, crease: 0, glow: 2.2 },
+  crescente: { glyphs: '8@&0', color: '#8fb6ff', core: '#f6faff', ink: [0.9, 1], variety: 0.1, contour: 0.5, crease: 0, glow: 2.6 },
   'fio-estrela': { glyphs: '.:+*', color: '#7fa9ff', core: '#eaf2ff', ink: [0.75, 1], variety: 0.2, ...flat, glow: 1.6 },
   'lua-cheia': { glyphs: '@#8&0Oo*', color: '#7ea6ff', core: '#f6faff', ink: [0.7, 1], variety: 0.4, contour: 0.8, crease: 0, glow: 1.3, pattern: { kind: 'cells', size: [0.55, 0.5], strength: 0.5, relief: 0.5, grain: 0.3, tint: '#4f74d6' } },
   aviso: { glyphs: '+x*', color: DANGER, ink: [0.8, 1], variety: 0.2, ...flat, glow: 1 },
@@ -106,7 +107,7 @@ class Trail {
   }
   clear(): void { this.spots.length = 0; this.mesh.visible = false; }
 }
-const A = new Vector3(), B = new Vector3(), UP = new Vector3(0, 1, 0);
+const A = new Vector3(), B = new Vector3(), UP = new Vector3(0, 1, 0), TILT = new Vector3(1, 0, -1).normalize(), TURN = new Quaternion();
 
 /** `step` recebe de 0 a 1; devolvendo `false`, acaba antes da hora. */
 interface Timed { t: number; time: number; step: (k: number) => void | false; end: () => void }
@@ -193,9 +194,9 @@ export class Effects {
   private blade() {
     return this.take('crescente', () => {
       const v = (...xy: readonly (readonly [number, number])[]) => xy.map(([x, y]) => new Vector2(x, y)), { half } = SPELLS.crescente;
-      const c = crescent(v([-half, -0.55], [-0.75, 0.62], [0.75, 0.62], [half, -0.55]), v([-half, -0.55], [-0.6, 0.12], [0.6, 0.12], [half, -0.55]), 0.1, 18, 0.45), light = new PointLight(MOONLIGHT, 4.5, 5, 1.3);
-      // Deitada, com a barriga para a frente, e um pouco tombada para a câmera ver a face.
-      const g = new Group().add(part(mergeGeometries([c.body, c.edge]).rotateX(Math.PI / 2 - 0.35), 'magia-lua'), light);
+      const c = crescent(v([-half, -0.55], [-0.75, 0.62], [0.75, 0.62], [half, -0.55]), v([-half, -0.55], [-0.5, -0.08], [0.5, -0.08], [half, -0.55]), 0.1, 18, 0.45), light = new PointLight(MOONLIGHT, 4.5, 5, 1.3);
+      // Deitada, com a barriga para a frente. `update` a tomba para a câmera ver a face.
+      const g = new Group().add(part(mergeGeometries([c.body, c.edge]).rotateX(Math.PI / 2), 'crescente'), light);
       light.position.set(0, 0.3, -0.2);
       return g;
     });
@@ -334,8 +335,9 @@ export class Effects {
       if (!o) this.crescents.set(c, (o = this.blade()));
       const { life } = SPELLS.crescente;
       o.position.set(c.x, 0.95, c.z);
-      o.rotation.y = c.heading;
-      o.scale.setScalar(smooth(c.t / 0.08));
+      // Voa inclinada para quem olha, em qualquer direção: deitada, viraria um risco vindo para a câmera.
+      o.quaternion.setFromAxisAngle(TILT, 0.6).multiply(TURN.setFromAxisAngle(UP, c.heading));
+      o.scale.setScalar(1.15 * smooth(c.t / 0.08));
       this.engine.look(o, { vanish: Math.max(0, c.t / life - 0.75) * 4, color: '#eaf2ff' });
     }
     for (const [c, o] of this.crescents) if (!shots.includes(c)) { o.visible = false; this.crescents.delete(c); }
