@@ -1,7 +1,8 @@
-/** Chão com lago do demo, montado com geometria simples: sem modelo nem licença de terceiros. */
-import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Group, Mesh, MeshBasicMaterial, Path, Shape, ShapeGeometry, Vector2, Vector3 } from 'three';
+/** Chão com água do demo, montado com geometria simples: sem modelo nem licença de terceiros. */
+import { CatmullRomCurve3, Group, Mesh, MeshBasicMaterial, Path, Shape, ShapeGeometry, Vector2, Vector3 } from 'three';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 import type { AsciiMaterialDef } from '../engine';
+import type { Waterway } from '../models/river';
 
 /** Materiais do chão. Nenhum tem contorno: a mudança de cor e de glifo já separa um do outro. */
 export const GROUND_MATERIALS: Record<string, AsciiMaterialDef> = {
@@ -11,20 +12,11 @@ export const GROUND_MATERIALS: Record<string, AsciiMaterialDef> = {
   terra: { glyphs: ` .,'\`:;+ox`, color: '#8e7966', ink: [0.16, 0.94], gamma: 3.2, variety: 4, contour: 0, pattern: { kind: 'tufts', size: [0.62, 0.4], strength: 0.72, relief: 0.35, grain: 1, tint: '#725f51' } },
   laje: { glyphs: ' .,:;=+oxs0#%8', color: '#8c8d90', ink: [0.2, 0.9], gamma: 1.35, variety: 1, contour: 0, pattern: { kind: 'cells', size: [0.44, 0.36], strength: 1, relief: 0.6, grain: 0.35, tint: '#9f9a90' } },
   margem: { glyphs: ' .:;i=+xo', color: '#6d6559', ink: [0.2, 0.75], variety: 0.8, contour: 1, pattern: { kind: 'cells', size: [0.24, 0.16], strength: 0.8 } },
-  agua: { glyphs: ' .`:~"^+=*%#', color: '#2f8fbf', ink: [0.2, 1], gamma: 1.3, variety: 0.35, contour: 0.9, water: { waves: 1, shine: 70 } },
+  // O fundo fica escuro e azul; o verde-água é só do que se move.
+  agua: { glyphs: ' .:~=+*#%', color: '#2b6f9c', ink: [0.2, 1], gamma: 1.3, variety: 0, contour: 0.9, water: { waves: 1, shine: 70, current: '#6fe6cb', speed: 0.9 } },
 };
 
 const plain = (name: string) => Object.assign(new MeshBasicMaterial(), { name });
-
-/** Contorno fechado e irregular, em volta de (0, 0). */
-function outline(radiusX: number, radiusZ: number, points = 64): Vector2[] {
-  return Array.from({ length: points }, (_, i) => {
-    const a = (i / points) * Math.PI * 2, r = 1 + 0.09 * Math.sin(a * 3 + 0.6) + 0.05 * Math.sin(a * 5 + 2);
-    return new Vector2(Math.cos(a) * radiusX * r, Math.sin(a) * radiusZ * r);
-  });
-}
-
-export const LEVEL = -0.1, BOTTOM = -0.34, BANK = 0.2;
 
 const noise = new ImprovedNoise();
 /** Faixa de largura variável ao longo de pontos do chão, com a beirada irregular. */
@@ -43,9 +35,8 @@ function trail(points: readonly (readonly [number, number, number])[], seed: num
 
 export interface Trail { material: string; seed: number; points: readonly (readonly [x: number, z: number, half: number])[] }
 
-/** Chão com um lago cavado e caminhos por cima da grama. As malhas usam `GROUND_MATERIALS`. */
-export function groundWithPond(x: number, z: number, radiusX: number, radiusZ: number, trails: readonly Trail[] = []): Group {
-  const rim = outline(radiusX, radiusZ), foot = rim.map((p) => p.clone().multiplyScalar(1 - BANK / p.length()));
+/** Chão com a água cavada e caminhos por cima da grama. As malhas usam `GROUND_MATERIALS`. */
+export function groundWithWater(way: Waterway, trails: readonly Trail[] = []): Group {
   const group = new Group();
   // ShapeGeometry fica em XY; girada, y vira -z.
   const flat = (shape: Shape, y: number, material: string) => {
@@ -53,22 +44,11 @@ export function groundWithPond(x: number, z: number, radiusX: number, radiusZ: n
     mesh.position.y = y;
     group.add(mesh);
   };
-  const place = (points: Vector2[]) => points.map((p) => new Vector2(x + p.x, -(z + p.y)));
+  const opening = way.rim.map((p) => new Vector2(p.x, -p.y));
   const land = new Shape([new Vector2(-200, -200), new Vector2(200, -200), new Vector2(200, 200), new Vector2(-200, 200)]);
-  land.holes.push(new Path(place(rim)));
+  land.holes.push(new Path(opening));
   flat(land, 0, 'grama');
   // Um fio acima da grama. Com alguns milímetros a mais, o chão comeria a sola do pé.
   trails.forEach((t, i) => flat(new Shape(trail(t.points, t.seed).map((p) => new Vector2(p.x, -p.y))), 0.0004 * (i + 1), t.material));
-  flat(new Shape(place(rim)), LEVEL, 'agua');
-
-  const position: number[] = [];
-  rim.forEach((a, i) => {
-    const j = (i + 1) % rim.length, b = rim[j]!, c = foot[i]!, d = foot[j]!;
-    for (const [p, y] of [[a, 0], [b, 0], [c, BOTTOM], [b, 0], [d, BOTTOM], [c, BOTTOM]] as const) position.push(x + p.x, y, z + p.y);
-  });
-  const bank = new BufferGeometry();
-  bank.setAttribute('position', new BufferAttribute(new Float32Array(position), 3));
-  bank.computeVertexNormals();
-  group.add(new Mesh(bank, plain('margem')));
-  return group;
+  return group.add(way.water, way.bank);
 }

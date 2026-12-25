@@ -46,8 +46,9 @@ float glint(vec2 slope, vec3 light, vec3 toCamera) {
   float along = dot(miss, ahead), across = dot(miss, vec2(-ahead.y, ahead.x));
   return exp(-uShine * (1.5 * across * across + 0.12 * along * along));
 }
-vec3 waterColor(vec3 world, vec3 toCamera) {
-  vec3 w = waves(world.xz), drops = uRain > 0.0 ? raindrops(world.xz) : vec3(0.0);
+/** \`swell\`: quanto as ondas aparecem, de 0 a 1. Onde há corrente elas somem, para não brigar com ela. */
+vec3 waterColor(vec3 world, vec3 toCamera, float swell) {
+  vec3 w = waves(world.xz) * swell, drops = uRain > 0.0 ? raindrops(world.xz) : vec3(0.0);
   vec2 slope = w.xy * 0.45 + drops.xy, calm = w.xy * 0.24 + drops.xy;
   vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
   float grazing = 1.0 - max(dot(n, toCamera), 0.0);
@@ -72,4 +73,40 @@ vec3 waterColor(vec3 world, vec3 toCamera) {
   float strong = max(mirror.r, max(mirror.g, mirror.b));
   color = color / (1.0 + 2.5 * strong) + mirror;
   return color;
+}`;
+
+/** Água que corre: rio e queda. Precisa de WATER_GLSL antes, e do atributo `flow` na malha. */
+export const CURRENT_GLSL = /* glsl */ `
+in vec4 vFlow;
+uniform vec3 uCurrent;
+uniform float uCurrentSpeed;
+
+/**
+ * Riscos compridos no sentido da corrente. O desenho desce inteiro, sem se deformar: é o que deixa o movimento
+ * limpo, porque cada risco pode ser seguido com o olho.
+ */
+float streaks(vec2 p) {
+  float bend = valueNoise(vec3(p.x * 1.1, p.y * 0.45, 4.0)) * 2.2;
+  float ridge = 1.0 - abs(2.0 * valueNoise(vec3(p.x * 4.2 + bend, p.y * 0.5, 1.0)) - 1.0);
+  return smoothstep(0.74, 0.92, ridge) * smoothstep(0.26, 0.46, valueNoise(vec3(p.x * 1.9 + 7.0, p.y * 0.8, 9.0)));
+}
+/** Fios da queda: três camadas em velocidades diferentes, para o olho não achar a repetição. */
+float strands(vec2 p, float t) {
+  float a = valueNoise(vec3(p.x * 13.0, (p.y - t) * 3.2, 2.0)), b = valueNoise(vec3(p.x * 21.0, (p.y - t * 1.35) * 5.5, 6.0)), c = valueNoise(vec3(p.x * 6.0, (p.y - t * 0.8) * 7.0, 13.0));
+  return smoothstep(0.27, 0.64, a * 0.45 + b * 0.3 + c * 0.25 + 0.04);
+}
+/** Espuma é branca mesmo perto do fogo: guarda só um pouco da cor da luz. */
+vec3 pale(vec3 light) { return mix(vec3(max(light.r, max(light.g, light.b))), light, 0.3); }
+vec3 riverColor(vec3 world, vec3 toCamera) {
+  vec3 base = waterColor(world, toCamera, 1.0 - vFlow.z), light = scatteredLight(world);
+  float t = uTime * uCurrentSpeed, line = streaks(vec2(vFlow.x, vFlow.y - t)) * vFlow.z;
+  // Espuma: branca, em flocos que também descem.
+  float flake = valueNoise(vec3(vFlow.x * 6.0, (vFlow.y - t) * 3.2, 17.0)), foam = smoothstep(1.0 - vFlow.w, 1.25 - vFlow.w, flake);
+  base = mix(base, uCurrent * light, line * 0.92);
+  return mix(base, vec3(0.95, 0.99, 0.98) * pale(light), foam);
+}
+vec3 fallColor(vec3 world) {
+  float strand = strands(vFlow.xy, uTime * uCurrentSpeed), foam = vFlow.w;
+  strand = max(strand, foam * smoothstep(0.15, 0.6, valueNoise(vec3(vFlow.x * 11.0, (vFlow.y - uTime * uCurrentSpeed) * 5.0, 23.0))));
+  return mix(uCurrent * 0.5, uAlbedo * 1.05, strand) * pale(scatteredLight(world));
 }`;

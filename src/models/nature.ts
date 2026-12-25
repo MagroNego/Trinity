@@ -158,7 +158,7 @@ export function pine(seed: number, height = 3.6): Group {
  * Pedra lascada: um bloco cortado por planos, com laterais quase em pé, chanfros e um topo. Cada
  * face é um polígono exato, então as quinas são retas e viram dobras limpas.
  */
-function boulder(at: Vector3, size: Vector3, seed: number): BufferGeometry {
+export function boulder(at: Vector3, size: Vector3, seed: number): BufferGeometry {
   const r = random(seed), out = new Builder(), turn = r() * Math.PI * 2;
   // Face menor que umas cinco células vira só um emaranhado de traços: pedra pequena tem menos faces.
   const big = size.x > 0.45, sides = big ? 6 : 5, bevels = big ? 3 : 1;

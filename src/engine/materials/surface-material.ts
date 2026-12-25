@@ -3,7 +3,7 @@ import type { AsciiMaterialRecord } from './library';
 import { LIGHT_GLSL, type LightUniforms } from '../scene/lights';
 import { NOISE_GLSL, WEATHER_GLSL, type WeatherUniforms } from '../scene/weather';
 import { patternGlsl } from './patterns';
-import { WATER_GLSL } from './water';
+import { CURRENT_GLSL, WATER_GLSL } from './water';
 
 /**
  * Material do passe de cena. Grava, por amostra: cor iluminada (linear), normal e
@@ -19,7 +19,14 @@ out vec3 vLocal;
 out vec3 vLocalNormal;
 out vec3 vWorld;
 out float vDepth;
+#ifdef CURRENT
+  in vec4 flow;
+  out vec4 vFlow;
+#endif
 void main() {
+  #ifdef CURRENT
+    vFlow = flow;
+  #endif
   #include <beginnormal_vertex>
   vLocalNormal = objectNormal;
   #include <skinbase_vertex>
@@ -74,6 +81,7 @@ ${NOISE_GLSL}
 ${LIGHT_GLSL}
 ${WEATHER_GLSL}
 ${water ? WATER_GLSL : ''}
+${water?.current ? CURRENT_GLSL : ''}
 ${pattern ? patternGlsl(pattern.kind) : ''}
 void main() {
   if (uOcclude) {
@@ -93,7 +101,7 @@ void main() {
   vec3 albedo = uAlbedo;
   float tile = 0.0;
   ${pattern ? 'vec3 facing = n;\n  grain *= applyPattern(vLocal, vLocalNormal, n, albedo, tile);' : 'vec3 facing = n;'}
-  vec3 color = ${water ? 'waterColor(vWorld, toCamera)' : 'albedo * diffuseLight(vWorld, n)'} * grain;
+  vec3 color = ${water?.fall && water.current ? 'fallColor(vWorld)' : water?.current ? 'riverColor(vWorld, toCamera)' : water ? 'waterColor(vWorld, toCamera, 1.0)' : 'albedo * diffuseLight(vWorld, n)'} * grain;
   if (!uOcclude) color *= contactShade(vWorld, n);
   // Luz de recorte: solta o personagem do fundo, sem depender de onde estão as lâmpadas.
   if (uRim > 0.0) color += (uSky + vec3(0.10, 0.13, 0.19)) * uRim * pow(1.0 - clamp(dot(facing, toCamera), 0.0, 1.0), 2.5);
@@ -127,6 +135,7 @@ export function createSurfaceMaterial(def: AsciiMaterialRecord, lights: LightUni
     vertexShader,
     fragmentShader: fragmentShader(def),
     side: DoubleSide,
+    defines: def.water?.current ? { CURRENT: '' } : {},
     uniforms: {
       uAlbedo: { value: def.color },
       uDetailSize: { value: new Vector3(...def.detail.size) },
@@ -143,6 +152,8 @@ export function createSurfaceMaterial(def: AsciiMaterialRecord, lights: LightUni
       uGlow: { value: def.glow },
       uWaves: { value: def.water?.waves ?? 0 },
       uShine: { value: def.water?.shine ?? 1 },
+      uCurrent: { value: def.water?.current ?? def.color },
+      uCurrentSpeed: { value: def.water?.speed ?? 0 },
       ...lights,
       ...weather,
       ...layer,
