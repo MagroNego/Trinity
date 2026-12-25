@@ -25,7 +25,7 @@ fit();
 // 2. Materiais: um nome, os glifos que podem aparecer e a cor.
 for (const [name, def] of Object.entries({ ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...CLOTHES_MATERIALS })) engine.materials.define(name, def);
 engine.materials.define('grama', {
-  glyphs: ` .,'\`:;"^vwyYV*`, color: '#596b4f', ink: [0.17, 0.7], gamma: 2, variety: 0.8, contour: 0,
+  glyphs: ` .,'\`:;"^vwyYV*`, color: '#596b4f', ink: [0.12, 0.8], gamma: 2, variety: 0.8, contour: 0,
   pattern: { kind: 'tufts', size: [0.34, 0.24], strength: 0.95, relief: 0.3, grain: 0.85, tint: '#7f8764' }, // tufos maiores que a célula
 });
 

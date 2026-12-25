@@ -191,11 +191,11 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     mood = { ...mood, ...change };
     // Sol ou lua desenham a forma; o céu, frio, segura a leitura na sombra; as lâmpadas só marcam lugares.
     sun.color.set(mood.night ? '#9db8f0' : '#ffe9c8');
-    sun.intensity = mood.night ? 0.62 : 1.65;
+    sun.intensity = mood.night ? 0.46 : 1.65;
     sun.castShadow = mood.shadows;
     sky.color.set(mood.night ? '#5574b8' : '#86a4d8');
     sky.groundColor.set(mood.night ? '#2a3048' : '#5c5244');
-    sky.intensity = mood.night ? 0.36 : 0.82;
+    sky.intensity = mood.night ? 0.28 : 0.82;
     fill.color.set(mood.night ? '#5a78c8' : '#b4c4e6');
     fill.intensity = mood.night ? 0.14 : 0.42;
     for (const l of lamps) l.set(mood.lamps);
