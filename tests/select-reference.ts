@@ -12,6 +12,8 @@ export interface Sample {
   object: number;
   depth: number;
   silhouette: boolean;
+  /** A silhueta é contra outra parte do mesmo objeto. */
+  own?: boolean;
   crease: boolean;
   /** Peça do padrão, 1 a 255; sem padrão, 0. */
   piece?: number;
@@ -56,7 +58,7 @@ export function selectGlyph(
   if (filled.length < (prev.mode !== MODE.empty ? P.coverOut : P.coverIn) * n) return EMPTY_CELL;
 
   // 1. Contorno
-  const edge = samples.map((s) => (!s ? 0 : s.silhouette ? 1 : s.crease ? materials[s.material]!.crease : 0));
+  const edge = samples.map((s) => (!s ? 0 : s.silhouette ? (s.own ? materials[s.material]!.inner : 1) : s.crease ? materials[s.material]!.crease : 0));
   const mass = edge.reduce((a, b) => a + b, 0);
   let nearest: Sample | null = null;
   samples.forEach((s, i) => { if (s && edge[i]! > 0 && (!nearest || s.depth < nearest.depth)) nearest = s; });

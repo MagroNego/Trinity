@@ -120,7 +120,9 @@ void main() {
     light[i] = brightness(c.rgb);
     depth[i] = texelFetch(tNormalDepth, s, 0).a;
     edge[i] = e.r;
-    if (e.g > 0.0 && e.r == 0.0) edge[i] = texelFetch(tMaterials, ivec2(2, id.r), 0).x;
+    vec4 lines = texelFetch(tMaterials, ivec2(2, id.r), 0);
+    if (e.r > 0.0) edge[i] = e.a > 0.0 ? e.r : e.r * lines.z;
+    else if (e.g > 0.0) edge[i] = lines.x;
     mass += edge[i];
     if (edge[i] > 0.0 && depth[i] < nearest) { nearest = depth[i]; edgeKey = key[i]; }
   }

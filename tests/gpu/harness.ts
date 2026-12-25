@@ -22,7 +22,7 @@ function parity(samplesX: number, samplesY: number, cellWidth: number, cellHeigh
   const lib = new MaterialLibrary();
   lib.define('a', { glyphs: '8@%&#0S$B9653ZXox=+:;', color: '#fff', variety: 0.9 });
   lib.define('b', { glyphs: ' .`:~"+*=x', color: '#fff', gamma: 2.6, variety: 1, contour: 0, hold: 0.2 });
-  lib.define('c', { glyphs: '@8%&WRX5Zaeoxs=+:', color: '#fff', variety: 0.35, crease: 0.3 });
+  lib.define('c', { glyphs: '@8%&WRX5Zaeoxs=+:', color: '#fff', variety: 0.35, crease: 0.3, inner: 0.4 });
   const w = W * samplesX, h = H * samplesY;
   const color = new Float32Array(w * h * 4), nd = new Float32Array(w * h * 4), id = new Uint8Array(w * h * 4), edge = new Uint8Array(w * h * 4);
   const history = new Uint8Array(W * H * 4);
@@ -32,7 +32,7 @@ function parity(samplesX: number, samplesY: number, cellWidth: number, cellHeigh
     const base = r() ** 2, gx = (r() - 0.5) * base, gy = (r() - 0.5) * base, noise = r() * 0.1;
     const split = r() < 0.4 ? r() * samplesX : 99, tilt = (r() - 0.5) * 1.5, hole = r() < 0.45;
     const ma = Math.floor(r() * 3), mb = Math.floor(r() * 3), oa = 1 + Math.floor(r() * 200), ob = 1 + Math.floor(r() * 200);
-    const lineKind = r(), piece = r() < 0.4 ? 1 + Math.floor(r() * 255) : 0;
+    const lineKind = r(), own = r() < 0.5, piece = r() < 0.4 ? 1 + Math.floor(r() * 255) : 0;
     for (let i = 0; i < samplesX * samplesY; i++) {
       const x = i % samplesX, y = Math.floor(i / samplesX), right = x + tilt * y > split;
       const g = Math.max(0, base + gx * (x / samplesX - 0.5) + gy * (y / samplesY - 0.5) + noise * r());
@@ -42,7 +42,7 @@ function parity(samplesX: number, samplesY: number, cellWidth: number, cellHeigh
         // fround: o shader lê a mesma cor em 32 bits.
         color: [Math.fround(g), Math.fround(g * 0.8), Math.fround(g * 0.5)],
         material: right ? mb : ma, object: right ? ob : oa, depth: Math.fround(right ? 20 + r() : 10 + r()),
-        silhouette: lineKind < 0.45 && Math.abs(x + tilt * y - split) < 0.7,
+        silhouette: lineKind < 0.45 && Math.abs(x + tilt * y - split) < 0.7, own,
         crease: lineKind > 0.7 && Math.abs(y - samplesY / 2 + tilt * x) < 0.6,
         piece: right ? 0 : piece,
       };
@@ -50,7 +50,7 @@ function parity(samplesX: number, samplesY: number, cellWidth: number, cellHeigh
       color.set([...s.color, 1], at * 4);
       nd.set([0, 0, 1, s.depth], at * 4);
       id.set([s.material, s.object & 255, s.object >> 8, s.piece!], at * 4);
-      edge.set([s.silhouette ? 255 : 0, s.crease ? 255 : 0, 0, 0], at * 4);
+      edge.set([s.silhouette ? 255 : 0, s.crease ? 255 : 0, 0, s.own ? 0 : 255], at * 4);
     }
     let prev = EMPTY_CELL;
     if (r() < 0.6) {
