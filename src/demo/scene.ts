@@ -4,7 +4,7 @@ import { AsciiEngine, type CellSize, DEFAULT_CELL, WalkAnimator } from '../engin
 import { CLOTHES_MATERIALS, dress, holdInHand, HUMANOID_LEGS, TORCH_ARM } from '../models/humanoid';
 import { barrel, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, well, woodpile } from '../models/buildings';
 import { brazier, castsShadow, lamp, LAMP_MATERIALS, type LightSource, torch } from '../models/lamps';
-import { bush, flowers, grass, lilies, NATURE_MATERIALS, natureLayer, pine, reeds, rocks, tree } from '../models/nature';
+import { bush, flowers, grass, lilies, NATURE_MATERIALS, natureLayer, pebbles, pine, reeds, rocks, tree } from '../models/nature';
 import { GROUND_MATERIALS, groundWithPond, LEVEL } from './props';
 import { ROUTE_SECONDS, routeAt, type RouteStep, Walker } from './walker';
 import humanoidUrl from '../../assets/models/humanoide.glb?url';
@@ -80,6 +80,7 @@ export function garden(): Object3D[] {
     at(rocks(33, 0.4), 4.6, 5.3, 2), at(bush(19, 0.44), 1.1, 8.0, 1), at(grass(6), 0.9, 6.0), at(grass(8, 0.3), -1.2, 7.5), at(grass(9), 3.2, 5.9),
     at(flowers(1, 'branca', 11, 0.9), 2.9, 6.6), at(flowers(2, 'amarela', 8, 0.6), -3.6, 2.4), at(flowers(3, 'roxa', 8, 0.6), 4.9, 3.6), at(flowers(4, 'amarela', 10, 0.8), -0.4, 8.8),
     at(flowers(5, 'branca', 7, 0.5), 1.9, -2.7), at(flowers(6, 'roxa', 7, 0.5), -3.7, 5.2), at(flowers(7, 'branca', 6, 0.45), 6.3, 2.2),
+    at(pebbles(1), -0.5, 1.2), at(pebbles(2, 7, 0.6), 0.6, 0.2), at(pebbles(3, 8, 0.8), 2.9, 1.3), at(pebbles(4, 9, 0.9), -1.9, 4.9), at(pebbles(5, 7, 0.7), -1.5, 0.4), at(pebbles(6, 6, 0.6), 5.4, 0.9),
   ];
 }
 
