@@ -1,20 +1,14 @@
 /** Paredão de pedra com uma queda d'água, por código. A água cai de frente para `turn` e bate no poço embaixo. */
-import { BufferAttribute, BufferGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Shape, ShapeGeometry, Vector2, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Group, MathUtils, Mesh, MeshBasicMaterial, Shape, ShapeGeometry, Vector2, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { AsciiMaterialDef } from 'glifo3d';
+import { type AsciiMaterialDef, LooseGlyphs } from 'glifo3d';
 import { boulder } from './nature';
-import { type Bed, LEVEL, sampleBed } from './river';
+import { type Bed, LEVEL, sampleBed, sparse, spread } from './river';
 
 export const WATERFALL_MATERIALS: Record<string, AsciiMaterialDef> = {
-  rocha: { glyphs: '8@%&#0S$B9653ZXox=+:;', color: '#8b8c8e', ink: [0.2, 0.86], variety: 1, contour: 1, crease: 0.55, pattern: { kind: 'cells', size: [0.52, 0.4], strength: 0.85, relief: 0.8, grain: 0.7, tint: '#74766c' } },
-  // As pedras em que a água bate: escuras e quentes, para o branco e o verde-água saltarem delas.
-  'rocha-molhada': { glyphs: '#%&8XZ3x=+:', color: '#94785f', ink: [0.22, 0.85], variety: 0.5, contour: 1, crease: 0.5 },
-  cascata: { glyphs: 'MWN#%8&H$I!il;:.', color: '#f4fbfb', ink: [0.12, 1], gamma: 0.9, variety: 0.5, contour: 0, crease: 0, water: { current: '#5fd9c0', speed: 1, fall: true } },
-  // Com brilho próprio: brancas também perto do fogo. Um repertório para cada tamanho de gota.
-  'gota-cheia': { glyphs: '@8&%#WB$', color: '#a9b8ba', core: '#f4fbfb', ink: [0.6, 1], variety: 0.8, contour: 0, crease: 0, hold: 0.2, glow: 0.7 },
-  'gota-fina': { glyphs: '$S0sei!I7?z', color: '#a9b8ba', core: '#f4fbfb', ink: [0.5, 1], variety: 0.8, contour: 0, crease: 0, hold: 0.2, glow: 0.7 },
-  'gota-verde': { glyphs: '&%$*+x', color: '#3f9f8d', core: '#6fe6cb', ink: [0.5, 1], variety: 0.8, contour: 0, crease: 0, hold: 0.2, glow: 0.6 },
-  espuma: { glyphs: '*x+o%ezs&c~"', color: '#a9b8ba', core: '#f4fbfb', ink: [0.4, 1], variety: 1, contour: 0, crease: 0, hold: 0.2, glow: 0.7 },
+  rocha: { glyphs: ' .,:;+=xo%', color: '#6c6f74', ink: [0, 0.6], gamma: 1.9, variety: 0.6, contour: 0, crease: 0, pattern: { kind: 'cells', size: [0.52, 0.4], strength: 0.85, relief: 0.8, grain: 0.7, tint: '#74766c' } },
+  // As pedras em que a água bate: quase pretas, sem traço em volta. Quem desenha a silhueta delas é a água e a névoa atrás.
+  'rocha-molhada': { glyphs: ' .:cosxze03%$', color: '#7d8099', ink: [0, 0.78], gamma: 1.8, variety: 0.9, contour: 0, crease: 0, pattern: { kind: 'cells', size: [0.5, 0.2], strength: 0.9, relief: 0.6, grain: 0.8, tint: '#4c4f66' } },
 };
 
 type Point = readonly [x: number, z: number];
@@ -44,14 +38,14 @@ function face(edge: readonly Point[], height: number): BufferGeometry {
     const [nx, nz] = edge[i + 1] ?? [x, z], n = Math.max(1, Math.round(Math.hypot(nx - x, nz - z) / 0.8));
     return edge[i + 1] ? Array.from({ length: n }, (_, k) => new Vector2(x + ((nx - x) * k) / n, z + ((nz - z) * k) / n)) : [new Vector2(x, z)];
   });
-  const LEVELS = [-0.05, 0.3, 0.64, 1], grid = LEVELS.map((level, r) => line.map((p, i) => {
+  const rows = Math.max(3, Math.round(height / 1.5)), LEVELS = Array.from({ length: rows + 1 }, (_, r) => (r ? r / rows : -0.15 / height)), grid = LEVELS.map((level, r) => line.map((p, i) => {
     const a = line[Math.max(0, i - 1)]!, b = line[Math.min(line.length - 1, i + 1)]!, l = Math.hypot(b.x - a.x, b.y - a.y);
     // Embaixo ela avança; em cima fica exatamente na beira do platô.
-    const out = r === 3 ? 0 : 0.34 * (1 - level) + 0.26 * (wild(i * 3.7 + r * 11.3) - 0.35), slip = r === 3 ? 0 : 0.2 * (wild(i * 5.1 + r * 7.9) - 0.5);
-    return new Vector3(p.x - ((b.y - a.y) / l) * out + ((b.x - a.x) / l) * slip, height * (level + (r === 1 || r === 2 ? 0.14 * (wild(i * 9.2 + r) - 0.5) : 0)), p.y + ((b.x - a.x) / l) * out + ((b.y - a.y) / l) * slip);
+    const out = r === rows ? 0 : 0.34 * (1 - level) + 0.26 * (wild(i * 3.7 + r * 11.3) - 0.35), slip = r === rows ? 0 : 0.2 * (wild(i * 5.1 + r * 7.9) - 0.5);
+    return new Vector3(p.x - ((b.y - a.y) / l) * out + ((b.x - a.x) / l) * slip, height * level + (r > 0 && r < rows ? 0.4 * (wild(i * 9.2 + r) - 0.5) : 0), p.y + ((b.x - a.x) / l) * out + ((b.y - a.y) / l) * slip);
   }));
   const position: number[] = [];
-  for (let r = 0; r < 3; r++) for (let i = 0; i + 1 < line.length; i++) {
+  for (let r = 0; r < rows; r++) for (let i = 0; i + 1 < line.length; i++) {
     const a = grid[r]![i]!, b = grid[r]![i + 1]!, c = grid[r + 1]![i]!, d = grid[r + 1]![i + 1]!;
     for (const p of wild(i * 2.3 + r * 4.1) > 0.5 ? [a, b, d, a, d, c] : [a, b, c, b, d, c]) position.push(p.x, p.y, p.z);
   }
@@ -60,49 +54,52 @@ function face(edge: readonly Point[], height: number): BufferGeometry {
   return g;
 }
 
-/** Pedras que saem do paredão no meio da queda, em degraus alternados. `u` e `y` são frações da largura e da altura. */
+/** Pedras que saem dos lados e estreitam a queda, uma de cada vez, e as do pé, onde ela arrebenta. `u` e `y` são frações da largura e da altura. */
 const LEDGES = [
-  { u: -0.5, y: 0.66, out: 0.2, wide: 0.27, tall: 0.13 }, { u: 0.5, y: 0.45, out: 0.28, wide: 0.31, tall: 0.15 }, { u: -0.4, y: 0.2, out: 0.36, wide: 0.29, tall: 0.15 },
-  { u: 0.35, y: 0, out: 0.62, wide: 0.24, tall: 0.15 },
+  { u: -1, y: 0.84, out: 0.34, wide: 0.72, tall: 0.6 }, { u: 1.02, y: 0.66, out: 0.36, wide: 0.8, tall: 0.66 }, { u: -1.02, y: 0.47, out: 0.4, wide: 0.86, tall: 0.7 },
+  { u: 1, y: 0.29, out: 0.44, wide: 0.98, tall: 0.8 }, { u: -0.92, y: 0.14, out: 0.5, wide: 0.94, tall: 0.8 }, { u: 0.24, y: 0.02, out: 1.05, wide: 0.78, tall: 0.86 }, { u: -0.42, y: 0.004, out: 1.35, wide: 0.5, tall: 0.46 },
 ] as const;
-/** Gotas de cada material ao mesmo tempo, e respingos de cada gota. */
-const DROPS = { 'gota-cheia': 96, 'gota-fina': 84, 'gota-verde': 46 }, SPLINTERS = 6;
-/** Queda mais lenta que a real (9,8), para dar tempo de seguir cada glifo. O caminho é guardado a cada `STEP`;
- * a gota volta à beira a cada `PERIOD`, e o fim dele, `TAIL`, é o tempo dos últimos respingos. */
-const GRAVITY = 5.2, STEP = 1 / 60, PERIOD = 3, TAIL = 0.95;
+/**
+ * A água é feita de filas, e não de sorteio: glifos iguais, em pé, um atrás do outro, que nunca se sobrepõem. É o que deixa
+ * o movimento limpo. `FINE` é o zoom em que aparecem todas as filas; de mais longe some uma sim, uma não, e assim por diante.
+ */
+const FINE = 110, COLUMNS = 136, GAP = 0.034, RANKS = 8;
+/**
+ * Queda mais lenta que a real (9,8), e com o ar segurando em `FASTEST`: numa queda alta, sem isso, os glifos passariam
+ * depressa demais para o olho. A conta anda de `STEP` em `STEP`, e o caminho guarda um ponto a cada `KEEP` deles.
+ */
+const GRAVITY = 5.2, FASTEST = 6.5, STEP = 1 / 60, KEEP = 3;
+const WHITE = '#eef4ff', TEAL = '#5fe6cc';
 
 interface Rock { at: Vector3; wide: number; tall: number }
-interface Path { points: Vector3[]; hits: { time: number; at: Vector3 }[]; span: number }
-
-/** O caminho de uma gota, em (largura, altura, frente), até entrar no poço. */
-function drop(rocks: readonly Rock[], u: number, top: number, r: (k: number) => number): Path {
-  const at = new Vector3(u, top, 0.02 + 0.06 * r(3)), v = new Vector3(0, -0.35 * r(4), 0.36 + 0.12 * r(5)), n = new Vector3(), points = [at.clone()], hits: Path['hits'] = [];
-  for (let i = 1; i < (PERIOD - TAIL) / STEP; i++) {
-    v.y -= GRAVITY * STEP;
-    if (hits.length === 0) v.z *= 0.985;
-    at.addScaledVector(v, STEP);
-    for (const rock of rocks) {
-      n.copy(at).sub(rock.at).divide(new Vector3(rock.wide, rock.tall, rock.wide));
-      if (n.lengthSq() >= 1) continue;
-      at.copy(n.normalize()).multiply(new Vector3(rock.wide, rock.tall, rock.wide)).add(rock.at);
-      n.divide(new Vector3(rock.wide, rock.tall, rock.wide)).normalize();
-      const into = v.dot(n);
-      if (into >= 0) continue;
-      hits.push({ time: i * STEP, at: at.clone() });
-      // Perde quase toda a força da batida, e salta um pouco para o lado e para a frente.
-      v.addScaledVector(n, -1.38 * into).multiplyScalar(0.72);
-      v.x += (r(6 + hits.length) - 0.5) * 0.9;
-      v.z += 0.25 * r(9 + hits.length);
-      // Sem isto, uma batida de raspão jogaria a gota para fora do poço ou para dentro do paredão.
-      v.x = Math.min(0.7, Math.max(-0.7, v.x));
-      v.z = Math.min(0.75, Math.max(0.25, v.z));
+/** Desce o rio por `stream`, dobra na beira e cai até o poço: um ponto a cada `STEP`. */
+function plunge(stream: readonly Vector3[], pace: number): Vector3[] {
+  const at = stream[0]!.clone(), v = new Vector3(), points = [at.clone()];
+  for (let next = 1; next < stream.length; points.push(at.clone())) {
+    for (let left = pace * STEP; left > 0 && next < stream.length;) {
+      const gap = at.distanceTo(stream[next]!);
+      if (gap > left) { at.lerp(stream[next]!, left / gap); left = 0; } else { at.copy(stream[next++]!); left -= gap; }
     }
-    points.push(at.clone());
-    if (at.y < LEVEL) { hits.push({ time: i * STEP, at: at.clone().setY(LEVEL + 0.02) }); break; }
   }
-  if (!hits.length) hits.push({ time: Infinity, at });
-  return { points, hits, span: (points.length - 1) * STEP };
+  for (v.set(0, 0, pace); at.y > LEVEL; points.push(at.clone())) {
+    // O peso só pega por inteiro depois que a água sai de cima da pedra: ela dobra na beira em curva.
+    v.y -= GRAVITY * STEP * (1 - (v.y / FASTEST) ** 2) * MathUtils.smoothstep(at.z, -0.06, 0.3);
+    v.z = Math.max(0.09, v.z * 0.98);
+    at.addScaledVector(v, STEP);
+  }
+  return points;
 }
+
+/** Ruído suave de uma variável, de 0 a 1. */
+const smooth = (x: number) => { const i = Math.floor(x), f = x - i; return MathUtils.lerp(wild(i), wild(i + 1), f * f * (3 - 2 * f)); };
+/** O mesmo em duas variáveis: manchas, sem faixas. Em `y` ele se repete a cada `loop`, sem emenda. */
+const blotch = (x: number, y: number, loop: number) => {
+  const mix = (a: number, b: number, f: number) => MathUtils.lerp(a, b, f * f * (3 - 2 * f)), i = Math.floor(x), k = Math.floor(y), at = (n: number, m: number) => wild(n * 31.7 + (m % loop) * 7.3);
+  return mix(mix(at(i, k), at(i, k + 1), y - k), mix(at(i + 1, k), at(i + 1, k + 1), y - k), x - i);
+};
+
+/** Um patamar da montanha: `rim` é a beira da frente, em (largura, frente) a partir da queda, da esquerda para a direita. */
+export interface Terrace { height: number; rim: readonly Point[]; ground: string; rock: string }
 
 export interface WaterfallOptions {
   /** Onde a água passa da beira, no chão (x, z), e para onde ela cai, em radianos: 0 é +z. */
@@ -110,117 +107,202 @@ export interface WaterfallOptions {
   turn: number;
   height?: number;
   width?: number;
-  /** Beira do platô, à esquerda e à direita da queda, da mais longe para a mais perto e o contrário. */
+  /** Barranco baixo dos dois lados: a altura dele, e a beira, da mais longe para a mais perto e o contrário. */
+  bank?: number;
   left: readonly Point[];
   right: readonly Point[];
-  /** Leito em cima do platô, até a queda. */
+  /** O topo: do que ele é feito, e a beira dele de cada lado da água, em (largura, frente) e da esquerda para a direita. */
+  top?: { ground: string; rock: string; left?: readonly Point[]; right?: readonly Point[] };
+  /** Patamares entre o barranco e o topo. Ficam atrás da queda e dos lados dela. */
+  terraces?: readonly Terrace[];
+  /** Leito em cima, até a queda. */
   bed: Bed;
 }
 export interface Waterfall {
   object: Group;
-  /** Gotas que caem, batem nas pedras e espirram. Uma vez por quadro. */
-  splash(time: number): void;
-  /** O ponto está em cima do platô? */
-  above(x: number, z: number): boolean;
+  /** Os glifos soltos, que já estão em `object`: letras do rio que passam da beira, fios que caem, saltos, e os véus da água, da crista das pedras, da arrebentação e da névoa. */
+  water: { lip: LooseGlyphs; threads: LooseGlyphs; leaps: LooseGlyphs; body: LooseGlyphs; crest: LooseGlyphs; burst: LooseGlyphs; fog: LooseGlyphs };
+  /** Altura do chão num ponto: 0 embaixo, e a do patamar em cima deles. */
+  level(x: number, z: number): number;
   /** Espuma no poço, de 0 a 1. */
   foam(x: number, z: number): number;
+  /** Ponto do mundo a partir de (largura, altura, frente). */
+  place(u: number, y: number, out: number): Vector3;
   height: number;
+  half: number;
 }
 
-export function waterfall({ at: [fx, fz], turn, height = 2.5, width = 1.5, left, right, bed }: WaterfallOptions): Waterfall {
+export function waterfall({ at: [fx, fz], turn, height = 5.2, width = 5, bank = Math.min(3, height), left, right, top = { ground: 'grama', rock: 'rocha' }, terraces = [], bed }: WaterfallOptions): Waterfall {
   const ahead = new Vector3(Math.sin(turn), 0, Math.cos(turn)), side = new Vector3(ahead.z, 0, -ahead.x), object = new Group(), half = width / 2;
   /** `u` para a direita de quem olha, `out` para a frente. */
   const place = (u: number, y: number, out: number) => new Vector3(fx, y, fz).addScaledVector(side, u).addScaledVector(ahead, out);
   const flat = (p: Vector3): Point => [p.x, p.z];
+  // Cada patamar é um campo sem fundo com um paredão na frente. O mais alto passa por cima dos outros.
+  const local = (rim: readonly Point[]) => rim.map(([u, out]) => flat(place(u, 0, out))), behind = ([x, z]: Point): Point => [x - ahead.x * 70, z - ahead.z * 70];
+  const levels: { height: number; outline: Point[] }[] = [];
+  const raise = (edges: readonly (readonly Point[])[], level: number, ground: string, rock: string) => {
+    const edge = edges.flat(), outline = [...edge, behind(edge.at(-1)!), behind(edge[0]!)];
+    levels.push({ height: level, outline });
+    const field = new Mesh(new ShapeGeometry(new Shape(outline.map(([x, z]) => new Vector2(x, -z)))).rotateX(-Math.PI / 2), plain(ground));
+    field.position.y = level;
+    object.add(field, ...edges.map((line) => new Mesh(face(line, level), plain(rock))));
+  };
   // Dois contrafortes avançam ao lado da água, que cai de um recuo entre eles.
-  const edge: Point[] = [...left, flat(place(-half - 0.3, 0, 0.42)), flat(place(-half + 0.02, 0, -0.02)), flat(place(half - 0.02, 0, -0.02)), flat(place(half + 0.3, 0, 0.42)), ...right];
-  const outline = [...edge, [edge.at(-1)![0], -90], [edge[0]![0], -90]] as Point[];
-  const top = new Mesh(new ShapeGeometry(new Shape(outline.map(([x, z]) => new Vector2(x, -z)))).rotateX(-Math.PI / 2), plain('grama'));
-  top.position.y = height;
-  object.add(top);
+  const recess: Point[] = [[-half - 0.3, 0.42], [-half + 0.02, -0.02], [half - 0.02, -0.02], [half + 0.3, 0.42]];
+  raise([[...left, ...local([[-half - 0.7, 0.24]])], [...local([[half + 0.7, 0.24]]), ...right]], bank, 'grama', 'rocha');
+  for (const t of terraces) raise([local(t.rim)], t.height, t.ground, t.rock);
+  raise([local([...(top.left ?? [[-half - 1.6, -1.2], [-half - 1.2, -0.25]]), ...recess, ...(top.right ?? [[half + 1.1, -0.1], [half + 1.6, -1]])])], height, top.ground, top.rock);
 
+  // Pedras grandes dos dois lados: no pé, e subindo encostadas no paredão.
   const stones = [
-    // Pedras no pé da queda, no meio da água e na beira de cima.
-    [-half - 0.32, 0.1, 0.75, 0.42], [half + 0.34, 0.08, 0.7, 0.46], [-half - 0.62, 0.02, 1.25, 0.26], [half + 0.7, 0.02, 1.15, 0.3],
-    [-half - 0.16, height + 0.04, 0.06, 0.24], [half + 0.18, height + 0.05, 0.04, 0.27], [-half - 0.2, height, -0.75, 0.2], [half + 0.1, height, -1.0, 0.22],
+    [-half - 0.62, 0.22, 0.5, 0.74], [half + 0.68, 0.25, 0.45, 0.8], [-half - 1.35, 0.04, 1.15, 0.46], [half + 1.3, 0.05, 1.1, 0.5],
   ] as const;
-  object.add(new Mesh(mergeGeometries([face(edge, height), ...stones.map(([u, y, out, s], i) => boulder(place(u, y, out), new Vector3(s * 1.1, s, s), 40 + i * 7))]), plain('rocha')));
+  object.add(new Mesh(mergeGeometries(stones.map(([u, y, out, s], i) => boulder(place(u, y, out), new Vector3(s * 1.1, s, s), 40 + i * 7))), plain('rocha-molhada')));
+  // Na beira de cima, pedras cobertas do mesmo que o chão.
+  object.add(new Mesh(mergeGeometries(([[-half - 0.2, 0.06, 0.26], [half + 0.22, 0.04, 0.28], [-half - 0.25, -0.85, 0.22], [half + 0.2, -1.1, 0.24]] as const).map(([u, out, s], i) => boulder(place(u, height + 0.03, out), new Vector3(s * 1.1, s, s), 70 + i * 7))), plain(top.ground)));
   object.add(new Mesh(mergeGeometries(LEDGES.map((l, i) => boulder(place(l.u * half, l.y * height, l.out), new Vector3(l.wide, l.tall, l.wide), 90 + i * 11))), plain('rocha-molhada')));
   object.add(new Mesh(ribbon([...bed, [...flat(place(0, 0, -0.3)), half * 0.94, 1.1]], height + 0.012), plain('agua')));
 
-  // Cortina: sai deitada da beira e cai em curva. `along` cresce com o tempo de queda, então os fios esticam.
-  const ACROSS = 16, DOWN = 34, position: number[] = [], flow: number[] = [], index: number[] = [];
-  let along = 0;
-  const last = new Vector3();
-  for (let r = 0; r <= DOWN; r++) {
-    const k = Math.max(0, (r - 4) / (DOWN - 4)), out = r < 4 ? -0.34 + 0.085 * r : 0.36 * Math.sqrt(k), y = height + 0.03 - (height + 0.03 - LEVEL + 0.04) * k, middle = place(0, y, out);
-    if (r) along += middle.distanceTo(last) / (1.1 + 1.9 * Math.sqrt(k));
-    last.copy(middle);
-    for (let c = 0; c <= ACROSS; c++) {
-      const u = (c / ACROSS) * 2 - 1, wide = half * (0.95 + 0.1 * k + 0.05 * Math.sin(y * 5 + u * 3)), p = place(u * wide, y, out + 0.05 * Math.sin(u * 7 + 1) * k);
-      position.push(p.x, p.y, p.z);
-      // Em cima de cada pedra a água estoura; embaixo dela, falta.
-      let strength = 1, foam = Math.max(0, (k - 0.8) / 0.2) ** 1.5;
-      for (const l of LEDGES) {
-        const du = Math.abs(u * wide - l.u * half) / l.wide, dy = y - l.y * height;
-        if (du < 1.1 && dy < 0) strength = Math.min(strength, Math.min(1, -dy / 0.75 + Math.max(0, du - 0.55) * 1.6));
-        if (du < 1.1 && dy >= 0) foam = Math.max(foam, 0.7 - Math.abs(dy - l.tall) / 0.16 - Math.max(0, du - 0.6));
-      }
-      flow.push(u * wide, along, strength, foam);
-      if (r && c) { const a = r * (ACROSS + 1) + c, b = a - ACROSS - 1; index.push(b - 1, a - 1, b, b, a - 1, a); }
+  // O rio em cima, do ponto de vista da queda: `lane` vai de -1 a 1 na largura, e `far` é a distância até a beira.
+  const course = sampleBed([...bed, [...flat(place(0, 0, -0.06)), half * 0.96, 1.1]]).reverse();
+  const stream = (lane: number, far: number): Vector3[] => {
+    const line: Vector3[] = [];
+    let gone = 0;
+    for (let i = 0; i < course.length && gone <= far; i++) {
+      const s = course[i]!, x = s.x + s.dz * s.half * lane - fx, z = s.z - s.dx * s.half * lane - fz;
+      line.push(new Vector3(x * side.x + z * side.z, height + 0.04, x * ahead.x + z * ahead.z));
+      if (i) gone += line[i]!.distanceTo(line[i - 1]!);
     }
-  }
-  const curtain = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(position), 3)).setIndex(index);
-  curtain.setAttribute('flow', new BufferAttribute(new Float32Array(flow), 4));
-  curtain.computeVertexNormals();
-  object.add(new Mesh(curtain, plain('cascata')));
+    return line.reverse();
+  };
+  const rocks: Rock[] = LEDGES.map((l) => ({ at: new Vector3(l.u * half, l.y * height, l.out), wide: l.wide, tall: l.tall }));
+  /** Para onde a água desvia: abre em volta de cada pedra e se fecha de novo uns três metros abaixo. `cover` é a sombra dela. */
+  const part = (x: number, y: number) => {
+    let to = x, cover = 0;
+    for (const { at, wide, tall } of rocks) {
+      const d = x - at.x, w = wide * 1.35, below = at.y + tall + 0.16 - y;
+      if (Math.abs(d) >= w || below <= 0) continue;
+      const bend = MathUtils.smoothstep(below, 0, 0.3) * (1 - MathUtils.smoothstep(below, 0.5, 3.2));
+      to += (d < 0 ? -1 : 1) * (w - Math.abs(d)) * 0.8 * bend;
+      if (Math.abs(d) < w * 0.45) cover = Math.max(cover, MathUtils.smoothstep(below, 0.1, 0.2) * (1 - MathUtils.smoothstep(below, 0.9, 2.4)));
+    }
+    return { to, cover };
+  };
+  const table = (count: number, steps: number, point: (path: number, k: number) => readonly [at: Vector3, light: number]) => {
+    const out = new Float32Array(count * steps * 4);
+    for (let i = 0; i < count; i++) for (let k = 0; k < steps; k++) {
+      const [at, light] = point(i, k), p = place(at.x, at.y, at.z);
+      out.set([p.x, p.y, p.z, light], (i * steps + k) * 4);
+    }
+    return out;
+  };
+  const own = (list: readonly (readonly [path: number, phase: number, light: number])[]) => new Float32Array(list.flat());
 
-  // Gotas: cada uma desce da beira, bate no que encontrar, quica e solta respingos. O caminho é calculado inteiro
-  // quando ela nasce e depois só lido pela hora: a mesma hora dá sempre a mesma imagem.
-  const rocks: Rock[] = LEDGES.map((l) => ({ at: new Vector3(l.u * half, l.y * height, l.out), wide: l.wide * 0.95, tall: l.tall * 0.95 }));
-  const swarm = (name: string, count: number) => {
-    const mesh = new InstancedMesh(new IcosahedronGeometry(1, 0).deleteAttribute('uv'), plain(name), count);
-    mesh.frustumCulled = false;
-    object.add(mesh);
-    return mesh;
-  };
-  const groups = Object.entries(DROPS).map(([name, count]) => swarm(name, count)), falling = groups.flatMap((mesh) => Array.from({ length: mesh.count }, (_, slot) => ({ mesh, slot }))), spray = swarm('espuma', falling.length * SPLINTERS);
-  const paths: { cycle: number; path: Path }[] = falling.map(() => ({ cycle: NaN, path: { points: [], hits: [], span: 1 } }));
-  const m = new Matrix4(), p = new Vector3(), put = (mesh: InstancedMesh, slot: number, at: Vector3, w: number, h: number) => {
-    mesh.setMatrixAt(slot, w <= 0 ? m.makeScale(0, 0, 0) : m.makeScale(w, h, w).setPosition(place(at.x, at.y, at.z)));
-  };
-  const splash = (time: number) => {
-    falling.forEach(({ mesh, slot }, i) => {
-      const clock = time / PERIOD + wild(i * 1.7), cycle = Math.floor(clock), t = (clock - cycle) * PERIOD, own = paths[i]!, r = (k: number) => wild(i * 3.1 + cycle * 17.7 + k * 5.3);
-      if (own.cycle !== cycle) { own.cycle = cycle; own.path = drop(rocks, (r(1) * 2 - 1) * half * 0.96, height + 0.03, r); }
-      const { points, hits, span } = own.path, f = Math.min(t / STEP, points.length - 1.001), k = Math.max(0, Math.floor(f)), size = (0.026 + 0.02 * r(2)) * (t < span ? 1 : 0);
-      p.lerpVectors(points[k]!, points[k + 1]!, f - k);
-      const speed = points[k]!.distanceTo(points[k + 1]!) / STEP;
-      put(mesh, slot, p, size, size * (1.2 + 0.45 * speed));
-      for (let j = 0; j < SPLINTERS; j++) {
-        // Metade dos respingos sai da primeira batida, metade da última.
-        const end = j % 2 === 1 || hits.length === 1, hit = hits[end ? hits.length - 1 : 0]!, q = (n: number) => r(20 + j * 7 + n), life = (end ? 0.55 : 0.4) + 0.4 * q(1), s = t - hit.time, alive = s >= 0 && s < life;
-        p.copy(hit.at).add(new Vector3((q(2) * 2 - 1) * 1.25 * s, ((end ? 1.3 : 0.8) + 1.5 * q(3)) * s - 0.5 * GRAVITY * s * s, (end ? 0.3 + 1.1 * q(4) : 0.15 + 0.9 * q(4)) * s)); // para o lado, para cima e para a frente
-        put(spray, i * SPLINTERS + j, p, alive ? (0.022 + 0.018 * q(5)) * Math.min(1, (1 - s / life) * 3) : 0, (0.03 + 0.02 * q(5)) * Math.min(1, (1 - s / life) * 3));
-      }
+  // Fios: a água que cai. Cada um é uma fila, e todos caem no mesmo tempo. O verde-água são fios inteiros, juntos, e não salpico.
+  const fall = plunge(stream(0, 0.1), 0.8), steps = Math.floor((fall.length - 1) / KEEP) + 1, seconds = (steps - 1) * KEEP * STEP, places = Math.round(seconds / GAP);
+  const fast = fall.map((p, i) => (i ? p.distanceTo(fall[i - 1]!) / STEP / FASTEST : 0)), home = (c: number) => (((c + 0.5) / COLUMNS) * 2 - 1) * half * 0.97;
+  const teal = (c: number) => smooth(c * 0.47 + 3) > 0.86;
+  const threadPaths = table(COLUMNS * RANKS, steps, (i, k) => {
+    const c = Math.floor(i / RANKS), at = fall[k * KEEP]!, { to, cover } = part(home(c), at.y), begins = 0.5 * smooth(c * 0.4 + 40);
+    // Em cima a água é lenta e os glifos se encostariam: os lugares do meio só aparecem quando há espaço para eles.
+    const room = fast[k * KEEP]! * 1.7 >= (i % RANKS) / RANKS ? 1 : 0;
+    return [new Vector3(to + (wild(i * 2.3) - 0.5) * 0.09, at.y, at.z + 0.05 * wild(c)), room * MathUtils.smoothstep(height - at.y, begins, begins + 0.35) * (1 - cover)];
+  });
+  const slots = sparse(COLUMNS, places);
+  const thread = (green: boolean) => {
+    const list = slots.filter(([c]) => teal(c) === green);
+    return new LooseGlyphs({
+      count: list.length, period: seconds, steps, paths: threadPaths, size: [1.05, 1.05], stretch: 0.13, glow: 0.9, plate: 0, full: FINE, glyphs: `!!!!!:'`, colors: [green ? TEAL : WHITE],
+      // Manchas claras e escuras que descem junto com a água: é por elas que o olho vê a queda andar.
+      // Cada fio tem a sua hora: se todos andassem juntos, os vãos entre os glifos formariam riscos deitados.
+      own: own(list.map(([c, p]) => {
+        const turn = (p / places + wild(c * 1.7)) % 1;
+        return [c * RANKS + Math.floor(spread(p) * RANKS), turn, 0.3 + 0.7 * wild(c * 3.1 + p * 7.7) * (0.45 + 0.55 * blotch(c * 0.22, turn * 13, 13))];
+      })),
     });
-    for (const g of [...groups, spray]) g.instanceMatrix.needsUpdate = true;
   };
-  splash(0);
+  const threads = thread(false).add(thread(true)) as LooseGlyphs;
 
+  // Letras do rio: descem em filas, dobram na beira, ficam brancas caindo e dão lugar aos fios.
+  const LANES = 17, lines = Array.from({ length: LANES }, (_, i) => plunge(stream((((i + 0.5) / LANES) * 2 - 1) * 0.9, 9), 0.8));
+  const lipSteps = Math.floor((Math.min(...lines.map((l) => l.length)) - 1) / KEEP) + 1, lipSeconds = (lipSteps - 1) * KEEP * STEP, each = Math.round(lipSeconds / 0.24);
+  const lipPaths = (white: boolean) => table(LANES, lipSteps, (i, k) => {
+    const at = lines[i]![k * KEEP]!, deep = height + 0.04 - at.y, turned = MathUtils.smoothstep(deep, 0.1, 1.6), light = Math.min(1, k / 12) * (1 - MathUtils.smoothstep(deep, 1.2, 2.6));
+    return [at, light * (white ? turned : 1 - turned)];
+  });
+  const lipOwn = own(sparse(LANES, each).map(([lane, p]) => [lane, ((p + wild(lane + 60)) / each) % 1, 0.7 + 0.3 * wild(lane * 7 + p)]));
+  const letters = { count: LANES * each, period: lipSeconds, steps: lipSteps, own: lipOwn, full: 80, size: [1.3, 1.7], turn: 0.15, glow: 0.9, plate: 0.2, glyphs: 'sS5eo09c~vnuz&3a6r' } as const;
+  const lip = new LooseGlyphs({ ...letters, paths: lipPaths(false), colors: [TEAL, TEAL, '#38bfa9', '#9af7e2'] }).add(new LooseGlyphs({ ...letters, paths: lipPaths(true), colors: [WHITE] })) as LooseGlyphs;
+
+  const bottom = fall.at(-1)!.z, rows = (count: number, light = 1) => own(Array.from({ length: count }, (_, i) => [i, spread(i), light]));
+  // Corpo da água: um véu azulado que desce junto com os fios e deixa ver as pedras atrás.
+  const VEILS = 15, VEIL_GAP = 0.3, veilPlaces = Math.round(seconds / VEIL_GAP);
+  const body = new LooseGlyphs({
+    count: VEILS * veilPlaces, period: seconds, steps, veil: [1.1, 2.4], ragged: 0.45, full: 1, glow: 0.5, glyphs: '.', colors: ['#5f86c9', '#7f9cd6', '#9db0dc', '#8fa9dd'],
+    paths: table(VEILS, steps, (i, k) => {
+      const at = fall[k * KEEP]!, x = (((i + 0.5) / VEILS) * 2 - 1) * half * 0.88, { to, cover } = part(x, at.y);
+      return [new Vector3(to, at.y, at.z - 0.06), MathUtils.smoothstep(height - at.y, 0, 1.2) * (1 - 0.92 * cover) * 0.72];
+    }),
+    own: own(Array.from({ length: VEILS * veilPlaces }, (_, i) => [i % VEILS, (Math.floor(i / VEILS) / veilPlaces + wild(i % VEILS)) % 1, 0.6 + 0.4 * wild(i * 1.3)])),
+  });
+  // Crista: onde a água cobre a pedra e escorre, o véu é branco.
+  const wet = (x: number) => 1 - MathUtils.smoothstep(Math.abs(x), half * 0.94, half * 1.08);
+  const CREST = 12, crest = new LooseGlyphs({
+    count: rocks.length * CREST, period: 1.1, steps: 12, veil: [0.62, 0.4], full: 1, glow: 0.6, glyphs: '.', colors: ['#e4ecfb', '#cfdcf4'],
+    paths: table(rocks.length * CREST, 12, (i, k) => {
+      const { at, wide, tall } = rocks[Math.floor(i / CREST)]!, f = k / 11, a = (((i % CREST) + 0.5) / CREST) * 2 - 1, x = a * (0.75 + 0.45 * f);
+      return [new Vector3(at.x + x * wide, at.y + tall * Math.sqrt(Math.max(0, 1 - x * x * 0.8)) + 0.05 - 0.25 * f * x * x, at.z + wide * 0.75), Math.sin(Math.PI * f) * 0.9 * wet(at.x + x * wide)];
+    }),
+    own: rows(rocks.length * CREST),
+  });
+  // Arrebentação: no pé, a água explode num leque branco, mais alto no meio.
+  const BURST = 90, burstSteps = 16, burst = new LooseGlyphs({
+    count: BURST, period: 1.7, steps: burstSteps, veil: [1.05, 1.15], full: 1, glow: 0.55, glyphs: '.', colors: ['#c9d2ee', '#b4bfe4', '#dde4f6'],
+    paths: table(BURST, burstSteps, (i, k) => {
+      const f = k / (burstSteps - 1), q = (n: number) => wild(i * 4.1 + n * 6.3 + 13), x = q(1) * 2 - 1, high = (0.6 + 2.9 * q(2)) * (1 - 0.7 * Math.abs(x) ** 1.5);
+      return [new Vector3(x * half * (0.82 + 0.25 * f), LEVEL + 0.1 + high * f * (2 - f), bottom + 0.05 + 0.2 * q(3)), Math.sin(Math.PI * Math.sqrt(f)) * 0.7];
+    }),
+    own: rows(BURST),
+  });
+  // Névoa: sobe do pé da queda, se enrola em volta das pedras e se estende por cima do poço.
+  const FOG = 110, fogSteps = 20, fog = new LooseGlyphs({
+    count: FOG, period: 8, steps: fogSteps, veil: [2.8, 1.1], full: 1, glow: 0.3, glyphs: '.', colors: ['#8b91b8', '#a3abcf', '#7c86b4'],
+    paths: table(FOG, fogSteps, (i, k) => {
+      const f = k / (fogSteps - 1), q = (n: number) => wild(i * 3.3 + n * 8.1 + 9), x = q(1) * 2 - 1, near = i % 3;
+      const at = near ? new Vector3(x * (half + 0.9 * f), LEVEL + 0.15 + (0.2 + 1.7 * q(2) * (1 - 0.5 * Math.abs(x))) * f, bottom + 0.1 + 0.3 * q(3)) : new Vector3(x * half * 0.8, LEVEL + 0.12, bottom + 0.6 + (0.6 + 2 * q(3)) * (0.3 + 0.7 * f));
+      return [at, Math.sin(Math.PI * f) * (near ? 0.3 : 0.26)];
+    }),
+    own: rows(FOG),
+  });
+
+  // Faíscas: onde a água bate, glifos brancos e miúdos saltam em arco, cada um para o seu lado. Umas poucas ficam no ar do poço.
+  const LEAP = 1.6, leapSteps = Math.round(LEAP / STEP / KEEP) + 1, BY_ROCK = 130, BY_FOOT = 620, STRAY = 110, sparks = rocks.length * BY_ROCK + BY_FOOT + STRAY;
+  const spark = (i: number, k: number): readonly [Vector3, number] => {
+    const q = (n: number) => wild(i * 5.7 + n * 8.9 + 20), t = k * STEP * KEEP, a = q(1) * 2 - 1;
+    if (i >= sparks - STRAY) return [new Vector3(a * (half + 1.6) + 0.25 * t * (q(2) - 0.5), LEVEL + 0.2 + 2.6 * q(3) ** 2 - 0.18 * t, bottom + 0.4 + 3 * q(4)), Math.sin((Math.PI * t) / LEAP) ** 2 * 0.9];
+    const rock = rocks[Math.floor(i / BY_ROCK)], from = rock ? new Vector3(rock.at.x + a * rock.wide * 0.9, rock.at.y + rock.tall * Math.sqrt(1 - 0.75 * a * a), rock.at.z + rock.wide * 0.6) : new Vector3(a * half, LEVEL + 0.02, bottom + 0.3 * q(5));
+    // A maioria salta baixo; de vez em quando uma vai longe.
+    const rise = 1 + (rock ? 2.6 : 3) * q(2) ** 1.5, across = (rock ? a * 0.8 : 0) + (q(3) - 0.5) * 1.5, life = Math.min(LEAP, (2 * rise) / GRAVITY + 0.25 + 0.25 * q(6));
+    from.add(new Vector3(across * t, rise * t - 0.5 * GRAVITY * t * t, (0.1 + 0.8 * q(4)) * t));
+    return [from, t < life && from.y > LEVEL && (!rock || wet(rock.at.x + a * rock.wide * 0.9) > 0.5) ? Math.min(1, 2.2 * (1 - t / life)) : 0];
+  };
+  const leaps = new LooseGlyphs({ count: sparks, period: LEAP, steps: leapSteps, size: [0.65, 1.2], glow: 1, plate: 0, full: 90, glyphs: `*+*+.*`, colors: ['#ffffff'], paths: table(sparks, leapSteps, spark), own: own(sparse(sparks, 1).map(([i]) => [i, wild(i * 1.9), 1])) });
+  object.add(body, lip, threads, crest, burst, fog, leaps);
+
+  const within = (outline: readonly Point[], x: number, z: number) => {
+    let inside = false;
+    outline.forEach(([ax, az], i) => {
+      const [bx, bz] = outline[(i + 1) % outline.length]!;
+      if (az > z !== bz > z && x < ax + ((bx - ax) * (z - az)) / (bz - az)) inside = !inside;
+    });
+    return inside;
+  };
   return {
-    object, splash, height,
-    above(x, z) {
-      let inside = false;
-      outline.forEach(([ax, az], i) => {
-        const [bx, bz] = outline[(i + 1) % outline.length]!;
-        if (az > z !== bz > z && x < ax + ((bx - ax) * (z - az)) / (bz - az)) inside = !inside;
-      });
-      return inside;
-    },
+    object, height, half, place, water: { lip, threads, leaps, body, crest, burst, fog },
+    level: (x, z) => levels.reduce((high, l) => (l.height > high && within(l.outline, x, z) ? l.height : high), 0),
     foam(x, z) {
       const dx = x - fx, dz = z - fz, u = dx * side.x + dz * side.z, out = dx * ahead.x + dz * ahead.z, far = Math.hypot(Math.max(0, Math.abs(u) - half * 0.9), out - 0.36);
-      return Math.max(0, 1 - far / 1.35) ** 1.2;
+      return 0.8 * Math.max(0, 1 - far / 2.6) ** 1.6;
     },
   };
 }

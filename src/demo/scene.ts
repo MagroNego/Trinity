@@ -1,4 +1,4 @@
-import { DirectionalLight, HemisphereLight, IcosahedronGeometry, Mesh, MeshBasicMaterial, type Object3D, PointLight, Vector3 } from 'three';
+import { DirectionalLight, HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshBasicMaterial, type Object3D, PointLight, Vector3 } from 'three';
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AsciiEngine, type CellSize, DEFAULT_CELL, WalkAnimator } from '../engine';
 import { CLOTHES_MATERIALS, dress, holdInHand, HUMANOID_LEGS, HUMANOID_TORSO, TORCH_ARM } from '../models/humanoid';
@@ -8,7 +8,8 @@ import { crystal, MAGIC_MATERIALS, staff } from '../models/magic';
 import { greatsword, holdSword, sheatheSword, shoulderCarry, SWORD_ARM, SWORD_MATERIALS } from '../models/greatsword';
 import { fallingLeaves, LEAF_MATERIALS } from '../models/leaves';
 import { bush, flowers, grass, lilies, NATURE_MATERIALS, natureLayer, pebbles, pine, reeds, rocks, tree } from '../models/nature';
-import { type Bed, LEVEL, waterway } from '../models/river';
+import { type Bed, drift, LEVEL, waterway } from '../models/river';
+import { HIGHLAND_MATERIALS, snowfall, snowyPine } from '../models/highland';
 import { waterfall, WATERFALL_MATERIALS } from '../models/waterfall';
 import { GROUND_MATERIALS, groundWithWater } from './props';
 import { ROUTE_SECONDS, routeAt, type RouteStep, Walker } from './walker';
@@ -55,6 +56,8 @@ export interface DemoScene {
   playRoute(t: number): void;
   /** Põe a câmera no personagem. `dt` infinito encaixa na hora. */
   follow(dt: number): void;
+  /** Mostra a cachoeira inteira, onde quer que o personagem esteja. */
+  wholeFall: boolean;
   /** Personagem parado; câmera num percurso fechado e determinístico, t em segundos. */
   walkCamera(t: number): void;
   /** Leva o humanoide para trás da pedra, para conferir a oclusão. */
@@ -66,21 +69,43 @@ const ROCK = { x: 1.65, z: -0.15 };
 
 /** Onde ficam as construções (o meio da frente) e as luzes, em x e z. O demo não tem colisão: o percurso desvia. */
 export const PLACES = {
-  house: [-2.4, -0.95], shed: [6.9, -4.6], well: [-0.2, 7.1], fall: [2.1, -4], bridge: [4.7, -1.5],
+  house: [-2.4, -0.95], shed: [7.8, -5.2], well: [-0.2, 7.1], fall: [1.8, -6.2], bridge: [4.7, -1.5],
   lamps: [[-3.4, 0.35], [3.75, 0.6]], braziers: [[-0.35, 3.75], [1.75, -2.35]], crystal: [-1.15, 1.75],
 } as const;
 
 /** O rio: sai do poço da cachoeira, passa debaixo da ponte, entra no lago e segue para fora do mapa. */
 export const RIVER: Bed = [
-  [2.2, -3.9, 0.85, 1.1], [2.85, -3.25, 1, 0.8], [3.7, -2.5, 0.72, 1.1], [4.5, -1.7, 0.56, 1.35], [4.8, -0.6, 0.55, 1.3], [4.62, 0.75, 0.6, 1.1], [4.05, 1.95, 0.56, 1.1], [3.25, 2.85, 0.56, 0.9],
+  [2.1, -5.9, 2.66, 1.1], [2.9, -4.75, 2.35, 0.8], [3.8, -3.15, 1.3, 1], [4.5, -1.7, 0.72, 1.35], [4.85, -0.6, 0.68, 1.3], [4.7, 0.75, 0.7, 1.1], [4.1, 1.95, 0.66, 1.1], [3.25, 2.85, 0.6, 0.9],
   [2.3, 3.2, 0.7, 0.6], [1.6, 3.75, 0.62, 0.7], [1.75, 5, 0.5, 1.1], [2.15, 6.3, 0.52, 1.2], [3, 7.8, 0.58, 1.1], [4.6, 9.6, 0.6, 1.1], [7.4, 12, 0.7, 1], [12, 15.5, 0.8, 1], [20, 21, 0.9, 1],
+];
+
+/** O poço, para a câmera saber que o personagem chegou perto. */
+const POOL = { x: 3.3, z: -4 };
+/** Enquadramentos: zoom, e quanto a câmera olha para o fundo e para o alto a partir do personagem. */
+const SHOTS = { perto: { zoom: 205, up: 0, lift: 0 }, poço: { zoom: 100, up: 2.6, lift: 2.8 }, inteira: { zoom: 46, up: 0, lift: 0 } };
+/** Meio da queda, para o enquadramento que a mostra do poço à neve. */
+const WHOLE = new Vector3(2.9, 12.3, -4.7);
+/** O mesmo rio em cima do platô, até a beira. */
+const UPPER: Bed = [[-3.6, -15.5, 1.1, 1], [-2.4, -12.8, 1.2, 1], [-1.2, -10.8, 1.4, 1], [-0.1, -9, 1.8, 1], [0.8, -7.4, 2.2, 1.1]];
+
+/** Pinheiros da encosta e do alto: largura e frente a partir da queda, altura, e se têm neve. */
+const PINES: readonly (readonly [u: number, out: number, size: number, snow: boolean])[] = [
+  [-5.5, -2.7, 2.6, false], [-6.6, -3.3, 3.2, false], [-8.3, -4.4, 3, false], [-10.6, -5.9, 3.6, false], [-13.4, -7.4, 3.2, false], [5.6, -2.5, 2.9, false], [7, -3.4, 2.6, false], [9, -4.6, 3.3, false], [12, -6.3, 3, false],
+  [-3.7, -1.3, 2, true], [-4.7, -3.7, 2.7, true], [-3.6, -4.6, 2.3, true], [-6.9, -5.9, 2.9, true], [-5.7, -7.4, 2.4, true], [-9.4, -8.2, 3, true], [-7.8, -9.6, 2.6, true], [-12.6, -9.9, 2.8, true],
+  [3.8, -1.5, 2.3, true], [4.9, -3.9, 2.9, true], [3.9, -5.7, 2.4, true], [7.2, -6, 2.7, true], [6, -8, 3, true], [9.8, -8, 2.5, true], [12.4, -9.6, 3, true], [8.4, -10, 2.6, true],
 ];
 
 /** Paredão ao fundo, com a queda virada para a câmera. */
 export const createFall = () => waterfall({
   at: PLACES.fall, turn: Math.PI / 4,
-  left: [[-13, -13], [-4.5, -8.6], [-1.6, -6.3], [-0.1, -5], [0.8, -4.15]], right: [[3.9, -5.7], [5.3, -7.2], [8.6, -8.4], [14, -9.8], [30, -13]],
-  bed: [[-1.6, -12, 0.6, 1], [-0.5, -9.6, 0.55, 1], [0.3, -7.8, 0.55, 1], [1.2, -6.4, 0.58, 1], [1.35, -5.2, 0.62, 1.1]],
+  left: [[-13, -12.5], [-5.5, -8.2], [-2.6, -5.7], [-0.7, -4.7]], right: [[4.8, -8.5], [6.6, -9.1], [9.2, -9.8], [14, -11], [30, -14]],
+  bed: UPPER, height: 18, width: 5, bank: 3,
+  // Quanto mais alto, mais frio: floresta no pé, encosta no meio e neve em cima.
+  terraces: [
+    { height: 8.5, ground: 'grama-fria', rock: 'rocha-alta', rim: [[-21, -9], [-15, -6.4], [-10.4, -4.2], [-7, -2.2], [-4.4, -1.3]] },
+    { height: 8.5, ground: 'grama-fria', rock: 'rocha-alta', rim: [[4.4, -1.2], [7.2, -2], [10.4, -4], [15, -6.4], [21, -9]] },
+  ],
+  top: { ground: 'neve', rock: 'rocha-alta', left: [[-21, -10.6], [-15, -8], [-10.4, -5.8], [-7, -3.9], [-5, -2.4], [-4.3, -0.3]], right: [[4.3, -0.1], [5, -2.2], [7.2, -3.7], [10.4, -5.6], [15, -7.9], [21, -10.6]] },
 });
 
 /** Vegetação e pedras: posição no chão (x, z) e giro. Ficam fora do caminho do percurso. */
@@ -93,7 +118,7 @@ export function garden(): Object3D[] {
   const float = (object: Object3D, x: number, z: number) => object.translateX(x).translateY(LEVEL).translateZ(z);
   return [
     at(reeds(3), 0.42, 2.36), at(reeds(5, 0.6, 3), 3.05, 3.75), float(lilies(2), 0.95, 3.25), float(lilies(7, 3, 0.3), 2.15, 3.3),
-    at(tree(3, 3.2), -5.6, -0.7), at(tree(5, 3), 0.3, -3.15), at(tree(8, 2.8), 8.2, -1.9), at(tree(11, 2.9), -5.4, 2.6),
+    at(tree(3, 3.2), -5.6, -0.7), at(tree(5, 3), -1, -3.7), at(tree(8, 2.8), 8.2, -1.9), at(tree(11, 2.9), -5.4, 2.6),
     at(rocks(4, 0.6), ROCK.x, ROCK.z, 0.4), at(rocks(9, 0.5, 1), -1.2, 4), at(rocks(21, 0.32), 5.3, 1.5, 1),
     at(bush(7, 0.46, true), -0.75, 2.75), at(bush(2, 0.42), -0.05, -1.75), at(bush(13, 0.5), 5.7, 3, 2),
     at(grass(1), 3.1, 1.95), at(grass(2, 0.42, 12), 0.15, 4.2), at(grass(5, 0.28, 7), 2.75, 4.05), at(grass(3), -1.05, 0.65), at(grass(4, 0.3), 0.85, -1.15),
@@ -108,9 +133,9 @@ export function garden(): Object3D[] {
 export function forest(): Object3D[] {
   const kinds = [pine(31, 4.2), tree(37, 3.9, 3), pine(43, 3.7), tree(47, 3.4, 3)];
   const spots: readonly (readonly [x: number, z: number, kind: number, size: number])[] = [
-    [-6.6, -3.2, 0, 1], [-5.6, -5.6, 1, 1.05], [-3.6, -6.4, 2, 1.1], [-1.2, -7.2, 0, 1.08], [0.9, -7.4, 3, 1.1], [3, -7.8, 2, 1], [5.3, -7.7, 0, 1.12],
-    [7.6, -6.2, 1, 1], [8.4, -3.8, 2, 1.1], [9.6, -1.4, 0, 1], [-7.9, -0.9, 2, 1.1], [-7.4, 1.6, 3, 1.05], [-7.2, 4, 0, 0.95], [-5.6, 6, 1, 0.95],
-    [8.6, 1.6, 3, 1], [-8.4, -5.4, 0, 1.15], [-6.2, -8.4, 2, 1.2], [-2.6, -9.4, 0, 1.2], [2, -10, 1, 1.15], [6.6, -9.8, 0, 1.2], [10.4, -6.4, 0, 1.15], [11.4, -3, 1, 1.05],
+    [-6.6, -3.2, 0, 1], [-5.6, -5.6, 1, 1.05], [-4.5, -6.3, 2, 1.1], [6, -10.8, 2, 1], [5.6, -7.6, 0, 1.12],
+    [9.4, -7.2, 1, 1], [9.9, -4.6, 2, 1.1], [9.6, -1.4, 0, 1], [-7.9, -0.9, 2, 1.1], [-7.4, 1.6, 3, 1.05], [-7.2, 4, 0, 0.95], [-5.6, 6, 1, 0.95],
+    [8.6, 1.6, 3, 1], [-8.4, -5.4, 0, 1.15], [-6.2, -8.4, 2, 1.2], [8, -11, 0, 1.2], [10.4, -6.4, 0, 1.15], [11.4, -3, 1, 1.05],
     [-4.6, 8.4, 3, 1], [-10, -2, 1, 1.1], [-9.8, 1.4, 0, 1.1], [-9.4, 4.6, 2, 1.1],
   ];
   return spots.map(([x, z, kind, size], i) => {
@@ -134,7 +159,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   const engine = new AsciiEngine({ canvas, width, height, cell });
   const m = engine.materials;
 
-  for (const [name, def] of Object.entries({ ...CLOTHES_MATERIALS, ...GROUND_MATERIALS, ...BUILDING_MATERIALS, ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...MAGIC_MATERIALS, ...WATERFALL_MATERIALS, ...LEAF_MATERIALS, ...SWORD_MATERIALS })) m.define(name, def);
+  for (const [name, def] of Object.entries({ ...CLOTHES_MATERIALS, ...GROUND_MATERIALS, ...BUILDING_MATERIALS, ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...MAGIC_MATERIALS, ...WATERFALL_MATERIALS, ...HIGHLAND_MATERIALS, ...LEAF_MATERIALS, ...SWORD_MATERIALS })) m.define(name, def);
 
   const human = await loadModel(humanoidUrl);
 
@@ -148,8 +173,11 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     { material: 'terra', seed: 8, points: [[-0.6, 0.8, 0.4], [-1.5, 2.1, 0.42], [-2.2, 4, 0.4], [-2.4, 7, 0.45], [-1.5, 14, 0.5]] },
     { material: 'laje', seed: 5, points: [[-2.4, -1.15, 0.62], [-2.35, -0.6, 0.6], [-2.05, -0.05, 0.42]] },
   ]), { material: byName, castShadow: false });
-  // A queda e a espuma vão para a grade fina: metade do tamanho do caractere, quatro vezes mais fios.
-  engine.add(fall.object, { material: byName, layer: (_mesh, source) => (/^(cascata|espuma|gota-.*|rocha-molhada)$/.test(source.name) ? 'detail' : 'scenery'), castShadow: (mesh) => (mesh.material as { name: string }).name === 'rocha' });
+  // O corpo da queda vai para a grade fina; as gotas são glifos soltos, que não têm grade.
+  engine.add(fall.object, { material: byName, layer: (_mesh, source) => (/^rocha/.test(source.name) ? 'detail' : 'scenery'), castShadow: (mesh) => (mesh.material as { name: string }).name === 'rocha' });
+  engine.scene.add(snowfall(fall.place, { y: fall.height, spread: 11, depth: 11 }));
+  // Do poço até o lago, e do lago para fora do mapa. No lago a água para, e as letras também.
+  engine.scene.add(drift(RIVER, { from: 0.5, to: 2.4, lanes: 17, foam: 2.4 }), drift(RIVER, { from: 2.2, to: 7.4 }), drift(RIVER, { from: 9.4, to: 13 }));
   const crossing = bridge();
   crossing.position.set(PLACES.bridge[0], 0, PLACES.bridge[1]);
   crossing.rotation.y = 0.62;
@@ -180,17 +208,23 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   });
   shed.object.remove(shed.light);
   const yard = [fence([[-4.6, 1.1], [-4.8, 3.2], [-5.4, 5.6]]), fence([[4.9, 1.9], [6.4, 0.7], [7.3, -1.0]])];
-  for (const [object, x, z] of [[cottage.object, ...PLACES.house], [shed.object, ...PLACES.shed], [well(), ...PLACES.well], [barrel(), -1.95, -0.6], [barrel(0.6, 0.21), 5.5, -4.25], [woodpile(), -0.66, -3.05],
+  for (const [object, x, z] of [[cottage.object, ...PLACES.house], [shed.object, ...PLACES.shed], [well(), ...PLACES.well], [barrel(), -1.95, -0.6], [barrel(0.6, 0.21), 6.4, -4.85], [woodpile(), -0.66, -3.05],
     ...yard.map((f) => [f, 0, 0] as const)] as const) {
     object.position.set(x, 0, z);
     engine.add(object, { material: byName, layer: buildingLayer, castShadow: buildingCastsShadow });
   }
 
-  const woods = forest();
-  for (const o of woods) if (fall.above(o.position.x, o.position.z)) o.position.y = fall.height;
+  // Do barranco para cima a mata é outra: só pinheiros.
+  const woods = forest().filter((o) => fall.level(o.position.x, o.position.z) < 4);
+  for (const o of woods) o.position.y = fall.level(o.position.x, o.position.z);
+  for (const [i, [u, out, size, snow]] of PINES.entries()) {
+    const tree = snow ? snowyPine(61 + i * 3, size) : pine(61 + i * 3, size), { x, z } = fall.place(u, 0, out);
+    tree.position.set(x, fall.level(x, z), z);
+    woods.push(tree);
+  }
   const plants = [...garden(), ...woods];
   for (const object of plants) engine.add(object, { material: byName, layer: natureLayer });
-  const leaves = fallingLeaves(plants, { floor: (x, z) => (fall.above(x, z) ? fall.height : 0), water: way });
+  const leaves = fallingLeaves(plants, { floor: fall.level, water: way });
   engine.add(leaves.object, { layer: 'detail', material: byName, castShadow: false });
 
   const humanoid = human.scene;
@@ -254,7 +288,6 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     engine.weather.time = t;
     for (const l of lamps) l.burn(t);
     cottage.smoke(t);
-    fall.splash(t);
     for (const c of Object.values(carried)) c.burn(t);
     firefly.position.set(1.35 + Math.cos(t * 0.5) * 1.1, 0.55 + Math.sin(t * 1.3) * 0.12, 3.1 + Math.sin(t * 0.5) * 0.7);
   };
@@ -272,7 +305,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     const p = crossing.worldToLocal(new Vector3(x, 0, z));
     return Math.abs(p.x) < 1.15 && Math.abs(p.z) < 0.36;
   };
-  const blocked = (x: number, z: number) => (way.shore(x, z) < 0.1 && !onBridge(x, z)) || [0, 1, 2, 3, 4, 5].some((i) => fall.above(x + Math.cos(i * 1.05) * 0.5, z + Math.sin(i * 1.05) * 0.5));
+  const blocked = (x: number, z: number) => (way.shore(x, z) < 0.1 && !onBridge(x, z)) || [0, 1, 2, 3, 4, 5].some((i) => fall.level(x + Math.cos(i * 1.05) * 0.5, z + Math.sin(i * 1.05) * 0.5) > 0);
   const step = (dt: number, order: RouteStep) => {
     const { x, z } = walker;
     walker.update(dt, order.want, order.walk);
@@ -291,13 +324,15 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   /** Pose parada e capa em repouso, onde o personagem está agora. */
   const settle = () => { animator.reset(); cloak.reset(); leaves.reset(); };
   const restart = () => {
+    shot = 'perto';
+    moving = 1;
     walker.place(0, 0, 0.55);
     place();
     settle();
     played = 0;
     clock(0);
   };
-  let played = 0;
+  let played = 0, whole = false, shot: keyof typeof SHOTS = 'perto', moving = 1, from = { zoom: SHOTS.perto.zoom, at: engine.camera.target.clone() };
   restart();
 
   return {
@@ -309,11 +344,18 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
       if (frame < played) restart();
       for (; played < frame; played++) step(1 / 60, routeAt((played / 60) % ROUTE_SECONDS));
     },
+    set wholeFall(on: boolean) { whole = on; },
     follow(dt) {
-      const k = 1 - Math.exp(-dt * 6), { target } = engine.camera;
-      target.x += (walker.x - target.x) * k;
-      target.z += (walker.z - target.z) * k;
-      target.y = home.y - 0.1;
+      // Perto do poço a câmera abre e sobe. A passagem dura um segundo, e não a caminhada inteira: a cada mudança de zoom
+      // todos os glifos mudam.
+      const away = Math.hypot(walker.x - POOL.x, walker.z - POOL.z), { camera } = engine, { target } = camera;
+      const next = whole ? 'inteira' : away < (shot === 'poço' ? 3.8 : 3) ? 'poço' : 'perto';
+      if (next !== shot) { shot = next; moving = 0; from = { zoom: camera.pixelsPerUnit, at: target.clone() }; }
+      const { zoom, up, lift } = SHOTS[shot], goal = shot === 'inteira' ? WHOLE : camera.groundDirection(0, 1).multiplyScalar(up).add(new Vector3(walker.x, home.y - 0.1 + lift, walker.z));
+      moving = Math.min(1, moving + dt / 1.1);
+      const k = MathUtils.smoothstep(moving, 0, 1);
+      if (moving < 1) target.lerpVectors(from.at, goal, k); else target.lerp(goal, 1 - Math.exp(-dt * 6));
+      camera.pixelsPerUnit = Math.round(MathUtils.lerp(from.zoom, zoom, k));
     },
     walkCamera(t) {
       const a = (t / 10) * Math.PI * 2;

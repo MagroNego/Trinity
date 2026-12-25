@@ -3,6 +3,7 @@
  * da margem e para onde a água corre; a malha leva isso no atributo `flow`, que o material de água lê.
  */
 import { BufferAttribute, BufferGeometry, CatmullRomCurve3, MathUtils, Mesh, MeshBasicMaterial, Vector2, Vector3 } from 'three';
+import { LooseGlyphs } from 'glifo3d';
 
 /** Um ponto do leito: x, z, meia-largura e velocidade da água ali (1 é o normal). Do alto para a foz. */
 export type Bed = readonly (readonly [x: number, z: number, half: number, speed: number])[];
@@ -40,6 +41,61 @@ export function sampleBed(bed: Bed): Sample[] {
   return out;
 }
 
+const wild = (n: number) => { const s = Math.sin(n * 91.7 + 47.3) * 43758.5453; return s - Math.floor(s); };
+
+/**
+ * Letras que descem o rio, soltas da grade. Andam em filas que serpenteiam juntas, cada letra atrás da outra e sem se
+ * atropelar: é a corrente que se vê, e não um chuvisco. `from` e `to` são o trecho, em pontos do leito; `y`, a altura
+ * da água; e `speed`, a velocidade do material embaixo delas.
+ */
+/** Espalha 0, 1, 2… por 0 a 1 sem amontoar: os que ficam abaixo de qualquer corte estão sempre a distâncias parecidas. */
+export const spread = (n: number) => (n * 0.6180339887) % 1;
+/** Ordem de desenho de `columns` filas com `places` lugares: qualquer começo dela já são as filas inteiras, mais ralas. */
+export function sparse(columns: number, places: number): [column: number, place: number][] {
+  const all = Array.from({ length: columns * places }, (_, i): [number, number] => [i % columns, Math.floor(i / columns)]), rank = ([c, p]: [number, number]) => Math.max(spread(c), spread(p));
+  return all.sort((a, b) => rank(a) - rank(b));
+}
+
+export interface DriftOptions {
+  /** De que ponto do leito a que ponto. */
+  from?: number;
+  to?: number;
+  y?: number;
+  speed?: number;
+  lanes?: number;
+  /** Nos primeiros `foam` metros as letras nascem brancas e viram verde-água aos poucos: é a espuma se desfazendo. */
+  foam?: number;
+}
+export function drift(bed: Bed, { from = 0, to = bed.length - 1, y = LEVEL, speed = 0.9, lanes = 9, foam = 0 }: DriftOptions = {}): LooseGlyphs {
+  // Uma letra vive SECONDS e nesse tempo passa por TRAVEL lugares da fila. Quem está TRAVEL lugares atrás anda no mesmo
+  // passo e chega ao começo dela quando ela some: cada letra ocupa o lugar de outra.
+  const SECONDS = 3.2, STEPS = 49, TRAVEL = 15, gap = (speed * SECONDS) / TRAVEL, samples = sampleBed(bed);
+  // `along` já é tempo de percurso: andar nele anda igual ao desenho da água.
+  const time = (point: number) => samples[Math.round((point / (bed.length - 1)) * (samples.length - 1))]!.along, first = time(from), last = time(to);
+  // Sobram TRAVEL lugares antes do começo, das que ainda vão entrar, e TRAVEL depois do fim.
+  const places = Math.ceil((last - first) / gap) + 2 * TRAVEL, count = places * lanes, out = new Float32Array(count * STEPS * 4), white = foam ? new Float32Array(out.length) : null, own = new Float32Array(count * 3);
+  for (const [i, [lane, place]] of sparse(lanes, places).entries()) {
+    // Cada fila acende e apaga na sua hora: juntas, o rio inteiro pulsaria.
+    const slot = place * lanes + lane, phase = (((place * 4 + lane * 7) % TRAVEL) + spread(lane)) / TRAVEL, q = (k: number) => wild(slot * 2.9 + k * 13.7), light = 0.7 + 0.3 * q(2);
+    own.set([i, phase, 1], i * 3);
+    let at = first + (place - TRAVEL + wild(lane + 70) - phase * TRAVEL) * gap, n = 0;
+    for (let k = 0; k < STEPS; k++, at += (speed * SECONDS) / (STEPS - 1)) {
+      while (n + 1 < samples.length && samples[n]!.along < at) n++;
+      const s = samples[n]!, f = k / (STEPS - 1);
+      // Cada fila tem a sua curva, presa ao leito: quem vem atrás passa pelo mesmo lugar.
+      const across = ((lane + 0.5) / lanes) * 2 - 1, u = s.half * (0.86 * across + 0.04 * Math.sin(s.along * 2.3 + across * 1.2));
+      const strong = Math.max(0, Math.min(1, 6 * f, 6 * (1 - f), 1.5 * (last - at), 4 * (at - first))) * light, turned = foam ? MathUtils.smoothstep((at - first) / foam, 0.15, 1) : 1, point = (i * STEPS + k) * 4;
+      out.set([s.x + s.dz * u, y + 0.015, s.z - s.dx * u, strong * turned], point);
+      // A mesma letra no mesmo lugar, em branco, com o que falta: as duas somadas são uma letra que muda de cor.
+      white?.set([s.x + s.dz * u, y + 0.015, s.z - s.dx * u, strong * (1 - turned)], point);
+    }
+  }
+  const letters = { count, steps: STEPS, period: SECONDS, own, full: 100, size: [1.3, 1.7], turn: 0.15, glow: 0.9, plate: 0.5, glyphs: 'sS5eo09c~vnuz&3a6r' } as const;
+  const water = new LooseGlyphs({ ...letters, paths: out, colors: ['#5fe6cc', '#5fe6cc', '#38bfa9', '#9af7e2'] });
+  if (white) water.add(new LooseGlyphs({ ...letters, paths: white, colors: ['#f6fcfc', '#f6fcfc', '#cfe2e8', '#ffffff'] }));
+  return water;
+}
+
 const plain = (name: string) => Object.assign(new MeshBasicMaterial(), { name });
 
 /** Lago e rio juntos. `foam` recebe um ponto e devolve quanta espuma ele tem, de 0 a 1. */
@@ -65,7 +121,7 @@ export function waterway(pond: Pond, bed: Bed, foam: (x: number, z: number) => n
   const shore = (x: number, z: number) => shoreFrom(nearest(x, z).edge, x, z);
   const strength = (edge: number, x: number, z: number) => MathUtils.smoothstep(-edge, -0.12, 0.12) * MathUtils.lerp(0.45, 1, MathUtils.smoothstep(inPond(x, z), -0.8, 0.1));
 
-  const reach = 1, xs = samples.map((s) => s.x).concat(pond.x - pond.radiusX, pond.x + pond.radiusX), zs = samples.map((s) => s.z).concat(pond.z - pond.radiusZ, pond.z + pond.radiusZ);
+  const reach = 0.4 + Math.max(...samples.map((s) => s.half)), xs = samples.map((s) => s.x).concat(pond.x - pond.radiusX, pond.x + pond.radiusX), zs = samples.map((s) => s.z).concat(pond.z - pond.radiusZ, pond.z + pond.radiusZ);
   const x0 = Math.floor((Math.min(...xs) - reach) / GRID), z0 = Math.floor((Math.min(...zs) - reach) / GRID), nx = Math.ceil((Math.max(...xs) + reach) / GRID) - x0, nz = Math.ceil((Math.max(...zs) + reach) / GRID) - z0;
   const field = new Float32Array((nx + 1) * (nz + 1));
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) field[j * (nx + 1) + i] = shore((x0 + i) * GRID, (z0 + j) * GRID) || 1e-6;
