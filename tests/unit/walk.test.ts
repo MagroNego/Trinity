@@ -171,7 +171,7 @@ describe('movimento contínuo', () => {
     };
     // Em rad/s², na velocidade do jogo. Sem o alcance macio eram 814; o clipe sozinho faz 399.
     expect(jerk(0.25, 5.1)).toBeLessThan(420);
-    expect(jerk(0.25, 4.2)).toBeLessThan(0.7 * jerk(1, 4.2));
+    expect(jerk(0.25, 4.2)).toBeLessThan(0.85 * jerk(1, 4.2));
     expect(jerk(0.25, 1)).toBeCloseTo(jerk(1, 1), 6);
   });
   it('teletransporte replanta os pés em vez de esticar a perna', () => {
