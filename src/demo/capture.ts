@@ -33,10 +33,14 @@ window.draw = ({ size = 'm', t = 0, mode = 'camera', hidden = false, snap = fals
   }
   demo.engine.render();
 };
-/** Uma das câmeras fixas. Alguns quadros antes, para o histórico estar como no jogo. */
+/**
+ * Uma das câmeras fixas. Alguns quadros antes, para o histórico estar como no jogo; mas ele começa vazio,
+ * para a imagem não depender do que esta página desenhou antes.
+ */
 window.view = (name, mood, warm = 3) => {
   demo.setMood(parseMood(mood));
   goToView(demo, name);
+  for (const l of Object.values(demo.engine.layers)) l.invalidateHistory();
   for (let i = 0; i <= warm; i++) demo.engine.render();
   return canvas.toDataURL('image/png');
 };
