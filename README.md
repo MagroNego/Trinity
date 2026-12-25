@@ -14,7 +14,7 @@ Precisa de Node 22 ou mais novo e de um navegador Chromium (Chrome, Chromium, Br
 
 ```sh
 npm ci
-npm run dev          # demo; WASD ou setas andam, Shift só gira, R volta ao percurso, 1 a 5 ligam os efeitos
+npm run dev          # demo; WASD ou setas andam, Shift só gira, R volta ao percurso, 1 a 6 ligam os efeitos
 npm test             # unidade + GPU (sobe um Chromium sem janela)
 npm run bench        # tempo de quadro em 1080p, cena limpa e completa: p50, p95 e p99
 ```

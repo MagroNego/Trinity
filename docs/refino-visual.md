@@ -41,6 +41,8 @@ teste compara o mapa guardado com o refeito do zero e exige a mesma imagem.
 | Enxaimel com muitas vigas, todas com contorno | Virava uma grade de traços |
 | Terra com `ocsx%`, com `~o=c` e com `~+r` | Barulho; parecia água; disputava com o personagem |
 | Terra com `"~*o`, sem letras | Filas de `****` junto ao fogo, confundidas com as flores |
+| Terra com teto de brilho menor (`ink` até 0,62 e 0,72) e `grain` no máximo | Escurece, mas os `cxz` continuam: `ink` muda o brilho, não a densidade |
+| `hold` maior no capim | Não muda nada: o valor já está no teto |
 | Contorno mais forte na frente, ligado ao `fade` | Não melhorou na comparação lado a lado; o motivo exato não foi anotado |
 | Névoa com alcance proporcional ao zoom | Idem |
 | Contorno na chama | Idem |
