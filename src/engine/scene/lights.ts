@@ -1,9 +1,14 @@
-import { Color, type DirectionalLight, type HemisphereLight, Matrix4, type Mesh, type Object3D, type PointLight, type Scene, Vector2, Vector3 } from 'three';
+import { Color, type DirectionalLight, type HemisphereLight, Matrix4, type Mesh, type Object3D, type PointLight, type Scene, Vector2, Vector3, Vector4 } from 'three';
 import { pointShadowGlsl, shadowReach } from './point-shadow';
 import type { ShadowView } from './shadow';
 
 export const MAX_DIRECTIONAL = 4;
 export const MAX_POINT = 8;
+/** Sombras de contato na tela ao mesmo tempo. */
+export const MAX_CONTACT = 16;
+
+/** Bola imaginária que escurece o chão em volta de quem está na grade fina. */
+export interface Contact { object: Object3D; radius: number; height: number }
 
 const slots = <T>(n: number, make: () => T) => Array.from({ length: n }, make);
 
@@ -25,6 +30,9 @@ export class LightRig {
     tPointShadow: { value: null as unknown },
     uSky: { value: new Color(0) },
     uGround: { value: new Color(0) },
+    uContactCount: { value: 0 },
+    /** xyz: centro da bola; w: raio. */
+    uContacts: { value: slots(MAX_CONTACT, () => new Vector4()) },
     /** Índice da luz direcional que projeta sombra; -1, nenhuma. */
     uShadowLight: { value: -1 },
     uShadowMatrix: { value: new Matrix4() },
@@ -34,6 +42,23 @@ export class LightRig {
   private readonly tmp = new Vector3();
   private readonly seen: { light: PointLight; at: Vector3; away: number }[] = [];
   private warned = false;
+
+  /** Contatos visíveis; passando do limite, os mais próximos do centro da tela. */
+  collectContacts(contacts: readonly Contact[], view: ShadowView): void {
+    const shown: { at: Vector4; away: number }[] = [];
+    for (const c of contacts) {
+      let o: Object3D | null = c.object;
+      while (o?.visible && o.parent) o = o.parent;
+      if (!o?.visible || !(o as Scene).isScene) continue;
+      const d = this.tmp.setFromMatrixPosition(c.object.matrixWorld), at = new Vector4(d.x, d.y + c.height, d.z, c.radius);
+      d.sub(view.center);
+      const x = Math.abs(d.dot(view.right)), y = Math.abs(d.dot(view.up)), reach = c.radius * 6;
+      if (x < view.width / 2 + reach && y < view.height / 2 + reach) shown.push({ at, away: Math.hypot(x, y) });
+    }
+    if (shown.length > MAX_CONTACT) shown.sort((a, b) => a.away - b.away).length = MAX_CONTACT;
+    shown.forEach(({ at }, i) => this.uniforms.uContacts.value[i]!.copy(at));
+    this.uniforms.uContactCount.value = shown.length;
+  }
 
   /**
    * Entre as luzes pontuais, conta só as que alcançam a tela; se ainda sobrarem, as mais próximas do
@@ -101,6 +126,8 @@ uniform vec3 uPointColor[${MAX_POINT}];
 uniform vec2 uPointRange[${MAX_POINT}];
 uniform vec3 uSky;
 uniform vec3 uGround;
+uniform int uContactCount;
+uniform vec4 uContacts[${MAX_CONTACT}];
 uniform int uShadowLight;
 uniform mat4 uShadowMatrix;
 uniform float uShadowOffset;
@@ -136,6 +163,17 @@ vec3 diffuseLight(vec3 world, vec3 n) {
     if (facing > 0.0 && reach > 0.0) light += uPointColor[i] * facing * reach * lampReaches(i, world, n);
   }
   return light;
+}
+/** Quanto do céu as bolas de contato tapam. Conta exata para uma bola e um ponto com normal. */
+float contactShade(vec3 world, vec3 n) {
+  float open = 1.0;
+  for (int i = 0; i < uContactCount; i++) {
+    vec3 to = uContacts[i].xyz - world;
+    float r = uContacts[i].w, d2 = max(dot(to, to), 1e-4);
+    if (d2 > r * r * 36.0) continue;
+    open *= 1.0 - 0.82 * clamp(max(dot(n, to), 0.0) * inversesqrt(d2) * r * r / d2, 0.0, 1.0);
+  }
+  return open;
 }
 /** Luz que chega de todos os lados, sem normal: neblina e gotas. */
 vec3 scatteredLight(vec3 world) {

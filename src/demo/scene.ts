@@ -98,6 +98,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     source.object.position.set(x, 0, z);
     source.object.rotation.y = turn;
     engine.add(source.object, { layer: 'detail', material: byName, castShadow: castsShadow });
+    engine.contact(source.object, 0.17);
     lamps.push(source);
   };
   stand(lamp(1.5, 'vidro-quente', '#ffb066'), -0.75, 1.35);
@@ -116,6 +117,9 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
 
   const humanoid = human.scene;
   engine.add(humanoid, { layer: 'character', material: (_mesh, src) => (src.name === 'M_Joints' ? 'juntas' : 'corpo') });
+  // Os pés tocam o chão e o corpo tapa parte do céu.
+  for (const leg of HUMANOID_LEGS) engine.contact(humanoid.getObjectByName(leg.toe)!, 0.1);
+  engine.contact(humanoid, 0.3, 0.42);
   const clip = (name: string) => human.animations.find((a) => a.name === name)!;
   const animator = new WalkAnimator(humanoid, { idle: clip('Idle_Loop'), walk: clip('Walk_Loop'), legs: HUMANOID_LEGS });
   const walker = new Walker(animator.naturalSpeed);
@@ -132,12 +136,13 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   let mood: Mood = CLEAR;
   const setMood = (change: Partial<Mood>) => {
     mood = { ...mood, ...change };
-    sun.color.set(mood.night ? '#a9bfe8' : '#fff3df');
-    sun.intensity = mood.night ? 0.5 : 1.9;
+    // Sol ou lua desenham a forma; o céu, frio, segura a leitura na sombra; as lâmpadas só marcam lugares.
+    sun.color.set(mood.night ? '#9db8f0' : '#ffe9c8');
+    sun.intensity = mood.night ? 0.62 : 1.65;
     sun.castShadow = mood.shadows;
-    sky.color.set(mood.night ? '#5f76a8' : '#8fa3c4');
-    sky.groundColor.set(mood.night ? '#262a38' : '#3a332c');
-    sky.intensity = mood.night ? 0.16 : 0.34;
+    sky.color.set(mood.night ? '#5574b8' : '#86a4d8');
+    sky.groundColor.set(mood.night ? '#2a3048' : '#4a4238');
+    sky.intensity = mood.night ? 0.42 : 0.72;
     for (const l of lamps) l.set(mood.lamps);
     carried.object.visible = mood.torch;
     arm.weight = mood.torch ? 1 : 0;
