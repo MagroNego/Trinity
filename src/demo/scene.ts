@@ -2,9 +2,9 @@ import { DirectionalLight, HemisphereLight, IcosahedronGeometry, Mesh, MeshBasic
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AsciiEngine, type CellSize, DEFAULT_CELL, WalkAnimator } from '../engine';
 import { CLOTHES_MATERIALS, dress, holdInHand, HUMANOID_LEGS, TORCH_ARM } from '../models/humanoid';
-import { barrel, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, woodpile } from '../models/buildings';
+import { barrel, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, well, woodpile } from '../models/buildings';
 import { brazier, castsShadow, lamp, LAMP_MATERIALS, type LightSource, torch } from '../models/lamps';
-import { bush, grass, NATURE_MATERIALS, pine, rocks, tree } from '../models/nature';
+import { bush, flowers, grass, NATURE_MATERIALS, pine, rocks, tree } from '../models/nature';
 import { GROUND_MATERIALS, groundWithPond } from './props';
 import { ROUTE_SECONDS, routeAt, type RouteStep, Walker } from './walker';
 import humanoidUrl from '../../assets/models/humanoide.glb?url';
@@ -59,7 +59,7 @@ const ROCK = { x: 1.65, z: -0.15 };
 
 /** Onde ficam as construções (o meio da frente) e as luzes, em x e z. O demo não tem colisão: o percurso desvia. */
 export const PLACES = {
-  house: [-2.4, -0.95], shed: [5.1, -4.4],
+  house: [-2.4, -0.95], shed: [5.1, -4.4], well: [-0.2, 7.1],
   lamps: [[-3.4, 0.35], [3.75, 0.6]], braziers: [[-0.35, 3.75], [2.55, -2.2], [-1.15, 1.75]],
 } as const;
 
@@ -75,6 +75,9 @@ export function garden(): Object3D[] {
     at(rocks(4, 0.6), ROCK.x, ROCK.z, 0.4), at(rocks(9, 0.5, 1), -1.2, 4), at(rocks(21, 0.32), 4.5, 1.9, 1),
     at(bush(7, 0.46, true), -0.75, 2.75), at(bush(2, 0.42), -0.05, -1.75), at(bush(13, 0.5), 4.1, 2.9, 2),
     at(grass(1), 3.15, 2.45), at(grass(2, 0.42, 12), 0.15, 4.2), at(grass(5, 0.28, 7), 2.75, 4.05), at(grass(3), -1.05, 0.65), at(grass(4, 0.3), 0.85, -1.15),
+    at(rocks(33, 0.4), 4.6, 5.3, 2), at(bush(19, 0.44), 1.1, 8.0, 1), at(grass(6), 0.9, 6.0), at(grass(8, 0.3), -1.2, 7.5), at(grass(9), 3.2, 5.9),
+    at(flowers(1, 'branca', 11, 0.9), 2.9, 6.6), at(flowers(2, 'amarela', 8, 0.6), -3.6, 2.4), at(flowers(3, 'roxa', 8, 0.6), 4.9, 3.6), at(flowers(4, 'amarela', 10, 0.8), -0.4, 8.8),
+    at(flowers(5, 'branca', 7, 0.5), 1.9, -2.7), at(flowers(6, 'roxa', 7, 0.5), -3.7, 5.2), at(flowers(7, 'branca', 6, 0.45), 6.3, 2.2),
   ];
 }
 
@@ -85,7 +88,7 @@ export function forest(): Object3D[] {
     [-6.6, -3.2, 0, 1], [-5.6, -5.6, 1, 1.05], [-3.6, -6.4, 2, 1.1], [-1.2, -7.2, 0, 1.08], [0.9, -7.4, 3, 1.1], [3, -7.8, 2, 1], [5.3, -7.7, 0, 1.12],
     [7.6, -6.2, 1, 1], [8.4, -3.8, 2, 1.1], [9.6, -1.4, 0, 1], [-7.9, -0.9, 2, 1.1], [-7.4, 1.6, 3, 1.05], [-7.2, 4, 0, 0.95], [-5.6, 6, 1, 0.95],
     [8.6, 1.6, 3, 1], [-8.4, -5.4, 0, 1.15], [-6.2, -8.4, 2, 1.2], [-2.6, -9.4, 0, 1.2], [2, -10, 1, 1.15], [6.6, -9.8, 0, 1.2], [10.4, -6.4, 0, 1.15], [11.4, -3, 1, 1.05],
-    [-10, -2, 1, 1.1], [-9.8, 1.4, 0, 1.1], [-9.4, 4.6, 2, 1.1],
+    [-4.6, 8.4, 3, 1], [-10, -2, 1, 1.1], [-9.8, 1.4, 0, 1.1], [-9.4, 4.6, 2, 1.1],
   ];
   return spots.map(([x, z, kind, size], i) => {
     const object = kinds[kind]!.clone();
@@ -146,7 +149,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   });
   shed.object.remove(shed.light);
   const yard = [fence([[-4.6, 1.1], [-4.8, 3.2], [-5.4, 5.6]]), fence([[4.9, 1.9], [6.4, 0.7], [7.3, -1.0]])];
-  for (const [object, x, z] of [[cottage.object, ...PLACES.house], [shed.object, ...PLACES.shed], [barrel(), -1.95, -0.6], [barrel(0.6, 0.21), 3.75, -4.05], [woodpile(), -0.66, -3.05],
+  for (const [object, x, z] of [[cottage.object, ...PLACES.house], [shed.object, ...PLACES.shed], [well(), ...PLACES.well], [barrel(), -1.95, -0.6], [barrel(0.6, 0.21), 3.75, -4.05], [woodpile(), -0.66, -3.05],
     ...yard.map((f) => [f, 0, 0] as const)] as const) {
     object.position.set(x, 0, z);
     engine.add(object, { material: byName, layer: buildingLayer, castShadow: buildingCastsShadow });
