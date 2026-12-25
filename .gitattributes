@@ -1,0 +1,2 @@
+# Sem isto o Git do Windows troca o fim de linha dos arquivos de texto, e os testes que leem o código e a documentação falham.
+* text=auto eol=lf

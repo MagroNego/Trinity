@@ -1,6 +1,7 @@
 /** A documentação confere com o código: nomes, padrões, limites e trechos que compilam. */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { MAX_CONTACT, MAX_DIRECTIONAL, MAX_POINT } from '../../src/engine';
 import { NO_OPTICS } from '../../src/engine/ascii/optics';
@@ -9,7 +10,7 @@ import { PATTERN_KINDS } from '../../src/engine/materials/patterns';
 import { SHADOW_HEIGHTS } from '../../src/engine/scene/shadow';
 import { Weather } from '../../src/engine/scene/weather';
 
-const root = new URL('../../', import.meta.url).pathname;
+const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = (path: string) => readFileSync(root + path, 'utf8');
 const doc = read('docs/api.md'), source = read('src/engine/engine.ts');
 
@@ -129,7 +130,7 @@ declare const direction: Vector3, right: number, up: number, speed: number, dt: 
     });
     writeFileSync(`${out}/tsconfig.json`, JSON.stringify({ extends: '../../tsconfig.json', compilerOptions: { noUnusedLocals: false, noUnusedParameters: false }, include: ['*.ts'] }));
     let errors = '';
-    try { execFileSync(`${root}node_modules/.bin/tsc`, ['--noEmit', '-p', out], { encoding: 'utf8' }); } catch (e) { errors = (e as { stdout: string }).stdout; }
+    try { execFileSync(process.execPath, [`${root}node_modules/typescript/bin/tsc`, '--noEmit', '-p', out], { encoding: 'utf8' }); } catch (e) { errors = (e as { stdout: string }).stdout; }
     expect(errors).toBe('');
   }, 60_000);
 });

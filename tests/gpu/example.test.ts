@@ -1,11 +1,12 @@
 /** Os jogos de exemplo rodando de verdade: página aberta, tecla apertada, personagem andando. */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // @ts-expect-error módulo .mjs de ferramenta, sem tipos
 import { open } from '../../tools/browser.mjs';
 
-const root = new URL('../../', import.meta.url).pathname;
+const root = fileURLToPath(new URL('../../', import.meta.url));
 let session: { browser: { newPage(o: object): Promise<Page> }; url: string; close(): Promise<void> };
 beforeAll(async () => { session = await open(); }, 60_000);
 afterAll(() => session?.close());
