@@ -48,8 +48,8 @@ relação à mesma célula de mundo no quadro anterior (`npm run stability -- --
 
 | Configuração | Cenário | Personagem |
 |---|---|---|
-| Sem alinhar, sem histórico (base) | 5,488% | 65,567% |
-| Sem alinhar, com histórico | 1,468% | 51,447% |
+| Sem alinhar, sem histórico (base) | 5,488% | 64,685% |
+| Sem alinhar, com histórico | 1,468% | 51,025% |
 | Alinhada, sem histórico | 0,0002% (6 trocas) | 0 |
 | **Alinhada, com histórico (engine)** | **0,0002% (4 trocas)** | **0** |
 
