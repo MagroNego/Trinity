@@ -30,6 +30,9 @@ uniform sampler2D tColor, tNormalDepth, tId, tEdge, tHistory, tShapes, tTemplate
 uniform bool uHistoryValid;
 uniform ivec2 uHistoryShift;
 uniform ivec2 uWorldCell;
+// Uma em cada quantas amostras, e de onde: a grade de letras grandes lê a mesma cena.
+uniform int uStep;
+uniform ivec2 uFrom;
 // Camada de personagens: onde ela cai na grade do cenário, em pixels.
 uniform bool uHasParent;
 uniform ivec2 uCellPx, uParentCellPx, uParentShift;
@@ -104,7 +107,7 @@ void main() {
   float mass = 0.0, nearest = 1e9;
   int edgeKey = -1;
   for (int i = 0; i < NS; i++) {
-    ivec2 s = base + ivec2(i % SX, i / SX);
+    ivec2 s = (base + ivec2(i % SX, i / SX)) * uStep + uFrom;
     vec4 c = texelFetch(tColor, s, 0);
     light[i] = 0.0; edge[i] = 0.0; depth[i] = 0.0; key[i] = -1; tile[i] = 0; outer[i] = 0.0; unlit[i] = 0.0;
     color[i] = c.rgb;
@@ -262,6 +265,7 @@ export function createSelectPass(atlas: GlyphAtlas) {
     uHistoryValid: { value: false },
     uHistoryShift: { value: new Vector2() },
     uWorldCell: { value: new Vector2() },
+    uStep: { value: 1 }, uFrom: { value: new Vector2() },
     uHasParent: { value: false },
     uCellPx: { value: new Vector2(1, 1) },
     uParentCellPx: { value: new Vector2(1, 1) },

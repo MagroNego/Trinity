@@ -10,8 +10,8 @@ import { ARENA, GATE, PILLARS, type Spot, STONES } from './place';
 
 export const ARENA_MATERIALS: Record<string, AsciiMaterialDef> = {
   // Lajes grandes e quietas: quem precisa aparecer aqui em cima é quem luta.
-  'piso-arena': { glyphs: ` .,'\`:;=+ox`, color: '#7f8597', ink: [0.08, 0.72], gamma: 2, variety: 0.8, shade: 1, fill: 0.25, contour: 0, pattern: { kind: 'cells', size: [1.25, 1.05], strength: 0.9, relief: 0.5, grain: 0.35, tint: '#6b7289' } },
-  'faixa-arena': { glyphs: ` .:;=+oxs`, color: '#9aa0b4', ink: [0.16, 0.85], gamma: 1.6, variety: 0.7, shade: 1, fill: 0.3, contour: 0, pattern: { kind: 'cells', size: [0.7, 0.62], strength: 0.9, relief: 0.6, grain: 0.3, tint: '#83899c' } },
+  'piso-arena': { glyphs: ` .,'\`:;=+ox`, color: '#7f8597', ink: [0.08, 0.72], gamma: 2, variety: 0.8, shade: 1, fill: 0.25, mirror: 0.5, contour: 0, pattern: { kind: 'cells', size: [1.25, 1.05], strength: 0.9, relief: 0.5, grain: 0.35, tint: '#6b7289' } },
+  'faixa-arena': { glyphs: ` .:;=+oxs`, color: '#9aa0b4', ink: [0.16, 0.85], gamma: 1.6, variety: 0.7, shade: 1, fill: 0.3, mirror: 0.42, contour: 0, pattern: { kind: 'cells', size: [0.7, 0.62], strength: 0.9, relief: 0.6, grain: 0.3, tint: '#83899c' } },
   // Prata encaixada no piso. Ela responde à luz e guarda um pouco dela.
   inciso: { glyphs: ':=+*x', color: '#a9bfe6', ink: [0.5, 1], variety: 0.3, contour: 0, crease: 0, glow: 0.3 },
   // A lua grande do centro fica no fundo: quem luta em cima dela tem de aparecer mais.

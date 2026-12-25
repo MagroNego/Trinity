@@ -98,6 +98,11 @@ export interface AsciiMaterialDef {
    * (peça um espaço em `glyphs`, e um pouco de `fill` para o tom aparecer). O volume passa a ser lido pela sombra.
    */
   shade?: number;
+  /**
+   * Quanto a superfície espelha o que está em cima dela, 0..1, quando `engine.optics.reflections` está ligado. É para o que é
+   * plano e deitado: gelo, água parada, piso polido. Padrão 0; água usa 0,55.
+   */
+  mirror?: number;
   /** Superfície de água: ondas, reflexo das luzes e anéis de chuva. Pensada para malhas planas. */
   water?: WaterDef;
 }
@@ -119,6 +124,7 @@ export interface AsciiMaterialRecord {
   glow: number;
   fill: number;
   shade: number;
+  mirror: number;
   core: Color;
   water: { waves: number; shine: number; mirror: number; current: Color | null; speed: number; fall: boolean } | null;
 }
@@ -161,6 +167,7 @@ export class MaterialLibrary {
       glow: def.glow ?? 0,
       fill: def.fill ?? 0,
       shade: def.shade ?? 0,
+      mirror: def.mirror ?? (def.water && !def.water.fall ? 0.55 : 0),
       core: new Color(def.core ?? def.color),
       water: def.water ? {
         waves: def.water.waves ?? 1, shine: def.water.shine ?? 70, mirror: def.water.mirror ?? 1, speed: def.water.speed ?? 1, fall: def.water.fall ?? false,
@@ -189,7 +196,7 @@ export class MaterialLibrary {
    * [0] quantidade, densidade mínima, densidade máxima, gama
    * [1] tinta mínima, tinta máxima, variedade, contorno
    * [2] peso das dobras, resistência à troca de glifo, contorno interno, sorteio por célula
-   * [3] fundo cheio, quanto a sombra apaga o glifo
+   * [3] fundo cheio, quanto a sombra apaga o glifo, quanto o brilho próprio vaza, quanto espelha
    * [4...] índice e densidade de cada glifo
    */
   toTexture(atlas: GlyphAtlas): DataTexture {
@@ -200,7 +207,7 @@ export class MaterialLibrary {
       const row = m.id * width * 4;
       data.set([sorted.length, atlas.density[sorted[0]!]!, atlas.density[sorted.at(-1)!]!, m.gamma], row);
       data.set([m.ink[0], m.ink[1], m.variety, m.contour], row + 4);
-      data.set([m.crease, m.hold, m.inner, m.pattern?.grain ?? 0, m.fill, m.shade, 0, 0], row + 8);
+      data.set([m.crease, m.hold, m.inner, m.pattern?.grain ?? 0, m.fill, m.shade, Math.min(1.5, Math.max(0, m.glow - 0.25)), m.mirror], row + 8);
       sorted.forEach((g, i) => data.set([g, atlas.density[g]!, 0, 0], row + (MATERIAL_HEADER + i) * 4));
     }
     const t = new DataTexture(data, width, height, RGBAFormat, FloatType);
