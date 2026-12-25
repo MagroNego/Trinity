@@ -78,4 +78,31 @@ describe('a luta desenhada', () => {
     expect(seen.high).toBeLessThanOrEqual(Math.round(165 / 6) + 1);
     expect(errors).toEqual([]);
   }, 100_000);
+
+  it('atrás da valquíria o herói aparece como vulto, e nada mais muda na imagem', async () => {
+    const { page, errors } = await visit('play.html?w=640&h=360', false);
+    await page.waitForFunction('window.fightReady', null, { timeout: 50_000 });
+    const seen = await page.evaluate(`(() => {
+      const { game } = window, { engine } = game, layer = engine.layers.character, hero = engine.characterAnchor, ghost = engine.materials.get('vulto').id;
+      game.skipTo(3);
+      window.advance(6.8);
+      const ids = () => { engine.render(); const { width: w, height: h } = layer.gbuffer.target, p = new Uint8Array(w * h * 4); engine.renderer.readRenderTargetPixels(layer.gbuffer.target, 0, 0, w, h, p, undefined, 2); return new Uint32Array(p.buffer); };
+      const on = ids();
+      engine.through(hero, [], 'vulto');
+      const off = ids();
+      let through = 0, elsewhere = 0, own = 0, empty = 0, id = 0;
+      for (let i = 0; i < on.length; i++) if ((on[i] & 255) === ghost) { through++; id = (on[i] >> 8) & 0xffff; }
+      for (let i = 0; i < on.length; i++) {
+        const is = (on[i] & 255) === ghost;
+        if (!is && on[i] !== off[i]) elsewhere++;      // mudou fora do vulto
+        if (is && off[i] === 0) empty++;               // vulto onde não havia ninguém tapando
+        if (is && ((off[i] >> 8) & 0xffff) === id) own++; // vulto por cima do próprio corpo à vista
+      }
+      const twins = []; hero.traverse((o) => { if (o.renderOrder) twins.push(o); });
+      return { through, elsewhere, empty, own, left: twins.length };
+    })()`) as Record<string, number>;
+    expect(seen.through).toBeGreaterThan(300);
+    expect(seen).toMatchObject({ elsewhere: 0, empty: 0, own: 0, left: 0 });
+    expect(errors).toEqual([]);
+  }, 60_000);
 });

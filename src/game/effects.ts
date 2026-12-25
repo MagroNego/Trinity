@@ -12,6 +12,8 @@ import { BOSS, type Crescent, type Hazard, isFoe, type Moon, SPELLS, type Stars 
 const DANGER = '#ff5b4a';
 const flat = { contour: 0, crease: 0, hold: 0.5 } as const;
 export const EFFECT_MATERIALS: Record<string, AsciiMaterialDef> = {
+  // O herói atrás da valquíria: miolo cheio, no azul da capa dele, e a linha em volta bem mais clara.
+  vulto: { glyphs: '8@&0', color: '#6690ff', ink: [0.6, 0.6], variety: 0, contour: 1.9, crease: 0, inner: 0, glow: 0.9 },
   'rastro-lua': { glyphs: '*+x=~8', color: '#4f86ff', core: '#eaf2ff', ink: [0.6, 1], variety: 0.3, ...flat, glow: 1.7 },
   'rastro-gelo': { glyphs: '*+x=~8', color: '#48b4e6', core: '#effcff', ink: [0.55, 1], variety: 0.3, ...flat, glow: 1.5 },
   'magia-lua': { glyphs: '8@&*0', color: BLUE_MOON, core: '#f3f8ff', ink: [0.85, 1], variety: 0.15, contour: 0.6, crease: 0, glow: 2.2 },
