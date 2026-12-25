@@ -2,10 +2,11 @@
 import { type Graphics, PROFILES, type Quality } from '../graphics';
 import type { RealmId } from '../realms';
 
-export type Action = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'ataque' | 'investida' | 'crescente' | 'constelacao' | 'lua' | 'pausa';
+export type Action = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'ataque' | 'investida' | 'pesado' | 'crescente' | 'constelacao' | 'eclipse' | 'encanto' | 'lua' | 'pausa';
 export const DEFAULT_KEYS: Readonly<Record<Action, readonly string[]>> = {
   cima: ['KeyW', 'ArrowUp'], baixo: ['KeyS', 'ArrowDown'], esquerda: ['KeyA', 'ArrowLeft'], direita: ['KeyD', 'ArrowRight'],
-  ataque: ['KeyJ', 'Mouse0'], investida: ['Space', 'Mouse2'], crescente: ['KeyQ'], constelacao: ['KeyE'], lua: ['KeyR'], pausa: ['Escape', 'KeyP'],
+  ataque: ['KeyJ', 'Mouse0'], investida: ['Space', 'ShiftLeft'], pesado: ['KeyK', 'Mouse2'],
+  crescente: ['KeyQ'], constelacao: ['KeyE'], eclipse: ['KeyF'], encanto: ['KeyC'], lua: ['KeyR'], pausa: ['Escape', 'KeyP'],
 };
 export interface Settings {
   quality: Quality | 'sua';
@@ -16,7 +17,8 @@ export interface Settings {
   /** O capítulo mais longe a que chegou. */
   reached: RealmId | null;
 }
-const PLACE = 'trinity.opcoes.1';
+/** O número muda quando uma tecla padrão muda de dono: guardada de antes, ela ficaria com duas ações. */
+const PLACE = 'trinity.opcoes.2';
 const fresh = (): Settings => ({ quality: 'cinema', graphics: { ...PROFILES.cinema }, keys: Object.fromEntries(Object.entries(DEFAULT_KEYS).map(([k, v]) => [k, [...v]])) as Settings['keys'], stats: false, reached: null });
 
 /** Junta o que foi guardado com o padrão, campo a campo: um valor estragado ou de outra versão não derruba o jogo. */

@@ -76,6 +76,27 @@ describe('golpes da foice', () => {
   });
 });
 
+describe('lanterna', () => {
+  it('pende da mão esquerda pela corrente, fica à frente do corpo quando ela a carrega, e assenta depois de balançar', async () => {
+    const { root, moves, lantern } = reaper(await load()), mixer = new AnimationMixer(root);
+    mixer.clipAction(moves.bear).play();
+    mixer.setTime(0.01);
+    root.updateMatrixWorld(true);
+    let far = 0;
+    for (let i = 0; i < 240; i++) {
+      root.position.z = i < 60 ? i * 0.1 : 6; // corre a 6 m/s e para de uma vez
+      root.updateMatrixWorld(true);
+      lantern.update(1 / 60, i / 60, 1, 0);
+      far = Math.max(far, lantern.heart.distanceTo(at(root, 'DEF-handL')));
+    }
+    const hand = at(root, 'DEF-handL'), drop = lantern.heart.clone().sub(hand);
+    expect(far).toBeLessThan(0.75);
+    expect(Math.hypot(drop.x, drop.z)).toBeLessThan(0.2);
+    expect(drop.y).toBeLessThan(-0.2);
+    expect(lantern.heart.z - root.position.z).toBeGreaterThan(0.15);
+  });
+});
+
 describe('foice arrastada', () => {
   /** Vira o herói 90° de uma vez, no segundo 0,5, com a foice arrastada; devolve a direção do cabo a cada passo. */
   const drag = async (fps: number) => {

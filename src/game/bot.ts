@@ -5,7 +5,7 @@ import { BOSS, DASH, type Fight, FOES, isFoe, type Orders, radiusOf, SPELLS } fr
 const distance = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export function createBot(): (fight: Fight) => Orders {
-  let leg = 0, hold = false, here = '';
+  let leg = 0, hold = false, here = '', blow = 0;
   return (fight) => {
     const { arena: ARENA, path: PATH, throne, id } = fight.place;
     if (id !== here) { here = id; leg = 0; }
@@ -32,13 +32,17 @@ export function createBot(): (fight: Fight) => Orders {
       const to = go(near);
       if (!h.act) {
         if (h.moon >= SPELLS.lua.cost && fight.target.length && (b || fight.target.length > 2)) return press({ ...to, lua: true });
+        const pack = fight.foes.filter((f) => f.state !== 'morto' && f.state !== 'nasce' && distance(h, f) < 7).length;
+        if (!b && pack > 2 && h.moon >= SPELLS.eclipse.cost && h.rest.eclipse <= 0) return press({ ...to, eclipse: true });
+        if (b && away < 4 && h.moon >= SPELLS.encanto.cost && h.rest.encanto <= 0) return press({ ...to, encanto: true });
         if (h.moon >= SPELLS.constelacao.cost + 20 && h.rest.constelacao <= 0 && (b ? b.life > 0 && h.moon < 80 : fight.target.length > 3)) return press({ ...to, constelacao: true });
         if (away > 3 && away < 9 && h.moon >= 45 && h.rest.crescente <= 0 && !b) return press({ ...to, crescente: true });
         if (away > 4.6 && h.dash <= 0) return press({ ...to, dash: true });
       }
       // De passagem, abre a lâmina.
       if (h.act?.kind === 'investida' && away < 1.6) return press({ ...to, attack: true });
-      if (away < (isFoe(near) ? 2.1 : 2)) return press({ ...to, attack: true });
+      // Dois leves e um pesado, um leve e um pesado: passa por todos os ramos.
+      if (away < (isFoe(near) ? 2.1 : 2)) { if (hold) return press(to); return press(++blow % 3 === 0 ? { ...to, hard: true } : { ...to, attack: true }); }
       return to;
     }
     if (fight.stage === 'passagem') return go(throne);

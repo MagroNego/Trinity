@@ -3,10 +3,11 @@ import { BufferAttribute, BufferGeometry, CylinderGeometry, DynamicDrawUsage, Ex
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type AsciiEngine, type AsciiMaterialDef, LooseGlyphs, type LooseGlyphsOptions } from '../engine';
 import type { Weapon } from '../models/cast';
+import type { Lantern } from '../models/lantern';
 import { part } from '../models/lamps';
-import { BLUE_MOON, crescent, MOONLIGHT } from '../models/scythe';
+import { BLUE_MOON, crescent, MOONLIGHT, type Scythe, scythe } from '../models/scythe';
 import { ICE } from '../models/valkyrie';
-import { BOSS, type Crescent, type Hazard, isFoe, type Moon, SPELLS, type Stars } from './rules';
+import { BOSS, type Crescent, type Hazard, isFoe, type Moon, RIFT, SPELLS, type Stars, type Thrown, type Well } from './rules';
 
 /** Perigo é vermelho, magia dele é azul-lua, gelo dela é ciano claro. Nenhuma das três se confunde com as outras. */
 const DANGER = '#ff5b4a';
@@ -23,6 +24,12 @@ export const EFFECT_MATERIALS: Record<string, AsciiMaterialDef> = {
   crescente: { glyphs: '8@&0', color: '#8fb6ff', core: '#f6faff', ink: [0.9, 1], variety: 0.1, contour: 0.5, crease: 0, glow: 2.6 },
   'fio-estrela': { glyphs: '.:+*', color: '#7fa9ff', core: '#eaf2ff', ink: [0.75, 1], variety: 0.2, ...flat, glow: 1.6 },
   'lua-cheia': { glyphs: '@#8&0Oo*', color: '#7ea6ff', core: '#f6faff', ink: [0.7, 1], variety: 0.4, contour: 0.8, crease: 0, glow: 1.3, pattern: { kind: 'cells', size: [0.55, 0.5], strength: 0.5, relief: 0.5, grain: 0.3, tint: '#4f74d6' } },
+  // A luz que sai da lanterna e corre até a lâmina.
+  fluxo: { glyphs: '*+x=8@', color: '#8fb8ff', core: '#ffffff', ink: [0.75, 1], variety: 0.25, ...flat, hold: 0.25, glow: 2.5 },
+  // O eclipse: um disco que apaga o que está atrás, e a coroa em volta dele.
+  'sol-negro': { glyphs: '.:', color: '#1b2350', ink: [0.25, 0.4], variety: 0.4, contour: 0, crease: 0, glow: 0.35 },
+  coroa: { glyphs: '*+x=8@&', color: '#7ea6ff', core: '#ffffff', ink: [0.7, 1], variety: 0.4, ...flat, hold: 0.3, glow: 2.6 },
+  fenda: { glyphs: '*+x=8@', color: BLUE_MOON, core: '#f3f8ff', ink: [0.75, 1], variety: 0.3, ...flat, glow: 2.2 },
   aviso: { glyphs: '+x*', color: DANGER, ink: [0.8, 1], variety: 0.2, ...flat, glow: 1 },
   'aviso-fundo': { glyphs: '.,', color: '#a83f38', ink: [0.5, 0.5], variety: 0, ...flat, glow: 0.4 },
   'alvo-fundo': { glyphs: '.,', color: '#4f74d6', ink: [0.5, 0.5], variety: 0, ...flat, glow: 0.4 },
@@ -73,6 +80,12 @@ const BURSTS = {
   // Coluna de luz onde a lua bate.
   pilar: { pool: 1, make: once({ count: 170, period: 1.15, steps: 16, glyphs: "*+x8o'.", colors: BLUE, size: [0.8, 1.5], at: (q, t) => { const a = q(1) * 6.28 + t * 2.2, r = (0.25 + 1.5 * q(2) ** 1.6) * (1 + 0.5 * t), late = Math.max(0, t - 0.25 * q(4)); return [Math.cos(a) * r, 7.5 * out(late, 2.2) * (0.25 + 0.75 * q(3)), Math.sin(a) * r, late <= 0 ? 0 : Math.min(1, late * 14) * (1 - t ** 2)]; } }) },
   luar: { pool: 2, make: once({ count: 150, period: 1.25, steps: 18, glyphs: "*+x8o'.", colors: BLUE, size: [0.8, 1.5], turn: 0.7, at: (q, t) => { const a = q(1) * 6.28, far = 0.5 + (1.2 + 4.6 * q(2)) * out(t, 4); return [Math.cos(a) * far, 0.3 + (1 + 3.4 * q(3)) * out(t, 4) - 3 * t * t, Math.sin(a) * far, 1 - t ** 3]; } }) },
+  // A lanterna se abre: a luz salta dela antes de correr para a foice.
+  derrama: { pool: 3, make: once({ count: 16, period: 0.34, glyphs: "*+x'.", colors: BLUE, size: [0.7, 1.2], full: 60, at: (q, t) => { const a = q(1) * 6.28, far = (0.12 + 0.55 * q(2)) * out(t); return [Math.cos(a) * far, (q(3) - 0.4) * 0.7 * out(t), Math.sin(a) * far, 1 - t ** 2]; } }) },
+  // Tudo em volta do eclipse cai para dentro dele, em espiral.
+  sorve: { pool: 2, make: once({ count: 130, period: 1.25, steps: 22, glyphs: "*+x8o'.", colors: BLUE, size: [0.7, 1.35], at: (q, t) => { const late = (t - q(4) * 0.62) / 0.38, k = Math.min(1, Math.max(0, late)), a = q(1) * 6.28 + 2.6 * k * k, r = (2.4 + 2.2 * q(2)) * (1 - k ** 1.7) + 0.3; return [Math.cos(a) * r, 0.15 + (0.5 + 1.5 * q(3)) * k, Math.sin(a) * r, late <= 0 || late >= 1 ? 0 : Math.min(1, k * 5)]; } }) },
+  // Estrelas que sobem da fenda, uma atrás da outra.
+  racha: { pool: 2, make: once({ count: 90, period: 0.75, steps: 16, glyphs: "*+x8o'.", colors: BLUE, size: [0.8, 1.5], turn: 0.5, at: (q, t) => { const along = q(1), late = (t * 0.75 - along * 0.28) / 0.45; return [(q(2) - 0.5) * (0.5 + 1.1 * Math.max(0, late)), 0.08 + (0.7 + 2 * q(3) ** 2) * out(Math.min(1, Math.max(0, late)), 3) - 0.8 * Math.max(0, late) ** 2, along * 7.6, late < 0 || late > 1 ? 0 : 1 - late ** 3]; } }) },
   // Subida do gelo quando ela pousa ou se enfurece.
   nevasca: { pool: 2, make: once({ count: 90, period: 1.3, steps: 18, glyphs: "*+x'.", colors: COLD, size: [0.7, 1.2], at: (q, t) => { const a = q(1) * 6.28 + t * 1.6, far = 0.9 + (0.6 + 3.6 * q(2)) * out(t, 3); return [Math.cos(a) * far, 0.1 + 2.4 * q(3) * out(t, 2), Math.sin(a) * far, 1 - t ** 2]; } }) },
 } as const;
@@ -122,7 +135,62 @@ class Trail {
   }
   clear(): void { this.spots.length = 0; this.mesh.visible = false; }
 }
-const A = new Vector3(), B = new Vector3(), UP = new Vector3(0, 1, 0), TILT = new Vector3(1, 0, -1).normalize(), TURN = new Quaternion();
+/**
+ * Dois fios de luz trançados, da lanterna ao cabo e do cabo à ponta da lâmina. As pontas se mexem com ele: o caminho é refeito
+ * a cada quadro. `head` é até onde a luz já chegou, e `tail`, de onde ela já saiu, de 0 a 1.
+ */
+class Pour {
+  readonly mesh: Mesh;
+  private static readonly STEPS = 44;
+  private readonly array = new Float32Array(Pour.STEPS * 4 * 3);
+  private readonly path = Array.from({ length: 5 }, () => new Vector3());
+  /** O lugar da câmera, para os fios ficarem sempre de frente para ela. */
+  private readonly across = new Vector3();
+  constructor() {
+    const g = new BufferGeometry(), index: number[] = [];
+    for (let s = 0; s < 2; s++) for (let i = 0; i + 1 < Pour.STEPS; i++) { const a = (s * Pour.STEPS + i) * 2; index.push(a, a + 1, a + 3, a, a + 3, a + 2, a, a + 3, a + 1, a, a + 2, a + 3); }
+    g.setAttribute('position', new BufferAttribute(this.array, 3).setUsage(DynamicDrawUsage));
+    g.setAttribute('normal', new BufferAttribute(new Float32Array(this.array.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+    g.setIndex(index);
+    this.mesh = part(g, 'fluxo');
+    this.mesh.frustumCulled = false;
+    this.mesh.visible = false;
+  }
+  update(from: Vector3, blade: Scythe, view: Vector3, head: number, tail: number, time: number): void {
+    this.mesh.visible = head > tail + 0.01;
+    if (!this.mesh.visible) return;
+    const [p0, p1, p2, p3, p4] = this.path as [Vector3, Vector3, Vector3, Vector3, Vector3], w = blade.object;
+    w.updateWorldMatrix(true, false);
+    p0.copy(from);
+    w.localToWorld(p2.copy(blade.heel));
+    w.localToWorld(p3.copy(blade.crown));
+    w.localToWorld(p4.copy(blade.tip));
+    // Sai da lanterna para cima e só depois vai: em linha reta atravessaria o peito dele.
+    p1.copy(p0).lerp(p2, 0.42);
+    p1.y = Math.max(p0.y, p1.y) + 0.22;
+    const spot = (u: number, v: Vector3) => {
+      const k = Math.min(3.9999, Math.max(0, u * 4)), i = Math.floor(k), f = k - i, q = (j: number) => this.path[Math.min(4, Math.max(0, j))]!, a = q(i - 1), b = q(i), c = q(i + 1), d = q(i + 2);
+      return v.set(...(['x', 'y', 'z'] as const).map((n) => 0.5 * (2 * b[n] + (c[n] - a[n]) * f + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * f * f + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * f ** 3)) as [number, number, number]);
+    };
+    for (let i = 0; i < Pour.STEPS; i++) {
+      const s = i / (Pour.STEPS - 1), u = tail + (head - tail) * s;
+      spot(u, A);
+      spot(Math.min(1, u + 0.02), B);
+      if (u > 0.98) { spot(u - 0.02, B); B.lerp(A, 2); }
+      this.across.copy(B).sub(A).cross(view).normalize();
+      // Grosso no meio, fino nas duas pontas, com contas que correm para a lâmina.
+      const body = Math.sin(Math.PI * Math.min(1, s * 0.96 + 0.04)) ** 0.5, bead = 0.5 + 0.5 * Math.sin(u * 34 - time * 42), wide = 0.014 + 0.024 * body * (0.5 + 0.8 * bead);
+      for (let n = 0; n < 2; n++) {
+        const off = 0.1 * body * Math.sin(u * 13 - time * 17 + n * Math.PI);
+        C.copy(A).addScaledVector(this.across, off - wide).toArray(this.array, (n * Pour.STEPS + i) * 6);
+        C.copy(A).addScaledVector(this.across, off + wide).toArray(this.array, (n * Pour.STEPS + i) * 6 + 3);
+      }
+    }
+    this.mesh.geometry.getAttribute('position').needsUpdate = true;
+  }
+}
+const C = new Vector3();
+const A = new Vector3(), B = new Vector3(), UP = new Vector3(0, 1, 0), FRONT = new Vector3(0, 0, 1), TILT = new Vector3(1, 0, -1).normalize(), TURN = new Quaternion();
 
 /** `step` recebe de 0 a 1; devolvendo `false`, acaba antes da hora. */
 interface Timed { t: number; time: number; step: (k: number) => void | false; end: () => void }
@@ -141,6 +209,11 @@ export class Effects {
   /** Quanto a cena perde a cor, no susto de uma esquiva exata. */
   hush = 0;
   private readonly tails = new Map<Crescent, number>();
+  private readonly stream = new Pour();
+  private readonly view = new Vector3();
+  /** A foice que voa: uma cópia da que ele segura, com rastro próprio. */
+  private readonly flung = scythe({ intensity: 3 });
+  private readonly wheel: Trail;
 
   constructor(private readonly engine: AsciiEngine) {
     for (const [name, def] of Object.entries(EFFECT_MATERIALS)) engine.materials.define(name, def);
@@ -151,7 +224,22 @@ export class Effects {
     }
     // Três clarões bastam: as luzes na tela são contadas.
     this.lights = Array.from({ length: 2 }, () => { const l = new PointLight(MOONLIGHT, 0, 7, 1.3); l.visible = false; engine.scene.add(l); return l; });
+    engine.add(this.stream.mesh, { layer: 'character', material: 'fluxo', castShadow: false });
+    this.stream.mesh.visible = false;
+    this.flung.charge(1);
+    this.flung.light.castShadow = false;
+    // Deitada, com o meio do cabo no centro: é em volta dele que ela gira.
+    const spin = new Group().add(this.flung.object);
+    this.flung.object.rotation.set(Math.PI / 2, 0, 0);
+    this.flung.object.position.set(0, 0, -0.35);
+    engine.add(spin, { layer: 'character', material: (_mesh, source) => source.name, castShadow: false });
+    this.flying = spin;
+    spin.visible = false;
+    this.wheel = new Trail(this.flung, 'rastro-lua', 0.13, 0.7);
+    engine.add(this.wheel.mesh, { layer: 'character', material: 'rastro-lua', castShadow: false });
+    this.wheel.mesh.visible = false;
   }
+  private readonly flying: Group;
 
   // ------------------------------------------------------------------------------------------------- peças guardadas
 
@@ -172,11 +260,12 @@ export class Effects {
 
   /** Faz tudo uma vez, visível, para a placa de vídeo já conhecer cada peça antes da luta. */
   warm(): () => void {
-    const all = [this.disc('aviso'), this.disc('alvo-lua'), this.lane(), this.sector(), this.wave('magia-lua'), this.wave('rastro-gelo'), this.star(), this.link(), this.spikes(), this.sphere(), this.blade(), this.gash()];
+    const all = [this.disc('aviso'), this.disc('alvo-lua'), this.lane(), this.sector(), this.wave('magia-lua'), this.wave('rastro-gelo'), this.star(), this.link(), this.spikes(), this.sphere(), this.blade(), this.gash(), this.corona(), this.rift()];
+    this.stream.mesh.visible = this.flying.visible = true;
     const { time } = this.engine.weather, lamps = all.flatMap((o) => o.children.filter((c) => c instanceof PointLight));
     for (const l of lamps) l.visible = false;
     for (const { list } of this.bursts.values()) list[0]!.play(time - 0.1);
-    return () => { for (const o of all) o.visible = false; for (const l of lamps) l.visible = true; for (const { list } of this.bursts.values()) for (const b of list) b.shot = { from: -Infinity, count: 0 }; };
+    return () => { this.stream.mesh.visible = this.flying.visible = false; for (const o of all) o.visible = false; for (const l of lamps) l.visible = true; for (const { list } of this.bursts.values()) for (const b of list) b.shot = { from: -Infinity, count: 0 }; };
   }
 
   private disc(material: string) {
@@ -214,6 +303,28 @@ export class Effects {
       const pts = (s: number) => Array.from({ length: 25 }, (_, i) => { const t = i / 24; return new Vector2((t - 0.5) * 2, s * 0.085 * Math.sin(Math.PI * t) ** 0.8 + 0.1 * Math.sin(Math.PI * t)); });
       return part(ground(new ShapeGeometry(new Shape([...pts(1), ...pts(-1).reverse()]))).rotateY(Math.PI / 2), 'rasgo');
     }, 'character');
+  }
+  /** O disco negro, a beira acesa, mais grossa de um lado como num eclipse de verdade, e dois arcos finos que rodam ao contrário. Virados para quem olha. */
+  private corona() {
+    return this.take('eclipse', () => {
+      const rim = new RingGeometry(0.97, 1.03, 72, 1), p = rim.getAttribute('position');
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); if (Math.hypot(x, y) > 1) { const k = 1 + 0.17 * (0.5 + 0.5 * Math.cos(Math.atan2(y, x))) ** 2.5; p.setXY(i, x * k, y * k); } }
+      // Um arco que afina nas duas pontas.
+      const wisp = (r: number, long: number, wide: number, turn: number) => {
+        const at = (s: number) => Array.from({ length: 29 }, (_, i) => { const t = i / 28, a = turn + (t - 0.5) * long, q = r + s * wide * Math.sin(Math.PI * t); return new Vector2(Math.cos(a) * q, Math.sin(a) * q); });
+        return bare(new ShapeGeometry(new Shape([...at(1), ...at(-1).reverse()])));
+      };
+      const face = new Group().add(part(bare(new ShapeGeometry(new Shape().absarc(0, 0, 0.98, 0, Math.PI * 2, false), 40)), 'sol-negro'), part(bare(rim), 'coroa'), part(mergeGeometries([wisp(1.34, 1.9, 0.05, 0), wisp(1.34, 1.9, 0.05, Math.PI)]), 'coroa'), part(mergeGeometries([wisp(1.62, 1.3, 0.035, 1.2), wisp(1.62, 1.3, 0.035, 1.2 + Math.PI)]), 'coroa'));
+      face.children[0]!.position.z = 0.02;
+      return new Group().add(face);
+    });
+  }
+  /** A fenda no chão: um risco quebrado, mais largo no começo. */
+  private rift() {
+    return this.take('fenda', () => {
+      const n = 14, edge = (s: number) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return new Vector2((wild(i + 2) - 0.5) * 0.34 * Math.min(1, t * 6) + s * (0.04 + 0.2 * (1 - t) ** 0.7 * Math.min(1, t * 9 + 0.2)), t); });
+      return part(ground(new ShapeGeometry(new Shape([...edge(1), ...edge(-1).reverse()]))).rotateY(Math.PI), 'fenda');
+    });
   }
   private sphere() { return this.take('lua cheia', () => part(bare(new SphereGeometry(1.55, 32, 22)), 'lua-cheia')); }
   private blade() {
@@ -363,6 +474,63 @@ export class Effects {
     this.shake = Math.max(this.shake, 0.16);
   }
 
+  /** Da cena para quem olha: a câmera é ortográfica, e a direção é a mesma em toda parte. */
+  private toViewer(): Vector3 {
+    const { camera } = this.engine;
+    camera.groundDirection(0, -1, this.view).multiplyScalar(Math.cos(camera.pitch)).y = Math.sin(camera.pitch);
+    return this.view;
+  }
+
+  /** A luz corre da lanterna para a foice. `head` e `tail` de 0 a 1; iguais, nada aparece. */
+  pour(lantern: Lantern, blade: Scythe, head: number, tail: number): void {
+    this.stream.update(lantern.heart, blade, this.toViewer(), head, tail, this.engine.weather.time);
+  }
+
+  /** A foice solta, girando pelo ar. Sem nenhuma, some. */
+  hurled(w: Thrown | null, dt: number): void {
+    this.flying.visible = !!w;
+    if (w) {
+      this.flying.position.set(w.x, 1.05, w.z);
+      this.flying.rotation.y = w.heading + w.t * 26;
+      this.flying.updateMatrixWorld(true);
+    }
+    this.wheel.update(dt, !!w);
+  }
+
+  eclipse(w: Well): void {
+    const o = this.corona(), face = o.children[0]!, { hold, radius } = SPELLS.eclipse;
+    this.warnCircle(w.x, w.z, radius, hold, 'alvo-lua');
+    this.burst('sorve', w.x, 0.6, w.z);
+    this.run(hold + 0.22, (k) => {
+      const t = (k * (hold + 0.22)) / hold, open = out(Math.min(1, t * 3.5), 3), end = Math.max(0, t - 1) / (0.22 / hold);
+      o.position.set(w.x, 1.75, w.z);
+      face.quaternion.setFromUnitVectors(FRONT, this.toViewer());
+      // Antes de estourar ele se encolhe.
+      o.scale.setScalar(Math.max(0.02, (0.95 * open + 0.05 * Math.sin(t * 40)) * (1 - 0.55 * smooth((t - 0.86) / 0.14)) * (1 + 2.6 * end)));
+      face.children.forEach((c, i) => { if (i) c.rotation.z = 0.7 + t * [0, 1.4, 4.2, -3.4][i]!; });
+      this.engine.look(o, { vanish: end, color: '#eaf2ff', flash: end });
+    }, () => { o.visible = false; });
+  }
+  collapse(w: Well): void {
+    const { radius } = SPELLS.eclipse;
+    this.burst('luar', w.x, 0.6, w.z, 0, 0.85);
+    this.ring('lua', w.x, w.z, radius, 0.5);
+    this.flash('#c6d8ff', w.x, 1.9, w.z, 24, 0.55);
+    this.shake = Math.max(this.shake, 0.13);
+  }
+
+  crack(x: number, z: number, heading: number): void {
+    const o = this.rift(), long = RIFT.speed * RIFT.life;
+    o.position.set(x, 0.04, z);
+    o.rotation.y = heading;
+    this.burst('racha', x, 0, z, heading);
+    this.burst('poeira', x, 0, z, 0, 1.3);
+    this.ring('lua', x, z, 2.4, 0.35);
+    this.flash(BLUE_MOON, x + Math.sin(heading) * 2.5, 1.2, z + Math.cos(heading) * 2.5, 18, 0.45);
+    this.shake = Math.max(this.shake, 0.15);
+    this.run(0.95, (k) => { o.scale.set(1.35 * (1 - 0.5 * k), 1, long * Math.min(1, (k * 0.95) / RIFT.life)); this.engine.look(o, { vanish: Math.max(0, k - 0.4) / 0.6 }); }, () => { o.visible = false; });
+  }
+
   /** Avança tudo. `shots` são as crescentes no ar. */
   update(dt: number, shots: readonly Crescent[]): void {
     this.shake *= Math.exp(-9 * dt);
@@ -372,6 +540,7 @@ export class Effects {
       if (e.t >= e.time || e.step(e.t / e.time) === false) { e.end(); this.timed.delete(e); }
     }
     for (const c of shots) {
+      if (c.kind === 'fenda') continue;
       let o = this.crescents.get(c);
       if (!o) this.crescents.set(c, (o = this.blade()));
       const { life } = SPELLS.crescente;
@@ -391,6 +560,8 @@ export class Effects {
     for (const e of this.timed) e.end();
     this.timed.clear();
     for (const t of this.trails) t.clear();
+    this.wheel.clear();
+    this.stream.mesh.visible = this.flying.visible = false;
     for (const o of this.crescents.values()) o.visible = false;
     this.crescents.clear();
     this.tails.clear();

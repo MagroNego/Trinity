@@ -3,9 +3,10 @@ import type { AnimationClip, Object3D, PointLight, Vector3 } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { AsciiMaterialDef } from 'glifo3d';
 import { BRUTE, FALLEN_MATERIALS, type FallenKind, fallenMoves, type FallenMoves, fallenOutfit, fallenWeapon } from './fallen';
+import { lantern, type Lantern, LANTERN_MATERIALS } from './lantern';
 import { arm, type Tow, tow } from './moves';
 import { REAPER } from './reaper';
-import { scythe, SCYTHE_MATERIALS, SCYTHE_TOW, type ScytheMoves, scytheMoves } from './scythe';
+import { type Scythe, scythe, SCYTHE_MATERIALS, SCYTHE_TOW, type ScytheMoves, scytheMoves } from './scythe';
 import { dress, type Dressed } from './tailor';
 import { GIANT, iceAxe, VALKYRIE, type ValkyrieMoves, valkyrieMoves } from './valkyrie';
 
@@ -13,7 +14,7 @@ export interface Model { scene: Object3D; animations: readonly AnimationClip[] }
 export interface Weapon { object: Object3D; light: PointLight; heel: Vector3; tip: Vector3 }
 export interface Actor<M> { root: Object3D; dressed: Dressed; weapon: Weapon | null; moves: M }
 
-export const CAST_MATERIALS: Record<string, AsciiMaterialDef> = { ...REAPER.materials, ...SCYTHE_MATERIALS, ...VALKYRIE.materials, ...FALLEN_MATERIALS };
+export const CAST_MATERIALS: Record<string, AsciiMaterialDef> = { ...REAPER.materials, ...SCYTHE_MATERIALS, ...LANTERN_MATERIALS, ...VALKYRIE.materials, ...FALLEN_MATERIALS };
 
 export function clipOf(model: Model, name: string): AnimationClip {
   const c = model.animations.find((a) => a.name === name);
@@ -22,11 +23,13 @@ export function clipOf(model: Model, name: string): AnimationClip {
 }
 const base = (model: Model) => ({ root: clone(model.scene), idle: clipOf(model, 'Idle_Loop'), fist: clipOf(model, 'Idle_Torch_Loop') });
 
-/** O ceifador, com a foice na mão. */
-export function reaper(model: Model): Actor<ScytheMoves> & { weapon: Weapon; /** A foice arrastada, para correr. */ tow: Tow } {
+/** O ceifador, com a foice na mão direita e a lanterna, apagada até alguém a mostrar, na esquerda. */
+export function reaper(model: Model): Actor<ScytheMoves> & { weapon: Scythe; lantern: Lantern; /** A foice arrastada, para correr. */ tow: Tow } {
   const { root, idle, fist } = base(model), moves = scytheMoves(root, idle, fist), dressed = dress(root, REAPER), weapon = scythe();
   arm(root, weapon.object);
-  return { root, dressed, moves, weapon, tow: tow(root, SCYTHE_TOW) };
+  const light = lantern(root);
+  light.object.visible = false;
+  return { root, dressed, moves, weapon, lantern: light, tow: tow(root, SCYTHE_TOW) };
 }
 
 /** A valquíria, já no tamanho dela. */
