@@ -1,7 +1,7 @@
 import { DirectionalLight, HemisphereLight, IcosahedronGeometry, Mesh, MeshBasicMaterial, type Object3D, PointLight } from 'three';
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AsciiEngine, type CellSize, DEFAULT_CELL, WalkAnimator } from '../engine';
-import { holdInHand, HUMANOID_LEGS, TORCH_ARM } from '../models/humanoid';
+import { CLOTHES_MATERIALS, dress, holdInHand, HUMANOID_LEGS, TORCH_ARM } from '../models/humanoid';
 import { BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house } from '../models/buildings';
 import { brazier, castsShadow, lamp, LAMP_MATERIALS, type LightSource, torch } from '../models/lamps';
 import { bush, grass, NATURE_MATERIALS, pine, rocks, tree } from '../models/nature';
@@ -101,10 +101,8 @@ function loadModel(url: string): Promise<GLTF> {
 export async function createDemoScene(canvas: HTMLCanvasElement, width: number, height: number, cell: CellSize = DEFAULT_CELL): Promise<DemoScene> {
   const engine = new AsciiEngine({ canvas, width, height, cell });
   const m = engine.materials;
-  m.define('corpo', { glyphs: '@8%&#0S$B96MWRX5Zaeoxs=+:', color: '#e8dcc6', ink: [0.45, 1], variety: 0.35 });
-  m.define('juntas', { glyphs: '@8%&#0S$B96MWRX5Zaeoxs=+:', color: '#a08a72', ink: [0.4, 0.95], variety: 0.35 });
 
-  for (const [name, def] of Object.entries({ ...GROUND_MATERIALS, ...BUILDING_MATERIALS, ...NATURE_MATERIALS, ...LAMP_MATERIALS })) m.define(name, def);
+  for (const [name, def] of Object.entries({ ...CLOTHES_MATERIALS, ...GROUND_MATERIALS, ...BUILDING_MATERIALS, ...NATURE_MATERIALS, ...LAMP_MATERIALS })) m.define(name, def);
 
   const human = await loadModel(humanoidUrl);
 
@@ -152,7 +150,8 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   for (const object of [...garden(), ...forest()]) engine.add(object, { material: byName });
 
   const humanoid = human.scene;
-  engine.add(humanoid, { layer: 'character', material: (_mesh, src) => (src.name === 'M_Joints' ? 'juntas' : 'corpo') });
+  dress(humanoid);
+  engine.add(humanoid, { layer: 'character', material: byName });
   // Os pés tocam o chão e o corpo tapa parte do céu.
   for (const leg of HUMANOID_LEGS) engine.contact(humanoid.getObjectByName(leg.toe)!, 0.1);
   engine.contact(humanoid, 0.3, 0.42);
