@@ -18,6 +18,7 @@ uniform sampler2D tDetailGlyph, tDetailInk;
 uniform sampler2D tFineAtlas; // o mesmo para detalhes e personagens
 uniform sampler2D tMask; // ver mask-pass.ts
 uniform float uHalo;
+uniform float uWash; // quanto da cor do caractere tinge o fundo da célula dele
 uniform bool uRaining;
 uniform sampler2D tRainGlyph, tRainInk;
 uniform ivec2 uOffset, uCell, uFine, uActorOffset, uDetailOffset;
@@ -48,6 +49,8 @@ void main() {
   vec4 mask = texelFetch(tMask, cell, 0);
   bool actor = mask.r > 0.5, detail = mask.g > 0.5;
   float ink = 0.0; vec3 color = vec3(0.0);
+  // Célula do cenário apagada por outra camada: sem glifo, mas com o fundo dela.
+  vec3 under = texelFetch(tSceneInk, cell, 0).rgb * (1.0 - uHalo * mask.b);
   if (actor || detail) {
     ivec2 q = ivec2(gl_FragCoord.xy) + uActorOffset, d = ivec2(gl_FragCoord.xy) + uDetailOffset;
     if (actor && texelFetch(tActorGlyph, q / uFine, 0).g > 0.0) ink = fine(tActorGlyph, tActorInk, q, color);
@@ -71,7 +74,8 @@ void main() {
     color *= 1.0 - uHalo * mask.b;
     ink = texelFetch(tSceneAtlas, ivec2(int(glyph.r * 255.0 + 0.5) * uCell.x, 0) + local, 0).r;
   }
-  oColor = vec4(mix(uBackground, color, ink), 1.0);
+  bool own = ink > 0.0 || color != vec3(0.0);
+  oColor = vec4(mix(uBackground + (own ? color : under) * uWash, color, ink), 1.0);
 }`;
 
 /** Glifos lado a lado, um byte por pixel. */
@@ -93,7 +97,7 @@ export function createComposePass() {
   return new FullscreenPass('ascii:compose', FRAGMENT, {
     tSceneGlyph: tex(), tSceneInk: tex(), tSceneAtlas: tex(),
     tActorGlyph: tex(), tActorInk: tex(),
-    tMask: tex(), uHalo: { value: 0 }, tDetailGlyph: tex(), tDetailInk: tex(),
+    tMask: tex(), uHalo: { value: 0 }, uWash: { value: 0 }, tDetailGlyph: tex(), tDetailInk: tex(),
     tFineAtlas: tex(),
     uRaining: { value: false }, tRainGlyph: tex(), tRainInk: tex(),
     uOffset: { value: new Vector2() },

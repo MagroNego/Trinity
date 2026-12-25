@@ -6,7 +6,7 @@ import type { AsciiMaterialDef } from '../engine';
 /** Materiais do chão. Nenhum tem contorno: a mudança de cor e de glifo já separa um do outro. */
 export const GROUND_MATERIALS: Record<string, AsciiMaterialDef> = {
   grama: { glyphs: ` .,'\`:;"^vwyYV*`, color: '#4d7038', ink: [0.17, 0.7], gamma: 2, variety: 0.8, contour: 0, pattern: { kind: 'tufts', size: [0.34, 0.24], strength: 0.95, relief: 0.3, tint: '#7d8a42' } },
-  terra: { glyphs: ` .,'\`:;~o=c`, color: '#8f6b49', ink: [0.2, 0.8], gamma: 1.7, variety: 0.9, contour: 0, detail: { size: [0.9, 0.9, 0.9], strength: 0.4 }, pattern: { kind: 'cells', size: [0.42, 0.34], strength: 0.4, relief: 0.35, tint: '#b08a5e' } },
+  terra: { glyphs: ` .,'\`:;co`, color: '#8f6b49', ink: [0.2, 0.74], gamma: 2, variety: 0.9, contour: 0, detail: { size: [0.9, 0.9, 0.9], strength: 0.4 }, pattern: { kind: 'cells', size: [0.42, 0.34], strength: 0.4, relief: 0.35, tint: '#b08a5e' } },
   laje: { glyphs: ' .,:;=+oxs0#%8', color: '#8b8d92', ink: [0.2, 0.9], gamma: 1.35, variety: 1, contour: 0, pattern: { kind: 'cells', size: [0.62, 0.5], strength: 0.95, relief: 0.5, tint: '#a39a86' } },
   margem: { glyphs: ' .:;i=+xo', color: '#74634c', ink: [0.2, 0.75], variety: 0.8, contour: 1, pattern: { kind: 'cells', size: [0.24, 0.16], strength: 0.8 } },
   agua: { glyphs: ' .`:~"^+=*', color: '#3a83a6', ink: [0.2, 1], gamma: 1.3, variety: 0.35, contour: 0.9, water: { waves: 1, shine: 70 } },

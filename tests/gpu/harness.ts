@@ -165,8 +165,10 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
     if (halo < 1) haloPixels++;
     if (grid === A) actorPixels++;
     if (grid === D && D) detailPixels++;
+    // O fundo da célula inteira leva uma sombra da cor dela; onde o glifo do cenário sumiu, fica o fundo dele.
+    const own = grid && [0, 1, 2].some((k) => layer.ink[at + k]!) ? [0, 1, 2].map((k) => half(layer.ink[at + k]!) * halo) : [0, 1, 2].map((k) => half(cells.scenery.ink[place * 4 + k]!) * (1 - (engine.depth.halo * mask[place * 4 + 2]!) / 255));
     for (let k = 0; k < 3; k++) {
-      const expected = 255 * (bg[k]! * (1 - ink) + half(layer.ink[at + k]!) * halo * ink);
+      const expected = 255 * ((bg[k]! + own[k]! * engine.wash) * (1 - ink) + half(layer.ink[at + k]!) * halo * ink);
       maxDiff = Math.max(maxDiff, Math.abs(expected - image.px[(y * image.w + x) * 4 + k]!));
     }
   }
