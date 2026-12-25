@@ -48,7 +48,7 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 .placar div { display: flex; justify-content: space-between; line-height: 2; color: var(--tinta); } .placar b { color: var(--claro); }
 
 .capitulo { position: absolute; left: 7.6rem; bottom: 23rem; animation: cartao 4s both; }
-.capitulo .numeral { color: var(--lugar); font-size: 2.4rem; margin-bottom: 13.4rem; } .capitulo .frase { font-size: 1.15rem; }
+.capitulo .numeral { color: var(--lugar); font-size: 2.4rem; margin-bottom: 10rem; } .capitulo .frase { font-size: 1.15rem; }
 @keyframes cartao { 0%, 10% { opacity: 0; } 24%, 84% { opacity: 1; } 100% { opacity: 0; } }
 .chefe { position: absolute; left: 12%; top: 66.5%; animation: nome 3s both; }
 .chefe .nome { font-size: 9rem; color: #f4f7ff; text-shadow: .3rem .35rem 0 rgb(40 4 12 / .9); white-space: nowrap; }
