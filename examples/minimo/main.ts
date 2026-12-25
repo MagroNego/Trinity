@@ -1,16 +1,16 @@
 /**
- * Exemplo mínimo: um personagem anda à noite por uma clareira, com um montante no ombro e uma
+ * Exemplo mínimo: um personagem anda à noite por uma clareira, com uma foice no ombro e uma
  * tocha na mão. Só movimento.
  * Da engine, usa apenas o que vem de 'glifo3d'; o resto é código de jogo. Referência: docs/api.md.
  */
 import { DirectionalLight, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { AsciiEngine, WalkAnimator } from 'glifo3d';
-import { CLOTHES_MATERIALS, dress, holdInHand, HUMANOID_LEGS, HUMANOID_TORSO, TORCH_ARM } from '../../src/models/humanoid';
-import { greatsword, holdSword, sheatheSword, shoulderCarry, SWORD_ARM, SWORD_MATERIALS } from '../../src/models/greatsword';
+import { CAST_MATERIALS, clipOf, reaper } from '../../src/models/cast';
+import { holdInHand, HUMANOID_LEGS, HUMANOID_TORSO, TORCH_ARM } from '../../src/models/humanoid';
 import { brazier, castsShadow, lamp, LAMP_MATERIALS, type LightSource, torch } from '../../src/models/lamps';
 import { fallingLeaves, LEAF_MATERIALS } from '../../src/models/leaves';
-import { crystal, MAGIC_MATERIALS, staff } from '../../src/models/magic';
+import { crystal, MAGIC_MATERIALS } from '../../src/models/magic';
 import { bush, flowers, grass, NATURE_MATERIALS, natureLayer, pine, rocks, tree } from '../../src/models/nature';
 import heroUrl from '../../assets/models/humanoide.glb?url';
 
@@ -27,7 +27,7 @@ addEventListener('resize', fit);
 fit();
 
 // 2. Materiais: um nome, os glifos que podem aparecer e a cor.
-for (const [name, def] of Object.entries({ ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...MAGIC_MATERIALS, ...CLOTHES_MATERIALS, ...SWORD_MATERIALS, ...LEAF_MATERIALS })) engine.materials.define(name, def);
+for (const [name, def] of Object.entries({ ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...MAGIC_MATERIALS, ...CAST_MATERIALS, ...LEAF_MATERIALS })) engine.materials.define(name, def);
 engine.materials.define('grama', {
   glyphs: ` .,'\`:;"^vwyYV*`, color: '#596b4f', ink: [0.12, 0.8], gamma: 2, variety: 0.8, contour: 0,
   pattern: { kind: 'tufts', size: [0.34, 0.24], strength: 0.95, relief: 0.3, grain: 0.85, tint: '#7f8764' }, // tufos maiores que a célula
@@ -75,34 +75,25 @@ light(lamp(1.65, 'vidro-frio', '#5cc4ff'), 218, 3.6).rotation.y = Math.PI / 2;
 
 // 4. Personagem: o jogo move e gira o objeto, e o WalkAnimator tira a passada desse movimento.
 const model = await new GLTFLoader().loadAsync(heroUrl);
-const cloak = dress(model.scene); // separa as peças em materiais, põe os acessórios e devolve a capa
-const hero = engine.add(model.scene, { layer: 'character', material: (_mesh, source) => source.name });
+const { root, dressed, moves, weapon } = reaper(model); // o humanoide vestido, com a foice na mão direita
+const hero = engine.add(root, { layer: 'character', material: (_mesh, source) => source.name });
 for (const leg of HUMANOID_LEGS) engine.contact(hero.getObjectByName(leg.toe)!, 0.1);
 engine.contact(hero, 0.3, 0.42);
-const clip = (name: string) => model.animations.find((a) => a.name === name)!;
-const steps = new WalkAnimator(hero, { idle: clip('Idle_Loop'), walk: clip('Walk_Loop'), legs: HUMANOID_LEGS, torso: HUMANOID_TORSO });
+const steps = new WalkAnimator(hero, { idle: clipOf(model, 'Idle_Loop'), walk: clipOf(model, 'Walk_Loop'), legs: HUMANOID_LEGS, torso: HUMANOID_TORSO });
 
-// O que vai na mão, uma coisa por vez: entra na engine como qualquer outro objeto e depois vai para o osso.
-const inHand = [torch(5), staff(3)];
-for (const item of inHand) {
-  engine.add(item.object, { layer: 'character', material: (_mesh, source) => source.name, castShadow: false });
-  holdInHand(hero, item.object);
-  lights.push(item);
-}
-const arm = steps.addOverlay(clip('Idle_Torch_Loop'), TORCH_ARM); // só o braço; o resto continua andando
-let choice = 0; // 0 tocha, 1 cajado, 2 mão vazia
+steps.addOverlay(moves.carry, 'DEF-shoulderR'); // o braço que leva a foice no ombro
 
-// O montante são dois objetos iguais, na mão direita e nas costas; aparece um de cada vez.
-const drawn = greatsword(), stowed = greatsword();
-for (const sword of [drawn, stowed]) engine.add(sword, { layer: 'character', material: (_mesh, source) => source.name });
-holdSword(hero, drawn);
-sheatheSword(hero, stowed);
-const swordArm = steps.addOverlay(shoulderCarry(hero, clip('Idle_Loop'), clip('Idle_Torch_Loop')), SWORD_ARM);
-let onShoulder = true;
+// A tocha entra na engine como qualquer outro objeto e depois vai para o osso da mão.
+const inHand = torch(5);
+engine.add(inHand.object, { layer: 'character', material: (_mesh, source) => source.name, castShadow: false });
+holdInHand(hero, inHand.object);
+lights.push(inHand);
+const arm = steps.addOverlay(clipOf(model, 'Idle_Torch_Loop'), TORCH_ARM); // só o braço; o resto continua andando
+let torchLit = true;
 
 // 5. Teclado.
 const held = new Set<string>();
-addEventListener('keydown', (e) => { held.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); if (e.repeat) return; if (e.code === 'KeyF') choice = (choice + 1) % 3; if (e.code === 'KeyE') onShoulder = !onShoulder; });
+addEventListener('keydown', (e) => { held.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); if (e.repeat) return; if (e.code === 'KeyF') torchLit = !torchLit; if (e.code === 'KeyE') weapon.light.visible = !weapon.light.visible; });
 addEventListener('keyup', (e) => held.delete(e.code));
 addEventListener('blur', () => held.clear());
 const axis = (plus: string[], minus: string[]) => Number(plus.some((k) => held.has(k))) - Number(minus.some((k) => held.has(k)));
@@ -126,13 +117,10 @@ function move(dt: number) {
   hero.position.z += Math.cos(heading) * speed * dt;
   hero.position.clampLength(0, CLEARING);
   hero.rotation.y = heading;
-  arm.weight = MathUtils.clamp(arm.weight + (inHand[choice] ? dt : -dt) * 4, 0, 1);
-  inHand.forEach((item, i) => { item.object.visible = i === choice && arm.weight > 0.5; });
-  swordArm.weight = MathUtils.clamp(swordArm.weight + (onShoulder ? dt : -dt) * 4, 0, 1);
-  drawn.visible = swordArm.weight > 0.5;
-  stowed.visible = !drawn.visible;
+  arm.weight = MathUtils.clamp(arm.weight + (torchLit ? dt : -dt) * 4, 0, 1);
+  inHand.object.visible = arm.weight > 0.5;
   steps.update(dt);
-  cloak.update(dt); // depois do corpo: o pano segue os ossos
+  dressed.update(dt); // depois do corpo: o pano e o penacho seguem os ossos
   leaves.update(dt, hero.position.x, hero.position.z, speed);
 }
 

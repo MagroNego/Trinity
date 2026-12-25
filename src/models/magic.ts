@@ -1,8 +1,8 @@
 /** Cristal flutuante e cajado: só efeito visual, cada um com a sua luz. Usam o mesmo `LightSource` das lâmpadas. */
-import { type BufferGeometry, CylinderGeometry, Group, type Mesh, OctahedronGeometry, PointLight, SphereGeometry, Vector3 } from 'three';
+import { type BufferGeometry, CylinderGeometry, Group, type Mesh, OctahedronGeometry, PointLight, SphereGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { AsciiMaterialDef } from 'glifo3d';
-import { flutter, type LightSource, part, rod } from './lamps';
+import { flutter, type LightSource, part } from './lamps';
 
 /** O violeta não aparece em mais nada na cena: é o que separa magia de fogo, de água e de lampião. */
 export const MAGIC_COLOR = '#a06bff';
@@ -71,23 +71,4 @@ export function crystal(seed: number, { intensity = 4.6, distance = 4.6 } = {}):
     around.object.position.y = main.position.y;
     around.fly(time);
   });
-}
-
-/** Cajado com um orbe preso em garras. A origem é onde a mão segura, a `grip` do pé da vara. */
-export function staff(seed: number, { length = 1.6, grip = 0.95, intensity = 4, distance = 5.2 } = {}): LightSource {
-  const object = new Group(), body = new Group(), top = length + 0.12, wood: BufferGeometry[] = [], v = (x: number, y: number, z: number) => new Vector3(x, y, z);
-  wood.push(new CylinderGeometry(0.027, 0.02, length, 7).translate(0, length / 2, 0).deleteAttribute('uv') as BufferGeometry);
-  for (let i = 0; i < 3; i++) {
-    const c = Math.cos(seed + i * 2.09), s = Math.sin(seed + i * 2.09);
-    wood.push(rod(v(0, length - 0.03, 0), v(c * 0.125, length + 0.06, s * 0.125), 0.02).deleteAttribute('uv') as BufferGeometry);
-    wood.push(rod(v(c * 0.125, length + 0.05, s * 0.125), v(c * 0.1, length + 0.22, s * 0.1), 0.017).deleteAttribute('uv') as BufferGeometry);
-  }
-  const orb = part(new SphereGeometry(0.1, 12, 9).deleteAttribute('uv'), 'magia'), around = motes(3, 0.21, 0.03, seed);
-  const light = new PointLight(MAGIC_COLOR, intensity, distance, 1.3);
-  orb.position.y = around.object.position.y = top;
-  light.position.y = top + 0.12;
-  body.position.y = -grip;
-  body.add(part(mergeGeometries(wood), 'estaca'), part(new CylinderGeometry(0.036, 0.036, 0.05, 8).translate(0, length - 0.05, 0), 'ferro'), orb, around.object, light);
-  object.add(body);
-  return glowing(object, light, seed, [orb, around.object], around.fly);
 }
