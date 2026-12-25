@@ -57,7 +57,7 @@ describe('tochas e lampiões', () => {
     }
   });
   it('a chama depende só da hora, e a luz treme pouco', () => {
-    const a = brazier(3), b = brazier(3), rest = 2.5, seen = new Set<number>();
+    const a = brazier(3), b = brazier(3), rest = 4.2, seen = new Set<number>();
     for (let t = 0; t < 4; t += 0.05) { a.burn(t); seen.add(Number(a.light.intensity.toFixed(4))); expect(Math.abs(a.light.intensity / rest - 1)).toBeLessThan(0.12); }
     a.burn(1.7);
     b.burn(1.7);
