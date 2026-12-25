@@ -1,13 +1,15 @@
 # glifo3d
 
-Engine gráfica ASCII para jogos 3D, em TypeScript e WebGL2. Só a parte gráfica: cena, câmera,
-luz, animação e desenho em caracteres.
+Engine gráfica ASCII para jogos 3D, em TypeScript e WebGL2, e um jogo curto feito com ela. A engine
+(`src/engine`) é só a parte gráfica: cena, câmera, luz, animação e desenho em caracteres. O jogo
+(`src/game`) tem as regras: um percurso até uma arena, três ondas de inimigos e uma valquíria.
 
 **Situação:** as quatro etapas estão implementadas: [1](docs/etapa-1.md) (cena, câmera e célula),
 [2](docs/etapa-2.md) (personagem andando), [3](docs/etapa-3.md) (água, chuva, neblina, sombras e luzes) e
 [4](docs/etapa-4.md) (API e exemplo jogável), mais um [refino visual](docs/refino-visual.md), uma rodada
-de [cores, magia e personagem](docs/cores-e-personagem.md) e outra de
-[cachoeira, rio, folhas e montante](docs/agua-folhas-montante.md). A meta de 60 FPS em
+de [cores, magia e personagem](docs/cores-e-personagem.md), outra de
+[cachoeira, rio, folhas e montante](docs/agua-folhas-montante.md) e a do
+[jogo: foice, arena e valquíria](docs/arena-da-lua.md). A meta de 60 FPS em
 1080p na RX 6650 XT **ainda não foi medida**.
 
 **Para usar no seu jogo:** [referência da API](docs/api.md).
@@ -18,17 +20,27 @@ Precisa de Node 22 ou mais novo e de um navegador Chromium (Chrome, Chromium, Br
 
 ```sh
 npm ci
+npm run dev          # o jogo; `?onda=0` a `?onda=3` no endereço começa numa onda, e 3 é a valquíria
 npm run example      # exemplo jogável mínimo: WASD ou setas andam, F guarda e pega a tocha, E acende e apaga a lâmina da foice
-npm run dev          # demo completa; WASD ou setas andam, Shift só gira, R volta ao percurso, 1 a 7 ligam os efeitos, 8 mostra a cachoeira inteira
+npm run demo         # o quintal da engine; WASD ou setas andam, Shift só gira, R volta ao percurso, 1 a 7 ligam os efeitos, 8 mostra a cachoeira inteira
 npm test             # unidade + GPU (sobe um Chromium sem janela)
-npm run bench        # tempo de quadro em 1080p, cena limpa e completa: p50, p95 e p99
+npm run bench        # tempo de quadro em 1080p, quintal limpo, quintal completo e luta: p50, p95 e p99
 ```
+
+| No jogo | Tecla |
+|---|---|
+| Andar | WASD ou setas |
+| Golpe da foice (três em sequência) | J ou botão esquerdo |
+| Investida | Espaço, Shift, K ou botão direito |
+| Crescente, constelação, lua cheia | Q, E, R |
+| Recomeçar depois de cair ou vencer | Enter |
 
 Outros: `npm run views` (seis câmeras fixas; com `-- --flicker` ou `-- --time`, mede cintilação e tempo),
 `npm run capture` (imagens em `saida/`; com `-- --video`, o percurso em vídeo),
 `npm run sheet` (folhas com as poses), `npm run stability` (cintilação com a câmera andando),
 `npm run stability:walk` (cintilação do personagem), `npm run stability:weather` (o que troca sozinho no
-cenário), `npm run demo:single` e `npm run example:single` (demo e exemplo em um HTML só, em `saida/`). Se o navegador não for achado:
+cenário), `npm run fight` (imagens de momentos da luta),
+`npm run game:single`, `npm run demo:single` e `npm run example:single` (jogo, demo e exemplo em um HTML só, em `saida/`). Se o navegador não for achado:
 `CHROME_PATH=/usr/bin/brave npm run bench`.
 
 ## Como a imagem nasce

@@ -6,7 +6,7 @@ import { choreographer, type Stance } from './moves';
 import { chop, crescent, type Strike, sweep } from './scythe';
 import { ball, dome, feather, type Outfit, rim, type Tailor, visor, wing } from './tailor';
 
-/** Quantas vezes maior que uma pessoa: 5,8 m de altura. */
+/** Quantas vezes maior que uma pessoa: uns 6,2 m do chão ao topo do elmo, de pé. */
 export const GIANT = 3.4;
 export const ICE = '#6fd8ff';
 const up = new Vector3(0, 1, 0);
@@ -115,7 +115,8 @@ export function iceAxe({ intensity = 9, distance = 10 } = {}): IceAxe {
   // Lascas que cresceram em cima do ferro.
   const shards = [shard(0.02, 1.12, 0, 0.055, 0.24, -0.05), shard(0.12, 1.08, 0.02, 0.045, 0.2, -0.5), shard(-0.1, 1.04, -0.01, 0.045, 0.17, 0.55), shard(0.2, 0.84, 0.045, 0.05, 0.13, -1.1), shard(0.17, 0.82, -0.045, 0.05, 0.12, -0.7), shard(0.1, 0.6, 0.0, 0.035, 0.12, -2.5)];
   const bare = (g: BufferGeometry) => (g.index ? g.toNonIndexed() : g).deleteAttribute('uv') as BufferGeometry, ring = (y: number, r: number, h: number) => bare(new CylinderGeometry(r, r, h, 8).translate(0, y, 0));
-  const light = new PointLight(ICE, intensity, distance, 1.3);
+  // Quase branca: com a cor do gelo, a prata dela virava ciano e o dourado, verde.
+  const light = new PointLight('#cfe6ff', intensity, distance, 1.3);
   light.position.set(0.35, 0.85, 0);
   const object = new Group().add(
     part(mergeGeometries([main.body, beak.body, ...shards]), 'gelo'), part(mergeGeometries([main.edge, beak.edge]), 'fio-gelo'),

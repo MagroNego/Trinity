@@ -56,11 +56,11 @@ describe('golpes da foice', () => {
 });
 
 describe('valquíria', () => {
-  it('tem mais do dobro da altura do herói, e as asas passam do elmo', async () => {
+  it('tem mais do triplo da altura do herói', async () => {
     const model = await load(), boss = valkyrie(model), hero = reaper(model);
     for (const a of [boss, hero]) a.root.updateMatrixWorld(true);
     expect(at(boss.root, 'DEF-head').y / at(hero.root, 'DEF-head').y).toBeCloseTo(GIANT, 5);
-    expect(GIANT).toBeGreaterThan(2);
+    expect(GIANT).toBeGreaterThan(3);
   });
   it('cada golpe avisa antes: pelo menos 0,45 s de preparo', async () => {
     const { moves } = valkyrie(await load());
