@@ -10,9 +10,9 @@ import { Kit } from './kit';
 /** Materiais usados pelas malhas deste arquivo; o nome da malha é o nome do material. */
 export const BUILDING_MATERIALS: Record<string, AsciiMaterialDef> = {
   alvenaria: { glyphs: '8%&#0S$963oxs=+:;.', color: '#9b9a94', ink: [0.24, 0.95], gamma: 1.2, variety: 1, contour: 1.1, crease: 0.5, pattern: { kind: 'stones', size: [0.42, 0.24], strength: 0.95, relief: 0.7, tint: '#8b7b68' } },
-  reboco: { glyphs: '.,:;~=+cosaS$', color: '#d6c5a2', ink: [0.28, 0.95], gamma: 1.25, variety: 0.7, contour: 1.1, crease: 0, detail: { size: [0.7, 0.45, 0.7], strength: 0.3 } },
+  reboco: { glyphs: '.,:;~=+cosaS$', color: '#f0dfba', ink: [0.36, 1], gamma: 1.25, variety: 0.7, contour: 1.1, crease: 0, detail: { size: [0.7, 0.45, 0.7], strength: 0.3 } },
   chamine: { glyphs: '8%&#0S$963oxs=+:;.', color: '#a39c92', ink: [0.24, 0.95], gamma: 1.2, variety: 1, contour: 1.1, crease: 0.9, pattern: { kind: 'stones', size: [0.36, 0.22], strength: 0.95, relief: 0.7, tint: '#8b6f5c' } },
-  viga: { glyphs: 'HMWN#I][!i:', color: '#74492c', ink: [0.3, 0.8], variety: 0.5, contour: 0, crease: 0, detail: { size: [0.16, 0.16, 0.16], strength: 0.4 } },
+  viga: { glyphs: 'HMWN#I][!i:', color: '#633a20', ink: [0.3, 0.7], variety: 0.5, contour: 0, crease: 0, detail: { size: [0.16, 0.16, 0.16], strength: 0.4 } },
   travessa: { glyphs: 'HM#%8=+~:', color: '#a87a4c', ink: [0.34, 0.86], variety: 0.4, contour: 0, crease: 0 },
   tabua: { glyphs: 'HMN#%8I][}{!i:;', color: '#8f6540', ink: [0.24, 0.9], gamma: 1.15, variety: 1, contour: 0, crease: 0, pattern: { kind: 'planks', size: [0.2, 1.7], strength: 0.95, relief: 0.4, tint: '#6d5846' } },
   telha: { glyphs: '#%&8UuOo0nmC=+:;.', color: '#b85a3e', ink: [0.3, 0.98], gamma: 1.05, variety: 1, contour: 1.2, crease: 0.9, pattern: { kind: 'tiles', size: [0.3, 0.27], strength: 0.95, relief: 0.6, tint: '#7c4f48' } },
