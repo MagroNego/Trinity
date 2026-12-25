@@ -165,9 +165,12 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   holdInHand(humanoid, carried.object);
   const arm = animator.addOverlay(clip('Idle_Torch_Loop'), TORCH_ARM, 0);
 
-  const sun = new DirectionalLight(), sky = new HemisphereLight();
+  // Três papéis: o sol modela e faz sombra, o céu dá o piso de luz, e o preenchimento, fraco e sem
+  // sombra, separa as faces que o sol não alcança. Lampiões e braseiros são as luzes locais.
+  const sun = new DirectionalLight(), sky = new HemisphereLight(), fill = new DirectionalLight();
   sun.position.set(-3, 6, 4.5);
-  engine.scene.add(sun, sky);
+  fill.position.set(5, 1.6, -0.6);
+  engine.scene.add(sun, fill, sky);
   let mood: Mood = CLEAR;
   const setMood = (change: Partial<Mood>) => {
     mood = { ...mood, ...change };
@@ -178,6 +181,8 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     sky.color.set(mood.night ? '#5574b8' : '#86a4d8');
     sky.groundColor.set(mood.night ? '#2a3048' : '#5c5244');
     sky.intensity = mood.night ? 0.42 : 0.82;
+    fill.color.set(mood.night ? '#5a78c8' : '#b4c4e6');
+    fill.intensity = mood.night ? 0.14 : 0.42;
     for (const l of lamps) l.set(mood.lamps);
     cottage.set(mood.lamps);
     shed.set(mood.lamps);
