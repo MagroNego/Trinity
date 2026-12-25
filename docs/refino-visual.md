@@ -47,6 +47,35 @@ teste compara o mapa guardado com o refeito do zero e exige a mesma imagem.
 | Flores com `*o0@` | Viravam zeros |
 | Taboas na grade grande | Grossas demais |
 | `grain` na base de pedra da casa | Diferença mínima, e o bloco perdia o desenho |
+| Pinheiro com camadas só pela normal; depois com a borda muito irregular | A primeira não aparecia de cima; a segunda ficava torta |
+| Copas com todos os glifos de volume | Letras e números juntos (`69Q66o`) pareciam texto |
+
+## Medidas
+
+Feitas sem GPU (SwiftShader), em 1080p. Servem para comparar antes e depois, **não** para dizer se chega a
+60 FPS.
+
+Tempo por quadro, média de duas rodadas alternadas entre a base e o resultado (p50 de 8 quadros em cada). A
+mesma câmera variou até 25% entre rodadas, então diferenças menores que isso não querem dizer nada:
+
+| Câmera | Dia, base | Dia, depois | Noite, base | Noite, depois |
+|---|---|---|---|---|
+| perto | 343 ms | 297 ms | 541 ms | 456 ms |
+| jogo | 318 ms | 334 ms | 548 ms | 478 ms |
+| construcao | 323 ms | 350 ms | 512 ms | 487 ms |
+| ampla | 310 ms | 318 ms | 451 ms | 466 ms |
+
+Troca de glifo com a câmera andando e o relógio parado, em 12 quadros (`npm run views -- --flicker`):
+
+| Grade | Base, pior câmera | Depois, pior câmera |
+|---|---|---|
+| Cenário | 0,0029% | 0,0040% (jogo, noite; zero nas outras) |
+| Detalhe | 0,0137% | 0,3713% (perto; zero nas outras) |
+| Personagem | 0,0054% | 0,0180% (perto; zero nas outras) |
+
+O 0,3713% são 3 trocas em 12 quadros, todas em lâminas de capim mais finas que a célula. Com a câmera parada
+e o fogo variando, à noite, grama, terra, telha, reboco e viga não trocam de glifo; trocam a chama, os
+vaga-lumes, a água e a pele do personagem (`--flicker --clock`).
 
 ## Pontos ainda fracos
 
