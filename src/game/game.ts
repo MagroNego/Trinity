@@ -15,7 +15,7 @@ import { applyGraphics, type Graphics, PROFILES } from './graphics';
 import { fromCenter, THRONE, toWall } from './place';
 import { Puppet } from './puppet';
 import { createWorlds, type RealmId, REALMS, type Worlds } from './realms';
-import { type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, lastCut, type Orders, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
+import { type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, lastCut, type Orders, PARRY, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
 
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
 const SHOTS = { caminho: 172, arena: 146, chefe: 112 } as const;
@@ -58,6 +58,8 @@ export interface Game {
   readonly graphics: Graphics;
 }
 
+/** A cor de quem está para bater, no tempo exato em que dá para aparar. */
+const TELL = '#ffd9a0';
 /** O gesto de cada magia. Em todas a lanterna vem à frente antes de a foice se mexer. */
 const GESTURE = { crescente: 'sling', constelacao: 'cast', eclipse: 'hook', encanto: 'temper', lua: 'call' } as const satisfies Record<Spell, keyof ScytheMoves>;
 /** Os golpes que também bebem da lanterna: o cometa. */
@@ -93,7 +95,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   lantern.light.castShadow = false;
   // O braço da lanterna acompanha um pouco a passada: preso de todo, ele pareceria de outro corpo.
   demo.animator.addOverlay(moves.bear, 'DEF-shoulderL', 0.84);
-  const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.hurl, moves.sling, moves.cast, moves.hook, moves.temper, moves.call, hit, fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
+  const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.hurl, moves.sling, moves.cast, moves.hook, moves.temper, moves.call, moves.guard, moves.deflect, hit, fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
   let haunt = 0, chip = 0, gaze = 0;
   /** A luz no caminho da lanterna à foice, quanto dela já está na lâmina, e quanto a lâmina cresceu. */
   const flow = { head: 0, tail: 0 }, lit = { k: 0, grow: 0 };
@@ -161,6 +163,20 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         break;
       case 'rasgo': effects.rip(e.x, e.z, e.heading, DASH.distance); effects.flash(BLUE_MOON, e.x + Math.sin(e.heading) * 2, 1.2, e.z + Math.cos(e.heading) * 2, 12, 0.3); break;
       case 'esquiva': effects.burst('esquiva', h.x, 0.1, h.z); effects.ring('lua', h.x, h.z, 3.4, 0.5); effects.flash('#a9c4ff', h.x, 1.5, h.z, 16, 0.4); effects.hush = 1; break;
+      case 'aparou': {
+        effects.burst('faisca', e.x, 1.25, e.z, e.heading);
+        effects.ring('lua', h.x, h.z, 2.4, 0.32);
+        effects.flash('#ffe9c4', e.x, 1.5, e.z, 16, 0.28);
+        effects.shake = Math.max(effects.shake, 0.09);
+        effects.hush = Math.max(effects.hush, 0.8);
+        if (isFoe(e.target)) { const b = bodyOf(e.target); if (b) b.flash = 1; } else ladyFlash = 0.35;
+        break;
+      }
+      case 'contra': {
+        effects.rip(e.from.x, e.from.z, e.heading, Math.hypot(e.to.x - e.from.x, e.to.z - e.from.z) + 1.6);
+        effects.flash(BLUE_MOON, e.to.x, 1.3, e.to.z, 13, 0.35);
+        break;
+      }
       case 'acerto': {
         const heavy = e.heavy && !e.magic;
         effects.burst(e.heavy ? 'forte' : 'corte', e.x - Math.sin(e.heading) * 0.2, e.y, e.z - Math.cos(e.heading) * 0.2, e.heading);
@@ -214,6 +230,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
 
   // ----------------------------------------------------------------------------------------------------------- os corpos
   /** A lanterna, a luz que sai dela e a lâmina que a recebe. */
+  const beside = new Vector3();
   const kindle = (dt: number) => {
     const h = fight.hero, { act } = h, cast = act?.kind === 'magia' ? SPELLS[act.spell].cast : act?.kind === 'golpe' && act.index === COMET ? SLASHES[COMET].from : 0, t = cast ? (act as { t: number }).t : 0;
     // Carregando, a luz corre sem parar enquanto ele segura; solto o golpe, o que sobrou do fio entra na lâmina.
@@ -221,7 +238,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     if (act?.kind === 'golpe' && act.charge) { flow.head = MathUtils.smoothstep(act.charge, 0.04, 0.3); flow.tail = act.held ? 0 : Math.min(1, flow.tail + dt * 9); }
     // A luz chega à ponta um pouco antes de a magia sair; depois a lanterna para de dar, e o fio se recolhe na lâmina.
     else if (cast && t < cast + 0.22) { flow.head = MathUtils.smoothstep(t, 0.02, cast * 0.92); flow.tail = MathUtils.smoothstep(t, cast * 0.62, cast + 0.2); } else flow.head = flow.tail = 0;
-    const full = cast ? MathUtils.smoothstep(flow.head, 0.45, 1) * (1 - MathUtils.smoothstep(t, cast + 0.12, cast + 0.4)) : 0, hot = act?.kind === 'golpe' && (act.moonlit || act.index > 2) ? 0.7 : act?.kind === 'investida' && act.rip ? 0.8 : 0;
+    const full = cast ? MathUtils.smoothstep(flow.head, 0.45, 1) * (1 - MathUtils.smoothstep(t, cast + 0.12, cast + 0.4)) : 0, hot = act?.kind === 'golpe' && (act.moonlit || act.index > 2) ? 0.7 : act?.kind === 'aparo' && (act.done || act.t < act.window) ? 0.85 : act?.kind === 'investida' && act.rip ? 0.8 : 0;
     const goal = Math.max(full, load ? 0.3 + 0.7 * load : hot, h.lit > 0 ? 0.86 + 0.14 * Math.sin(engine.weather.time * 9) : 0);
     lit.k += (goal - lit.k) * (1 - Math.exp(-dt * (goal > lit.k ? 34 : 9)));
     lit.grow += ((h.lit > 0 ? GROW : 0) + GROW * load - lit.grow) * (1 - Math.exp(-dt * 10));
@@ -230,7 +247,6 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     // Apagada, a foice não gasta uma das luzes da tela: quem ilumina em volta é a lanterna.
     hero.weapon.light.visible = lit.k > 0.05;
     lantern.update(dt, engine.weather.time, h.moon / HERO.moon, (cast && t < cast) || (act?.kind === 'golpe' && act.held && act.charge) ? 1 : 0, engine.camera.groundDirection(1, 0, beside));
-  const beside = new Vector3();
     effects.pour(lantern, hero.weapon, flow.head, flow.tail);
   };
 
@@ -244,6 +260,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       body.show(m.clip, act.held ? act.t + 0.006 * charged(act) * Math.sin(engine.weather.time * 70) : act.t);
       cutting = act.t > s.from - 0.04 && act.t < lastCut(s) + 0.03;
     } else if (act.kind === 'investida') body.show(moves.dash, act.t);
+    else if (act.kind === 'aparo') body.show(act.done ? moves.deflect : moves.guard, act.t);
     else if (act.kind === 'arremesso') body.show(moves.hurl, act.t);
     else if (act.kind === 'magia') body.show(moves[GESTURE[act.spell]], act.spell === 'lua' ? act.t * 1.1 : act.t);
     else body.show(act.kind === 'caido' ? fall : hit, act.t);
@@ -292,11 +309,13 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       const rise = f.state === 'nasce' ? Math.min(1, f.t / 0.75) : 1, gone = f.state === 'morto' ? Math.max(0, f.t - 0.55) / 0.9 : 0;
       root.position.set(f.x, -1.7 * (1 - rise) ** 2, f.z);
       root.rotation.y = f.heading;
-      const clip: AnimationClip | null = f.state === 'golpe' ? actor.moves.blow.clip : f.state === 'ferido' ? hit : f.state === 'morto' ? fall : null;
-      puppet.show(clip, f.state === 'morto' ? 0.12 + f.t * 1.5 : f.t);
+      const clip: AnimationClip | null = f.state === 'golpe' ? actor.moves.blow.clip : f.state === 'ferido' || f.state === 'aparado' ? hit : f.state === 'morto' ? fall : null;
+      puppet.show(clip, f.state === 'morto' ? 0.12 + f.t * 1.5 : f.state === 'aparado' ? Math.min(0.3, f.t * 1.4) : f.t);
       puppet.blend(dt);
       puppet.animator.update(dt);
-      engine.look(root, { color: f.state === 'nasce' ? ICE : '#dce8ff', flash: b.flash * 0.85, vanish: f.state === 'nasce' ? 1 - rise : gone });
+      // Acende em claro quente na hora de aparar, e pulsa em azul enquanto está de guarda aberta.
+      const k = FOES[f.kind], now = f.state === 'golpe' && !f.struck && f.t > k.from - PARRY.window && f.t < k.from, open = f.state === 'aparado';
+      engine.look(root, { color: f.state === 'nasce' ? ICE : now ? TELL : open ? '#8fb6ff' : '#dce8ff', flash: Math.max(b.flash * 0.85, now ? 0.55 : 0, open ? 0.2 + 0.14 * Math.sin(f.t * 16) : 0), vanish: f.state === 'nasce' ? 1 - rise : gone });
     }
   };
 
@@ -318,6 +337,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       case 'talho': lady.show(vm.chop.clip, b.t); cutting = b.t > 0.97 && b.t < 1.17; break;
       case 'salto': lady.show(vm.leap.clip, b.t); cutting = b.t > 1.2 && b.t < 1.42; break;
       case 'gelo': lady.show(vm.call, b.t); break;
+      case 'aparada': lady.show(vm.kneel, 0.42 * Math.sin((Math.PI * Math.min(1, b.t / PARRY.stagger)) ** 0.9)); break;
       case 'joelhos': lady.show(vm.kneel, Math.min(b.t * 1.6, 1)); break;
       case 'vencida': lady.show(vm.kneel, Math.min(b.t, 1)); break;
     }
@@ -326,7 +346,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     queen.dressed.update(dt);
     cleave.cut(dt, cutting);
     if (b.state === 'vencida' && b.t > 1.4 && b.t < 4 && Math.floor(b.t * 5) !== Math.floor((b.t - dt) * 5)) effects.burst('alma', b.x + Math.sin(b.t * 9) * 0.7, 0.3 + (b.t % 1) * 1.6, b.z + Math.cos(b.t * 7) * 0.7, b.t, 1.5);
-    engine.look(queen.root, { color: b.state === 'vencida' ? '#cfe2ff' : '#eaf6ff', flash: Math.max(ladyFlash, b.state === 'desce' ? 0.7 * Math.max(0, 1 - b.t / 1.3) : 0), vanish: b.state === 'vencida' ? MathUtils.clamp((b.t - 1.6) / 2.5, 0, 1) : 0 });
+    const now = (b.state === 'varrida' || b.state === 'reves' || b.state === 'talho') && !b.struck && b.t > BOSS[b.state].from - PARRY.window && b.t < BOSS[b.state].from;
+    engine.look(queen.root, { color: b.state === 'vencida' ? '#cfe2ff' : now ? TELL : b.state === 'aparada' ? '#8fb6ff' : '#eaf6ff', flash: Math.max(ladyFlash, now ? 0.4 : b.state === 'aparada' ? 0.18 : 0, b.state === 'desce' ? 0.7 * Math.max(0, 1 - b.t / 1.3) : 0), vanish: b.state === 'vencida' ? MathUtils.clamp((b.t - 1.6) / 2.5, 0, 1) : 0 });
   };
 
   /** Faíscas azuis que se soltam dele: da barra da capa, do penacho e da ponta da lâmina, uma de cada vez. */

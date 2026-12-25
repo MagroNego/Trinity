@@ -6,7 +6,7 @@ import { layPlace } from '../../src/game/realms/common';
 import { LAYOUT as BOSQUE } from '../../src/game/realms/bosque';
 import { LAYOUT as PASSO } from '../../src/game/realms/passo';
 import { LAYOUT as VILA } from '../../src/game/realms/vila';
-import { BOSS, CHARGE, DASH, type Boss, EVADE, Fight, type Foe, FOES, type GameEvent, HASTE, HERO, HURL, lastCut, MOONLIT, type Orders, RIFT, RIP, SLASHES, SPELLS, WAVES } from '../../src/game/rules';
+import { BOSS, CHARGE, DASH, type Boss, EVADE, Fight, type Foe, FOES, type GameEvent, HASTE, HERO, HURL, lastCut, MOONLIT, type Orders, PARRY, RIFT, RIPOSTE, RIP, SLASHES, SPELLS, WAVES } from '../../src/game/rules';
 
 const START = { x: -2.4, z: 7, heading: 0 }, STILL: Orders = { x: 0, z: 0 }, STEP = 1 / 60;
 const run = (f: Fight, time: number, orders: Orders = STILL, each: () => void = () => {}): GameEvent[] => {
@@ -18,7 +18,7 @@ const count = (all: readonly GameEvent[], type: GameEvent['type']) => all.filter
 /** Herói no meio da arena, olhando para +z, com um único inimigo quieto à frente dele. */
 function duel(kind: Foe['kind'] = 'bruto', ahead = 1.8): { f: Fight; foe: Foe } {
   const f = new Fight(START);
-  f.skipTo(kind === 'bruto' ? 2 : 0);
+  f.skipTo(kind === 'bruto' ? 2 : kind === 'lanceiro' ? 1 : 0);
   for (let i = 0; i < 600 && !f.foes.some((o) => o.kind === kind); i++) f.update(STEP, STILL);
   const foe = f.foes.find((o) => o.kind === kind)!;
   (f as unknown as { queue: unknown[] }).queue = [];
@@ -300,6 +300,86 @@ describe('magias', () => {
     const moon = run(b.f, SPELLS.lua.cast + SPELLS.lua.fall + 0.2, { ...STILL, lua: true });
     expect(count(moon, 'impacto-lua')).toBe(1);
     expect(b.foe.state).toBe('morto');
+  });
+});
+
+describe('aparar e contra-atacar', () => {
+  /** O inimigo começa um golpe, e a guarda sobe `early` segundos antes de a lâmina dele ferir. */
+  const meet = (kind: Foe['kind'], early: number, step = STEP) => {
+    const { f, foe } = duel(kind, 1.9), seen: GameEvent[] = [], k = FOES[kind];
+    Object.assign(foe, { state: 'golpe', t: 0, struck: false, heading: Math.PI });
+    for (let t = 0, up = false; t < k.to + 0.1; t += step) { const now: boolean = !up && foe.t + step >= k.from - early; up ||= now; f.update(step, now ? { ...STILL, parry: true } : STILL); seen.push(...f.events); }
+    return { f, foe, seen };
+  };
+  it('na hora certa o golpe não fere: abre a guarda de quem bateu e dá lua', () => {
+    for (const kind of ['guerreiro', 'lanceiro', 'bruto'] as const) {
+      const { f, foe, seen } = meet(kind, 0.08);
+      expect([count(seen, 'aparou'), count(seen, 'ferido'), f.hero.life], kind).toEqual([1, 0, HERO.life]);
+      expect(foe.state, kind).toBe('aparado');
+      expect(f.hero.moon).toBe(40 + PARRY.moon);
+    }
+  });
+  it('cedo ou tarde demais, leva o golpe', () => {
+    for (const early of [PARRY.window + 0.08, -0.03]) expect(count(meet('bruto', early).seen, 'ferido'), `${early}`).toBe(1);
+  });
+  it('a janela é a mesma num computador lento', () => {
+    expect(count(meet('bruto', 0.1, 0.05).seen, 'aparou')).toBe(1);
+    expect(count(meet('bruto', PARRY.window + 0.1, 0.05).seen, 'aparou')).toBe(0);
+  });
+  it('quem erra e aperta de novo tem uma janela bem menor', () => {
+    const second = (early: number) => {
+      const { f, foe } = duel('bruto', 1.9), k = FOES.bruto, seen = run(f, PARRY.end + 0.05, { ...STILL, parry: true });
+      expect(count(seen, 'guarda')).toBe(1);
+      Object.assign(foe, { state: 'golpe', t: k.from - early - STEP, struck: false, heading: Math.PI });
+      return count(run(f, 0.3, { ...STILL, parry: true }), 'aparou');
+    };
+    expect(second(0.13)).toBe(0);
+    expect(second(0.03)).toBe(1);
+  });
+  it('a guarda se vira para o golpe, mas não cobre as costas', () => {
+    const { f, foe } = duel('bruto', 1.9), other = { ...foe, id: 99, z: ARENA.z - 1.95, heading: 0, push: { x: 0, z: 0 } };
+    f.foes.push(other);
+    for (const o of [foe, other]) Object.assign(o, { state: 'golpe', t: FOES.bruto.from - 0.06, struck: false });
+    foe.heading = Math.PI;
+    f.hero.heading = 1.5;
+    const seen = run(f, 0.1, { ...STILL, parry: true });
+    expect(f.hero.heading).toBeCloseTo(0, 1);
+    expect(count(seen, 'aparou')).toBe(1);
+    expect([foe.state, other.state].sort()).toEqual(['aparado', 'golpe']);
+  });
+  it('atacar logo depois é o contra-ataque: salta até ele, intocável, e corta fundo', () => {
+    const { f, foe } = meet('bruto', 0.08), from = { x: f.hero.x, z: f.hero.z };
+    foe.z = f.hero.z + 4;
+    const seen = run(f, 0.32, { ...STILL, attack: true }, () => { expect(f.hero.safe).toBeGreaterThan(0); });
+    expect(count(seen, 'contra')).toBe(1);
+    expect(seen.find((e) => e.type === 'golpe')).toBeUndefined();
+    expect(Math.hypot(f.hero.x - from.x, f.hero.z - from.z)).toBeGreaterThan(1.5);
+    expect(foe.state).toBe('morto');
+    expect(SLASHES[RIPOSTE.index]!.damage).toBeGreaterThan(Math.max(...SLASHES.slice(0, RIPOSTE.index).map((s) => s.damage)));
+  });
+  it('passado o tempo, o golpe volta a ser o normal', () => {
+    const { f } = meet('bruto', 0.08);
+    run(f, RIPOSTE.within + 0.4);
+    const seen = run(f, 0.1, { ...STILL, attack: true });
+    expect([count(seen, 'contra'), count(seen, 'golpe')]).toEqual([0, 1]);
+  });
+  it('corta os golpes da valquíria: o talho aparado não solta gelo, e dois aparos com troco a derrubam', () => {
+    for (const move of ['varrida', 'reves', 'talho'] as const) {
+      const { f, b } = boss(move);
+      b.t = BOSS[move].from - 0.08;
+      const seen = run(f, 0.6, { ...STILL, parry: true });
+      expect([count(seen, 'aparou'), count(seen, 'ferido'), count(seen, 'perigo')], move).toEqual([1, 0, 0]);
+      expect(b.state, move).toBe('aparada');
+      expect(b.hurt).toBe(PARRY.poise);
+    }
+    expect(2 * (PARRY.poise + SLASHES[RIPOSTE.index]!.damage)).toBeGreaterThanOrEqual(BOSS.poise);
+  });
+  it('o salto dela não se apara', () => {
+    const { f, b } = boss('salto', BOSS.salto.ahead);
+    b.t = BOSS.salto.from - 0.05;
+    b.jump = { from: { x: b.x, z: b.z }, to: { x: b.x, z: b.z } };
+    const seen = run(f, 0.2, { ...STILL, parry: true });
+    expect([count(seen, 'aparou'), count(seen, 'ferido')]).toEqual([0, 1]);
   });
 });
 

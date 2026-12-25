@@ -4,14 +4,13 @@ import { el } from './dom';
 import { BLOOD, ICE, mix, MOONLIGHT, PALE } from './cells';
 import { blade, flame, sign, spear } from './paint';
 import { Plate, type Power, POWERS, ROW } from './plate';
-import { type Action, keyMark, type Settings } from './settings';
+import { type Fighting, keyMark, PAD, type Settings } from './settings';
 import type { Skin } from './skin';
 
 /** Quanto tempo a sequência espera o próximo acerto. */
 const CHAIN = 2.2;
-const PAD: Partial<Record<Action, string>> = { ataque: 'X', pesado: 'Y', investida: 'A', crescente: 'RB', constelacao: 'B', eclipse: 'LT', encanto: 'LB', lua: 'RT' };
-export interface Tally { time: number; hits: number; best: number; hurt: number; evades: number; falls: number }
-export const freshTally = (): Tally => ({ time: 0, hits: 0, best: 0, hurt: 0, evades: 0, falls: 0 });
+export interface Tally { time: number; hits: number; best: number; hurt: number; evades: number; parries: number; falls: number }
+export const freshTally = (): Tally => ({ time: 0, hits: 0, best: 0, hurt: 0, evades: 0, parries: 0, falls: 0 });
 /** Nota de uma partida: conta o dano que levou e quantas vezes caiu. */
 export function rank({ hurt, falls }: Pick<Tally, 'hurt' | 'falls'>): 'S' | 'A' | 'B' | 'C' { const d = hurt + falls * 90; return d <= 30 ? 'S' : d <= 100 ? 'A' : d <= 220 ? 'B' : 'C'; }
 
@@ -55,6 +54,8 @@ export class Hud {
       if (e.type === 'acerto') { tally.hits++; this.combo++; this.wait = CHAIN; tally.best = Math.max(tally.best, this.combo); this.tale.n = this.combo; this.tale.beat = 1; }
       else if (e.type === 'ferido') { tally.hurt += e.damage; this.combo = 0; }
       else if (e.type === 'esquiva') { tally.evades++; this.shout('Esquiva exata'); }
+      else if (e.type === 'aparou') { tally.parries++; this.shout('Aparou'); }
+      else if (e.type === 'contra') this.shout('Contra ataque');
       else if (e.type === 'joelhos') this.shout('Ela caiu');
     }
   }
@@ -74,7 +75,7 @@ export class Hud {
       p.flash = Math.max(0, p.flash - dt / 0.4);
       p.ready = ready;
       p.e.classList.toggle('pronto', ready || p.lit);
-      this.write(p.e, this.pad ? PAD[p.id]! : keyMark(this.settings.keys[p.id]));
+      this.write(p.e, this.pad ? PAD[p.id][1].replace('Direcional ', '') : keyMark(this.settings.keys[p.id]));
     }
     this.wait -= dt;
     if (this.wait <= 0) this.combo = 0;
@@ -120,8 +121,8 @@ export class Hud {
   }
 
   private message(f: Fight): string {
-    const key = (a: Action) => `<b class="golpe">${this.pad ? PAD[a] : keyMark(this.settings.keys[a])}</b>`;
-    return f.stage === 'caminho' && !f.ambushed && f.since > 4 && f.since < 13 ? `${key('ataque')} golpe     ${key('pesado')} segure e solte: carregado     ${key('investida')} investida\no mouse mira; a lista de combos está na pausa` : '';
+    const key = (a: Fighting) => `<b class="golpe">${this.pad ? PAD[a][1] : keyMark(this.settings.keys[a])}</b>`;
+    return f.stage === 'caminho' && !f.ambushed && f.since > 4 && f.since < 13 ? `${key('ataque')} golpe     ${key('pesado')} segure e solte: carregado     ${key('investida')} investida     ${key('aparar')} aparar\nquem vai bater acende: é a hora de aparar, e o golpe seguinte é o contra-ataque\no mouse mira; a lista de combos está na pausa` : '';
   }
   private headline(f: Fight): string {
     return f.stage === 'onda' && f.since < 2 ? `Onda ${f.wave + 1} de ${f.place.waves.length}` : f.stage === 'passagem' && f.since > 1 ? 'A passagem abriu' : '';

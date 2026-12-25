@@ -6,7 +6,7 @@ import { el } from './dom';
 import { rank, type Tally } from './hud';
 import type { Input, Step } from './input';
 import { type Arch, blade, dusk, letters, LOOKS, moon, star, thread, wall } from './paint';
-import { type Action, DEFAULT_KEYS, keyMark, keyName, rebind, save, type Settings } from './settings';
+import { type Action, DEFAULT_KEYS, keyMark, keyName, PAD, rebind, save, type Settings } from './settings';
 import type { Skin } from './skin';
 
 export type ScreenName = 'titulo' | 'capitulos' | 'opcoes' | 'controles' | 'pausa' | 'combos' | 'derrota' | 'vitoria';
@@ -34,9 +34,10 @@ const QUALITIES: readonly Quality[] = ['leve', 'equilibrado', 'cinema'];
 const LETTERS: readonly (readonly [name: string, scale: number, fine: boolean])[] = [['finas', 1, true], ['pequenas', 1, false], ['médias', 0.75, false], ['grandes', 0.6, false]];
 const ACTIONS: readonly (readonly [Action, string, string])[] = [
   ['cima', 'Andar para cima', 'Alavanca esquerda'], ['baixo', 'Andar para baixo', 'Alavanca esquerda'], ['esquerda', 'Andar para a esquerda', 'Alavanca esquerda'], ['direita', 'Andar para a direita', 'Alavanca esquerda'],
-  ['ataque', 'Ataque normal', 'X'], ['pesado', 'Ataque carregado', 'Y'], ['investida', 'Investida', 'A'], ['crescente', 'Crescente', 'RB'], ['constelacao', 'Constelação', 'B'], ['eclipse', 'Eclipse', 'LT'], ['encanto', 'Lâmina acesa', 'LB'], ['lua', 'Lua cheia', 'RT'], ['pausa', 'Pausa', 'Menu'],
+  ...([['ataque', 'Ataque normal'], ['pesado', 'Ataque carregado'], ['investida', 'Investida'], ['aparar', 'Aparar'], ['crescente', 'Crescente'], ['constelacao', 'Constelação'], ['eclipse', 'Eclipse'], ['encanto', 'Lâmina acesa'], ['lua', 'Lua cheia']] as const).map(([a, name]) => [a, name, PAD[a][1]] as const),
+  ['pausa', 'Pausa', 'Menu'],
 ];
-/** O que cada ordem de toques faz: `L` é o golpe normal, `P` o pesado, `S` o pesado segurado, `I` a investida. */
+/** O que cada ordem de toques faz: `L` é o golpe normal, `P` o pesado, `S` o pesado segurado, `I` a investida, `A` aparar. */
 const COMBOS: readonly (readonly [keys: string, name: string, about: string])[] = [
   ['LLL', 'Ceifa', 'Corte, giro e salto. O terceiro é o que mais fere.'],
   ['S', 'Ataque carregado', 'Segure e solte. Cheio, fere o dobro e racha o chão. Vale também para o moinho e o cometa.'],
@@ -45,6 +46,7 @@ const COMBOS: readonly (readonly [keys: string, name: string, about: string])[] 
   ['P', 'Ceifa que sobe', 'Um corte de baixo para cima, que abre a guarda.'],
   ['PLL', 'Colheita', 'O pesado primeiro, depois o giro e o salto.'],
   ['LPP', 'Moinho e cometa', 'As duas voltas e, sem pousar, a queda. É o que mais fere de perto.'],
+  ['AL', 'Contra-ataque', 'Apare na hora em que o inimigo acende e golpeie: um salto até ele e o corte mais forte da foice.'],
   ['IL', 'Rasgo', 'O golpe no meio da investida corta todos no caminho.'],
   ['IP', 'Arremesso', 'O pesado logo depois da investida: a foice vai, volta, e fere nas duas.'],
 ];
@@ -52,6 +54,7 @@ const ABOUT: Partial<Record<Action, string>> = {
   ataque: 'Três golpes em sequência, cada um com a sua janela curta. No meio da investida, vira um corte que pega todos no caminho.',
   pesado: 'Segure: a lanterna enche a lâmina, e ao soltar o golpe fere até o dobro e racha o chão. Num toque curto, sai na hora e vira combo.',
   investida: 'Três seguidas, depois recarrega. Sair na hora exata de um golpe deixa o mundo lento, devolve a investida e enche a lua.',
+  aparar: 'Quem vai bater acende um instante antes: aparar ali desvia o golpe, abre a guarda dele e enche a lua. Vale para os golpes da valquíria, menos o salto. Errar deixa você parado.',
   crescente: 'Uma lua fina que atravessa todos na linha. Gasta 15 de lua.', constelacao: 'Marca até seis inimigos e estoura todos juntos. Gasta 35 de lua.',
   eclipse: 'Um sol negro que puxa todos para o meio e estoura. Gasta 45 de lua.', encanto: 'A lanterna acende a foice por sete segundos: fere mais, alcança mais, e a crescente sai em leque. Gasta 25 de lua.', lua: 'Derruba a lua inteira onde a luta está. Precisa da barra cheia.',
 };
@@ -170,7 +173,7 @@ export class Menu {
       case 'derrota': return [{ name: 'Levantar', about: 'volta à entrada da arena, na mesma onda', go: () => host.retry() }, { name: 'Sair', about: 'volta ao título; o capítulo fica guardado', go: () => host.leave() }];
       case 'vitoria': return [{ name: 'Enfrentar de novo', about: 'a valquíria, outra vez', go: () => host.retry() }, { name: 'Capítulos', about: 'escolher outro lugar', go: () => this.push('capitulos') }, { name: 'Sair', about: 'volta ao título', go: () => host.leave() }];
       case 'capitulos': return REALMS.map((r) => ({ name: r.name, about: r.line, go: () => host.start(r.id) }));
-      case 'combos': return COMBOS.map(([keys, name, about]) => ({ name, about, value: () => [...keys].map((k) => { const a = ({ L: 'ataque', P: 'pesado', S: 'pesado', I: 'investida' } as const)[k as 'L' | 'P' | 'S' | 'I']; return `${k === 'S' ? '<em class="segura">segurar</em>' : ''}<span class="golpe${a === 'pesado' ? ' forte' : ''}">${this.pad ? ACTIONS.find(([id]) => id === a)![2] : keyMark(settings.keys[a])}</span>`; }).join('') }));
+      case 'combos': return COMBOS.map(([keys, name, about]) => ({ name, about, value: () => [...keys].map((k) => { const a = ({ L: 'ataque', P: 'pesado', S: 'pesado', I: 'investida', A: 'aparar' } as const)[k as 'L' | 'P' | 'S' | 'I' | 'A']; return `${k === 'S' ? '<em class="segura">segurar</em>' : ''}<span class="golpe${a === 'pesado' ? ' forte' : ''}">${this.pad ? ACTIONS.find(([id]) => id === a)![2] : keyMark(settings.keys[a])}</span>`; }).join('') }));
       case 'opcoes': return this.options();
       case 'controles': return [
         ...ACTIONS.flatMap(([a, label, pad]): Row[] => [...(a === 'ataque' ? [{ name: 'Mirar', about: 'Golpes, carga e magias vão para onde o cursor aponta. Quem ataca pelo teclado mira para onde anda.\nNo controle: Alavanca direita.', value: () => '<span class="tecla">Mouse</span>' }] : []), ({ name: label, about: `${ABOUT[a] ?? ''}${ABOUT[a] ? '\n' : ''}No controle: ${pad}.`, value: () => settings.keys[a].map((k) => `<span class="tecla">${keyName(k)}</span>`).join(''), go: () => { void this.listen(a); } })]),
@@ -257,7 +260,7 @@ export class Menu {
     else if (name !== 'pausa') s.classList.add('fim');
     if (name === 'vitoria') {
       const t = this.host.tally(), time = `${Math.floor(t.time / 60)}:${String(Math.floor(t.time % 60)).padStart(2, '0')}`;
-      s.append(el('div', 'placar', `<span class="gotica nota">${rank(t)}</span>${[['tempo', time], ['sequência', t.best], ['esquivas', t.evades], ['dano', Math.round(t.hurt)], ['quedas', t.falls]].map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join('')}`));
+      s.append(el('div', 'placar', `<span class="gotica nota">${rank(t)}</span>${[['tempo', time], ['sequência', t.best], ['esquivas', t.evades], ['aparos', t.parries], ['dano', Math.round(t.hurt)], ['quedas', t.falls]].map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join('')}`));
     }
     s.append(box);
   }
