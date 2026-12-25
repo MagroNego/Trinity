@@ -5,6 +5,7 @@ import { CLOTHES_MATERIALS, dress, holdInHand, HUMANOID_LEGS, HUMANOID_TORSO, TO
 import { barrel, bridge, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, well, woodpile } from '../models/buildings';
 import { brazier, castsShadow, lamp, LAMP_MATERIALS, type LightSource, torch } from '../models/lamps';
 import { crystal, MAGIC_MATERIALS, staff } from '../models/magic';
+import { fallingLeaves, LEAF_MATERIALS } from '../models/leaves';
 import { bush, flowers, grass, lilies, NATURE_MATERIALS, natureLayer, pebbles, pine, reeds, rocks, tree } from '../models/nature';
 import { type Bed, LEVEL, waterway } from '../models/river';
 import { waterfall, WATERFALL_MATERIALS } from '../models/waterfall';
@@ -132,7 +133,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   const engine = new AsciiEngine({ canvas, width, height, cell });
   const m = engine.materials;
 
-  for (const [name, def] of Object.entries({ ...CLOTHES_MATERIALS, ...GROUND_MATERIALS, ...BUILDING_MATERIALS, ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...MAGIC_MATERIALS, ...WATERFALL_MATERIALS })) m.define(name, def);
+  for (const [name, def] of Object.entries({ ...CLOTHES_MATERIALS, ...GROUND_MATERIALS, ...BUILDING_MATERIALS, ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...MAGIC_MATERIALS, ...WATERFALL_MATERIALS, ...LEAF_MATERIALS })) m.define(name, def);
 
   const human = await loadModel(humanoidUrl);
 
@@ -186,7 +187,10 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
 
   const woods = forest();
   for (const o of woods) if (fall.above(o.position.x, o.position.z)) o.position.y = fall.height;
-  for (const object of [...garden(), ...woods]) engine.add(object, { material: byName, layer: natureLayer });
+  const plants = [...garden(), ...woods];
+  for (const object of plants) engine.add(object, { material: byName, layer: natureLayer });
+  const leaves = fallingLeaves(plants, { floor: (x, z) => (fall.above(x, z) ? fall.height : 0), water: way });
+  engine.add(leaves.object, { layer: 'detail', material: byName, castShadow: false });
 
   const humanoid = human.scene;
   const cloak = dress(humanoid);
@@ -271,10 +275,11 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     place();
     animator.update(dt);
     cloak.update(dt);
+    leaves.update(dt, walker.x, walker.z, walker.speed);
     clock(engine.weather.time + dt);
   };
   /** Pose parada e capa em repouso, onde o personagem está agora. */
-  const settle = () => { animator.reset(); cloak.reset(); };
+  const settle = () => { animator.reset(); cloak.reset(); leaves.reset(); };
   const restart = () => {
     walker.place(0, 0, 0.55);
     place();

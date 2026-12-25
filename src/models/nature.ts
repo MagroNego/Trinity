@@ -59,7 +59,7 @@ class Builder {
 
 /** Vértices iguais viram um só: a GPU calcula cada um uma vez, e não uma por triângulo. */
 const mesh = (material: string, parts: BufferGeometry[]) =>
-  new Mesh(mergeVertices(mergeGeometries(parts)!), Object.assign(new MeshBasicMaterial(), { name: material }));
+  Object.assign(new Mesh(mergeVertices(mergeGeometries(parts)!), Object.assign(new MeshBasicMaterial(), { name: material })), { name: material });
 
 /** Tubo que afina ao longo de uma curva: tronco, galhos e raízes. */
 function limb(points: Vector3[], radii: number[], sides = 9, rings = 12): BufferGeometry {
