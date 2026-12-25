@@ -76,6 +76,11 @@ export class AsciiEngine {
    * acende a borda do corpo. Nada disso escolhe glifo: só muda a tinta (e a luz do personagem).
    */
   readonly depth = { occlusion: 0.75, fade: 0.45, haze: 0.5, halo: 0.6, rim: 0.5 };
+  /**
+   * Fundo de cada célula, de 0 a 1: uma sombra da cor do próprio caractere, igual na célula inteira.
+   * Fecha as superfícies sem clarear a cena; 0 deixa o fundo liso.
+   */
+  wash = 0.1;
   readonly stats: FrameStats;
   /**
    * Personagem que carrega a grade da camada `character`. Andando, o corpo dele não atravessa
@@ -304,6 +309,7 @@ export class AsciiEngine {
     const u = this.compose.uniforms;
     u.tMask.value = this.mask.texture;
     u.uHalo.value = this.depth.halo;
+    u.uWash.value = this.wash;
     u.tSceneGlyph.value = scenery.glyphs;
     u.tSceneInk.value = scenery.ink;
     u.tSceneAtlas.value = scenery.bitmap;
