@@ -145,7 +145,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     front: [{ kind: 'door', x: -0.1, width: 1.15, bottom: 0.08, height: 1.6 }], side: [{ kind: 'window', x: 0, width: 0.5, bottom: 1.05, height: 0.45 }],
   });
   shed.object.remove(shed.light);
-  const yard = [fence([[-4.9, 1.0], [-4.4, 3.2], [-3.2, 4.9]]), fence([[4.9, 1.9], [6.4, 0.7], [7.3, -1.0]])];
+  const yard = [fence([[-4.6, 1.1], [-4.8, 3.2], [-5.4, 5.6]]), fence([[4.9, 1.9], [6.4, 0.7], [7.3, -1.0]])];
   for (const [object, x, z] of [[cottage.object, ...PLACES.house], [shed.object, ...PLACES.shed], [barrel(), -1.95, -0.6], [barrel(0.6, 0.21), 3.75, -4.05], [woodpile(), -0.66, -3.05],
     ...yard.map((f) => [f, 0, 0] as const)] as const) {
     object.position.set(x, 0, z);
