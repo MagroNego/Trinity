@@ -162,7 +162,7 @@ describe('a luta desenhada', () => {
     })()`) as { low: number; high: number; stages: string[] };
     expect(seen.stages).toEqual(expect.arrayContaining(['onda', 'descida', 'chefe', 'vitoria']));
     // Com o chefe longe, o quadro abre até 0,64 para caberem os dois.
-    expect(seen.low).toBeGreaterThanOrEqual(Math.round((112 * 0.64) / 6) - 1);
+    expect(seen.low).toBeGreaterThanOrEqual(Math.round((112 * 0.52) / 6) - 1);
     expect(seen.high).toBeLessThanOrEqual(Math.round(165 / 6) + 1);
     expect(errors).toEqual([]);
   }, 100_000);

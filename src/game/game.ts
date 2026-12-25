@@ -1,5 +1,5 @@
 /** Junta as regras (`rules.ts`) com a cena: a cada passo, lê o estado da luta e põe corpos, golpes, efeitos e câmera no lugar. */
-import { type AnimationClip, MathUtils, type Object3D, Vector3 } from 'three';
+import { type AnimationClip, MathUtils, type Mesh, type Object3D, type SkinnedMesh, Vector3 } from 'three';
 import type { AsciiEngine } from '../engine';
 import { createDemoScene, type DemoScene } from '../demo/scene';
 import { type Actor, clipOf, fallen, guardian, valkyrie, type Weapon } from '../models/cast';
@@ -26,7 +26,7 @@ const SHOTS = { caminho: 172, arena: 146, chefe: 112, conversa: 236 } as const;
 /** O que o quadro de um chefe guarda livre, em pixels na altura 1080: a barra de vida em cima, um respiro embaixo. */
 const ROOM = { top: 132, foot: 64 } as const;
 /** Em quantos degraus o quadro se abre quando os dois se afastam. São poucos: a cada mudança de zoom a grade inteira se refaz. */
-const WIDER = [1, 0.8, 0.64] as const;
+const WIDER = [1, 0.8, 0.64, 0.52] as const;
 
 const byName = (_mesh: Object3D, source: { name: string }) => source.name;
 
@@ -83,7 +83,25 @@ const GROW = 0.24;
 const TURN = 30;
 
 /** O corpo de um chefe. O dono dos números é `guard`. */
-interface Chief { guard: Guardian; root: Object3D; dressed: Actor<ValkyrieMoves>['dressed']; moves: ValkyrieMoves; weapon: Weapon; puppet: Puppet; cleave: { cut: (dt: number, on: boolean) => void } }
+interface Chief { guard: Guardian; root: Object3D; /** Do chão ao alto do que ele tem na cabeça, em metros. */ tall: number; dressed: Actor<ValkyrieMoves>['dressed']; moves: ValkyrieMoves; weapon: Weapon; puppet: Puppet; cleave: { cut: (dt: number, on: boolean) => void } }
+/** Altura de um corpo com o que ele usa na cabeça. A arma fica de fora: ela pode passar por trás da barra. */
+const HEAD = 'DEF-head', crownOf = (root: Object3D): number => {
+  const at = new Vector3();
+  let top = 0;
+  root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    const mesh = o as SkinnedMesh, spots = (o as Mesh).geometry?.attributes['position'];
+    if (!spots) return;
+    let worn = false;
+    if (!mesh.isSkinnedMesh) { for (let p = o.parent; p && !worn; p = p.parent) worn = p.name === HEAD; if (!worn) return; }
+    const { skinIndex, skinWeight } = mesh.geometry.attributes, head = mesh.isSkinnedMesh ? mesh.skeleton.bones.findIndex((b) => b.name === HEAD) : -1;
+    for (let i = 0; i < spots.count; i++) {
+      if (!worn) { let held = 0; for (let k = 0; k < 4; k++) if (skinIndex!.getComponent(i, k) === head) held += skinWeight!.getComponent(i, k); if (held < 0.5) continue; }
+      top = Math.max(top, mesh.getVertexPosition(i, at).applyMatrix4(mesh.matrixWorld).y);
+    }
+  });
+  return top;
+};
 interface FoeBody { puppet: Puppet; actor: Actor<FallenMoves>; root: Object3D; foe: Foe | null; flash: number }
 
 export async function createGame(canvas: HTMLCanvasElement, width: number, height: number): Promise<Game> {
@@ -127,9 +145,10 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     weapon.light.castShadow = false;
     engine.add(root, { layer: 'character', material: byName });
     engine.contact(root, 1.15 * guard.size, 0.75);
+    const tall = crownOf(root);
     const puppet = new Puppet(model, root, [vm.sweep.clip, vm.back.clip, vm.chop.clip, vm.leap.clip, vm.call, vm.kneel], vm.carry);
     puppet.animator.sway = 0.7;
-    chiefs.set(guard.id, (c = { guard, root, dressed, moves: vm, weapon, puppet, cleave: effects.trail(weapon, 'gelo') }));
+    chiefs.set(guard.id, (c = { guard, root, tall, dressed, moves: vm, weapon, puppet, cleave: effects.trail(weapon, 'gelo') }));
     return c;
   };
   let queen = chiefOf(VALKYRIE_GUARD), ladyFlash = 0, veiled = false;
@@ -442,7 +461,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     let wide = 0;
     if (b && b.state !== 'vencida') {
       // Quanto os dois ocupam de alto a baixo da tela, em metros: a cabeça de quem estiver mais em cima e os pés de quem estiver mais embaixo.
-      const sin = Math.sin(camera.pitch), cos = Math.cos(camera.pitch), away = (p: { x: number; z: number }) => -(p.x * Math.sin(FACING) + p.z * Math.cos(FACING)) * sin, tall = (b.state === 'desce' ? 5 : 6.3) * b.guard.size, base = SHOTS.chefe / (0.5 + 0.5 * b.guard.size);
+      const sin = Math.sin(camera.pitch), cos = Math.cos(camera.pitch), away = (p: { x: number; z: number }) => -(p.x * Math.sin(FACING) + p.z * Math.cos(FACING)) * sin, tall = queen.tall * (b.state === 'desce' ? 0.8 : 1), base = SHOTS.chefe / (0.5 + 0.5 * b.guard.size);
       const top = Math.max(away(b) + tall * cos, away(h) + 2 * cos), foot = Math.min(away(b), away(h)) - 0.3, fits = (1080 - ROOM.top - ROOM.foot) / (top - foot);
       wide = WIDER.findIndex((k) => base * k <= fits);
       if (wide < 0) wide = WIDER.length - 1;
