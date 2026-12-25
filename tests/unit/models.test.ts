@@ -1,14 +1,14 @@
 import { Box3, type BufferGeometry, type Group, type Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { MaterialLibrary } from '../../src/engine/materials/library';
-import { barrel, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, woodpile } from '../../src/models/buildings';
+import { barrel, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, well, woodpile } from '../../src/models/buildings';
 import { brazier, castsShadow, lamp, LAMP_MATERIALS, torch } from '../../src/models/lamps';
-import { bush, grass, NATURE_MATERIALS, pine, rocks, tree } from '../../src/models/nature';
+import { bush, flowers, grass, NATURE_MATERIALS, pine, rocks, tree } from '../../src/models/nature';
 
 const MAKERS: Record<string, (seed: number) => Group> = {
-  tree, pine, rocks, bush: (s) => bush(s, 0.42, true), grass, torch: (s) => torch(s).object, brazier: (s) => brazier(s).object,
+  tree, pine, rocks, bush: (s) => bush(s, 0.42, true), grass, flowers: (s) => flowers(s, 'roxa'), torch: (s) => torch(s).object, brazier: (s) => brazier(s).object,
   lamp: () => lamp(1.5, 'vidro-quente', '#fff').object, house: () => house().object, shed: () => house({ skin: 'tabua', chimney: false, roof: 0.9, shutters: false }).object,
-  barrel: () => barrel(), woodpile: (s) => woodpile(s), fence: () => fence([[0, 0], [2, 1], [2.5, 3]]),
+  barrel: () => barrel(), well: () => well(), woodpile: (s) => woodpile(s), fence: () => fence([[0, 0], [2, 1], [2.5, 3]]),
 };
 const ALL = { ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...BUILDING_MATERIALS };
 const meshes = (g: Group) => { const out: Mesh[] = []; g.traverse((o) => { if ((o as Mesh).isMesh) out.push(o as Mesh); }); return out; };

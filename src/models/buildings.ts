@@ -219,6 +219,27 @@ export function barrel(height = 0.74, radius = 0.25): Group {
   return new Group().add(part(new LatheGeometry(rings, 16), 'tabua'), part(new CylinderGeometry(radius * 0.78, radius * 0.78, 0.02, 16).translate(0, height - 0.03, 0), 'lenha'), part(mergeGeometries([0.2, 0.8].map(hoop)), 'ferragem'));
 }
 
+/** Poço de pedra com telhadinho de duas águas, sarilho e balde. A cumeeira corre em x. */
+export function well(radius = 0.62): Group {
+  const k = new Kit(), side = radius + 0.1, eave = 1.62, ridge = 2.12, reach = radius + 0.06, long = side + 0.26;
+  const across = (points: readonly (readonly [z: number, y: number])[], x: number) => points.map(([z, y]) => new Vector3(x, y, z));
+  const slab = (material: string, points: readonly (readonly [number, number])[], a: number, b: number) => k.prism(material, across(points, a), across(points, b));
+  slab('telha', [[0, ridge - 0.08], [0, ridge], [reach, eave], [reach, eave - 0.08]], -long, long);
+  slab('telha', [[0, ridge], [0, ridge - 0.08], [-reach, eave - 0.08], [-reach, eave]], -long, long);
+  for (const x of [-side, side]) {
+    k.box('viga', x - 0.075, 0, -0.075, x + 0.075, ridge - 0.1, 0.075);
+    slab('tabua', [[0, ridge - 0.1], [reach - 0.1, eave - 0.03], [-reach + 0.1, eave - 0.03]], x - 0.03, x + 0.03);
+  }
+  k.box('travessa', -side - 0.16, 1.2, -0.06, side + 0.16, 1.32, 0.06);
+  k.box('travessa', -0.022, 0.92, -0.022, 0.022, 1.2, 0.022);
+  // Parede com espessura: por fora, por cima e por dentro, onde a água fica escura.
+  const wall = new LatheGeometry([[radius, 0], [radius - 0.02, 0.6], [radius - 0.2, 0.6], [radius - 0.2, 0.2]].map(([x, y]) => new Vector2(x, y)), 18).toNonIndexed();
+  wall.computeVertexNormals();
+  const bucket = barrel(0.27, 0.15).children.slice();
+  for (const m of bucket) m.position.y = 0.68;
+  return new Group().add(...k.build(), part(wall, 'alvenaria'), part(new CylinderGeometry(radius - 0.2, radius - 0.2, 0.02, 18).translate(0, 0.24, 0), 'escuro'), ...bucket);
+}
+
 /** Pilha de lenha com as pontas viradas para +x, encostada em x = 0 e centrada em z. */
 export function woodpile(seed = 1, columns = 7, rows = 4, deep = 0.42): Group {
   const bark: BufferGeometry[] = [], ends: BufferGeometry[] = [], r = 0.085;

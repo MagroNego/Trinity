@@ -18,6 +18,9 @@ export const NATURE_MATERIALS: Record<string, AsciiMaterialDef> = {
   pinheiro: { glyphs: '&%@8#$AMWXYVvy*+^:;', color: '#4f8468', ink: [0.2, 0.9], variety: 1, crease: 0, inner: 0, pattern: { kind: 'planks', size: [0.2, 0.42], strength: 0.7, relief: 0.7, grain: 0.5, tint: '#3f7a72' } },
   arbusto: { glyphs: '&%@8#S$GQ693CaeoscvY*+~^:;', color: '#8fa24a', ink: [0.2, 0.92], variety: 1, crease: 0, inner: 0, pattern: { kind: 'cells', size: [0.2, 0.17], strength: 0.75, relief: 0.8, grain: 0.5, tint: '#b0a04a' } },
   capim: { glyphs: 'WYVvy*+^:;,', color: '#a3ad5c', ink: [0.3, 0.9], variety: 0.6, crease: 0 },
+  'flor-branca': { glyphs: '+*', color: '#e6e1ee', ink: [0.32, 0.95], variety: 1, contour: 0, crease: 0 },
+  'flor-amarela': { glyphs: '+*', color: '#ecc24e', ink: [0.32, 0.95], variety: 1, contour: 0, crease: 0 },
+  'flor-roxa': { glyphs: '+*', color: '#b283e0', ink: [0.32, 0.95], variety: 1, contour: 0, crease: 0 },
   fruta: { glyphs: '@0o*', color: '#e0604c', ink: [0.7, 1], variety: 0, contour: 0 },
 };
 
@@ -231,4 +234,14 @@ export function grass(seed: number, size = 0.34, blades = 9): Group {
     }
   }
   return new Group().add(mesh('capim', [out.build()]));
+}
+
+/** Moita de flores baixas: `count` flores espalhadas num raio, todas da mesma cor (`branca`, `amarela` ou `roxa`). */
+export function flowers(seed: number, kind: 'branca' | 'amarela' | 'roxa', count = 9, radius = 0.7): Group {
+  const r = random(seed), out: BufferGeometry[] = [];
+  for (let i = 0; i < count; i++) {
+    const a = i * 2.4 + r() * 0.8, far = radius * Math.sqrt((i + 0.4) / count), size = 0.085 + r() * 0.025;
+    out.push(new IcosahedronGeometry(size, 1).deleteAttribute('uv').translate(Math.cos(a) * far, 0.09 + r() * 0.08, Math.sin(a) * far));
+  }
+  return new Group().add(mesh(`flor-${kind}`, out));
 }
