@@ -14,7 +14,7 @@ it('o percurso do demo não encosta em casa, pedra, tronco nem luz', () => {
   for (const m of home.children) if (materialOf(m) === 'alvenaria') walls.expandByObject(m);
   // Capim e pedrinha são para serem pisados, e copa não conta: o raio desce da altura da cintura.
   const solid = garden().flatMap((o) => { o.updateMatrixWorld(true); return o.children.filter((m) => !['capim', 'folha', 'pinheiro', 'seixo'].includes(materialOf(m)!)); });
-  const lights = [...PLACES.lamps, ...PLACES.braziers].map(([x, z]) => new Vector3(x, 0, z));
+  const lights = [...PLACES.lamps, ...PLACES.braziers, PLACES.crystal].map(([x, z]) => new Vector3(x, 0, z));
   const walker = new Walker(1.09), at = new Vector3(), ray = new Raycaster(), down = new Vector3(0, -1, 0), touched = new Set<string>();
   walker.place(0, 0, 0.55);
   for (let f = 0; f < 60 * ROUTE_SECONDS; f++) {

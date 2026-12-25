@@ -4,6 +4,7 @@ import { AsciiEngine, type CellSize, DEFAULT_CELL, WalkAnimator } from '../engin
 import { CLOTHES_MATERIALS, dress, holdInHand, HUMANOID_LEGS, TORCH_ARM } from '../models/humanoid';
 import { barrel, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, well, woodpile } from '../models/buildings';
 import { brazier, castsShadow, lamp, LAMP_MATERIALS, type LightSource, torch } from '../models/lamps';
+import { crystal, MAGIC_MATERIALS, staff } from '../models/magic';
 import { bush, flowers, grass, lilies, NATURE_MATERIALS, natureLayer, pebbles, pine, reeds, rocks, tree } from '../models/nature';
 import { GROUND_MATERIALS, groundWithPond, LEVEL } from './props';
 import { ROUTE_SECONDS, routeAt, type RouteStep, Walker } from './walker';
@@ -19,10 +20,10 @@ export const CELL_OPTIONS: readonly CellOption[] = [
 ];
 
 /** Cada parte do clima e da luz, ligada ou não. */
-export interface Mood { night: boolean; lamps: boolean; torch: boolean; shadows: boolean; fog: boolean; rain: boolean }
+export interface Mood { night: boolean; lamps: boolean; torch: boolean; staff: boolean; shadows: boolean; fog: boolean; rain: boolean }
 /** A cena das Etapas 1 e 2: dia limpo, uma luz, sem sombra. */
-export const CLEAR: Readonly<Mood> = { night: false, lamps: false, torch: false, shadows: false, fog: false, rain: false };
-export const FULL: Readonly<Mood> = { night: true, lamps: true, torch: true, shadows: true, fog: true, rain: true };
+export const CLEAR: Readonly<Mood> = { night: false, lamps: false, torch: false, staff: false, shadows: false, fog: false, rain: false };
+export const FULL: Readonly<Mood> = { night: true, lamps: true, torch: true, staff: false, shadows: true, fog: true, rain: true };
 /** Lê "tudo", "limpo" ou uma lista como "night,fog". */
 export function parseMood(text: string): Mood {
   if (text === 'tudo') return { ...FULL };
@@ -60,7 +61,7 @@ const ROCK = { x: 1.65, z: -0.15 };
 /** Onde ficam as construções (o meio da frente) e as luzes, em x e z. O demo não tem colisão: o percurso desvia. */
 export const PLACES = {
   house: [-2.4, -0.95], shed: [5.1, -4.4], well: [-0.2, 7.1],
-  lamps: [[-3.4, 0.35], [3.75, 0.6]], braziers: [[-0.35, 3.75], [2.55, -2.2], [-1.15, 1.75]],
+  lamps: [[-3.4, 0.35], [3.75, 0.6]], braziers: [[-0.35, 3.75], [2.55, -2.2]], crystal: [-1.15, 1.75],
 } as const;
 
 /** Vegetação e pedras: posição no chão (x, z) e giro. Ficam fora do caminho do percurso. */
@@ -114,7 +115,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   const engine = new AsciiEngine({ canvas, width, height, cell });
   const m = engine.materials;
 
-  for (const [name, def] of Object.entries({ ...CLOTHES_MATERIALS, ...GROUND_MATERIALS, ...BUILDING_MATERIALS, ...NATURE_MATERIALS, ...LAMP_MATERIALS })) m.define(name, def);
+  for (const [name, def] of Object.entries({ ...CLOTHES_MATERIALS, ...GROUND_MATERIALS, ...BUILDING_MATERIALS, ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...MAGIC_MATERIALS })) m.define(name, def);
 
   const human = await loadModel(humanoidUrl);
 
@@ -138,6 +139,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   stand(lamp(1.5, 'vidro-quente', '#ffb066'), ...PLACES.lamps[0]);
   stand(lamp(1.65, 'vidro-frio', '#5cc4ff'), ...PLACES.lamps[1], Math.PI);
   PLACES.braziers.forEach(([x, z], i) => stand(brazier(i + 1), x, z));
+  stand(crystal(2), ...PLACES.crystal);
   // Menor que uma célula e meia de altura, ele piscaria ao passar entre duas células.
   const firefly = new Mesh(new IcosahedronGeometry(0.08, 1), new MeshBasicMaterial());
   const glow = new PointLight('#b8ff70', 1.1, 2.4, 1.4);
@@ -170,10 +172,12 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   const animator = new WalkAnimator(humanoid, { idle: clip('Idle_Loop'), walk: clip('Walk_Loop'), legs: HUMANOID_LEGS });
   const walker = new Walker(animator.naturalSpeed);
 
-  // A tocha da mão: acompanha o osso, e o clipe dela levanta só o braço.
-  const carried = torch(5);
-  engine.add(carried.object, { layer: 'character', material: byName, castShadow: false });
-  holdInHand(humanoid, carried.object);
+  // Tocha ou cajado, um de cada vez na mesma mão: acompanham o osso, e o clipe levanta só o braço.
+  const carried = { torch: torch(5), staff: staff(3) };
+  for (const { object } of Object.values(carried)) {
+    engine.add(object, { layer: 'character', material: byName, castShadow: false });
+    holdInHand(humanoid, object);
+  }
   const arm = animator.addOverlay(clip('Idle_Torch_Loop'), TORCH_ARM, 0);
 
   // Três papéis: o sol modela e faz sombra, o céu dá o piso de luz, e o preenchimento, fraco e sem
@@ -197,8 +201,9 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     for (const l of lamps) l.set(mood.lamps);
     cottage.set(mood.lamps);
     shed.set(mood.lamps);
-    carried.object.visible = mood.torch;
-    arm.weight = mood.torch ? 1 : 0;
+    carried.staff.object.visible = mood.staff;
+    carried.torch.object.visible = mood.torch && !mood.staff;
+    arm.weight = mood.torch || mood.staff ? 1 : 0;
     firefly.visible = mood.lamps;
     engine.weather.fog.density = mood.fog ? 1.1 : 0;
     engine.weather.rain.amount = mood.rain ? 0.8 : 0;
@@ -209,7 +214,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     engine.weather.time = t;
     for (const l of lamps) l.burn(t);
     cottage.smoke(t);
-    carried.burn(t);
+    for (const c of Object.values(carried)) c.burn(t);
     firefly.position.set(1.35 + Math.cos(t * 0.5) * 1.1, 0.55 + Math.sin(t * 1.3) * 0.12, 3.1 + Math.sin(t * 0.5) * 0.7);
   };
 

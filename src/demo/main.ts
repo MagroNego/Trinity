@@ -33,7 +33,7 @@ try {
   buttons.append(button);
   setRoute(true);
 
-  const PARTS: [keyof Mood, string][] = [['night', 'noite'], ['lamps', 'luzes'], ['torch', 'tocha na mão'], ['shadows', 'sombra'], ['fog', 'neblina'], ['rain', 'chuva']];
+  const PARTS: [keyof Mood, string][] = [['night', 'noite'], ['lamps', 'luzes'], ['torch', 'tocha na mão'], ['staff', 'cajado mágico'], ['shadows', 'sombra'], ['fog', 'neblina'], ['rain', 'chuva']];
   const switches = PARTS.map(([part, label], i) => {
     const b = document.createElement('button');
     b.textContent = `${i + 1} ${label}`;
@@ -81,7 +81,7 @@ try {
       const f = engine.stats.interval.summary(), g = engine.stats.gpu.samples.summary();
       stats.textContent = `quadro p50 ${f.p50.toFixed(1)}  p95 ${f.p95.toFixed(1)}  p99 ${f.p99.toFixed(1)} ms`
         + (g.count ? `\nGPU    p50 ${g.p50.toFixed(2)}  p95 ${g.p95.toFixed(2)}  p99 ${g.p99.toFixed(2)} ms` : '\nGPU: medição indisponível neste navegador')
-        + '\nWASD ou setas andam, Shift só gira, R volta ao percurso, 1 a 6 ligam e desligam os efeitos';
+        + '\nWASD ou setas andam, Shift só gira, R volta ao percurso, 1 a 7 ligam e desligam os efeitos';
     }
   };
   requestAnimationFrame(loop);
