@@ -159,7 +159,7 @@ const SCENES: readonly Scene[] = [
     paint: {
       'andar-piso': { color: '#aaa890', tint: '#8c9870' }, 'andar-parede': { color: '#b0ab92', tint: '#83906a' }, 'andar-faixa': '#d2cdb4', 'andar-pilar': '#cdc8b0', 'andar-enfeite': '#8a7a5c', 'andar-pano': '#dc86a2', 'andar-brilho': { color: '#e6f59a', core: '#fffff0' }, 'andar-abismo': { color: '#a8bccc', core: '#eef6fa', ink: [0.08, 0.6] },
     },
-    air: { sun: { color: '#fff0c8', intensity: 3.51, from: [-4, 3.8, 3] }, sky: { color: '#8aaede', ground: '#66724c', intensity: 0.72 }, fill: { color: '#7c9cd0', intensity: 0.22 }, wet: 0.15, rain: 0, wind: [0.4, 0.1], fog: { density: 0.020, height: 0.8, patches: 0.35, color: '#cfe0d4' }, grade: { saturation: 0.98, contrast: 1.04, light: [1.02, 1.01, 0.97], shadow: [0.004, 0.01, 0.02] }, shafts: 0.06, halos: 0.6, lamp: 0.25 },
+    air: { sun: { color: '#fff0c8', intensity: 3.51, from: [-4, 3.8, 3] }, sky: { color: '#8aaede', ground: '#66724c', intensity: 0.72 }, fill: { color: '#7c9cd0', intensity: 0.22 }, wet: 0, rain: 0, wind: [0.4, 0.1], fog: { density: 0.020, height: 0.8, patches: 0.35, color: '#cfe0d4' }, grade: { saturation: 0.98, contrast: 1.04, light: [1.02, 1.01, 0.97], shadow: [0.004, 0.01, 0.02] }, shafts: 0.06, halos: 0.6, lamp: 0.25 },
     wall: { ruin: 0.6 }, floor: 'andar-relva', fire: ['vidro-quente', '#ffd890'],
     dress({ site, put, back, lay }) {
       lay(inlay('andar-piso', [0, 3.4], [7.4, 8.3]));
@@ -257,9 +257,10 @@ export function torre(engine: AsciiEngine, id: FloorId): Realm {
   site.lay(deck(scene.floor ?? 'andar-piso'), 0, 0, FACING);
   put(drum(), 0, 0);
   put(rampart(scene.wall), 0, 0);
-  for (const [i, deg] of [-128, 128, -86, 86, -46, 46].entries()) {
+  // Quatro no parapeito e duas na ponte: sobram quatro das dez luzes para a lanterna, a foice, o chefe e as magias.
+  for (const [i, deg] of [-128, 128, -50, 50].entries()) {
     const [u, v] = edge(180 - deg);
-    stage.fire(scene.fire === 'braseiro' ? brazier(i + n, { height: 0.5, intensity: 7, distance: 8 }) : lamp(i > 3 ? 1.1 : 1.5, scene.fire[0], scene.fire[1], 6.5, 8), u, v);
+    stage.fire(scene.fire === 'braseiro' ? brazier(i + n, { height: 0.5, intensity: 8, distance: 9 }) : lamp(1.4, scene.fire[0], scene.fire[1], 7.5, 9), u, v);
   }
   for (const s of [-1, 1]) site.light(lamp(1.3, scene.fire === 'braseiro' || scene.fire[0] === 'vidro-quente' ? 'vidro-quente' : 'vidro-frio', scene.fire === 'braseiro' ? '#ffb066' : scene.fire[1], 5, 6.5), s * 1.82, R + 7.3, FACING);
   const move = scene.dress(stage), paint = dressing(n);
