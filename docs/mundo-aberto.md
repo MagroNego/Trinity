@@ -34,6 +34,7 @@ O Trinity passa a ser um jogo de mundo aberto. Este documento separa o que já e
 - **A Lua fala** pela lanterna, uma vez cada coisa. As falas estão em `src/game/moon.ts`.
 - **A colheita do dom**: na árvore sem folhas. Depois dela parte das copas perde as folhas, o moinho volta a girar e os caídos rendem mais.
 - **O segundo dom** fica na vila: no meio da chuva há um círculo onde não chove. Colhido ali, a chuva para aos poucos.
+- **O terceiro dom** fica no Passo: um pedaço de chão onde a neve derrete. Colhido ali, a nevasca para e o céu abre. Com os três, o mapa aponta a Torre.
 - **A água** é transparente, reflete o que está na margem e sente quem passa: anéis, rastro em V, espuma nas pernas e respingo.
 - **Fogueiras**: sentado numa, o mapa leva a qualquer outra em que ele já sentou. O mapa também diz, em uma frase, o que há para fazer agora.
 - **Vida**: doze bandos de corvos que levantam voo, espantalhos, feno, carroças, nichos com vela, barcos e um segundo moinho, que já estava parado antes.
@@ -46,6 +47,6 @@ O Trinity passa a ser um jogo de mundo aberto. Este documento separa o que já e
 
 | Fatia | O que entrega |
 |---|---|
-| 2. Praça do Portal e Passo no mesmo chão | Da chuva à neve sem cortina, com o terceiro dom no gelo |
+| 2. Praça do Portal e Passo no mesmo chão | Da chuva à neve sem cortina |
 | 3. Refúgio e torre no mundo | A torre de verdade no horizonte do mapa, a praça em volta dela |
 | 4. Engine | Mais letra por tela onde couber, nível de detalhe por distância e por zoom, medição contínua |

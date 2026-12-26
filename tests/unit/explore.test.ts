@@ -29,6 +29,8 @@ describe('explorar', () => {
     expect(ex.task()).toMatch(/Vila da Chuva/);
     journey.gifts.push('chuva');
     expect(ex.task()).toMatch(/Passo/);
+    journey.gifts.push('neve');
+    expect(ex.task()).toMatch(/Babel/);
   });
   it('a seta aponta para onde o destino está na tela', () => {
     const { journey, ex, fight } = setup(), me = land.mark('moinho');

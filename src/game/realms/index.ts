@@ -103,14 +103,14 @@ export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 
     grade: { saturation: line(a.grade.saturation, b.grade.saturation, k), contrast: line(a.grade.contrast, b.grade.contrast, k), light: a.grade.light.map((v, i) => line(v, b.grade.light[i]!, k)) as [number, number, number], shadow: a.grade.shadow.map((v, i) => line(v, b.grade.shadow[i]!, k)) as [number, number, number] },
     shafts: a.shafts, halos: a.halos, lamp: a.lamp,
   });
-  let far = 0, wetter = 0;
+  let far = 0, seen: Air | undefined;
   const border = (hero: Spot) => {
     const n = now.near?.find((m) => Math.hypot(m.at.x - hero.x, m.at.z - hero.z) < m.r), t = n ? Math.min(1, (n.r - Math.hypot(n.at.x - hero.x, n.at.z - hero.z)) / (n.r - (n.core ?? 0))) : 0, k = n ? n.most * t * t * (3 - 2 * t) : 0;
     // O sol não sai do lugar: só a cor e a força dele mudam. Passo de 1%: menos que isso não se vê, e refaria a conta à toa.
-    const dry = n?.air.rain ?? 0;
-    if (Math.abs(k - far) < 0.01 && Math.abs(dry - wetter) < 0.01 && !(k === 0 && far !== 0)) return;
+    // Quando o ar de lá muda, é outro objeto.
+    if (Math.abs(k - far) < 0.01 && n?.air === seen && !(k === 0 && far !== 0)) return;
     far = k;
-    wetter = dry;
+    seen = n?.air;
     breathe(n ? between(now.air, n.air, k) : now.air);
     worlds.onBorder(n?.place ?? null, k, n && now.near ? n.air.rain : 1);
   };

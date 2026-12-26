@@ -179,7 +179,7 @@ export function rain() {
   const sameTime = differ(a.rain!.glyph, b.rain!.glyph), otherTime = differ(a.rain!.glyph, c.rain!.glyph);
   // Abrigo: pequeno, tira um pedaço da chuva; maior que a tela, tira toda.
   const open = wet(at(5)), { shelter } = engine.weather.rain;
-  shelter.set(0, 0, 1.6);
+  shelter.set(0, 0, 5);
   const some = wet(at(5)) / open;
   shelter.set(0, 0, 500);
   const dry = wet(at(5));

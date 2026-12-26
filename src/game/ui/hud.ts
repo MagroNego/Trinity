@@ -23,7 +23,7 @@ export function rank({ hurt, falls }: Pick<Tally, 'hurt' | 'falls'>): 'S' | 'A' 
 
 const ENTER: Readonly<Record<Door['to'], string>> = { capela: 'entrar na igreja', casa: 'entrar na casa', mina: 'entrar na mina', cisterna: 'descer à cisterna', pomar: 'subir pela corda', fora: 'sair', vila: 'seguir para a Praça do Portal', refugio: 'seguir para o Refúgio', bosque: 'voltar ao Bosque' };
 /** O que dá para fazer numa terra aberta, fora conversar. */
-const TOUCH: Readonly<Record<string, string>> = { arvore: 'colher o outono', seco: 'colher a chuva', moinho: 'examinar o moinho', raiz: 'examinar as raízes', roda: 'girar a roda', mirante: 'olhar a terra de cima', portao: 'abrir o portão', trancado: 'examinar o portão' };
+const TOUCH: Readonly<Record<string, string>> = { arvore: 'colher o outono', seco: 'colher a chuva', degelo: 'colher o calor', moinho: 'examinar o moinho', raiz: 'examinar as raízes', roda: 'girar a roda', mirante: 'olhar a terra de cima', portao: 'abrir o portão', trancado: 'examinar o portão' };
 export class Hud {
   readonly root = el('div', 'tela');
   /** Usa os nomes dos botões do controle. */
@@ -184,7 +184,7 @@ export class Hud {
     if (f.place.ring) return f.since < 6 ? `suba até a porta acesa\n${key('falar')} pular a subida` : '';
     if (f.door && !f.near) return `${key('falar')} ${ENTER[f.door.to]}`;
     if (f.near === 'arca' || f.near === 'bau') return this.emptied(f.place.id) ? 'a arca está vazia' : `${key('falar')} abrir a arca`;
-    if (f.near && TOUCH[f.near]) return (f.near === 'arvore' && f.place.freed?.()) || (f.near === 'seco' && f.place.freed?.('chuva')) ? '' : `${key('falar')} ${TOUCH[f.near]}`;
+    if (f.near && TOUCH[f.near]) return (f.near === 'arvore' && f.place.freed?.()) || (f.near === 'seco' && f.place.freed?.('chuva')) || (f.near === 'degelo' && f.place.freed?.('neve')) ? '' : `${key('falar')} ${TOUCH[f.near]}`;
     if (f.seat && !(f.stage === 'refugio' && f.near)) return `${key('falar')} sentar e descansar`;
     if (f.stage === 'refugio') { const p = f.near ? FOLK[f.near as NeighborId] : null; return p ? `<span class="gotica quem">${p.name}</span>\n${key('falar')} ${p.ask}` : f.since > 3 && f.since < 11 && f.place.id === 'refugio' ? 'chegue perto de alguém para falar\na passagem da lua leva de volta à jornada' : ''; }
     // O que fica para trás ao passar se perde: vale avisar.

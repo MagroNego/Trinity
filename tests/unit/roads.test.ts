@@ -18,6 +18,14 @@ describe('as estradas entre os lugares', () => {
       expect(f.events).toContainEqual({ type: 'porta', to });
     }
   });
+  it('no Passo, do caminho se chega ao degelo, e falar ali o colhe', () => {
+    const place = places.passo, thaw = place.folk!.find((p) => p.id === 'degelo')!, f = new Fight(place.start, 3, place);
+    f.ambushed = true;
+    for (let i = 0; i < 60 * 12 && f.near !== 'degelo'; i++) { const dx = thaw.x - f.hero.x, dz = thaw.z - f.hero.z, d = Math.hypot(dx, dz) || 1; f.update(1 / 60, { x: dx / d, z: dz / d }); }
+    expect(f.near).toBe('degelo');
+    f.update(1 / 60, { x: 0, z: 0, talk: true });
+    expect(f.events).toContainEqual({ type: 'conversa', id: 'degelo' });
+  });
   it('quem volta ao Bosque chega pela estrada certa, em chão firme e ao lado da saída', () => {
     for (const to of ['vila', 'refugio'] as const) {
       const exit = bosqueLand.mark(`saida-${to}`), door = places.bosque.doors!.find((d) => d.to === to)!, at = bosqueLand.stand(exit, 0.36);
