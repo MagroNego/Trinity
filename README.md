@@ -41,7 +41,7 @@ npm run bench        # tempo de quadro em 1080p, quintal limpo, quintal completo
 | Lâmina acesa, lua cheia | C, R | Direcional para cima, RT |
 | Falar, entrar numa porta, sentar para descansar | T ou Enter | X |
 | Colher espólios com a lanterna | G | Direcional para baixo |
-| Equipamento | I ou Tab | View |
+| Equipamento | I ou Tab | Exibir |
 | Aproximar ou afastar a câmera | Z e a roda do mouse | Direcional para os lados |
 | Pausa, com a lista de combos | Esc ou P | Menu |
 
