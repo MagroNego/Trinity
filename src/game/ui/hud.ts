@@ -172,6 +172,7 @@ export class Hud {
   private message(f: Fight): string {
     const key = (a: Fighting) => `<b class="golpe">${this.pad ? PAD[a][1] : keyMark(this.settings.keys[a])}</b>`;
     if (f.hero.act?.kind === 'descanso') return f.hero.act.t > 1 && f.hero.act.t < 5 ? 'ande para levantar' : '';
+    if (f.place.ring) return f.since < 6 ? `suba até a porta acesa\n${key('falar')} pular a subida` : '';
     if (f.door && !f.near) return `${key('falar')} ${ENTER[f.door.to]}`;
     if (f.near === 'arca') return this.emptied() ? 'a arca está vazia' : `${key('falar')} abrir a arca`;
     if (f.seat && !(f.stage === 'refugio' && f.near)) return `${key('falar')} sentar e descansar`;

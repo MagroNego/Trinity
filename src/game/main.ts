@@ -87,6 +87,7 @@ async function start(): Promise<Game> {
   // ------------------------------------------------------------------------------------------------------- a partida
   const closeMenu = () => { facing = null; menu.close(); input.menu = false; input.release(); setLens(0); };
   const enter = (id: RealmId) => {
+    climbing = null;
     game.travel(id);
     wear(id);
     const chapter = REALMS.find((r) => r.id === id);
@@ -97,7 +98,7 @@ async function start(): Promise<Game> {
     cinema.clear();
     cinema.chapter(cardOf(id));
   };
-  const toTitle = () => { playing = over = false; cinema.clear(); input.menu = true; lens = 1; pose('bosque'); applied(); menu.open('titulo'); };
+  const toTitle = () => { playing = over = false; climbing = null; cinema.clear(); input.menu = true; lens = 1; pose('bosque'); applied(); menu.open('titulo'); };
   /** Com quem ele fala agora. */
   let facing: { x: number; z: number } | null = null;
   const talk = (id: string) => {
@@ -124,15 +125,14 @@ async function start(): Promise<Game> {
     // Vencido um capítulo, a passagem dá no refúgio; de lá se segue para o próximo.
     const next = REALMS.find((r) => r.id === to), place = next ? 'refugio' : to, n = floorOf(to);
     // De um andar ao outro se sobe pela escada de fora.
-    if (n > 1 && floorOf(game.worlds.id)) { void cinema.cross(LOOKS[to], () => { climbing = to; wear(to); game.ascend(n); cinema.clear(); cinema.letterbox(true); cinema.aside(`${PRESS()} para seguir`); }); return; }
+    if (n > 1 && floorOf(game.worlds.id)) { void cinema.cross(LOOKS[to], () => { cinema.clear(); wear(to); game.ascend(n); climbing = to; }); return; }
     void cinema.cross(LOOKS[place], () => { if (next) { settings.reached = next.id; save(settings); } enter(place); });
   };
   /** O andar para onde ele está subindo. */
   let climbing: RealmId | null = null;
-  const PRESS = () => (hud.pad ? '(A)' : 'clique ou espaço');
-  const arrive = () => { const to = climbing; if (!to || cinema.busy) return; void cinema.cross(LOOKS[to], () => { climbing = null; enter(to); }); };
+  const arrive = () => { const to = climbing; if (!to || cinema.busy) return; void cinema.cross(LOOKS[to], () => enter(to)); };
   hud.emptied = game.worlds.opened = () => journey.chests.includes('casa');
-  input.onPause = () => { if (climbing) arrive(); else pause(); };
+  input.onPause = pause;
   // A mesma tecla abre e fecha.
   input.onBag = () => { if (menu.now === 'equipamento') return closeMenu(); if (!playing || climbing || cinema.busy || menu.now) return; input.menu = true; input.release(); menu.open('equipamento'); };
   input.onZoom = (notches) => {
@@ -143,7 +143,7 @@ async function start(): Promise<Game> {
     save(settings);
   };
   input.onDevice = (pad) => { hud.pad = pad; menu.setPad(pad); };
-  addEventListener('blur', () => { if (!climbing) pause(); });
+  addEventListener('blur', pause);
   addEventListener('resize', () => { applied(); skin.resize(); hud.resize(skin); });
 
   const query = new URLSearchParams(location.search), wave = query.get('onda'), chapter = (query.get('capitulo') ?? (wave === null ? '' : 'lua')) as RealmId;
@@ -157,7 +157,8 @@ async function start(): Promise<Game> {
     // Passos curtos: numa máquina lenta, nem a investida nem a janela do golpe são puladas.
     do {
       const part = Math.min(dt, 1 / 50);
-      game.step(part, first);
+      // Na torre por fora é ele quem sobe: a porta lá em cima leva ao andar, e falar pula a subida.
+      if (climbing) { if (game.climb(part, first) || first.talk) arrive(); } else game.step(part, first);
       hud.react(fight.events, tally);
       sound.react(fight.events, side);
       for (const e of fight.events) if (e.type === 'colhe') spoils.gather(e.drops, game.spot, hud.cell);
@@ -174,7 +175,7 @@ async function start(): Promise<Game> {
       }
       first = { x: first.x, z: first.z, holding: first.holding, look: first.look };
       dt -= part;
-      game.follow(part);
+      if (!climbing) game.follow(part);
       if (fight.stage !== 'vitoria' && fight.stage !== 'derrota') tally.time += part;
     } while (dt > 0.001);
     const { stage } = fight;
@@ -202,8 +203,7 @@ async function start(): Promise<Game> {
     Object.assign(from, { x: hero.x, z: hero.z });
     input.poll(dt);
     // Com a cortina fechada, a luta espera.
-    if (climbing) { const o = input.orders((x, y) => engine.camera.groundDirection(x, y), () => ({ x: 0, z: 0 })), there = game.climb(dt); if (there || o.attack || o.dash || o.hard || o.talk) arrive(); }
-    else if (playing && (!menu.now || over)) play(cinema.busy && fight.stage !== 'travessia' ? 0.001 : dt);
+    if (playing && (!menu.now || over)) play(cinema.busy && fight.stage !== 'travessia' ? 0.001 : dt);
     // Na conversa a praça continua viva atrás da lista.
     else if (playing && facing) { game.idle(dt); game.approach(facing, dt); }
     else if (!playing) {

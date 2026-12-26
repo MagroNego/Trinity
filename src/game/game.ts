@@ -2,7 +2,7 @@
 import { type AnimationClip, MathUtils, type Mesh, type Object3D, PointLight, Quaternion, type SkinnedMesh, Vector3 } from 'three';
 import type { AsciiEngine } from '../engine';
 import { createDemoScene, type DemoScene } from '../demo/scene';
-import { CLIMB, STAIR, stairAt } from './realms/escada';
+import { atDoor, AXIS, CLIMB, climbing, ENDS, heightAt, STAIR_SUN } from './realms/escada';
 import { type Actor, type Build, clipOf, fallen, guardian, valkyrie, type Weapon } from '../models/cast';
 import type { FallenMoves } from '../models/fallen';
 import { guardPaint } from '../models/guardians';
@@ -26,6 +26,8 @@ import { backdrop, gear, GEAR_MATERIALS } from '../models/gear';
 import { AIR, type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, LANES, lastCut, type Orders, PARRY, GATHER, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
 
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
+/** A câmera da subida: em que ângulo, a partir do meio da tela, ela vira; quanto e em quantos segundos; e o zoom no caminho e na porta. */
+const LEDGE = { corner: 1.1, turn: 2, time: 0.75, zoom: 88, door: 108 } as const;
 const SHOTS = { caminho: 172, arena: 146, chefe: 112, conversa: 236 } as const;
 /** O que o quadro de um chefe guarda livre, em pixels na altura 1080: a barra de vida em cima, um respiro embaixo. */
 const ROOM = { top: 132, foot: 64 } as const;
@@ -51,9 +53,9 @@ export interface Game {
   worlds: Worlds;
   /** Vai para o começo de um capítulo. */
   travel(id: RealmId): void;
-  /** Põe o herói no pé da escada que dá a volta na torre até o andar `n`; `climb` o leva por ela e diz quando ele chegou à porta. */
+  /** Põe o herói no pé da escada que dá a volta na torre até o andar `n`. Dali é o jogador que sobe: `climb` é o passo do jogo na escada, e diz quando ele chegou à porta. */
   ascend(n: number): void;
-  climb(dt: number): boolean;
+  climb(dt: number, orders: Orders): boolean;
   /** Passa por uma porta: entra na sala, ou sai dela e acha lá fora como deixou. */
   through(to: Door['to']): void;
   /** O capítulo que vem depois deste, se houver. */
@@ -229,7 +231,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     const h = fight.hero;
     switch (e.type) {
       case 'investida':
-        effects.burst('investida', e.from.x, 0, e.from.z, Math.atan2(e.to.x - e.from.x, e.to.z - e.from.z));
+        effects.burst('investida', e.from.x, demo.ground.y, e.from.z, Math.atan2(e.to.x - e.from.x, e.to.z - e.from.z));
         break;
       case 'rasgo': effects.rip(e.x, e.z, e.heading, DASH.distance); effects.flash(BLUE_MOON, e.x + Math.sin(e.heading) * 2, 1.2, e.z + Math.cos(e.heading) * 2, 12, 0.3); break;
       case 'esquiva': effects.burst('esquiva', h.x, 0.1, h.z); effects.ring('lua', h.x, h.z, 3.4, 0.5); effects.flash('#a9c4ff', h.x, 1.5, h.z, 16, 0.4); effects.hush = 1; break;
@@ -407,7 +409,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     if (act?.kind !== 'investida') haunt = 0;
     ghosts.update(dt);
     // Na investida ele se desfaz em estrelas e se refaz na chegada.
-    if (gliding && act?.kind !== 'investida') effects.burst('chegada', h.x, 0, h.z, h.heading);
+    if (gliding && act?.kind !== 'investida') effects.burst('chegada', h.x, demo.ground.y, h.z, h.heading);
     gliding = act?.kind === 'investida';
     const leaving = fight.stage === 'travessia' ? Math.min(1, fight.since / 0.5) : 0;
     engine.look(hero.root, leaving ? { color: '#a9c4ff', flash: leaving, vanish: leaving } : { color: act?.kind === 'ferido' ? '#ff8a74' : '#8fb6ff', flash: act?.kind === 'investida' ? 0.55 * (1 - act.t / DASH.time) + 0.2 : act?.kind === 'ferido' ? 0.6 * Math.max(0, 1 - act.t / 0.15) : 0, vanish: act?.kind === 'investida' ? 0.78 * Math.sin((Math.PI * act.t) / DASH.time) ** 0.8 : 0 });
@@ -524,6 +526,19 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
 
   // ------------------------------------------------------------------------------------------------------------ câmera
   const goal = new Vector3(), side = new Vector3(), from = { zoom: SHOTS.caminho as number, zoomTo: SHOTS.caminho as number, now: SHOTS.caminho as number, k: 1 }, aim = new Vector3();
+  const near = { now: 1, want: 1 }, settled = new Vector3(start.x, 1, start.z);
+  /** Leva a câmera a `goal` e ao zoom pedido, sem tranco; `dt` infinito encaixa na hora. */
+  const glide = (zoom: number, dt: number) => {
+    const { camera } = engine;
+    if (zoom !== from.zoomTo) Object.assign(from, { zoom: from.now, zoomTo: zoom, k: 0 });
+    from.k = Math.min(1, from.k + dt / 0.9);
+    from.now = MathUtils.lerp(from.zoom, from.zoomTo, MathUtils.smoothstep(from.k, 0, 1));
+    near.now = Number.isFinite(dt) ? near.now + (near.want - near.now) * (1 - Math.exp(-dt * 9)) : near.want;
+    if (Math.abs(near.want - near.now) < 0.004) near.now = near.want;
+    camera.pixelsPerUnit = Math.round(from.now * near.now * (height / 1080));
+    if (!Number.isFinite(dt)) settled.copy(goal); else settled.lerp(goal, 1 - Math.exp(-dt * 5));
+    camera.target.copy(settled);
+  };
   const follow = (dt: number) => {
     const h = fight.hero, { camera } = engine, b = fight.boss;
     goal.set(h.x, 1, h.z);
@@ -553,22 +568,13 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     }
     opened = wide;
     const zoom = b ? Math.round((SHOTS.chefe / (0.5 + 0.5 * b.guard.size)) * WIDER[wide]!) : view ? view.zoom : fromCenter(h.x, h.z, fight.place) < fight.place.arena.r + 1.5 ? worlds.now.zoom?.[1] ?? SHOTS.arena : worlds.now.zoom?.[0] ?? SHOTS.caminho;
-    if (zoom !== from.zoomTo) Object.assign(from, { zoom: from.now, zoomTo: zoom, k: 0 });
-    from.k = Math.min(1, from.k + dt / 0.9);
-    from.now = MathUtils.lerp(from.zoom, from.zoomTo, MathUtils.smoothstep(from.k, 0, 1));
-    near.now = Number.isFinite(dt) ? near.now + (near.want - near.now) * (1 - Math.exp(-dt * 9)) : near.want;
-    if (Math.abs(near.want - near.now) < 0.004) near.now = near.want;
-    camera.pixelsPerUnit = Math.round(from.now * near.now * (height / 1080));
-    if (!Number.isFinite(dt)) settled.copy(goal); else settled.lerp(goal, 1 - Math.exp(-dt * 5));
-    camera.target.copy(settled);
+    glide(zoom, dt);
     if (effects.shake > 0.004) {
       const t = engine.weather.time * 60;
       camera.target.add(camera.groundDirection(1, 0, side).multiplyScalar(Math.sin(t * 1.3) * effects.shake * graphics.shake)).add(side.set(0, Math.cos(t * 1.7) * effects.shake * graphics.shake, 0));
     }
   };
   let opened = 0, sight: { zoom: number } | null = null;
-  const near = { now: 1, want: 1 };
-  const settled = new Vector3(start.x, 1, start.z);
 
   const settle = () => {
     yaw.set(fight.hero.heading, 0, 0);
@@ -592,7 +598,25 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     follow(Infinity);
   };
   settle();
-  const framed = { x: 0.5, y: 0.5 }, ascent = { t: 0 };
+  const framed = { x: 0.5, y: 0.5 };
+  /** Onde ele está na escada, em radianos sem dar a volta, e o giro da câmera em volta da torre: de `from` a `to`. */
+  const ascent = { a: CLIMB.from as number, from: 0, to: 0, k: 1 };
+  /**
+   * A câmera da subida. Ela não gira sem parar: a cada giro a engine perde o histórico das letras, e a torre inteira ferveria. Fica parada
+   * num lado da torre e, quando ele chega perto da quina, vira de uma vez para o lado seguinte.
+   */
+  const watch = (dt: number) => {
+    const { camera } = engine, h = fight.hero, off = ascent.a - ascent.to;
+    if (ascent.k >= 1 && (off > LEDGE.corner || off < -LEDGE.corner - 0.3)) Object.assign(ascent, { from: ascent.to, to: ascent.to + Math.sign(off) * LEDGE.turn, k: 0 });
+    ascent.k = Math.min(1, ascent.k + dt / LEDGE.time);
+    camera.yaw = FACING + (ascent.k < 1 ? MathUtils.lerp(ascent.from, ascent.to, MathUtils.smootherstep(ascent.k, 0, 1)) : ascent.to);
+    // A luz vira junto: a torre está sempre clara do lado que se vê.
+    const turn = camera.yaw - FACING, [x, y, z] = STAIR_SUN;
+    demo.sun.position.set(x * Math.cos(turn) + z * Math.sin(turn), y, z * Math.cos(turn) - x * Math.sin(turn));
+    // Ele um pouco acima do meio da tela: embaixo fica o aviso.
+    goal.set(MathUtils.lerp(AXIS.x, h.x, 0.74), demo.ground.y + 0.7, MathUtils.lerp(AXIS.z, h.z, 0.74));
+    glide(ascent.a > CLIMB.to - 0.75 ? LEDGE.door : LEDGE.zoom, dt);
+  };
   // A vitrine: o item da vez, virado para a câmera, à frente de tudo e com luz própria.
   for (const [name, def] of Object.entries(GEAR_MATERIALS)) engine.materials.define(name, def);
   const gears = new Map<ItemId, Object3D>(), vitrine = { item: null as ItemId | null, o: null as Object3D | null, x: 0.5, y: 0.4, size: 1, t: 0, night: backdrop(), light: new PointLight('#e8eeff', 16, 9, 1.2) };
@@ -626,31 +650,31 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     onCross: (to) => game.travel(to),
     setGraphics(g, open = 0) { graphics = g; lens = open; demo.sun.castShadow = g.shadows; applyGraphics(engine, g, worlds.now.air, open); },
     ascend(n) {
-      const realm = worlds.stairs(n), { x, z, heading } = stairAt(0);
-      ascent.t = 0;
-      Object.assign(fight.hero, { x, z, heading, speed: 0, act: null, look: null });
+      const realm = worlds.stairs(n), { camera } = engine;
+      fight.travel(realm.place);
+      gate.stand(realm.place);
+      closing = crossing = 0;
+      gate.grow(0);
+      Object.assign(ascent, { a: CLIMB.from, from: 0, to: 0, k: 1 });
+      demo.ground.y = 0;
       engine.weather.time += 0.001;
       settle();
-      settled.set(NaN, 0, 0);
+      camera.yaw = FACING;
+      Object.assign(from, { now: LEDGE.zoom, zoomTo: LEDGE.zoom, k: 1 });
+      watch(Infinity);
       realm.update(engine.weather.time, 0, fight.hero);
-      game.climb(0);
     },
-    climb(dt) {
-      ascent.t = Math.min(CLIMB.time + 1, ascent.t + dt);
-      // Arranca e chega sem tranco: a velocidade sobe e desce em `SOFT` segundos.
-      const SOFT = 0.7, { t } = ascent, whole = CLIMB.time - SOFT, gone = t < SOFT ? (t * t) / (2 * SOFT) : t > whole ? whole - Math.max(0, CLIMB.time - t) ** 2 / (2 * SOFT) : t - SOFT / 2;
-      const k = Math.min(1, gone / whole), at = stairAt(k), h = fight.hero, { camera } = engine;
-      Object.assign(h, { x: at.x, z: at.z, heading: k < 1 ? at.heading : at.heading - Math.PI / 2 - Math.PI, speed: (STAIR / whole) * Math.min(1, t / SOFT, Math.max(0, CLIMB.time - t) / SOFT) });
-      demo.ground.y = at.y;
-      moveHero(dt);
-      effects.update(dt, [], lantern.heart);
-      worlds.update(engine.weather.time, dt, h);
-      // Primeiro a torre inteira, com ele pequeno na escada; perto do fim, a câmera chega nele e na porta.
-      const near = MathUtils.smoothstep(t, CLIMB.time * 0.45, CLIMB.time * 0.8), hub = stairAt(0.72);
-      camera.pixelsPerUnit = Math.round(MathUtils.lerp(56, 112, near) * (height / 1080));
-      goal.set(MathUtils.lerp(hub.x, at.x, 0.12 + 0.88 * near), at.y + 1.4 + 2.2 * (1 - near), MathUtils.lerp(hub.z, at.z, 0.12 + 0.88 * near));
-      camera.target.copy(goal);
-      return t >= CLIMB.time;
+    climb(dt, orders) {
+      const h = fight.hero, { camera } = engine, at = ascent.a + FACING, sin = Math.sin(at), cos = Math.cos(at), east = Math.cos(camera.yaw), south = Math.sin(camera.yaw);
+      const { along, out } = climbing(orders.x * east - orders.z * south, -orders.x * south - orders.z * east, at - camera.yaw, ascent.a);
+      step(dt, { x: along * cos + out * sin, z: -along * sin + out * cos, ...(orders.dash && { dash: true }) });
+      const dx = h.x - AXIS.x, dz = h.z - AXIS.z, r = Math.hypot(dx, dz);
+      ascent.a += wrapAngle(Math.atan2(dx, dz) - at);
+      const kept = MathUtils.clamp(ascent.a, ENDS.low, ENDS.high);
+      if (kept !== ascent.a) { ascent.a = kept; h.x = AXIS.x + Math.sin(kept + FACING) * r; h.z = AXIS.z + Math.cos(kept + FACING) * r; }
+      demo.ground.y = heightAt(kept);
+      watch(dt);
+      return atDoor(kept, r);
     },
     through(to) {
       const { door } = fight;
@@ -665,6 +689,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     },
     travel(id) {
       demo.ground.y = 0;
+      engine.camera.yaw = FACING;
       const realm = worlds.enter(id);
       fight.travel(realm.place);
       crown(realm.place.boss);

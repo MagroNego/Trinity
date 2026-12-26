@@ -32,7 +32,7 @@ export interface Layout {
   pillars?: readonly (readonly [u: number, v: number, r: number])[];
   waves: readonly (readonly FoeKind[])[];
   /** O que mais as regras precisam saber: chefe, dificuldade, descanso. */
-  more?: Partial<Pick<Place, 'boss' | 'climb' | 'tier' | 'safe' | 'room' | 'start'>>;
+  more?: Partial<Pick<Place, 'boss' | 'climb' | 'tier' | 'safe' | 'room' | 'ring' | 'start'>>;
   /** Portas; `turn` é para onde ele olha ao sair por ela. */
   doors?: readonly (readonly [to: Door['to'], u: number, v: number, turn: number])[];
   folk?: readonly (readonly [id: string, u: number, v: number])[];
