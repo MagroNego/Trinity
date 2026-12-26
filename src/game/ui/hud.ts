@@ -1,5 +1,6 @@
 /** Painel da luta: vida, lua, poderes com a recarga, sequência de golpes, o chefe, o que ele acabou de juntar e o recado da hora. */
 import { FOLK, type NeighborId } from '../folk';
+import type { Door } from '../place';
 import { ELEMENTS } from '../guardians';
 import { type Journey, type Loot, LOOT } from '../journey';
 import { DASH, type Fight, type GameEvent, HERO, SPELLS } from '../rules';
@@ -20,6 +21,7 @@ export const freshTally = (): Tally => ({ time: 0, hits: 0, best: 0, hurt: 0, ev
 /** Nota de uma partida: conta o dano que levou e quantas vezes caiu. */
 export function rank({ hurt, falls }: Pick<Tally, 'hurt' | 'falls'>): 'S' | 'A' | 'B' | 'C' { const d = hurt + falls * 90; return d <= 30 ? 'S' : d <= 100 ? 'A' : d <= 220 ? 'B' : 'C'; }
 
+const ENTER: Readonly<Record<Door['to'], string>> = { capela: 'entrar na igreja', casa: 'entrar na casa', fora: 'sair' };
 export class Hud {
   readonly root = el('div', 'tela');
   /** Usa os nomes dos botões do controle. */
@@ -165,11 +167,15 @@ export class Hud {
     c.flush();
   }
 
+  /** A arca da casa já foi aberta? */
+  emptied: () => boolean = () => false;
   private message(f: Fight): string {
     const key = (a: Fighting) => `<b class="golpe">${this.pad ? PAD[a][1] : keyMark(this.settings.keys[a])}</b>`;
     if (f.hero.act?.kind === 'descanso') return f.hero.act.t > 1 && f.hero.act.t < 5 ? 'ande para levantar' : '';
+    if (f.door && !f.near) return `${key('falar')} ${ENTER[f.door.to]}`;
+    if (f.near === 'arca') return this.emptied() ? 'a arca está vazia' : `${key('falar')} abrir a arca`;
     if (f.seat && !(f.stage === 'refugio' && f.near)) return `${key('falar')} sentar e descansar`;
-    if (f.stage === 'refugio') { const p = f.near ? FOLK[f.near as NeighborId] : null; return p ? `<span class="gotica quem">${p.name}</span>\n${key('falar')} ${p.ask}` : f.since > 3 && f.since < 11 ? 'chegue perto de alguém para falar\na passagem da lua leva de volta à jornada' : ''; }
+    if (f.stage === 'refugio') { const p = f.near ? FOLK[f.near as NeighborId] : null; return p ? `<span class="gotica quem">${p.name}</span>\n${key('falar')} ${p.ask}` : f.since > 3 && f.since < 11 && f.place.id === 'refugio' ? 'chegue perto de alguém para falar\na passagem da lua leva de volta à jornada' : ''; }
     // O que fica para trás ao passar se perde: vale avisar.
     if ((f.stage === 'passagem' || f.stage === 'vencido') && f.drops.length && f.since > 1.5) return `ainda há espólios no chão\n${key('coletar')} colher com a lanterna`;
     return f.stage === 'caminho' && !f.ambushed && f.since > 4 && f.since < 13 ? `${key('ataque')} golpe     ${key('pesado')} segure e solte: carregado     ${key('investida')} investida     ${key('aparar')} aparar\nquem vai bater acende: é a hora de aparar, e o golpe seguinte é o contra-ataque\no mouse mira; a lista de combos está na pausa` : '';

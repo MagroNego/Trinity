@@ -53,6 +53,8 @@ export const SOUNDS = {
   vitoria(c, o, t, v) { [[50, 0], [57, 0.12], [62, 0.24], [66, 0.36], [74, 0.52], [81, 0.7]].forEach(([n, d]) => { tone(c, o, { t: t + d!, f: hz(n!), type: 'triangle', attack: 0.02, hold: 0.5, fall: 2.2, peak: 0.11 * v }); }); shimmer(c, o, t + 0.7, [86, 90, 93, 98], 0.08, 0.05 * v, 0, 2.4); },
   passagem(c, o, t, v) { shimmer(c, o, t, [50, 57, 62, 69, 74, 81, 86], 0.07, 0.06 * v, 0, 1.8); gust(c, o, { t, f: 300, to: 1800, q: 1.5, attack: 0.7, fall: 0.8, peak: 0.22 * v }); },
   portao(c, o, t, v) { gust(c, o, { t, f: 240, to: 420, q: 2, attack: 0.05, hold: 0.25, fall: 0.2, peak: 0.34 * v }); SOUNDS.baque(c, o, t + 0.42, v * 0.8, 0); },
+  /** O ferrolho, o rangido da madeira e a batida surda da folha. */
+  porta(c, o, t, v) { ring(c, o, { t, f: 620, fall: 0.07, peak: 0.12 * v }); tone(c, o, { t: t + 0.09, f: 210, to: 290, type: 'sawtooth', low: 800, attack: 0.09, hold: 0.12, fall: 0.2, peak: 0.05 * v }); tone(c, o, { t: t + 0.46, f: 105, to: 52, fall: 0.22, peak: 0.42 * v }); gust(c, o, { t: t + 0.46, type: 'lowpass', f: 900, to: 140, fall: 0.18, peak: 0.3 * v }); },
   descansa(c, o, t, v) { shimmer(c, o, t, [53, 57, 60, 65, 69], 0.16, 0.06 * v, 0, 2.4); },
   acende(c, o, t, v, p) { gust(c, o, { t, f: 500, to: 2400, q: 0.8, attack: 0.04, fall: 0.5, peak: 0.4 * v, pan: p }); tone(c, o, { t, f: 90, to: 160, attack: 0.04, fall: 0.4, peak: 0.2 * v, pan: p }); },
   // Na interface, tudo curto e baixo.

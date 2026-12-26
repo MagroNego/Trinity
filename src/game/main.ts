@@ -4,7 +4,7 @@ import gothic from '../../assets/fonts/pirata-one-latin-400.woff2?inline';
 import type { NeighborId } from './folk';
 import { PROFILES, type Quality } from './graphics';
 import { createGame, type Game } from './game';
-import { loadJourney, might, saveJourney } from './journey';
+import { CHEST, loadJourney, might, openChest, saveJourney } from './journey';
 import { Sound } from './audio/sound';
 import { cardOf, type RealmId, REALMS } from './realms';
 import { floorOf, FLOORS } from './tower';
@@ -102,6 +102,7 @@ async function start(): Promise<Game> {
   let facing: { x: number; z: number } | null = null;
   const talk = (id: string) => {
     if (menu.now || cinema.busy) return;
+    if (id === 'arca') { if (openChest(journey, 'casa')) { saveJourney(journey); sound.play('compra'); hud.tell(`${CHEST.coins} moedas e ${CHEST.sparks} centelhas`); } return; }
     if (id === 'lua') { const to = settings.reached ?? 'bosque'; void cinema.cross(LOOKS[to], () => { tally = freshTally(); enter(to); }); return; }
     facing = fight.place.folk!.find((p) => p.id === id)!;
     input.menu = true;
@@ -130,6 +131,7 @@ async function start(): Promise<Game> {
   let climbing: RealmId | null = null;
   const PRESS = () => (hud.pad ? '(A)' : 'clique ou espaço');
   const arrive = () => { const to = climbing; if (!to || cinema.busy) return; void cinema.cross(LOOKS[to], () => { climbing = null; enter(to); }); };
+  hud.emptied = game.worlds.opened = () => journey.chests.includes('casa');
   input.onPause = () => { if (climbing) arrive(); else pause(); };
   // A mesma tecla abre e fecha.
   input.onBag = () => { if (menu.now === 'equipamento') return closeMenu(); if (!playing || climbing || cinema.busy || menu.now) return; input.menu = true; input.release(); menu.open('equipamento'); };
@@ -164,6 +166,7 @@ async function start(): Promise<Game> {
         else if (e.type === 'pouso') { if (fight.stage === 'descida') cinema.boss(fight.boss!.guard); }
         else if (e.type === 'queda') tally.falls++;
         else if (e.type === 'conversa') talk(e.id);
+        else if (e.type === 'porta' && !cinema.busy) { sound.play('porta'); void cinema.cross(skin.look, () => game.through(e.to)); }
         // Vencer um andar abre o seguinte, mesmo que ele não suba agora.
         else if (e.type === 'vitoria') { const n = floorOf(game.worlds.id); if (n) { journey.floor = Math.min(FLOORS.length, Math.max(journey.floor, n + 1)); if (n === FLOORS.length) journey.crowned = true; saveJourney(journey); } }
         // Guardado a cada queda: fechar a página no meio da luta não perde nada.

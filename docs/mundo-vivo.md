@@ -1,0 +1,41 @@
+# Mundo vivo: combate de combo, espólios, som, torre por fora, salas e programa
+
+O estado do jogo na versão 0.3. O que veio antes está em [mundo-e-menus.md](mundo-e-menus.md). Voltar atrás: `git revert` até `00fb11f`.
+
+## O que mudou e porquê
+
+- **Tela preta no Windows.** O passe que monta a imagem lia 19 texturas, e o Direct3D 11 aceita 16 por shader: o cenário sumia e a interface
+  ficava. Agora são 15, sem perder nada (os atlas dividem uma textura, a chuva e a grade grande também). `tests/gpu/limits.test.ts` cobra o
+  limite, e se um shader falhar a tela diz.
+- **Combate.** Sequência de cinco golpes, golpe carregado no meio dela, golpes no ar, magias que marcam e se juntam umas com as outras, e o
+  *fervor*, que cresce com a sequência. Inimigo comum aguenta mais, avança e revida entre golpes; os primeiros chefes têm mais vida e dano.
+- **Espólios.** Cada caído larga o que tinha, com o nome por cima. **G** colhe com a lanterna: as letras do nome são sugadas pela chama.
+- **Equipamento.** **I** ou Tab: o corpo com os seis lugares, e cada item modelado, girando, em letras. As lojas mostram o mesmo.
+- **Câmera.** Segurar **Z** e rolar o mouse; também em Opções.
+- **Som e música.** Tudo sintetizado na hora, sem arquivo: efeitos, ambiente por lugar e música que aperta com a luta. Os dez andares da torre
+  são dez variações sobre o mesmo baixo.
+- **Descanso.** Perto de um tronco com pedras, no caminho, **T** senta: a lanterna vira a fogueira e a vida volta. No Bosque há um na beira do
+  lago, de frente para a cachoeira. A tela de título é esse lugar.
+- **A torre por fora.** Entre um andar e outro, ele sobe a escada que dá a volta na torre. Do segundo ao quinto, a cidade encolhe lá embaixo;
+  do sexto em diante, nuvem. As cores são as do andar para onde se vai. Clique ou espaço pula.
+- **Entrar nas construções.** **T** na porta. A igreja do refúgio tem a nave, e é lá dentro que a Irmã Celeste atende. A primeira casa da vila tem
+  lareira para descansar e uma arca, que rende uma vez. Quem entra no meio de um capítulo acha tudo lá fora como deixou; em luta a porta não abre.
+- **Corpo do herói, em teste.** Em Opções, *Corpo do herói*: `alto e fino` tem a perna 24% mais comprida e o tronco e a capa estreitos.
+- **Programa.** Janela própria, sem navegador: ver o README.
+
+## Como funciona
+
+- `src/game/realms/escada.ts` monta a torre por fora e diz onde fica cada ponto da subida (`stairAt`). `game.ascend` e `game.climb` levam o herói e
+  a câmera; o chão deixa de ser zero só ali (`demo.ground`).
+- `src/models/rooms.ts` faz as salas como um canto de duas paredes, com vãos de verdade: a luz que entra pelas janelas e cai no piso é a sombra da parede.
+  `Place.room` é o retângulo onde se anda, `Place.doors` são as portas. `Fight.visit` guarda o lado de fora e `Fight.comeOut` devolve.
+- **Mais uma sala:** a planta em `rooms.ts`, os números em `ROOM_LAYOUTS` (`realms/salas.ts`) e uma linha em `doors` do lugar de fora.
+- O corpo comprido não é o mesmo esticado: `longLegs` muda a distância entre as juntas no esqueleto e em todos os clipes, e `slim` aproxima a roupa do osso.
+
+## Limitações
+
+- **60 FPS em 1080p na RX 6650 XT não foi medido.** `npm run bench` mede.
+- O som foi conferido por medida (pico, volume médio, faixas), não de ouvido.
+- A dificuldade foi acertada com um robô; o controle de videogame não foi testado com um aparelho.
+- O programa não tem assinatura digital: na primeira vez o Windows pergunta se deve abrir.
+- Só duas construções têm lado de dentro. Não há ainda enigmas, minijogos nem história: dependem da lore.

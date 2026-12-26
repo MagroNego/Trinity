@@ -15,7 +15,7 @@ import { Effects } from './effects';
 import { Ghosts } from './ghosts';
 import { applyGraphics, type Graphics, PROFILES } from './graphics';
 import { ELEMENTS, type Guardian, VALKYRIE_GUARD } from './guardians';
-import { fromCenter, THRONE, toWall } from './place';
+import { type Door, fromCenter, THRONE, toWall } from './place';
 import { Puppet } from './puppet';
 import { createWorlds, type RealmId, REALMS, type Worlds } from './realms';
 import { FACING } from './realms/common';
@@ -54,6 +54,8 @@ export interface Game {
   /** Põe o herói no pé da escada que dá a volta na torre até o andar `n`; `climb` o leva por ela e diz quando ele chegou à porta. */
   ascend(n: number): void;
   climb(dt: number): boolean;
+  /** Passa por uma porta: entra na sala, ou sai dela e acha lá fora como deixou. */
+  through(to: Door['to']): void;
   /** O capítulo que vem depois deste, se houver. */
   readonly next: RealmId | null;
   /** Ele entrou na passagem. Sem ninguém para cuidar da cortina, a viagem é na hora. */
@@ -344,7 +346,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   /** Os pousos do lugar; no título, o primeiro vai para onde ele está. */
   for (const [name, def] of Object.entries(CAMP_MATERIALS)) engine.materials.define(name, def);
   const camps = [camp(1), camp(2)].map((c) => { engine.add(c.object, { layer: 'detail', material: byName }); c.light.castShadow = false; c.object.visible = false; return { ...c, lit: 0 }; });
-  const settleCamps = () => camps.forEach((c, i) => { const r = fight.place.rests?.[i]; c.object.visible = !!r; c.lit = 0; if (r) { c.object.position.set(r.x, 0, r.z); c.object.rotation.y = r.heading; } });
+  const settleCamps = () => camps.forEach((c, i) => { const r = fight.place.rests?.[i]; c.object.visible = !!r && !r.bare; c.lit = 0; if (r) { c.object.position.set(r.x, 0, r.z); c.object.rotation.y = r.heading; } });
   const tend = (dt: number) => {
     const { act } = fight.hero;
     for (const c of camps) {
@@ -649,6 +651,17 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       goal.set(MathUtils.lerp(hub.x, at.x, 0.12 + 0.88 * near), at.y + 1.4 + 2.2 * (1 - near), MathUtils.lerp(hub.z, at.z, 0.12 + 0.88 * near));
       camera.target.copy(goal);
       return t >= CLIMB.time;
+    },
+    through(to) {
+      const { door } = fight;
+      if (to !== 'fora' && !door) return;
+      const realm = to === 'fora' ? worlds.enter(worlds.id) : worlds.room(to);
+      if (to === 'fora') fight.comeOut(); else if (door) fight.visit(realm.place, door);
+      gate.stand(realm.place);
+      gate.grow(0);
+      engine.weather.time += 0.001;
+      settle();
+      realm.update(engine.weather.time, 0, fight.hero);
     },
     travel(id) {
       demo.ground.y = 0;
