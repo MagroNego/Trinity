@@ -24,7 +24,7 @@ export function rainVillage(site: Site, disc: (r: number, seed: number) => Retur
   const wall = new Kit();
   for (let i = 0; i < 34; i++) { const a = 0.5 + (i / 33) * 2.14, d = r + 1.1; if (Math.abs(a - Math.PI / 2) < 0.26) continue; wall.within(-a + Math.PI / 2, Math.cos(a) * d, Math.sin(a) * d, (b) => { b.box('muro', -0.38, 0, -0.2, 0.38, 0.42 + 0.05 * wild(i), 0.2); if (i % 5 === 0) b.box('muro-claro', -0.24, 0.4, -0.25, 0.24, 0.62, 0.25); }); }
   for (const m of wall.build()) site.build(m, au, av, FACING, 'scenery');
-  for (const [u, v] of [[98, 257.4], [91.2, 265.4], [104.2, 263.6], [82.4, 275], [119.2, 273.4], [96.4, 290], [109.6, 251.8], [96.6, 306], [94.2, 268.2], [106, 268.4], [93.6, 277.6], [106.6, 277.4]] as const) site.light(lamp(1.75, 'vidro-quente', '#ffa95c', 6.5, 7), u, v, FACING);
+  for (const [u, v] of [[98, 257.4], [82.4, 275], [119.2, 273.4], [96.4, 290], [109.6, 251.8], [96.6, 306], [94.2, 268.2], [106, 268.4], [93.6, 277.6], [106.6, 277.4]] as const) site.light(lamp(1.75, 'vidro-quente', '#ffa95c', 6.5, 7), u, v, FACING);
   for (const [o, u, v] of [[barrel(), 90.6, 263.5], [barrel(0.6, 0.21), 90.9, 263.9], [woodpile(3), 111.2, 264.3], [barrel(), 119.6, 272.2], [barrel(0.6, 0.21), 81.8, 273.7], [woodpile(5), 79.6, 283.8]] as const) site.build(o, u, v);
   // Aqui não chove: o chão é de terra clara, seca, e um lampião baixo continua aceso.
   site.lay(part(disc(DRY.r, 6), 'terra'), DRY.at[0], DRY.at[1], 0, 'scenery', 0.014);

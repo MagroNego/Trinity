@@ -32,7 +32,8 @@ export class Explorer {
   /** O que há para fazer agora, em uma frase. */
   task(): string {
     const { gifts, found } = this.journey;
-    if (gifts.includes('bosque') && gifts.includes('chuva')) return 'O outono e a chuva terminaram. Pela Praça do Portal se sobe ao Passo; a estrada do oeste leva ao Refúgio e à Torre.';
+    if (gifts.includes('neve') && gifts.includes('bosque') && gifts.includes('chuva')) return 'Três dons na lanterna. Falta a Torre de Babel, no Refúgio: siga a estrada do oeste.';
+    if (gifts.includes('bosque') && gifts.includes('chuva')) return 'O outono e a chuva terminaram. Pela Praça do Portal se sobe ao Passo: ache o único ponto onde a neve derrete.';
     if (gifts.includes('bosque')) return 'O outono terminou. Siga a estrada do sul até a Vila da Chuva e ache o único lugar que não molha.';
     if (found.includes('arvore')) return 'Vá até a árvore sem folhas, no sul da mata, e colha o outono.';
     return 'Ache a única árvore sem folhas do Bosque. Os mineiros chegaram perto: a mina fica a leste.';

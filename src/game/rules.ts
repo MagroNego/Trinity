@@ -411,7 +411,7 @@ export class Fight {
   /** Com quem dá para falar daqui, num lugar de descanso. */
   get near(): string | null {
     let best: string | null = null, far = 2.3;
-    for (const p of this.stage === 'refugio' || (this.place.land && this.stage === 'caminho') ? this.place.folk ?? [] : []) { const d = distance(p, this.hero) - (p.id === 'arvore' ? 1.6 : 0); if (d < far) { far = d; best = p.id; } }
+    for (const p of this.stage === 'refugio' || this.stage === 'caminho' ? this.place.folk ?? [] : []) { const d = distance(p, this.hero) - (p.id === 'arvore' ? 1.6 : 0); if (d < far) { far = d; best = p.id; } }
     return best;
   }
   /** O pouso ao alcance, se há calma para sentar. */

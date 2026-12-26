@@ -121,6 +121,7 @@ async function start(): Promise<Game> {
     closeMenu();
     cinema.clear();
     cinema.chapter(cardOf(id));
+    if (id === 'passo' && !journey.gifts.includes('neve')) after(4.6, () => explorer.say('passo'));
     if (id === 'bosque') after(4.6, () => { if (explorer.say('bosque')) explorer.say('mapa'); });
   };
   const toTitle = () => { playing = over = false; climbing = null; cinema.clear(); input.menu = true; lens = 1; pose('bosque'); applied(); menu.open('titulo'); };
@@ -131,7 +132,7 @@ async function start(): Promise<Game> {
     if (id === 'arca' || id === 'bau') { const at = fight.place.id; if (openChest(journey, at)) { saveJourney(journey); sound.play('compra'); hud.tell(`${CHESTS[at]!.coins} moedas e ${CHESTS[at]!.sparks} centelhas`); } return; }
     if (id === 'moinho') { explorer.say(journey.gifts.includes('bosque') ? 'moinho-solto' : 'moinho', !voice.busy); return; }
     if (id === 'raiz') { if (!voice.busy) explorer.say('raiz', true); explorer.reveal('arvore'); return; }
-    if (id === 'arvore' || id === 'seco') { reap(id); return; }
+    if (id === 'arvore' || id === 'seco' || id === 'degelo') { reap(id); return; }
     if (id === 'mirante') { if (!voice.busy) explorer.say('mirante', true); explorer.survey(bosqueLand); sound.play('passagem'); return; }
     if (id === 'roda') { if (cisterna.level !== cisterna.want) return; cisterna.turn(); sound.play('porta'); sound.splash(2, 0); hud.tell(cisterna.want ? 'a água sobe' : 'a água desce'); if (!explorer.say('roda') && !cisterna.want) explorer.say('fundo'); return; }
     if (id === 'portao') { if (cisterna.gate) return; cisterna.gate = true; journey.found.push('portao-cisterna'); saveJourney(journey); sound.play('porta'); hud.tell('o portão se abre'); return; }
@@ -143,7 +144,7 @@ async function start(): Promise<Game> {
     menu.talk(id as NeighborId);
   };
   /** Colhe o dom da terra: a árvore entrega as letras do que segurava, a lanterna as engole, e o lugar volta a andar. */
-  const HARVEST = { arvore: { gift: 'bosque', name: 'OUTONO', up: 3.4, words: ['FOLHA', 'TRIGO', 'VENTO', 'SEMENTE', 'COLHEITA'] }, seco: { gift: 'chuva', name: 'CHUVA', up: 2.6, words: ['GOTA', 'NUVEM', 'TELHA', 'ENXURRADA', 'QUARENTA ANOS'] } } as const;
+  const HARVEST = { arvore: { gift: 'bosque', name: 'OUTONO', up: 3.4, words: ['FOLHA', 'TRIGO', 'VENTO', 'SEMENTE', 'COLHEITA'] }, seco: { gift: 'chuva', name: 'CHUVA', up: 2.6, words: ['GOTA', 'NUVEM', 'TELHA', 'ENXURRADA', 'QUARENTA ANOS'] }, degelo: { gift: 'neve', name: 'CALOR', up: 2.2, words: ['BRASA', 'MÃO', 'SOPA', 'COBERTOR', 'PEDÁGIO'] } } as const;
   const reap = (id: keyof typeof HARVEST) => {
     const { gift, name, up, words } = HARVEST[id], tree = fight.place.folk!.find((p) => p.id === id)!, h = fight.hero;
     if (journey.gifts.includes(gift)) return;

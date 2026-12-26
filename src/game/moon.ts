@@ -33,6 +33,8 @@ export const MOON_SAYS = {
   'marco:vila': ['Uma mulher segurou a água do céu por quarenta anos. Aí soltou.', 'Tem um lugar aqui que não molha. Acha.'],
   'marco:seco': ['Seco. Nem a poeira se mexeu.'],
   'dom:chuva': ['Dois.', 'Agora ela pode terminar de cair.', 'Escuta. Fazia tempo que ninguém ouvia isso aqui: nada.'],
+  'passo': ['Cobravam calor de quem passava aqui. Só um pouquinho de cada um. Quando o último morreu, foi tudo com ele.', 'Tem um ponto onde a neve não pega. Acha.'],
+  'dom:neve': ['Três.', 'Eu não achei que você fosse chegar no três.', 'Anda. Falta a parte difícil, e ela é pra cima.'],
   'marco:saida-vila': ['Depois do portal é subida. E neve. Não reclama que eu avisei.'],
   'marco:saida-refugio': ['Lá tem um sino que toca quando alguém volta. Não toca muito.'],
   'fogueiras': ['Dessa fogueira dá pra ver a outra. Sentado, abre o mapa e escolhe: eu te levo.'],
