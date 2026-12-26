@@ -154,8 +154,12 @@ export class MaterialLibrary {
   /** @internal Incrementa a cada definição; as camadas usam para saber quando refazer a textura. */
   version = 0;
 
+  /** Última passada em toda definição, na criação e na troca. Serve para um perfil gráfico ajustar materiais sem que ninguém mais saiba. */
+  adapt: (name: string, def: AsciiMaterialDef) => AsciiMaterialDef = (_name, def) => def;
+
   define(name: string, def: AsciiMaterialDef): AsciiMaterialRecord {
     if (this.byName.has(name)) throw new Error(`Material "${name}" já foi definido`);
+    def = this.adapt(name, def);
     const id = this.records.length;
     if (id >= MAX_MATERIALS) throw new Error(`Limite de ${MAX_MATERIALS} materiais`);
     const made = this.make(id, name, def), record = { ...made, live: alive(made) };
@@ -170,7 +174,7 @@ export class MaterialLibrary {
    * lugar ou um personagem com outra paleta. O tipo do padrão não muda (ele faz parte do shader), e água fica de fora.
    */
   retune(name: string, def: AsciiMaterialDef): AsciiMaterialRecord {
-    const old = this.get(name), next = this.make(old.id, name, def);
+    const old = this.get(name), next = this.make(old.id, name, this.adapt(name, def));
     if (old.water || next.water) throw new Error(`Material "${name}": água não troca de aparência`);
     if (old.pattern?.kind !== next.pattern?.kind) throw new Error(`Material "${name}": o padrão era "${old.pattern?.kind ?? 'nenhum'}" e não pode virar "${next.pattern?.kind ?? 'nenhum'}"`);
     // Só o que está dentro de cada objeto muda: as peças prontas apontam para ele.

@@ -233,6 +233,12 @@ export class AsciiEngine {
   }
 
   /**
+   * Materiais que ficam na grade fina mesmo quando `add` pede o cenário. É por aqui que um perfil gráfico liga mais letras por tela sem mexer em
+   * quem monta a cena. Só vale para o que for adicionado depois.
+   */
+  fine: (material: string) => boolean = () => false;
+
+  /**
    * Coloca um objeto na cena, trocando os materiais dele e dos filhos pelos materiais ASCII. Para
    * prendê-lo a outro objeto, chame depois `pai.add(objeto)`.
    */
@@ -243,7 +249,8 @@ export class AsciiEngine {
     object.traverse((o) => {
       if (!(o as Mesh).isMesh) return;
       const mesh = o as Mesh, casts = options.castShadow ?? true, first = Array.isArray(mesh.material) ? mesh.material[0]! : mesh.material;
-      const layer = typeof options.layer === 'function' ? options.layer(mesh, first) : options.layer ?? 'scenery';
+      const asked = typeof options.layer === 'function' ? options.layer(mesh, first) : options.layer ?? 'scenery';
+      const layer = asked === 'scenery' && this.fine(typeof options.material === 'string' ? options.material : options.material(mesh, first)) ? 'detail' : asked;
       mesh.layers.set(THREE_LAYER[layer]);
       if (typeof casts === 'function' ? casts(mesh) : casts) mesh.layers.enable(CASTERS);
       this.originals.set(mesh, mesh.material);

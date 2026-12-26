@@ -7,7 +7,7 @@ export interface Graphics {
   scale: number;
   /** Células menores no quadro inteiro: 10 x 16 no cenário e 5 x 8 nos personagens. São 44% de células a mais. */
   fine: boolean;
-  /** A mata na grade fina. Só vale quando o jogo é montado. */
+  /** Mata e pedra na grade fina. Só vale quando o jogo é montado. */
   dense: boolean;
   glow: number;
   reflections: number;

@@ -41,7 +41,9 @@ O Trinity passa a ser um jogo de mundo aberto. Este documento separa o que já e
 - **Vida**: doze bandos de corvos que levantam voo, espantalhos, feno, carroças, nichos com vela, barcos e um segundo moinho, que já estava parado antes.
 - **O tempo muda andando**: a chuva começa na mata e aperta até a vila, sem cortina.
 - **As estradas valem nos dois sentidos** até a Praça do Portal, o Passo e o Refúgio, que ainda são lugares à parte, com cortina.
-- **Mata densa**, no perfil Cinema: copas, moitas e pedras na grade fina. Com a câmera andando, a troca de letra nessa grade caiu de 0,13% para 0,009%
+- **Letra miúda**, no perfil Cinema: mata, piso e parede de pedra na grade fina, e a laje aparece pelo tom e pela junta. Na cisterna, o quadro ficou 9% mais caro,
+  medido sem placa de vídeo, com a mesma troca de letra andando.
+- **Na mata**, só com copas, moitas e pedras: Com a câmera andando, a troca de letra nessa grade caiu de 0,13% para 0,009%
   das células por quadro; em troca o quadro ficou de 11 a 18% mais caro, medido sem placa de vídeo. Desliga-se em Opções.
 
 ## O que é plano
