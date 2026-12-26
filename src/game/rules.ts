@@ -137,6 +137,12 @@ export const WAVES = MOON.waves;
 const BOLD = [3, 4, 5] as const;
 const RISE = 0.9, HURT = 0.42, FALL = 1.5;
 /** Quanto falta para o golpe de quem revida, e por quanto tempo nada o interrompe. */
+/**
+ * Fora da arena da lua, de vez em quando ele segura a arma no alto antes de bater, e quem esquiva de memória esquiva cedo. Ele para com o braço já
+ * erguido, e sempre antes da hora de aparar: o sinal dela nunca acende à toa. Solto o golpe, ele salta até `leap` metros a mais atrás de quem fugiu.
+ */
+export const FEINT = { chance: 0.3, most: 0.6, least: 0.24, more: 0.34, leap: 2.6 } as const;
+export const feintAt = (from: number): number => Math.min(from * 0.66, from - PARRY.window - 0.02);
 const REACT = { windup: 0.34, hard: 0.9 } as const;
 
 export type BossMove = 'varrida' | 'reves' | 'talho' | 'salto' | 'gelo';
@@ -172,7 +178,7 @@ export type HeroAct =
   | { kind: 'despenca'; t: number }
   | { kind: 'caido'; t: number };
 export interface Hero extends Spot { x: number; z: number; heading: number; speed: number; life: number; moon: number; act: HeroAct | null; /** Ninguém o acerta por mais este tempo. */ safe: number; dash: number; rest: Record<Spell, number>; /** Por quanto tempo a lâmina ainda fica acesa. */ lit: number; /** Para onde a mira aponta, em radianos; `null` sem mira. */ look: number | null; /** Quem ele acabou de aparar, e por quanto tempo ainda dá para revidar. */ opening: { target: Foe | Boss; left: number } | null }
-export interface Foe extends Spot { id: number; kind: FoeKind; x: number; z: number; heading: number; speed: number; life: number; state: 'nasce' | 'anda' | 'golpe' | 'ferido' | 'ar' | 'aparado' | 'morto'; t: number; rest: number; struck: boolean; push: { x: number; z: number }; side: number; /** Altura e velocidade, no ar. */ y: number; vy: number; /** Foi cravado: ao cair, fere em volta. */ slam: boolean; /** Segundos que a marca da lua ainda dura. */ mark: number; /** Cortes seguidos que levou, e por quanto tempo nada o interrompe. */ fed: number; hard: number }
+export interface Foe extends Spot { id: number; kind: FoeKind; x: number; z: number; heading: number; speed: number; life: number; state: 'nasce' | 'anda' | 'golpe' | 'ferido' | 'ar' | 'aparado' | 'morto'; t: number; rest: number; struck: boolean; push: { x: number; z: number }; side: number; /** Altura e velocidade, no ar. */ y: number; vy: number; /** Foi cravado: ao cair, fere em volta. */ slam: boolean; /** Segundos que a marca da lua ainda dura. */ mark: number; /** Cortes seguidos que levou, e por quanto tempo nada o interrompe. */ fed: number; hard: number; /** Quanto ele ainda segura a arma no alto antes de bater, e quantos metros a mais salta depois disso. */ feint: number; leap: number }
 export interface Boss extends Spot { guard: Guardian; x: number; z: number; heading: number; speed: number; life: number; phase: 1 | 2; state: 'desce' | 'anda' | 'aparada' | 'joelhos' | 'vencida' | BossMove; t: number; rest: number; struck: boolean; hurt: number; /** Segundos que a marca da lua ainda dura. */ mark: number; /** Altura do salto. */ y: number; jump: { from: Spot; to: Spot } | null; rains: number; rainRest: number }
 /** O que corre em linha: a crescente, no ar, e a fenda do cometa, no chão. */
 export interface Crescent extends Spot { id: number; kind: 'crescente' | 'fenda'; x: number; z: number; heading: number; t: number; hit: Set<object>; /** Já saiu de um eclipse: outro não a prende. */ free?: boolean }
@@ -805,9 +811,9 @@ export class Fight {
         if (heavy) { t.vy = AIR.slam; t.slam = true; } else if (!t.slam) t.vy = Math.max(t.vy, AIR.keep);
       } else if (t.hard <= 0 && (!FOES[t.kind].tough || heavy)) {
         t.fed++;
-        if (t.fed >= FOES[t.kind].grit && !heavy) {
+        if (t.fed >= Math.max(2, Math.round(FOES[t.kind].grit / this.nerve)) && !heavy) {
           // Cansou de apanhar: firma o pé e revida. O golpe dele acende como os outros, e se apara como os outros.
-          Object.assign(t, { fed: 0, hard: REACT.hard, state: 'golpe', t: Math.max(0, FOES[t.kind].from - REACT.windup), struck: false, heading: toward(t, this.hero), push: { x: 0, z: 0 } });
+          Object.assign(t, { fed: 0, hard: REACT.hard, feint: 0, leap: 0, state: 'golpe', t: Math.max(0, FOES[t.kind].from - REACT.windup), struck: false, heading: toward(t, this.hero), push: { x: 0, z: 0 } });
           this.events.push({ type: 'revida', foe: t });
         } else { t.state = 'ferido'; t.t = 0; }
       }
@@ -964,9 +970,10 @@ export class Fight {
   // --------------------------------------------------------------------------------------------------------- inimigos
 
   private get tier() { return this.place.tier ?? { life: 1, harm: 1, gain: 1 }; }
+  private get nerve(): number { return this.place.tier?.nerve ?? 1; }
 
   private spawn(kind: FoeKind, at: Spot): Foe {
-    const foe: Foe = { id: ++this.ids, kind, x: at.x, z: at.z, heading: toward(at, this.hero), speed: 0, life: Math.round(FOES[kind].life * this.tier.life), state: 'nasce', t: 0, rest: 0.5 + this.roll(), struck: false, y: 0, vy: 0, slam: false, mark: 0, fed: 0, hard: 0, push: { x: 0, z: 0 }, side: this.roll() < 0.5 ? -1 : 1 };
+    const foe: Foe = { id: ++this.ids, kind, x: at.x, z: at.z, heading: toward(at, this.hero), speed: 0, life: Math.round(FOES[kind].life * this.tier.life), state: 'nasce', t: 0, rest: 0.5 + this.roll(), struck: false, y: 0, vy: 0, slam: false, mark: 0, fed: 0, hard: 0, feint: 0, leap: 0, push: { x: 0, z: 0 }, side: this.roll() < 0.5 ? -1 : 1 };
     this.foes.push(foe);
     this.events.push({ type: 'nasce', foe });
     return foe;
@@ -1000,13 +1007,15 @@ export class Fight {
     else if (f.state === 'ferido') { if (f.t >= HURT) this.shift(f, 'anda'); }
     else if (f.state === 'aparado') { if (f.t >= PARRY.daze) { f.rest = k.rest * 0.6; this.shift(f, 'anda'); } }
     else if (f.state === 'golpe') {
+      const top = feintAt(k.from);
+      if (f.feint > 0 && f.t > top) { f.feint = Math.max(0, f.feint - (f.t - top)); f.t = top; f.heading = turnTo(f.heading, toward(f, h), 6 * dt); f.leap = clamp(distance(f, h) - k.reach, 0, FEINT.leap); }
       // Até o meio do preparo ele ainda mira; depois, quem sai da frente escapa.
       if (f.t < k.from * 0.62) f.heading = turnTo(f.heading, toward(f, h), 6 * dt);
       // No corte ele se joga para a frente, até encostar.
-      const a = k.from - 0.14, part = (clamp((f.t - a) / (k.to - a), 0, 1) - clamp((was - a) / (k.to - a), 0, 1)) * k.lunge;
+      const a = k.from - 0.14, part = (clamp((f.t - a) / (k.to - a), 0, 1) - clamp((was - a) / (k.to - a), 0, 1)) * (k.lunge + f.leap);
       if (part > 0 && distance(f, h) > k.radius + HERO.radius + 0.4) { dx += Math.sin(f.heading) * part; dz += Math.cos(f.heading) * part; }
       if (!f.struck && f.t > k.from && was < k.to && this.reaches(f, k.reach, k.arc)) { f.struck = true; this.strike(k.damage, f.heading, f); }
-      if (f.t >= k.end) { f.rest = k.rest * (0.7 + this.roll() * 0.7); this.shift(f, 'anda'); }
+      if (f.t >= k.end) { f.rest = (k.rest * (0.7 + this.roll() * 0.7)) / this.nerve; this.shift(f, 'anda'); }
     } else if (f.state === 'anda') {
       f.rest = Math.max(0, f.rest - dt);
       if (f.t > 1.2) f.fed = 0;
@@ -1014,7 +1023,7 @@ export class Fight {
       // Só quem está na vez chega perto; os outros rodeiam a uns três metros.
       const turn = f.rest <= 0 && busy < bold && h.life > 0, near = turn ? k.reach * 0.72 : 3 + (f.id % 3) * 0.45;
       f.heading = turnTo(f.heading, angle, 5 * dt);
-      if (turn && away < k.reach * 0.86 && Math.abs(wrapAngle(angle - f.heading)) < 0.35) { f.struck = false; this.shift(f, 'golpe'); }
+      if (turn && away < k.reach * 0.86 && Math.abs(wrapAngle(angle - f.heading)) < 0.35) { f.struck = false; f.leap = 0; f.feint = this.place.tier && this.roll() < Math.min(FEINT.most, FEINT.chance * this.nerve) ? FEINT.least + FEINT.more * this.roll() : 0; this.shift(f, 'golpe'); }
       else {
         const go = clamp((away - near) * 2, -0.55, 1), round = turn ? 0 : 0.42 * f.side * clamp(1.4 - Math.abs(away - near), 0, 1);
         const mx = Math.sin(angle) * go + Math.cos(angle) * round, mz = Math.cos(angle) * go - Math.sin(angle) * round;

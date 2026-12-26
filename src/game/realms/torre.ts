@@ -32,7 +32,7 @@ const WAVES: readonly (readonly (readonly FoeKind[])[])[] = [
 ];
 export const floorLayout = (n: number): Layout => ({
   id: FLOORS[n - 1]!.id, origin: { x: 860 + 150 * ((n - 1) % 4), z: 170 * Math.floor((n - 1) / 4) }, path: [[0, R + 5.6, 1.1], [0, R + 2, 1.1]], leash: 1.35, gate: 1.9, arena: [0, 0, R], ambush: { at: [0, 0], wake: 0, foes: [] },
-  waves: WAVES[n - 1]!, more: { boss: FLOORS[n - 1]!.guard, climb: n < FLOORS.length, tier: { life: 1 + 0.2 * (n - 1), harm: 1 + 0.12 * (n - 1), gain: 1 + 0.3 * (n - 1) } },
+  waves: WAVES[n - 1]!, more: { boss: FLOORS[n - 1]!.guard, climb: n < FLOORS.length, tier: { life: 1 + 0.2 * (n - 1), harm: 1 + 0.12 * (n - 1), gain: 1 + 0.3 * (n - 1), nerve: 1 + 0.08 * (n - 1) } },
 });
 
 // ------------------------------------------------------------------------------------------------------------- as paletas
