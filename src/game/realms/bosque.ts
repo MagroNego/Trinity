@@ -1,6 +1,7 @@
 /** O Bosque das Folhas: uma região inteira de outono parado. O que há nela está em `src/world/bosque.ts`; aqui se monta o que se vê. */
 import { boat, cart, Crows, haystack, scarecrow, shrine } from '../../models/life';
-import { FIELDS, FLOCKS, LEAVINGS, OLD_MILL } from '../../world/bosque';
+import { rainVillage } from './chuva';
+import { DRY, FIELDS, FLOCKS, LEAVINGS, OLD_MILL, VILLAGE } from '../../world/bosque';
 import { REFUGIO_AIR } from './refugio';
 import { VILA_AIR } from './vila';
 import { CylinderGeometry, type Object3D, Shape, ShapeGeometry, Vector2 } from 'three';
@@ -16,7 +17,7 @@ import { bare, column } from '../arena';
 import { createFall, FALL_LOOK, slopeWoods } from '../../demo/scene';
 import { snowfall } from '../../models/highland';
 import { type Bed, drift, foamLines, gravel, LEVEL, riverStones, stoneFoam } from '../../models/river';
-import { byName, dress, FACING, frame, type Layout, type Realm, Site, Tiles, wild } from './common';
+import { type Air, byName, dress, FACING, frame, type Layout, type Realm, Site, Tiles, wild } from './common';
 import { type Nursery, Terrain } from './terra';
 
 const spot = (id: string) => BOSQUE.marks.find((m) => m.id === id)!.at;
@@ -30,8 +31,8 @@ export const LAYOUT: Layout = {
   more: { land: bosqueLand, camps: bosqueLand.camps },
   // O primeiro fica na beira do lago; os outros, ao longo das estradas.
   rests: [[18.2, 1.3, 0.35], ...BOSQUE.marks.filter((m) => m.kind === 'pouso').map((m, i) => [...m.at, 0.25 - 0.2 * i] as const)],
-  doors: [['mina', 99, 62.6, 0], ['cisterna', 12, 187.6, 0], ['pomar', -116, 112, 0], ['vila', 111.4, 235.4, Math.PI], ['refugio', -128.4, 28.4, Math.PI / 2]],
-  folk: [['arvore', ...spot('arvore')], ['moinho', 36, 107.6]],
+  doors: [['mina', 99, 62.6, 0], ['cisterna', 12, 187.6, 0], ['pomar', -116, 112, 0], ['vila', 94, 314, Math.PI], ['casa', 108.3, 262.3, 0], ['refugio', -128.4, 28.4, Math.PI / 2]],
+  folk: [['seco', ...DRY.at], ['arvore', ...spot('arvore')], ['moinho', 36, 107.6]],
 };
 /** A laje do lago, a partir da queda. */
 const PERCH = [-0.55, 4.35] as const;
@@ -126,6 +127,7 @@ export function bosque(engine: AsciiEngine): Realm {
   // A corda que sobe para o pomar, e o buraco de onde ele saiu.
   site.lay(part(disc(4.6, 4), 'terra'), -116, 110, 0, 'scenery', 0.005);
   site.build(skyRope(), -116, 110.6, FACING, 'detail');
+  rainVillage(site, disc);
   // Placas nas encruzilhadas, viradas para quem vem.
   for (const [u, v, ...ways] of [[4, 21.6, 1, -1], [21.6, 92.6, 1, -1], [-59.6, 42, 1, -1], [108.4, 230.4, 1], [-124.4, 26.2, -1], [60.6, 124, -1]] as const) site.build(signpost(...ways), u, v);
   // A árvore que se procura: a única sem folhas, num chão que as outras não tocam.
@@ -144,14 +146,15 @@ export function bosque(engine: AsciiEngine): Realm {
     grade: { saturation: 0.95, contrast: 1.08, light: [1.02, 1, 0.97], shadow: [0.008, 0.012, 0.045] }, shafts: 0.1, halos: 0.3, lamp: 0.2,
   }, [{ at: site.at(fu + PERCH[0], fv + PERCH[1]), up: 1.4, zoom: 120 }, { at: site.at(au, -1), up: 1.2, zoom: 96 }]);
   const heard: 'corvo'[] = [];
-  let spin = 0.42, free = 0;
+  let spin = 0.42, free = 0, calm = 0, clearing: Air = VILA_AIR;
+  const { shelter } = engine.weather.rain, dry = site.at(...DRY.at);
   return {
     // Mais longe que num corredor: numa terra aberta é preciso ver em volta.
     ...realm, terrain, heard, zoom: [138, 146],
     // Perto das saídas o tempo já é o do vizinho: a chuva começa antes da Vila.
-    near: [{ at: bosqueLand.mark('saida-vila'), r: 42, most: 0.9, air: VILA_AIR, place: 'vila' }, { at: bosqueLand.mark('saida-refugio'), r: 30, most: 0.6, air: REFUGIO_AIR, place: 'refugio' }],
+    near: [{ at: bosqueLand.mark('vila'), r: 84, core: 34, most: 1, get air() { return clearing; }, place: 'vila' }, { at: bosqueLand.mark('saida-refugio'), r: 30, most: 0.6, air: REFUGIO_AIR, place: 'refugio' }],
     // Perto do que é grande, o quadro abre: a cachoeira, o moinho, a boca da mina e a árvore.
-    views: [{ at: site.at(20.2, 3), r: 4.6, zoom: 84, up: 3.6, lift: 1.4 }, { at: site.at(mu, mv + 5), r: 6, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(OLD_MILL[0], OLD_MILL[1] + 5.4), r: 5, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(99, 64), r: 4.2, zoom: 112, up: 1.6, lift: 0.4 }, { at: site.at(-116, 112.6), r: 5, zoom: 88, up: 3.4, lift: 1.2 }, { at: site.at(12, 188.4), r: 4.4, zoom: 112, up: 1.2, lift: 0.3 }, { at: site.at(tu, tv + 0.6), r: 6.4, zoom: 88, up: 2.6, lift: 0.8 }],
+    views: [{ at: site.at(20.2, 3), r: 4.6, zoom: 84, up: 3.6, lift: 1.4 }, { at: site.at(mu, mv + 5), r: 6, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(OLD_MILL[0], OLD_MILL[1] + 5.4), r: 5, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(...VILLAGE.at), r: 9, zoom: 100, up: 0.8, lift: 0.2 }, { at: site.at(99, 64), r: 4.2, zoom: 112, up: 1.6, lift: 0.4 }, { at: site.at(-116, 112.6), r: 5, zoom: 88, up: 3.4, lift: 1.2 }, { at: site.at(12, 188.4), r: 4.4, zoom: 112, up: 1.2, lift: 0.3 }, { at: site.at(tu, tv + 0.6), r: 6.4, zoom: 88, up: 2.6, lift: 0.8 }],
     update(time, dt, hero) {
       realm.update(time, dt, hero);
       for (const f of flocks) if (f.update(time, dt, hero)) heard.push('corvo');
@@ -163,6 +166,11 @@ export function bosque(engine: AsciiEngine): Realm {
       // Quem chega com o dom já colhido encontra o lugar mudado; quem colhe agora vê acontecer.
       if (dt === 0) free = done; else free += Math.min(Math.abs(done - free), dt / 9) * Math.sign(done - free);
       terrain.shed(free);
+      // Colhido o dom da vila, a chuva para aos poucos, e o chão seca depois dela.
+      const over = realm.place.freed?.('chuva') ? 1 : 0;
+      if (dt === 0) calm = over; else calm += Math.min(Math.abs(over - calm), dt / 10) * Math.sign(over - calm);
+      if (clearing === VILA_AIR ? calm > 0 : clearing.rain !== VILA_AIR.rain * (1 - calm)) clearing = calm > 0 ? { ...VILA_AIR, rain: VILA_AIR.rain * (1 - calm), wet: VILA_AIR.wet * (1 - 0.55 * calm), fog: { ...VILA_AIR.fog, density: VILA_AIR.fog.density * (1 - 0.6 * calm) }, sky: { ...VILA_AIR.sky, intensity: VILA_AIR.sky.intensity * (1 + 0.5 * calm) } } : VILA_AIR;
+      shelter.set(dry.x, dry.z, DRY.r);
       mill.turn((spin += dt * (0.55 * free + 0.012 * Math.sin(time * 0.7))));
     },
   };

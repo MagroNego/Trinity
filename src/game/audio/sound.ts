@@ -111,10 +111,10 @@ export class Sound {
     for (const k of ['rain', 'wind', 'water', 'fire', 'hollow'] as const) this.beds.get(k)!.gain.setTargetAtTime((a[k] ?? 0) * LOUD[k], this.ctx.currentTime, 0.7);
   }
   /** Perto de uma divisa: o fundo do vizinho já se ouve um pouco. */
-  border(place: string | null, k: number): void {
+  border(place: string | null, k: number, rain = 1): void {
     if (!this.ctx) return;
     const a = AMBIENCES[this.place] ?? AMBIENCES['vila']!, b = place ? AMBIENCES[place] ?? a : a;
-    for (const s of ['rain', 'wind', 'water', 'fire', 'hollow'] as const) this.beds.get(s)!.gain.setTargetAtTime(((a[s] ?? 0) * (1 - k) + (b[s] ?? 0) * k) * LOUD[s], this.ctx.currentTime, 0.4);
+    for (const s of ['rain', 'wind', 'water', 'fire', 'hollow'] as const) this.beds.get(s)!.gain.setTargetAtTime(((a[s] ?? 0) * (1 - k) + (b[s] ?? 0) * k * (s === 'rain' ? Math.min(1, rain * 1.4) : 1)) * LOUD[s], this.ctx.currentTime, 0.4);
   }
   /** O pé batendo na água: um passo é 1, uma investida é 2. */
   splash(force: number, pan: number): void {

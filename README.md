@@ -2,8 +2,8 @@
 
 Engine gráfica ASCII para jogos 3D, em TypeScript e WebGL2, e um jogo curto feito com ela. A engine
 (`src/engine`) é só a parte gráfica: cena, câmera, luz, animação e desenho em caracteres. O jogo
-(`src/game`) tem as regras, os menus, quatro capítulos (o bosque, a vila, o passo de neve e a arena da lua, com uma valquíria
-no fim), um refúgio com lojas e igreja e a Torre de Babel, de dez andares, com hordas e um guardião em cada um.
+(`src/game`) tem as regras, os menus, um Bosque aberto com mapa, riachos, moinhos e três masmorras (uma mina, uma cisterna alagada e um
+pomar no ar), mais a vila, o passo de neve, a arena da lua, um refúgio com lojas e igreja e a Torre de Babel, de dez andares.
 
 **Situação:** as quatro etapas estão implementadas: [1](docs/etapa-1.md) (cena, câmera e célula),
 [2](docs/etapa-2.md) (personagem andando), [3](docs/etapa-3.md) (água, chuva, neblina, sombras e luzes) e
@@ -11,7 +11,8 @@ no fim), um refúgio com lojas e igreja e a Torre de Babel, de dez andares, com 
 de [cores, magia e personagem](docs/cores-e-personagem.md), outra de
 [cachoeira, rio, folhas e montante](docs/agua-folhas-montante.md), a do
 [jogo: foice, arena e valquíria](docs/arena-da-lua.md) e a de
-[lente, mundo, menus, refúgio e torre](docs/mundo-e-menus.md) e [combate, som, torre por fora, salas e programa](docs/mundo-vivo.md). A meta de 60 FPS em
+[lente, mundo, menus, refúgio e torre](docs/mundo-e-menus.md) e [combate, som, torre por fora, salas e programa](docs/mundo-vivo.md). O [mundo aberto](docs/mundo-aberto.md) está em andamento, com a
+[lore](docs/lore.md) que o guia. A meta de 60 FPS em
 1080p na RX 6650 XT **ainda não foi medida**.
 
 **Para usar no seu jogo:** [referência da API](docs/api.md).

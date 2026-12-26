@@ -78,7 +78,7 @@ export interface Realm {
   /** O que se ouviu desde a última vez. Quem toca é o jogo, e esvazia. */
   heard?: 'corvo'[];
   /** Divisas: perto delas o ar já é um pouco o do lugar de lá, até `most` de 0 a 1. */
-  near?: readonly { readonly at: Spot; readonly r: number; readonly most: number; readonly air: Air; readonly place: string }[];
+  near?: readonly { readonly at: Spot; readonly r: number; /** Até esta distância o ar é inteiro o de lá. */ readonly core?: number; readonly most: number; readonly air: Air; readonly place: string }[];
   /** O terreno que se monta em volta do jogador, numa terra aberta. */
   terrain?: { readonly count: number };
   place: Place;

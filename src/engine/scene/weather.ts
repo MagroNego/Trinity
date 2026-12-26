@@ -1,5 +1,5 @@
 import { Ripples } from './ripples';
-import { Color, type ColorRepresentation, Vector2 } from 'three';
+import { Color, type ColorRepresentation, Vector2, Vector3 } from 'three';
 import type { MaterialLibrary } from '../materials/library';
 
 /** Neblina presa ao mundo, mais densa perto do chão. */
@@ -23,6 +23,8 @@ export interface Rain {
   /** Comprimento do risco, em unidades. */
   length: number;
   color: Color;
+  /** Um círculo no chão onde não chove nem molha: x, z e raio. Com raio zero, não há. */
+  readonly shelter: Vector3;
 }
 
 const color = (c: ColorRepresentation) => new Color(c);
@@ -42,7 +44,7 @@ export class Weather {
   readonly fog: Fog = { density: 0, height: 0.6, base: 0, patches: 0.6, color: color('#c3d2e6') };
   /** Chão molhado, 0..1: poças que espelham, onde a superfície está deitada. Precisa de `engine.optics.reflections`. */
   wet = 0;
-  readonly rain: Rain = { amount: 0, speed: 7, length: 0.42, color: color('#a9c1dc') };
+  readonly rain: Rain = { shelter: new Vector3(), amount: 0, speed: 7, length: 0.42, color: color('#a9c1dc') };
 
   /** Os anéis e os rastros de quem anda na água. */
   readonly ripples = new Ripples();

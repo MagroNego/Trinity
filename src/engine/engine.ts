@@ -459,7 +459,7 @@ export class AsciiEngine {
     const { focus, range, air } = this.cues('scenery'), eye = view.back.dot(this.camera.object.position), at = this.focusOn ? eye - view.back.dot(this.focusOn) : focus;
     const r = this.opticsPass.render(o, {
       renderer: this.renderer, camera: this.camera, layers: { scenery, detail: this.detailed ? detail : null, character }, frames, mask,
-      focus: at, range, velocity, wet: Math.min(1, Math.max(0, this.weather.wet)), rain: this.weather.uniforms.uRain.value, air,
+      focus: at, range, velocity, wet: Math.min(1, Math.max(0, this.weather.wet)), rain: this.weather.uniforms.uRain.value, shelter: this.weather.rain.shelter, air,
     });
     u.uAired.value = r.air !== null; u.tAir.value = r.air;
     u.uMirrored.value = r.mirror !== null; u.tMirror.value = r.mirror; u.tLetter.value = r.mirrored;

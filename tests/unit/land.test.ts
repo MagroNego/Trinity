@@ -54,6 +54,17 @@ describe('terra aberta', () => {
       expect(b.gap).toBeLessThan(DASH.distance - 0.6);
     }
   });
+  it('todo vau e toda ponte inteira se atravessam andando, quadro a quadro, nos dois sentidos', () => {
+    const ways = [...land.def.fords.map((k) => { const p = land.at(...k.at), s = land.streams.near(p.x, p.z); return { id: k.id, x: p.x - s.dz * s.across, z: p.z + s.dx * s.across, dx: s.dz, dz: -s.dx, half: s.half }; }), ...land.bridges.filter((b) => !b.gap).map((b) => ({ ...b, half: b.length / 2 }))];
+    for (const w of ways) for (const side of [1, -1]) for (const off of [-0.8, 0, 0.8]) {
+      const f = new Fight(place.start, 3, place), at = (k: number) => ({ x: w.x + w.dx * k - w.dz * off, z: w.z + w.dz * k + w.dx * off }), from = at((w.half + 1.6) * side), to = at(-(w.half + 1.2) * side);
+      for (const c of land.camps) f.woken.add(c.id);
+      Object.assign(f.hero, from);
+      const left = () => Math.hypot(to.x - f.hero.x, to.z - f.hero.z);
+      for (let i = 0; i < 60 * 6 && left() > 0.5; i++) f.update(1 / 60, { x: (to.x - f.hero.x) / left(), z: (to.z - f.hero.z) / left() });
+      expect(left(), `${w.id}, lado ${side}, a ${off} m do meio`).toBeLessThan(0.5);
+    }
+  });
   it('no vau se anda mais devagar', () => {
     const f = new Fight(place.start, 3, place), at = land.at(...BOSQUE.fords[0]!.at), s = land.streams.near(at.x, at.z);
     for (const c of land.camps) f.woken.add(c.id);

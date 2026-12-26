@@ -69,7 +69,7 @@ export interface Worlds {
   /** Quem quiser saber que o ar mudou. */
   onAir: (air: Air) => void;
   /** Perto de uma divisa: qual vizinho, e quanto do ar dele já chegou. */
-  onBorder: (place: string | null, k: number) => void;
+  onBorder: (place: string | null, k: number, rain: number) => void;
 }
 
 /** `home` são os objetos da cena de origem: o quintal, a trilha e a arena da lua. */
@@ -103,14 +103,16 @@ export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 
     grade: { saturation: line(a.grade.saturation, b.grade.saturation, k), contrast: line(a.grade.contrast, b.grade.contrast, k), light: a.grade.light.map((v, i) => line(v, b.grade.light[i]!, k)) as [number, number, number], shadow: a.grade.shadow.map((v, i) => line(v, b.grade.shadow[i]!, k)) as [number, number, number] },
     shafts: a.shafts, halos: a.halos, lamp: a.lamp,
   });
-  let far = 0;
+  let far = 0, wetter = 0;
   const border = (hero: Spot) => {
-    const n = now.near?.find((m) => Math.hypot(m.at.x - hero.x, m.at.z - hero.z) < m.r), t = n ? 1 - Math.hypot(n.at.x - hero.x, n.at.z - hero.z) / n.r : 0, k = n ? n.most * t * t * (3 - 2 * t) : 0;
+    const n = now.near?.find((m) => Math.hypot(m.at.x - hero.x, m.at.z - hero.z) < m.r), t = n ? Math.min(1, (n.r - Math.hypot(n.at.x - hero.x, n.at.z - hero.z)) / (n.r - (n.core ?? 0))) : 0, k = n ? n.most * t * t * (3 - 2 * t) : 0;
     // O sol não sai do lugar: só a cor e a força dele mudam. Passo de 1%: menos que isso não se vê, e refaria a conta à toa.
-    if (Math.abs(k - far) < 0.01 && !(k === 0 && far !== 0)) return;
+    const dry = n?.air.rain ?? 0;
+    if (Math.abs(k - far) < 0.01 && Math.abs(dry - wetter) < 0.01 && !(k === 0 && far !== 0)) return;
     far = k;
+    wetter = dry;
     breathe(n ? between(now.air, n.air, k) : now.air);
-    worlds.onBorder(n?.place ?? null, k);
+    worlds.onBorder(n?.place ?? null, k, n && now.near ? n.air.rain : 1);
   };
   const rooms = new Map<RoomId, Realm>();
   let stairs: Stairs | null = null;
@@ -131,7 +133,7 @@ export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 
       let realm = built.get(next);
       if (!realm) built.set(next, (realm = floorOf(next) ? torre(engine, next as FloorId) : makers[next as keyof typeof makers](engine, demo.model)));
       id = next;
-      realm.place.freed = () => worlds.freed(next);
+      realm.place.freed = (gift = next) => worlds.freed(gift);
       return show(realm);
     },
     opened: () => false, freed: () => false,

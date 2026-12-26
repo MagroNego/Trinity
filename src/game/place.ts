@@ -65,8 +65,8 @@ export interface Place {
   readonly land?: Ground;
   /** Grupos à espera pelo caminho. Com eles, a emboscada não conta. */
   readonly camps?: readonly Camp[];
-  /** O dom desta terra já foi colhido? Quem sabe é a jornada. */
-  freed?: () => boolean;
+  /** O dom desta terra já foi colhido? Ou outro, pelo nome. Quem sabe é a jornada. */
+  freed?: (gift?: string) => boolean;
   /** Pousos: um tronco e um círculo de pedras. Sentado ali, para onde ele olha. */
   readonly rests?: readonly (Spot & { readonly heading: number; /** Já tem fogo ali: não precisa do tronco nem das pedras. */ readonly bare?: boolean })[];
 }
