@@ -2,7 +2,7 @@ import {
   BufferAttribute, Color, type ColorRepresentation, Box3, CustomBlending, DataTexture, FloatType, Frustum, HalfFloatType, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter,
   LinearMipmapLinearFilter, Matrix4, Mesh, Object3D, OneFactor, OneMinusSrcAlphaFactor, RGBAFormat, Scene, ShaderMaterial, type Texture, Vector2, Vector3, Vector4, type WebGLRenderer, WebGLRenderTarget, NearestFilter, PlaneGeometry,
 } from 'three';
-import { bitmapTexture } from '../ascii/compose-pass';
+import { sheetTexture } from '../ascii/compose-pass';
 import type { AsciiLayer } from '../ascii/layer';
 import { CHARSET, CONTOUR_ONLY, GlyphAtlas, glyphIndex } from '../atlas/glyph-atlas';
 import type { GridCamera, GridFrame } from '../camera/grid-camera';
@@ -269,7 +269,7 @@ export class LoosePass {
   drawn = 0;
 
   constructor(weather: Weather, lights: LightUniforms) {
-    this.bitmap = bitmapTexture(new GlyphAtlas({ cellWidth: STORED.width, cellHeight: STORED.height, samplesX: 1, samplesY: 1, weight: 'heavy' }));
+    this.bitmap = sheetTexture([new GlyphAtlas({ cellWidth: STORED.width, cellHeight: STORED.height, samplesX: 1, samplesY: 1, weight: 'heavy' })]);
     this.bitmap.minFilter = LinearMipmapLinearFilter;
     this.bitmap.magFilter = LinearFilter;
     this.bitmap.generateMipmaps = true;

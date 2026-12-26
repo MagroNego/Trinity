@@ -3,7 +3,6 @@ import { GlyphAtlas, type FontWeight } from '../atlas/glyph-atlas';
 import type { GridFrame } from '../camera/grid-camera';
 import type { MaterialLibrary } from '../materials/library';
 import { GBuffer } from '../scene/gbuffer';
-import { bitmapTexture } from './compose-pass';
 import { createEdgePass } from './edge-pass';
 import { createSelectPass } from './select-pass';
 
@@ -42,7 +41,6 @@ export interface LayerPass {
 export class AsciiLayer {
   readonly atlas: GlyphAtlas;
   readonly gbuffer = new GBuffer();
-  readonly bitmap: DataTexture;
   private readonly edges: WebGLRenderTarget;
   private cells: [WebGLRenderTarget, WebGLRenderTarget];
   private readonly edgePass = createEdgePass();
@@ -60,7 +58,6 @@ export class AsciiLayer {
 
   constructor(readonly options: LayerOptions) {
     this.atlas = new GlyphAtlas(options);
-    this.bitmap = bitmapTexture(this.atlas);
     this.selectPass = createSelectPass(this.atlas);
     this.edges = new WebGLRenderTarget(1, 1, {
       type: UnsignedByteType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false,
@@ -177,7 +174,6 @@ export class AsciiLayer {
     this.gbuffer.dispose();
     this.edges.dispose();
     for (const c of this.cells) c.dispose();
-    this.bitmap.dispose();
     this.materialTexture?.dispose();
     this.selectPass.uniforms.tShapes.value?.dispose();
     this.selectPass.uniforms.tTemplates.value?.dispose();

@@ -6,19 +6,27 @@ import { FullscreenPass } from './fullscreen';
  * Um fragmento por célula do cenário: quem mais ocupa o lugar dela e quão perto, atrás do personagem, ela
  * está. A composição lê isso uma vez por pixel em vez de procurar de novo.
  *   r: personagem; g: detalhe; b e a: halo do personagem sobre o cenário e sobre o detalhe
+ * A segunda saída é a gota de chuva da célula: a cor dela e, no alfa, 1 mais o índice do glifo; 0, não há gota.
  */
 const FRAGMENT = /* glsl */ `
 precision highp float;
 precision highp int;
 precision highp sampler2D;
 layout(location = 0) out vec4 oMask;
+layout(location = 1) out vec4 oDrop;
+uniform bool uRaining;
+uniform sampler2D tRainGlyph, tRainInk;
 uniform sampler2D tSceneInk, tActorGlyph, tActorInk, tDetailGlyph, tDetailInk;
 uniform bool uDetailed;
 uniform ivec2 uOffset, uCell, uFine, uActorOffset, uDetailOffset;
 
 void main() {
   ivec2 corner = ivec2(gl_FragCoord.xy) * uCell - uOffset;
-  oMask = vec4(0.0);
+  oMask = oDrop = vec4(0.0);
+  if (uRaining) {
+    vec4 drop = texelFetch(tRainGlyph, ivec2(gl_FragCoord.xy), 0);
+    if (drop.g > 0.0) oDrop = vec4(texelFetch(tRainInk, ivec2(gl_FragCoord.xy), 0).rgb, 1.0 + floor(drop.r * 255.0 + 0.5));
+  }
   float scene = texelFetch(tSceneInk, ivec2(gl_FragCoord.xy), 0).a, detail = 0.0;
   if (uDetailed) {
     ivec2 low = corner + uDetailOffset, from = max(low, ivec2(0)) / uFine, to = min(max(low + uCell - 1, ivec2(0)) / uFine, textureSize(tDetailGlyph, 0) - 1);
@@ -47,7 +55,7 @@ export function createMaskPass() {
   const tex = () => ({ value: null as Texture | null }), pair = () => ({ value: new Vector2() });
   return new FullscreenPass('ascii:mask', FRAGMENT, {
     tSceneInk: tex(), tActorGlyph: tex(), tActorInk: tex(), tDetailGlyph: tex(), tDetailInk: tex(),
-    uDetailed: { value: false },
+    uDetailed: { value: false }, uRaining: { value: false }, tRainGlyph: tex(), tRainInk: tex(),
     uOffset: pair(), uCell: pair(), uFine: pair(), uActorOffset: pair(), uDetailOffset: pair(),
   });
 }
