@@ -23,7 +23,7 @@ const SIZE = 0.8;
  * Ela pende da mão por uma corrente. Se a mão está na frente do corpo, a corrente abre para o lado até a lanterna sair da
  * silhueta: `ASIDE` metros do peito, na tela. `DROP` é da mão até a argola; `REACH`, até onde a corrente estica.
  */
-const ASIDE = 0.5, DROP = 0.1, REACH = 0.42;
+const ASIDE = 0.54, DROP = 0.1, REACH = 0.5;
 /** Só troca de lado quando a mão passa bem para o outro: na dúvida, fica. */
 const SWITCH = 0.16;
 /** A mola que a leva até lá, quanto ela freia, e quanto fica para trás quando ele arranca. */

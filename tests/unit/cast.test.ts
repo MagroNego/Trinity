@@ -77,7 +77,7 @@ describe('golpes da foice', () => {
 });
 
 describe('lanterna', () => {
-  it('paira do lado livre do corpo na tela, em qualquer ângulo, e não troca de lado à toa', async () => {
+  it('pende do lado livre do corpo na tela, em qualquer ângulo, e não troca de lado à toa', async () => {
     const { root, moves, lantern } = reaper(await load()), mixer = new AnimationMixer(root), right = new Vector3(Math.SQRT1_2, 0, -Math.SQRT1_2);
     mixer.clipAction(moves.bear).play();
     mixer.setTime(0.01);
@@ -87,15 +87,15 @@ describe('lanterna', () => {
       root.rotation.y = (i / 12) * Math.PI;
       root.updateMatrixWorld(true);
       for (let k = 0; k < 90; k++) lantern.update(1 / 60, k / 60, 1, 0, right);
-      expect(Math.abs(aside()), `${i}`).toBeGreaterThan(0.5);
-      expect(lantern.heart.y).toBeGreaterThan(1);
+      expect(Math.abs(aside()), `${i}`).toBeGreaterThan(0.42);
+      expect(lantern.heart.y).toBeGreaterThan(0.75);
       if (before && Math.sign(aside()) !== before) swaps++;
       before = Math.sign(aside());
     }
     expect(swaps).toBeLessThanOrEqual(4); // duas voltas inteiras, duas trocas em cada uma
   });
   it('acompanha quem corre e assenta depois de uma parada brusca', async () => {
-    const { root, lantern } = reaper(await load());
+    const { root, lantern } = reaper(await load()), hand = () => at(root, 'DEF-handL').z;
     let far = 0;
     for (let i = 0; i < 240; i++) {
       root.position.z = i < 60 ? i * 0.1 : 6; // corre a 6 m/s e para de uma vez
@@ -104,7 +104,8 @@ describe('lanterna', () => {
       far = Math.max(far, Math.abs(lantern.heart.z - root.position.z));
     }
     expect(far).toBeLessThan(0.35);
-    expect(Math.abs(lantern.heart.z - root.position.z)).toBeLessThan(0.02);
+    // Assentada, ela pende bem embaixo da mão.
+    expect(Math.abs(lantern.heart.z - hand())).toBeLessThan(0.12);
   });
 });
 

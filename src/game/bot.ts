@@ -1,11 +1,14 @@
 /** Um jogador de mentira, para as prévias e os testes: segue o caminho, bate, desvia na hora do golpe e usa as magias. */
 import { fromCenter, type Spot } from './place';
-import { BOSS, DASH, type Fight, FOES, isFoe, type Orders, radiusOf, SPELLS } from './rules';
+import { BOSS, DASH, type Fight, FOES, isFoe, lastCut, type Orders, radiusOf, SLASHES, SPELLS } from './rules';
 
 const distance = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
 
+/** As sequências que ele repete, uma atrás da outra: `L` leve, `P` pesado. Passam por todos os golpes, e pelo ar. */
+const SCORE = 'LLLLLPLLPLPPLLLPLLP';
+
 export function createBot(): (fight: Fight) => Orders {
-  let leg = 0, hold = false, here = '', blow = 0;
+  let leg = 0, hold = false, here = '', blow = 0, played: object | null = null;
   return (fight) => {
     const { arena: ARENA, path: PATH, throne, id } = fight.place;
     if (id !== here) { here = id; leg = 0; }
@@ -38,6 +41,10 @@ export function createBot(): (fight: Fight) => Orders {
       if (!h.act) {
         if (h.moon >= SPELLS.lua.cost && fight.target.length && (b || fight.target.length > 2)) return press({ ...to, lua: true });
         const pack = fight.foes.filter((f) => f.state !== 'morto' && f.state !== 'nasce' && distance(h, f) < 7).length;
+        // O que se encontra: crescente dentro do eclipse, lua por cima dele, constelação em quem está marcado.
+        const well = fight.wells[0];
+        if (well && well.fed < 2 && h.moon >= SPELLS.crescente.cost && h.rest.crescente <= 0) return press({ ...go(well), look: { x: well.x - h.x, z: well.z - h.z }, crescente: true });
+        if (near.mark > 0 && h.moon >= SPELLS.constelacao.cost && h.rest.constelacao <= 0) return press({ ...to, constelacao: true });
         if (!b && pack > 2 && h.moon >= SPELLS.eclipse.cost && h.rest.eclipse <= 0) return press({ ...to, eclipse: true });
         if (b && away < 4 && h.moon >= SPELLS.encanto.cost && h.rest.encanto <= 0) return press({ ...to, encanto: true });
         if (h.moon >= SPELLS.constelacao.cost + 20 && h.rest.constelacao <= 0 && (b ? b.life > 0 && h.moon < 80 : fight.target.length > 3)) return press({ ...to, constelacao: true });
@@ -47,7 +54,16 @@ export function createBot(): (fight: Fight) => Orders {
       // De passagem, abre a lâmina.
       if (h.act?.kind === 'investida' && away < 1.6) return press({ ...to, attack: true });
       // Dois leves e um pesado, um leve e um pesado: passa por todos os ramos.
-      if (away < (isFoe(near) ? 2.1 : 2)) { if (hold) return press(to); return press(++blow % 3 === 0 ? { ...to, hard: true } : { ...to, attack: true }); }
+      if (away < (isFoe(near) ? 2.1 : 2)) {
+        if (hold) return press(to);
+        const act = h.act;
+        // Um toque por golpe, na hora em que a lâmina acaba de passar.
+        if (act?.kind === 'golpe' && (act === played || act.t < lastCut(SLASHES[act.index]!))) return to;
+        // No meio da sequência, uma crescente marca quem a finalização vai estourar.
+        if (act?.kind === 'golpe' && near.mark <= 0 && h.moon >= 30 && h.rest.crescente <= 0) return press({ ...to, crescente: true });
+        played = act;
+        return press(SCORE[blow++ % SCORE.length] === 'P' ? { ...to, hard: true } : { ...to, attack: true });
+      }
       return to;
     }
     if (fight.stage === 'passagem') return go(throne);

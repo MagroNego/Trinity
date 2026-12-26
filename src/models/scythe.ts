@@ -122,7 +122,7 @@ export interface ScytheMoves {
   carry: AnimationClip;
   /** Lanterna à frente, na mão esquerda. Para `addOverlay(bear, 'DEF-shoulderL')`. */
   bear: AnimationClip;
-  /** Os três golpes leves; os três pesados: a ceifa que sobe, o moinho e o cometa; e o contra-ataque. */
+  /** Na ordem de `SLASHES`: corte, giro e salto; a ceifa que sobe, o moinho e o cometa; o contra-ataque; o revés e a rasteira. */
   slashes: readonly Strike[];
   dash: AnimationClip;
   /** A foice sai da mão e volta. */
@@ -207,6 +207,14 @@ export function scytheMoves(humanoid: Object3D, idle: AnimationClip, fist: Anima
   const coil12: Stance = { ...cock11, grip: [-0.48, 1.1, -0.08], ...sweep(-2.5, 0.08, 1), hips: [-0.03, -0.32, 0.06], turn: [0.28, -0.5, 0] };
   const mid12: Stance = { grip: [-0.12, 1.04, 0.6], ...sweep(-0.2, -0.04, 1), low: 0.34, spin: 0.1, hips: [0.02, -0.34, 0.24], turn: [0.3, 0, 0], bend: [0.22, 0, 0], left: [0.18, 0, 0.66, 0.05], right: [-0.2, 0.08, -0.56, -0.4] };
   const end12: Stance = { grip: [0.36, 1.1, 0.34], ...sweep(1.95, 0.22, 1), low: 0.4, spin: 0.75, hips: [0.05, -0.32, 0.24], turn: [0.2, 0.45, 0], bend: [0.1, 0.5, 0], look: [0, -0.4, 0], left: [0.2, 0, 0.62, 0.2], right: [-0.18, 0.12, -0.56, -0.1] };
+  // O revés: a lâmina vira na mão e volta pelo caminho do giro, da esquerda para a direita.
+  const wind13: Stance = { grip: [0.36, 1.12, 0.16], ...sweep(2.25, 0.2, -1), low: 0.4, spin: 0.55, hips: [0.04, -0.16, 0], turn: [0.06, 0.4, 0], bend: [0.02, 0.5, 0], left: [0.2, 0, 0.3, 0.4], right: [-0.18, 0, -0.3, -0.3] };
+  const mid13: Stance = { grip: [0.06, 1.04, 0.54], ...sweep(0.15, -0.06, -1), low: 0.34, spin: 0, hips: [0, -0.24, 0.12], turn: [0.18, 0, 0], bend: [0.18, 0, 0], left: [0.2, 0.05, 0.4, 0.2], right: [-0.2, 0, 0.1, -0.2] };
+  const end13: Stance = { grip: [-0.4, 1.04, 0.28], ...sweep(-1.9, 0.05, -1), low: 0.42, spin: -0.5, hips: [-0.05, -0.22, 0.12], turn: [0.14, -0.4, 0], bend: [0.1, -0.5, 0], left: [0.2, 0.08, -0.34, 0.3], right: [-0.2, 0, 0.46, -0.1] };
+  // A rasteira: agachado, uma volta inteira com a lâmina rente ao chão.
+  const coil14: Stance = { grip: [-0.36, 0.86, 0.14], ...sweep(-2.0, -0.1, 1), low: 0.42, spin: -0.4, hips: [-0.03, -0.4, 0], turn: [0.2, -0.35, 0], bend: [0.18, -0.4, 0], left: [0.2, 0, 0.36, 0.2], right: [-0.26, 0, -0.2, -0.7] };
+  const low14 = (spin: number): Stance => ({ grip: [0.14, 0.74, 0.46], ...sweep(0.9, -0.24, 1), low: 0.36, spin, hips: [0, -0.46, 0.04], turn: [0.24, 0.1, 0], bend: [0.26, 0.15, 0], look: [-0.2, 0, 0], left: [0.18, 0, 0.3, 0.3], right: [-0.36, 0.03, -0.42, -0.6] });
+  const land14: Stance = { ...land2, hips: [0.02, -0.32, 0.08], grip: [0.3, 0.92, 0.34] };
   return {
     guard: clip('Guarda', [[0, ward11], [0.08, brace11], [0.24, brace11], [0.46, ward11]]),
     deflect: clip('Desvia', [[0, brace11], [0.07, push11], [0.2, cock11], [0.4, cock11]]),
@@ -224,6 +232,8 @@ export function scytheMoves(humanoid: Object3D, idle: AnimationClip, fist: Anima
       { clip: clip('Moinho', [[0, coil2], [0.12, mill(1.2, 0.05, -0.1)], [0.24, mill(4.2, 0.16, 0.06)], [0.36, mill(7.2, 0.18, -0.06)], [0.48, mill(10.2, 0.1, 0.05)], [0.6, land5], [0.95, rest5]]), from: 0.14, to: 0.26 },
       { clip: clip('Cometa', [[0, crouch6], [0.08, crouch6], [0.24, leap6], [0.33, { ...leap6, grip: [-0.12, 2.36, 0.02], hips: [0, 0.84, 0.04] }], [0.4, over6], [0.47, hit6], [1.05, rest6]]), from: 0.37, to: 0.48 },
       { clip: clip('Contra-ataque', [[0, cock11], [0.07, coil12], [0.17, mid12], [0.24, end12], [0.66, { ...end12, hips: [0.03, -0.2, 0.14] }]]), from: 0.13, to: 0.25 },
+      { clip: clip('Revés', [[0, wind13], [0.1, { ...wind13, ...sweep(2.4, 0.24, -1) }], [0.18, mid13], [0.25, end13], [0.52, { ...end13, hips: [-0.03, -0.16, 0.08] }]]), from: 0.12, to: 0.24 },
+      { clip: clip('Rasteira', [[0, coil14], [0.1, { ...coil14, spin: -0.2 }], [0.16, low14(1.6)], [0.21, low14(3.6)], [0.27, low14(5.6)], [0.36, land14], [0.58, rest2]]), from: 0.13, to: 0.25 },
     ],
     dash: clip('Investida', [[0, lean], [0.12, { ...lean, hips: [0, -0.34, 0.16], turn: [0.62, 0, 0] }], [0.24, { ...lean, hips: [0, -0.2, 0.08], turn: [0.36, 0, 0] }]]),
     cast: clip('Conjura', [[0, raise], [0.16, raise], [0.28, throwIt], [0.55, throwIt]]),

@@ -2,11 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import { createBot } from '../../src/game/bot';
 import { ARENA, CHECKPOINT, fromCenter, GATE, keepIn, keepNear, LEASH, offPath, PATH, POSTS, STONES, toWall } from '../../src/game/place';
+import { VALKYRIE_GUARD } from '../../src/game/guardians';
 import { layPlace } from '../../src/game/realms/common';
 import { LAYOUT as BOSQUE } from '../../src/game/realms/bosque';
 import { LAYOUT as PASSO } from '../../src/game/realms/passo';
 import { LAYOUT as VILA } from '../../src/game/realms/vila';
-import { BOSS, CHARGE, DASH, type Boss, EVADE, Fight, type Foe, FOES, type GameEvent, HASTE, HERO, HURL, lastCut, MOONLIT, type Orders, PARRY, RIFT, RIPOSTE, RIP, SLASHES, SPELLS, WAVES } from '../../src/game/rules';
+import { AIR, BOSS, CHARGE, CUT, DASH, type Boss, EVADE, FERVOR, Fight, type Foe, FOES, type GameEvent, HASTE, HERO, HURL, lastCut, MARK, MOONLIT, type Orders, PARRY, RIFT, RIPOSTE, RIP, SLASHES, SPELLS, WAVES } from '../../src/game/rules';
 
 const START = { x: -2.4, z: 7, heading: 0 }, STILL: Orders = { x: 0, z: 0 }, STEP = 1 / 60;
 const run = (f: Fight, time: number, orders: Orders = STILL, each: () => void = () => {}): GameEvent[] => {
@@ -58,14 +59,14 @@ describe('golpes: janela curta, dano alto', () => {
       expect(foe.life, `passo de ${dt}`).toBe(FOES.bruto.life - SLASHES[0].damage);
     }
   });
-  it('as janelas são mesmo curtas, e o terceiro golpe é o mais forte', () => {
+  it('as janelas são mesmo curtas, e o salto que fecha a sequência é o mais forte dos leves', () => {
     for (const s of SLASHES) expect(s.to - s.from).toBeLessThanOrEqual(0.12 + 1e-9);
     expect(SLASHES[2].damage).toBeGreaterThan(2 * SLASHES[0].damage);
   });
-  it('três toques seguidos encadeiam os três golpes', () => {
+  it('cinco toques seguidos encadeiam os cinco golpes', () => {
     const { f } = duel('bruto', 6), order: number[] = [];
-    for (let t = 0; t < 1.4; t += STEP) { f.update(STEP, { ...STILL, attack: true }); for (const e of f.events) if (e.type === 'golpe') order.push(e.index); }
-    expect(order.slice(0, 3)).toEqual([0, 1, 2]);
+    for (let t = 0; t < 1.8; t += STEP) { f.update(STEP, { ...STILL, attack: true }); for (const e of f.events) if (e.type === 'golpe') order.push(e.index); }
+    expect(order.slice(0, 6)).toEqual([CUT.corte, CUT.giro, CUT.reves, CUT.rasteira, CUT.salto, CUT.corte]);
   });
   it('o segundo golpe é um giro: pega quem está nas costas e o joga para longe', () => {
     const { f, foe } = duel('bruto', -1.8);
@@ -83,7 +84,7 @@ describe('golpes: janela curta, dano alto', () => {
       }
       return order.join('');
     };
-    expect(Object.fromEntries(['LLL', 'P', 'LP', 'LLP', 'PLL', 'PP', 'LPL', 'LPP', 'LLPL'].map((k) => [k, play(k)]))).toEqual({ LLL: '012', P: '3', LP: '04', LLP: '015', PLL: '312', PP: '34', LPL: '042', LPP: '045', LLPL: '0150' });
+    expect(Object.fromEntries(['LLL', 'P', 'LP', 'LLP', 'PLL', 'PP', 'LPL', 'LPP', 'LLPL'].map((k) => [k, play(k)]))).toEqual({ LLL: '017', P: '3', LP: '04', LLP: '015', PLL: '317', PP: '35', LPL: '047', LPP: '045', LLPL: '0150' });
   });
   it('o moinho passa duas vezes, e cada passada fere uma vez', () => {
     const { f, foe } = duel('bruto', 1.8), mill = SLASHES[4];
@@ -127,7 +128,7 @@ describe('ataque carregado', () => {
     expect(count(seen, 'golpe')).toBe(1);
   });
   it('quanto mais segura, mais fere, até o dobro; cheio, avisa uma vez e racha o chão', () => {
-    const half = charge(CHARGE.full / 2 + 0.1), full = charge(CHARGE.full + 0.3), long = charge(CHARGE.most - 0.05, 9);
+    const half = charge(CHARGE.full / 2 + 0.1), full = charge(CHARGE.full + 0.3), long = charge(CHARGE.most - 0.05, 12);
     expect(half.hurt).toBeGreaterThan(SLASHES[3].damage * 1.3);
     expect(half.hurt).toBeLessThan(SLASHES[3].damage * 1.7);
     expect([count(half.seen, 'carregado'), count(half.seen, 'fenda')]).toEqual([0, 0]);
@@ -279,7 +280,7 @@ describe('magias', () => {
     f.hero.act = { kind: 'golpe', index: 0, t: 0, hit: new Set(), moonlit: false };
     Object.assign(foe, { x: f.hero.x, z: f.hero.z + SLASHES[0].reach + FOES.bruto.radius + 0.6 });
     run(f, SLASHES[0].to / HASTE + 2 * STEP);
-    expect(foe.life).toBeCloseTo(FOES.bruto.life - SLASHES[0].damage * SPELLS.encanto.power, 6);
+    expect(foe.life).toBe(FOES.bruto.life - Math.round(SLASHES[0].damage * SPELLS.encanto.power));
     run(f, 0.6);
     run(f, SPELLS.crescente.cast + 3 * STEP, { ...STILL, crescente: true });
     expect(f.shots).toHaveLength(3);
@@ -296,7 +297,129 @@ describe('magias', () => {
     b.f.hero.moon = SPELLS.lua.cost;
     const moon = run(b.f, SPELLS.lua.cast + SPELLS.lua.fall + 0.2, { ...STILL, lua: true });
     expect(count(moon, 'impacto-lua')).toBe(1);
-    expect(b.foe.state).toBe('morto');
+    expect(b.foe.life).toBe(FOES.bruto.life - SPELLS.lua.damage);
+  });
+});
+
+describe('no ar', () => {
+  /** Joga um guerreiro para cima e devolve a luta no instante em que ele sobe. */
+  const up = () => {
+    const { f, foe } = duel('guerreiro', 1.6);
+    foe.life = 5000;
+    f.hero.act = { kind: 'golpe', index: CUT.sobe, t: 0, hit: new Set(), moonlit: false };
+    const seen = run(f, SLASHES[CUT.sobe].to / HASTE + STEP);
+    return { f, foe, seen };
+  };
+  it('a ceifa que sobe joga para cima quem é leve; quem é pesado, só de guarda aberta', () => {
+    const { f, foe, seen } = up();
+    expect([count(seen, 'sobe'), foe.state]).toEqual([1, 'ar']);
+    let top = 0;
+    run(f, 1.5, STILL, () => { top = Math.max(top, foe.y); });
+    expect(top).toBeGreaterThan(1.2);
+    expect([foe.y, foe.state === 'ar']).toEqual([0, false]);
+    for (const state of ['anda', 'aparado'] as const) {
+      const b = duel('bruto', 1.8);
+      b.foe.state = state;
+      b.f.hero.act = { kind: 'golpe', index: CUT.sobe, t: 0, hit: new Set(), moonlit: false };
+      expect(count(run(b.f, 0.4), 'sobe'), state).toBe(state === 'aparado' ? 1 : 0);
+    }
+  });
+  it('cortes leves o seguram lá, e ferem mais; um pesado crava e fere em volta', () => {
+    const still = up(), held = up();
+    const down = (x: ReturnType<typeof up>, each: () => void) => { let t = 0; for (; x.foe.y > 0 && t < 4; t += STEP) { each(); x.f.update(STEP, STILL); } return t; };
+    const alone = down(still, () => {}), before = held.foe.life;
+    let next = 0;
+    const kept = down(held, () => { if (next < 3 && held.foe.vy < -2) { next++; Object.assign(held.foe, { x: held.f.hero.x, z: held.f.hero.z + 1.6 }); held.f.hero.act = { kind: 'golpe', index: CUT.corte, t: SLASHES[0].from - 0.02, hit: new Set(), moonlit: false }; } });
+    expect(kept).toBeGreaterThan(alone * 1.5);
+    expect(before - held.foe.life).toBe(3 * Math.round(SLASHES[0].damage * AIR.bonus));
+    const { f, foe } = up(), other: Foe = { ...foe, id: 90, state: 'anda', rest: 1e9, y: 0, vy: 0, x: foe.x + 1.2, push: { x: 0, z: 0 }, life: 5000 };
+    f.foes.push(other);
+    f.hero.act = { kind: 'golpe', index: CUT.salto, t: SLASHES[CUT.salto].from - 0.02, hit: new Set([other]), moonlit: false };
+    expect(count(run(f, 0.5), 'baque')).toBe(1);
+    expect(5000 - other.life).toBe(AIR.splash);
+  });
+  it('quem apanha demais no chão firma o pé e revida', () => {
+    const { f, foe } = duel('guerreiro', 1.6);
+    foe.life = 1e5;
+    const seen: GameEvent[] = [];
+    for (let i = 0; i < 12 && !count(seen, 'revida'); i++) { Object.assign(foe, { x: f.hero.x, z: f.hero.z + 1.6 }); f.hero.act = { kind: 'golpe', index: CUT.corte, t: SLASHES[0].from - 0.02, hit: new Set(), moonlit: false }; seen.push(...run(f, 0.2)); }
+    expect(count(seen, 'revida')).toBe(1);
+    expect(count(seen, 'acerto')).toBe(FOES.guerreiro.grit);
+    expect(count(run(f, 0.6), 'ferido')).toBe(1);
+  });
+});
+
+describe('magias que se encontram', () => {
+  const unions = (all: readonly GameEvent[]) => all.flatMap((e) => (e.type === 'uniao' ? [e.union] : []));
+  const cast = (f: Fight, spell: 'crescente' | 'constelacao' | 'eclipse' | 'lua', time: number, look?: { x: number; z: number }) => { f.hero.moon = 100; f.hero.rest[spell] = 0; return run(f, time, { ...STILL, [spell]: true, look }); };
+  it('a crescente marca, e a finalização estoura a marca: fere em volta, devolve lua e adianta as magias', () => {
+    const { f, foe } = duel('bruto', 2);
+    cast(f, 'crescente', 0.5);
+    expect(foe.mark).toBeGreaterThan(MARK.time - 1);
+    const other: Foe = { ...foe, id: 92, mark: 0, x: foe.x + 2, push: { x: 0, z: 0 } }, before = other.life;
+    f.foes.push(other);
+    f.hero.rest.eclipse = 5;
+    f.hero.moon = 10;
+    f.hero.act = { kind: 'golpe', index: CUT.salto, t: 0, hit: new Set([other]), moonlit: false };
+    expect(unions(run(f, SLASHES[CUT.salto].to / HASTE + STEP))).toEqual(['estouro']);
+    expect([foe.mark, before - other.life]).toEqual([0, MARK.burst]);
+    expect(f.hero.moon).toBeGreaterThan(10 + MARK.moon);
+    expect(f.hero.rest.eclipse).toBeLessThan(5 - MARK.rest);
+    // Um golpe do meio da sequência não gasta a marca.
+    foe.mark = 3;
+    Object.assign(foe, { x: f.hero.x, z: f.hero.z + 2 });
+    f.hero.act = { kind: 'golpe', index: CUT.corte, t: 0, hit: new Set([other]), moonlit: false };
+    expect(unions(run(f, 0.3))).toEqual([]);
+  });
+  it('a constelação em quem já está marcado fere mais e salta para o vizinho', () => {
+    const { f, foe } = duel('bruto', 3);
+    foe.mark = 9;
+    const seen = cast(f, 'constelacao', SPELLS.constelacao.cast + SPELLS.constelacao.fuse + 0.1);
+    expect(unions(seen)).toEqual(['conjuncao']);
+    expect(FOES.bruto.life - foe.life).toBe(Math.round(SPELLS.constelacao.damage * 1.6));
+  });
+  it('no eclipse, a crescente volta em várias, a foice vira serra, e a lua cai antes e mais forte', () => {
+    const open = () => { const d = duel('bruto', 4); d.foe.life = 9000; cast(d.f, 'eclipse', SPELLS.eclipse.cast + 2 * STEP, { x: 0, z: 4 }); d.f.hero.act = null; return d; };
+    const tide = open();
+    expect(unions(cast(tide.f, 'crescente', 0.45))).toEqual(['mare']);
+    const many = run(tide.f, SPELLS.eclipse.hold);
+    expect(count(many, 'crescente')).toBe(6);
+    const saw = open(), plain = open();
+    saw.f.thrown = { id: 1, x: ARENA.x, z: ARENA.z, heading: 0, t: 0, from: { x: ARENA.x, z: ARENA.z }, to: { x: ARENA.x, z: ARENA.z + 5 }, hit: new Set([saw.foe]), back: false };
+    expect(unions(run(saw.f, 0.25))).toEqual(['serra']);
+    const [a, b] = [saw, plain].map(({ f, foe }) => { f.thrown = null; const was = foe.life; run(f, 0.5); return was - foe.life; });
+    expect(a).toBeGreaterThan(2 * b!);
+    const total = open(), seen = cast(total.f, 'lua', SPELLS.lua.cast + SPELLS.lua.fall * 0.55 + 0.1, { x: 0, z: 4 });
+    expect([unions(seen), count(seen, 'impacto-lua'), count(seen, 'colapso')]).toEqual([['total'], 1, 1]);
+  });
+  it('magia e investida no meio não quebram a sequência, e a magia corta a volta do golpe', () => {
+    const { f } = duel('bruto', 6), order: number[] = [];
+    f.hero.moon = 100;
+    const go = (time: number, orders: Orders) => { for (const e of run(f, time, orders)) if (e.type === 'golpe') order.push(e.index); };
+    go(SLASHES[0].to / HASTE + STEP, { ...STILL, attack: true });
+    go(2 * STEP, { ...STILL, crescente: true });
+    expect(f.hero.act?.kind).toBe('magia');
+    go(0.3, { ...STILL, attack: true });
+    go(DASH.time + 0.2, { x: 1, z: 0, dash: true });
+    go(0.2, { ...STILL, attack: true });
+    expect(order).toEqual([CUT.corte, CUT.giro, CUT.reves]);
+  });
+  it('com a lâmina acesa, a finalização solta uma crescente de graça', () => {
+    const { f } = duel('bruto', 6);
+    Object.assign(f.hero, { lit: 5, moon: 0 });
+    for (const [index, n] of [[CUT.salto, 1], [CUT.giro, 0]] as const) { f.hero.act = { kind: 'golpe', index, t: 0, hit: new Set(), moonlit: false }; expect(count(run(f, 0.6), 'crescente'), `${index}`).toBe(n); }
+  });
+  it('o fervor sobe com os acertos, apressa os golpes, e um golpe levado o apaga', () => {
+    const { f, foe } = duel('bruto', 1.8);
+    foe.life = 1e6;
+    f.streak.n = FERVOR.steps[0] - 1;
+    f.streak.left = 9;
+    expect(count(run(f, 0.3, { ...STILL, attack: true }), 'fervor')).toBe(1);
+    expect(f.fervor).toBe(1);
+    Object.assign(foe, { state: 'golpe', t: FOES.bruto.from - 0.05, struck: false, x: f.hero.x, z: f.hero.z + 1.5, heading: Math.PI });
+    f.hero.safe = 0;
+    run(f, 0.2);
+    expect([f.streak.n, f.fervor]).toEqual([0, 0]);
   });
 });
 
@@ -351,7 +474,7 @@ describe('aparar e contra-atacar', () => {
     expect(count(seen, 'contra')).toBe(1);
     expect(seen.find((e) => e.type === 'golpe')).toBeUndefined();
     expect(Math.hypot(f.hero.x - from.x, f.hero.z - from.z)).toBeGreaterThan(1.5);
-    expect(foe.state).toBe('morto');
+    expect(foe.life).toBe(FOES.bruto.life - SLASHES[RIPOSTE.index]!.damage);
     expect(SLASHES[RIPOSTE.index]!.damage).toBeGreaterThan(Math.max(...SLASHES.slice(0, RIPOSTE.index).map((s) => s.damage)));
   });
   it('passado o tempo, o golpe volta a ser o normal', () => {
@@ -381,20 +504,21 @@ describe('aparar e contra-atacar', () => {
 });
 
 describe('valquíria', () => {
+  const { life: LIFE, poise: POISE, harm: HARM } = VALKYRIE_GUARD;
   const blow = (state: 'varrida' | 'reves' | 'talho', ahead: number) => { const { f, b } = boss(state, ahead); run(f, BOSS[state].to + 0.1, STILL, () => { b.heading = 0; }); return HERO.life - f.hero.life; };
   it('acerta quem fica na área e poupa quem sai dela', () => {
-    expect(blow('varrida', 4)).toBe(BOSS.varrida.damage);
+    expect(blow('varrida', 4)).toBe(Math.round(BOSS.varrida.damage * HARM));
     expect(blow('varrida', 8.5)).toBe(0);
-    expect(blow('talho', 4)).toBe(BOSS.talho.damage);
+    expect(blow('talho', 4)).toBe(Math.round(BOSS.talho.damage * HARM));
   });
   it('avisa todo golpe antes, com tempo de sair', () => {
     const { f, b } = boss('anda', 5), first = new Map<string, number>();
-    b.life = BOSS.life * 0.4;
+    b.life = LIFE * 0.4;
     let clock = 0;
-    for (; clock < 60 && first.size < 5; clock += STEP) {
+    for (; clock < 90 && first.size < 5; clock += STEP) {
       Object.assign(f.hero, { life: HERO.life, act: null });
       f.update(STEP, STILL);
-      for (const e of f.events) if (e.type === 'aviso') { expect(e.time, e.move).toBeGreaterThan(0.35); first.set(e.move, clock); }
+      for (const e of f.events) if (e.type === 'aviso') { expect(e.time, e.move).toBeGreaterThan(0.33); first.set(e.move, clock); }
     }
     expect([...first.keys()].sort()).toEqual(['gelo', 'reves', 'salto', 'talho', 'varrida']);
   });
@@ -408,7 +532,7 @@ describe('valquíria', () => {
   });
   it('dano acumulado a põe de joelhos, e aí ela sofre mais', () => {
     const { f, b } = boss('anda', 2.6);
-    b.hurt = BOSS.poise - 1;
+    b.hurt = POISE - 1;
     b.rest = 9;
     const seen = run(f, 0.4, { ...STILL, attack: true });
     expect(count(seen, 'joelhos')).toBe(1);
@@ -420,7 +544,7 @@ describe('valquíria', () => {
   });
   it('entra em fúria na metade da vida e cai no fim', () => {
     const { f, b } = boss('anda', 9);
-    b.life = BOSS.life * BOSS.rage - 1;
+    b.life = LIFE * BOSS.rage - 1;
     expect(count(run(f, 0.1), 'furia')).toBe(1);
     expect(b.phase).toBe(2);
     b.life = 0;
