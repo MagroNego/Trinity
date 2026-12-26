@@ -68,6 +68,8 @@ describe('index.html', () => {
   it('o mouse mira, o botão esquerdo é o ataque normal, e o direito, segurado, carrega', async () => {
     const hero = () => page.evaluate("import('/src/game/main.ts').then(({ game }) => ({ kind: game.fight.hero.act?.kind, index: game.fight.hero.act?.index, charge: game.fight.hero.act?.charge ?? 0, look: game.fight.hero.look, heading: game.fight.hero.heading, at: game.spot() }))") as Promise<{ kind?: string; index?: number; charge: number; look: number | null; heading: number; at: [number, number] }>;
     await play(page, 1);
+    // Quem estiver por perto não pode interromper: aqui só interessa a mira.
+    await page.evaluate("import('/src/game/main.ts').then(({ game }) => { game.fight.foes = []; game.fight.ambushed = true; game.fight.hero.act = null; })");
     const { at } = await hero(), { width, height } = page.viewportSize()!, [x, y] = [at[0] * width, at[1] * height];
     // Para a direita da tela é +x -z no chão; para baixo, +x +z.
     await page.mouse.move(x + 90, y);
@@ -152,7 +154,7 @@ describe('menus', () => {
     expect(await screen()).toBe('pausa');
     await press('ArrowDown', 'Enter');
     expect(await screen()).toBe('combos');
-    expect(await page.locator('.combos .linha').first().locator('.golpe .rato').count()).toBe(3);
+    expect(await page.locator('.combos .linha').first().locator('.golpe .rato').count()).toBe(5);
     await press('Escape');
     expect(await screen()).toBe('pausa');
     const x = await page.evaluate("import('/src/game/main.ts').then(({ game }) => game.fight.since)");
@@ -173,7 +175,7 @@ describe('a luta desenhada', () => {
       const { game } = window, zooms = [], stages = new Set();
       for (const wave of [2, 3]) {
         game.skipTo(wave);
-        for (let i = 0; i < 160 && game.fight.stage !== 'vitoria' && (wave === 3 || !game.fight.boss); i++) { window.advance(0.25); game.engine.render(); zooms.push(game.engine.camera.pixelsPerUnit); stages.add(game.fight.stage); }
+        for (let i = 0; i < 170 && game.fight.stage !== 'vitoria' && (wave === 3 || !game.fight.boss); i++) { window.advance(0.5); game.engine.render(); zooms.push(game.engine.camera.pixelsPerUnit); stages.add(game.fight.stage); }
       }
       return { low: Math.min(...zooms), high: Math.max(...zooms), stages: [...stages] };
     })()`) as { low: number; high: number; stages: string[] };

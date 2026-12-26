@@ -617,6 +617,9 @@ export class Effects {
       this.engine.look(o, { vanish: Math.max(0, c.t / life - 0.75) * 4, color: '#eaf2ff' });
     }
     for (const [c, o] of this.crescents) if (!shots.includes(c)) { o.visible = false; this.crescents.delete(c); this.tails.delete(c); }
+    // Todas brilham, mas só a primeira clareia o chão: as luzes da tela são contadas.
+    let lamps = 0;
+    for (const o of this.crescents.values()) for (const l of o.children) if (l instanceof PointLight) l.visible = lamps++ < 1;
   }
 
   /** Apaga o que estiver no ar, para recomeçar. */

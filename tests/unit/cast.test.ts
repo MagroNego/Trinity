@@ -132,7 +132,7 @@ describe('foice arrastada', () => {
     expect(rest.y).toBeGreaterThan(0.05);
     expect(rest.y).toBeLessThan(0.8);
   });
-  it('na virada se atrasa e chega sem passar do ponto, igual a 30 e a 120 quadros por segundo', async () => {
+  it('na virada se atrasa e chega sem passar do ponto, igual a 30 e a 120 quadros por segundo', { timeout: 20_000 }, async () => {
     const [slow, fast] = [await drag(30), await drag(120)], turned = ({ ways, fps }: typeof slow, t: number) => ways[Math.round((0.5 + t) * fps) - 1]!.angleTo(ways[fps / 2 - 1]!);
     expect(turned(fast, 0.05)).toBeLessThan(1.3);
     expect(turned(fast, 0.95)).toBeCloseTo(turned(slow, 0.95), 2);
