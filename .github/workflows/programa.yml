@@ -1,0 +1,40 @@
+# Monta o Trinity.exe numa máquina Windows, abre o jogo nela e só publica se ele aparecer na tela.
+# Roda só quando alguém pede: em Actions, "programa", Run workflow.
+name: programa
+on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: Publicar em Releases se o teste passar
+        type: boolean
+        default: true
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run launcher -- win32-x64
+      - name: Abre o jogo e confere a imagem
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "saida\programa\Trinity-win32-x64\Trinity.exe" -ArgumentList "--prova=$pwd\saida\prova" -PassThru -Wait
+          Get-Content saida\prova\relatorio.json
+          if ($p.ExitCode -ne 0) { throw "o jogo não passou no teste: $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: prova, path: saida/prova, retention-days: 14 }
+      - name: Publica
+        if: inputs.publicar
+        shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          $v = (Get-Content launcher\package.json | ConvertFrom-Json).version
+          $tag = "v$v-$(git rev-parse --short HEAD)"
+          Move-Item saida\programa\Trinity-win32-x64.zip saida\programa\Trinity-Windows.zip
+          gh release create $tag saida\programa\Trinity-Windows.zip --target (git rev-parse HEAD) --title "Trinity $v" --notes "Baixe o Trinity-Windows.zip, extraia a pasta inteira e abra Trinity.exe."

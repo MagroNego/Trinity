@@ -2,6 +2,7 @@
 import mono from '../../assets/fonts/jetbrains-mono-latin-500.woff2?inline';
 import gothic from '../../assets/fonts/pirata-one-latin-400.woff2?inline';
 import type { NeighborId } from './folk';
+import { PROFILES, type Quality } from './graphics';
 import { createGame, type Game } from './game';
 import { loadJourney, might, saveJourney } from './journey';
 import { Sound } from './audio/sound';
@@ -24,6 +25,9 @@ style.textContent = `@font-face { font-family: "Pirata One"; src: url(${gothic})
 document.head.append(style);
 
 const settings = load(), journey = loadJourney();
+/** O que o programa pede ao abrir: rodar fora do navegador e com que perfil de imagem. */
+const asked = new URLSearchParams(location.search), profile = asked.get('perfil');
+if (profile && profile in PROFILES && (settings.quality === 'sua' ? false : settings.quality !== profile)) { settings.quality = profile as Quality; settings.graphics = { ...PROFILES[profile as Quality] }; }
 const size = () => {
   const r = (devicePixelRatio || 1) * settings.graphics.scale;
   canvas.style.width = `${innerWidth}px`;
@@ -53,6 +57,8 @@ async function start(): Promise<Game> {
   const sound = new Sound(settings.sound);
   // O navegador só deixa tocar depois do primeiro toque de alguém.
   for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => sound.wake(), { capture: true });
+  // No programa não há essa regra: a música já entra com o título.
+  if (asked.has('programa')) sound.wake();
   const side = (at: { x: number; z: number }) => (game.spot(at)[0] - 0.5) * 1.6;
   const applied = () => { sound.level(settings.sound); game.closeness = settings.zoom; game.setGraphics(settings.graphics, lens); const s = size(); if (s.join() !== shape) { shape = s.join(); game.resize(...s); } };
   const setLens = (v: number) => { lens = v; applied(); };
