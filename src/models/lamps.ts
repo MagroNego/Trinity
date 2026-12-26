@@ -108,10 +108,10 @@ function tongue(radius: number, bend: number, phase: number) {
 }
 
 /** Fogueira pequena: uma língua alta no meio, outras menores em volta e fagulhas que sobem e somem. */
-function fire(seed: number, spread: number, tall: number, small: number) {
+export function fire(seed: number, spread: number, tall: number, small: number, material = 'chama') {
   const object = new Group();
-  const flames = Array.from({ length: small + 1 }, (_, i) => part(tongue(spread * (i ? 0.52 : 0.82), spread * (i ? 0.45 : 0.7), seed + i * 1.9), 'chama'));
-  const sparks = [0, 1, 2].map(() => part(tube(0.012, 0.012, 0.035, 0, 4), 'chama'));
+  const flames = Array.from({ length: small + 1 }, (_, i) => part(tongue(spread * (i ? 0.52 : 0.82), spread * (i ? 0.45 : 0.7), seed + i * 1.9), material));
+  const sparks = [0, 1, 2].map(() => part(tube(0.012, 0.012, 0.035, 0, 4), material));
   object.add(...flames, ...sparks);
   const burn = (time: number) => {
     flames.forEach((flame, i) => {

@@ -23,7 +23,7 @@ export const LAYOUT: Layout = {
     [-7.4, 0.2, 1.1], [-6.4, 0.3, 0.9], [7.3, 0, 1.1], [6.4, 0.1, 0.9], [7.7, 2.6, 0.9], [-6.6, 6.9, 1.1], [-5.6, 7.1, 0.8],
     ...Object.values(PLACES).map(([u, v]) => [u, v, 0.42] as const),
   ],
-  more: { safe: true },
+  more: { safe: true }, rests: [[2.6, 4.4, 0.1]],
   folk: [...FOLK_IDS.map((id) => [id, PLACES[id][0], PLACES[id][1]] as const), ['lua', 0, -7.6]],
 };
 

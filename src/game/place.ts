@@ -54,6 +54,8 @@ export interface Place {
   /** Lugar de descanso: ninguém luta. `folk` são as pessoas com quem se fala. */
   readonly safe?: boolean;
   readonly folk?: readonly (Spot & { readonly id: string })[];
+  /** Pousos: um tronco e um círculo de pedras. Sentado ali, para onde ele olha. */
+  readonly rests?: readonly (Spot & { readonly heading: number })[];
 }
 
 /** O quintal, a trilha e a arena da lua: o último capítulo. */
@@ -67,6 +69,7 @@ export const MOON: Place = {
     ['bruto', 'guerreiro', 'lanceiro', 'guerreiro', 'lanceiro', 'guerreiro', 'bruto', 'guerreiro'],
   ],
   boss: VALKYRIE_GUARD,
+  rests: [{ x: -1.1, z: 9.2, heading: 0.5 }],
 };
 
 /** O ponto da linha do caminho mais perto de um lugar, e a distância até ele. */

@@ -180,6 +180,7 @@ export class Sound {
       case 'joelhos': this.play('joelhos'); break;
       case 'gelo': this.play('chao', 0.55, side(e.hazard)); break;
       case 'fervor': this.play('fervor', 0.6 + 0.15 * e.level); break;
+      case 'senta': this.play('descansa'); this.play('acende', 0.6); break;
       case 'colhe': this.play('colhe'); break;
       case 'coleta': this.play('coleta'); break;
       case 'vitoria': this.play('vitoria'); break;

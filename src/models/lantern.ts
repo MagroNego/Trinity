@@ -43,6 +43,8 @@ export interface Lantern {
   readonly heart: Vector3;
   /** Quanto ela clareia em volta quando ninguém a usa, de 0 a 1. A magia derramada brilha sempre inteira. */
   reach: number;
+  /** Pousada: onde a base dela toca o chão, no mundo. Sem lugar, volta para a corrente. */
+  set: Vector3 | null;
   /**
    * Chame depois de animar o corpo. `power` é a reserva, de 0 a 1; `pour`, quanto está sendo derramado agora; `right`, para onde
    * fica a direita da tela, no chão.
@@ -74,9 +76,10 @@ export function lantern(owner: Object3D): Lantern {
   body.scale.setScalar(SIZE);
 
   const at = new Vector3(), pin = new Vector3(), last = new Vector3(), foot3 = new Vector3(), flow = new Vector3(), pace = new Vector3(), from = new Vector3(), speed = new Vector3(), goal = new Vector3(), heart = new Vector3(), step = new Vector3(), turn = new Quaternion(), tilt = new Quaternion();
-  let fresh = true, swell = 0, side = 1;
+  const laid = new Vector3();
+  let fresh = true, swell = 0, side = 1, down = 0;
   const lantern: Lantern = {
-    object, light, heart, reach: 1,
+    object, light, heart, reach: 1, set: null,
     update(dt, time, power, pour, right = EAST) {
       hand.updateWorldMatrix(true, false);
       pin.copy(HOLD).applyMatrix4(hand.matrixWorld);
@@ -101,6 +104,10 @@ export function lantern(owner: Object3D): Lantern {
       const far = step.length();
       if (far > REACH) { step.multiplyScalar(REACH / far); from.copy(pin).add(step).sub(foot3); from.y -= HANG; speed.multiplyScalar(0.6); }
       at.copy(foot3).add(from);
+      // Pousada no chão, a corrente se solta e a chama sobe.
+      down += ((lantern.set ? 1 : 0) - down) * (1 - Math.exp(-dt * 5));
+      if (lantern.set) laid.copy(lantern.set).setY(lantern.set.y + 0.21 * SIZE);
+      if (down > 0.002) at.lerp(laid, down * down * (3 - 2 * down));
       heart.copy(at);
       // Do mundo para o dono: ela some e aparece com ele.
       owner.updateWorldMatrix(true, false);
@@ -111,13 +118,13 @@ export function lantern(owner: Object3D): Lantern {
       at.y += HANG;
       body.position.copy(owner.worldToLocal(at));
       owner.worldToLocal(pin);
-      links.forEach((l, i) => { l.position.copy(pin).lerp(body.position, (i + 0.5) / links.length); });
+      links.forEach((l, i) => { l.visible = down < 0.12; l.position.copy(pin).lerp(body.position, (i + 0.5) / links.length); });
       swell += (pour - swell) * (1 - Math.exp(-dt * 22));
       const live = 0.94 + 0.06 * flutter(time, 3.1), size = (0.72 + 0.36 * power + 0.5 * swell) * live;
       flame.scale.set(size, size * (1 + 0.16 * swell), size);
       light.intensity = ((1.5 + 1.3 * power) * lantern.reach + 3.4 * swell) * live;
     },
-    reset() { fresh = true; swell = 0; },
+    reset() { fresh = true; swell = down = 0; },
   };
   return lantern;
 }

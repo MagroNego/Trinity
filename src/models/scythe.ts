@@ -137,6 +137,10 @@ export interface ScytheMoves {
   temper: AnimationClip;
   /** Foice ao alto com as duas mãos e descida: chama a lua. */
   call: AnimationClip;
+  /** Sentado: a foice em pé, encostada no ombro, e a esquerda solta para a chama. Dá a volta em si mesmo, sem emenda. */
+  sit: AnimationClip;
+  /** Parado há um tempo: olha em volta, levanta a lanterna, planta a foice, gira a foice. Começam e acabam na pose de sempre. */
+  pastimes: readonly AnimationClip[];
   /** A lanterna estendida, baixa, e erguida até o peito: puxa o que está no chão. */
   gather: AnimationClip;
   /** O cabo atravessado à frente do corpo, e o empurrão que desvia o golpe. */
@@ -220,7 +224,27 @@ export function scytheMoves(humanoid: Object3D, idle: AnimationClip, fist: Anima
   // Colher: a foice em pé, ao lado, e a lanterna que vai baixa à frente e sobe devagar, trazendo tudo.
   const reach15: Stance = { grip: [-0.4, 1.2, 0.12], way: [-0.12, 1, 0.04], edge: [1, 0, 0.1], free: [0.2, 0.92, 0.66], hips: [0, -0.24, 0.14], turn: [0.16, 0.12, 0], bend: [0.24, 0.12, 0], look: [0.12, 0, 0], left: [0.18, 0, 0.46, 0.1], right: [-0.22, 0, -0.3, -0.6] };
   const draw15: Stance = { ...reach15, free: [0.24, 1.52, 0.5], hips: [0, -0.08, 0.04], turn: [0, 0.05, 0], bend: [-0.08, 0.06, 0], look: [-0.12, 0, 0] };
+  // Sentado num tronco, com uma perna mais à frente. A cada volta ele respira, levanta os olhos, aquece a mão e quase cochila.
+  const sit16: Stance = { grip: [-0.4, 1.02, 0.24], way: [0.08, 1, -0.06], edge: [-0.93, 0, 0.36], free: [0.21, 0.66, 0.44], hips: [0, -0.5, -0.02], turn: [0.02, 0, 0], bend: [0.3, 0.06, 0], look: [0.16, 0.14, 0], left: [0.2, 0, 0.62, 0.2], right: [-0.18, 0, 0.36, -0.25] };
+  const full16: Stance = { ...sit16, hips: [0, -0.493, -0.02], bend: [0.24, 0.05, 0], look: [0.12, 0.14, 0], free: [0.21, 0.675, 0.44], grip: [-0.4, 1.03, 0.235] };
+  const sky16: Stance = { ...sit16, bend: [0.1, 0.02, 0], look: [-0.34, -0.2, 0], free: [0.2, 0.66, 0.4], grip: [-0.4, 1.04, 0.22] }, sky16b: Stance = { ...sky16, look: [-0.3, 0.3, 0] };
+  const warm16: Stance = { ...sit16, bend: [0.38, 0.22, 0], look: [0.1, 0.3, 0], free: [0.46, 0.66, 0.6] }, warm16b: Stance = { ...warm16, free: [0.5, 0.7, 0.62] };
+  const nod16: Stance = { ...sit16, bend: [0.4, 0.04, 0], look: [0.44, 0.02, 0], hips: [0, -0.505, -0.02] };
+  // Os passatempos partem da foice no ombro.
+  const calm17: Stance = { ...carry, hips: [0, -0.012, 0.02], left: [0.12, 0, 0.05, 0.2], right: [-0.12, 0, 0, -0.25] };
+  const left17: Stance = { ...calm17, hips: [0.035, -0.02, 0.02], turn: [0, 0.08, 0], bend: [0, 0.22, 0], look: [0, 0.55, 0] }, right17: Stance = { ...calm17, hips: [-0.03, -0.02, 0.02], turn: [0, -0.08, 0], bend: [0, -0.2, 0], look: [-0.05, -0.6, 0] };
+  const lamp17: Stance = { ...calm17, free: [0.2, 1.44, 0.44], bend: [0.05, 0.12, 0], look: [0.05, 0.26, 0] }, lamp17b: Stance = { ...lamp17, free: [0.17, 1.47, 0.42], look: [0.1, 0.2, 0], bend: [0.08, 0.1, 0] };
+  const plant17: Stance = { grip: [-0.36, 1.28, 0.3], way: [0.02, 1, 0.02], edge: [0.9, 0, 0.4], free: [0.28, 0.9, 0.12], hips: [-0.05, -0.03, 0.03], turn: [0, -0.06, 0], bend: [0.04, -0.06, 0], look: [0.04, 0.16, 0], left: [0.13, 0, 0.12, 0.3], right: [-0.12, 0, 0, -0.25] };
+  const lean17: Stance = { ...plant17, hips: [-0.07, -0.045, 0.05], bend: [0.1, -0.1, 0], look: [-0.06, 0.3, 0] };
+  const wheel = (a: number): Stance => ({ ...calm17, grip: [-0.36, 1.2, 0.4], way: [-0.12, Math.cos(a), Math.sin(a)], edge: [0, -Math.sin(a), Math.cos(a)], bend: [0.02, -0.12, 0], look: [0.02, -0.1, 0] });
   return {
+    sit: clip('Sentado', [[0, sit16], [1.7, full16], [3.4, sit16], [4.6, sky16], [6.2, sky16], [7.8, sky16b], [9, full16], [10.4, warm16], [11.6, warm16b], [12.8, warm16], [14.2, sit16], [15.9, full16], [17.8, nod16], [19.4, nod16], [19.9, full16], [21.4, sit16]], 24),
+    pastimes: [
+      clip('Olha em volta', [[0, calm17], [0.9, left17], [2, left17], [3.2, right17], [4.5, right17], [5.4, calm17]], 30),
+      clip('Olha a lanterna', [[0, calm17], [0.8, lamp17], [2, lamp17b], [3.1, lamp17], [4.1, calm17]], 30),
+      clip('Planta a foice', [[0, calm17], [0.7, plant17], [1.7, lean17], [3.4, plant17], [4.8, lean17], [5.7, plant17], [6.5, calm17]], 30),
+      clip('Gira a foice', [[0, calm17], [0.5, wheel(-0.5)], [0.75, wheel(1.1)], [1, wheel(2.7)], [1.25, wheel(4.3)], [1.5, wheel(5.8)], [1.75, wheel(7.4)], [2, wheel(9)], [2.25, wheel(10.6)], [2.5, wheel(12.1)], [3.2, calm17]], 60),
+    ],
     gather: clip('Colhe', [[0, reach15], [0.12, reach15], [0.4, draw15], [0.7, draw15]]),
     guard: clip('Guarda', [[0, ward11], [0.08, brace11], [0.24, brace11], [0.46, ward11]]),
     deflect: clip('Desvia', [[0, brace11], [0.07, push11], [0.2, cock11], [0.4, cock11]]),

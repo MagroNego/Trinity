@@ -38,6 +38,8 @@ const LIMBS = (['L', 'R'] as const).flatMap((s) => [
 /** A coluna, de baixo para cima: as fileiras do alto acompanham as costas. */
 const SPINE = ['DEF-hips', 'DEF-spine001', 'DEF-spine002', 'DEF-spine003'];
 const TAU = Math.PI * 2, STEP = 1 / 120;
+/** A altura do chão para o pano, a partir dos pés dele. */
+const FLOOR = 0.03;
 /** Que parte da largura do pano, para cada lado, é o que se vê de costas. O resto dá a volta nos ombros. */
 const SPREAD = 0.37;
 /** Velocidade a partir da qual o pano quase não voa mais. */
@@ -53,6 +55,8 @@ export interface Cape {
   object: Mesh;
   /** Uma vez por quadro, depois de animar o corpo. */
   update(dt: number): void;
+  /** O vento, de 0 a 1: quanto ele levanta e ondula o pano de quem está parado. */
+  wind: number;
   /** Pano em repouso, onde o corpo está. Use depois de teletransportar. */
   reset(): void;
 }
@@ -97,7 +101,8 @@ export function cape(root: Object3D, skin: SkinnedMesh, { cloth, trim: hem, leng
 
   const rows = profile.map(() => ({ yaw: { at: 0, speed: 0 }, trail: { at: 0, speed: 0 }, side: { at: 0, speed: 0 } }));
   const last = new Vector3(), now = new Vector3(), v = new Vector3(), toLocal = new Matrix4();
-  let yaw = 0, time = 0, walking = 0;
+  let yaw = 0, time = 0, walking = 0, gust = 0;
+  const cape: Cape = { object, wind: 0, update, reset };
   const heading = () => { v.set(0, 0, 1).transformDirection(root.matrixWorld); return Math.atan2(v.x, v.z); };
 
   function shape(): void {
@@ -113,10 +118,12 @@ export function cape(root: Object3D, skin: SkinnedMesh, { cloth, trim: hem, leng
       const s = rows[r]!, turn = Math.min(0.75, Math.max(-0.75, s.yaw.at - yaw)), cos = Math.cos(turn), sin = Math.sin(turn), base = support[r]!.at, drop = base.y - support[r]!.rest.y;
       const lift = Math.abs(s.trail.at) * 0.35; // o que vai para trás também sobe um pouco
       for (let c = 0; c < width; c++) {
-        const a = (c / COLUMNS - 0.5) * 2 * p.arc, fold = p.t ** 0.7 * (0.04 * Math.cos(a * 6.5) + (0.004 + 0.012 * walking) * Math.sin(time * 5 - p.t * 5 + a * 2));
+        const a = (c / COLUMNS - 0.5) * 2 * p.arc, fold = p.t ** 0.7 * (0.04 * Math.cos(a * 6.5) + (0.004 + 0.012 * walking) * Math.sin(time * 5 - p.t * 5 + a * 2) + 0.05 * cape.wind * gust * Math.sin(time * 3.4 - p.t * 6.5 + a * 1.4));
         const x = Math.sin(a) * (p.half + fold), z = (1 - Math.cos(a)) * p.deep - s.trail.at - fold, y = p.y + drop + lift + (r === ROWS ? tear[c]! : r === ROWS - 1 ? tear[c]! * 0.4 : 0);
         const px = base.x + x * cos + z * sin + s.side.at;
-        let pz = base.z + z * cos - x * sin;
+        let pz = base.z + z * cos - x * sin, py = y;
+        // O que passaria do chão se deita atrás dele: quem se senta não enterra a capa.
+        if (y < FLOOR) { pz -= (FLOOR - y) * 0.8; py = FLOOR + 0.006 * Math.sin(a * 5); }
         // Perna ou braço que vem para trás empurra o pano, em vez de furar.
         if (Math.abs(a) < 1.45) for (const { at, radius } of limbs) for (let i = 0; i < 2; i++) {
           const top = at[i]!, low = at[i + 1]!;
@@ -124,7 +131,7 @@ export function cape(root: Object3D, skin: SkinnedMesh, { cloth, trim: hem, leng
           const k = (top.y - y) / (top.y - low.y || 1), away = (px - (top.x + (low.x - top.x) * k)) / (radius * 2.2);
           if (Math.abs(away) < 1) pz = Math.min(pz, top.z + (low.z - top.z) * k - radius * (1.15 - away * away * 0.9));
         }
-        position.setXYZ(r * width + c, px, y, pz);
+        position.setXYZ(r * width + c, px, py, pz);
       }
     });
     position.needsUpdate = true;
@@ -170,17 +177,19 @@ export function cape(root: Object3D, skin: SkinnedMesh, { cloth, trim: hem, leng
     const along = FULL_SAIL * Math.tanh(raw / FULL_SAIL);
     last.copy(now);
     time += dt;
+    // Vem em rajadas compridas.
+    gust = 0.55 + 0.45 * Math.sin(time * 0.9) * Math.sin(time * 0.37 + 1);
     walking += (Math.min(1, speed) - walking) * Math.min(1, dt * 6);
     const n = Math.ceil(dt / STEP - 1e-6), h = dt / n;
     for (let i = 0; i < n; i++) rows.forEach((s, r) => {
       const { t } = profile[r]!, stiff = 26 - 18 * t; // embaixo o pano é mais lento
       pull(s.yaw, yaw, stiff, h);
-      pull(s.trail, 0.2 * t ** 1.3 * along, stiff, h);
+      pull(s.trail, 0.2 * t ** 1.3 * along + 0.16 * cape.wind * gust * t ** 1.5, stiff, h);
       // Na curva a barra é jogada para fora.
-      pull(s.side, -0.035 * t * s.yaw.speed * Math.abs(along), stiff, h);
+      pull(s.side, -0.035 * t * s.yaw.speed * Math.abs(along) + 0.12 * cape.wind * gust * t, stiff, h);
     });
     shape();
   }
   reset();
-  return { object, update, reset };
+  return cape;
 }

@@ -19,6 +19,7 @@ import { Puppet } from './puppet';
 import { createWorlds, type RealmId, REALMS, type Worlds } from './realms';
 import { FACING } from './realms/common';
 import { floorOf, FLOORS } from './tower';
+import { camp, CAMP_MATERIALS, HEARTH } from '../models/camp';
 import type { ItemId } from './journey';
 import { backdrop, gear, GEAR_MATERIALS } from '../models/gear';
 import { AIR, type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, LANES, lastCut, type Orders, PARRY, GATHER, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
@@ -138,7 +139,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   lantern.light.castShadow = false;
   // O braço da lanterna acompanha um pouco a passada: preso de todo, ele pareceria de outro corpo.
   demo.animator.addOverlay(moves.bear, 'DEF-shoulderL', 0.84);
-  const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.hurl, moves.sling, moves.cast, moves.hook, moves.temper, moves.call, moves.guard, moves.deflect, moves.gather, hit, fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
+  const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.hurl, moves.sling, moves.cast, moves.hook, moves.temper, moves.call, moves.guard, moves.deflect, moves.gather, moves.sit, ...moves.pastimes, hit, fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
   let haunt = 0, chip = 0, gaze = 0;
   /** A luz no caminho da lanterna à foice, quanto dela já está na lâmina, e quanto a lâmina cresceu. */
   const flow = { head: 0, tail: 0 }, lit = { k: 0, grow: 0 };
@@ -323,14 +324,42 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     hero.weapon.object.visible = !fight.thrown;
     // Apagada, a foice não gasta uma das luzes da tela: quem ilumina em volta é a lanterna.
     hero.weapon.light.visible = lit.k > 0.05;
-    lantern.update(dt, engine.weather.time, h.moon / HERO.moon, (cast && t < cast) || (act?.kind === 'golpe' && act.held && act.charge) || act?.kind === 'coleta' ? 1 : 0, engine.camera.groundDirection(1, 0, beside));
+    lantern.update(dt, engine.weather.time, h.moon / HERO.moon, (cast && t < cast) || (act?.kind === 'golpe' && act.held && act.charge) || act?.kind === 'coleta' ? 1 : act?.kind === 'descanso' ? 0.35 : 0, engine.camera.groundDirection(1, 0, beside));
     effects.pour(lantern, hero.weapon, flow.head, flow.tail);
   };
 
+  /** Parado e em paz, de tempo em tempo ele se distrai com alguma coisa; nunca a mesma duas vezes seguidas. */
+  const hobby = { now: null as AnimationClip | null, t: 0, wait: 3.2, last: -1 };
+  const pass = (dt: number, calm: boolean) => {
+    if (!calm) { hobby.now = null; hobby.wait = 3.2; return; }
+    if (hobby.now) { if ((hobby.t += dt) >= hobby.now.duration) { hobby.now = null; hobby.wait = 2.5 + 3 * Math.random(); } return; }
+    if ((hobby.wait -= dt) > 0) return;
+    const n = moves.pastimes.length, i = (hobby.last + 1 + Math.floor(Math.random() * (n - 1))) % n;
+    Object.assign(hobby, { now: moves.pastimes[i]!, t: 0, last: i });
+  };
+  /** Os pousos do lugar; no título, o primeiro vai para onde ele está. */
+  for (const [name, def] of Object.entries(CAMP_MATERIALS)) engine.materials.define(name, def);
+  const camps = [camp(1), camp(2)].map((c) => { engine.add(c.object, { layer: 'detail', material: byName }); c.light.castShadow = false; c.object.visible = false; return { ...c, lit: 0 }; });
+  const settleCamps = () => camps.forEach((c, i) => { const r = fight.place.rests?.[i]; c.object.visible = !!r; c.lit = 0; if (r) { c.object.position.set(r.x, 0, r.z); c.object.rotation.y = r.heading; } });
+  const tend = (dt: number) => {
+    const { act } = fight.hero;
+    for (const c of camps) {
+      const his = act?.kind === 'descanso' && act.t > 0.5 && Math.hypot(c.object.position.x - act.at.x, c.object.position.z - act.at.z) < 0.1;
+      c.lit += ((his ? 1 : 0) - c.lit) * (1 - Math.exp(-dt * (his ? 1.6 : 3)));
+      if (c.object.visible) c.burn(engine.weather.time, c.lit);
+      if (his) { c.object.updateMatrixWorld(); lantern.set = c.object.localToWorld(hearth.copy(HEARTH)); }
+    }
+    if (act?.kind !== 'descanso') lantern.set = null;
+  };
+  const hearth = new Vector3();
   const moveHero = (dt: number) => {
+    tend(dt);
+    if (cape) cape.wind += ((fight.hero.act?.kind === 'descanso' ? 1 : 0) - cape.wind) * (1 - Math.exp(-dt * 1.2));
     const h = fight.hero, { act } = h;
     let cutting = false;
-    if (!act) body.show(null);
+    pass(dt, !act && h.speed < 0.05 && !fight.fighting);
+    if (!act) { if (hobby.now) body.show(hobby.now, hobby.t, 0.35); else body.show(null); }
+    else if (act.kind === 'descanso') body.show(moves.sit, act.t % moves.sit.duration, 0.6);
     else if (act.kind === 'golpe') {
       const s = SLASHES[act.index]!, m = moves.slashes[act.index]!;
       // Cheio, o braço treme.
@@ -551,6 +580,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     ghosts.clear();
     haunt = 0;
     for (const b of everyone()) { b.foe = null; b.root.visible = false; }
+    settleCamps();
+    Object.assign(hobby, { now: null, wait: 3.2 });
     engine.look(hero.root, { flash: 0, vanish: 0 });
     follow(Infinity);
   };
@@ -602,8 +633,16 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     },
     pose() {
       const shot = worlds.now.shots[0]!;
-      Object.assign(fight.hero, { x: shot.at.x, z: shot.at.z, heading: 0.35, speed: 0 });
+      const at = { x: shot.at.x, z: shot.at.z, heading: 0.35 };
+      Object.assign(fight.hero, { ...at, speed: 0, act: { kind: 'descanso', t: 0.6, from: at, at } });
       settle();
+      // O pouso vai junto, já aceso.
+      const c = camps[0]!;
+      c.object.visible = true;
+      c.object.position.set(at.x, 0, at.z);
+      c.object.rotation.y = at.heading;
+      c.lit = 1;
+      for (let i = 0; i < 60; i++) moveHero(1 / 30);
       framed.x = NaN;
     },
     showcase(item, x, y, size = 0.95) {
@@ -618,7 +657,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       vitrine.light.visible = !!item;
       for (const m of vitrine.night) m.visible = !!item;
     },
-    idle(dt) { present(dt); moveHero(dt); effects.update(dt, [], lantern.heart); sparkle(dt); worlds.update(engine.weather.time, dt, fight.hero); },
+    idle(dt) { present(dt); if (fight.hero.act?.kind === 'descanso') fight.hero.act.t += dt; moveHero(dt); effects.update(dt, [], lantern.heart); sparkle(dt); worlds.update(engine.weather.time, dt, fight.hero); },
     approach(who, dt) {
       const { camera } = engine, k = 1 - Math.exp(-4.5 * dt);
       // O herói e quem fala com ele cabem os dois; ao sair, `follow` abre o quadro a partir daqui.

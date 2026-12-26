@@ -2,8 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { TOWER_GUARDS } from '../../src/game/guardians';
 import { buy, freePoints, freshJourney, type Gift, itemOf, ITEMS, type ItemId, lacks, LEAST_TAKEN, levelUp, LOOT, LOOTS, might, restoreJourney, sell, SLOTS, SPOILS, toNext, TOP_LEVEL, TOP_SKILL, tune, wear, wornOf } from '../../src/game/journey';
-import { ARENA, MOON, type Place } from '../../src/game/place';
-import { GATHER, type Boss, DASH, Fight, FOES, type GameEvent, HERO, type Orders, PARRY, SLASHES, SPELLS } from '../../src/game/rules';
+import { ARENA, fromCenter, keepIn, keepNear, MOON, type Place } from '../../src/game/place';
+import { LAYOUT as BOSQUE } from '../../src/game/realms/bosque';
+import { layPlace } from '../../src/game/realms/common';
+import { LAYOUT as PASSO } from '../../src/game/realms/passo';
+import { LAYOUT as HAVEN_LAYOUT } from '../../src/game/realms/refugio';
+import { LAYOUT as VILA } from '../../src/game/realms/vila';
+import { GATHER, type Boss, DASH, Fight, FOES, type GameEvent, HERO, type Orders, PARRY, REST, SLASHES, SPELLS } from '../../src/game/rules';
 
 const STILL: Orders = { x: 0, z: 0 }, STEP = 1 / 60;
 const run = (f: Fight, time: number, orders: Orders = STILL): GameEvent[] => { const seen: GameEvent[] = []; for (let t = 0; t < time - 1e-9; t += STEP) { f.update(STEP, t === 0 ? orders : { x: orders.x, z: orders.z }); seen.push(...f.events); } return seen; };
@@ -184,6 +189,47 @@ describe('colheita', () => {
     expect(f.drops).toEqual([]);
     Object.assign(end, { stage: 'vitoria', since: 0 });
     expect(run(end, 2.2).some((e) => e.type === 'coleta')).toBe(true);
+  });
+});
+
+describe('descanso', () => {
+  const REALM_PLACES = [layPlace(BOSQUE), layPlace(VILA), layPlace(PASSO), layPlace(HAVEN_LAYOUT), MOON];
+  it('em todo lugar com pouso dá para chegar nele andando, e ele não fica dentro de nada', () => {
+    for (const place of REALM_PLACES) {
+      expect(place.rests?.length, place.id).toBeGreaterThan(0);
+      for (const r of place.rests!) {
+        const to = place.safe ? keepIn(place.start, r, HERO.radius, true, place) : keepNear(r, HERO.radius, place);
+        expect(Math.hypot(to.x - r.x, to.z - r.z), place.id).toBeLessThan(REST.near - 0.3);
+        if (!place.safe) expect(fromCenter(r.x, r.z, place), place.id).toBeGreaterThan(place.arena.r + 1);
+      }
+    }
+  });
+  it('sentado, a vida e a lua voltam; qualquer movimento o põe de pé', () => {
+    const f = new Fight(MOON.start), [r] = MOON.rests!;
+    Object.assign(f.hero, { x: r!.x + 1, z: r!.z + 0.5, life: 20, moon: 0 });
+    expect(f.seat).toEqual(r);
+    expect(run(f, 0.1, { ...STILL, talk: true }).map((e) => e.type)).toContain('senta');
+    run(f, REST.settle + 1);
+    expect(f.hero.act?.kind).toBe('descanso');
+    expect([f.hero.x, f.hero.z]).toEqual([r!.x, r!.z]);
+    expect(f.hero.life).toBeGreaterThan(40);
+    expect(f.hero.moon).toBeGreaterThan(8);
+    run(f, 6);
+    expect(f.hero.life).toBe(f.might.life);
+    expect(run(f, 0.1, { x: 1, z: 0 }).map((e) => e.type)).toContain('levanta');
+    expect(f.hero.act).toBeNull();
+  });
+  it('com inimigo por perto não dá para sentar, e quem está sentado se levanta', () => {
+    const { f, foe } = duel(MOON), [r] = MOON.rests!;
+    Object.assign(f.hero, { x: r!.x, z: r!.z });
+    Object.assign(f, { stage: 'caminho' });
+    expect(f.seat).toBeNull();
+    f.foes = [];
+    run(f, 0.5, { ...STILL, talk: true });
+    expect(f.hero.act?.kind).toBe('descanso');
+    f.foes = [foe];
+    run(f, 0.1);
+    expect(f.hero.act?.kind).not.toBe('descanso');
   });
 });
 

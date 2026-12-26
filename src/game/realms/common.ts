@@ -34,6 +34,8 @@ export interface Layout {
   /** O que mais as regras precisam saber: chefe, dificuldade, descanso. */
   more?: Partial<Pick<Place, 'boss' | 'climb' | 'tier' | 'safe'>>;
   folk?: readonly (readonly [id: string, u: number, v: number])[];
+  /** Pousos; `turn` 0 olha para quem vê a tela. */
+  rests?: readonly (readonly [u: number, v: number, turn: number])[];
 }
 /** Passa um lugar pensado na tela para os números que as regras usam. O portão nasce onde o caminho encontra a arena. */
 export function layPlace(l: Layout): Place {
@@ -46,7 +48,7 @@ export function layPlace(l: Layout): Place {
     path: [...points, [gate.x, gate.z, 1], [inside.x, inside.z, 1.1]], leash: l.leash ?? 2.6,
     ambush: { ...at(...l.ambush.at), wake: l.ambush.wake, foes: l.ambush.foes.map(([kind, du, dv]) => { const p = at(du, dv); return [kind, p.x - l.origin.x, p.z - l.origin.z] as const; }) },
     posts: (l.posts ?? []).map(([u, v, r]) => ({ ...at(u, v), r })), pillars: (l.pillars ?? []).map(([u, v, r]) => ({ ...at(u, v), r })),
-    throne: back, checkpoint: check, waves: l.waves, boss: null, ...l.more, ...(l.folk && { folk: l.folk.map(([id, u, v]) => ({ id, ...at(u, v) })) }),
+    throne: back, checkpoint: check, waves: l.waves, boss: null, ...l.more, ...(l.folk && { folk: l.folk.map(([id, u, v]) => ({ id, ...at(u, v) })) }), rests: (l.rests ?? []).map(([u, v, turn]) => ({ ...at(u, v), heading: FACING + turn })),
   };
 }
 
@@ -227,6 +229,8 @@ export const REALM_MATERIALS: Record<string, AsciiMaterialDef> = {
   // Piso de templo tomado pela grama: pedra clara com verde nas juntas.
   ruina: { glyphs: `.,'\`:;=+oxs`, color: '#989284', ink: [0.1, 0.8], gamma: 2.1, variety: 0.7, shade: 1, fill: 0.2, contour: 0, pattern: { kind: 'cells', size: [1.3, 1.05], strength: 1, relief: 0.6, grain: 0.18, tint: '#858772' } },
   'capim-seco': { glyphs: 'WYVvy*+^:;,', color: '#c2a066', ink: [0.3, 0.9], variety: 0.6, crease: 0 },
+  // Laje molhada, no meio do lago: devolve a luz da fogueira.
+  'laje-lago': { glyphs: '.:;=+ox', color: '#7c8699', ink: [0.2, 0.85], gamma: 1.4, variety: 0.6, shade: 1, fill: 0.3, mirror: 0.3, contour: 0.4, crease: 0.4, pattern: { kind: 'cells', size: [0.8, 0.6], strength: 0.7, relief: 0.6, grain: 0.4, tint: '#5f6c82' } },
   // Chuva.
   'grama-chuva': { glyphs: `.,'\`:;"^vy*`, color: '#4c6660', ink: [0.1, 0.76], gamma: 2.7, variety: 2.2, shade: 1, fill: 0.34, contour: 0, pattern: { kind: 'tufts', size: [0.36, 0.25], strength: 0.95, relief: 0.3, grain: 0.85, tint: '#5c7a68' } },
   calcada: { glyphs: `.,:;=+oxsn0`, color: '#7f8698', ink: [0.12, 0.86], gamma: 1.5, variety: 0.8, shade: 1, fill: 0.32, mirror: 0.34, contour: 0, pattern: { kind: 'cells', size: [0.42, 0.34], strength: 1, relief: 0.7, grain: 0.3, tint: '#6a6f86' } },
