@@ -132,7 +132,7 @@ describe('menus', () => {
     expect(await screen()).toBe('opcoes');
     const cell = () => page.evaluate("import('/src/game/main.ts').then(({ game }) => game.engine.layers.scenery.options.cellWidth)");
     expect(await cell()).toBe(10);
-    await press('ArrowDown', 'ArrowRight');
+    await press(...Array<string>(4).fill('ArrowDown'), 'ArrowRight'); // três de som, a qualidade e, enfim, as letras
     expect([await cell(), (await place()).scale]).toEqual([12, 1]); // finas para pequenas: só a célula muda
     await press('ArrowRight');
     const after = await place();

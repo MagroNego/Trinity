@@ -107,7 +107,7 @@ async function start(): Promise<Game> {
     look, apply: applied, sound: (name) => sound.play(name), tally: () => tally, journey, ending: () => (floorOf(game.worlds.id) ? 'O topo é seu' : 'A lua venceu'), resting: () => fight.stage === 'refugio',
     changed() { saveJourney(journey); fight.might = might(journey); if (fight.stage === 'refugio') fight.hero.life = fight.might.life; else fight.hero.life = Math.min(fight.hero.life, fight.might.life); },
     where() { const r = cardOf(game.worlds.id), { stage, wave: n, place } = fight; return `${r.name}  ·  ${fight.boss ? fight.boss.guard.name : stage === 'onda' || stage === 'pausa' ? `onda ${n + 1} de ${place.waves.length}` : stage === 'passagem' ? 'a passagem está aberta' : stage === 'refugio' ? 'ninguém luta aqui' : 'a caminho'}`; },
-    hero: () => game.spot(facing ?? undefined), body: () => game.body(),
+    hero: () => game.spot(facing ?? undefined), body: () => game.body(), show: (item, x, y) => game.showcase(item, x, y),
     start(id) { void cinema.cross(LOOKS[id], () => { tally = freshTally(); enter(id); }); },
     resume: closeMenu,
     retry() { void cinema.cross(skin.look, () => { if (over && fight.stage === 'vitoria') tally = freshTally(); over = false; cinema.clear(); game.retry(); closeMenu(); }); },

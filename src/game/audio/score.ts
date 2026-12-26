@@ -84,7 +84,8 @@ export function notesAt(place: string, step: number, tension: Tension): Note[] {
   // Andando, o baixo respira; lutando, corre em colcheias, com a oitava no contratempo.
   if (!fight ? beat === 0 || beat === 10 : beat % 2 === 0) add('baixo', chord[0]! - 12 + (fight && beat % 4 === 2 ? 12 : 0), fight ? 1.6 : beat ? 5 : 9, fight ? (beat % 8 ? 0.62 : 0.9) : 0.6);
   const pick = theme.picks.indexOf(beat);
-  if (pick >= 0 && tension < 2) add(theme.pluck, chord[1 + ((pick * 2 + bar) % 3)]! + (pick % 3 === 2 ? 12 : 0), 3, 0.5 + 0.2 * (beat % 8 === 0 ? 1 : 0), pick % 2 ? 0.35 : -0.35);
+  // Com o chefe, o dedilhado cede lugar às vozes, compasso sim, compasso não.
+  if (pick >= 0 && (tension < 2 || bar % 2)) add(theme.pluck, chord[1 + ((pick * 2 + bar) % 3)]! + (pick % 3 === 2 ? 12 : 0), 3, 0.5 + 0.2 * (beat % 8 === 0 ? 1 : 0), pick % 2 ? 0.35 : -0.35);
   // O canto espera uma volta para entrar, e na luta comum se cala: quem fala são os golpes.
   if ((!fight && round % 2 === 1) || tension >= 2) for (const [s, tone, long] of theme.tune) if (s === at) add(tension >= 2 && theme.lead === 'flauta' ? 'arco' : theme.lead, tone, tension >= 2 ? long * 0.95 : long, tension >= 2 ? 0.95 : 0.8);
   if (fight) {

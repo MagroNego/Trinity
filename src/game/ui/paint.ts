@@ -177,10 +177,12 @@ export function curtain(c: Cells, look: Look, k: number, t: number): void {
 }
 
 /** A noite que cai sobre a cena parada: mais fechada à esquerda, onde estão as palavras, e aberta em volta de quem luta, o tanto que `open` diz. Em pixels. */
-export function dusk(c: Cells, px: number, py: number, radius: number, open: number, k: number, beside = false): void {
+export function dusk(c: Cells, px: number, py: number, radius: number, open: number, k: number, beside = false, lit: readonly [x: number, y: number, r: number] | null = null): void {
   for (let y = 0; y < c.rows; y++) for (let x = 0; x < c.cols; x++) {
-    const s = x / c.cols, d = Math.hypot((x + 0.5) * c.w - px, (y + 0.5) * c.h - py) / radius, a = (beside ? 0.94 - 0.66 * smooth(0.5, 0.68, s) : 0.7 + 0.26 * smooth(0.62, 0.2, s)) * (1 - 0.72 * open * Math.exp(-d * d) * smooth(0.3, 0.55, s));
-    c.tone(x, y, NIGHT, a * k);
+    const s = x / c.cols, d = Math.hypot((x + 0.5) * c.w - px, (y + 0.5) * c.h - py) / radius, a = (beside ? 0.94 - 0.66 * (lit ? smooth(0.62, 0.76, s) : smooth(0.5, 0.68, s)) : 0.7 + 0.26 * smooth(0.62, 0.2, s)) * (1 - 0.72 * open * Math.exp(-d * d) * smooth(0.3, 0.55, s));
+    // Na vitrine, uma clareira em volta do item.
+    const near = lit ? smooth(1.15, 0.45, Math.hypot((x + 0.5) * c.w - lit[0], (y + 0.5) * c.h - lit[1]) / lit[2]) : 0;
+    c.tone(x, y, NIGHT, a * k * (1 - 0.92 * near));
   }
 }
 

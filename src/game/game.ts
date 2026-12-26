@@ -1,5 +1,5 @@
 /** Junta as regras (`rules.ts`) com a cena: a cada passo, lê o estado da luta e põe corpos, golpes, efeitos e câmera no lugar. */
-import { type AnimationClip, MathUtils, type Mesh, type Object3D, type SkinnedMesh, Vector3 } from 'three';
+import { type AnimationClip, MathUtils, type Mesh, type Object3D, PointLight, Quaternion, type SkinnedMesh, Vector3 } from 'three';
 import type { AsciiEngine } from '../engine';
 import { createDemoScene, type DemoScene } from '../demo/scene';
 import { type Actor, clipOf, fallen, guardian, valkyrie, type Weapon } from '../models/cast';
@@ -19,6 +19,8 @@ import { Puppet } from './puppet';
 import { createWorlds, type RealmId, REALMS, type Worlds } from './realms';
 import { FACING } from './realms/common';
 import { floorOf, FLOORS } from './tower';
+import type { ItemId } from './journey';
+import { backdrop, gear, GEAR_MATERIALS } from '../models/gear';
 import { AIR, type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, LANES, lastCut, type Orders, PARRY, GATHER, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
 
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
@@ -61,6 +63,8 @@ export interface Game {
   approach(who: { x: number; z: number }, dt: number): void;
   /** Onde o herói, ou outro ponto do chão, está na tela, de 0 a 1 a partir do alto, à esquerda. */
   spot(who?: { x: number; z: number }, up?: number): readonly [x: number, y: number];
+  /** Mostra um item girando num ponto da tela, com `size` metros de raio; `null` o guarda. Só num menu: quem o anima é `idle`. */
+  showcase(item: ItemId | null, x: number, y: number, size?: number): void;
   /** Onde ficam na tela o pescoço, o peito, as duas mãos, a lâmina e o cabo dele: os lugares do equipamento. */
   body(): readonly (readonly [x: number, y: number])[];
   /** Onde a chama da lanterna está na tela, de 0 a 1. */
@@ -82,6 +86,7 @@ const GESTURE = { crescente: 'sling', constelacao: 'cast', eclipse: 'hook', enca
 const PLAYED = { crescente: 0.24, constelacao: 0.2, eclipse: 0.28, encanto: 0.3, lua: 0.55 } as const satisfies Record<Spell, number>;
 /** Os golpes que também bebem da lanterna: o cometa. */
 const COMET = 5;
+const UPWARD = new Vector3(0, 1, 0), TURNED = new Quaternion(), TILTED = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.12);
 /** Altura, em metros, em que a mira do mouse encontra o mundo. */
 const AIM = 0.9;
 /** Quanto a lâmina acesa cresce. */
@@ -547,6 +552,31 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   };
   settle();
   const framed = { x: 0.5, y: 0.5 };
+  // A vitrine: o item da vez, virado para a câmera, à frente de tudo e com luz própria.
+  for (const [name, def] of Object.entries(GEAR_MATERIALS)) engine.materials.define(name, def);
+  const gears = new Map<ItemId, Object3D>(), vitrine = { item: null as ItemId | null, o: null as Object3D | null, x: 0.5, y: 0.4, size: 1, t: 0, night: backdrop(), light: new PointLight('#e8eeff', 16, 9, 1.2) };
+  vitrine.light.visible = false;
+  vitrine.night.forEach((m, i) => { m.visible = false; engine.add(m, { layer: 'character', material: byName, castShadow: false }); engine.look(m, { vanish: i / 6 }); });
+  engine.scene.add(vitrine.light);
+  const present = (dt: number) => {
+    const { o, light } = vitrine, { object } = engine.camera;
+    if (!o) return;
+    vitrine.t += dt;
+    engine.camera.object.updateMatrixWorld();
+    at.set(vitrine.x * 2 - 1, 1 - vitrine.y * 2, 0).unproject(object);
+    // Bem mais perto da câmera que o herói: nada da cena fica na frente dele.
+    object.getWorldDirection(way);
+    o.position.copy(at).addScaledVector(way, side.copy(hero.root.position).sub(at).dot(way) - 7);
+    o.quaternion.copy(object.quaternion).multiply(TURNED.setFromAxisAngle(UPWARD, 0.5 * Math.sin(vitrine.t * 0.9) + vitrine.t * 0.55)).multiply(TILTED);
+    // Entra crescendo, e boia.
+    const grow = 1 - (1 - Math.min(1, vitrine.t / 0.28)) ** 3;
+    o.scale.setScalar(vitrine.size * 2 * (0.6 + 0.4 * grow));
+    o.position.y += 0.03 * Math.sin(vitrine.t * 1.7);
+    engine.look(o, { vanish: 1 - grow, flash: 0.5 * (1 - grow), color: '#dfe8ff' });
+    for (const m of vitrine.night) { m.position.copy(o.position).addScaledVector(way, 2.4); m.quaternion.copy(object.quaternion); m.scale.setScalar(1.3); }
+    light.position.copy(o.position).addScaledVector(way, -1.6).add(engine.camera.groundDirection(-1, 0, side).multiplyScalar(1.2));
+    light.position.y += 1.1;
+  };
   const game: Game = {
     engine, demo, fight, effects, step, follow, worlds,
     get closeness() { return near.want; }, set closeness(v) { near.want = v; },
@@ -572,7 +602,19 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       settle();
       framed.x = NaN;
     },
-    idle(dt) { moveHero(dt); effects.update(dt, [], lantern.heart); sparkle(dt); worlds.update(engine.weather.time, dt, fight.hero); },
+    showcase(item, x, y, size = 0.95) {
+      if (vitrine.item !== item) {
+        if (vitrine.o) vitrine.o.visible = false;
+        vitrine.o = item ? gears.get(item) ?? null : null;
+        if (item && !vitrine.o) { vitrine.o = gear(item); gears.set(item, vitrine.o); engine.add(vitrine.o, { layer: 'character', material: byName, castShadow: false }); }
+        if (vitrine.o) vitrine.o.visible = true;
+        Object.assign(vitrine, { item, t: 0 });
+      }
+      Object.assign(vitrine, { x, y, size });
+      vitrine.light.visible = !!item;
+      for (const m of vitrine.night) m.visible = !!item;
+    },
+    idle(dt) { present(dt); moveHero(dt); effects.update(dt, [], lantern.heart); sparkle(dt); worlds.update(engine.weather.time, dt, fight.hero); },
     approach(who, dt) {
       const { camera } = engine, k = 1 - Math.exp(-4.5 * dt);
       // O herói e quem fala com ele cabem os dois; ao sair, `follow` abre o quadro a partir daqui.
