@@ -38,6 +38,9 @@ export const LAYOUT: Layout = {
 const PERCH = [-0.55, 4.35] as const;
 
 /** A queda e a água em volta dela, só em forma: servem à cena e a quem confere que ninguém anda sobre ela. */
+/** O ar da vila, mais aberto que o da rua estreita da Praça do Portal: aqui o céu alcança o chão. */
+const RAINY: Air = { ...VILA_AIR, sun: { ...VILA_AIR.sun, intensity: 2.3 }, sky: { ...VILA_AIR.sky, color: '#6480c4', intensity: 0.72 }, lamp: 0.5 };
+
 export function lake() {
   const at = frame(LAYOUT.origin), foot = at(...FALL), fall = createFall([foot.x, foot.z]), bed: Bed = BOSQUE.streams[0]!.bed.slice(0, 9).map(([u, v, half, speed]) => { const { x, z } = at(u, v); return [x, z, half, speed]; });
   const way = {
@@ -101,8 +104,8 @@ export function bosque(engine: AsciiEngine): Realm {
   }
   // O moinho, a casa do moleiro e o trigal que ninguém ceifou.
   const mill = windmill(), [mu, mv] = [36, 104.8];
-  site.build(mill.object, mu, mv, FACING);
-  site.home(house({ width: 3.5, length: 3.4, walls: 2.4, roof: 1.6 }), 27.4, 107.2);
+  site.screen(site.build(mill.object, mu, mv, FACING), mu, mv + 1.6, 3.4, 3.2, 6.4);
+  site.screen(site.home(house({ width: 3.5, length: 3.4, walls: 2.4, roof: 1.6 }), 27.4, 107.2).object, 27.4, 107.2, 3.5, 3.4, 4);
   site.build(well(), 30.2, 109.4);
   for (const [o, u, v] of [[barrel(), 33.4, 106.9], [barrel(0.6, 0.21), 33, 107.3], [woodpile(3), 24.4, 107.4]] as const) site.build(o, u, v);
   const clear = (cu: number, cv: number) => (x: number, z: number) => { const p = site.at(cu + x, cv + z); return bosqueLand.roads.near(p.x, p.z).edge < 0.7 || bosqueLand.shore(p.x, p.z) < 1; };
@@ -112,7 +115,7 @@ export function bosque(engine: AsciiEngine): Realm {
   // O outro moinho, o velho: um dia as pás dele já tinham parado.
   const old = windmill();
   old.turn(0.95);
-  site.build(old.object, ...OLD_MILL, FACING + 0.3);
+  site.screen(site.build(old.object, ...OLD_MILL, FACING + 0.3), OLD_MILL[0], OLD_MILL[1] + 1.6, 3.4, 3.2, 6.4);
   // O que as pessoas deixaram, e quem ficou com o lugar.
   const made = { espantalho: scarecrow, feno: haystack, carroca: cart, nicho: shrine, barco: boat } as const;
   for (const [kind, u, v, turn] of LEAVINGS) { site.build(made[kind](), u, v, FACING + turn, kind === 'feno' ? 'scenery' : 'detail'); if (kind === 'nicho') site.light(lamp(0.42, 'vidro-quente', '#ffb066', 3.4, 5), u + 0.62, v + 0.2, FACING + turn); }
@@ -122,7 +125,7 @@ export function bosque(engine: AsciiEngine): Realm {
   site.build(mineMouth(), 99, 59.4, FACING, null);
   for (const s of [-4.2, 4.4]) site.light(lamp(1.7, 'vidro-quente', '#ffb066', 7, 7), 99 + s, 63.3, FACING);
   // A casa da cisterna, meio enterrada, com a escada que desce.
-  site.build(cisternHouse(), 12, 184.6, FACING, null);
+  site.screen(site.build(cisternHouse(), 12, 184.6, FACING, null), 12, 186.3, 4.4, 3.8, 2.6);
   for (const s of [-2.6, 2.6]) site.light(lamp(1.3, 'vidro-frio', '#7fc4ff', 3, 5), 12 + s, 187.2, FACING);
   // A corda que sobe para o pomar, e o buraco de onde ele saiu.
   site.lay(part(disc(4.6, 4), 'terra'), -116, 110, 0, 'scenery', 0.005);
@@ -146,7 +149,7 @@ export function bosque(engine: AsciiEngine): Realm {
     grade: { saturation: 0.95, contrast: 1.08, light: [1.02, 1, 0.97], shadow: [0.008, 0.012, 0.045] }, shafts: 0.1, halos: 0.3, lamp: 0.2,
   }, [{ at: site.at(fu + PERCH[0], fv + PERCH[1]), up: 1.4, zoom: 120 }, { at: site.at(au, -1), up: 1.2, zoom: 96 }]);
   const heard: 'corvo'[] = [];
-  let spin = 0.42, free = 0, calm = 0, clearing: Air = VILA_AIR;
+  let spin = 0.42, free = 0, calm = 0, clearing: Air = RAINY;
   const { shelter } = engine.weather.rain, dry = site.at(...DRY.at);
   return {
     // Mais longe que num corredor: numa terra aberta é preciso ver em volta.
@@ -169,7 +172,7 @@ export function bosque(engine: AsciiEngine): Realm {
       // Colhido o dom da vila, a chuva para aos poucos, e o chão seca depois dela.
       const over = realm.place.freed?.('chuva') ? 1 : 0;
       if (dt === 0) calm = over; else calm += Math.min(Math.abs(over - calm), dt / 10) * Math.sign(over - calm);
-      if (clearing === VILA_AIR ? calm > 0 : clearing.rain !== VILA_AIR.rain * (1 - calm)) clearing = calm > 0 ? { ...VILA_AIR, rain: VILA_AIR.rain * (1 - calm), wet: VILA_AIR.wet * (1 - 0.55 * calm), fog: { ...VILA_AIR.fog, density: VILA_AIR.fog.density * (1 - 0.6 * calm) }, sky: { ...VILA_AIR.sky, intensity: VILA_AIR.sky.intensity * (1 + 0.5 * calm) } } : VILA_AIR;
+      if (clearing === RAINY ? calm > 0 : clearing.rain !== RAINY.rain * (1 - calm)) clearing = calm > 0 ? { ...RAINY, rain: RAINY.rain * (1 - calm), wet: RAINY.wet * (1 - 0.55 * calm), fog: { ...RAINY.fog, density: RAINY.fog.density * (1 - 0.6 * calm) }, sky: { ...RAINY.sky, intensity: RAINY.sky.intensity * (1 + 0.5 * calm) } } : RAINY;
       shelter.set(dry.x, dry.z, DRY.r);
       mill.turn((spin += dt * (0.55 * free + 0.012 * Math.sin(time * 0.7))));
     },
