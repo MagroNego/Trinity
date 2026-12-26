@@ -6,9 +6,9 @@ import { boulder } from './nature';
 import { type Bed, foamLines, LEVEL, sampleBed, sparse, sparseGlint, spread, GLINTS } from './river';
 
 export const WATERFALL_MATERIALS: Record<string, AsciiMaterialDef> = {
-  rocha: { glyphs: ' .,:;+=xo%', color: '#6c6f74', ink: [0, 0.6], gamma: 1.9, variety: 0.6, fill: 0.4, shade: 1, contour: 0, crease: 0, pattern: { kind: 'cells', size: [0.52, 0.4], strength: 0.85, relief: 0.8, grain: 0.7, tint: '#74766c' } },
+  rocha: { glyphs: '.,:;+=xo%', color: '#6c6f74', ink: [0.18, 0.72], gamma: 1.9, variety: 0.6, fill: 0.4, shade: 1, contour: 0, crease: 0, pattern: { kind: 'cells', size: [0.52, 0.4], strength: 0.85, relief: 0.8, grain: 0.7, tint: '#74766c' } },
   // As pedras em que a água bate: quase pretas, sem traço em volta. Quem desenha a silhueta delas é a água e a névoa atrás.
-  'rocha-molhada': { glyphs: ' .:cosxze03%$', color: '#7d8099', ink: [0, 0.78], gamma: 1.8, variety: 0.9, fill: 0.36, shade: 1, contour: 0, crease: 0, pattern: { kind: 'cells', size: [0.5, 0.2], strength: 0.9, relief: 0.6, grain: 0.8, tint: '#4c4f66' } },
+  'rocha-molhada': { glyphs: '.:cosxze03%$', color: '#7d8099', ink: [0.2, 0.85], gamma: 1.8, variety: 0.9, fill: 0.36, shade: 1, contour: 0, crease: 0, pattern: { kind: 'cells', size: [0.5, 0.2], strength: 0.9, relief: 0.6, grain: 0.8, tint: '#4c4f66' } },
 };
 
 type Point = readonly [x: number, z: number];

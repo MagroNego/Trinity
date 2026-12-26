@@ -6,11 +6,11 @@ import type { Waterway } from '../models/river';
 
 /** Materiais do chão. Nenhum tem contorno: a mudança de cor e de glifo já separa um do outro. */
 export const GROUND_MATERIALS: Record<string, AsciiMaterialDef> = {
-  grama: { glyphs: ` .,'\`:;"^vwyYV*`, color: '#596b4f', ink: [0.12, 0.8], gamma: 2, variety: 0.8, shade: 1, contour: 0, pattern: { kind: 'tufts', size: [0.34, 0.24], strength: 0.95, relief: 0.3, grain: 0.85, tint: '#7f8764' } },
+  grama: { glyphs: `.,'\`:;"^vy*`, color: '#596b4f', ink: [0.12, 0.8], gamma: 2, variety: 0.8, shade: 1, contour: 0, pattern: { kind: 'tufts', size: [0.34, 0.24], strength: 0.95, relief: 0.3, grain: 0.85, tint: '#7f8764' } },
   // De `;` para `x` a densidade dobra, e o ASCII quase não tem nada no meio que não seja letra. O sorteio
   // largo (`variety` acima de 1) faz a passagem aos poucos: mais luz, mais `+` e `x` espalhados, sem fileiras.
-  terra: { glyphs: ` .,'\`:;+ox`, color: '#8e7966', ink: [0.16, 0.94], gamma: 3.2, variety: 4, shade: 1, contour: 0, pattern: { kind: 'tufts', size: [0.62, 0.4], strength: 0.72, relief: 0.35, grain: 1, tint: '#725f51' } },
-  laje: { glyphs: ' .,:;=+oxs0#%8', color: '#8c8d90', ink: [0.2, 0.9], gamma: 1.35, variety: 1, shade: 1, contour: 0, pattern: { kind: 'cells', size: [0.44, 0.36], strength: 1, relief: 0.6, grain: 0.35, tint: '#9f9a90' } },
+  terra: { glyphs: `.,'\`:;+ox`, color: '#8e7966', ink: [0.16, 0.94], gamma: 3.2, variety: 4, shade: 1, contour: 0, pattern: { kind: 'tufts', size: [0.62, 0.4], strength: 0.72, relief: 0.35, grain: 1, tint: '#725f51' } },
+  laje: { glyphs: '.,:;=+oxs0#%8', color: '#8c8d90', ink: [0.2, 0.9], gamma: 1.35, variety: 1, shade: 1, contour: 0, pattern: { kind: 'cells', size: [0.44, 0.36], strength: 1, relief: 0.6, grain: 0.35, tint: '#9f9a90' } },
 };
 
 const plain = (name: string) => Object.assign(new MeshBasicMaterial(), { name });

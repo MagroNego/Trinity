@@ -7,12 +7,12 @@ import { part } from './lamps';
 
 export const HAVEN_MATERIALS: Record<string, AsciiMaterialDef> = {
   // Pedra quente e gasta, lisa de tanto passo: devolve as luzes da praça.
-  'praca-ouro': { glyphs: ` .,'\`:;=+ox`, color: '#a08f80', ink: [0.1, 0.78], gamma: 1.9, variety: 0.7, shade: 1, fill: 0.3, mirror: 0.46, contour: 0, pattern: { kind: 'cells', size: [0.92, 0.74], strength: 0.95, relief: 0.55, grain: 0.3, tint: '#8a766c' } },
+  'praca-ouro': { glyphs: `.,'\`:;=+ox`, color: '#a08f80', ink: [0.1, 0.78], gamma: 1.9, variety: 0.7, shade: 1, fill: 0.3, mirror: 0.46, contour: 0, pattern: { kind: 'cells', size: [0.92, 0.74], strength: 0.95, relief: 0.55, grain: 0.3, tint: '#8a766c' } },
   canal: { glyphs: ` .:~=`, color: '#58bcc8', core: '#e2fbff', ink: [0.16, 0.8], variety: 0.5, shade: 1, fill: 0.55, mirror: 0.72, glow: 0.18, contour: 0, crease: 0, hold: 0.4, detail: { size: [0.34, 0.34, 0.34], strength: 0.5, flow: [0.06, 0, 0.1] } },
   'vitral-azul': { glyphs: '#8%0', color: '#4f7dff', core: '#d5e3ff', ink: [0.85, 1], variety: 0.3, contour: 0, crease: 0, glow: 1.7 },
   'vitral-rosa': { glyphs: '#8%0', color: '#f0628a', core: '#ffdbe4', ink: [0.85, 1], variety: 0.3, contour: 0, crease: 0, glow: 1.6 },
   // O tijolo da torre: fiadas baixas e largas, cozidas ao sol.
-  'tijolo-torre': { glyphs: ' .:=+oxs8%#', color: '#b98a66', ink: [0.1, 0.95], gamma: 1.2, variety: 0.7, fill: 0.34, shade: 1, contour: 0.5, crease: 0.3, pattern: { kind: 'stones', size: [0.62, 0.24], strength: 0.85, relief: 0.6, tint: '#8e614a' } },
+  'tijolo-torre': { glyphs: '.:=+oxs8%#', color: '#b98a66', ink: [0.1, 0.95], gamma: 1.2, variety: 0.7, fill: 0.34, shade: 1, contour: 0.5, crease: 0.3, pattern: { kind: 'stones', size: [0.62, 0.24], strength: 0.85, relief: 0.6, tint: '#8e614a' } },
   'friso-torre': { glyphs: '.:=+oxs8', color: '#e3c094', ink: [0.24, 1], variety: 0.4, fill: 0.3, contour: 1, crease: 0.4 },
   'toldo-vinho': { glyphs: '=+x#', color: '#b0455a', ink: [0.4, 1], variety: 0.2, fill: 0.3, contour: 0.8, crease: 0 },
   'toldo-azul': { glyphs: '=+x#', color: '#5479bd', ink: [0.4, 1], variety: 0.2, fill: 0.3, contour: 0.8, crease: 0 },

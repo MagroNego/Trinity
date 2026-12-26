@@ -20,17 +20,17 @@ const DROP = 3.4;
  * muda. As cores aqui são as do primeiro andar.
  */
 export const TOWER_MATERIALS = {
-  'andar-piso': { glyphs: ` .,'\`:;=+ox`, color: '#a38c70', ink: [0.1, 0.78], gamma: 1.9, variety: 0.7, shade: 1, fill: 0.3, mirror: 0.3, contour: 0, pattern: { kind: 'cells', size: [1.15, 0.96], strength: 0.95, relief: 0.55, grain: 0.3, tint: '#8a7058' } },
-  'andar-tabua': { glyphs: ` .,:;=+oxs`, color: '#8f6a49', ink: [0.12, 0.8], gamma: 1.7, variety: 0.7, shade: 1, fill: 0.3, mirror: 0.24, contour: 0, pattern: { kind: 'planks', size: [0.34, 2.4], strength: 0.9, relief: 0.55, grain: 0.5, tint: '#71503a' } },
-  'andar-relva': { glyphs: ` .,'\`:;"^vwyYV*`, color: '#7c9a58', ink: [0.1, 0.85], gamma: 2.7, variety: 2.4, shade: 1, fill: 0.3, contour: 0, pattern: { kind: 'tufts', size: [0.36, 0.25], strength: 0.95, relief: 0.3, grain: 0.85, tint: '#9a9a56' } },
-  'andar-parede': { glyphs: ' .:=+oxs8%#', color: '#b08259', ink: [0.1, 0.95], gamma: 1.2, variety: 0.7, fill: 0.34, shade: 1, contour: 0.5, crease: 0.3, pattern: { kind: 'stones', size: [0.62, 0.24], strength: 0.85, relief: 0.6, tint: '#86593f' } },
+  'andar-piso': { glyphs: `.,'\`:;=+ox`, color: '#a38c70', ink: [0.1, 0.78], gamma: 1.9, variety: 0.7, shade: 1, fill: 0.3, mirror: 0.3, contour: 0, pattern: { kind: 'cells', size: [1.15, 0.96], strength: 0.95, relief: 0.55, grain: 0.3, tint: '#8a7058' } },
+  'andar-tabua': { glyphs: `.,:;=+oxs`, color: '#8f6a49', ink: [0.12, 0.8], gamma: 1.7, variety: 0.7, shade: 1, fill: 0.3, mirror: 0.24, contour: 0, pattern: { kind: 'planks', size: [0.34, 2.4], strength: 0.9, relief: 0.55, grain: 0.5, tint: '#71503a' } },
+  'andar-relva': { glyphs: `.,'\`:;"^vy*`, color: '#7c9a58', ink: [0.1, 0.85], gamma: 2.7, variety: 2.4, shade: 1, fill: 0.3, contour: 0, pattern: { kind: 'tufts', size: [0.36, 0.25], strength: 0.95, relief: 0.3, grain: 0.85, tint: '#9a9a56' } },
+  'andar-parede': { glyphs: '.:=+oxs8%#', color: '#b08259', ink: [0.1, 0.95], gamma: 1.2, variety: 0.7, fill: 0.34, shade: 1, contour: 0.5, crease: 0.3, pattern: { kind: 'stones', size: [0.62, 0.24], strength: 0.85, relief: 0.6, tint: '#86593f' } },
   'andar-faixa': { glyphs: '.:=+oxs8', color: '#cdb08a', ink: [0.2, 0.92], variety: 0.4, fill: 0.3, shade: 1, mirror: 0.3, contour: 0.4, crease: 0.3 },
   'andar-pilar': { glyphs: '.:=+oxs8', color: '#c8a57c', ink: [0.24, 1], variety: 0.4, fill: 0.3, contour: 1, crease: 0.4 },
   'andar-enfeite': { glyphs: '=+ox8', color: '#9c754c', ink: [0.4, 1], variety: 0.3, fill: 0.25, contour: 1, crease: 0.4 },
   'andar-pano': { glyphs: '=+x#', color: '#b98048', ink: [0.4, 1], variety: 0.2, fill: 0.3, contour: 0.8, crease: 0 },
   'andar-brilho': { glyphs: '=o8', color: '#ffc879', core: '#fff3d2', ink: [0.8, 1], variety: 0.3, contour: 0, crease: 0, glow: 1.4 },
   'andar-fluxo': { glyphs: ' .:~=o', color: '#d8a868', core: '#fff0d0', ink: [0.2, 0.95], variety: 0.6, contour: 0, crease: 0, hold: 0.35, fill: 0.6, glow: 0.4, detail: { size: [0.3, 0.7, 0.3], strength: 0.9, flow: [0, -1.6, 0] } },
-  'andar-abismo': { glyphs: " .,:~'", color: '#a58b7a', core: '#d9c3b0', ink: [0.04, 0.5], variety: 1.4, shade: 1, contour: 0, crease: 0, hold: 0.4, fill: 0.7, detail: { size: [6, 6, 4], strength: 0.95, flow: [0.25, 0, 0.12] } },
+  'andar-abismo': { glyphs: ".,:~'", color: '#a58b7a', core: '#d9c3b0', ink: [0.04, 0.5], variety: 1.4, shade: 1, contour: 0, crease: 0, hold: 0.4, fill: 0.7, detail: { size: [6, 6, 4], strength: 0.95, flow: [0.25, 0, 0.12] } },
 } as const satisfies Record<string, AsciiMaterialDef>;
 export type Slot = keyof typeof TOWER_MATERIALS;
 

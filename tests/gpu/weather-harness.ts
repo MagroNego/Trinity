@@ -287,7 +287,7 @@ export function waterHue() {
   return out;
 }
 
-/** Um bloco no chão ao sol, com `shade`: que células ficam sem letra, e se o tom continua lá. */
+/** Um bloco no chão ao sol, com `shade`: quanta tinta têm as letras da sombra, e se o tom continua lá. */
 export function shade() {
   const { engine } = world(), look = { glyphs: ' .:+*#', color: '#fff', contour: 0, fill: 0.3 };
   engine.materials.define('chao-liso', { ...look, shade: 1 });
@@ -303,15 +303,16 @@ export function shade() {
     block.position.set(0, 0.7, 0);
     engine.layers.scenery.invalidateHistory();
     engine.render();
-    const { glyph, ink, cols, rows } = readCells(engine).scenery, count = { shadow: 0, lit: 0, shadowBlank: 0, litBlank: 0, shadowTone: 0 };
+    const { glyph, ink, cols, rows } = readCells(engine).scenery, count = { shadow: 0, lit: 0, shadowInk: 0, litBlank: 0, shadowTone: 0 };
     for (let i = 0; i < cols * rows; i++) {
       const red = half(ink[i * 4]!), blue = half(ink[i * 4 + 2]!), ratio = blue / Math.max(1e-4, red);
       // A tinta é sRGB. Só com o céu (#8090ff) há 255/128 = 2 vezes mais azul que vermelho; com o sol junto, menos de 1,6.
       const where = ratio > 1.9 ? 'shadow' : ratio < 1.6 ? 'lit' : null;
       if (!where) continue;
       count[where]++;
-      if (glyph[i * 4] === 0) count[`${where}Blank`]++;
-      if (where === 'shadow' && blue > 0.1) count.shadowTone++;
+      if (where === 'lit') { if (glyph[i * 4] === 0) count.litBlank++; continue; }
+      count.shadowInk += engine.layers.scenery.atlas.density[glyph[i * 4]!]!;
+      if (blue > 0.1) count.shadowTone++;
     }
     for (const [k, v] of Object.entries(count)) out[`${name}:${k}`] = v;
     engine.remove(ground);

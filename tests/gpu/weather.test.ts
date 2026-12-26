@@ -90,12 +90,13 @@ it('rio: os riscos descem inteiros, no sentido e na velocidade da corrente', asy
   expect(r.green).toBeLessThan(0.4);
   expect(r.strange).toBe(0);
 }, 60_000);
-it('com `shade`, a sombra perde a letra e fica só com o tom; ao sol nada muda', async () => {
+it('com `shade`, a letra afina na sombra, sem sumir; ao sol nada muda', async () => {
   const r = await call('shade');
   expect(r['chao-liso:shadow']).toBeGreaterThan(20);
-  expect(r['chao-liso:shadowBlank']! / r['chao-liso:shadow']!).toBeGreaterThan(0.9);
+  const ink = (name: string) => r[`${name}:shadowInk`]! / r[`${name}:shadow`]!;
+  expect(ink('chao-liso')).toBeLessThan(0.8 * ink('chao-cheio'));
+  expect(ink('chao-liso')).toBeGreaterThan(0.02);
   expect(r['chao-liso:shadowTone']).toBe(r['chao-liso:shadow']);
-  expect(r['chao-cheio:shadowBlank']).toBe(0);
   expect(r['chao-liso:litBlank']).toBeLessThan(0.02 * r['chao-liso:lit']!);
 }, 60_000);
 it('cachoeira: quase toda branca, com vãos na cor da corrente, e sempre mudando', async () => {

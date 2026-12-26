@@ -115,7 +115,7 @@ void main() {
     vec4 place = uMixed ? texelFetch(tPlace, cell, 0) : vec4(0.0);
     bool wide = place.a > 0.5;
     ivec2 block = (cell + uParity) / 2;
-    if (uLensed) { loose = lens.a; color = mix(color, lens.rgb, min(1.0, loose * 1.6)); }
+    if (uLensed) { loose = lens.a; color = mix(color, lens.rgb, min(1.0, loose)); }
     if (wide) glyph = place;
     if (uRaining) {
       // Um risco de água só se vê contra o que é mais escuro que ele, e não fura contornos.
@@ -143,7 +143,7 @@ void main() {
     // Fora de foco a célula vira tom, contínuo com o das vizinhas, e a letra fica por cima, apagada.
     vec3 tone = texture(tLens, vec2(p) / vec2(uCell * textureSize(tLens, 0))).rgb;
     ground = mix(ground, tone * (0.12 + 0.4 * max(tone.r, max(tone.g, tone.b))), loose);
-    color *= 1.0 - 0.62 * loose;
+    color *= 1.0 - 0.3 * loose;
   }
   // Em superfície polida, quem está em cima aparece embaixo com as próprias letras, viradas.
   float flipped = 0.0, seenInk = 0.0;

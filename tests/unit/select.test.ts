@@ -90,9 +90,10 @@ describe('sombra sem letra', () => {
   const l = new MaterialLibrary(), look = { glyphs: ' .:~+*xow#@', color: '#fff', contour: 0 };
   for (const [name, shade] of [['comum', 0], ['some', 1], ['meio', 0.5]] as const) l.define(name, { ...look, shade });
   const at = (material: number, unlit: number, v = 0.3, x = 0) => selectGlyph(cell((cx) => ({ color: grey(v * (0.6 + 0.2 * cx)), material, unlit })), { x, y: 7 }, EMPTY_CELL, atlas, l.all);
-  it('sem luz direta sobra o espaço, por mais que o sorteio varie; com ela, o glifo é o de sempre', () => {
+  it('sem luz direta a letra afina, mas não some; com ela, o glifo é o de sempre', () => {
     for (let x = 0; x < 60; x++) {
-      expect(char(at(1, 1, 0.3, x))).toBe(' ');
+      expect(atlas.density[at(1, 1, 0.3, x).glyph]!).toBeLessThanOrEqual(atlas.density[at(0, 0, 0.3, x).glyph]!);
+      expect(char(at(1, 1, 0.8, x))).not.toBe(' ');
       expect(at(1, 1, 0.3, x).mode).toBe(MODE.volume); // a célula continua lá: é nela que fica o tom
       expect(at(1, 0, 0.3, x).glyph).toBe(at(0, 0, 0.3, x).glyph);
     }
