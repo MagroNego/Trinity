@@ -1,3 +1,4 @@
+import { denser, fine } from '../models/density';
 import { DirectionalLight, HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshBasicMaterial, type Object3D, PointLight, Vector3 } from 'three';
 import { type AddOptions, AsciiEngine, type CellSize, DEFAULT_CELL, type LayerName, WalkAnimator } from '../engine';
 import { type Build, CAST_MATERIALS, clipOf, type Model, reaper } from '../models/cast';
@@ -184,6 +185,8 @@ export function forest(): Object3D[] {
 
 export async function createDemoScene(canvas: HTMLCanvasElement, width: number, height: number, cell: CellSize = DEFAULT_CELL, build: Build = 'atual'): Promise<DemoScene> {
   const engine = new AsciiEngine({ canvas, width, height, cell });
+  engine.fine = fine;
+  engine.materials.adapt = denser;
   const m = engine.materials;
 
   for (const [name, def] of Object.entries({ ...CAST_MATERIALS, ...GROUND_MATERIALS, ...RIVER_MATERIALS, ...BUILDING_MATERIALS, ...NATURE_MATERIALS, ...LAMP_MATERIALS, ...MAGIC_MATERIALS, ...WATERFALL_MATERIALS, ...HIGHLAND_MATERIALS, ...LEAF_MATERIALS, ...ARENA_MATERIALS })) m.define(name, def);

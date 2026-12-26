@@ -221,6 +221,13 @@ já existe.
 sem refazer malha nem shader. Serve para dar outra paleta a um lugar ou a um personagem sem gastar mais um dos 256 materiais.
 O tipo do `pattern` tem de continuar o mesmo, e água não troca.
 
+Dois ganchos deixam um perfil gráfico mudar a densidade sem mexer em quem monta a cena. Ligue-os antes de definir e adicionar:
+
+```ts
+engine.fine = (material) => material === 'laje';                              // vai para a grade fina, mesmo que `add` peça o cenário
+engine.materials.adapt = (name, def) => (name === 'laje' ? { ...def, fill: 0.6 } : def); // última passada em `define` e `retune`
+```
+
 Os caracteres `/ \ | - ( )` são recusados em `glyphs`. Eles são só dos contornos, que a engine desenha sozinha
 onde há borda ou dobra de verdade.
 
