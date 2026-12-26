@@ -2,11 +2,11 @@
 import { type Graphics, PROFILES, type Quality } from '../graphics';
 import type { Chapter } from '../realms';
 
-export type Action = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'ataque' | 'investida' | 'pesado' | 'aparar' | 'crescente' | 'constelacao' | 'eclipse' | 'encanto' | 'lua' | 'falar' | 'pausa';
+export type Action = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'ataque' | 'investida' | 'pesado' | 'aparar' | 'crescente' | 'constelacao' | 'eclipse' | 'encanto' | 'lua' | 'falar' | 'camera' | 'pausa';
 export const DEFAULT_KEYS: Readonly<Record<Action, readonly string[]>> = {
   cima: ['KeyW', 'ArrowUp'], baixo: ['KeyS', 'ArrowDown'], esquerda: ['KeyA', 'ArrowLeft'], direita: ['KeyD', 'ArrowRight'],
   ataque: ['KeyJ', 'Mouse0'], investida: ['Space', 'ShiftLeft'], pesado: ['KeyK', 'Mouse2'], aparar: ['KeyV', 'Mouse1'],
-  crescente: ['KeyQ'], constelacao: ['KeyE'], eclipse: ['KeyF'], encanto: ['KeyC'], lua: ['KeyR'], falar: ['KeyT', 'Enter'], pausa: ['Escape', 'KeyP'],
+  crescente: ['KeyQ'], constelacao: ['KeyE'], eclipse: ['KeyF'], encanto: ['KeyC'], lua: ['KeyR'], falar: ['KeyT', 'Enter'], camera: ['KeyZ'], pausa: ['Escape', 'KeyP'],
 };
 export interface Settings {
   quality: Quality | 'sua';
@@ -14,12 +14,16 @@ export interface Settings {
   keys: Record<Action, string[]>;
   /** Mostra o tempo de quadro no canto. */
   stats: boolean;
+  /** Quanto a câmera está mais perto (acima de 1) ou mais longe que o enquadramento do lugar. */
+  zoom: number;
   /** O capítulo mais longe a que chegou. */
   reached: Chapter | null;
 }
+/** Até onde o jogador pode afastar e aproximar a câmera, e quanto cada dente da roda anda. */
+export const ZOOM = { far: 0.55, near: 1.7, step: 1.08 } as const;
 /** O número muda quando uma tecla padrão muda de dono: guardada de antes, ela ficaria com duas ações. */
 const PLACE = 'trinity.opcoes.2';
-const fresh = (): Settings => ({ quality: 'cinema', graphics: { ...PROFILES.cinema }, keys: Object.fromEntries(Object.entries(DEFAULT_KEYS).map(([k, v]) => [k, [...v]])) as Settings['keys'], stats: false, reached: null });
+const fresh = (): Settings => ({ quality: 'cinema', graphics: { ...PROFILES.cinema }, keys: Object.fromEntries(Object.entries(DEFAULT_KEYS).map(([k, v]) => [k, [...v]])) as Settings['keys'], stats: false, zoom: 1, reached: null });
 
 /** Junta o que foi guardado com o padrão, campo a campo: um valor estragado ou de outra versão não derruba o jogo. */
 export function restore(text: string | null): Settings {
@@ -32,6 +36,7 @@ export function restore(text: string | null): Settings {
     if (!(s.graphics.scale >= 0.5)) s.graphics.scale = 1;
     for (const k of Object.keys(s.keys) as Action[]) { const v = old.keys?.[k]; if (Array.isArray(v) && v.length && v.every((c) => typeof c === 'string')) s.keys[k] = [...v]; }
     if (typeof old.stats === 'boolean') s.stats = old.stats;
+    if (typeof old.zoom === 'number' && old.zoom >= ZOOM.far && old.zoom <= ZOOM.near) s.zoom = old.zoom;
     if (['bosque', 'vila', 'passo', 'lua'].includes(old.reached as string)) s.reached = old.reached!;
   } catch { return fresh(); }
   return s;
@@ -43,7 +48,7 @@ const NAMES: Record<string, string> = { Space: 'Espaço', Escape: 'Esc', ArrowUp
 export type Fighting = Exclude<Action, 'cima' | 'baixo' | 'esquerda' | 'direita' | 'pausa'>;
 /** O controle padrão do navegador: o número do botão e o nome escrito nele. */
 export const PAD: Readonly<Record<Fighting, readonly [button: number, name: string]>> = {
-  ataque: [2, 'X'], pesado: [3, 'Y'], investida: [0, 'A'], aparar: [4, 'LB'], crescente: [5, 'RB'], constelacao: [1, 'B'], eclipse: [6, 'LT'], encanto: [12, 'Direcional ↑'], lua: [7, 'RT'], falar: [2, 'X'],
+  ataque: [2, 'X'], pesado: [3, 'Y'], investida: [0, 'A'], aparar: [4, 'LB'], crescente: [5, 'RB'], constelacao: [1, 'B'], eclipse: [6, 'LT'], encanto: [12, 'Direcional ↑'], lua: [7, 'RT'], falar: [2, 'X'], camera: [15, 'Direcional ← →'],
 };
 /** Nome curto de uma tecla, como está escrito nela. */
 export const keyName = (code: string): string => NAMES[code] ?? code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ');

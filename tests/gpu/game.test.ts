@@ -36,6 +36,23 @@ describe('index.html', () => {
     expect(b.x).toBeLessThan(a.x - 1);
     expect(b.z).toBeGreaterThan(a.z + 1);
   }, 60_000);
+  it('com a tecla da câmera apertada a roda do mouse afasta; solta, não faz nada', async () => {
+    const a = await state();
+    await page.mouse.wheel(0, 300);
+    await play(page, 0.8);
+    expect((await state()).zoom).toBe(a.zoom);
+    await page.keyboard.down('KeyZ');
+    for (let i = 0; i < 4; i++) await page.mouse.wheel(0, 100);
+    await page.keyboard.up('KeyZ');
+    await play(page, 1);
+    const b = await state();
+    expect(b.zoom).toBeLessThan(a.zoom * 0.82);
+    await page.keyboard.down('KeyZ');
+    for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -100);
+    await page.keyboard.up('KeyZ');
+    await play(page, 1);
+    expect((await state()).zoom).toBe(a.zoom);
+  }, 60_000);
   it('espaço investe, J ataca, e o painel mostra a recarga', async () => {
     await play(page, 0.5);
     await page.keyboard.press('Space');

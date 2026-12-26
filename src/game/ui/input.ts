@@ -11,6 +11,8 @@ export class Input {
   menu = true;
   onStep: (step: Step) => void = () => {};
   onPause: () => void = () => {};
+  /** A roda do mouse com a tecla da câmera apertada, ou o direcional: dentes para perto (positivos) ou para longe. */
+  onZoom: (notches: number) => void = () => {};
   /** Avisa qual foi o último aparelho usado, para as dicas de botão. */
   onDevice: (pad: boolean) => void = () => {};
   private readonly held = new Set<Action>();
@@ -59,6 +61,14 @@ export class Input {
       Object.assign(this.mouse, { x: e.clientX / innerWidth, y: e.clientY / innerHeight, aims: true });
       if (a) this.down(a);
     });
+    // Sem `passive: false` o navegador não deixaria impedir a rolagem da página.
+    target.addEventListener('wheel', (event) => {
+      const e = event as WheelEvent;
+      if (this.menu || !this.held.has('camera')) return;
+      e.preventDefault();
+      // A roda anda em dentes de cem pixels, ou de três linhas; o touchpad, em pedaços bem menores.
+      this.onZoom(Math.max(-3, Math.min(3, -e.deltaY / (e.deltaMode === 1 ? 3 : 100))));
+    }, { passive: false });
     on('mouseup', (e: MouseEvent) => { const a = this.actionOf(`Mouse${e.button}`); if (a) this.held.delete(a); });
     on('contextmenu', (e: Event) => e.preventDefault());
   }
@@ -94,6 +104,7 @@ export class Input {
       const step = PAD_MENU[i];
       if (this.menu) { if (step) this.onStep(step); return; }
       if (step === 'pausa') this.onPause();
+      if (step === 'esquerda' || step === 'direita') { this.onZoom(step === 'direita' ? 1.5 : -1.5); return; }
       for (const a of Object.keys(PAD) as Fighting[]) if (PAD[a][0] === i) this.pressed.add(a);
     });
     this.buttons = now;
