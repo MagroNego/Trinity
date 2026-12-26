@@ -15,6 +15,10 @@ export interface Row {
   mid?: () => string;
   /** Apagada: não dá para usar agora. */
   off?: () => boolean;
+  /** O item que esta linha mostra na vitrine; `null` é um lugar vazio. */
+  item?: () => ItemId | null;
+  /** O que mais cabe ali, com o da vez marcado. */
+  others?: () => string;
 }
 /** O que as linhas pedem à tela: avisar que algo mudou, ou que não deu. */
 export interface Desk { journey: Journey; done(): void; deny(): void }
@@ -40,6 +44,7 @@ export function giftText(g: Gift): string {
   if (g.links) all.push(`+${g.links} investida`);
   return all.join(', ');
 }
+export const KIND_NAMES: Readonly<Record<Kind, string>> = { amuleto: 'Amuleto', anel: 'Anel', armadura: 'Armadura', encaixe: 'Encaixe da foice' };
 /** O herói numa linha: nível, vida, dano e quanto do dano chega. */
 export function sums(j: Journey): string {
   const m = might(j), cut = 1 - m.taken;
@@ -51,7 +56,7 @@ const KIND_ONE = { amuleto: 'um amuleto', anel: 'dois anéis', armadura: 'uma ar
 function itemRow({ journey: j, done, deny }: Desk, item: Item & { id: ItemId }): Row {
   const { id, name, kind } = item, mine = () => j.owned.includes(id);
   return {
-    name, mid: () => giftText(item), off: () => !mine() && !!lacks(j, id),
+    name, item: () => id, off: () => !mine() && !!lacks(j, id),
     value: () => (j.worn.includes(id) ? '<b class="usa">usando</b>' : mine() ? 'guardado' : coins(item.price)),
     about() {
       if (mine()) return `${item.about}\n${j.worn.includes(id) ? 'Confirme para tirar.' : `Confirme para usar.${wornOf(j, kind).length >= SLOTS[kind] ? ` Dá para usar ${KIND_ONE[kind]}: sai o mais antigo.` : ''}`}`;
@@ -103,8 +108,8 @@ export function bodyRows({ journey: j, done, deny }: Desk): Row[] {
     const now = () => wornOf(j, kind)[slot] ?? null, all = () => choices(j, kind, slot), after = (d: 1 | -1) => { const c = all(); return c[(c.indexOf(now()) + d + c.length) % c.length]!; };
     const turn = (d: 1 | -1) => { if (all().length < 2) return deny(); equip(j, kind, slot, after(d)); done(); };
     return {
-      name: PLACES[kind][0][slot]!, turn, go: () => turn(1), off: () => all().length < 2,
-      mid: () => { const id = now(); return id ? giftText(itemOf(id)) : ''; },
+      name: PLACES[kind][0][slot]!, turn, go: () => turn(1), off: () => all().length < 2, item: now,
+      others: () => all().map((id) => { const text = id ? itemOf(id).name : 'vazio'; return id === now() ? `<b>${text}</b>` : text; }).join('<i>·</i>'),
       value: () => { const id = now(), more = all().length > 1; return `${more ? '<i>&lt; </i>' : ''}${id ? `<b class="usa">${itemOf(id).name}</b>` : 'vazio'}${more ? '<i> &gt;</i>' : ''}`; },
       about() {
         const id = now(), c = all();
@@ -116,7 +121,10 @@ export function bodyRows({ journey: j, done, deny }: Desk): Row[] {
       },
     };
   });
-  const bag: Row = { name: 'Bolsa', about: () => `Os lojistas do refúgio compram, e pedem alguns em troca do trabalho.\n${pieces(j.bag).length ? '' : 'O que os caídos deixam no chão a lanterna colhe.'}`, value: () => { const all = pieces(j.bag); return all.length ? all.join(', ') : 'vazia'; } };
+  const bag: Row = {
+    name: 'Bolsa', value: () => { const n = LOOTS.reduce((k, l) => k + j.bag[l], 0); return n ? `${n} ${n > 1 ? 'despojos' : 'despojo'}` : 'vazia'; },
+    about: () => { const all = pieces(j.bag); return `${all.length ? `Leva ${list(all)}.` : 'Nada ainda: o que os caídos deixam no chão, a lanterna colhe.'}\nOs lojistas do refúgio compram, e pedem alguns em troca do trabalho.`; },
+  };
   return [...rows, bag];
 }
 

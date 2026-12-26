@@ -12,7 +12,8 @@ import type { Input, Step } from './input';
 import { type Arch, blade, dusk, letters, LOOKS, moon, star, thread, wall } from './paint';
 import { type Action, DEFAULT_KEYS, keyMark, keyName, PAD, rebind, save, type Settings, ZOOM } from './settings';
 import type { Skin } from './skin';
-import { bodyRows, churchRows, coins, type Desk, type Row, sellRows, shopRows, sparks, sums, towerRows } from './trade';
+import { itemOf, type ItemId } from '../journey';
+import { bodyRows, churchRows, coins, type Desk, giftText, KIND_NAMES, type Row, sellRows, shopRows, sparks, sums, towerRows } from './trade';
 
 export type ScreenName = 'titulo' | 'capitulos' | 'opcoes' | 'controles' | 'pausa' | 'combos' | 'derrota' | 'vitoria' | 'loja' | 'vender' | 'equipamento' | 'igreja' | 'torre';
 /** O que o menu pede ao jogo. */
@@ -24,6 +25,8 @@ export interface MenuHost {
   leave(): void;
   /** As opções mudaram: imagem, câmera ou som. */
   apply(): void;
+  /** Mostra um item grande, girando, no meio de `x`, `y`, de 0 a 1 na tela; `null` o guarda. */
+  show(item: ItemId | null, x: number, y: number): void;
   /** Um som da interface. */
   sound(name: 'passaItem' | 'confirma' | 'volta1' | 'nega' | 'compra' | 'nivel'): void;
   /** Qual tela está aberta; nos capítulos, qual carta. Serve para enquadrar o que aparece atrás. */
@@ -49,6 +52,8 @@ const LIST_X = [0, 2.6, 0.9, 3.4, 1.6, 0.4];
 const pitch = (n: number) => (n > 5 ? 4.9 : 5.7), HUNG_PITCH = 4.1;
 /** Telas em tabela; as da praça mostram também a bolsa e as contas do herói. */
 const TRADE: ReadonlySet<ScreenName> = new Set(['loja', 'vender', 'equipamento', 'igreja', 'torre'] as const), TABLES: ReadonlySet<ScreenName> = new Set(['opcoes', 'controles', 'combos', ...TRADE] as const);
+/** As que têm vitrine: o item da vez aparece grande entre a lista e quem está à direita. Onde fica o meio dele, em `rem`. */
+const SHOWN: ReadonlySet<ScreenName> = new Set(['equipamento', 'loja'] as const), CASE = { x: 61, y: 22.4 } as const;
 /** As que se abrem por cima do jogo parado, e fecham de volta para ele. */
 const OVER: ReadonlySet<ScreenName> = new Set(['pausa', 'equipamento', 'loja', 'igreja', 'torre'] as const);
 const QUALITIES: readonly Quality[] = ['leve', 'equilibrado', 'cinema'];
@@ -90,6 +95,7 @@ const ABOUT: Partial<Record<Action, string>> = {
   camera: 'Com ela apertada, a roda do mouse aproxima e afasta. A distância fica guardada; em Opções também dá para mexer.',
   falar: 'No refúgio, abre a conversa com quem está perto. O golpe normal também serve.',
 };
+const REM = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
 /** Um valor de 0 a 1 em letras, como as barras da cena. */
 const gauge = (v: number) => { const n = Math.round(v * 20); return `<span class="cheia">${'8'.repeat(n)}</span><span class="vazia">${'.'.repeat(20 - n)}</span><em>${Math.round(v * 100)}%</em>`; };
 /** Onde a lua fica em cada tipo de tela, em `rem`: centro e raio. */
@@ -106,6 +112,7 @@ export class Menu {
   private at = 0;
   private screen: HTMLElement | null = null;
   private about: HTMLElement | null = null;
+  private card: HTMLElement | null = null;
   private born = 0;
   private chosen = 0;
   /** A lua e a parede entram, saem e mudam de tamanho sem recomeçar a cada tela. */
@@ -155,7 +162,8 @@ export class Menu {
         const spots = this.host.body(), { width } = skin;
         this.nodes.slice(0, spots.length).forEach((n, i) => {
           const b = skin.box(n), on = i === this.at, [x, y] = spots[i]!, to = [x * width, y * height] as const, empty = n.classList.contains('apagada');
-          if (on) thread(fine, [b.x + b.width + 1.4 * u, b.y + b.height / 2], to, mix(NIGHT, look.accent, 0.9), s / 0.22);
+          // Sai do item, que está na vitrine; de um lugar vazio, sai da própria linha.
+          if (on) thread(fine, empty || n.querySelector('.usa') === null ? [b.x + b.width + 1.4 * u, b.y + b.height / 2] : [(CASE.x + 12) * u, CASE.y * u], to, mix(NIGHT, look.accent, 0.9), s / 0.22);
           star(fine, ...to, on ? 1.2 : empty ? 0.4 : 0.7, on ? PALE : look.accent, time + i);
         });
       }
@@ -184,7 +192,7 @@ export class Menu {
     night.k += ((this.hung ? 1 : 0) - night.k) * (1 - Math.exp(-(this.hung ? 11 : 16) * dt));
     if (night.k < 0.02) { night.k = 0; return; }
     night.open += ((here ? 1 : 0.35) - night.open) * (1 - Math.exp(-9 * dt));
-    dusk(veil, x * width, y * height, 21 * u, night.open, night.k, this.beside);
+    dusk(veil, x * width, y * height, 21 * u, night.open, night.k, this.beside, this.card?.classList.contains('on') ? [CASE.x * u, CASE.y * u, 15 * u] : null);
   }
   private paintWall(skin: Skin, near: number): void {
     const { width, height, u } = skin, floor = height - 14 * u, arches: Arch[] = [], cards = this.now === 'capitulos';
@@ -207,7 +215,9 @@ export class Menu {
     this.stack.pop();
     this.draw();
   }
-  private leaveScreen(): void { const old = this.screen; this.screen = this.about = null; if (old) { old.classList.add('sai'); setTimeout(() => old.remove(), 170); } }
+  private leaveScreen(): void {
+    this.card = null;
+    this.host.show(null, 0, 0); const old = this.screen; this.screen = this.about = null; if (old) { old.classList.add('sai'); setTimeout(() => old.remove(), 170); } }
 
   // -------------------------------------------------------------------------------------------------------- as linhas
   private list(name: ScreenName): Row[] {
@@ -298,6 +308,7 @@ export class Menu {
     if (name === 'capitulos') this.drawCards(s);
     else {
       if (TABLES.has(name)) this.drawTable(s); else this.drawList(s, name);
+      if (SHOWN.has(name)) { s.classList.add('vitrine'); s.append((this.card = el('div', 'ficha'))); }
       s.append((this.about = el('p', 'sobre')));
     }
     const tips = el('div', 'dica', this.tips());
@@ -345,7 +356,20 @@ export class Menu {
     this.tell();
   }
   /** O que a linha escolhida é. */
-  private tell(): void { const row = this.rows[this.at]; if (this.about && row) this.about.textContent = typeof row.about === 'string' ? row.about : row.about(); }
+  private tell(): void {
+    const row = this.rows[this.at];
+    if (!this.about || !row) return;
+    const text = typeof row.about === 'string' ? row.about : row.about(), shown = SHOWN.has(this.now!) && row.item ? row.item() : undefined;
+    this.about.textContent = shown === undefined ? text : '';
+    this.host.show(shown ?? null, (CASE.x * REM()) / innerWidth, (CASE.y * REM()) / innerHeight);
+    if (!this.card) return;
+    this.card.classList.toggle('on', shown !== undefined);
+    if (shown === undefined) return;
+    // A primeira linha é a história do item; a segunda, o que fazer com ele.
+    const [tale, ...rest] = text.split('\n'), it = shown ? itemOf(shown) : null;
+    const html = `<span class="tipo">${it ? KIND_NAMES[it.kind] : row.name}</span><span class="gotica nome">${it?.name ?? 'Vazio'}</span>${it ? `<span class="efeito">${giftText(it)}</span>` : ''}<span class="conto">${tale}</span><span class="resto">${rest.join('\n')}</span>${row.others ? `<span class="outros">${row.others()}</span>` : ''}`;
+    if (this.card.innerHTML !== html) { this.card.innerHTML = html; }
+  }
   /** Um clarão na linha escolhida, ou um tranco quando não dá. */
   private mark(how: 'feito' | 'nega'): void { this.host.sound(how === 'nega' ? 'nega' : this.now === 'igreja' ? 'nivel' : this.now === 'loja' || this.now === 'vender' ? 'compra' : 'confirma'); const n = this.nodes[this.at]; if (!n) return; n.classList.remove('feito', 'nega'); void n.offsetWidth; n.classList.add(how); }
 
