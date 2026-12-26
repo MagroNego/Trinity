@@ -13,7 +13,7 @@ import type { AsciiMaterialDef } from 'glifo3d';
 /** Materiais usados pelas malhas deste arquivo; o nome da malha é o nome do material. */
 export const NATURE_MATERIALS: Record<string, AsciiMaterialDef> = {
   // Letra só onde a luz bate; na sombra fica o tom. Sem traço: quem dá a forma é a passagem do claro ao escuro.
-  pedra: { glyphs: ' .:~+*=irscxznvuopqwdaQ0%&#@', color: '#9ea3b0', ink: [0, 1.05], gamma: 1.15, variety: 1.2, fill: 0.3, shade: 1, contour: 0, crease: 0, pattern: { kind: 'cells', size: [0.3, 0.22], strength: 0.55, relief: 0.9, grain: 0.8, tint: '#83878f' } },
+  pedra: { glyphs: '.:~=+*oxs0%#8@', color: '#9ea3b0', ink: [0, 1.05], gamma: 1.15, variety: 1.2, fill: 0.3, shade: 1, contour: 0, crease: 0, pattern: { kind: 'cells', size: [0.3, 0.22], strength: 0.55, relief: 0.9, grain: 0.8, tint: '#83878f' } },
   tronco: { glyphs: '8%&#HMWN$E3IJ!][}{i:;', color: '#7d6a5b', ink: [0.26, 0.9], variety: 0.9, pattern: { kind: 'planks', size: [0.13, 0.55], strength: 0.9, relief: 0.5, tint: '#665c53' } },
   folha: { glyphs: '@&%8#S$oxc*v"~+^:;', color: '#7d9471', ink: [0.2, 0.92], variety: 1, crease: 0, inner: 0, pattern: { kind: 'cells', size: [0.36, 0.3], strength: 0.75, relief: 0.8, grain: 0.5, tint: '#969f75' } },
   pinheiro: { glyphs: '&%@8#$AMWXYVvy*+^:;', color: '#647e6f', ink: [0.2, 0.9], variety: 1, crease: 0, contour: 0.75, inner: 0, pattern: { kind: 'planks', size: [0.2, 0.42], strength: 0.42, relief: 0.4, grain: 0.35, tint: '#597470' } },

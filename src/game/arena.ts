@@ -10,15 +10,15 @@ import { ARENA, GATE, PILLARS, type Place, type Spot, STONES } from './place';
 
 export const ARENA_MATERIALS: Record<string, AsciiMaterialDef> = {
   // Lajes grandes e quietas: quem precisa aparecer aqui em cima é quem luta.
-  'piso-arena': { glyphs: ` .,'\`:;=+ox`, color: '#7f8597', ink: [0.08, 0.72], gamma: 2, variety: 0.8, shade: 1, fill: 0.25, mirror: 0.5, contour: 0, pattern: { kind: 'cells', size: [1.25, 1.05], strength: 0.9, relief: 0.5, grain: 0.35, tint: '#6b7289' } },
-  'faixa-arena': { glyphs: ` .:;=+oxs`, color: '#9aa0b4', ink: [0.16, 0.85], gamma: 1.6, variety: 0.7, shade: 1, fill: 0.3, mirror: 0.42, contour: 0, pattern: { kind: 'cells', size: [0.7, 0.62], strength: 0.9, relief: 0.6, grain: 0.3, tint: '#83899c' } },
+  'piso-arena': { glyphs: `.,'\`:;=+ox`, color: '#7f8597', ink: [0.08, 0.72], gamma: 2, variety: 0.8, shade: 1, fill: 0.25, mirror: 0.5, contour: 0, pattern: { kind: 'cells', size: [1.25, 1.05], strength: 0.9, relief: 0.5, grain: 0.35, tint: '#6b7289' } },
+  'faixa-arena': { glyphs: `.:;=+oxs`, color: '#9aa0b4', ink: [0.16, 0.85], gamma: 1.6, variety: 0.7, shade: 1, fill: 0.3, mirror: 0.42, contour: 0, pattern: { kind: 'cells', size: [0.7, 0.62], strength: 0.9, relief: 0.6, grain: 0.3, tint: '#83899c' } },
   // Prata encaixada no piso. Ela responde à luz e guarda um pouco dela.
   inciso: { glyphs: ':=+*x', color: '#a9bfe6', ink: [0.5, 1], variety: 0.3, contour: 0, crease: 0, glow: 0.3 },
   // A lua grande do centro fica no fundo: quem luta em cima dela tem de aparecer mais.
   'inciso-lua': { glyphs: '.:=+', color: '#7f93c4', ink: [0.4, 0.62], variety: 0.3, contour: 0, crease: 0, glow: 0.12 },
   'inciso-aceso': { glyphs: '+*xo8', color: BLUE_MOON, core: '#eaf2ff', ink: [0.75, 1], variety: 0.3, contour: 0, crease: 0, glow: 1.5 },
-  muro: { glyphs: ' .:~+*=oxsn0%#8@', color: '#8b8fa0', ink: [0.02, 1], gamma: 1.2, variety: 0.8, fill: 0.34, shade: 1, contour: 0.7, crease: 0.4, pattern: { kind: 'cells', size: [0.42, 0.3], strength: 0.55, relief: 0.8, grain: 0.7, tint: '#737a86' } },
-  'muro-claro': { glyphs: ' .:=+oxs0%#8@', color: '#b1b6c6', ink: [0.1, 1], gamma: 1.1, variety: 0.6, fill: 0.36, shade: 1, contour: 0.9, crease: 0.5 },
+  muro: { glyphs: '.:~+*=oxsn0%#8@', color: '#8b8fa0', ink: [0.02, 1], gamma: 1.2, variety: 0.8, fill: 0.34, shade: 1, contour: 0.7, crease: 0.4, pattern: { kind: 'cells', size: [0.42, 0.3], strength: 0.55, relief: 0.8, grain: 0.7, tint: '#737a86' } },
+  'muro-claro': { glyphs: '.:=+oxs0%#8@', color: '#b1b6c6', ink: [0.1, 1], gamma: 1.1, variety: 0.6, fill: 0.36, shade: 1, contour: 0.9, crease: 0.5 },
 };
 
 const wild = (n: number) => { const s = Math.sin(n * 91.7 + 13.1) * 43758.5453; return s - Math.floor(s); };

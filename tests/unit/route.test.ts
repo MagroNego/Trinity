@@ -1,5 +1,8 @@
 import { Box3, type Mesh, type Object3D, Raycaster, Vector3 } from 'three';
 import { expect, it } from 'vitest';
+import { LAYOUT, lake } from '../../src/game/realms/bosque';
+import { layPlace } from '../../src/game/realms/common';
+import { keepNear } from '../../src/game/place';
 import { createFall, garden, PLACES, RIVER } from '../../src/demo/scene';
 import { ROUTE_SECONDS, routeAt, Walker } from '../../src/demo/walker';
 import { house } from '../../src/models/buildings';
@@ -35,3 +38,15 @@ it('o percurso do demo não encosta em casa, pedra, tronco, luz, água nem pared
   }
   expect([...touched]).toEqual([]);
 }, 30_000);
+
+it('no bosque ninguém anda sobre o lago nem dentro do paredão, por mais que saia do caminho', () => {
+  const place = layPlace(LAYOUT), { way, fall } = lake(), { x, z } = place.start;
+  let near = Infinity;
+  for (let dx = -14; dx <= 14; dx += 0.4) for (let dz = -14; dz <= 14; dz += 0.4) {
+    const p = keepNear({ x: x + dx, z: z + dz }, 0.36, place);
+    near = Math.min(near, way.shore(p.x, p.z));
+    expect(fall.level(p.x, p.z)).toBe(0);
+  }
+  expect(near).toBeGreaterThan(0.3);
+  expect(near).toBeLessThan(2.5); // mas chega à beira
+});

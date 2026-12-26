@@ -209,7 +209,7 @@ já existe.
 | `inner` | `1` | Força do contorno entre partes do mesmo objeto, de 0 a 1. Use 0 em folhagem |
 | `hold` | `1` | Quanto o caractere resiste a trocar, de 0 a 1. Use menos no que se move sozinho, ou ele congela. Em água, o padrão é 0,25 |
 | `fill` | `0` | Quanto da cor da célula enche o fundo dela, de 0 a 1. Em 0 vale o `engine.wash`. Perto de 1 a superfície fica lisa, quase sem caractere à vista: é para água limpa. Não vale para personagem |
-| `shade` | `0` | Quanto a sombra apaga o caractere, de 0 a 1. Em 1, onde a luz direta não chega a célula fica só com o tom do fundo. Peça um espaço em `glyphs` e um pouco de `fill`, para o tom aparecer |
+| `shade` | `0` | Quanto a sombra afina o caractere, de 0 a 1. Em 1, onde a luz direta não chega ele cai à metade da densidade. Com um pouco de `fill` o tom da sombra aparece atrás da letra; um espaço em `glyphs` deixa buracos nela |
 | `glow` | `0` | Brilho próprio. Não ilumina os outros: para isso, junte uma `PointLight` |
 | `core` | igual a `color` | Cor do brilho próprio no miolo, para chama e lâmpada |
 | `mirror` | `0` | Quanto espelha o que está em cima, com `optics.reflections` ligado. Água que não cai começa em 0,55 |

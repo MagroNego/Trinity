@@ -499,6 +499,10 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       if (near.length) { aim.set(0, 1, 0); for (const f of near) { aim.x += f.x / near.length; aim.z += f.z / near.length; } goal.lerp(aim, Math.min(0.32, 2.6 / Math.max(0.1, goal.distanceTo(aim)))); }
       else goal.add(aim.set(Math.sin(h.heading), 0, Math.cos(h.heading)).multiplyScalar(0.8));
     }
+    // Perto de algo que vale ver, o quadro abre e sobe até lá. A folga na saída evita ir e vir na divisa.
+    const quiet = !b && !fight.fighting, view = quiet ? worlds.now.views?.find((w) => Math.hypot(h.x - w.at.x, h.z - w.at.z) < w.r + (w === sight ? 0.9 : 0)) ?? null : null;
+    sight = view;
+    if (view) goal.add(camera.groundDirection(0, 1, side).multiplyScalar(view.up)).setY(goal.y + view.lift);
     let wide = 0;
     if (b && b.state !== 'vencida') {
       // Quanto os dois ocupam de alto a baixo da tela, em metros: a cabeça de quem estiver mais em cima e os pés de quem estiver mais embaixo.
@@ -513,7 +517,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       goal.y += (Math.min(Math.max(at, high), low) - at) / cos;
     }
     opened = wide;
-    const zoom = b ? Math.round((SHOTS.chefe / (0.5 + 0.5 * b.guard.size)) * WIDER[wide]!) : fromCenter(h.x, h.z, fight.place) < fight.place.arena.r + 1.5 ? worlds.now.zoom?.[1] ?? SHOTS.arena : worlds.now.zoom?.[0] ?? SHOTS.caminho;
+    const zoom = b ? Math.round((SHOTS.chefe / (0.5 + 0.5 * b.guard.size)) * WIDER[wide]!) : view ? view.zoom : fromCenter(h.x, h.z, fight.place) < fight.place.arena.r + 1.5 ? worlds.now.zoom?.[1] ?? SHOTS.arena : worlds.now.zoom?.[0] ?? SHOTS.caminho;
     if (zoom !== from.zoomTo) Object.assign(from, { zoom: from.now, zoomTo: zoom, k: 0 });
     from.k = Math.min(1, from.k + dt / 0.9);
     from.now = MathUtils.lerp(from.zoom, from.zoomTo, MathUtils.smoothstep(from.k, 0, 1));
@@ -527,7 +531,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       camera.target.add(camera.groundDirection(1, 0, side).multiplyScalar(Math.sin(t * 1.3) * effects.shake * graphics.shake)).add(side.set(0, Math.cos(t * 1.7) * effects.shake * graphics.shake, 0));
     }
   };
-  let opened = 0;
+  let opened = 0, sight: { zoom: number } | null = null;
   const near = { now: 1, want: 1 };
   const settled = new Vector3(start.x, 1, start.z);
 

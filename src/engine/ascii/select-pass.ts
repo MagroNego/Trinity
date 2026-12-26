@@ -192,8 +192,8 @@ void main() {
     vec4 style = texelFetch(tMaterials, ivec2(1, row), 0), more = texelFetch(tMaterials, ivec2(2, row), 0);
     float range = max(head.z - head.y, 1e-4);
     float target = pow(mean, head.w) * mix(0.6, 1.0, float(covered) / float(NS));
-    // Na sombra o glifo some e fica o tom: a letra é de onde a luz bate.
-    float lit = 1.0 - texelFetch(tMaterials, ivec2(3, row), 0).y * smoothstep(P_shadeFrom, P_shadeTo, dark);
+    // Na sombra a letra afina e o tom escurece: ela continua lá, miúda, para o desenho não abrir buraco.
+    float lit = 1.0 - (1.0 - P_shadeLeast) * texelFetch(tMaterials, ivec2(3, row), 0).y * smoothstep(P_shadeFrom, P_shadeTo, dark);
     target *= lit;
     float contrast = min(1.0, normalizeInto(mine, shape) / P_shapeFullContrast) * lit;
     float best = 1e9, kept = 1e9;

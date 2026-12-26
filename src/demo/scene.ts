@@ -1,5 +1,5 @@
 import { DirectionalLight, HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshBasicMaterial, type Object3D, PointLight, Vector3 } from 'three';
-import { AsciiEngine, type CellSize, DEFAULT_CELL, type LayerName, WalkAnimator } from '../engine';
+import { type AddOptions, AsciiEngine, type CellSize, DEFAULT_CELL, type LayerName, WalkAnimator } from '../engine';
 import { CAST_MATERIALS, clipOf, type Model, reaper } from '../models/cast';
 import { holdInHand, HUMANOID_LEGS, HUMANOID_TORSO, TORCH_ARM } from '../models/humanoid';
 import { barrel, bridge, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, well, woodpile } from '../models/buildings';
@@ -118,17 +118,27 @@ const PINES: readonly (readonly [u: number, out: number, size: number, snow: boo
 
 /** Paredão ao fundo, com a queda virada para a câmera. */
 /** A água vai para a grade fina, a mesma da queda: a margem fica em degraus menores. */
-const waterLayer = (_mesh: Mesh, source: { name: string }) : LayerName => (source.name === 'agua' ? 'detail' : 'scenery');
-export const createFall = () => waterfall({
-  at: PLACES.fall, turn: Math.PI / 4,
-  left: [[-13, -12.5], [-5.5, -8.2], [-2.6, -5.7], [-0.7, -4.7]], right: [[4.8, -8.5], [6.6, -9.1], [9.2, -9.8], [14, -11], [30, -14]],
-  bed: UPPER, height: 18, width: 5, bank: 3,
+export const waterLayer = (_mesh: Mesh, source: { name: string }) : LayerName => (/^(agua|lago)$/.test(source.name) ? 'detail' : 'scenery');
+/** A queda e a montanha dela. `at` a põe em outro lugar do mundo, com tudo em volta. */
+/** Como a queda entra na engine. */
+export const FALL_LOOK: AddOptions = { material: (_mesh, source) => source.name, layer: (_mesh, source) => (/^(rocha|agua)/.test(source.name) ? 'detail' : 'scenery'), castShadow: (mesh) => (mesh.material as { name: string }).name === 'rocha' };
+export const createFall = ([ax, az]: readonly [x: number, z: number] = PLACES.fall) => { const dx = ax - PLACES.fall[0], dz = az - PLACES.fall[1], move = (all: readonly (readonly [number, number])[]) => all.map(([x, z]) => [x + dx, z + dz] as const); return waterfall({
+  at: [ax, az], turn: Math.PI / 4,
+  left: move([[-13, -12.5], [-5.5, -8.2], [-2.6, -5.7], [-0.7, -4.7]]), right: move([[4.8, -8.5], [6.6, -9.1], [9.2, -9.8], [14, -11], [30, -14]]),
+  bed: UPPER.map(([x, z, half, speed]) => [x + dx, z + dz, half, speed] as const), height: 18, width: 5, bank: 3,
   // Quanto mais alto, mais frio: floresta no pé, encosta no meio e neve em cima.
   terraces: [
     { height: 8.5, ground: 'grama-fria', rock: 'rocha-alta', rim: [[-21, -9], [-15, -6.4], [-10.4, -4.2], [-7, -2.2], [-4.4, -1.3]] },
     { height: 8.5, ground: 'grama-fria', rock: 'rocha-alta', rim: [[4.4, -1.2], [7.2, -2], [10.4, -4], [15, -6.4], [21, -9]] },
   ],
   top: { ground: 'neve', rock: 'rocha-alta', left: [[-21, -10.6], [-15, -8], [-10.4, -5.8], [-7, -3.9], [-5, -2.4], [-4.3, -0.3]], right: [[4.3, -0.1], [5, -2.2], [7.2, -3.7], [10.4, -5.6], [15, -7.9], [21, -10.6]] },
+}); };
+
+/** Os pinheiros da encosta, com neve nos do alto, já no lugar. */
+export const slopeWoods = (fall: ReturnType<typeof createFall>): Object3D[] => PINES.map(([u, out, size, snow], i) => {
+  const tree = snow ? snowyPine(61 + i * 3, size) : pine(61 + i * 3, size), { x, z } = fall.place(u, 0, out);
+  tree.position.set(x, fall.level(x, z), z);
+  return tree;
 });
 
 /** Vegetação e pedras: posição no chão (x, z) e giro. Ficam fora do caminho do percurso. */
@@ -189,7 +199,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
     { material: 'laje', seed: 5, points: [[-2.4, -1.15, 0.62], [-2.35, -0.6, 0.6], [-2.05, -0.05, 0.42]] },
   ]), { material: byName, castShadow: false, layer: waterLayer });
   // O corpo da queda vai para a grade fina; as gotas são glifos soltos, que não têm grade.
-  engine.add(fall.object, { material: byName, layer: (_mesh, source) => (/^(rocha|agua)/.test(source.name) ? 'detail' : 'scenery'), castShadow: (mesh) => (mesh.material as { name: string }).name === 'rocha' });
+  engine.add(fall.object, FALL_LOOK);
   engine.scene.add(snowfall(fall.place, { y: fall.height, spread: 11, depth: 11 }));
   engine.add(riverStones(STONES), { material: 'pedra-rio' });
   engine.add(gravel(way, { x: [-0.6, 8], z: [-5.4, 13] }), { material: 'cascalho', layer: 'detail', castShadow: false });
@@ -235,11 +245,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   // Do barranco para cima a mata é outra: só pinheiros.
   const woods = forest().filter((o) => fall.level(o.position.x, o.position.z) < 4);
   for (const o of woods) o.position.y = fall.level(o.position.x, o.position.z);
-  for (const [i, [u, out, size, snow]] of PINES.entries()) {
-    const tree = snow ? snowyPine(61 + i * 3, size) : pine(61 + i * 3, size), { x, z } = fall.place(u, 0, out);
-    tree.position.set(x, fall.level(x, z), z);
-    woods.push(tree);
-  }
+  woods.push(...slopeWoods(fall));
   // No fim da trilha, a arena.
   const ruin = arena();
   engine.add(ruin.object, { material: byName });

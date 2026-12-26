@@ -1,8 +1,10 @@
 /** O que os lugares novos têm em comum: medidas na direção da tela, chão, ar, passagem e enxames que acompanham a câmera. */
 import { Group, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry, PointLight, RingGeometry, ExtrudeGeometry, Shape, ShapeGeometry, Vector2, Vector3, Path } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { type AsciiEngine, type AsciiMaterialDef, type LayerName, LooseGlyphs, type LooseGlyphsOptions } from '../../engine';
+import { type AddOptions, type AsciiEngine, type AsciiMaterialDef, type LayerName, LooseGlyphs, type LooseGlyphsOptions } from '../../engine';
 import { trail } from '../../demo/props';
+import { waterLayer } from '../../demo/scene';
+import type { Waterway } from '../../models/river';
 import { buildingCastsShadow, buildingLayer, type House } from '../../models/buildings';
 import { castsShadow, type LightSource, part } from '../../models/lamps';
 import { fallingLeaves } from '../../models/leaves';
@@ -76,6 +78,8 @@ export interface Realm {
   enter?(): void;
   /** Zoom no caminho e na arena, quando não é o de sempre. */
   zoom?: readonly [path: number, arena: number];
+  /** Onde a câmera abre para mostrar alguma coisa: a menos de `r` metros de `at`, este zoom, olhando `up` metros para o fundo e `lift` para o alto. */
+  views?: readonly { at: Spot; r: number; zoom: number; up: number; lift: number }[];
   /** Pontos bonitos para a câmera do menu: onde olhar, zoom e segundos. */
   shots: readonly { at: Spot; up: number; zoom: number }[];
 }
@@ -86,6 +90,8 @@ export const byName = (_mesh: Object3D, source: { name: string }) => source.name
 /** Junta tudo de um lugar: cada coisa entra na engine e na lista que liga e desliga o lugar inteiro. */
 export class Site {
   readonly at: Frame;
+  /** O contrário de `at`: do mundo para a tela. */
+  from(x: number, z: number): { u: number; v: number } { const { origin: o } = this.layout, dx = x - o.x, dz = z - o.z; return { u: (dx - dz) * HALF, v: (dx + dz) * HALF }; }
   readonly roots: Object3D[] = [];
   readonly gate: Gate;
   readonly fires: LightSource[] = [];
@@ -99,8 +105,12 @@ export class Site {
     this.roots.push(this.gate.object, this.gate.glow);
   }
 
+  /** Onde nada se espalha: a água e a montanha, por exemplo. */
+  bar: (x: number, z: number, h: number) => boolean = () => false;
   /** Cabe aqui algo de altura `h`? Nem no caminho nem na arena, e sem tapar quem passa por trás. */
   free(u: number, v: number, h: number, margin = 0.5): boolean {
+    const here = this.at(u, v);
+    if (this.bar(here.x, here.z, h)) return false;
     for (let k = 0; k <= h * 1.42; k += 0.5) {
       const { x, z } = this.at(u, v - k);
       if (offPath(x, z, this.place) < this.place.leash + margin || fromCenter(x, z, this.place) < this.place.arena.r + margin + 0.7) return false;
@@ -118,8 +128,8 @@ export class Site {
     return taken;
   }
   /** Folhas que se soltam das copas quando ele passa. */
-  shed(trees: readonly Object3D[], material = 'folha-solta'): void {
-    const leaves = fallingLeaves(trees, { count: 46 });
+  shed(trees: readonly Object3D[], material = 'folha-solta', on: Parameters<typeof fallingLeaves>[1] = {}): void {
+    const leaves = fallingLeaves(trees, { count: 46, ...on });
     dress(leaves.object, { 'folha-solta': material });
     this.roots.push(leaves.object);
     this.engine.add(leaves.object, { layer: 'detail', material: byName, castShadow: false });
@@ -140,6 +150,10 @@ export class Site {
     this.roots.push(o);
     return o;
   }
+  /** Coisa que já está nas medidas do mundo: entra onde foi feita. */
+  raw<T extends Object3D>(o: T, options: AddOptions): T { this.roots.push(o); return this.engine.add(o, options); }
+  /** Glifos soltos, também já no lugar deles. */
+  float(...all: LooseGlyphs[]): void { this.roots.push(...all); this.engine.scene.add(...all); }
   plant<T extends Object3D>(o: T, u: number, v: number, turn = u * 1.7 + v, size = 1): T {
     this.put(o, u, v, turn).scale.multiplyScalar(size);
     return this.engine.add(o, { material: byName, layer: natureLayer });
@@ -173,15 +187,21 @@ export class Site {
   }
   swarm(s: Tiles): void { this.tiles.push(s); this.roots.push(...s.tiles); this.engine.scene.add(...s.tiles); }
   /** Chão inteiro e faixas por cima dele, em medidas da tela. */
-  ground(material: string, trails: readonly { material: string; seed: number; points: readonly (readonly [u: number, v: number, half: number])[] }[], discs: readonly { material: string; u: number; v: number; r: number; seed: number }[] = []): void {
-    const land = new Mesh(new PlaneGeometry(150, 150).rotateX(-Math.PI / 2), plain(material));
-    this.lay(land, 16, 0);
+  ground(material: string, trails: readonly { material: string; seed: number; points: readonly (readonly [u: number, v: number, half: number])[] }[], discs: readonly { material: string; u: number; v: number; r: number; seed: number }[] = [], water: Waterway | null = null, wet = 'agua'): void {
+    const zero = this.at(0, 0);
+    if (water) {
+      // O chão com o buraco da água, nas medidas do mundo.
+      const land = new Shape([[-75, -75], [75, -75], [75, 75], [-75, 75]].map(([x, z]) => new Vector2(zero.x + 11 + x!, -(zero.z - 11 + z!))));
+      land.holes.push(new Path(water.rim.map((p) => new Vector2(p.x, -p.y))));
+      this.raw(new Mesh(new ShapeGeometry(land).rotateX(-Math.PI / 2), plain(material)), { material: byName, castShadow: false });
+      dress(water.water, { agua: wet });
+      this.raw(new Group().add(water.water, water.bank), { material: byName, castShadow: false, layer: waterLayer });
+    } else this.lay(new Mesh(new PlaneGeometry(150, 150).rotateX(-Math.PI / 2), plain(material)), 16, 0);
     const lift = (i: number) => 0.0006 * (i + 1);
     discs.forEach((d, i) => {
       const edge = new Shape(Array.from({ length: 80 }, (_, k) => { const a = (k / 80) * Math.PI * 2, r = d.r * (1 + 0.045 * Math.sin(a * 5 + d.seed) + 0.03 * Math.sin(a * 11 + d.seed * 2)); return new Vector2(Math.cos(a) * r, Math.sin(a) * r); }));
       this.lay(part(bare(new ShapeGeometry(edge).rotateX(-Math.PI / 2)), d.material), d.u, d.v, 0, 'scenery', lift(i + trails.length));
     });
-    const zero = this.at(0, 0);
     trails.forEach((t, i) => {
       const shape = new Shape(trail(t.points.map(([u, v, half]) => { const p = this.at(u, v); return [p.x - zero.x, p.z - zero.z, half] as const; }), t.seed).map((p) => new Vector2(p.x, -p.y)));
       this.lay(part(bare(new ShapeGeometry(shape).rotateX(-Math.PI / 2)), t.material), 0, 0, 0, 'scenery', lift(i));
@@ -203,22 +223,22 @@ export const REALM_MATERIALS: Record<string, AsciiMaterialDef> = {
   'folha-outono': { glyphs: '@&%8#S$oxc*v"~+^:;', color: '#b8803f', ink: [0.2, 0.92], variety: 1, crease: 0, inner: 0, pattern: { kind: 'cells', size: [0.36, 0.3], strength: 0.75, relief: 0.8, grain: 0.5, tint: '#8c4d34' } },
   'folha-rubra': { glyphs: '@&%8#S$oxc*v"~+^:;', color: '#a4523f', ink: [0.2, 0.92], variety: 1, crease: 0, inner: 0, pattern: { kind: 'cells', size: [0.36, 0.3], strength: 0.75, relief: 0.8, grain: 0.5, tint: '#73333a' } },
   'folha-caindo': { glyphs: "*o+~'", color: '#e09a4c', ink: [0.6, 1], variety: 0.3, contour: 0, crease: 0, hold: 0.4 },
-  'grama-outono': { glyphs: ` .,'\`:;"^vwyYV*`, color: '#7f8450', ink: [0.1, 0.85], gamma: 2.9, variety: 2.6, shade: 1, fill: 0.28, contour: 0, pattern: { kind: 'tufts', size: [0.36, 0.25], strength: 0.95, relief: 0.3, grain: 0.85, tint: '#a0763f' } },
+  'grama-outono': { glyphs: `.,'\`:;"^vy*`, color: '#7f8450', ink: [0.1, 0.85], gamma: 2.9, variety: 2.6, shade: 1, fill: 0.28, contour: 0, pattern: { kind: 'tufts', size: [0.36, 0.25], strength: 0.95, relief: 0.3, grain: 0.85, tint: '#a0763f' } },
   // Piso de templo tomado pela grama: pedra clara com verde nas juntas.
-  ruina: { glyphs: ` .,'\`:;=+oxs`, color: '#989284', ink: [0.1, 0.8], gamma: 2.1, variety: 0.7, shade: 1, fill: 0.2, contour: 0, pattern: { kind: 'cells', size: [1.3, 1.05], strength: 1, relief: 0.6, grain: 0.18, tint: '#858772' } },
+  ruina: { glyphs: `.,'\`:;=+oxs`, color: '#989284', ink: [0.1, 0.8], gamma: 2.1, variety: 0.7, shade: 1, fill: 0.2, contour: 0, pattern: { kind: 'cells', size: [1.3, 1.05], strength: 1, relief: 0.6, grain: 0.18, tint: '#858772' } },
   'capim-seco': { glyphs: 'WYVvy*+^:;,', color: '#c2a066', ink: [0.3, 0.9], variety: 0.6, crease: 0 },
   // Chuva.
-  'grama-chuva': { glyphs: ` .,'\`:;"^vwyYV*`, color: '#4c6660', ink: [0.1, 0.76], gamma: 2.7, variety: 2.2, shade: 1, fill: 0.34, contour: 0, pattern: { kind: 'tufts', size: [0.36, 0.25], strength: 0.95, relief: 0.3, grain: 0.85, tint: '#5c7a68' } },
-  calcada: { glyphs: ` .,:;=+oxsn0`, color: '#7f8698', ink: [0.12, 0.86], gamma: 1.5, variety: 0.8, shade: 1, fill: 0.32, mirror: 0.34, contour: 0, pattern: { kind: 'cells', size: [0.42, 0.34], strength: 1, relief: 0.7, grain: 0.3, tint: '#6a6f86' } },
-  praca: { glyphs: ` .,'\`:;=+ox`, color: '#8a90a4', ink: [0.1, 0.78], gamma: 1.8, variety: 0.7, shade: 1, fill: 0.3, mirror: 0.42, contour: 0, pattern: { kind: 'cells', size: [0.86, 0.7], strength: 0.95, relief: 0.6, grain: 0.3, tint: '#747a92' } },
+  'grama-chuva': { glyphs: `.,'\`:;"^vy*`, color: '#4c6660', ink: [0.1, 0.76], gamma: 2.7, variety: 2.2, shade: 1, fill: 0.34, contour: 0, pattern: { kind: 'tufts', size: [0.36, 0.25], strength: 0.95, relief: 0.3, grain: 0.85, tint: '#5c7a68' } },
+  calcada: { glyphs: `.,:;=+oxsn0`, color: '#7f8698', ink: [0.12, 0.86], gamma: 1.5, variety: 0.8, shade: 1, fill: 0.32, mirror: 0.34, contour: 0, pattern: { kind: 'cells', size: [0.42, 0.34], strength: 1, relief: 0.7, grain: 0.3, tint: '#6a6f86' } },
+  praca: { glyphs: `.,'\`:;=+ox`, color: '#8a90a4', ink: [0.1, 0.78], gamma: 1.8, variety: 0.7, shade: 1, fill: 0.3, mirror: 0.42, contour: 0, pattern: { kind: 'cells', size: [0.86, 0.7], strength: 0.95, relief: 0.6, grain: 0.3, tint: '#747a92' } },
   'agua-parada': { glyphs: ' .:~=', color: '#5f93b8', core: '#cfe9f7', ink: [0.1, 0.6], variety: 0.6, shade: 1, fill: 0.5, mirror: 0.6, contour: 0, crease: 0, hold: 0.4, detail: { size: [0.3, 0.3, 0.3], strength: 0.6, flow: [0.05, 0, 0.08] } },
   // Inverno.
   nevado: { glyphs: ` .,'\`:;*`, color: '#dce6f4', ink: [0.04, 0.7], gamma: 3.4, variety: 2.2, shade: 1, fill: 0.62, contour: 0, pattern: { kind: 'tufts', size: [1.9, 0.8], strength: 0.7, relief: 0.8, grain: 0.7, tint: '#a9c0dd' } },
-  'neve-pisada': { glyphs: ` .,'\`:;=+ox`, color: '#9db0cc', ink: [0.08, 0.76], gamma: 2.6, variety: 2.4, shade: 1, fill: 0.5, contour: 0, pattern: { kind: 'tufts', size: [0.5, 0.3], strength: 0.8, relief: 0.6, grain: 0.8, tint: '#7f8fae' } },
-  'gelo-lago': { glyphs: ` .,:;=+x`, color: '#6f9cc6', core: '#dff3ff', ink: [0.04, 0.62], gamma: 3, variety: 1.4, shade: 1, fill: 0.55, mirror: 0.72, contour: 0, pattern: { kind: 'cells', size: [2.6, 2.1], strength: 0.75, relief: 0.35, grain: 0.15, tint: '#4d78ad' } },
+  'neve-pisada': { glyphs: `.,'\`:;=+ox`, color: '#9db0cc', ink: [0.08, 0.76], gamma: 2.6, variety: 2.4, shade: 1, fill: 0.5, contour: 0, pattern: { kind: 'tufts', size: [0.5, 0.3], strength: 0.8, relief: 0.6, grain: 0.8, tint: '#7f8fae' } },
+  'gelo-lago': { glyphs: `.,:;=+x`, color: '#6f9cc6', core: '#dff3ff', ink: [0.04, 0.62], gamma: 3, variety: 1.4, shade: 1, fill: 0.55, mirror: 0.72, contour: 0, pattern: { kind: 'cells', size: [2.6, 2.1], strength: 0.75, relief: 0.35, grain: 0.15, tint: '#4d78ad' } },
   'telha-neve': { glyphs: '#%&8UuOo0nmC=+:;.', color: '#d3deec', ink: [0.2, 0.9], gamma: 1.2, variety: 0.9, contour: 1.1, crease: 0.8, pattern: { kind: 'tiles', size: [0.3, 0.27], strength: 0.6, relief: 0.6, tint: '#9db2cc' } },
-  'pedra-neve': { glyphs: ' .:~+*=irscxznvuopqwdaQ0%&#@', color: '#b9c6da', ink: [0, 1], gamma: 1.2, variety: 1.1, fill: 0.34, shade: 1, contour: 0, crease: 0, pattern: { kind: 'cells', size: [0.4, 0.28], strength: 0.55, relief: 0.9, grain: 0.8, tint: '#8291ae' } },
-  'passagem-pedra': { glyphs: ' .:=+oxs0%#8@', color: '#a9b0c8', ink: [0.1, 1], gamma: 1.1, variety: 0.6, fill: 0.3, shade: 1, contour: 0.9, crease: 0.5 },
+  'pedra-neve': { glyphs: '.:~=+*oxs0%#8@', color: '#b9c6da', ink: [0, 1], gamma: 1.2, variety: 1.1, fill: 0.34, shade: 1, contour: 0, crease: 0, pattern: { kind: 'cells', size: [0.4, 0.28], strength: 0.55, relief: 0.9, grain: 0.8, tint: '#8291ae' } },
+  'passagem-pedra': { glyphs: '.:=+oxs0%#8@', color: '#a9b0c8', ink: [0.1, 1], gamma: 1.1, variety: 0.6, fill: 0.3, shade: 1, contour: 0.9, crease: 0.5 },
   'passagem-luz': { glyphs: '+*xo8', color: '#6f9bff', core: '#eaf2ff', ink: [0.75, 1], variety: 0.3, contour: 0, crease: 0, hold: 0.5, glow: 1.7 },
   'passagem-veu': { glyphs: ' .:+*', color: '#4f7dff', core: '#a9c8ff', ink: [0.2, 0.8], variety: 1.5, contour: 0, crease: 0, hold: 0.3, glow: 0.8, fill: 0.5, detail: { size: [0.35, 0.35, 0.35], strength: 0.9, flow: [0.25, 0.5, 0] } },
 };

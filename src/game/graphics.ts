@@ -20,8 +20,8 @@ export interface Graphics {
 export type Quality = 'leve' | 'equilibrado' | 'cinema';
 export const PROFILES: Readonly<Record<Quality, Graphics>> = {
   leve: { scale: 0.75, fine: false, glow: 0.7, reflections: 0, focus: 0, motion: 0, shafts: 0, mix: 0, shadows: true, shake: 1 },
-  equilibrado: { scale: 1, fine: false, glow: 0.8, reflections: 1, focus: 0.3, motion: 0.7, shafts: 0, mix: 0.6, shadows: true, shake: 1 },
-  cinema: { scale: 1, fine: true, glow: 0.8, reflections: 1, focus: 0.5, motion: 1, shafts: 1, mix: 0.7, shadows: true, shake: 1 },
+  equilibrado: { scale: 1, fine: false, glow: 0.8, reflections: 1, focus: 0.15, motion: 0.7, shafts: 0, mix: 0, shadows: true, shake: 1 },
+  cinema: { scale: 1, fine: true, glow: 0.8, reflections: 1, focus: 0.2, motion: 1, shafts: 1, mix: 0, shadows: true, shake: 1 },
 };
 
 /** Menor que isto, a letra do personagem deixa de se ler e vira textura. */

@@ -97,7 +97,7 @@ export function selectGlyph(
   const set = [...m.glyphs].sort((a, b) => atlas.density[a]! - atlas.density[b]!);
   const low = atlas.density[set[0]!]!, range = Math.max(atlas.density[set.at(-1)!]! - low, 1e-4);
   const dark = own.reduce((a, s) => a + (s.unlit ?? 0), 0) / own.length, k = Math.min(1, Math.max(0, (dark - P.shadeFrom) / (P.shadeTo - P.shadeFrom)));
-  const lit = 1 - m.shade * k * k * (3 - 2 * k);
+  const lit = 1 - (1 - P.shadeLeast) * m.shade * k * k * (3 - 2 * k);
   const target = Math.pow(mean, m.gamma) * (0.6 + 0.4 * (filled.length / n)) * lit;
   const contrast = Math.min(1, deviation(mine) / P.shapeFullContrast) * lit;
   const shape = normalizeShape(mine);

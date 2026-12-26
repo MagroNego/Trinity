@@ -10,9 +10,11 @@ import { boulder } from './nature';
 export const RIVER_MATERIALS: Record<string, AsciiMaterialDef> = {
   // Lisa e quase preta: quem mostra a corrente é a espuma, que são glifos soltos por cima.
   agua: { glyphs: ' .', color: '#0c0b1c', ink: [0.2, 0.32], fill: 1, gamma: 3, variety: 0, contour: 0, water: { waves: 0.15, mirror: 0 } },
+  // A do lago: verde-água, como os fios da queda, com o céu por cima e uma onda pequena.
+  lago: { glyphs: '.~=', color: '#1f5c62', core: '#a8efe2', ink: [0.34, 0.8], fill: 0.9, gamma: 1.9, variety: 0, contour: 0, water: { waves: 0.42, mirror: 0.2, current: '#8fe6d6', speed: 0.8 } },
   margem: { glyphs: ' .:;', color: '#4a4a58', ink: [0.02, 0.5], gamma: 2.4, fill: 0.2, shade: 1, contour: 0, crease: 0 },
-  'pedra-rio': { glyphs: " .:~+*^=irscxznvuopqwda%#", color: '#9ea3b2', ink: [0, 1.05], gamma: 1.1, variety: 1.2, fill: 0.3, shade: 1, contour: 0, crease: 0, pattern: { kind: 'cells', size: [0.24, 0.18], strength: 0.5, relief: 0.9, grain: 0.8 } },
-  cascalho: { glyphs: ' .:~+*^rscxznvuopqw', color: '#8d92a6', ink: [0.02, 0.95], gamma: 1.3, variety: 1.4, fill: 0.1, shade: 1, contour: 0, crease: 0 },
+  'pedra-rio': { glyphs: ".:~=+*oxs0%#", color: '#9ea3b2', ink: [0, 1.05], gamma: 1.1, variety: 1.2, fill: 0.3, shade: 1, contour: 0, crease: 0, pattern: { kind: 'cells', size: [0.24, 0.18], strength: 0.5, relief: 0.9, grain: 0.8 } },
+  cascalho: { glyphs: '.:~=+*oxs', color: '#8d92a6', ink: [0.02, 0.95], gamma: 1.3, variety: 1.4, fill: 0.1, shade: 1, contour: 0, crease: 0 },
 };
 
 /** Um ponto do leito: x, z, meia-largura e velocidade da água ali (1 é o normal). Do alto para a foz. */
