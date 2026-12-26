@@ -104,6 +104,11 @@ export interface Journey {
 }
 const each = <K extends string, V>(keys: readonly K[], v: V) => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, V>;
 export const freshJourney = (): Journey => ({ coins: 0, sparks: 0, level: 1, skills: each(SKILLS, 1), bag: each(LOOTS, 0), owned: [], worn: [], floor: 1, crowned: false, chests: [], gifts: [], heard: [], seen: [], found: [], goal: null, spot: null });
+/** O que cada dom dá a quem o carrega, além de fazer os caídos renderem mais. */
+export const GIFTS: Readonly<Record<string, { readonly name: string; readonly about: string; readonly life?: number; readonly moon?: number; readonly power?: number }>> = {
+  bosque: { name: 'Outono', about: 'vida +20', life: 20 }, chuva: { name: 'Chuva', about: 'a lua enche 20% mais depressa', moon: 0.2 }, neve: { name: 'Calor', about: 'golpes 10% mais fortes', power: 0.1 },
+};
+const fromGifts = (j: Journey, k: 'life' | 'moon' | 'power'): number => j.gifts.reduce((n, g) => n + (GIFTS[g]?.[k] ?? 0), 0);
 /** Quanto um dom a mais na lanterna rende, em moedas e centelhas: a colheita não se perde. */
 export const GIFT_GAIN = 0.2;
 export const gainOf = (j: Journey): number => 1 + GIFT_GAIN * j.gifts.length;
@@ -200,10 +205,10 @@ export const LEAST_TAKEN = 0.5;
 export function might(j: Journey): Might {
   const sum = (k: keyof Gift) => j.worn.reduce((n, id) => n + (itemOf(id)[k] ?? 0), 0), up = (s: Skill) => j.skills[s] - 1;
   return {
-    life: 100 + (j.level - 1) * PER_LEVEL.life + sum('life'),
-    power: (1 + (j.level - 1) * PER_LEVEL.power) * (1 + sum('power')),
+    life: 100 + (j.level - 1) * PER_LEVEL.life + sum('life') + fromGifts(j, 'life'),
+    power: (1 + (j.level - 1) * PER_LEVEL.power) * (1 + sum('power') + fromGifts(j, 'power')),
     gain: gainOf(j), taken: Math.max(LEAST_TAKEN, 1 - sum('guard')),
-    moon: 1 + sum('moon'), thirst: sum('thirst'), magic: 1 + sum('magic'), heavy: 1 + sum('heavy'), links: sum('links'),
+    moon: 1 + sum('moon') + fromGifts(j, 'moon'), thirst: sum('thirst'), magic: 1 + sum('magic'), heavy: 1 + sum('heavy'), links: sum('links'),
     riposte: 1 + sum('riposte') + up('aparo') * PER_SKILL.riposte, blade: 1 + up('foice') * PER_SKILL.blade, window: up('aparo') * PER_SKILL.window,
     spell: Object.fromEntries(SPELL_NAMES.map((s) => [s, 1 + up(s) * PER_SKILL.spell])) as Record<Spell, number>,
     rest: Object.fromEntries(SPELL_NAMES.map((s) => [s, 1 - up(s) * PER_SKILL.rest])) as Record<Spell, number>,

@@ -23,8 +23,8 @@ O Trinity passa a ser um jogo de mundo aberto. Este documento separa o que já e
 ## O que já existe
 
 - **O Bosque e a Vila da Chuva são uma terra só**, de 264 por 342 m, sem corredor: do lago se vai a pé a tudo. Três riachos, três pontes inteiras, duas caídas no meio
-  (só a investida passa), dois vaus, o moinho com o trigal, quatro pousos com fogueira e catorze grupos de inimigos. Um grupo acorda quando se chega
-  perto, e desiste de quem foge longe. Quem cai acorda no último pouso em que sentou.
+  (só a investida passa), dois vaus, o moinho com o trigal, cinco pousos com fogueira e catorze grupos de inimigos. Um grupo acorda quando se chega
+  perto, e desiste de quem foge longe. Quem cai acorda na fogueira em que sentou por último, ou na mais perto das que já acendeu.
 - **A Mina das Raízes** é a primeira masmorra, desenhada numa grade: grupos, uma arca e a raiz que diz onde fica a árvore.
 - **A Cisterna Afogada** é a masmorra submersa. Duas rodas mudam a altura da água: cheia, uma balsa vira ponte e o tanque não deixa passar; vazia,
   desce-se por rampas ao fundo, onde os afogados acordam. O portão da volta só abre por dentro.
@@ -35,6 +35,7 @@ O Trinity passa a ser um jogo de mundo aberto. Este documento separa o que já e
 - **A colheita do dom**: na árvore sem folhas. Depois dela parte das copas perde as folhas, o moinho volta a girar e os caídos rendem mais.
 - **O segundo dom** fica na vila: no meio da chuva há um círculo onde não chove. Colhido ali, a chuva para aos poucos.
 - **O terceiro dom** fica no Passo: um pedaço de chão onde a neve derrete. Colhido ali, a nevasca para e o céu abre. Com os três, o mapa aponta a Torre.
+- **Cada dom dá uma força**: Outono, vida; Chuva, a lua enche mais depressa; Calor, golpes mais fortes. O mapa lista os que ele carrega.
 - **A água** é transparente, reflete o que está na margem e sente quem passa: anéis, rastro em V, espuma nas pernas e respingo.
 - **Fogueiras**: sentado numa, o mapa leva a qualquer outra em que ele já sentou. O mapa também diz, em uma frase, o que há para fazer agora.
 - **Vida**: doze bandos de corvos que levantam voo, espantalhos, feno, carroças, nichos com vela, barcos e um segundo moinho, que já estava parado antes.

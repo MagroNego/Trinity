@@ -1,6 +1,6 @@
 /** O que acontece por andar numa terra aberta: o que se descobre, o que a Lua comenta e para onde o mapa aponta. Sem tela. */
 import { CHUNK, Land, type Mark } from '../world/land';
-import type { Journey } from './journey';
+import { GIFTS, type Journey } from './journey';
 import { isLine, type MoonLine, MOON_SAYS } from './moon';
 import type { Fight } from './rules';
 
@@ -28,7 +28,15 @@ export class Explorer {
     if (fire && !found.includes(`fogo:${fire.id}`)) { found.push(`fogo:${fire.id}`); this.keep(); }
     this.say(found.filter((f) => f.startsWith('fogo:')).length > 1 ? 'fogueiras' : 'pouso');
   }
+  /** A fogueira acesa mais perto de um ponto: é nela que ele acorda, mesmo depois de fechar o jogo. */
+  hearth(land: Land, x: number, z: number): Mark | null {
+    let best: Mark | null = null, far = Infinity;
+    for (const m of land.marks) { const d = Math.hypot(m.x - x, m.z - z); if (m.kind === 'pouso' && this.rested(m) && d < far) { far = d; best = m; } }
+    return best;
+  }
   rested(m: Mark): boolean { return this.journey.found.includes(`fogo:${m.id}`); }
+  /** Os dons que a lanterna já carrega e o que cada um dá. */
+  gifts(): string { return this.journey.gifts.filter((g) => GIFTS[g]).map((g) => `${GIFTS[g]!.name}: ${GIFTS[g]!.about}`).join('\n'); }
   /** O que há para fazer agora, em uma frase. */
   task(): string {
     const { gifts, found } = this.journey;

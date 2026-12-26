@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Explorer } from '../../src/game/explore';
-import { freshJourney, restoreJourney } from '../../src/game/journey';
+import { freshJourney, might, restoreJourney } from '../../src/game/journey';
 import { MOON_SAYS } from '../../src/game/moon';
 import { layPlace } from '../../src/game/realms/common';
 import { LAYOUT } from '../../src/game/realms/bosque';
@@ -41,12 +41,28 @@ describe('explorar', () => {
     expect(Math.sin(h.angle)).toBeLessThan(0);
     expect(h.away).toBeCloseTo(Math.hypot(land.mark('mina').x - me.x, land.mark('mina').z - me.z), 5);
   });
+  it('cada dom dá a sua força, e o mapa diz qual', () => {
+    const { journey, ex } = setup(), base = might(journey);
+    expect(ex.gifts()).toBe('');
+    journey.gifts.push('bosque', 'chuva', 'neve');
+    const now = might(journey);
+    expect([now.life - base.life, now.gain / base.gain]).toEqual([20, 1.6]);
+    expect(now.moon - base.moon).toBeCloseTo(0.2, 9);
+    expect(now.power / base.power).toBeCloseTo(1.1, 9);
+    expect(ex.gifts().split('\n')).toHaveLength(3);
+  });
   it('só se viaja entre fogueiras em que ele já sentou', () => {
     const { ex, fight, at } = setup(), one = land.mark('pouso-ponte'), two = land.mark('pouso-campo');
     at('pouso-ponte'); ex.sit(fight);
     expect([ex.rested(one), ex.rested(two)]).toEqual([true, false]);
     at('pouso-campo'); ex.sit(fight);
     expect(ex.rested(two)).toBe(true);
+    // Quem cai acorda na mais perto das acesas, mesmo tendo acabado de chegar.
+    const near = ex.hearth(land, two.x + 9, two.z)!;
+    expect(near.id).toBe('pouso-campo');
+    fight.wakeAt({ x: near.x, z: near.z, heading: 0 });
+    fight.hero.life = 0; fight.stage = 'derrota';
+    expect([fight.revive(), fight.hero.x, fight.hero.z]).toEqual([true, two.x, two.z]);
   });
   it('do alto do mirante a terra inteira fica conhecida, e a jornada guardada volta igual', () => {
     const { journey, ex } = setup();
