@@ -4,6 +4,7 @@ import gothic from '../../assets/fonts/pirata-one-latin-400.woff2?inline';
 import type { NeighborId } from './folk';
 import { createGame, type Game } from './game';
 import { loadJourney, might, saveJourney } from './journey';
+import { Sound } from './audio/sound';
 import { cardOf, type RealmId, REALMS } from './realms';
 import { floorOf, FLOORS } from './tower';
 import type { Orders } from './rules';
@@ -49,14 +50,18 @@ async function start(): Promise<Game> {
   hud.resize(skin);
   fight.might = might(journey);
   let playing = false, tally = freshTally(), over = false, lens = 0, shape = size().join();
-  const applied = () => { game.closeness = settings.zoom; game.setGraphics(settings.graphics, lens); const s = size(); if (s.join() !== shape) { shape = s.join(); game.resize(...s); } };
+  const sound = new Sound(settings.sound);
+  // O navegador só deixa tocar depois do primeiro toque de alguém.
+  for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => sound.wake(), { capture: true });
+  const side = (at: { x: number; z: number }) => (game.spot(at)[0] - 0.5) * 1.6;
+  const applied = () => { sound.level(settings.sound); game.closeness = settings.zoom; game.setGraphics(settings.graphics, lens); const s = size(); if (s.join() !== shape) { shape = s.join(); game.resize(...s); } };
   const setLens = (v: number) => { lens = v; applied(); };
 
   // ----------------------------------------------------------------------------------------------- o fundo dos menus
   const view = { x: 0.76, y: 0.54, zoom: 235 };
   let backdrop: RealmId = 'vila', since = 0, waiting = 0;
   /** A interface toma as cores do lugar que está na tela. */
-  const wear = (id: RealmId) => { skin.look = LOOKS[id]; document.documentElement.style.setProperty('--lugar', `rgb(${skin.look.accent.map((v) => Math.round(v * 255)).join(' ')})`); };
+  const wear = (id: RealmId) => { sound.scene(id); skin.look = LOOKS[id]; document.documentElement.style.setProperty('--lugar', `rgb(${skin.look.accent.map((v) => Math.round(v * 255)).join(' ')})`); };
   const pose = (id: RealmId) => { backdrop = id; game.travel(id); game.pose(); wear(id); since = 0; };
   const look = (screen: ScreenName, at: number) => {
     if (playing) {
@@ -99,7 +104,7 @@ async function start(): Promise<Game> {
   };
   const pause = () => { if (!playing || cinema.busy || menu.now) return; input.menu = true; input.release(); setLens(1); menu.open('pausa'); };
   const menu = new Menu(ui, settings, input, {
-    look, apply: applied, tally: () => tally, journey, ending: () => (floorOf(game.worlds.id) ? 'O topo é seu' : 'A lua venceu'), resting: () => fight.stage === 'refugio',
+    look, apply: applied, sound: (name) => sound.play(name), tally: () => tally, journey, ending: () => (floorOf(game.worlds.id) ? 'O topo é seu' : 'A lua venceu'), resting: () => fight.stage === 'refugio',
     changed() { saveJourney(journey); fight.might = might(journey); if (fight.stage === 'refugio') fight.hero.life = fight.might.life; else fight.hero.life = Math.min(fight.hero.life, fight.might.life); },
     where() { const r = cardOf(game.worlds.id), { stage, wave: n, place } = fight; return `${r.name}  ·  ${fight.boss ? fight.boss.guard.name : stage === 'onda' || stage === 'pausa' ? `onda ${n + 1} de ${place.waves.length}` : stage === 'passagem' ? 'a passagem está aberta' : stage === 'refugio' ? 'ninguém luta aqui' : 'a caminho'}`; },
     hero: () => game.spot(facing ?? undefined), body: () => game.body(),
@@ -140,6 +145,7 @@ async function start(): Promise<Game> {
       const part = Math.min(dt, 1 / 50);
       game.step(part, first);
       hud.react(fight.events, tally);
+      sound.react(fight.events, side);
       for (const e of fight.events) if (e.type === 'colhe') spoils.gather(e.drops, game.spot, hud.cell);
       for (const e of fight.events) {
         if (e.type === 'chefe') cinema.letterbox(true);
@@ -167,10 +173,18 @@ async function start(): Promise<Game> {
       menu.open(stage);
     }
   };
+  /** Quanto a luta aperta: o passeio, a onda, o chefe e o chefe em fúria. */
+  const tension = () => (!playing || over ? 0 : fight.boss && fight.boss.state !== 'vencida' ? (fight.boss.phase === 2 ? 3 : 2) : fight.fighting || fight.stage === 'onda' ? 1 : 0);
+  const from = { x: 0, z: 0 };
   const loop = (now: number) => {
     requestAnimationFrame(loop);
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
+    sound.update(dt, tension(), !!menu.now && playing);
+    const { hero } = fight, step = Math.hypot(hero.x - from.x, hero.z - from.z);
+    // Andando, e não numa investida nem num salto de um lugar a outro.
+    if (playing && !hero.act && hero.speed > 0.5 && step < 1) sound.walk(step, hero.speed, side(hero));
+    Object.assign(from, { x: hero.x, z: hero.z });
     input.poll(dt);
     // Com a cortina fechada, a luta espera.
     if (playing && (!menu.now || over)) play(cinema.busy && fight.stage !== 'travessia' ? 0.001 : dt);

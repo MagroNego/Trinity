@@ -1,0 +1,191 @@
+/** O som do jogo: três canais (golpes, música e ambiente), a música que acompanha a luta e o que se ouve em cada lugar. */
+import type { GameEvent } from '../rules';
+import { type Ground, SOUNDS, type SoundName, STEPS_ON } from './effects';
+import { noise, strike } from './instruments';
+import { notesAt, stepTime, type Tension, themeOf } from './score';
+
+export interface Volumes { efeitos: number; musica: number; ambiente: number }
+/** O que se ouve de fundo, de 0 a 1: chuva, vento, água, fogo e o vão de uma torre. */
+export interface Ambience { rain?: number; wind?: number; water?: number; fire?: number; hollow?: number; ground: Ground }
+export const AMBIENCES: Readonly<Record<string, Ambience>> = {
+  vila: { rain: 0.8, wind: 0.2, fire: 0.2, ground: 'pedra' }, bosque: { wind: 0.4, water: 0.2, ground: 'folha' }, passo: { wind: 0.85, ground: 'neve' }, lua: { wind: 0.35, water: 0.35, ground: 'relva' },
+  refugio: { wind: 0.12, fire: 0.5, water: 0.18, ground: 'pedra' }, andar1: { wind: 0.3, hollow: 0.5, fire: 0.3, ground: 'pedra' }, andar2: { hollow: 0.5, ground: 'pedra' }, andar3: { hollow: 0.5, fire: 1, ground: 'pedra' },
+  andar4: { water: 0.9, hollow: 0.6, ground: 'agua' }, andar5: { hollow: 0.35, fire: 0.2, ground: 'madeira' }, andar6: { wind: 0.4, water: 0.25, ground: 'relva' }, andar7: { wind: 0.5, hollow: 0.5, ground: 'pedra' },
+  andar8: { wind: 0.35, hollow: 0.7, ground: 'pedra' }, andar9: { hollow: 0.5, fire: 0.35, ground: 'pedra' }, andar10: { wind: 0.9, ground: 'pedra' },
+};
+/** Quanto a música é escrita à frente do relógio, em segundos: sobra para um quadro atrasado. */
+const AHEAD = 0.28;
+/** Quantos sons do mesmo nome cabem em `GAP` segundos: dez acertos juntos soam como um só, forte. */
+const GAP = 0.035;
+
+export class Sound {
+  private ctx: AudioContext | null = null;
+  private buses: { efeitos: GainNode; musica: GainNode; ambiente: GainNode; score: GainNode; muffle: BiquadFilterNode } | null = null;
+  private readonly beds = new Map<string, GainNode>();
+  private place = 'vila';
+  private song = { place: '', step: 0, at: 0, tension: 0 as Tension };
+  private readonly last = new Map<string, number>();
+  private walked = 0;
+  private crackle = 0;
+  private hushed = false;
+
+  constructor(private volumes: Volumes) {}
+
+  /** O navegador só deixa tocar depois que alguém aperta alguma coisa: chame no primeiro toque. */
+  wake(): void {
+    if (this.ctx) { if (this.ctx.state === 'suspended') void this.ctx.resume(); return; }
+    const make = window.AudioContext as typeof AudioContext | undefined;
+    if (!make) return;
+    this.wire(new make({ latencyHint: 'interactive' }));
+  }
+  private wire(ctx: AudioContext): void {
+    this.ctx = ctx;
+    const g = (v: number) => { const n = ctx.createGain(); n.gain.value = v; return n; }, press = ctx.createDynamicsCompressor(), master = g(0.9), muffle = ctx.createBiquadFilter(), score = g(1);
+    press.threshold.value = -12; press.knee.value = 10; press.ratio.value = 8; press.attack.value = 0.003; press.release.value = 0.16;
+    master.connect(press).connect(ctx.destination);
+    // A sala: um eco feito de ruído que morre em dois segundos e meio.
+    const room = ctx.createConvolver(), long = Math.round(ctx.sampleRate * 2.5), tail = ctx.createBuffer(2, long, ctx.sampleRate), src = noise(ctx).getChannelData(0);
+    for (let ch = 0; ch < 2; ch++) { const d = tail.getChannelData(ch); let soft = 0; for (let i = 0; i < long; i++) { const k = i / long; soft += (src[(i * (ch ? 3 : 1) + ch * 977) % src.length]! - soft) * (0.75 - 0.6 * k); d[i] = soft * (1 - k) ** 3.2; } }
+    room.buffer = tail;
+    room.normalize = true;
+    const wet = g(0.42);
+    room.connect(wet).connect(master);
+    const efeitos = g(0), musica = g(0), ambiente = g(0);
+    muffle.type = 'lowpass'; muffle.frequency.value = 18000; muffle.Q.value = 0.3;
+    efeitos.connect(master); ambiente.connect(master); score.connect(muffle).connect(musica).connect(master);
+    const a = g(0.28), b = g(0.55);
+    efeitos.connect(a).connect(room); musica.connect(b).connect(room);
+    this.buses = { efeitos, musica, ambiente, score, muffle };
+    this.lay();
+    this.level(this.volumes);
+    this.scene(this.place);
+  }
+  get ready(): boolean { return this.ctx?.state === 'running'; }
+
+  level(v: Volumes): void {
+    this.volumes = v;
+    if (!this.ctx || !this.buses) return;
+    // O ouvido mede em dobros: a régua de 0 a 1 vira uma curva.
+    for (const k of ['efeitos', 'musica', 'ambiente'] as const) this.buses[k].gain.setTargetAtTime(v[k] ** 1.7 * (k === 'musica' ? 0.62 : k === 'ambiente' ? 0.7 : 0.85), this.ctx.currentTime, 0.05);
+  }
+
+  /** Um som. `pan` é onde ele está na tela, de -1 a 1. */
+  play(name: SoundName, v = 1, pan = 0): void {
+    const { ctx, buses } = this;
+    if (!ctx || !buses || ctx.state !== 'running') return;
+    const t = ctx.currentTime, before = this.last.get(name) ?? -1;
+    if (t - before < GAP) return;
+    this.last.set(name, t);
+    SOUNDS[name](ctx, buses.efeitos, t + 0.002, v * (0.92 + 0.16 * Math.random()), Math.max(-0.8, Math.min(0.8, pan)));
+  }
+
+  // ------------------------------------------------------------------------------------------------------------ ambiente
+
+  /** Os fundos contínuos: tocam sempre, e cada lugar abre os seus. */
+  private lay(): void {
+    const ctx = this.ctx!, out = this.buses!.ambiente, bed = (name: string, type: BiquadFilterType, f: number, q: number, sway = 0, rate = 0.1) => {
+      const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = noise(ctx); s.loop = true; s.playbackRate.value = 0.9 + this.beds.size * 0.07;
+      b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0;
+      if (sway) { const o = ctx.createOscillator(), k = ctx.createGain(); o.frequency.value = rate; k.gain.value = sway; o.connect(k).connect(b.frequency); o.start(); }
+      s.connect(b).connect(g).connect(out);
+      s.start(0, this.beds.size * 0.3);
+      this.beds.set(name, g);
+    };
+    bed('rain', 'highpass', 1500, 0.3);
+    bed('wind', 'bandpass', 420, 1.6, 230, 0.09);
+    bed('water', 'bandpass', 900, 0.5, 220, 0.31);
+    bed('fire', 'lowpass', 260, 0.6, 60, 1.7);
+    bed('hollow', 'bandpass', 110, 4, 22, 0.05);
+  }
+  /** Troca de lugar: o fundo e a música passam aos poucos. */
+  scene(place: string): void {
+    this.place = place;
+    if (!this.ctx) return;
+    const a = AMBIENCES[place] ?? AMBIENCES['vila']!, loud = { rain: 0.1, wind: 0.24, water: 0.13, fire: 0.3, hollow: 0.5 } as const;
+    for (const k of ['rain', 'wind', 'water', 'fire', 'hollow'] as const) this.beds.get(k)!.gain.setTargetAtTime((a[k] ?? 0) * loud[k], this.ctx.currentTime, 0.7);
+  }
+  /** O passo do herói: um som a cada quase um metro. */
+  walk(metres: number, speed: number, pan: number): void {
+    this.walked += metres;
+    if (!this.ctx || !this.buses || this.walked < (speed > 3.4 ? 1.25 : 0.78)) return;
+    this.walked = 0;
+    if (this.ready) STEPS_ON[(AMBIENCES[this.place] ?? AMBIENCES['vila']!).ground](this.ctx, this.buses.efeitos, this.ctx.currentTime, 0.7 + 0.3 * Math.random(), pan);
+  }
+
+  // -------------------------------------------------------------------------------------------------------------- música
+
+  /** Uma vez por quadro. `menu` abafa a música, como quem fecha uma porta. */
+  update(dt: number, tension: Tension, menu: boolean): void {
+    const { ctx, buses, song } = this;
+    if (!ctx || !buses || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    if (menu !== this.hushed) { this.hushed = menu; buses.muffle.frequency.setTargetAtTime(menu ? 620 : 18000, now, 0.18); }
+    if (song.place !== this.place) {
+      // A que tocava some por baixo da outra.
+      buses.score.gain.setTargetAtTime(0, now, 0.25);
+      Object.assign(song, { place: this.place, step: 0, at: now + 1.1, tension });
+      buses.score.gain.setTargetAtTime(1, now + 1, 0.35);
+    }
+    // Atrasou demais (a aba ficou escondida): recomeça de agora, sem despejar tudo de uma vez.
+    if (song.at < now - 0.4) song.at = now + 0.05;
+    while (song.at < now + AHEAD) {
+      // Subir é na hora, no próximo tempo forte; descer espera o compasso acabar.
+      if (tension !== song.tension && song.step % (tension > song.tension ? 4 : 16) === 0) song.tension = tension;
+      const theme = themeOf(song.place), time = stepTime(theme, song.tension);
+      for (const n of notesAt(song.place, song.step, song.tension)) strike(ctx, buses.score, n.inst, song.at, n.midi, n.long * time, n.vel, n.pan);
+      song.at += time;
+      song.step++;
+    }
+    const fire = (AMBIENCES[this.place] ?? {} as Ambience).fire ?? 0;
+    if (fire && (this.crackle -= dt) <= 0) { this.crackle = 0.05 + Math.random() * 0.4 / fire; const t = now + 0.01; strike(ctx, buses.ambiente, 'chocalho', t, 0, 0, 1.6 * fire * Math.random(), Math.random() * 1.4 - 0.7); }
+  }
+
+  /** O que aconteceu na luta. `side` diz de que lado da tela está um ponto. */
+  react(events: readonly GameEvent[], side: (at: { x: number; z: number }) => number): void {
+    if (!this.ready) return;
+    for (const e of events) switch (e.type) {
+      case 'golpe': this.play([2, 3, 5].includes(e.index) ? 'corteForte' : 'corte', 0.8, 0); break;
+      case 'contra': this.play('corteForte'); break;
+      case 'rasgo': this.play('corte', 1); break;
+      case 'investida': this.play('investida', 0.8); break;
+      case 'acerto': this.play(e.magic ? 'acertoMagia' : e.heavy ? 'acertoForte' : 'acerto', e.heavy ? 0.95 : 0.8, side(e)); break;
+      case 'guarda': this.play('guarda'); break;
+      case 'aparou': this.play('aparo', 1, side(e)); break;
+      case 'esquiva': this.play('esquiva'); break;
+      case 'ferido': this.play('ferido'); break;
+      case 'queda': this.play('queda'); break;
+      case 'crescente': this.play('crescente', 0.8, side(e.shot)); break;
+      case 'constelacao': this.play('constelacao'); break;
+      case 'estouro': this.play('estouroEstrelas', 0.9); break;
+      case 'eclipse': this.play('eclipse', 0.9); break;
+      case 'colapso': this.play('colapso', 0.95, side(e.well)); break;
+      case 'encanto': this.play('encanto'); break;
+      case 'lua': this.play('lua'); break;
+      case 'impacto-lua': this.play('impactoLua', 0.95); break;
+      case 'uniao': this.play('uniao', 0.9, side(e)); break;
+      case 'carregado': this.play('carregado'); break;
+      case 'arremesso': this.play('arremesso'); break;
+      case 'volta': this.play('volta'); break;
+      case 'sobe': this.play('sobe', 0.9, side(e.foe)); break;
+      case 'baque': this.play('baque', 0.9, side(e)); break;
+      case 'fenda': this.play('fenda', 0.8, side(e)); break;
+      case 'morte': this.play('morte', 0.9, side(e.foe)); break;
+      case 'nasce': this.play('nasce', 0.7, side(e.foe)); break;
+      case 'revida': this.play('revida', 1, side(e.foe)); break;
+      case 'aviso': this.play('chefeArma', 0.9, side(e)); break;
+      case 'pancada': this.play('chefeBate', 0.9, side(e)); break;
+      case 'pouso': this.play('chefePousa'); break;
+      case 'furia': this.play('furia'); break;
+      case 'joelhos': this.play('joelhos'); break;
+      case 'gelo': this.play('chao', 0.55, side(e.hazard)); break;
+      case 'fervor': this.play('fervor', 0.6 + 0.15 * e.level); break;
+      case 'colhe': this.play('colhe'); break;
+      case 'coleta': this.play('coleta'); break;
+      case 'vitoria': this.play('vitoria'); break;
+      case 'passagem': this.play('passagem'); break;
+      case 'travessia': this.play('passagem', 0.8); break;
+      case 'portao': this.play('portao', 0.8); break;
+    }
+  }
+}
