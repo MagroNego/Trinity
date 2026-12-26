@@ -101,12 +101,14 @@ async function start(): Promise<Game> {
 
   // ------------------------------------------------------------------------------------------------------- a partida
   const closeMenu = () => { facing = null; menu.close(); input.menu = false; input.release(); setLens(0); };
-  const enter = (id: RealmId) => {
+  /** `from` é o lugar de onde ele vem a pé: numa terra aberta, chega pela estrada certa. */
+  const enter = (id: RealmId, from: string | null = null) => {
     climbing = null;
     later = [];
     voice.hush();
-    // Numa terra aberta ele volta para onde parou.
-    game.travel(id, journey.spot?.id === id ? journey.spot : null);
+    // Numa terra aberta ele volta para onde parou, ou entra pela estrada por onde veio.
+    const road = id === 'bosque' ? bosqueLand.marks.find((m) => m.id === `saida-${from}`) : undefined, mid = bosqueLand.at(0, 100);
+    game.travel(id, road ? { x: road.x, z: road.z, heading: Math.atan2(mid.x - road.x, mid.z - road.z) } : journey.spot?.id === id ? journey.spot : null);
     wear(id);
     const chapter = REALMS.find((r) => r.id === id);
     if (chapter) { settings.reached = chapter.id; save(settings); }
@@ -170,19 +172,19 @@ async function start(): Promise<Game> {
   let climbing: RealmId | null = null;
   const arrive = () => { const to = climbing; if (!to || cinema.busy) return; void cinema.cross(LOOKS[to], () => enter(to)); };
   cisterna.gate = journey.found.includes('portao-cisterna');
+  game.worlds.onBorder = (place, k) => sound.border(place, k);
   game.worlds.freed = (id) => journey.gifts.includes(id);
   hud.emptied = game.worlds.opened = (id) => journey.chests.includes(id);
   input.onPause = pause;
   game.onSplash = (force) => sound.splash(force, 0);
   const step = input.onStep;
   input.onStep = (s) => { if (map.open) map.key(s === 'sim' ? 'confirma' : s === 'volta' || s === 'pausa' ? 'volta' : s); else step(s); };
-  /** Numa masmorra o mapa é o da terra de fora, com ele na porta por onde entrou. */
-  const whereOnMap = () => { const h = fight.hero, { land } = fight.place; return land instanceof Land ? { land, at: h } : game.worlds.id === 'bosque' && journey.spot ? { land: bosqueLand, at: { ...journey.spot } } : null; };
+  /** Numa masmorra o mapa é o da terra de fora, com ele na porta por onde entrou. Nos vizinhos, com ele na estrada que leva até lá. */
+  const whereOnMap = () => { const h = fight.hero, { land } = fight.place; return land instanceof Land ? { land, at: h } : { land: bosqueLand, at: { heading: 0, ...(game.worlds.id === 'bosque' ? journey.spot ?? bosqueLand.mark('lago') : bosqueLand.mark(game.worlds.id === 'refugio' || floorOf(game.worlds.id) ? 'saida-refugio' : 'saida-vila')) } }; };
   input.onMap = () => {
     if (map.open) return shutMap();
     if (!playing || climbing || cinema.busy || menu.now) return;
     const here = whereOnMap();
-    if (!here) { hud.tell('deste lugar ainda não há mapa'); return; }
     input.release();
     input.menu = true;
     sound.play('confirma');
@@ -225,7 +227,7 @@ async function start(): Promise<Game> {
         else if (e.type === 'volta') explorer.say('despenca');
         else if (e.type === 'porta' && !cinema.busy) {
           const { to } = e;
-          if (to === 'vila' || to === 'refugio') void cinema.cross(LOOKS[to], () => { tally = freshTally(); enter(to); });
+          if (to === 'vila' || to === 'refugio' || to === 'bosque') { const from = game.worlds.id; void cinema.cross(LOOKS[to], () => { tally = freshTally(); enter(to, from); }); }
           else { sound.play('porta'); void cinema.cross(skin.look, () => { voice.hush(); game.through(to); sound.scene(to === 'fora' ? game.worlds.id : to, game.worlds.id); if (to === 'mina' || to === 'cisterna' || to === 'pomar') after(1.2, () => explorer.say(to)); }); }
         }
         else if (e.type === 'senta' && fight.place.land) explorer.say('pouso');

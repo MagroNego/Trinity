@@ -1,4 +1,5 @@
 /** Os lugares do jogo, na ordem da história. Cada um é montado na primeira visita, e só o atual fica na cena. */
+import { Color } from 'three';
 import type { Object3D } from 'three';
 import type { AsciiEngine } from '../../engine';
 import type { DemoScene } from '../../demo/scene';
@@ -66,6 +67,8 @@ export interface Worlds {
   update(time: number, dt: number, hero: Spot & { speed: number }): void;
   /** Quem quiser saber que o ar mudou. */
   onAir: (air: Air) => void;
+  /** Perto de uma divisa: qual vizinho, e quanto do ar dele já chegou. */
+  onBorder: (place: string | null, k: number) => void;
 }
 
 /** `home` são os objetos da cena de origem: o quintal, a trilha e a arena da lua. */
@@ -90,6 +93,24 @@ export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 
     engine.grade.light.set(...grade.light);
     engine.grade.shadow.set(...grade.shadow);
   };
+  /** O ar no meio do caminho entre dois lugares. */
+  const one = new Color(), two = new Color(), line = (a: number, b: number, k: number) => a + (b - a) * k, tint = (a: string, b: string, k: number) => `#${one.set(a).lerp(two.set(b), k).getHexString()}`;
+  const between = (a: Air, b: Air, k: number): Air => ({
+    sun: { color: tint(a.sun.color, b.sun.color, k), intensity: line(a.sun.intensity, b.sun.intensity, k), from: a.sun.from }, sky: { color: tint(a.sky.color, b.sky.color, k), ground: tint(a.sky.ground, b.sky.ground, k), intensity: line(a.sky.intensity, b.sky.intensity, k) },
+    fill: { color: tint(a.fill.color, b.fill.color, k), intensity: line(a.fill.intensity, b.fill.intensity, k) }, wet: line(a.wet, b.wet, k), rain: line(a.rain, b.rain, k), wind: [line(a.wind[0], b.wind[0], k), line(a.wind[1], b.wind[1], k)],
+    fog: { density: line(a.fog.density, b.fog.density, k), height: line(a.fog.height, b.fog.height, k), patches: line(a.fog.patches, b.fog.patches, k), color: tint(a.fog.color, b.fog.color, k) },
+    grade: { saturation: line(a.grade.saturation, b.grade.saturation, k), contrast: line(a.grade.contrast, b.grade.contrast, k), light: a.grade.light.map((v, i) => line(v, b.grade.light[i]!, k)) as [number, number, number], shadow: a.grade.shadow.map((v, i) => line(v, b.grade.shadow[i]!, k)) as [number, number, number] },
+    shafts: a.shafts, halos: a.halos, lamp: a.lamp,
+  });
+  let far = 0;
+  const border = (hero: Spot) => {
+    const n = now.near?.find((m) => Math.hypot(m.at.x - hero.x, m.at.z - hero.z) < m.r), t = n ? 1 - Math.hypot(n.at.x - hero.x, n.at.z - hero.z) / n.r : 0, k = n ? n.most * t * t * (3 - 2 * t) : 0;
+    // O sol não sai do lugar: só a cor e a força dele mudam. Passo de 1%: menos que isso não se vê, e refaria a conta à toa.
+    if (Math.abs(k - far) < 0.01 && !(k === 0 && far !== 0)) return;
+    far = k;
+    breathe(n ? between(now.air, n.air, k) : now.air);
+    worlds.onBorder(n?.place ?? null, k);
+  };
   const rooms = new Map<RoomId, Realm>();
   let stairs: Stairs | null = null;
   const show = <R extends Realm>(realm: R): R => {
@@ -98,6 +119,7 @@ export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 
     for (const o of realm.roots) if (hidden.has(o)) { o.visible = hidden.get(o)!; hidden.delete(o); }
     now = realm;
     breathe(realm.air);
+    far = 0;
     worlds.onAir(realm.air);
     return realm;
   };
@@ -122,7 +144,8 @@ export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 
       stairs.toward(n);
       return show(stairs);
     },
-    update(time, dt, hero) { now.update(time, dt, hero); },
+    onBorder: () => {},
+    update(time, dt, hero) { now.update(time, dt, hero); if (now.near) border(hero); },
   };
   return worlds;
 }

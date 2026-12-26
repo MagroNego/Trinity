@@ -7,6 +7,8 @@ import { notesAt, stepTime, type Tension, themeOf } from './score';
 export interface Volumes { efeitos: number; musica: number; ambiente: number }
 /** O que se ouve de fundo, de 0 a 1: chuva, vento, água, fogo e o vão de uma torre. */
 export interface Ambience { rain?: number; wind?: number; water?: number; fire?: number; hollow?: number; ground: Ground }
+/** O volume de cada fundo, para nenhum tapar o outro. */
+const LOUD = { rain: 0.1, wind: 0.24, water: 0.13, fire: 0.3, hollow: 0.5 } as const;
 export const AMBIENCES: Readonly<Record<string, Ambience>> = {
   vila: { rain: 0.8, wind: 0.2, fire: 0.2, ground: 'pedra' }, bosque: { wind: 0.4, water: 0.2, ground: 'folha' }, passo: { wind: 0.85, ground: 'neve' }, lua: { wind: 0.35, water: 0.35, ground: 'relva' },
   pomar: { wind: 0.8, ground: 'folha' }, mina: { hollow: 0.55, ground: 'pedra' }, cisterna: { hollow: 0.5, water: 0.75, ground: 'pedra' }, capela: { hollow: 0.3, fire: 0.2, ground: 'pedra' }, casa: { fire: 0.6, ground: 'madeira' },
@@ -105,8 +107,14 @@ export class Sound {
     this.place = place;
     this.tune = outside;
     if (!this.ctx) return;
-    const a = AMBIENCES[place] ?? AMBIENCES['vila']!, loud = { rain: 0.1, wind: 0.24, water: 0.13, fire: 0.3, hollow: 0.5 } as const;
-    for (const k of ['rain', 'wind', 'water', 'fire', 'hollow'] as const) this.beds.get(k)!.gain.setTargetAtTime((a[k] ?? 0) * loud[k], this.ctx.currentTime, 0.7);
+    const a = AMBIENCES[place] ?? AMBIENCES['vila']!;
+    for (const k of ['rain', 'wind', 'water', 'fire', 'hollow'] as const) this.beds.get(k)!.gain.setTargetAtTime((a[k] ?? 0) * LOUD[k], this.ctx.currentTime, 0.7);
+  }
+  /** Perto de uma divisa: o fundo do vizinho já se ouve um pouco. */
+  border(place: string | null, k: number): void {
+    if (!this.ctx) return;
+    const a = AMBIENCES[this.place] ?? AMBIENCES['vila']!, b = place ? AMBIENCES[place] ?? a : a;
+    for (const s of ['rain', 'wind', 'water', 'fire', 'hollow'] as const) this.beds.get(s)!.gain.setTargetAtTime(((a[s] ?? 0) * (1 - k) + (b[s] ?? 0) * k) * LOUD[s], this.ctx.currentTime, 0.4);
   }
   /** O pé batendo na água: um passo é 1, uma investida é 2. */
   splash(force: number, pan: number): void {

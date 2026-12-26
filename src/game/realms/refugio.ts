@@ -7,7 +7,7 @@ import { FOLK_IDS, FOLK_MATERIALS, type FolkId, person } from '../../models/folk
 import { anvil, armorStand, babel, church, fountain, garland, HAVEN_MATERIALS, jewels, sockets, stall } from '../../models/haven';
 import { brazier, lamp } from '../../models/lamps';
 import { bush, flowers, grass, rocks, tree } from '../../models/nature';
-import { annulus, byName, dress, FACING, type Layout, type Realm, Site, wild } from './common';
+import { type Air, annulus, byName, dress, FACING, type Layout, type Realm, Site, wild } from './common';
 
 export const HAVEN_DEFS = { ...FOLK_MATERIALS, ...HAVEN_MATERIALS };
 const R = 8.8;
@@ -26,12 +26,20 @@ export const LAYOUT: Layout = {
     ...OUTSIDE.map((id) => [PLACES[id][0], PLACES[id][1], 0.42] as const),
   ],
   more: { safe: true }, rests: [[2.6, 4.4, 0.1]],
-  doors: [['capela', -4.5, -6.95, 0.3]],
+  doors: [['capela', -4.5, -6.95, 0.3], ['bosque', 0, R - 1.2, 0]],
   folk: [...OUTSIDE.map((id) => [id, PLACES[id][0], PLACES[id][1]] as const), ['lua', 0, -7.6]],
 };
 
 /** O que é miúdo ou aceso vai na grade fina; parede, telhado e toldo, na do cenário. */
 const SMALL = /^(gente|vitral|vidro|cristal|ferragem|janela|porta|travessa|lenha|canal)/;
+
+/** O ar da praça, que também alcança a estrada até ela. */
+export const REFUGIO_AIR: Air = {
+  // Sol baixo, vindo da esquerda: tudo na praça tem uma sombra comprida.
+  sun: { color: '#ffbe86', intensity: 2.7, from: [-3.1, 2.7, 4.4] }, sky: { color: '#7f86c8', ground: '#5a4744', intensity: 0.7 }, fill: { color: '#6d78c4', intensity: 0.2 },
+  wet: 0.25, rain: 0, wind: [0.5, -0.2], fog: { density: 0.07, height: 0.8, patches: 0.6, color: '#c79a86' },
+  grade: { saturation: 1.03, contrast: 1.05, light: [1.04, 1, 0.95], shadow: [0.012, 0.004, 0.03] }, shafts: 0.32, halos: 0.9, lamp: 0.35,
+};
 
 export function refugio(engine: AsciiEngine, model: Model): Realm {
   const site = new Site(engine, LAYOUT), put = <T extends Object3D>(o: T, u: number, v: number, turn = 0): T => site.mount(o, u, v, FACING + turn, 0, SMALL, /^(vitral|vidro|janela|canal)/);
@@ -80,12 +88,7 @@ export function refugio(engine: AsciiEngine, model: Model): Realm {
   site.shed(trees);
 
   const people = OUTSIDE.map((id) => { const [u, v, turn] = PLACES[id], { x, z } = site.at(u, v), p = person(model, id, x, z, FACING + turn); engine.add(p.root, { layer: 'character', material: byName }); engine.contact(p.root, 0.42, 0.5); site.roots.push(p.root); return p; });
-  const realm = site.finish({
-    // Sol baixo, vindo da esquerda: tudo na praça tem uma sombra comprida.
-    sun: { color: '#ffbe86', intensity: 2.7, from: [-3.1, 2.7, 4.4] }, sky: { color: '#7f86c8', ground: '#5a4744', intensity: 0.7 }, fill: { color: '#6d78c4', intensity: 0.2 },
-    wet: 0.25, rain: 0, wind: [0.5, -0.2], fog: { density: 0.07, height: 0.8, patches: 0.6, color: '#c79a86' },
-    grade: { saturation: 1.03, contrast: 1.05, light: [1.04, 1, 0.95], shadow: [0.012, 0.004, 0.03] }, shafts: 0.32, halos: 0.9, lamp: 0.35,
-  }, [{ at: site.at(1.4, -4.2), up: 1.6, zoom: 88 }]);
+  const realm = site.finish(REFUGIO_AIR, [{ at: site.at(1.4, -4.2), up: 1.6, zoom: 88 }]);
   return {
     ...realm, zoom: [124, 124],
     update(time, dt, hero) {

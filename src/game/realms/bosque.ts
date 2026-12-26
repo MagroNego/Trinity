@@ -1,4 +1,6 @@
 /** O Bosque das Folhas: uma região inteira de outono parado. O que há nela está em `src/world/bosque.ts`; aqui se monta o que se vê. */
+import { REFUGIO_AIR } from './refugio';
+import { VILA_AIR } from './vila';
 import { CylinderGeometry, type Object3D, Shape, ShapeGeometry, Vector2 } from 'three';
 import { part } from '../../models/lamps';
 import type { AsciiEngine } from '../../engine';
@@ -134,6 +136,8 @@ export function bosque(engine: AsciiEngine): Realm {
   return {
     // Mais longe que num corredor: numa terra aberta é preciso ver em volta.
     ...realm, terrain, zoom: [138, 146],
+    // Perto das saídas o tempo já é o do vizinho: a chuva começa antes da Vila.
+    near: [{ at: bosqueLand.mark('saida-vila'), r: 42, most: 0.9, air: VILA_AIR, place: 'vila' }, { at: bosqueLand.mark('saida-refugio'), r: 30, most: 0.6, air: REFUGIO_AIR, place: 'refugio' }],
     // Perto do que é grande, o quadro abre: a cachoeira, o moinho, a boca da mina e a árvore.
     views: [{ at: site.at(20.2, 3), r: 4.6, zoom: 84, up: 3.6, lift: 1.4 }, { at: site.at(mu, mv + 5), r: 6, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(99, 64), r: 4.2, zoom: 112, up: 1.6, lift: 0.4 }, { at: site.at(-116, 112.6), r: 5, zoom: 88, up: 3.4, lift: 1.2 }, { at: site.at(12, 188.4), r: 4.4, zoom: 112, up: 1.2, lift: 0.3 }, { at: site.at(tu, tv + 0.6), r: 6.4, zoom: 88, up: 2.6, lift: 0.8 }],
     update(time, dt, hero) {

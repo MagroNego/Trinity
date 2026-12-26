@@ -11,8 +11,8 @@ import { bare, column } from '../arena';
 import { annulus, dress, FACING, type Layout, type Realm, Site, Tiles, wild } from './common';
 
 export const LAYOUT: Layout = {
-  id: 'passo', origin: { x: 320, z: 320 }, rests: [[12.6, 2.4, 0.2]],
-  path: [[15, 5, 1], [10.5, 3.6, 1.05], [6, 4.6, 1.05], [1.6, 3, 1.1], [-2.4, 2.8, 1.1]],
+  id: 'passo', origin: { x: 320, z: 320 }, rests: [[12.6, 2.4, 0.2]], doors: [['vila', 19.8, 5.5, 0]], from: 1,
+  path: [[20.2, 5.6, 1], [15, 5, 1], [10.5, 3.6, 1.05], [6, 4.6, 1.05], [1.6, 3, 1.1], [-2.4, 2.8, 1.1]],
   arena: [-13, 0, 9.2],
   ambush: { at: [4.6, 4], wake: 4.6, foes: [['lanceiro', -1.4, -0.4], ['guerreiro', -2.6, 0.9], ['lanceiro', -3.6, -0.6]] },
   pillars: [[-17.2, -1.8, 0.6], [-8.6, 3, 0.6]],

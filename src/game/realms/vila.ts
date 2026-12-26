@@ -6,15 +6,22 @@ import { Kit } from '../../models/kit';
 import { brazier, lamp, part } from '../../models/lamps';
 import { bush, grass, rocks, tree } from '../../models/nature';
 import { bare, column } from '../arena';
-import { dress, FACING, type Layout, type Realm, Site, Tiles, wild } from './common';
+import { type Air, dress, FACING, type Layout, type Realm, Site, Tiles, wild } from './common';
 
 export const LAYOUT: Layout = {
-  id: 'vila', origin: { x: 0, z: 320 }, rests: [[13, 4.9, 0.1]], doors: [['casa', 14.25, 1.2, 0]],
-  path: [[17, 3, 1.2], [12, 3.6, 1.3], [6.5, 2.8, 1.3], [1.5, 3.4, 1.3], [-2, 2.6, 1.2]],
+  id: 'vila', origin: { x: 0, z: 320 }, rests: [[13, 4.9, 0.1]], doors: [['casa', 14.25, 1.2, 0], ['bosque', 22, 1.8, 0]], from: 1,
+  path: [[22.4, 1.7, 1.2], [17, 3, 1.2], [12, 3.6, 1.3], [6.5, 2.8, 1.3], [1.5, 3.4, 1.3], [-2, 2.6, 1.2]],
   leash: 1.9, arena: [-12, 0, 8.6],
   ambush: { at: [6, 2.8], wake: 4.6, foes: [['guerreiro', -1.6, -0.4], ['lanceiro', -3, 0.8], ['guerreiro', -2, 1.4]] },
   pillars: [[-12, 0.4, 1.25]],
   waves: [['guerreiro', 'lanceiro', 'guerreiro', 'guerreiro'], ['lanceiro', 'guerreiro', 'bruto', 'guerreiro', 'lanceiro']],
+};
+
+/** Noite de chuva: é o ar que chega aos poucos em quem vem do Bosque. */
+export const VILA_AIR: Air = {
+  sun: { color: '#8fa8e6', intensity: 1.6, from: [-3.6, 4.2, 3.6] }, sky: { color: '#4f6cb0', ground: '#34364f', intensity: 0.44 }, fill: { color: '#4b67b8', intensity: 0.2 },
+  wet: 0.85, rain: 0.6, wind: [0.9, -0.5], fog: { density: 0.22, height: 0.9, patches: 0.6, color: '#7d92bd' },
+  grade: { saturation: 1.04, contrast: 1.08, light: [1.02, 1, 0.98], shadow: [0, 0.01, 0.035] }, shafts: 0.12, halos: 1, lamp: 0.8,
 };
 
 export function vila(engine: AsciiEngine): Realm {
@@ -67,9 +74,5 @@ export function vila(engine: AsciiEngine): Realm {
   // Pingos que estouram no chão.
   site.swarm(new Tiles(14, { count: 90, period: 0.9, steps: 8, glyphs: "'.+*", colors: ['#a9c1dc', '#7f9cc4'], size: [0.7, 1.1], glow: 0.45, tint: 0.35, plate: 0, full: 90 },
     (q, t) => { const a = q(3) * 6.28, far = 0.012 * t; return [q(1) - 0.5 + Math.cos(a) * far, 0.02 + 0.5 * t * (0.7 - t), q(2) - 0.5 + Math.sin(a) * far, t < 0.6 ? 0.85 * (1 - t / 0.6) : 0]; }, 420));
-  return site.finish({
-    sun: { color: '#8fa8e6', intensity: 1.6, from: [-3.6, 4.2, 3.6] }, sky: { color: '#4f6cb0', ground: '#34364f', intensity: 0.44 }, fill: { color: '#4b67b8', intensity: 0.2 },
-    wet: 0.85, rain: 0.6, wind: [0.9, -0.5], fog: { density: 0.22, height: 0.9, patches: 0.6, color: '#7d92bd' },
-    grade: { saturation: 1.04, contrast: 1.08, light: [1.02, 1, 0.98], shadow: [0, 0.01, 0.035] }, shafts: 0.12, halos: 1, lamp: 0.8,
-  }, [{ at: site.at(8.2, 2.7), up: 1.4, zoom: 118 }, { at: site.at(au, -1.5), up: 1.2, zoom: 92 }]);
+  return site.finish(VILA_AIR, [{ at: site.at(8.2, 2.7), up: 1.4, zoom: 118 }, { at: site.at(au, -1.5), up: 1.2, zoom: 92 }]);
 }
