@@ -225,7 +225,7 @@ export function scytheMoves(humanoid: Object3D, idle: AnimationClip, fist: Anima
   const reach15: Stance = { grip: [-0.4, 1.2, 0.12], way: [-0.12, 1, 0.04], edge: [1, 0, 0.1], free: [0.2, 0.92, 0.66], hips: [0, -0.24, 0.14], turn: [0.16, 0.12, 0], bend: [0.24, 0.12, 0], look: [0.12, 0, 0], left: [0.18, 0, 0.46, 0.1], right: [-0.22, 0, -0.3, -0.6] };
   const draw15: Stance = { ...reach15, free: [0.24, 1.52, 0.5], hips: [0, -0.08, 0.04], turn: [0, 0.05, 0], bend: [-0.08, 0.06, 0], look: [-0.12, 0, 0] };
   // Sentado num tronco, com uma perna mais à frente. A cada volta ele respira, levanta os olhos, aquece a mão e quase cochila.
-  const sit16: Stance = { grip: [-0.4, 1.02, 0.24], way: [0.08, 1, -0.06], edge: [-0.93, 0, 0.36], free: [0.21, 0.66, 0.44], hips: [0, -0.5, -0.02], turn: [0.02, 0, 0], bend: [0.3, 0.06, 0], look: [0.16, 0.14, 0], left: [0.2, 0, 0.62, 0.2], right: [-0.18, 0, 0.36, -0.25] };
+  const sit16: Stance = { seat: 1, grip: [-0.4, 1.02, 0.24], way: [0.08, 1, -0.06], edge: [-0.93, 0, 0.36], free: [0.21, 0.66, 0.44], hips: [0, -0.5, -0.02], turn: [0.02, 0, 0], bend: [0.3, 0.06, 0], look: [0.16, 0.14, 0], left: [0.2, 0, 0.62, 0.2], right: [-0.18, 0, 0.36, -0.25] };
   const full16: Stance = { ...sit16, hips: [0, -0.493, -0.02], bend: [0.24, 0.05, 0], look: [0.12, 0.14, 0], free: [0.21, 0.675, 0.44], grip: [-0.4, 1.03, 0.235] };
   const sky16: Stance = { ...sit16, bend: [0.1, 0.02, 0], look: [-0.34, -0.2, 0], free: [0.2, 0.66, 0.4], grip: [-0.4, 1.04, 0.22] }, sky16b: Stance = { ...sky16, look: [-0.3, 0.3, 0] };
   const warm16: Stance = { ...sit16, bend: [0.38, 0.22, 0], look: [0.1, 0.3, 0], free: [0.46, 0.66, 0.6] }, warm16b: Stance = { ...warm16, free: [0.5, 0.7, 0.62] };

@@ -1,5 +1,6 @@
 /** O que o jogador escolheu e até onde foi. Fica no navegador dele; sem permissão para guardar, vale só nesta sessão. */
 import { type Graphics, PROFILES, type Quality } from '../graphics';
+import type { Build } from '../../models/cast';
 import type { Volumes } from '../audio/sound';
 import type { Chapter } from '../realms';
 
@@ -15,6 +16,8 @@ export interface Settings {
   keys: Record<Action, string[]>;
   /** Mostra o tempo de quadro no canto. */
   stats: boolean;
+  /** As proporções do herói: em teste, para escolher uma. */
+  body: Build;
   /** Volumes, de 0 a 1. */
   sound: Volumes;
   /** Quanto a câmera está mais perto (acima de 1) ou mais longe que o enquadramento do lugar. */
@@ -26,7 +29,7 @@ export interface Settings {
 export const ZOOM = { far: 0.55, near: 1.7, step: 1.08 } as const;
 /** O número muda quando uma tecla padrão muda de dono: guardada de antes, ela ficaria com duas ações. */
 const PLACE = 'trinity.opcoes.2';
-const fresh = (): Settings => ({ quality: 'cinema', graphics: { ...PROFILES.cinema }, keys: Object.fromEntries(Object.entries(DEFAULT_KEYS).map(([k, v]) => [k, [...v]])) as Settings['keys'], stats: false, sound: { efeitos: 0.8, musica: 0.6, ambiente: 0.6 }, zoom: 1, reached: null });
+const fresh = (): Settings => ({ quality: 'cinema', graphics: { ...PROFILES.cinema }, keys: Object.fromEntries(Object.entries(DEFAULT_KEYS).map(([k, v]) => [k, [...v]])) as Settings['keys'], stats: false, body: 'atual', sound: { efeitos: 0.8, musica: 0.6, ambiente: 0.6 }, zoom: 1, reached: null });
 
 /** Junta o que foi guardado com o padrão, campo a campo: um valor estragado ou de outra versão não derruba o jogo. */
 export function restore(text: string | null): Settings {
@@ -40,6 +43,7 @@ export function restore(text: string | null): Settings {
     for (const k of Object.keys(s.keys) as Action[]) { const v = old.keys?.[k]; if (Array.isArray(v) && v.length && v.every((c) => typeof c === 'string')) s.keys[k] = [...v]; }
     if (typeof old.stats === 'boolean') s.stats = old.stats;
     for (const k of Object.keys(s.sound) as (keyof Volumes)[]) { const v = old.sound?.[k]; if (typeof v === 'number' && v >= 0 && v <= 1) s.sound[k] = v; }
+    if (old.body === 'esbelto') s.body = old.body;
     if (typeof old.zoom === 'number' && old.zoom >= ZOOM.far && old.zoom <= ZOOM.near) s.zoom = old.zoom;
     if (['bosque', 'vila', 'passo', 'lua'].includes(old.reached as string)) s.reached = old.reached!;
   } catch { return fresh(); }
