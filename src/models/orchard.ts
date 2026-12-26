@@ -1,5 +1,5 @@
 /** O Pomar Suspenso: ilhas de terra arrancada, com raízes penduradas, pontes de tábua e pedras que andam no ar. Nas medidas da tela dele. */
-import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Group, Mesh, MeshBasicMaterial, SphereGeometry, TubeGeometry, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SphereGeometry, TubeGeometry, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { AsciiMaterialDef } from '../engine';
 import { haze } from '../world/land';
@@ -8,7 +8,8 @@ import { Kit } from './kit';
 
 export const ORCHARD_MATERIALS: Record<string, AsciiMaterialDef> = {
   'terra-solta': { glyphs: '.:;=+xosS8#', color: '#a5806a', ink: [0.12, 0.98], gamma: 1.2, variety: 0.8, fill: 0.3, shade: 1, contour: 0.6, crease: 0.35, pattern: { kind: 'stones', size: [0.8, 0.42], strength: 0.6, relief: 0.8, grain: 0.5, tint: '#6a5566' } },
-  'mar-nuvem': { glyphs: ' .,:;~=+', color: '#d8b9c4', ink: [0, 0.7], gamma: 2.3, variety: 0.3, fill: 0.55, shade: 1, contour: 0.16, crease: 0 },
+  // Nuvem é tom: letra só na crista que pega sol. Com letra em tudo, virava uma parede de sinais iguais.
+  'mar-nuvem': { glyphs: ' .:~', color: '#b697a6', ink: [0.34, 1], gamma: 2.4, variety: 0.2, fill: 0.86, shade: 0.4, contour: 0, crease: 0, detail: { size: [1.7, 1.1, 1.7], strength: 0.34, flow: [0.05, 0, 0.02] } },
 };
 const plain = (name: string) => Object.assign(new MeshBasicMaterial(), { name });
 const bare = (g: BufferGeometry) => { const n = (g.index ? g.toNonIndexed() : g).deleteAttribute('uv') as BufferGeometry; n.clearGroups(); return n; };
@@ -66,7 +67,17 @@ export function orchardWorks(): OrchardWorks {
 export const HEAP = 40;
 export function cloudSea(): Group {
   const g = new Group(), puffs: BufferGeometry[] = [];
-  for (let i = 0; i < 70; i++) { const r = 1.6 + 3.6 * wild(i * 3 + 5) ** 2; puffs.push(bare(new SphereGeometry(1, 16, 11).scale(r * 1.35, r * (0.7 + 0.5 * wild(i + 19)), r * 1.1)).translate(HEAP * (wild(i * 3 + 11) - 0.5), 1.5 * wild(i + 77) - 0.6, HEAP * (wild(i * 3 + 12) - 0.5))); }
+  for (let i = 0; i < 46; i++) {
+    // Cada monte é um cacho: um corpo achatado e lóbulos menores em volta e por cima dele.
+    const r = 1.9 + 3 * wild(i * 3 + 5) ** 2, x = HEAP * (wild(i * 3 + 11) - 0.5), z = HEAP * (wild(i * 3 + 12) - 0.5), y = 1.5 * wild(i + 77) - 0.6, lobe = (dx: number, dy: number, dz: number, size: number) => puffs.push(bare(new SphereGeometry(1, 14, 10).scale(size * 1.25, size * 0.82, size * 1.1)).translate(x + dx, y + dy, z + dz));
+    lobe(0, 0, 0, r);
+    for (let q = 0; q < 6; q++) { const a = (q / 6) * 6.28 + wild(i * 7 + q), far = r * (0.75 + 0.4 * wild(i * 5 + q)); lobe(Math.cos(a) * far * 1.2, r * (0.1 + 0.45 * wild(i * 11 + q)), Math.sin(a) * far, r * (0.34 + 0.24 * wild(i * 13 + q))); }
+  }
+  // Por baixo dos montes, uma camada rasa: entre uma nuvem e outra se vê mais nuvem, e não um buraco preto.
+  const haze = new PlaneGeometry(HEAP, HEAP, 20, 20).rotateX(-Math.PI / 2), at = haze.getAttribute('position');
+  for (let i = 0; i < at.count; i++) { const x = (at.getX(i) / HEAP) * Math.PI * 2, z = (at.getZ(i) / HEAP) * Math.PI * 2; at.setY(i, -2.4 + 0.9 * Math.sin(x * 2 + Math.sin(z)) * Math.cos(z * 3) + 0.6 * Math.sin(z * 2 + 1)); }
+  haze.computeVertexNormals();
+  puffs.push(bare(haze));
   const piece = new Mesh(mergeGeometries(puffs), plain('mar-nuvem'));
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const p = piece.clone(); p.position.set(i * HEAP, 0, j * HEAP); g.add(p); }
   return g;
