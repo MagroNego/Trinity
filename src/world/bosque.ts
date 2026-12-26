@@ -24,7 +24,7 @@ export const OLD_MILL = [-47, 110] as const;
 /** A Vila da Chuva: a praça, as casas (frente, largura, fundo, parede, telhado e se são de madeira) e o único lugar onde não chove. */
 export const VILLAGE = { at: [100, 272], r: 7.4 } as const;
 export const HOUSES: readonly (readonly [u: number, v: number, wide: number, long: number, walls: number, roof: number, wood: boolean])[] = [
-  [88, 263, 3.6, 3.2, 2.6, 1.8, false], [94, 260.6, 3.1, 3, 2.2, 1.45, true], [107.6, 261.4, 3.8, 3.6, 3, 1.9, false], [114, 264, 3.2, 3, 2.3, 1.5, true],
+  [88, 263, 3.6, 3.2, 2.6, 1.8, false], [94, 260.6, 3.1, 3, 2.2, 1.45, true], [112, 262.6, 3.8, 3.6, 3, 1.9, false], [117.4, 266, 3.2, 3, 2.3, 1.5, true],
   [79.4, 273, 3.5, 3.4, 2.5, 1.7, true], [77.6, 283, 3.4, 3.2, 2.4, 1.6, false], [122, 271.6, 3.6, 3.2, 2.7, 1.7, false], [123.6, 282, 3.2, 3, 2.3, 1.5, true],
 ];
 export const DRY = { at: [125.6, 258.6], r: 2.7 } as const;
@@ -50,7 +50,7 @@ export const BOSQUE: LandDef = {
     { material: 'calcada', points: [[106.6, 252.6, 1.2], [102.4, 259, 1.3], [100, 266, 1.4], [100, 276, 1.4], [98, 288, 1.2], [94.6, 302, 1.2], [94, 316, 1.2]] },
     { material: 'calcada', points: [[100, 271, 0.9], [90, 270.4, 0.8], [81, 274.6, 0.8]] }, { material: 'calcada', points: [[100, 271, 0.9], [110, 269.6, 0.8], [121, 273.4, 0.8]] },
     // O beco que ninguém usa.
-    { material: 'terra', points: [[113.6, 266.4, 0.5], [117.4, 263, 0.5], [122.4, 260.6, 0.55]] },
+    { material: 'terra', points: [[113, 267, 0.5], [114.8, 263.4, 0.45], [115.6, 258.4, 0.5], [122.4, 259.4, 0.55]] },
     // Para o oeste: a estrada velha, com a ponte que caiu.
     { material: 'terra', points: [[2, 24, 0.8], [-16, 28, 0.9], [-38, 34, 0.9], [-62, 40, 0.95], [-88, 38, 0.95], [-112, 32, 1], [-130, 28, 1]] },
     { material: 'terra', points: [[-62, 40, 0.8], [-68, 54, 0.85], [-71, 71.6, 0.85]] },
@@ -113,7 +113,7 @@ export const BOSQUE: LandDef = {
     { id: 'mata', at: [-90, 118], foes: [['guerreiro', -1.4, 0], ['guerreiro', 1.6, 0.4], ['guerreiro', 0, 2.2], ['lanceiro', 0.4, -2.2]] },
     { id: 'guarda', at: [-88, 172], wake: 7, foes: [['bruto', 0, 0], ['lanceiro', -2.8, 0.8], ['lanceiro', 2.8, 0.8], ['guerreiro', 0, 2.6]] },
     { id: 'vila-praca', at: [96.6, 275.4], wake: 7.6, foes: [['guerreiro', -1.6, 0], ['lanceiro', 1.2, 1.4], ['guerreiro', 1.6, -1], ['lanceiro', -0.8, 2.6]] },
-    { id: 'vila-beco', at: [117, 262.6], wake: 5.6, foes: [['bruto', 0, 0], ['guerreiro', -2, 0.8], ['lanceiro', 1.8, -0.6]] },
+    { id: 'vila-beco', at: [118.4, 258.4], wake: 5.6, foes: [['bruto', 0, 0], ['guerreiro', -2, 0.8], ['lanceiro', 1.8, -0.6]] },
     { id: 'vila-sul', at: [95.6, 298], foes: [['bruto', -1.4, 0], ['guerreiro', 1.4, 0.6], ['guerreiro', 0, 2.2], ['lanceiro', 0.2, -2.2]] },
     { id: 'torta', at: [-6, 172], foes: [['lanceiro', -1.6, 0], ['guerreiro', 1.6, 0.6], ['guerreiro', 0, 2.4]] },
   ],
