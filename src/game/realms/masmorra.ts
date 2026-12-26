@@ -11,7 +11,7 @@ const uv = ([i, j]: readonly [number, number]) => [(i - j) * Math.SQRT1_2, (i + 
 export const MINE_LAYOUT: Layout = {
   // A arena não é usada: fica longe, para ninguém entrar nela.
   id: 'mina', origin: { x: ox, z: oz }, path: [[900, 921, 1], [900, 920.5, 1]], arena: [900, 900, 1], ambush: { at: [900, 900], wake: 0, foes: [] }, waves: [],
-  more: { land: mina, camps: mina.camps, tier: { life: 2.1, harm: 1.7, gain: 1.6 }, start: { x: ox + MINE.start[0], z: oz + MINE.start[1], heading: -Math.PI / 2 } },
+  more: { land: mina, camps: mina.camps, tier: { life: 2.1, harm: 1.7, gain: 1.6, nerve: 1.8 }, start: { x: ox + MINE.start[0], z: oz + MINE.start[1], heading: -Math.PI / 2 } },
   doors: [['fora', ...uv(MINE.door), 0]], folk: [['bau', ...uv(MINE.chest)], ['raiz', ...uv([MINE.root[0], MINE.root[1] + 1.6])]],
 };
 const FINE = /^(viga|tabua|ferragem|movel|gente|raiz-viva)/, LIT = /^(raiz-viva|chao-mina|escuro)/;

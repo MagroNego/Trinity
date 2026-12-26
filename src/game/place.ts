@@ -51,7 +51,7 @@ export interface Place {
   /** Vencido o chefe, abre a passagem em vez de acabar: é assim que se sobe a torre. */
   readonly climb?: boolean;
   /** Quanto os inimigos daqui aguentam, ferem e deixam, em relação aos de sempre. */
-  readonly tier?: { readonly life: number; readonly harm: number; readonly gain: number };
+  readonly tier?: { readonly life: number; readonly harm: number; readonly gain: number; /** Sangue frio: aguentam menos cortes calados antes de revidar, e descansam menos entre um golpe e outro. 1 é o da arena da lua. */ readonly nerve?: number };
   /** Lugar de descanso: ninguém luta. `folk` são as pessoas com quem se fala. */
   readonly safe?: boolean;
   readonly folk?: readonly (Spot & { readonly id: string })[];
