@@ -22,6 +22,21 @@ export class Explorer {
     this.speak(MOON_SAYS[id]);
     return true;
   }
+  /** Sentou-se numa fogueira: ela fica acesa no mapa, e dali se pode ir a qualquer outra já acesa. */
+  sit(fight: Fight): void {
+    const { land } = fight.place, { found } = this.journey, fire = land instanceof Land ? land.marks.find((m) => m.kind === 'pouso' && Math.hypot(m.x - fight.hero.x, m.z - fight.hero.z) < 5) : undefined;
+    if (fire && !found.includes(`fogo:${fire.id}`)) { found.push(`fogo:${fire.id}`); this.keep(); }
+    this.say(found.filter((f) => f.startsWith('fogo:')).length > 1 ? 'fogueiras' : 'pouso');
+  }
+  rested(m: Mark): boolean { return this.journey.found.includes(`fogo:${m.id}`); }
+  /** O que há para fazer agora, em uma frase. */
+  task(): string {
+    const { gifts, found } = this.journey;
+    if (gifts.includes('bosque') && gifts.includes('chuva')) return 'O outono e a chuva terminaram. Pela Praça do Portal se sobe ao Passo; a estrada do oeste leva ao Refúgio e à Torre.';
+    if (gifts.includes('bosque')) return 'O outono terminou. Siga a estrada do sul até a Vila da Chuva e ache o único lugar que não molha.';
+    if (found.includes('arvore')) return 'Vá até a árvore sem folhas, no sul da mata, e colha o outono.';
+    return 'Ache a única árvore sem folhas do Bosque. Os mineiros chegaram perto: a mina fica a leste.';
+  }
   /** Marca no mapa um lugar escondido, e passa a apontar para ele. */
   reveal(id: string): void { if (!this.journey.found.includes(id)) this.journey.found.push(id); this.journey.goal = id; this.keep(); }
 

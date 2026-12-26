@@ -393,6 +393,7 @@ Cabem 24 anéis e 6 corpos; passando disso, o anel mais velho dá lugar e os cor
 | `rain.speed` | `7` | Velocidade da queda |
 | `rain.length` | `0.42` | Comprimento do risco |
 | `rain.color` | `#a9c1dc` | |
+| `rain.shelter` | raio 0 | Um círculo do chão onde não chove nem forma poça: `shelter.set(x, z, raio)` |
 | `wet` | `0` | Chão molhado, de 0 a 1. Com `optics.reflections`, espelha |
 
 Para trocar os caracteres da neblina densa, defina um material chamado `neblina` antes de ligá-la.

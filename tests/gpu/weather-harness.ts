@@ -177,6 +177,13 @@ export function rain() {
     }
   }
   const sameTime = differ(a.rain!.glyph, b.rain!.glyph), otherTime = differ(a.rain!.glyph, c.rain!.glyph);
+  // Abrigo: pequeno, tira um pedaço da chuva; maior que a tela, tira toda.
+  const open = wet(at(5)), { shelter } = engine.weather.rain;
+  shelter.set(0, 0, 1.6);
+  const some = wet(at(5)) / open;
+  shelter.set(0, 0, 500);
+  const dry = wet(at(5));
+  shelter.set(0, 0, 0);
   // Um paredão entre a câmera e toda a chuva: nenhuma gota sobra.
   const wall = box(30, 30, 0.5);
   wall.rotation.y = Math.PI / 4;
@@ -202,7 +209,7 @@ export function rain() {
     }
   }
   engine.dispose();
-  return { without, share: wet(a) / total, light: light / wet(a), sameTime, otherTime: otherTime / wet(a), strange, kinds, behind, half: halfHidden / wet(a), ...mixed };
+  return { some, dry, without, share: wet(a) / total, light: light / wet(a), sameTime, otherTime: otherTime / wet(a), strange, kinds, behind, half: halfHidden / wet(a), ...mixed };
 }
 
 /** Água: anda com o tempo, para com ele, e a chuva mexe nela. */

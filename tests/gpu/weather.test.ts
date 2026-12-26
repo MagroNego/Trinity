@@ -54,7 +54,7 @@ it('neblina: bate com a conta exata, fica no chão, e os bancos andam só com o 
 }, 60_000);
 
 it('chuva: não existe sem pedir, some atrás do cenário e usa só os glifos dela', async () => {
-  const r = await call<Record<'without' | 'share' | 'light' | 'sameTime' | 'otherTime' | 'strange' | 'behind' | 'half' | 'front' | 'leakedSamples' | 'leakedCells', number> & { kinds: number[] }>('rain');
+  const r = await call<Record<'without' | 'share' | 'light' | 'sameTime' | 'otherTime' | 'strange' | 'behind' | 'half' | 'front' | 'leakedSamples' | 'leakedCells' | 'some' | 'dry', number> & { kinds: number[] }>('rain');
   expect(r.without).toBe(0);
   expect(r.share).toBeGreaterThan(0.05);
   expect(r.share).toBeLessThan(0.35); // no máximo, ainda dá para ver a cena
@@ -63,6 +63,9 @@ it('chuva: não existe sem pedir, some atrás do cenário e usa só os glifos de
   expect(r.otherTime).toBeGreaterThan(0.5);
   expect(r.strange).toBe(0);
   expect(Math.min(...r.kinds)).toBeGreaterThan(50); // riscos e respingos
+  expect(r.dry).toBe(0); // todo abrigado, nenhuma gota
+  expect(r.some).toBeGreaterThan(0.4);
+  expect(r.some).toBeLessThan(0.97);
   expect(r.behind).toBe(0);
   expect(r.half).toBeGreaterThan(0.2);
   expect(r.half).toBeLessThan(0.8);

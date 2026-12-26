@@ -20,10 +20,10 @@ O Trinity passa a ser um jogo de mundo aberto. Este documento separa o que já e
 | Materiais | 256, porque o número viaja em 8 bits; terras que não aparecem juntas dividem vaga |
 | Troca de letra com a câmera andando | não pode subir em relação ao que é hoje |
 
-## O que já existe: a fatia 1
+## O que já existe
 
-- **O Bosque é uma terra só**, de 264 por 262 m, sem corredor: do lago se vai a pé a tudo. Dois riachos, duas pontes inteiras, duas caídas no meio
-  (só a investida passa), dois vaus, o moinho com o trigal, quatro pousos com fogueira e onze grupos de inimigos. Um grupo acorda quando se chega
+- **O Bosque e a Vila da Chuva são uma terra só**, de 264 por 342 m, sem corredor: do lago se vai a pé a tudo. Três riachos, três pontes inteiras, duas caídas no meio
+  (só a investida passa), dois vaus, o moinho com o trigal, quatro pousos com fogueira e catorze grupos de inimigos. Um grupo acorda quando se chega
   perto, e desiste de quem foge longe. Quem cai acorda no último pouso em que sentou.
 - **A Mina das Raízes** é a primeira masmorra, desenhada numa grade: grupos, uma arca e a raiz que diz onde fica a árvore.
 - **A Cisterna Afogada** é a masmorra submersa. Duas rodas mudam a altura da água: cheia, uma balsa vira ponte e o tanque não deixa passar; vazia,
@@ -33,13 +33,19 @@ O Trinity passa a ser um jogo de mundo aberto. Este documento separa o que já e
 - **O mapa** (tecla M) sai da mesma descrição do mundo. Mostra os lugares com a distância, marca um destino, e a tela passa a apontar para ele.
 - **A Lua fala** pela lanterna, uma vez cada coisa. As falas estão em `src/game/moon.ts`.
 - **A colheita do dom**: na árvore sem folhas. Depois dela parte das copas perde as folhas, o moinho volta a girar e os caídos rendem mais.
+- **O segundo dom** fica na vila: no meio da chuva há um círculo onde não chove. Colhido ali, a chuva para aos poucos.
 - **A água** é transparente, reflete o que está na margem e sente quem passa: anéis, rastro em V, espuma nas pernas e respingo.
-- As saídas para a Vila da Chuva e para o Refúgio já estão no mapa, mas ainda trocam de lugar com a cortina.
+- **Fogueiras**: sentado numa, o mapa leva a qualquer outra em que ele já sentou. O mapa também diz, em uma frase, o que há para fazer agora.
+- **Vida**: doze bandos de corvos que levantam voo, espantalhos, feno, carroças, nichos com vela, barcos e um segundo moinho, que já estava parado antes.
+- **O tempo muda andando**: a chuva começa na mata e aperta até a vila, sem cortina.
+- **As estradas valem nos dois sentidos** até a Praça do Portal, o Passo e o Refúgio, que ainda são lugares à parte, com cortina.
+- **Mata densa**, no perfil Cinema: copas, moitas e pedras na grade fina. Com a câmera andando, a troca de letra nessa grade caiu de 0,13% para 0,009%
+  das células por quadro; em troca o quadro ficou de 11 a 18% mais caro, medido sem placa de vídeo. Desliga-se em Opções.
 
 ## O que é plano
 
 | Fatia | O que entrega |
 |---|---|
-| 2. Vila e Passo no mesmo chão | Anda-se do outono à chuva e à neve sem cortina; o ar muda aos poucos |
+| 2. Praça do Portal e Passo no mesmo chão | Da chuva à neve sem cortina, com o terceiro dom no gelo |
 | 3. Refúgio e torre no mundo | A torre de verdade no horizonte do mapa, a praça em volta dela |
 | 4. Engine | Mais letra por tela onde couber, nível de detalhe por distância e por zoom, medição contínua |

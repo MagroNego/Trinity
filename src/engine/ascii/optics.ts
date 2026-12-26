@@ -162,6 +162,7 @@ layout(location = 1) out vec4 oLetter; // glifo da grade fina que está ali de c
 uniform sampler2D tNormal;
 uniform vec2 uSamples; // amostras do cenário por pixel
 uniform float uReflect, uWet, uSlope, uTime, uRainy;
+uniform vec3 uShelter;
 uniform vec3 uAir;
 ${NOISE_GLSL}
 bool hit(sampler2D glyphs, sampler2D inks, ivec2 q, ivec2 size, float line, inout vec3 color, inout float emits, inout float near, inout vec2 letter) {
@@ -199,7 +200,7 @@ void main() {
   depth += off * climb;
   float strength = optical(g.b).w;
   vec3 world = worldAt(vec2(at), depth);
-  if (uWet > 0.0 && !small && strength == 0.0) {
+  if (uWet > 0.0 && !small && strength == 0.0 && distance(world.xz, uShelter.xy) > uShelter.z) {
     vec3 n = texelFetch(tNormal, ivec2(vec2(at) * uSamples), 0).xyz;
     if (dot(n, vec3(0.0, uUp.y, uBack.y)) > 0.93) {
       float pool = valueNoise(vec3(world.xz * 0.62, 3.0)) * 0.72 + valueNoise(vec3(world.xz * 1.9, 8.0)) * 0.28;
@@ -351,6 +352,8 @@ export interface OpticsFrame {
   velocity: { x: number; y: number };
   wet: number;
   rain: number;
+  /** Onde não chove: x, z e raio. */
+  shelter: Vector3;
   /** Cor do céu, para a poça que não espelha nada. */
   air: { r: number; g: number; b: number };
 }
@@ -386,7 +389,7 @@ export class OpticsPass {
     this.emission = new FullscreenPass('ascii:emission', emissionShader, { ...this.shared });
     this.spread = new FullscreenPass('ascii:spread', spreadShader, { tFrom: tex(), uWay: pair(), uReach: { value: 1 } });
     this.air = new FullscreenPass('ascii:air', airShader, { ...this.shared, ...lights, tGlow: tex(), uGlow: { value: 0 }, uShafts: { value: 0 }, uHalos: { value: 0 } });
-    this.mirror = new FullscreenPass('ascii:mirror', mirrorShader, { ...this.shared, tNormal: tex(), uSamples: pair(), uReflect: { value: 0 }, uWet: { value: 0 }, uSlope: { value: 0 }, uRainy: { value: 0 }, uAir: axis() });
+    this.mirror = new FullscreenPass('ascii:mirror', mirrorShader, { ...this.shared, tNormal: tex(), uSamples: pair(), uReflect: { value: 0 }, uWet: { value: 0 }, uShelter: { value: new Vector3() }, uSlope: { value: 0 }, uRainy: { value: 0 }, uAir: axis() });
     this.lens = new FullscreenPass('ascii:lens', lensShader, {
       ...this.shared, tMask: tex(), tCoarseGlyph: tex(), uBlur: { value: 0 }, uSharp: { value: 0 }, uFocus: { value: 0 }, uRange: { value: 1 }, uMix: { value: 0 }, uStreak: pair(), uParity: pair(),
     });
@@ -434,7 +437,7 @@ export class OpticsPass {
       this.mirrorTarget.setSize(cols * 2, rows * 2);
       v.tNormal.value = scenery.gbuffer.normalDepth;
       v.uSamples.value.set(own.samplesX / own.cellWidth, own.samplesY / own.cellHeight);
-      v.uReflect.value = o.reflections; v.uWet.value = f.wet; v.uRainy.value = f.rain;
+      v.uReflect.value = o.reflections; v.uWet.value = f.wet; v.uRainy.value = f.rain; v.uShelter.value.copy(f.shelter);
       v.uSlope.value = 1 / Math.tan(2 * camera.pitch);
       v.uAir.value.set(f.air.r, f.air.g, f.air.b);
       this.mirror.render(renderer, this.mirrorTarget);

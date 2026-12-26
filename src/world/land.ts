@@ -11,7 +11,7 @@ type Uv = readonly [u: number, v: number];
 /** Do alto para a foz: lugar, meia largura e velocidade da água. */
 export type StreamDef = { readonly id: string; readonly bed: readonly (readonly [u: number, v: number, half: number, speed: number])[] };
 export type RoadDef = { readonly material: string; readonly points: readonly (readonly [u: number, v: number, half: number])[] };
-export type MarkKind = 'vila' | 'torre' | 'masmorra' | 'moinho' | 'templo' | 'lago' | 'pouso' | 'ponte' | 'vau' | 'arvore' | 'saida';
+export type MarkKind = 'vila' | 'torre' | 'masmorra' | 'moinho' | 'templo' | 'lago' | 'pouso' | 'ponte' | 'vau' | 'arvore' | 'saida' | 'dom';
 export interface MarkDef { readonly id: string; readonly kind: MarkKind; readonly name: string; readonly at: Uv; /** Raio limpo em volta: nada nasce ali. */ readonly clear: number; /** Não aparece no mapa até ser achado. */ readonly secret?: boolean }
 export interface BridgeDef { readonly id: string; readonly name: string; readonly at: Uv; readonly width: number; /** Quanto falta no meio, em metros. Zero é uma ponte inteira. */ readonly gap: number }
 export interface FordDef { readonly id: string; readonly at: Uv; readonly half: number }
@@ -183,8 +183,9 @@ export class Land {
     return null;
   }
   /** Num vau a água bate na canela: dá para passar, mais devagar. */
-  wading(x: number, z: number): boolean {
-    if (this.shore(x, z) > 0) return false;
+  wading(x: number, z: number): boolean { return this.shore(x, z) <= 0 && this.fording(x, z); }
+  /** A faixa por onde se atravessa, contando as duas margens. */
+  private fording(x: number, z: number): boolean {
     return this.def.fords.some((f) => { const p = this.at(...f.at), s = this.streams.near(p.x, p.z); return Math.hypot(x - p.x, z - p.z) < 5 && Math.abs((x - p.x) * s.dx + (z - p.z) * s.dz) < f.half; });
   }
   /** Altura do chão: no vau se afunda aos poucos, e em volta é tudo plano. */
@@ -210,7 +211,8 @@ export class Land {
         z = on.b.z + on.b.dz * along - on.b.dx * across;
         return { x, z };
       }
-      if (!this.wading(x, z)) {
+      // A faixa vale já na margem: se só valesse dentro d'água, a beira o empurraria de volta antes de ele se molhar.
+      if (!this.fording(x, z)) {
         const e = 0.05, gx = this.shore(x + e, z) - this.shore(x - e, z), gz = this.shore(x, z + e) - this.shore(x, z - e), l = Math.hypot(gx, gz) || 1;
         x += (gx / l) * (need - wet);
         z += (gz / l) * (need - wet);

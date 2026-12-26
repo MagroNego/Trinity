@@ -90,14 +90,14 @@ uniform float uCurrentSpeed;
  * Riscos compridos no sentido da corrente. O desenho desce inteiro, sem se deformar: é o que deixa o movimento
  * limpo, porque cada risco pode ser seguido com o olho.
  */
-float lane(vec2 p) { return valueNoise(vec3(p.x * 2.1 + 0.9 * valueNoise(vec3(p.x * 0.7, p.y * 0.3, 4.0)), p.y * 0.34, 1.0)); }
+float lane(vec2 p) { return valueNoise(vec3(p.x * 2.9 + 0.35 * valueNoise(vec3(p.x * 0.6, p.y * 0.2, 4.0)), p.y * 0.17, 1.0)); }
 /** x: o fio de água, com a mesma grossura em toda parte; y: a faixa larga e fraca em que ele corre. */
 vec2 streaks(vec2 p) {
   // Dividir pela inclinação do ruído dá a distância até o fio. Sem isso, onde o ruído é plano o fio vira uma mancha gorda.
-  float n = lane(p), slope = abs(lane(p + vec2(0.05, 0.0)) - n) / 0.05, away = abs(n - 0.5) / max(slope, 0.3);
+  float n = lane(p), slope = abs(lane(p + vec2(0.05, 0.0)) - n) / 0.05, away = abs(n - 0.5) / max(slope, 0.2);
   // Cada fio nasce fino, engrossa e some.
-  float life = smoothstep(0.42, 0.72, valueNoise(vec3(p.x * 1.3 + 7.0, p.y * 0.55, 9.0)));
-  return vec2(1.0 - smoothstep(0.02 + 0.05 * life, 0.05 + 0.07 * life, away), smoothstep(0.35, 0.75, valueNoise(vec3(p.x * 0.8, p.y * 0.22, 14.0)))) * vec2(smoothstep(0.0, 0.25, life), 1.0);
+  float life = smoothstep(0.5, 0.82, valueNoise(vec3(p.x * 1.5 + 7.0, p.y * 0.42, 9.0))) * smoothstep(0.55, 1.3, slope);
+  return vec2(1.0 - smoothstep(0.012 + 0.022 * life, 0.03 + 0.035 * life, away), smoothstep(0.35, 0.75, valueNoise(vec3(p.x * 0.8, p.y * 0.22, 14.0)))) * vec2(smoothstep(0.0, 0.25, life), 1.0);
 }
 /**
  * Fios da queda, de 0 (vão) a 1 (cheio). Cada faixa cai na sua velocidade, em pedaços soltos: são os pedaços que o

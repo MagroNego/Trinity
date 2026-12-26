@@ -17,6 +17,7 @@ const vertexShader = /* glsl */ `
 uniform float uTime, uSpeed, uLength, uFall;
 uniform vec2 uWind, uCenter, uArea, uSample;
 uniform vec3 uRight, uAhead;
+uniform vec3 uShelter; // x, z e raio
 out vec3 vWorld;
 out float vTip;
 out float vDepth;
@@ -35,6 +36,8 @@ void main() {
   g = uCenter + mod(g - uCenter + uArea * 0.5, uArea) - uArea * 0.5;
   vec3 world = uRight * g.x + uAhead * g.y;
   vTip = position.y;
+  // O lugar em que ela ia bater está abrigado: não há gota.
+  if (distance(world.xz, uShelter.xy) < uShelter.z) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vWorld = world; vDepth = 0.0; vSplash = 0; return; }
   if (t < falling) {
     vSplash = 0;
     float h = max(uFall - uSpeed * t + position.y * uLength, 0.0);
@@ -85,7 +88,7 @@ export class RainField {
     this.material = new ShaderMaterial({
       name: 'ascii:rain', glslVersion: GLSL3, vertexShader, fragmentShader, side: DoubleSide,
       uniforms: {
-        uTime: weather.uniforms.uTime, uWind: weather.uniforms.uWind, uRainColor: { value: weather.rain.color },
+        uTime: weather.uniforms.uTime, uWind: weather.uniforms.uWind, uRainColor: { value: weather.rain.color }, uShelter: { value: weather.rain.shelter },
         uSpeed: { value: 1 }, uLength: { value: 1 }, uFall: { value: 1 },
         uCenter: { value: new Vector2() }, uArea: { value: new Vector2() }, uSample: { value: new Vector2() },
         uRight: { value: new Vector3() }, uAhead: { value: new Vector3() },

@@ -16,15 +16,16 @@ const DRAW: Readonly<Record<MarkKind, readonly string[]>> = {
   moinho: ['\\\\     //', '  \\\\_//  ', '  //_\\\\  ', '//|   |\\\\', '  | o |  ', ' /__n__\\ '],
   templo: ['  _______  ', ' /_______\\ ', '  || | ||  ', '  || | ||  ', ' _||_|_||_ '],
   lago: ['   ||||||   ', '   ||||||   ', ' ~~~||||~~~ ', '~~~~~~~~~~~~', '  ~~~~~~~~  '],
+  dom: ['  *  ', '* + *', '  *  '],
   pouso: ['  (  ', ' (*) ', '====='],
   ponte: ['#=#'], vau: ['o.o'], saida: ['-->'],
   arvore: ['\\_ | _/ /', '  \\|/__/ ', ' __|/    ', '   |     ', '  /|\\    '],
 };
-const TINT: Readonly<Record<MarkKind, Rgb>> = { vila: rgb('#ffcf8a'), torre: rgb('#ffb98f'), masmorra: rgb('#f0968a'), moinho: rgb('#ffe9a8'), templo: rgb('#dcd8ea'), lago: rgb('#a8f0e6'), pouso: rgb('#9cc0ff'), ponte: rgb('#d9ba90'), vau: rgb('#b8d8d4'), arvore: rgb('#ffffff'), saida: PALE };
-const WHAT: Readonly<Record<MarkKind, string>> = { vila: 'vila', torre: 'refúgio e torre', masmorra: 'masmorra', moinho: 'moinho', templo: 'ruína', lago: 'lago', pouso: 'fogueira', ponte: 'ponte', vau: 'vau', arvore: 'segredo', saida: 'saída' };
+const TINT: Readonly<Record<MarkKind, Rgb>> = { vila: rgb('#ffcf8a'), torre: rgb('#ffb98f'), masmorra: rgb('#f0968a'), moinho: rgb('#ffe9a8'), templo: rgb('#dcd8ea'), lago: rgb('#a8f0e6'), pouso: rgb('#9cc0ff'), ponte: rgb('#d9ba90'), vau: rgb('#b8d8d4'), arvore: rgb('#ffffff'), saida: PALE, dom: rgb('#ffffff') };
+const WHAT: Readonly<Record<MarkKind, string>> = { vila: 'vila', torre: 'refúgio e torre', masmorra: 'masmorra', moinho: 'moinho', templo: 'ruína', lago: 'lago', pouso: 'fogueira', ponte: 'ponte', vau: 'vau', arvore: 'segredo', saida: 'saída', dom: 'segredo' };
 const WATER = rgb('#2f8c93'), FOAM = rgb('#b7f2e8'), ROAD = rgb('#d8b888'), LEAVES = ['#c98a45', '#b9573f', '#d9a650', '#9c7d42'].map(rgb), WOOD = rgb('#4a2f1e'), GRASS = rgb('#35371f'), WHEAT = rgb('#8a6c2c'), EAR = rgb('#f0cd74'), ROCK = rgb('#3d3b4c'), PEAK = rgb('#b9b5c8');
 
-export interface MapHost { journey: Journey; /** O marco é conhecido? Os escondidos só depois de achados. */ known(m: Mark): boolean; close(): void; sound(name: 'passaItem' | 'confirma'): void; /** Os destinos mudaram. */ changed(): void }
+export interface MapHost { journey: Journey; /** O marco é conhecido? Os escondidos só depois de achados. */ known(m: Mark): boolean; close(): void; sound(name: 'passaItem' | 'confirma'): void; /** Os destinos mudaram. */ changed(): void; /** O que há para fazer agora, em uma frase. */ task(): string; /** Sentado numa fogueira, dá para ir até este lugar? */ reach(m: Mark): boolean; go(m: Mark): void }
 interface Base { code: string[]; color: Rgb[]; tone: Rgb[]; body: Float32Array; chunk: Int32Array; cols: number; rows: number; land: string }
 
 export class MapView {
@@ -33,6 +34,7 @@ export class MapView {
   private readonly names = el('div', 'nomes');
   private readonly list = el('div', 'lugares');
   private readonly tip = el('div', 'legenda');
+  private readonly task = el('div', 'tarefa');
   private land: Land | null = null;
   private hero = { x: 0, z: 0 };
   private at = 0;
@@ -42,12 +44,12 @@ export class MapView {
 
   constructor(atlas: Pick<GlyphAtlas, 'cellWidth' | 'cellHeight' | 'bitmaps'>, private readonly host: MapHost, private readonly parent: HTMLElement) {
     this.cells = new Cells(atlas, 'folha');
-    this.root.append(this.cells.canvas, this.names, el('h1', 'gotica', 'Mapa'), this.list, this.tip);
+    this.root.append(this.cells.canvas, this.names, el('h1', 'gotica', 'Mapa'), this.task, this.list, this.tip);
   }
   /** Fechado, ele nem está na página: quem pergunta que tela está aberta não o encontra. */
   get open(): boolean { return this.root.isConnected; }
   /** Os lugares conhecidos, os grandes primeiro e os pousos no fim. */
-  private get marks(): readonly Mark[] { const all = this.land?.marks.filter((m) => this.host.known(m)) ?? [], order = ['vila', 'torre', 'masmorra', 'arvore', 'moinho', 'templo', 'lago']; return [...all].sort((a, b) => (order.indexOf(a.kind) + 9) % 9 - (order.indexOf(b.kind) + 9) % 9); }
+  private get marks(): readonly Mark[] { const all = this.land?.marks.filter((m) => this.host.known(m)) ?? [], order = ['vila', 'torre', 'saida', 'masmorra', 'arvore', 'dom', 'moinho', 'templo', 'lago']; return [...all].sort((a, b) => (order.indexOf(a.kind) + 11) % 11 - (order.indexOf(b.kind) + 11) % 11); }
   private away(m: Mark): number { return Math.hypot(m.x - this.hero.x, m.z - this.hero.z); }
 
   show(land: Land, hero: { x: number; z: number }): void {
@@ -111,12 +113,15 @@ export class MapView {
       if (boxes.some((o) => b.left < o.right && b.right > o.left && b.top < o.bottom && b.bottom > o.top)) { const [x, y] = this.spot(m.x, m.z); e.style.transform = `translate(${(x * w) / r}px, ${((y - DRAW[m.kind].length / 2 - 0.4) * h) / r}px) translate(-50%, -100%)`; b = e.getBoundingClientRect(); }
       boxes.push(b);
     });
-    this.list.replaceChildren(...all.map((m, i) => { const e = el('div', `ponto ${m.kind}${state(m, i)}`); e.innerHTML = `<b>${m.name}</b><i>${WHAT[m.kind]}</i><em>${Math.round(this.away(m))} m</em>`; return pick(e, i); }));
-    this.tip.textContent = `[Enter] ${all[this.at]?.id === goal ? 'deixar de seguir' : 'marcar o caminho'}\n[setas] outro lugar\n[M] fechar`;
+    this.list.replaceChildren(...all.map((m, i) => { const e = el('div', `ponto ${m.kind}${state(m, i)}${this.host.reach(m) ? ' acesa' : ''}`); e.innerHTML = `<b>${m.name}</b><i>${this.host.reach(m) ? 'fogueira acesa: dá para ir' : WHAT[m.kind]}</i><em>${Math.round(this.away(m))} m</em>`; return pick(e, i); }));
+    this.task.textContent = this.host.task();
+    const here = all[this.at];
+    this.tip.textContent = `[Enter] ${here && this.host.reach(here) ? 'ir até esta fogueira' : here?.id === goal ? 'deixar de seguir' : 'marcar o caminho'}\n[setas] outro lugar\n[M] fechar`;
   }
   private choose(): void {
     const m = this.marks[this.at], { journey } = this.host;
     if (!m) return;
+    if (this.host.reach(m)) { this.host.go(m); return; }
     journey.goal = journey.goal === m.id ? null : m.id;
     this.host.sound('confirma');
     this.host.changed();
