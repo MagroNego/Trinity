@@ -3,6 +3,7 @@ import type { Object3D } from 'three';
 import type { AsciiEngine } from '../../engine';
 import type { DemoScene } from '../../demo/scene';
 import type { Model } from '../../models/cast';
+import { COUNTRY_MATERIALS } from '../../models/countryside';
 import { ROOM_MATERIALS } from '../../models/rooms';
 import { TOWER_MATERIALS } from '../../models/tower';
 import { MOON, type RoomId, type Spot } from '../place';
@@ -10,6 +11,7 @@ import { type FloorId, floorOf, FLOORS } from '../tower';
 import { bosque } from './bosque';
 import { type Air, moonGate, type Realm, REALM_MATERIALS } from './common';
 import { escada, type Stairs } from './escada';
+import { masmorra } from './masmorra';
 import { passo } from './passo';
 import { HAVEN_DEFS, refugio } from './refugio';
 import { sala } from './salas';
@@ -51,8 +53,10 @@ export interface Worlds {
   enter(id: RealmId): Realm;
   /** Uma sala de dentro. `id` continua sendo o do lugar de fora. */
   room(id: RoomId): Realm;
-  /** A arca da casa já foi aberta? Quem sabe é a jornada. */
-  opened: () => boolean;
+  /** A arca deste lugar já foi aberta? Quem sabe é a jornada. */
+  opened: (id: string) => boolean;
+  /** O dom desta terra já foi colhido? É o que muda o lugar. */
+  freed: (id: string) => boolean;
   /** A escada por fora da torre, com as cores do andar `n`, para onde ela leva. `id` não muda: ainda não se chegou lá. */
   stairs(n: number): Realm;
   update(time: number, dt: number, hero: Spot & { speed: number }): void;
@@ -62,7 +66,7 @@ export interface Worlds {
 
 /** `home` são os objetos da cena de origem: o quintal, a trilha e a arena da lua. */
 export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 'sky' | 'fill'> & { model: Model }, home: readonly Object3D[]): Worlds {
-  for (const [name, def] of Object.entries({ ...REALM_MATERIALS, ...HAVEN_DEFS, ...ROOM_MATERIALS, ...TOWER_MATERIALS })) engine.materials.define(name, def);
+  for (const [name, def] of Object.entries({ ...REALM_MATERIALS, ...HAVEN_DEFS, ...ROOM_MATERIALS, ...COUNTRY_MATERIALS, ...TOWER_MATERIALS })) engine.materials.define(name, def);
   // A chefe não deixa passagem: a da arena da lua existe só para o tipo, longe de tudo.
   const none = moonGate(engine, { x: -300, z: -300 }), makers = { bosque, vila, passo, refugio };
   none.object.visible = none.glow.visible = false;
@@ -100,12 +104,13 @@ export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 
       let realm = built.get(next);
       if (!realm) built.set(next, (realm = floorOf(next) ? torre(engine, next as FloorId) : makers[next as keyof typeof makers](engine, demo.model)));
       id = next;
+      realm.place.freed = () => worlds.freed(next);
       return show(realm);
     },
-    opened: () => false,
+    opened: () => false, freed: () => false,
     room(inside) {
       let realm = rooms.get(inside);
-      if (!realm) rooms.set(inside, (realm = sala(engine, demo.model, inside, () => worlds.opened())));
+      if (!realm) rooms.set(inside, (realm = inside === 'mina' ? masmorra(engine, (id) => worlds.opened(id)) : sala(engine, demo.model, inside, () => worlds.opened(inside))));
       return show(realm);
     },
     stairs(n) {

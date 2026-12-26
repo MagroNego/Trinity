@@ -1,43 +1,51 @@
-/** Capítulo 1: bosque de outono no fim da tarde. Estrada de terra, ruínas, sol baixo e folhas caindo de leve. */
-import { CylinderGeometry, type Object3D } from 'three';
+/** O Bosque das Folhas: uma região inteira de outono parado. O que há nela está em `src/world/bosque.ts`; aqui se monta o que se vê. */
+import { CylinderGeometry, type Object3D, Shape, ShapeGeometry, Vector2 } from 'three';
 import { part } from '../../models/lamps';
 import type { AsciiEngine } from '../../engine';
 import { Kit } from '../../models/kit';
-import { fence, well } from '../../models/buildings';
+import { barrel, bridge, fence, house, well, woodpile } from '../../models/buildings';
+import { bareTree, brokenBridge, mineMouth, signpost, wheat, windmill } from '../../models/countryside';
+import { lamp } from '../../models/lamps';
 import { bush, flowers, grass, lilies, natureLayer, pebbles, reeds, rocks, tree } from '../../models/nature';
-import { column } from '../arena';
+import { BOSQUE, bosqueLand, FALL, TEMPLE } from '../../world/bosque';
+import { bare, column } from '../arena';
 import { createFall, FALL_LOOK, slopeWoods } from '../../demo/scene';
 import { snowfall } from '../../models/highland';
-import { type Bed, drift, foamLines, gravel, LEVEL, riverStones, stoneFoam, waterway } from '../../models/river';
+import { type Bed, drift, foamLines, gravel, LEVEL, riverStones, stoneFoam } from '../../models/river';
 import { byName, dress, FACING, frame, type Layout, type Realm, Site, Tiles, wild } from './common';
+import { type Nursery, Terrain } from './terra';
 
+const spot = (id: string) => BOSQUE.marks.find((m) => m.id === id)!.at;
 export const LAYOUT: Layout = {
-  id: 'bosque', origin: { x: 320, z: 0 }, rests: [[18.2, 1.3, 0.35]],
-  path: [[21.4, 3.7, 1], [17.4, 3.3, 1.1], [13, 3.2, 1], [8.5, 4.4, 1.1], [4, 3, 1.15], [0, 3.4, 1.1], [-3.4, 2.2, 1]],
-  arena: [-13, 0, 8.6],
-  ambush: { at: [2.4, 2.8], wake: 4.6, foes: [['guerreiro', -1, 0.2], ['guerreiro', -2.4, 1.2]] },
+  id: 'bosque', origin: BOSQUE.origin,
+  path: BOSQUE.roads[0]!.points.slice(1, -1).map(([u, v, half]) => [u, v, half] as const),
+  arena: [...TEMPLE.at, TEMPLE.r],
+  ambush: { at: [2.4, 2.8], wake: 0, foes: [] },
   pillars: [[-16.4, 2.4, 0.5], [-9.2, -2.6, 0.5]],
   waves: [['guerreiro', 'guerreiro', 'guerreiro'], ['guerreiro', 'lanceiro', 'guerreiro', 'guerreiro', 'guerreiro']],
+  more: { land: bosqueLand, camps: bosqueLand.camps },
+  // O primeiro fica na beira do lago; os outros, ao longo das estradas.
+  rests: [[18.2, 1.3, 0.35], ...BOSQUE.marks.filter((m) => m.kind === 'pouso').map((m, i) => [...m.at, 0.25 - 0.2 * i] as const)],
+  doors: [['mina', 99, 62.6, 0], ['vila', 111.4, 235.4, Math.PI], ['refugio', -128.4, 28.4, Math.PI / 2]],
+  folk: [['arvore', ...spot('arvore')], ['moinho', 36, 107.6]],
 };
-
-/** Onde a cachoeira bate, na tela, e o leito a partir dali: para o lado, para a frente, meia largura e velocidade. */
-export const FALL = [21, -6.6] as const;
 /** A laje do lago, a partir da queda. */
 const PERCH = [-0.55, 4.35] as const;
-const COURSE: Bed = [[0, 0.42, 2.66, 1.1], [0.1, 1.9, 2.6, 0.8], [1, 3.6, 2.2, 0.7], [3.1, 5, 1.4, 0.8], [5.7, 6, 1.05, 1], [8.6, 8, 1, 1.1], [11.5, 12, 1, 1.1], [15, 19, 1, 1], [20, 30, 1, 1]];
 
-/** A queda, o leito e a água, só em forma: servem à cena e a quem confere que ninguém anda sobre ela. */
+/** A queda e a água em volta dela, só em forma: servem à cena e a quem confere que ninguém anda sobre ela. */
 export function lake() {
-  const at = frame(LAYOUT.origin), [fu, fv] = FALL, foot = at(fu, fv), fall = createFall([foot.x, foot.z]), bed: Bed = COURSE.map(([u, v, half, speed]) => { const { x, z } = at(fu + u, fv + v); return [x, z, half, speed]; });
-  const pond = at(fu - 1.5, fv + 3.9);
-  return { fall, bed, pond, way: waterway({ ...pond, radiusX: 2.9, radiusZ: 2.5 }, bed, fall.foam) };
+  const at = frame(LAYOUT.origin), foot = at(...FALL), fall = createFall([foot.x, foot.z]), bed: Bed = BOSQUE.streams[0]!.bed.slice(0, 9).map(([u, v, half, speed]) => { const { x, z } = at(u, v); return [x, z, half, speed]; });
+  const way = {
+    shore: (x: number, z: number) => bosqueLand.shore(x, z),
+    current(x: number, z: number) { const s = bosqueLand.streams.near(x, z); return new Vector2(s.dx, s.dz).multiplyScalar(s.edge < 0 ? s.speed : 0); },
+  };
+  return { fall, bed, pond: at(...BOSQUE.pond!.at), way };
 }
 
 export function bosque(engine: AsciiEngine): Realm {
   const site = new Site(engine, LAYOUT), [au, av, r] = LAYOUT.arena;
   // O lago: a queda desce da montanha, enche o poço e sai pela direita, longe do caminho.
   const [fu, fv] = FALL, { fall, bed, pond, way } = lake();
-  site.bar = (x, z, h) => { const shore = way.shore(x, z), { u, v } = site.from(x, z); return shore < 0.5 || fall.level(x, z) > 0 || (h > 1.2 && u > fu - 6.4 && u < fu + 9 && v < 1.5); };
   site.raw(fall.object, FALL_LOOK);
   // Daqui a queda se vê de perto: a névoa inteira taparia as letras dela com um borrão.
   fall.water.fog.visible = false;
@@ -55,13 +63,15 @@ export function bosque(engine: AsciiEngine): Realm {
   for (const o of slope) site.raw(o, { material: byName, layer: natureLayer });
   for (const [u, v, i] of [[-5.1, 4.6, 0], [-4.7, 3.4, 1], [3.7, 4.4, 2]] as const) site.plant(reeds(i * 2 + 3, 0.62, 3), fu + u, fv + v);
   for (const [u, v, i] of [[-3.6, 4.4, 2], [-1.2, 5.6, 7]] as const) { const { x, z } = site.at(fu + u, fv + v), o = lilies(i, 4, 0.36); o.position.set(x, LEVEL, z); site.raw(o, { material: byName, layer: natureLayer }); }
-  site.ground('grama-outono', [{ material: 'terra', seed: 4, points: [[24.4, 3.6, 0.7], ...LAYOUT.path, [au + r * 0.7, 1.4, 1.2]] }], [{ material: 'ruina', u: au, v: av, r: r + 0.3, seed: 3 }], way, 'lago');
-  // Seis árvores bastam para a mata toda: mudam o giro, o tamanho e a cor da copa.
-  const kinds = [dress(tree(3, 4, 3), { folha: 'folha-outono' }), dress(tree(9, 3.6, 3), { folha: 'folha-rubra' }), dress(tree(14, 4.4, 3), { folha: 'folha-outono' }), tree(21, 3.8, 3), dress(tree(27, 3.3, 3), { folha: 'folha-rubra' }), dress(tree(33, 4.2, 3), { folha: 'folha-outono' })];
-  const trees: Object3D[] = [];
-  const taken = site.scatter(46, 5, [-28, 24, -13, 22], 2.5, 4, (u, v, i) => { trees.push(site.plant(kinds[i % kinds.length]!.clone(), u, v, i * 2.4, 0.9 + 0.35 * wild(i))); });
-  site.scatter(20, 41, [-24, 20, -6, 12], 1.5, 0.6, (u, v, i) => { site.plant(i % 3 ? dress(bush(i + 2, 0.42 + 0.12 * wild(i)), { arbusto: i % 2 ? 'folha-outono' : 'arbusto' }) : rocks(i + 4, 0.42 + 0.2 * wild(i)), u, v); }, taken);
-  site.scatter(46, 77, [-22, 18, -5, 11], 0.9, 0.2, (u, v, i) => { site.plant(i % 5 === 0 ? flowers(i, i % 2 ? 'amarela' : 'branca', 7, 0.5) : i % 7 === 0 ? pebbles(i, 7, 0.6) : dress(grass(i, 0.3 + 0.1 * wild(i)), { capim: 'capim-seco' }), u, v); }, taken);
+  // O chão, a água, as estradas e tudo o que nasce, montado conforme ele anda.
+  const autumn = (o: Object3D) => dress(o, { folha: 'folha-outono' }), red = (o: Object3D) => dress(o, { folha: 'folha-rubra' });
+  const nursery: Nursery = {
+    arvore: [autumn(tree(3, 4, 3)), red(tree(9, 3.6, 3)), autumn(tree(14, 4.4, 3)), tree(21, 3.8, 3), red(tree(27, 3.3, 3)), autumn(tree(33, 4.2, 3)), autumn(tree(41, 4.6, 3)), red(tree(52, 4, 3))],
+    moita: [2, 3, 5, 8, 11].map((i) => dress(bush(i, 1), { arbusto: i % 2 ? 'folha-outono' : 'arbusto' })), pedra: [4, 7, 12, 19].map((i) => rocks(i, 1)),
+    capim: [1, 2, 3, 4, 6, 8].map((i) => dress(grass(i, 1), { capim: 'capim-seco' })), flor: [1, 2, 3].map((i) => flowers(i, i % 2 ? 'amarela' : 'branca', 7, 1.6)), seixo: [7, 14].map((i) => pebbles(i, 7, 2)),
+  };
+  const terrain = new Terrain(engine, bosqueLand, { ground: 'grama-outono', water: 'riacho', nursery, foam: fall.foam }, site.roots);
+  site.lay(part(disc(r + 0.3, 3), 'ruina'), au, av, 0, 'scenery', 0.006);
 
   // A clareira já foi um templo: colunas tombadas e um muro baixo, tudo no fundo.
   const k = new Kit();
@@ -77,16 +87,66 @@ export function bosque(engine: AsciiEngine): Realm {
   site.build(well(), 5.6, -0.9);
   site.build(fence([[0, 0], [2.3, 0.3], [4.4, 0.1]]), 6.8, 0.2);
   site.build(fence([[0, 0], [2.2, -0.3], [4.1, 0]]), -3.2, -1.6);
-  site.shed(trees, 'folha-caindo', { floor: fall.level, water: way });
+  // Pontes: cada uma atravessada no riacho dela.
+  for (const b of bosqueLand.bridges) { const o = b.gap ? brokenBridge(b.length, b.width, b.gap) : bridge(b.length, b.width); o.position.set(b.x, 0, b.z); o.rotation.y = Math.atan2(-b.dz, b.dx); site.raw(o, { material: byName, layer: 'detail' }); }
+  // Vaus: pedras baixas de uma margem à outra.
+  for (const f of BOSQUE.fords) {
+    const c = site.at(...f.at), s = bosqueLand.streams.near(c.x, c.z), all = Array.from({ length: 7 }, (_, i) => { const k = (i / 6 - 0.5) * 2 * (s.half - 0.1), side = 0.5 * (wild(i * 3) - 0.5); return { x: c.x + s.dz * k + s.dx * side, z: c.z - s.dx * k + s.dz * side, r: 0.24 + 0.12 * wild(i) }; });
+    site.raw(riverStones(all), { material: 'pedra-rio' });
+  }
+  // O moinho, a casa do moleiro e o trigal que ninguém ceifou.
+  const mill = windmill(), [mu, mv] = [36, 104.8];
+  site.build(mill.object, mu, mv, FACING);
+  site.home(house({ width: 3.5, length: 3.4, walls: 2.4, roof: 1.6 }), 27.4, 107.2);
+  site.build(well(), 30.2, 109.4);
+  for (const [o, u, v] of [[barrel(), 33.4, 106.9], [barrel(0.6, 0.21), 33, 107.3], [woodpile(3), 24.4, 107.4]] as const) site.build(o, u, v);
+  const clear = (cu: number, cv: number) => (x: number, z: number) => { const p = site.at(cu + x, cv + z); return bosqueLand.roads.near(p.x, p.z).edge < 0.7 || bosqueLand.shore(p.x, p.z) < 1; };
+  for (const [u, v, w, d] of [[17, 115, 17, 9], [36, 118, 16, 8], [18, 126, 16, 6]] as const) site.raw(place(wheat(w, d, clear(u, v)), site.at(u, v)), { material: byName, layer: 'detail', castShadow: false });
+  site.build(fence([[0, 0], [2.4, 0.1], [4.8, 0], [7.2, 0.1]]), 9, 109.6);
+  site.build(fence([[0, 0], [2.4, -0.1], [4.8, 0]]), 40.2, 111.8);
+  // A boca da mina.
+  site.build(mineMouth(), 99, 59.4, FACING, null);
+  for (const s of [-4.2, 4.4]) site.light(lamp(1.7, 'vidro-quente', '#ffb066', 7, 7), 99 + s, 63.3, FACING);
+  // Placas nas encruzilhadas, viradas para quem vem.
+  for (const [u, v, ...ways] of [[4, 21.6, 1, -1], [21.6, 92.6, 1, -1], [-59.6, 42, 1, -1], [108.4, 230.4, 1], [-124.4, 26.2, -1], [60.6, 124, -1]] as const) site.build(signpost(...ways), u, v);
+  // A árvore que se procura: a única sem folhas, num chão que as outras não tocam.
+  const [tu, tv] = spot('arvore');
+  site.lay(part(disc(6.6, 9), 'terra'), tu, tv - 1.4, 0, 'scenery', 0.005);
+  site.raw(place(bareTree(), site.at(tu, tv - 1.6)), { material: 'casca-nua', layer: 'scenery' });
   // Folhas ao vento, poucas e devagar: balançam de um lado para o outro enquanto descem.
   site.swarm(new Tiles(16, { count: 34, period: 11, steps: 26, glyphs: "*o+~'", colors: ['#e0a04f', '#c9723c', '#b5523d', '#e6c06a'], size: [1.3, 2.1], turn: 0.7, glow: 0.8, tint: 0.3, plate: 0.2, full: 90 },
     (q, t) => { const sway = Math.sin(t * 15 + q(1) * 6) * 0.03; return [q(2) - 0.5 + t * 0.09 + sway, 5.2 * (1 - t), q(3) - 0.5 - t * 0.03 - sway * 0.7, Math.min(1, t * 8, (1 - t) * 10)]; }));
   // O vento traz folhas compridas de um lado ao outro, devagar, em ondas: umas vêm altas, outras quase raspam a água.
   site.swarm(new Tiles(18, { count: 58, period: 17, steps: 30, glyphs: "*o~+", colors: ['#f0a848', '#d8683a', '#c04a3c', '#f2cc72'], size: [2.1, 3.5], turn: 0.9, glow: 1, tint: 0.25, plate: 0.2, full: 90 },
     (q, t) => { const rush = t + 0.05 * Math.sin(t * 9 + q(1) * 6), up = 0.35 + 2.6 * q(4) + 0.5 * Math.sin(t * 11 + q(5) * 6) * (0.4 + q(6)); return [q(2) - 0.5 + rush * 0.62, up * (1 - 0.35 * t), q(3) - 0.5 - rush * 0.34 + 0.03 * Math.sin(t * 13 + q(1) * 9), Math.min(1, t * 7, (1 - t) * 7)]; }));
-  return { ...site.finish({
+  const realm = site.finish({
     sun: { color: '#ffd3a0', intensity: 3.3, from: [-5, 3.7, 1.6] }, sky: { color: '#7d92cc', ground: '#5d5648', intensity: 0.76 }, fill: { color: '#8f8fc4', intensity: 0.4 },
     wet: 0, rain: 0, wind: [0.5, -0.15], fog: { density: 0.05, height: 0.6, patches: 0.4, color: '#8d92b4' },
     grade: { saturation: 0.95, contrast: 1.08, light: [1.02, 1, 0.97], shadow: [0.008, 0.012, 0.045] }, shafts: 0.1, halos: 0.3, lamp: 0.2,
-  }, [{ at: site.at(fu + PERCH[0], fv + PERCH[1]), up: 1.4, zoom: 120 }, { at: site.at(au, -1), up: 1.2, zoom: 96 }]), views: [{ at: site.at(20.2, 3), r: 4.6, zoom: 84, up: 3.6, lift: 1.4 }] };
+  }, [{ at: site.at(fu + PERCH[0], fv + PERCH[1]), up: 1.4, zoom: 120 }, { at: site.at(au, -1), up: 1.2, zoom: 96 }]);
+  let spin = 0.42, free = 0;
+  return {
+    // Mais longe que num corredor: numa terra aberta é preciso ver em volta.
+    ...realm, terrain, zoom: [138, 146],
+    // Perto do que é grande, o quadro abre: a cachoeira, o moinho, a boca da mina e a árvore.
+    views: [{ at: site.at(20.2, 3), r: 4.6, zoom: 84, up: 3.6, lift: 1.4 }, { at: site.at(mu, mv + 5), r: 6, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(99, 64), r: 4.2, zoom: 112, up: 1.6, lift: 0.4 }, { at: site.at(tu, tv + 0.6), r: 6.4, zoom: 88, up: 2.6, lift: 0.8 }],
+    update(time, dt, hero) {
+      realm.update(time, dt, hero);
+      const { target } = engine.camera;
+      terrain.around(target.x, target.z, dt === 0);
+      terrain.part(hero.x, hero.z, dt === 0 ? Infinity : dt);
+      // O moinho está parado com o resto. Colhido o dom, o vento volta e ele gira.
+      const done = realm.place.freed?.() ? 1 : 0;
+      // Quem chega com o dom já colhido encontra o lugar mudado; quem colhe agora vê acontecer.
+      if (dt === 0) free = done; else free += Math.min(Math.abs(done - free), dt / 9) * Math.sign(done - free);
+      terrain.shed(free);
+      mill.turn((spin += dt * (0.55 * free + 0.012 * Math.sin(time * 0.7))));
+    },
+  };
 }
+/** Uma mancha redonda de chão, de beira irregular. */
+function disc(r: number, seed: number) {
+  const edge = new Shape(Array.from({ length: 80 }, (_, k) => { const a = (k / 80) * Math.PI * 2, d = r * (1 + 0.045 * Math.sin(a * 5 + seed) + 0.03 * Math.sin(a * 11 + seed * 2)); return new Vector2(Math.cos(a) * d, Math.sin(a) * d); }));
+  return bare(new ShapeGeometry(edge).rotateX(-Math.PI / 2));
+}
+const place = <T extends Object3D>(o: T, { x, z }: { x: number; z: number }, turn = FACING): T => { o.position.set(x, 0, z); o.rotation.y = turn; return o; };

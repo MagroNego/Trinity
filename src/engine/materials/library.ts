@@ -41,6 +41,11 @@ export interface WaterDef {
   /** Quanto a água espelha as luzes, 0..1. Padrão 1. Baixo, ela guarda a própria cor perto do fogo. */
   mirror?: number;
   /**
+   * Água clara: por ela se vê o fundo, com pedras desta cor sobre areia da outra. Só com `current`, e a malha precisa também do
+   * atributo `shoal`, a distância até a margem: é dela que sai a profundidade.
+   */
+  clear?: { stone: ColorRepresentation; sand: ColorRepresentation };
+  /**
    * Cor dos riscos que descem com a corrente. Sem ela, a água é parada. A malha precisa do atributo `flow`, com
    * quatro números por vértice: posição de margem a margem, posição rio abaixo (as duas em unidades de mundo),
    * força da corrente e espuma, estas de 0 a 1.
@@ -126,7 +131,7 @@ export interface AsciiMaterialRecord {
   shade: number;
   mirror: number;
   core: Color;
-  water: { waves: number; shine: number; mirror: number; current: Color | null; speed: number; fall: boolean } | null;
+  water: { waves: number; shine: number; mirror: number; current: Color | null; speed: number; fall: boolean; clear: { stone: Color; sand: Color } | null } | null;
   /** @internal O que o shader da superfície lê: os mesmos objetos para todas as peças deste material. */
   live: Record<string, { value: unknown }>;
 }
@@ -204,6 +209,7 @@ export class MaterialLibrary {
       water: def.water ? {
         waves: def.water.waves ?? 1, shine: def.water.shine ?? 70, mirror: def.water.mirror ?? 1, speed: def.water.speed ?? 1, fall: def.water.fall ?? false,
         current: def.water.current === undefined ? null : new Color(def.water.current),
+        clear: def.water.clear ? { stone: new Color(def.water.clear.stone), sand: new Color(def.water.clear.sand) } : null,
       } : null,
     };
   }

@@ -1,4 +1,7 @@
 /** Junta as regras (`rules.ts`) com a cena: a cada passo, lê o estado da luta e põe corpos, golpes, efeitos e câmera no lugar. */
+import { LEVEL } from '../models/river';
+import { Land } from '../world/land';
+import { Waders } from './waders';
 import { type AnimationClip, MathUtils, type Mesh, type Object3D, PointLight, Quaternion, type SkinnedMesh, Vector3 } from 'three';
 import type { AsciiEngine } from '../engine';
 import { createDemoScene, type DemoScene } from '../demo/scene';
@@ -52,16 +55,18 @@ export interface Game {
   skipTo(wave: number): void;
   worlds: Worlds;
   /** Vai para o começo de um capítulo. */
-  travel(id: RealmId): void;
+  travel(id: RealmId, at?: { x: number; z: number; heading: number } | null): void;
   /** Põe o herói no pé da escada que dá a volta na torre até o andar `n`. Dali é o jogador que sobe: `climb` é o passo do jogo na escada, e diz quando ele chegou à porta. */
   ascend(n: number): void;
   climb(dt: number, orders: Orders): boolean;
   /** Passa por uma porta: entra na sala, ou sai dela e acha lá fora como deixou. */
-  through(to: Door['to']): void;
+  through(to: Exclude<Door['to'], 'vila' | 'refugio'>): void;
   /** O capítulo que vem depois deste, se houver. */
   readonly next: RealmId | null;
   /** Ele entrou na passagem. Sem ninguém para cuidar da cortina, a viagem é na hora. */
   onCross: (to: RealmId) => void;
+  /** O pé do herói bateu na água: 1 é um passo; 2, uma investida. */
+  onSplash: (force: number) => void;
   /** Fundo de menu: põe o herói parado no melhor ponto do lugar atual, de frente para quem olha. */
   pose(): void;
   /** Fundo de menu: só o ar e o corpo, sem luta. */
@@ -126,7 +131,7 @@ const HEAD = 'DEF-head', crownOf = (root: Object3D): number => {
 };
 interface FoeBody { /** Quanto o corpo está tombado, no ar. */ tip: number; puppet: Puppet; actor: Actor<FallenMoves>; root: Object3D; foe: Foe | null; flash: number }
 
-export async function createGame(canvas: HTMLCanvasElement, width: number, height: number, build: Build = 'atual'): Promise<Game> {
+export async function createGame(canvas: HTMLCanvasElement, width: number, height: number, build: Build = 'esbelto'): Promise<Game> {
   const demo = await createDemoScene(canvas, width, height, undefined, build), { engine, model, hero, walker, arena } = demo;
   // Tudo que a cena pôs no mundo, menos quem vai junto na viagem: o herói e as três luzes do céu.
   const traveling = new Set<Object3D>([hero.root, demo.sun, demo.sun.target, demo.fill, demo.fill.target, demo.sky]), home = engine.scene.children.filter((o) => !traveling.has(o));
@@ -348,8 +353,20 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   /** Os pousos do lugar; no título, o primeiro vai para onde ele está. */
   for (const [name, def] of Object.entries(CAMP_MATERIALS)) engine.materials.define(name, def);
   const camps = [camp(1), camp(2)].map((c) => { engine.add(c.object, { layer: 'detail', material: byName }); c.light.castShadow = false; c.object.visible = false; return { ...c, lit: 0 }; });
-  const settleCamps = () => camps.forEach((c, i) => { const r = fight.place.rests?.[i]; c.object.visible = !!r && !r.bare; c.lit = 0; if (r) { c.object.position.set(r.x, 0, r.z); c.object.rotation.y = r.heading; } });
+  /** São dois, e os lugares podem ter mais: cada um fica no pouso mais perto dele que ainda não tem um. */
+  const settleCamps = (near = -1) => {
+    const h = fight.hero, away = (r: { x: number; z: number }) => Math.hypot(r.x - h.x, r.z - h.z), rests = [...fight.place.rests ?? []].sort((a, b) => away(a) - away(b)).slice(0, camps.length);
+    const free = camps.filter((c) => near < 0 || (away(c.object.position) > near && !rests.some((r) => r.x === c.object.position.x && r.z === c.object.position.z)));
+    if (near < 0) for (const c of camps) { c.object.visible = false; c.lit = 0; c.object.position.set(1e6, 0, 0); }
+    for (const r of rests) {
+      if (camps.some((c) => c.object.position.x === r.x && c.object.position.z === r.z)) continue;
+      const c = free.shift();
+      if (!c) return;
+      c.object.visible = !r.bare; c.lit = 0; c.object.position.set(r.x, 0, r.z); c.object.rotation.y = r.heading;
+    }
+  };
   const tend = (dt: number) => {
+    settleCamps(18);
     const { act } = fight.hero;
     for (const c of camps) {
       const his = act?.kind === 'descanso' && act.t > 0.5 && Math.hypot(c.object.position.x - act.at.x, c.object.position.z - act.at.z) < 0.1;
@@ -498,6 +515,18 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   };
 
   const stones = arena.stones.map((s) => ({ s, lit: 0 }));
+  /** Quem entra no riacho afunda um pouco, solta anéis e respinga. */
+  const waders = new Waders(), { ripples } = engine.weather;
+  const wade = (dt: number) => {
+    waders.update(dt, fight.place.land, [fight.hero, ...fight.foes.filter((f) => f.state !== 'morto' && f.state !== 'nasce' && f.y < 0.05)], {
+      ring: (x, z, force, vx, vz) => ripples.drop(engine.weather.time, x, z, force, vx, vz),
+      splash: (x, z, force, who) => { effects.burst('respingo', x, LEVEL, z, 0, force > 1 ? 1.7 : 1); if (who === fight.hero) game.onSplash(force); },
+    });
+    ripples.bodies(waders.wet);
+    if (!(fight.place.land instanceof Land)) return;
+    demo.ground.y = -waders.sink(fight.hero);
+    for (const b of everyone()) if (b.foe) b.root.position.y -= waders.sink(b.foe);
+  };
   const step = (dt: number, orders: Orders) => {
     const pace = fight.update(dt, orders);
     for (const e of fight.events) react(e);
@@ -516,6 +545,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     engine.grade.contrast = grade.contrast + 0.12 * effects.hush;
     worlds.now.gate.open(MathUtils.smoothstep(crossing, 0, 1));
     worlds.update(engine.weather.time, pace, fight.hero);
+    wade(pace);
     for (const o of stones) {
       // O desenho fica aceso para sempre; a luz em volta, só enquanto ele está por perto.
       const away = Math.hypot(o.s.x - fight.hero.x, o.s.z - fight.hero.z);
@@ -648,6 +678,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     get graphics() { return graphics; },
     get next() { const i = REALMS.findIndex((r) => r.id === worlds.id), n = floorOf(worlds.id); return n ? FLOORS[n]?.id ?? null : i < 0 ? null : REALMS[i + 1]?.id ?? null; },
     onCross: (to) => game.travel(to),
+    onSplash: () => {},
     setGraphics(g, open = 0) { graphics = g; lens = open; demo.sun.castShadow = g.shadows; applyGraphics(engine, g, worlds.now.air, open); },
     ascend(n) {
       const realm = worlds.stairs(n), { camera } = engine;
@@ -687,11 +718,12 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       settle();
       realm.update(engine.weather.time, 0, fight.hero);
     },
-    travel(id) {
+    travel(id, at = null) {
       demo.ground.y = 0;
       engine.camera.yaw = FACING;
       const realm = worlds.enter(id);
       fight.travel(realm.place);
+      if (at) Object.assign(fight.hero, { x: at.x, z: at.z, heading: at.heading });
       crown(realm.place.boss);
       gate.stand(realm.place);
       closing = crossing = 0;
@@ -764,7 +796,11 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       settled.copy(camera.target);
     },
     resize(w, h) { height = h; engine.resize(w, h); follow(Infinity); },
-    retry() { fight.retry(); closing = 1; settle(); },
+    retry() {
+      // Numa terra aberta ele acorda no último pouso; se caiu numa masmorra, do lado de fora dela.
+      if (fight.revive()) { const realm = worlds.enter(worlds.id); gate.stand(realm.place); closing = 0; gate.grow(0); engine.weather.time += 0.001; settle(); realm.update(engine.weather.time, 0, fight.hero); return; }
+      fight.retry(); closing = 1; settle();
+    },
     skipTo(wave) { fight.skipTo(wave); closing = 1; settle(); },
   };
   return game;

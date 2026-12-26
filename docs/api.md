@@ -251,6 +251,7 @@ unidades por segundo). É o `flow` que faz a chama subir.
 | `mirror` | `1` | Quanto ela espelha as luzes, de 0 a 1. Baixo, ela clareia perto do fogo mas continua da própria cor |
 | `current` | nenhuma | Cor dos riscos que descem com a corrente. Sem ela, a água é parada |
 | `speed` | `1` | Velocidade da corrente, em unidades por segundo |
+| `clear` | nenhum | Água transparente: `{ stone, sand }`, a cor dos seixos e a da areia do fundo. Só com `current`. A malha precisa também do atributo `shoal`, a distância até a margem em metros: é dela que sai a profundidade. No raso se vê o fundo entortado pela corrente, no fundo fica a cor do material |
 | `fall` | `false` | Queda d'água: fios soltos na cor do material, com a cor de `current` nas beiradas. Nos vãos não há água, e aparece o que estiver atrás |
 
 Com `current`, a malha precisa do atributo `flow`, com quatro números por vértice: posição de margem a margem,
@@ -368,6 +369,18 @@ engine.weather.wind.set(0.35, 0.1);      // no chão, x e z, em unidades por seg
 engine.weather.fog.density = 0.4;
 engine.weather.rain.amount = 0.8;
 ```
+
+**`weather.ripples`** faz a água `clear` sentir quem passa. Um anel abre, perde força e desce com a corrente; quem está dentro dela
+recebe a água de um lado e deixa um V do outro.
+
+```ts
+const { ripples, time } = engine.weather;
+ripples.drop(time, 2, 5, 1, 0.9, 0);          // um anel em x 2, z 5: a força, e a velocidade da água ali
+ripples.bodies([{ x: 2, z: 5, dx: 0.9, dz: 0 }]); // quem está na água agora, e a corrente vista por ele, em m/s
+ripples.clear();
+```
+
+Cabem 24 anéis e 6 corpos; passando disso, o anel mais velho dá lugar e os corpos a mais ficam de fora.
 
 | Campo | Padrão | O que é |
 |---|---|---|

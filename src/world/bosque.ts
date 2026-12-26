@@ -1,0 +1,81 @@
+/** O Bosque das Folhas inteiro: 264 x 262 m de outono parado. */
+import { haze, Land, type LandDef } from './land';
+
+/** Onde a cachoeira bate, que é de onde sai o primeiro riacho. */
+export const FALL = [21, -6.6] as const;
+/** A arena do templo caído, no alto da região. */
+export const TEMPLE = { at: [-13, 0], r: 8.6 } as const;
+
+export const BOSQUE: LandDef = {
+  id: 'bosque', origin: { x: 320, z: 0 }, bounds: { u0: -132, u1: 132, v0: -22, v1: 240 },
+  pond: { at: [FALL[0] - 1.5, FALL[1] + 3.9], radiusX: 2.9, radiusZ: 2.5 },
+  streams: [
+    // Sai do lago, desce pela direita e corta a região de um lado ao outro.
+    { id: 'riacho-claro', bed: [[21, -6.18, 2.66, 1.1], [21.1, -4.7, 2.6, 0.8], [22, -3, 2.2, 0.7], [24.1, -1.6, 1.4, 0.8], [26.7, -0.6, 1.05, 1], [29.6, 1.4, 1, 1.1], [32.5, 5.4, 1, 1.1], [36, 12.4, 1.1, 1], [39, 26, 1.4, 1], [34, 40, 1.7, 0.95], [20, 52, 1.9, 0.9], [2, 60, 2, 0.9], [-18, 60, 2, 0.95], [-40, 64, 2.1, 1], [-62, 75, 2.2, 1], [-86, 78, 2.2, 0.95], [-110, 88, 2.3, 0.9], [-136, 92, 2.4, 0.9]] },
+    // Vem de fora, pela direita, e dá a volta no campo do moinho até o fundo.
+    { id: 'riacho-fundo', bed: [[136, 118, 2.2, 1.1], [112, 122, 2.2, 1.1], [90, 134, 2.1, 1], [64, 142, 2.1, 0.95], [38, 144, 2.2, 0.9], [10, 152, 2.3, 0.9], [-16, 166, 2.3, 0.95], [-40, 182, 2.3, 1], [-52, 204, 2.4, 1], [-56, 226, 2.5, 1], [-58, 244, 2.5, 1]] },
+  ],
+  roads: [
+    { material: 'terra', points: [[24.4, 3.6, 0.7], [21.4, 3.7, 1], [17.4, 3.3, 1.1], [13, 3.2, 1], [8.5, 4.4, 1.1], [4, 3, 1.15], [0, 3.4, 1.1], [-3.4, 2.2, 1], [-7, 1.4, 1.2]] },
+    // Do templo e do lago para o sul, até a ponte grande.
+    { material: 'terra', points: [[8.5, 4.4, 0.9], [7, 12, 1], [2, 24, 1.1], [-6, 36, 1.1], [-9, 48, 1.1], [-8.4, 57.4, 1.1]] },
+    { material: 'terra', points: [[-8.2, 63, 1.1], [-4, 72, 1.1], [8, 82, 1.1], [24, 90, 1.1], [40, 98, 1.1], [52, 112, 1.1], [58, 126, 1.1], [60, 138.6, 1.1]] },
+    { material: 'terra', points: [[60.6, 145.2, 1.1], [64, 158, 1.1], [76, 176, 1.1], [92, 194, 1.1], [104, 214, 1.1], [112, 236, 1.1]] },
+    // Para o oeste: a estrada velha, com a ponte que caiu.
+    { material: 'terra', points: [[2, 24, 0.8], [-16, 28, 0.9], [-38, 34, 0.9], [-62, 40, 0.95], [-88, 38, 0.95], [-112, 32, 1], [-130, 28, 1]] },
+    { material: 'terra', points: [[-62, 40, 0.8], [-68, 54, 0.85], [-71, 71.6, 0.85]] },
+    { material: 'terra', points: [[-73, 81.4, 0.8], [-80, 96, 0.8], [-92, 112, 0.75], [-98, 130, 0.7]] },
+    // Para a mina, a leste.
+    { material: 'terra', points: [[24, 90, 0.8], [44, 80, 0.85], [66, 70, 0.85], [84, 66, 0.85], [96, 62.4, 0.9]] },
+    // A trilha que se perde na mata do sul, para quem procura.
+    { material: 'terra', points: [[58, 126, 0.6], [40, 128, 0.6], [20, 134, 0.55], [2, 145.6, 0.55]] },
+  ],
+  bridges: [
+    { id: 'ponte-grande', name: 'Ponte Grande', at: [-8.3, 60.2], width: 2.2, gap: 0 },
+    { id: 'ponte-moinho', name: 'Ponte do Moinho', at: [60.3, 142], width: 2.2, gap: 0 },
+    { id: 'ponte-caida', name: 'Ponte Caída', at: [-72, 76.5], width: 1.8, gap: 1.9 },
+    { id: 'ponte-torta', name: 'Ponte Torta', at: [1, 154.6], width: 1.6, gap: 1.8 },
+  ],
+  fords: [{ id: 'vau-pedras', at: [31, 44.4], half: 1.7 }, { id: 'vau-fundo', at: [-54, 214], half: 1.7 }],
+  marks: [
+    { id: 'lago', kind: 'lago', name: 'Lago da Queda', at: [20, -1], clear: 0 },
+    { id: 'templo', kind: 'templo', name: 'Templo Caído', at: [-13, 0], clear: 10.5 },
+    { id: 'moinho', kind: 'moinho', name: 'Moinho Parado', at: [36, 108], clear: 7.5 },
+    { id: 'mina', kind: 'masmorra', name: 'Mina das Raízes', at: [99, 60], clear: 6 },
+    { id: 'pouso-ponte', kind: 'pouso', name: 'Pouso da Ponte', at: [-14.4, 53.6], clear: 2.6 },
+    { id: 'pouso-campo', kind: 'pouso', name: 'Pouso do Campo', at: [47, 119], clear: 2.6 },
+    { id: 'pouso-oeste', kind: 'pouso', name: 'Pouso do Oeste', at: [-90, 33.4], clear: 2.6 },
+    { id: 'pouso-sul', kind: 'pouso', name: 'Pouso da Vila', at: [82, 192], clear: 2.6 },
+    { id: 'saida-vila', kind: 'vila', name: 'Vila da Chuva', at: [111, 234], clear: 3 },
+    { id: 'saida-refugio', kind: 'torre', name: 'Refúgio e Torre de Babel', at: [-127.6, 28.6], clear: 3 },
+    { id: 'arvore', kind: 'arvore', name: 'A árvore sem folhas', at: [-92, 190], clear: 9, secret: true },
+  ],
+  blocks: [
+    // O morro da mina, e a casa e a torre do moinho.
+    { at: [99, 54.6], half: [9.5, 4.4] }, { at: [36, 104.8], half: [1.9, 1.7] }, { at: [27.4, 105.6], half: [1.9, 1.8] },
+  ],
+  // O paredão da cachoeira, em anfiteatro em volta da queda.
+  cliffs: [[[-1.6, -400], [-1, -15.6], [1.2, -14.4], [3.6, -13.4], [8.4, -11.4], [11.4, -9.6], [16, -7.4], [17, -6], [23.6, -6], [47.4, 8.6], [48.4, -400]]],
+  posts: [[5.6, -0.9, 0.75], [30.2, 109.4, 0.75], [94.8, 63.4, 0.3], [103.4, 63.2, 0.3]],
+  camps: [
+    { id: 'estrada', at: [2.4, 2.8], wake: 4.6, foes: [['guerreiro', -1, 0.2], ['guerreiro', -2.4, 1.2]] },
+    { id: 'curva', at: [-7, 40], foes: [['guerreiro', -1.4, -1], ['lanceiro', 1.6, 0.6], ['guerreiro', 0.2, 2]] },
+    { id: 'ponte', at: [0, 75], foes: [['guerreiro', -1.6, 0], ['guerreiro', 1.5, 0.8], ['lanceiro', 0, 2.4]] },
+    { id: 'velha', at: [-50, 38], foes: [['lanceiro', 0, 0], ['lanceiro', -2.6, 1]] },
+    { id: 'trigal', at: [52, 106], foes: [['bruto', 0, 0], ['guerreiro', -2.2, 1.2], ['guerreiro', 2, 1.4]] },
+    { id: 'boca', at: [82, 68], foes: [['guerreiro', -1.6, -0.6], ['guerreiro', 1.4, 0.2], ['lanceiro', 0.2, 2.2]] },
+    { id: 'sul', at: [72, 170], foes: [['guerreiro', -2, 0], ['bruto', 1, 0.6], ['lanceiro', -0.6, 2.6]] },
+    { id: 'saida', at: [100, 210], foes: [['bruto', -1.4, 0], ['bruto', 1.6, 0.8]] },
+    { id: 'mata', at: [-90, 118], foes: [['guerreiro', -1.4, 0], ['guerreiro', 1.6, 0.4], ['guerreiro', 0, 2.2], ['lanceiro', 0.4, -2.2]] },
+    { id: 'guarda', at: [-88, 172], wake: 7, foes: [['bruto', 0, 0], ['lanceiro', -2.8, 0.8], ['lanceiro', 2.8, 0.8], ['guerreiro', 0, 2.6]] },
+    { id: 'torta', at: [-6, 172], foes: [['lanceiro', -1.6, 0], ['guerreiro', 1.6, 0.6], ['guerreiro', 0, 2.4]] },
+  ],
+  wood(u, v) {
+    const patch = haze(u * 0.045, v * 0.045, 3) * 0.7 + haze(u * 0.12, v * 0.12, 5) * 0.3;
+    // Entre os dois riachos, a leste, é campo aberto: trigo e vento.
+    const field = Math.max(0, 1 - Math.hypot((u - 38) / 44, (v - 106) / 27) ** 3), deep = Math.max(0, 1 - Math.hypot((u + 80) / 60, (v - 170) / 60) ** 2);
+    return (patch - 0.18) * 1.15 * (1 - field) + 0.4 * deep;
+  },
+  bare: (u, v) => Math.hypot(u - TEMPLE.at[0], v - TEMPLE.at[1]) < TEMPLE.r + 2.2,
+};
+export const bosqueLand = new Land(BOSQUE);

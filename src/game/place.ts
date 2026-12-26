@@ -1,4 +1,5 @@
 /** Onde fica cada coisa do percurso, em metros. Só números: servem às regras e a quem monta o cenário. */
+import type { Camp } from '../world/land';
 import { type Guardian, VALKYRIE_GUARD } from './guardians';
 
 export interface Spot { readonly x: number; readonly z: number }
@@ -60,11 +61,20 @@ export interface Place {
   readonly room?: { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number };
   /** Uma escada em volta de um eixo, que é o meio da `arena`: anda-se entre os dois raios. */
   readonly ring?: { readonly inner: number; readonly outer: number };
+  /** Terra aberta, ou masmorra: em vez de um caminho com beiras, o chão diz onde se pisa. */
+  readonly land?: Ground;
+  /** Grupos à espera pelo caminho. Com eles, a emboscada não conta. */
+  readonly camps?: readonly Camp[];
+  /** O dom desta terra já foi colhido? Quem sabe é a jornada. */
+  freed?: () => boolean;
   /** Pousos: um tronco e um círculo de pedras. Sentado ali, para onde ele olha. */
   readonly rests?: readonly (Spot & { readonly heading: number; /** Já tem fogo ali: não precisa do tronco nem das pedras. */ readonly bare?: boolean })[];
 }
-export type RoomId = 'capela' | 'casa';
-export interface Door extends Spot { readonly heading: number; readonly to: RoomId | 'fora' }
+/** Onde se pisa numa terra aberta. `leap` é a investida, que passa por cima do vão de uma ponte caída. */
+export interface Ground { stand(to: Spot, r: number, leap?: boolean): Spot; wading?(x: number, z: number): boolean }
+export type RoomId = 'capela' | 'casa' | 'mina';
+/** `to` é uma sala, a saída dela, ou a estrada para outro lugar do mundo. */
+export interface Door extends Spot { readonly heading: number; readonly to: RoomId | 'fora' | 'vila' | 'refugio' }
 
 /** O quintal, a trilha e a arena da lua: o último capítulo. */
 export const MOON: Place = {
@@ -93,7 +103,8 @@ function onPath(x: number, z: number, { path }: Place): Spot & { away: number } 
 /** Distância até a linha do caminho. */
 export const offPath = (x: number, z: number, place = MOON): number => onPath(x, z, place).away;
 /** Fora da arena: segura quem se afasta demais do caminho, deslizando pela beira da mata. */
-export function keepNear(to: Spot, r: number, place = MOON): Spot {
+export function keepNear(to: Spot, r: number, place = MOON, leap = false): Spot {
+  if (place.land) return place.land.stand(to, r, leap);
   const near = onPath(to.x, to.z, place), k = near.away > place.leash ? place.leash / near.away : 1;
   return around(place.posts, { x: near.x + (to.x - near.x) * k, z: near.z + (to.z - near.z) * k }, r);
 }

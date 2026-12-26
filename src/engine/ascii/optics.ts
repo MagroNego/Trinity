@@ -219,9 +219,12 @@ void main() {
   bool found = false;
   // Perto demais, a própria superfície pareceria estar na linha do reflexo.
   float clear = float(small ? uFine.y : uCell.y) * 1.3;
-  for (int i = 1; i <= 34; i++) {
+  // Água guarda também o que é alto: procura mais longe, e a figura custa a sumir.
+  float still = smoothstep(0.62, 0.76, strength) * (wet > 0.0 ? 0.0 : 1.0);
+  int reach = still > 0.0 ? 44 : 34;
+  for (int i = 1; i <= reach; i++) {
     rise += stride;
-    stride *= 1.035;
+    stride *= mix(1.035, 1.045, still);
     ivec2 q = at + ivec2(round(sway * (4.0 + rise * 0.09)), rise);
     float line = depth + uSlope * rise / uPpu, near = 1e9;
     found = hit(tActorGlyph, tActorInk, q + uActorShift, uFine, line, color, emits, near, letter) || found;
@@ -230,7 +233,7 @@ void main() {
     if (found) break;
   }
   if (found) {
-    float fade = exp(-rise / uPpu * mix(0.55, 0.16, min(1.0, emits)) * mix(1.0, 0.6, polish));
+    float fade = exp(-rise / uPpu * mix(0.55, 0.16, min(1.0, emits)) * mix(1.0, 0.6, polish) * mix(1.0, 0.5, still));
     color *= mix(0.55, 0.7, polish) + 0.6 * min(1.0, emits) * (1.0 - 0.3 * polish);
     // Fonte muito clara não vira chapa branca no chão: o teto guarda a cor dela.
     float most = max(color.r, max(color.g, color.b));

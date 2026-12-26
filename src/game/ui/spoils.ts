@@ -56,6 +56,12 @@ export class Spoils {
     });
   }
 
+  /** Uma palavra solta no ar, a `up` metros do chão, que a lanterna puxa letra por letra. */
+  pull(text: string, at: { x: number; z: number }, up: number, spot: Spot, cell: readonly [w: number, h: number]): void {
+    const [x, y] = spot(at, up);
+    [...plain(text)].forEach((ch, i) => this.letters.push({ ch, from: [x + (i - text.length / 2) * cell[0] * 1.35, y], wait: 0.5 + 0.09 * i, t: 0, side: i % 2 ? 1 : -1, color: i % 2 ? GOLD : PALE }));
+  }
+
   /** `to` é a chama da lanterna, de 0 a 1 na tela. */
   paint(c: Cells, to: readonly [number, number]): void {
     for (const l of this.letters) {

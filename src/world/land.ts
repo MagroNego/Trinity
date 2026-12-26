@@ -1,0 +1,272 @@
+/**
+ * Uma terra aberta, só em números: riachos, estradas, pontes, marcos, árvores e pedras. É a única descrição que existe dela. As regras
+ * perguntam onde se pisa, o cenário pergunta o que montar em volta do jogador, e o mapa pergunta o que mostrar: nunca discordam.
+ *
+ * Os dados são escritos nas medidas da tela, em metros: `u` para a direita e `v` para baixo, que é para quem olha. O resto do jogo usa x e z.
+ */
+import { CatmullRomCurve3, Vector3 } from 'three';
+
+export interface Point { readonly x: number; readonly z: number }
+type Uv = readonly [u: number, v: number];
+/** Do alto para a foz: lugar, meia largura e velocidade da água. */
+export type StreamDef = { readonly id: string; readonly bed: readonly (readonly [u: number, v: number, half: number, speed: number])[] };
+export type RoadDef = { readonly material: string; readonly points: readonly (readonly [u: number, v: number, half: number])[] };
+export type MarkKind = 'vila' | 'torre' | 'masmorra' | 'moinho' | 'templo' | 'lago' | 'pouso' | 'ponte' | 'vau' | 'arvore' | 'saida';
+export interface MarkDef { readonly id: string; readonly kind: MarkKind; readonly name: string; readonly at: Uv; /** Raio limpo em volta: nada nasce ali. */ readonly clear: number; /** Não aparece no mapa até ser achado. */ readonly secret?: boolean }
+export interface BridgeDef { readonly id: string; readonly name: string; readonly at: Uv; readonly width: number; /** Quanto falta no meio, em metros. Zero é uma ponte inteira. */ readonly gap: number }
+export interface FordDef { readonly id: string; readonly at: Uv; readonly half: number }
+/** Bloco que ninguém atravessa: uma casa, um morro. `turn` 0 fica de frente para quem olha. */
+export interface BlockDef { readonly at: Uv; readonly half: Uv; readonly turn?: number }
+export interface CampDef { readonly id: string; readonly at: Uv; readonly foes: readonly (readonly [kind: 'guerreiro' | 'lanceiro' | 'bruto', du: number, dv: number])[]; readonly wake?: number }
+export interface LandDef {
+  readonly id: string;
+  readonly origin: Point;
+  readonly bounds: { readonly u0: number; readonly u1: number; readonly v0: number; readonly v1: number };
+  readonly streams: readonly StreamDef[];
+  readonly pond?: { readonly at: Uv; readonly radiusX: number; readonly radiusZ: number };
+  readonly roads: readonly RoadDef[];
+  readonly marks: readonly MarkDef[];
+  readonly bridges: readonly BridgeDef[];
+  readonly fords: readonly FordDef[];
+  readonly blocks: readonly BlockDef[];
+  /** Serras e paredões: contornos fechados em que ninguém entra. */
+  readonly cliffs?: readonly (readonly Uv[])[];
+  readonly camps: readonly CampDef[];
+  /** Obstáculos redondos que não são árvore nem pedra sorteada: um poço, uma coluna. */
+  readonly posts: readonly (readonly [u: number, v: number, r: number])[];
+  /** Quanto de mata há num ponto, de 0 (campo) a 1 (fechada). */
+  readonly wood: (u: number, v: number) => number;
+  /** Onde nada é sorteado. */
+  readonly bare?: (u: number, v: number) => boolean;
+}
+
+const HALF = Math.SQRT1_2;
+export const hash = (a: number, b = 0, k = 0): number => { const s = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
+/** Ruído macio de 0 a 1. */
+export function haze(x: number, y: number, k = 0): number {
+  const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, s = a * a * (3 - 2 * a), t = b * b * (3 - 2 * b);
+  return (hash(i, j, k) * (1 - s) + hash(i + 1, j, k) * s) * (1 - t) + (hash(i, j + 1, k) * (1 - s) + hash(i + 1, j + 1, k) * s) * t;
+}
+
+/** Um ponto de uma linha do chão: a distância ao meio dela menos a meia largura (`edge`), e o que a água precisa para saber para onde corre. */
+export interface Near { edge: number; across: number; along: number; dx: number; dz: number; half: number; speed: number; id: number }
+const FAR: Near = { edge: 99, across: 0, along: 0, dx: 1, dz: 0, half: 0, speed: 0, id: -1 };
+const STEP = 0.4, CELL = 8, REACH = 10;
+/** Muitas linhas do chão num índice: achar a mais perto custa o mesmo com um riacho ou com cem. */
+class Lines {
+  private readonly at: number[] = [];
+  private readonly cells = new Map<number, number[]>();
+  constructor(lines: readonly (readonly (readonly [x: number, z: number, half: number, speed: number])[])[]) {
+    lines.forEach((line, id) => {
+      const curve = new CatmullRomCurve3(line.map(([x, z]) => new Vector3(x, 0, z)), false, 'centripetal'), n = Math.max(2, Math.ceil(curve.getLength() / STEP));
+      let along = 0, last: Vector3 | null = null;
+      for (let i = 0; i <= n; i++) {
+        const t = i / n, p = curve.getPoint(t), k = t * (line.length - 1), j = Math.min(line.length - 2, Math.floor(k)), a = line[j]!, b = line[j + 1]!, f = k - j, half = a[2] + (b[2] - a[2]) * f, speed = a[3] + (b[3] - a[3]) * f;
+        if (last) along += Math.hypot(p.x - last.x, p.z - last.z) / speed;
+        last = p;
+        const at = this.at.length;
+        this.at.push(p.x, p.z, half, speed, along, i < n ? 1 : 0, id);
+        const r = REACH + half;
+        for (let cx = Math.floor((p.x - r) / CELL); cx <= Math.floor((p.x + r) / CELL); cx++) for (let cz = Math.floor((p.z - r) / CELL); cz <= Math.floor((p.z + r) / CELL); cz++) {
+          const key = cx * 100003 + cz, list = this.cells.get(key);
+          if (list) list.push(at); else this.cells.set(key, [at]);
+        }
+      }
+    });
+  }
+  near(x: number, z: number): Near {
+    const list = this.cells.get(Math.floor(x / CELL) * 100003 + Math.floor(z / CELL));
+    if (!list) return FAR;
+    const { at } = this;
+    let best = Infinity, from = -1, part = 0;
+    for (const i of list) {
+      if (!at[i + 5]) continue;
+      const ax = at[i]!, az = at[i + 1]!, dx = at[i + 7]! - ax, dz = at[i + 8]! - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(x - ax - dx * t, z - az - dz * t) - (at[i + 2]! + (at[i + 9]! - at[i + 2]!) * t);
+      if (d < best) { best = d; from = i; part = t; }
+    }
+    if (from < 0) return FAR;
+    const mix = (k: number) => at[from + k]! + (at[from + 7 + k]! - at[from + k]!) * part, dx = at[from + 7]! - at[from]!, dz = at[from + 8]! - at[from + 1]!, l = Math.hypot(dx, dz) || 1, px = x - mix(0), pz = z - mix(1);
+    return { edge: best, across: (px * dz - pz * dx) / l, along: mix(4), dx: dx / l, dz: dz / l, half: mix(2), speed: mix(3), id: at[from + 6]! };
+  }
+}
+
+export type PlantKind = 'arvore' | 'moita' | 'pedra' | 'capim' | 'flor' | 'seixo';
+export interface Plant { readonly kind: PlantKind; readonly x: number; readonly z: number; readonly turn: number; readonly size: number; readonly seed: number; /** Raio que ninguém atravessa; zero para o que se pisa. */ readonly solid: number }
+export interface Bridge extends Point { readonly id: string; readonly name: string; /** Direção de quem atravessa. */ readonly dx: number; readonly dz: number; readonly length: number; readonly width: number; readonly gap: number }
+export interface Mark extends Point { readonly id: string; readonly kind: MarkKind; readonly name: string; readonly clear: number; readonly secret: boolean }
+interface Block extends Point { readonly hx: number; readonly hz: number; readonly cos: number; readonly sin: number }
+export interface Camp extends Point { readonly id: string; readonly wake: number; readonly foes: readonly (readonly [kind: 'guerreiro' | 'lanceiro' | 'bruto', dx: number, dz: number])[] }
+
+/** Lado de um pedaço de terreno, em metros: é a unidade do que se monta, se desmonta e se descobre no mapa. */
+export const CHUNK = 20;
+/** Altura de uma árvore adulta, para saber o que ela tapa. */
+const TREE = 4.4;
+
+export class Land {
+  readonly id: string;
+  readonly streams: Lines;
+  readonly roads: Lines;
+  readonly bridges: readonly Bridge[];
+  readonly marks: readonly Mark[];
+  readonly camps: readonly Camp[];
+  private readonly blocks: readonly Block[];
+  private readonly posts: readonly (Point & { r: number })[];
+  private readonly plants = new Map<string, readonly Plant[]>();
+
+  constructor(readonly def: LandDef) {
+    this.id = def.id;
+    const flat = <T extends readonly (readonly [number, number, ...number[]])[]>(points: T) => points.map(([u, v, half = 1, speed = 1]) => { const p = this.at(u, v); return [p.x, p.z, half, speed] as const; });
+    this.streams = new Lines(def.streams.map((s) => flat(s.bed)));
+    this.roads = new Lines(def.roads.map((r) => flat(r.points)));
+    this.marks = def.marks.map(({ at, secret = false, ...m }) => ({ ...m, secret, ...this.at(...at) }));
+    this.camps = def.camps.map((c) => { const p = this.at(...c.at); return { id: c.id, ...p, wake: c.wake ?? 6, foes: c.foes.map(([kind, du, dv]) => { const q = this.at(c.at[0] + du, c.at[1] + dv); return [kind, q.x - p.x, q.z - p.z] as const; }) }; });
+    this.posts = def.posts.map(([u, v, r]) => ({ ...this.at(u, v), r }));
+    this.blocks = def.blocks.map(({ at, half, turn = 0 }) => ({ ...this.at(...at), hx: half[0], hz: half[1], cos: Math.cos(turn + Math.PI / 4), sin: Math.sin(turn + Math.PI / 4) }));
+    // A ponte se acerta sozinha: atravessada na água, com o comprimento do riacho ali.
+    this.bridges = def.bridges.map(({ at, ...b }) => { const p = this.at(...at), s = this.streams.near(p.x, p.z); return { ...b, x: p.x - s.dz * s.across, z: p.z + s.dx * s.across, dx: s.dz, dz: -s.dx, length: 2 * s.half + 1.7 }; });
+  }
+
+  at(u: number, v: number): Point { const { x, z } = this.def.origin; return { x: x + (u + v) * HALF, z: z + (v - u) * HALF }; }
+  from(x: number, z: number): { u: number; v: number } { const dx = x - this.def.origin.x, dz = z - this.def.origin.z; return { u: (dx - dz) * HALF, v: (dx + dz) * HALF }; }
+  inside(x: number, z: number, margin = 0): boolean { const { u, v } = this.from(x, z), b = this.def.bounds; return u > b.u0 + margin && u < b.u1 - margin && v > b.v0 + margin && v < b.v1 - margin; }
+
+  /** Distância até a margem mais perto; negativa dentro d'água. A margem serpenteia de leve, e o lago se junta ao riacho sem quina. */
+  shore(x: number, z: number): number {
+    const river = this.streams.near(x, z).edge + 0.05 * Math.sin(x * 3.1 + z * 1.7) + 0.035 * Math.sin(x * 5.3 - z * 6.1), { pond } = this.def;
+    if (!pond) return river;
+    const still = this.pondEdge(x, z);
+    if (still > 6) return river;
+    const h = Math.min(1, Math.max(0, 0.5 + (0.5 * (still - river)) / 0.35));
+    return still + (river - still) * h - 0.35 * h * (1 - h);
+  }
+  /** O mesmo, só para o lago. */
+  pondEdge(x: number, z: number): number {
+    const { pond } = this.def;
+    if (!pond) return 99;
+    const c = this.at(...pond.at), a = (x - c.x) / pond.radiusX, b = (z - c.z) / pond.radiusZ, t = Math.atan2(b, a);
+    return (Math.hypot(a, b) / (1 + 0.09 * Math.sin(t * 3 + 0.6) + 0.05 * Math.sin(t * 5 + 2)) - 1) * Math.min(pond.radiusX, pond.radiusZ);
+  }
+
+  /** Distância até a rocha mais perto, negativa dentro dela, e o ponto da beira. */
+  rock(u: number, v: number): { away: number; u: number; v: number } {
+    let best = { away: Infinity, u, v };
+    for (const poly of this.def.cliffs ?? []) {
+      let inside = false, low = Infinity, at: Uv = [u, v];
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [ax, ay] = poly[j]!, [bx, by] = poly[i]!;
+        if (ay > v !== by > v && u < ((bx - ax) * (v - ay)) / (by - ay) + ax) inside = !inside;
+        const dx = bx - ax, dy = by - ay, t = Math.min(1, Math.max(0, ((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy))), px = ax + dx * t, py = ay + dy * t, d = Math.hypot(u - px, v - py);
+        if (d < low) { low = d; at = [px, py]; }
+      }
+      const away = inside ? -low : low;
+      if (away < best.away) best = { away, u: at[0], v: at[1] };
+    }
+    return best;
+  }
+
+  // -------------------------------------------------------------------------------------------------------------- onde se pisa
+
+  /** Numa ponte: quanto falta para a beira dela, para os lados e no comprido. */
+  private onBridge(x: number, z: number): { b: Bridge; along: number; across: number } | null {
+    for (const b of this.bridges) {
+      const px = x - b.x, pz = z - b.z;
+      if (Math.abs(px) + Math.abs(pz) > b.length) continue;
+      const along = px * b.dx + pz * b.dz, across = px * b.dz - pz * b.dx;
+      if (Math.abs(along) < b.length / 2 && Math.abs(across) < b.width / 2 + 0.25) return { b, along, across };
+    }
+    return null;
+  }
+  /** Num vau a água bate na canela: dá para passar, mais devagar. */
+  wading(x: number, z: number): boolean {
+    if (this.shore(x, z) > 0) return false;
+    return this.def.fords.some((f) => { const p = this.at(...f.at), s = this.streams.near(p.x, p.z); return Math.hypot(x - p.x, z - p.z) < 5 && Math.abs((x - p.x) * s.dx + (z - p.z) * s.dz) < f.half; });
+  }
+  /** O ponto permitido mais perto de `to` para um corpo de raio `r`. `leap` é a investida: passa por cima do vão de uma ponte quebrada. */
+  stand(to: Point, r: number, leap = false): Point {
+    let { x, z } = to;
+    const { bounds: b } = this.def, edge = this.from(x, z), u = Math.min(b.u1 - r, Math.max(b.u0 + r, edge.u)), v = Math.min(b.v1 - r, Math.max(b.v0 + r, edge.v));
+    if (u !== edge.u || v !== edge.v) ({ x, z } = this.at(u, v));
+    const need = 0.3, wet = this.shore(x, z);
+    if (wet < need) {
+      const on = this.onBridge(x, z);
+      if (on) {
+        // Entre os corrimões; e, com o vão aberto, até a última tábua.
+        const side = Math.max(0, on.b.width / 2 - r * 0.6), across = Math.min(side, Math.max(-side, on.across)), lip = on.b.gap / 2 + 0.12;
+        let along = on.along;
+        // Quem parou no ar escorrega para o lado mais perto, em vez de saltar para lá.
+        if (on.b.gap && !leap && Math.abs(along) < lip) along += Math.sign(along || 1) * Math.min(0.14, lip - Math.abs(along));
+        x = on.b.x + on.b.dx * along + on.b.dz * across;
+        z = on.b.z + on.b.dz * along - on.b.dx * across;
+        return { x, z };
+      }
+      if (!this.wading(x, z)) {
+        const e = 0.05, gx = this.shore(x + e, z) - this.shore(x - e, z), gz = this.shore(x, z + e) - this.shore(x, z - e), l = Math.hypot(gx, gz) || 1;
+        x += (gx / l) * (need - wet);
+        z += (gz / l) * (need - wet);
+      }
+    }
+    if (this.def.cliffs) {
+      const p = this.from(x, z), c = this.rock(p.u, p.v);
+      if (c.away < r) {
+        const du = (p.u - c.u) * Math.sign(c.away || 1), dv = (p.v - c.v) * Math.sign(c.away || 1), l = Math.hypot(du, dv);
+        // Em cima da linha não há para que lado empurrar: para quem olha.
+        ({ x, z } = l > 1e-4 ? this.at(c.u + (du / l) * r, c.v + (dv / l) * r) : this.at(c.u, c.v + r));
+      }
+    }
+    for (const c of this.blocks) {
+      const px = x - c.x, pz = z - c.z, a = px * c.cos - pz * c.sin, d = px * c.sin + pz * c.cos, ox = c.hx + r - Math.abs(a), oz = c.hz + r - Math.abs(d);
+      if (ox <= 0 || oz <= 0) continue;
+      const na = ox < oz ? a + Math.sign(a || 1) * ox : a, nd = ox < oz ? d : d + Math.sign(d || 1) * oz;
+      x = c.x + na * c.cos + nd * c.sin;
+      z = c.z - na * c.sin + nd * c.cos;
+    }
+    const push = (px: number, pz: number, need: number) => { const d = Math.hypot(x - px, z - pz); if (d < need && d > 1e-4) { x = px + ((x - px) / d) * need; z = pz + ((z - pz) / d) * need; } };
+    for (const p of this.posts) push(p.x, p.z, p.r + r);
+    const i = Math.floor(x / CHUNK), j = Math.floor(z / CHUNK), fx = x / CHUNK - i, fz = z / CHUNK - j;
+    for (let a = fx < 0.1 ? -1 : 0; a <= (fx > 0.9 ? 1 : 0); a++) for (let c = fz < 0.1 ? -1 : 0; c <= (fz > 0.9 ? 1 : 0); c++) for (const p of this.flora(i + a, j + c)) if (p.solid) push(p.x, p.z, p.solid + r);
+    return { x, z };
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------- o que nasce
+
+  /** Cabe aqui algo de altura `h`, sem cair na água, na estrada, num marco nem numa construção? */
+  private room(x: number, z: number, h: number, margin: number): boolean {
+    if (!this.inside(x, z, 0.4)) return false;
+    const { u, v } = this.from(x, z);
+    if (this.def.bare?.(u, v) || (this.def.cliffs && this.rock(u, v).away < margin + 0.6)) return false;
+    if (this.shore(x, z) < margin * 0.6 || this.roads.near(x, z).edge < margin) return false;
+    for (const m of this.marks) if (Math.hypot(x - m.x, z - m.z) < m.clear + margin) return false;
+    for (const b of this.bridges) if (Math.hypot(x - b.x, z - b.z) < b.length / 2 + margin + 0.6) return false;
+    for (const f of this.def.fords) { const p = this.at(...f.at); if (Math.hypot(x - p.x, z - p.z) < 3 + margin) return false; }
+    for (const c of this.blocks) { const px = x - c.x, pz = z - c.z; if (Math.abs(px * c.cos - pz * c.sin) < c.hx + margin && Math.abs(px * c.sin + pz * c.cos) < c.hz + margin) return false; }
+    for (const p of this.posts) if (Math.hypot(x - p.x, z - p.z) < p.r + margin) return false;
+    // Uma copa não pode tapar a estrada que passa atrás dela.
+    if (h > 1.5) for (let k = 1; k <= h * 1.35; k += 0.9) if (this.roads.near(x - k * HALF, z - k * HALF).edge < 0.2) return false;
+    return true;
+  }
+  /** Tudo o que nasce num pedaço. A mesma conta dá sempre a mesma mata. */
+  flora(i: number, j: number): readonly Plant[] {
+    const key = `${i},${j}`, known = this.plants.get(key);
+    if (known) return known;
+    const out: Plant[] = [], x0 = i * CHUNK, z0 = j * CHUNK, mid = this.from(x0 + CHUNK / 2, z0 + CHUNK / 2), { bounds: b } = this.def;
+    if (mid.u > b.u0 - CHUNK && mid.u < b.u1 + CHUNK && mid.v > b.v0 - CHUNK && mid.v < b.v1 + CHUNK) {
+      // Uma chance por quadrado de uma grade, deslocada ao acaso: espalha sem amontoar.
+      const sow = (side: number, salt: number, put: (x: number, z: number, luck: (k: number) => number, wood: number) => void) => {
+        const n = Math.round(CHUNK / side), s = CHUNK / n;
+        for (let a = 0; a < n; a++) for (let c = 0; c < n; c++) {
+          const ga = i * n + a, gc = j * n + c, luck = (k: number) => hash(ga, gc, salt + k), x = (ga + 0.15 + 0.7 * luck(1)) * s, z = (gc + 0.15 + 0.7 * luck(2)) * s, p = this.from(x, z);
+          put(x, z, luck, Math.min(1, Math.max(0, this.def.wood(p.u, p.v))));
+        }
+      };
+      const base = { turn: 0, size: 1, seed: 0, solid: 0 };
+      sow(3.4, 10, (x, z, q, wood) => { if (q(3) < 0.06 + 0.86 * wood && this.room(x, z, TREE, 1.25)) { const size = 0.86 + 0.42 * q(4); out.push({ ...base, kind: 'arvore', x, z, turn: q(5) * 6.28, size, seed: Math.floor(q(6) * 997), solid: 0.24 * size }); } });
+      const clear = (x: number, z: number, d: number) => out.every((p) => p.kind !== 'arvore' || Math.hypot(p.x - x, p.z - z) > d);
+      sow(4, 40, (x, z, q, wood) => { if (q(3) > 0.3 + 0.34 * wood || !this.room(x, z, 0.6, 0.55) || !clear(x, z, 0.9)) return; const rock = q(7) < 0.36, size = rock ? 0.36 + 0.34 * q(4) : 0.42 + 0.16 * q(4); out.push({ ...base, kind: rock ? 'pedra' : 'moita', x, z, turn: q(5) * 6.28, size, seed: Math.floor(q(6) * 997), solid: rock ? size * 0.95 : 0 }); });
+      sow(2.5, 70, (x, z, q) => { if (q(3) > 0.46 || !this.room(x, z, 0.2, 0.15)) return; const k = q(7); out.push({ ...base, kind: k < 0.16 ? 'flor' : k < 0.3 ? 'seixo' : 'capim', x, z, turn: q(5) * 6.28, size: 0.26 + 0.14 * q(4), seed: Math.floor(q(6) * 997) }); });
+    }
+    this.plants.set(key, out);
+    return out;
+  }
+
+  mark(id: string): Mark { const m = this.marks.find((k) => k.id === id); if (!m) throw new Error(`A terra "${this.id}" não tem o marco "${id}"`); return m; }
+}

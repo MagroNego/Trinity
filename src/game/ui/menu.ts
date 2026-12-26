@@ -61,7 +61,7 @@ const LETTERS: readonly (readonly [name: string, scale: number, fine: boolean])[
 const ACTIONS: readonly (readonly [Action, string, string])[] = [
   ['cima', 'Andar para cima', 'Alavanca esquerda'], ['baixo', 'Andar para baixo', 'Alavanca esquerda'], ['esquerda', 'Andar para a esquerda', 'Alavanca esquerda'], ['direita', 'Andar para a direita', 'Alavanca esquerda'],
   ...([['ataque', 'Ataque normal'], ['pesado', 'Ataque carregado'], ['investida', 'Investida'], ['aparar', 'Aparar'], ['crescente', 'Crescente'], ['constelacao', 'Constelação'], ['eclipse', 'Eclipse'], ['encanto', 'Lâmina acesa'], ['lua', 'Lua cheia']] as const).map(([a, name]) => [a, name, PAD[a][1]] as const),
-  ['coletar', 'Colher com a lanterna', PAD.coletar[1]], ['equipamento', 'Equipamento', PAD.equipamento[1]], ['falar', 'Falar', PAD.falar[1]], ['camera', 'Câmera: segure e gire a roda do mouse', PAD.camera[1]], ['pausa', 'Pausa', 'Menu'],
+  ['coletar', 'Colher com a lanterna', PAD.coletar[1]], ['equipamento', 'Equipamento', PAD.equipamento[1]], ['mapa', 'Mapa', PAD.mapa[1]], ['falar', 'Falar', PAD.falar[1]], ['camera', 'Câmera: segure e gire a roda do mouse', PAD.camera[1]], ['pausa', 'Pausa', 'Menu'],
 ];
 const PRESS = { L: 'ataque', P: 'pesado', S: 'pesado', I: 'investida', A: 'aparar', Q: 'crescente', E: 'constelacao', F: 'eclipse', C: 'encanto', R: 'lua' } as const satisfies Record<string, Action>;
 /** O que cada ordem de toques faz: as magias vão pela letra da tecla de fábrica; `L` é o golpe normal, `P` o pesado, `S` o pesado segurado, `I` a investida, `A` aparar. */
@@ -93,7 +93,8 @@ const ABOUT: Partial<Record<Action, string>> = {
   eclipse: `Um sol negro que puxa todos para o meio e estoura. Gasta ${SPELLS.eclipse.cost} de lua.`, encanto: `A lanterna acende a foice por sete segundos: fere mais, alcança mais, a crescente sai em leque, e cada finalização solta uma. Gasta ${SPELLS.encanto.cost} de lua.`, lua: 'Derruba a lua inteira onde a luta está. Precisa da barra cheia.',
   coletar: 'O que os caídos deixam fica no chão, com o nome em cima. Perto deles, a lanterna puxa tudo de uma vez.',
   camera: 'Com ela apertada, a roda do mouse aproxima e afasta. A distância fica guardada; em Opções também dá para mexer.',
-  falar: 'No refúgio, abre a conversa com quem está perto. O golpe normal também serve.',
+  falar: 'Conversa, entra por uma porta, senta para descansar, colhe um dom. O que dá para fazer aparece embaixo.',
+  mapa: 'Tudo o que se conhece da terra. Escolha um lugar e a tela passa a apontar para ele.',
 };
 const REM = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
 /** Um valor de 0 a 1 em letras, como as barras da cena. */
@@ -272,7 +273,7 @@ export class Menu {
       slide('Rastro de movimento', 'motion', 'O que corre deixa a cor escorrer para trás.'),
       slide('Feixes de luz', 'shafts', 'A luz do céu e das tochas desenhada na névoa.'),
       slide('Tremor da câmera', 'shake', 'O quanto a tela sente uma pancada.'),
-      { name: 'Corpo do herói', about: 'O de sempre, ou um mais alto e mais fino. Em teste: trocar recarrega o jogo.', value: () => arrows(settings.body === 'esbelto' ? 'alto e fino' : 'atual'), turn: () => { settings.body = settings.body === 'esbelto' ? 'atual' : 'esbelto'; save(settings); location.reload(); }, go: () => { settings.body = settings.body === 'esbelto' ? 'atual' : 'esbelto'; save(settings); location.reload(); } },
+      { name: 'Corpo do herói', about: 'Alto e fino, ou o mais baixo e encorpado de antes. Trocar recarrega o jogo.', value: () => arrows(settings.figure === 'esbelto' ? 'alto e fino' : 'encorpado'), turn: () => { settings.figure = settings.figure === 'esbelto' ? 'atual' : 'esbelto'; save(settings); location.reload(); }, go: () => { settings.figure = settings.figure === 'esbelto' ? 'atual' : 'esbelto'; save(settings); location.reload(); } },
       { name: 'Distância da câmera', about: 'Mais perto se vê o personagem; mais longe, a luta inteira. No jogo, segure a tecla da câmera e gire a roda do mouse.', value: () => arrows(`${Math.round(settings.zoom * 100)}%`), turn: (d) => { settings.zoom = Math.min(ZOOM.near, Math.max(ZOOM.far, Math.round((settings.zoom + d * 0.05) * 20) / 20)); done(); }, go: () => { settings.zoom = 1; done(); } },
       flip('Sombras', 'Sombra só em tom, sem letra.', () => settings.graphics.shadows, (on) => { settings.graphics.shadows = on; mine(); }),
       flip('Tempo de quadro', 'Mostra no canto quanto cada quadro leva: metade, 95% e 99% deles.', () => settings.stats, (on) => { settings.stats = on; done(); }),
