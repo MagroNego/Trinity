@@ -9,7 +9,7 @@ import { el } from './dom';
 import { rank, type Tally } from './hud';
 import type { Input, Step } from './input';
 import { type Arch, blade, dusk, letters, LOOKS, moon, star, thread, wall } from './paint';
-import { type Action, DEFAULT_KEYS, keyMark, keyName, PAD, rebind, save, type Settings } from './settings';
+import { type Action, DEFAULT_KEYS, keyMark, keyName, PAD, rebind, save, type Settings, ZOOM } from './settings';
 import type { Skin } from './skin';
 import { churchRows, coins, type Desk, packRows, type Row, sellRows, shopRows, sparks, sums, towerRows } from './trade';
 
@@ -51,7 +51,7 @@ const LETTERS: readonly (readonly [name: string, scale: number, fine: boolean])[
 const ACTIONS: readonly (readonly [Action, string, string])[] = [
   ['cima', 'Andar para cima', 'Alavanca esquerda'], ['baixo', 'Andar para baixo', 'Alavanca esquerda'], ['esquerda', 'Andar para a esquerda', 'Alavanca esquerda'], ['direita', 'Andar para a direita', 'Alavanca esquerda'],
   ...([['ataque', 'Ataque normal'], ['pesado', 'Ataque carregado'], ['investida', 'Investida'], ['aparar', 'Aparar'], ['crescente', 'Crescente'], ['constelacao', 'Constelação'], ['eclipse', 'Eclipse'], ['encanto', 'Lâmina acesa'], ['lua', 'Lua cheia']] as const).map(([a, name]) => [a, name, PAD[a][1]] as const),
-  ['falar', 'Falar', PAD.falar[1]], ['pausa', 'Pausa', 'Menu'],
+  ['falar', 'Falar', PAD.falar[1]], ['camera', 'Câmera: segure e gire a roda do mouse', PAD.camera[1]], ['pausa', 'Pausa', 'Menu'],
 ];
 /** O que cada ordem de toques faz: `L` é o golpe normal, `P` o pesado, `S` o pesado segurado, `I` a investida, `A` aparar. */
 const COMBOS: readonly (readonly [keys: string, name: string, about: string])[] = [
@@ -73,6 +73,7 @@ const ABOUT: Partial<Record<Action, string>> = {
   aparar: 'Quem vai bater acende um instante antes: aparar ali desvia o golpe, abre a guarda dele e enche a lua. Vale para os golpes da valquíria, menos o salto. Errar deixa você parado.',
   crescente: 'Uma lua fina que atravessa todos na linha. Gasta 15 de lua.', constelacao: 'Marca até seis inimigos e estoura todos juntos. Gasta 35 de lua.',
   eclipse: 'Um sol negro que puxa todos para o meio e estoura. Gasta 45 de lua.', encanto: 'A lanterna acende a foice por sete segundos: fere mais, alcança mais, e a crescente sai em leque. Gasta 25 de lua.', lua: 'Derruba a lua inteira onde a luta está. Precisa da barra cheia.',
+  camera: 'Com ela apertada, a roda do mouse aproxima e afasta. A distância fica guardada; em Opções também dá para mexer.',
   falar: 'No refúgio, abre a conversa com quem está perto. O golpe normal também serve.',
 };
 /** Um valor de 0 a 1 em letras, como as barras da cena. */
@@ -233,6 +234,7 @@ export class Menu {
       slide('Rastro de movimento', 'motion', 'O que corre deixa a cor escorrer para trás.'),
       slide('Feixes de luz', 'shafts', 'A luz do céu e das tochas desenhada na névoa.'),
       slide('Tremor da câmera', 'shake', 'O quanto a tela sente uma pancada.'),
+      { name: 'Distância da câmera', about: 'Mais perto se vê o personagem; mais longe, a luta inteira. No jogo, segure a tecla da câmera e gire a roda do mouse.', value: () => arrows(`${Math.round(settings.zoom * 100)}%`), turn: (d) => { settings.zoom = Math.min(ZOOM.near, Math.max(ZOOM.far, Math.round((settings.zoom + d * 0.05) * 20) / 20)); done(); }, go: () => { settings.zoom = 1; done(); } },
       flip('Sombras', 'Sombra só em tom, sem letra.', () => settings.graphics.shadows, (on) => { settings.graphics.shadows = on; mine(); }),
       flip('Tempo de quadro', 'Mostra no canto quanto cada quadro leva: metade, 95% e 99% deles.', () => settings.stats, (on) => { settings.stats = on; done(); }),
     ];

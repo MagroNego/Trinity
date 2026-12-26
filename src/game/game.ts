@@ -66,6 +66,8 @@ export interface Game {
   /** Aplica as opções gráficas. `lens` abre o foco raso, para o menu. */
   setGraphics(g: Graphics, lens?: number): void;
   readonly graphics: Graphics;
+  /** Quanto o jogador aproximou (acima de 1) ou afastou a câmera. Chega lá aos poucos. */
+  closeness: number;
 }
 
 /** A cor de quem está para bater, no tempo exato em que dá para aparar. */
@@ -315,8 +317,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     else if (act.kind === 'arremesso') body.show(moves.hurl, act.t);
     else if (act.kind === 'magia') body.show(moves[GESTURE[act.spell]], act.spell === 'lua' ? act.t * 1.1 : act.t);
     else body.show(act.kind === 'caido' ? fall : hit, act.t);
-    // O olhar vai para a mira antes do corpo. Com ela nas costas, ele olha para onde corre.
-    const off = h.look === null || act ? 0 : wrapAngle(h.look - yaw.x);
+    // Em luta, o olhar vai para a mira antes do corpo. Com ela nas costas, ele olha para onde corre. Sem luta, só para a frente.
+    const off = h.look === null || act || !fight.fighting ? 0 : wrapAngle(h.look - yaw.x);
     gaze += (off * (1 - MathUtils.smoothstep(Math.abs(off), 1.7, 2.5)) - gaze) * (1 - Math.exp(-dt * 9));
     demo.animator.gaze = gaze;
     yawGoal.x = yaw.x + wrapAngle(h.heading - yaw.x);
@@ -467,7 +469,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       if (wide < 0) wide = WIDER.length - 1;
       // Só fecha de novo com folga, para não ficar indo e vindo na divisa.
       if (wide < opened && base * WIDER[wide]! * 1.14 > fits) wide = opened;
-      const px = base * WIDER[wide]!, at = away(goal) + (goal.y) * cos, high = top - (540 - ROOM.top) / px, low = foot + (540 - ROOM.foot) / px;
+      const px = base * WIDER[wide]! * near.now, at = away(goal) + (goal.y) * cos, high = top - (540 - ROOM.top) / px, low = foot + (540 - ROOM.foot) / px;
       // O herói manda: se não couber tudo, o que sai do quadro é a ponta de cima do chefe.
       goal.y += (Math.min(Math.max(at, high), low) - at) / cos;
     }
@@ -476,7 +478,9 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     if (zoom !== from.zoomTo) Object.assign(from, { zoom: from.now, zoomTo: zoom, k: 0 });
     from.k = Math.min(1, from.k + dt / 0.9);
     from.now = MathUtils.lerp(from.zoom, from.zoomTo, MathUtils.smoothstep(from.k, 0, 1));
-    camera.pixelsPerUnit = Math.round(from.now * (height / 1080));
+    near.now = Number.isFinite(dt) ? near.now + (near.want - near.now) * (1 - Math.exp(-dt * 9)) : near.want;
+    if (Math.abs(near.want - near.now) < 0.004) near.now = near.want;
+    camera.pixelsPerUnit = Math.round(from.now * near.now * (height / 1080));
     if (!Number.isFinite(dt)) settled.copy(goal); else settled.lerp(goal, 1 - Math.exp(-dt * 5));
     camera.target.copy(settled);
     if (effects.shake > 0.004) {
@@ -485,6 +489,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     }
   };
   let opened = 0;
+  const near = { now: 1, want: 1 };
   const settled = new Vector3(start.x, 1, start.z);
 
   const settle = () => {
@@ -510,6 +515,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   const framed = { x: 0.5, y: 0.5 };
   const game: Game = {
     engine, demo, fight, effects, step, follow, worlds,
+    get closeness() { return near.want; }, set closeness(v) { near.want = v; },
     get graphics() { return graphics; },
     get next() { const i = REALMS.findIndex((r) => r.id === worlds.id), n = floorOf(worlds.id); return n ? FLOORS[n]?.id ?? null : i < 0 ? null : REALMS[i + 1]?.id ?? null; },
     onCross: (to) => game.travel(to),

@@ -57,6 +57,9 @@ export class Hud {
 
   /** Só mexe na página quando o texto muda. */
   private write(e: HTMLElement, html: string): void { if (this.last.get(e) !== html) { this.last.set(e, html); e.innerHTML = html; } }
+  /** Uma linha curta no lugar dos recados, por pouco mais de um segundo. */
+  tell(text: string): void { this.told = { text, left: 1.3 }; }
+  private told = { text: '', left: 0 };
   private shout(text: string): void { this.cry.text = text; this.cry.t = 0; }
 
   /** O que aconteceu neste passo: alimenta a sequência e o placar. */
@@ -112,7 +115,8 @@ export class Hud {
       this.tone = element === 'gelo' ? ICE : mix(rgb(color), rgb(core), 0.35);
       this.lady.style.color = `rgb(${this.tone.map((v) => Math.round(v * 255)).join(' ')})`;
     }
-    const say = this.message(fight), title = this.headline(fight);
+    this.told.left -= dt;
+    const say = this.told.left > 0 ? this.told.text : this.message(fight), title = this.headline(fight);
     this.note.classList.toggle('on', !!say);
     if (say) this.write(this.note, say);
     if (title && (title !== big.text || !big.on)) { big.text = title; big.t = 0; }

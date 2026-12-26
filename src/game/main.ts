@@ -12,7 +12,7 @@ import { freshTally, Hud } from './ui/hud';
 import { Input } from './ui/input';
 import { archCenter, Menu, type ScreenName } from './ui/menu';
 import { LOOKS } from './ui/paint';
-import { load, save } from './ui/settings';
+import { load, save, ZOOM } from './ui/settings';
 import { FACE, Skin } from './ui/skin';
 import css from './ui/ui.css?inline';
 
@@ -46,7 +46,7 @@ async function start(): Promise<Game> {
   hud.resize(skin);
   fight.might = might(journey);
   let playing = false, tally = freshTally(), over = false, lens = 0, shape = size().join();
-  const applied = () => { game.setGraphics(settings.graphics, lens); const s = size(); if (s.join() !== shape) { shape = s.join(); game.resize(...s); } };
+  const applied = () => { game.closeness = settings.zoom; game.setGraphics(settings.graphics, lens); const s = size(); if (s.join() !== shape) { shape = s.join(); game.resize(...s); } };
   const setLens = (v: number) => { lens = v; applied(); };
 
   // ----------------------------------------------------------------------------------------------- o fundo dos menus
@@ -107,6 +107,13 @@ async function start(): Promise<Game> {
     void cinema.cross(LOOKS[place], () => { if (next) { settings.reached = next.id; save(settings); } enter(place); });
   };
   input.onPause = pause;
+  input.onZoom = (notches) => {
+    settings.zoom = Math.min(ZOOM.near, Math.max(ZOOM.far, settings.zoom * ZOOM.step ** notches));
+    if (Math.abs(settings.zoom - 1) < 0.035) settings.zoom = 1;
+    game.closeness = settings.zoom;
+    hud.tell(`câmera ${Math.round(settings.zoom * 100)}%`);
+    save(settings);
+  };
   input.onDevice = (pad) => { hud.pad = pad; menu.setPad(pad); };
   addEventListener('blur', pause);
   addEventListener('resize', () => { applied(); skin.resize(); hud.resize(skin); });
