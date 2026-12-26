@@ -182,6 +182,21 @@ export function might(j: Journey): Might {
   };
 }
 
+/** Os lugares do corpo, na ordem em que se leem: de que tipo é cada um, e qual dos dois, quando há dois. */
+export const BODY: readonly { kind: Kind; slot: number }[] = [{ kind: 'amuleto', slot: 0 }, { kind: 'armadura', slot: 0 }, { kind: 'anel', slot: 0 }, { kind: 'anel', slot: 1 }, { kind: 'encaixe', slot: 0 }, { kind: 'encaixe', slot: 1 }];
+/** O que cabe num lugar: nada, ou o que é dele e não está no outro lugar do mesmo tipo. */
+export function choices(j: Journey, kind: Kind, slot: number): (ItemId | null)[] {
+  const worn = wornOf(j, kind);
+  return [null, ...ITEMS.filter((i) => i.kind === kind && j.owned.includes(i.id) && !worn.some((w, k) => w === i.id && k !== slot)).map((i) => i.id)];
+}
+/** Põe um item num lugar, ou o esvazia. Vazio o primeiro de dois, o segundo passa para ele. */
+export function equip(j: Journey, kind: Kind, slot: number, id: ItemId | null): void {
+  const worn = wornOf(j, kind);
+  if (id !== null && !choices(j, kind, slot).includes(id)) return;
+  if (id === null) worn.splice(slot, 1); else worn[Math.min(slot, worn.length)] = id;
+  j.worn = [...j.worn.filter((w) => itemOf(w).kind !== kind), ...worn];
+}
+
 // --------------------------------------------------------------------------------------------------------------- guardar
 
 const PLACE = 'trinity.jornada.1';
