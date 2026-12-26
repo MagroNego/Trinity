@@ -52,6 +52,9 @@ cenário), `npm run fight` (imagens de momentos da luta),
 `npm run game:single`, `npm run demo:single` e `npm run example:single` (jogo, demo e exemplo em um HTML só, em `saida/`). Se o navegador não for achado:
 `CHROME_PATH=/usr/bin/brave npm run bench`.
 
+**Como programa**, sem navegador: `npm run launcher` monta `saida/programa/Trinity-win32-x64` (com `-- linux-x64`, a de Linux). O fluxo
+`programa`, em Actions, faz o mesmo numa máquina Windows, abre o jogo nela para conferir a imagem e publica o `.zip` em Releases.
+
 **No Windows**, os mesmos comandos funcionam no Prompt de Comando. Chrome, Brave, Vivaldi e Edge são achados sozinhos; para usar
 outro, `set CHROME_PATH=C:\pasta\navegador.exe` antes. No PowerShell, se o `npm` for bloqueado, escreva `npm.cmd`.
 
