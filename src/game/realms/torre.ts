@@ -244,6 +244,8 @@ const PILLARS_IV = [[-5.6, 2.6], [5.6, 2.6]] as const;
 
 // -------------------------------------------------------------------------------------------------------------- a montagem
 
+/** O ar de um andar, para quem o mostra de fora. */
+export const floorAir = (n: number): Air => SCENES[n - 1]!.air;
 /** Monta o andar `n`, de 1 a 10. */
 export function torre(engine: AsciiEngine, id: FloorId): Realm {
   const n = floorOf(id), scene = SCENES[n - 1]!, layout: Layout = { ...floorLayout(n), pillars: n === 4 ? PILLARS_IV.map(([u, v]) => [u, v, 0.62] as const) : [] }, site = new Site(engine, layout);
