@@ -13,7 +13,7 @@ const WALL = /^(muro-cisterna|pedra-mina|terra-solta|parede-dentro|tijolo-torre|
  * O que se deita sobre esses pisos: anéis, canais, tapetes, cartas de estrelas. Na mesma altura, a grade fina cobre a grande; se ficassem nela,
  * sumiriam debaixo da laje. Na torre isso é tudo.
  */
-const INLAY = /^(andar-.*|canal|friso-torre|tapete|escuro|agua-parada|rejunte)$/;
+const INLAY = /^(andar-.*|canal|friso-torre|tapete|escuro|agua-parada|rejunte|neve-pisada)$/;
 const WOODS = /^(capim.*|folha|folha-outono|folha-rubra|arbusto|tronco|pedra)$/;
 
 export const fine = (name: string): boolean => density.dense && (FLOOR.test(name) || WALL.test(name) || INLAY.test(name) || WOODS.test(name));
