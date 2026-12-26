@@ -7,6 +7,7 @@ import { fromCenter, offPath } from '../../src/game/place';
 import { cardOf, REALMS } from '../../src/game/realms';
 import { layPlace } from '../../src/game/realms/common';
 import { LAYOUT as HAVEN } from '../../src/game/realms/refugio';
+import { ROOM_LAYOUTS } from '../../src/game/realms/salas';
 import { dressing, floorLayout } from '../../src/game/realms/torre';
 import { Fight, type Orders } from '../../src/game/rules';
 import { FLOORS, floorOf } from '../../src/game/tower';
@@ -79,8 +80,9 @@ describe('torre', () => {
 describe('refúgio', () => {
   const place = layPlace(HAVEN);
   it('todos os moradores estão lá, ao alcance, e nenhum perto demais do outro', () => {
-    const folk = place.folk!;
-    expect(folk.map((p) => p.id).sort()).toEqual([...FOLK_IDS, 'lua'].sort());
+    // A Irmã Celeste atende dentro da igreja; os outros, na praça.
+    const folk = place.folk!, inside = ROOM_LAYOUTS.capela.folk!.map(([id]) => id);
+    expect([...folk.map((p) => p.id), ...inside].sort()).toEqual([...FOLK_IDS, 'lua'].sort());
     for (const [i, p] of folk.entries()) {
       expect(fromCenter(p.x, p.z, place), p.id).toBeLessThan(place.arena.r + 0.5);
       for (const q of folk.slice(i + 1)) expect(Math.hypot(p.x - q.x, p.z - q.z), `${p.id} e ${q.id}`).toBeGreaterThan(2.4);

@@ -23,14 +23,14 @@ Tudo que é jogo mora em `src/game` e em `src/models`. A engine continua só gr�
 ## Refúgio
 
 Chega-se a ele pelo título, pela pausa, ao cair, ao fim de uma luta e pela passagem que se abre quando um capítulo é vencido (dele
-se segue para o próximo). Na torre, a escada leva direto ao andar seguinte. Ninguém luta ali: perto de alguém, `T` ou o golpe normal abre a conversa.
+se segue para o próximo). Na torre, sobe-se pela escada de fora até o andar seguinte. Ninguém luta ali: perto de alguém, `T` ou o golpe normal abre a conversa.
 
 | Quem | O que faz |
 |---|---|
 | Mirela, ourives | Amuletos (dano) e anéis (dano recebido a menos) |
 | Bastião, armeiro | Armaduras (vida e proteção) |
 | Noa | Encaixes para a foice: contra-ataque, vida por inimigo caído, lua, investida, golpe pesado, magia |
-| Irmã Celeste, Igreja da Vigília | Troca centelhas por nível (até 30) e pontos por poder (sete poderes, até 5). Ponto gasto se devolve quando quiser |
+| Irmã Celeste, dentro da Igreja da Vigília | Troca centelhas por nível (até 30) e pontos por poder (sete poderes, até 5). Ponto gasto se devolve quando quiser |
 | Tobias, porteiro | Escolhe o andar da torre, entre os que já se abriram |
 
 - **Usa-se ao mesmo tempo:** 1 amuleto, 2 anéis, 1 armadura e 2 encaixes.
@@ -107,7 +107,6 @@ Caracteres que trocam com a câmera andando e o relógio parado (24 quadros, 128
 - O controle de videogame segue o mapa padrão do navegador, mas não foi testado com um aparelho.
 - A dificuldade da torre foi acertada com um robô. Gente erra mais.
 - Glifos soltos (faíscas, folhas, moedas) não seguem a grade. São a exceção combinada, e nunca usam `/ \ | - ( )`.
-- Não há som.
 
 ## Tentado e descartado
 

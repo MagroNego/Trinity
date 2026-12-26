@@ -11,7 +11,7 @@ no fim), um refúgio com lojas e igreja e a Torre de Babel, de dez andares, com 
 de [cores, magia e personagem](docs/cores-e-personagem.md), outra de
 [cachoeira, rio, folhas e montante](docs/agua-folhas-montante.md), a do
 [jogo: foice, arena e valquíria](docs/arena-da-lua.md) e a de
-[lente, mundo, menus, refúgio e torre](docs/mundo-e-menus.md). A meta de 60 FPS em
+[lente, mundo, menus, refúgio e torre](docs/mundo-e-menus.md) e [combate, som, torre por fora, salas e programa](docs/mundo-vivo.md). A meta de 60 FPS em
 1080p na RX 6650 XT **ainda não foi medida**.
 
 **Para usar no seu jogo:** [referência da API](docs/api.md).
@@ -39,7 +39,10 @@ npm run bench        # tempo de quadro em 1080p, quintal limpo, quintal completo
 | Aparar: na hora em que o inimigo acende; o golpe seguinte é o contra-ataque | V ou botão do meio | LB |
 | Crescente, constelação, eclipse | Q, E, F | RB, B, LT |
 | Lâmina acesa, lua cheia | C, R | Direcional para cima, RT |
-| Falar, no refúgio | T, Enter ou o ataque normal | X |
+| Falar, entrar numa porta, sentar para descansar | T ou Enter | X |
+| Colher espólios com a lanterna | G | Direcional para baixo |
+| Equipamento | I ou Tab | View |
+| Aproximar ou afastar a câmera | Z e a roda do mouse | Direcional para os lados |
 | Pausa, com a lista de combos | Esc ou P | Menu |
 
 As teclas se trocam em Opções, Controles. Quem ataca pelo teclado mira para onde anda.

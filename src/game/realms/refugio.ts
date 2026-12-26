@@ -15,16 +15,19 @@ const R = 8.8;
 const PLACES: Readonly<Record<FolkId, readonly [u: number, v: number, turn: number]>> = {
   mirela: [-5.3, 1.5, 0.55], bastiao: [5.1, 1.2, -0.6], noa: [-4.0, 7.0, 0.7], celeste: [-3.0, -6.1, 0.35], tobias: [4.4, -5.8, -0.3],
 };
+/** A Irmã Celeste atende dentro da igreja. */
+const OUTSIDE = FOLK_IDS.filter((id) => id !== 'celeste');
 export const LAYOUT: Layout = {
   id: 'refugio', origin: { x: 640, z: 0 }, path: [[0, 2.6, 1], [0, 2.2, 1]], leash: 1, arena: [0, 0, R],
   ambush: { at: [0, 0], wake: 0, foes: [] }, waves: [],
   pillars: [
     [0, -1.2, 1.5], // a fonte
     [-7.4, 0.2, 1.1], [-6.4, 0.3, 0.9], [7.3, 0, 1.1], [6.4, 0.1, 0.9], [7.7, 2.6, 0.9], [-6.6, 6.9, 1.1], [-5.6, 7.1, 0.8],
-    ...Object.values(PLACES).map(([u, v]) => [u, v, 0.42] as const),
+    ...OUTSIDE.map((id) => [PLACES[id][0], PLACES[id][1], 0.42] as const),
   ],
   more: { safe: true }, rests: [[2.6, 4.4, 0.1]],
-  folk: [...FOLK_IDS.map((id) => [id, PLACES[id][0], PLACES[id][1]] as const), ['lua', 0, -7.6]],
+  doors: [['capela', -4.5, -6.95, 0.3]],
+  folk: [...OUTSIDE.map((id) => [id, PLACES[id][0], PLACES[id][1]] as const), ['lua', 0, -7.6]],
 };
 
 /** O que é miúdo ou aceso vai na grade fina; parede, telhado e toldo, na do cenário. */
@@ -76,7 +79,7 @@ export function refugio(engine: AsciiEngine, model: Model): Realm {
   site.scatter(26, 93, [-18, 18, -3, 12], 0.9, 0.2, (u, v, i) => { site.plant(grass(i, 0.3), u, v); }, taken);
   site.shed(trees);
 
-  const people = FOLK_IDS.map((id) => { const [u, v, turn] = PLACES[id], { x, z } = site.at(u, v), p = person(model, id, x, z, FACING + turn); engine.add(p.root, { layer: 'character', material: byName }); engine.contact(p.root, 0.42, 0.5); site.roots.push(p.root); return p; });
+  const people = OUTSIDE.map((id) => { const [u, v, turn] = PLACES[id], { x, z } = site.at(u, v), p = person(model, id, x, z, FACING + turn); engine.add(p.root, { layer: 'character', material: byName }); engine.contact(p.root, 0.42, 0.5); site.roots.push(p.root); return p; });
   const realm = site.finish({
     // Sol baixo, vindo da esquerda: tudo na praça tem uma sombra comprida.
     sun: { color: '#ffbe86', intensity: 2.7, from: [-3.1, 2.7, 4.4] }, sky: { color: '#7f86c8', ground: '#5a4744', intensity: 0.7 }, fill: { color: '#6d78c4', intensity: 0.2 },

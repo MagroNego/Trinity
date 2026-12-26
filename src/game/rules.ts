@@ -4,7 +4,7 @@
  */
 import type { Element, Guardian, Pattern } from './guardians';
 import { freshJourney, type Loot, type Might, might, SPOILS } from './journey';
-import { type FoeKind, fromCenter, keepIn, keepNear, MOON, type Place, type Spot, toWall } from './place';
+import { type Door, type FoeKind, fromCenter, keepIn, keepNear, MOON, type Place, type Spot, toWall } from './place';
 
 const TAU = Math.PI * 2;
 export const wrapAngle = (a: number) => a - TAU * Math.round(a / TAU);
@@ -188,7 +188,7 @@ export type GameEvent =
   | { type: 'golpe'; index: number; moonlit: boolean } | { type: 'investida'; from: Spot; to: Spot } | { type: 'rasgo'; x: number; z: number; heading: number } | { type: 'esquiva' } | { type: 'magia'; spell: Spell }
   | { type: 'eclipse'; well: Well } | { type: 'colapso'; well: Well } | { type: 'encanto' } | { type: 'apaga' } | { type: 'arremesso'; thrown: Thrown } | { type: 'volta' } | { type: 'fenda'; x: number; z: number; heading: number }
   | { type: 'acerto'; x: number; z: number; y: number; heading: number; damage: number; heavy: boolean; magic: boolean; target: Foe | Boss }
-  | { type: 'caiu'; drop: Drop } | { type: 'colhe'; drops: readonly Drop[] } | { type: 'coleta'; drops: readonly Drop[] } | { type: 'senta' } | { type: 'levanta' } | { type: 'conversa'; id: string }
+  | { type: 'caiu'; drop: Drop } | { type: 'colhe'; drops: readonly Drop[] } | { type: 'coleta'; drops: readonly Drop[] } | { type: 'senta' } | { type: 'levanta' } | { type: 'conversa'; id: string } | { type: 'porta'; to: Door['to'] }
   | { type: 'morte'; foe: Foe } | { type: 'nasce'; foe: Foe } | { type: 'ferido'; damage: number; heading: number } | { type: 'queda' }
   | { type: 'crescente'; shot: Crescent } | { type: 'constelacao'; stars: Stars } | { type: 'estouro'; stars: Stars } | { type: 'lua'; moon: Moon } | { type: 'impacto-lua'; moon: Moon }
   | { type: 'perigo'; hazard: Hazard } | { type: 'gelo'; hazard: Hazard } | { type: 'aviso'; move: BossMove; x: number; z: number; heading: number; time: number }
@@ -303,6 +303,7 @@ export class Fight {
   /** Vai para outro lugar, com vida cheia e do começo do caminho. A lua que ele juntou vai junto. */
   travel(place: Place): void {
     this.place = place;
+    this.outside = null;
     this.clear();
     this.drops = [];
     const h = this.hero, { x, z, heading } = place.start;
@@ -311,6 +312,36 @@ export class Fight {
     this.closed = !!place.safe;
     this.wave = -1;
     this.enter(place.safe ? 'refugio' : 'caminho');
+  }
+
+  /** O que ficou do lado de fora enquanto ele está numa sala. */
+  private outside: { place: Place; door: Door; foes: Foe[]; drops: Drop[]; ambushed: boolean; closed: boolean; wave: number; stage: Stage } | null = null;
+  /** Entra numa sala. Lá fora tudo para como estava. */
+  visit(room: Place, door: Door): void {
+    const { place, foes, drops, ambushed, closed, wave, stage } = this;
+    this.outside = { place, door, foes, drops, ambushed, closed, wave, stage };
+    this.clear();
+    this.drops = [];
+    this.place = room;
+    this.closed = true;
+    Object.assign(this.hero, { ...room.start, speed: 0, act: null, dash: 0, look: null });
+    this.enter('refugio');
+  }
+  /** Sai da sala, e o lugar de fora volta como estava. */
+  comeOut(): void {
+    const out = this.outside;
+    if (!out) return;
+    const { place, door, foes, drops, ambushed, closed, wave, stage } = out;
+    this.clear();
+    Object.assign(this, { place, foes, drops, ambushed, closed, wave });
+    Object.assign(this.hero, { x: door.x, z: door.z, heading: door.heading, speed: 0, act: null, look: null, safe: 1 });
+    this.outside = null;
+    this.enter(stage);
+  }
+  /** A porta ao alcance, se há calma para entrar. */
+  get door(): Door | null {
+    if (this.fighting || !['caminho', 'passagem', 'refugio'].includes(this.stage)) return null;
+    return this.place.doors?.find((d) => distance(d, this.hero) < 1.5) ?? null;
   }
 
   /** Volta à entrada da arena, com vida cheia, na onda em que caiu. */
@@ -495,6 +526,7 @@ export class Fight {
   /** Começa a próxima ação, se a atual deixar. */
   private choose(orders: Orders): void {
     const h = this.hero, { act } = h, seat = orders.talk && !act && !this.near ? this.seat : null;
+    if (orders.talk && !act && !this.near && this.door) { this.events.push({ type: 'porta', to: this.door.to }); return; }
     if (seat) { h.act = { kind: 'descanso', t: 0, from: { x: h.x, z: h.z }, at: seat }; this.events.push({ type: 'senta' }); return; }
     if (this.stage === 'refugio') {
       // Num lugar de descanso a foice não sai do ombro.

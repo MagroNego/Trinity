@@ -54,9 +54,15 @@ export interface Place {
   /** Lugar de descanso: ninguém luta. `folk` são as pessoas com quem se fala. */
   readonly safe?: boolean;
   readonly folk?: readonly (Spot & { readonly id: string })[];
+  /** Portas: `to` é a sala de dentro, ou 'fora'. Quem sai volta para onde estava, olhando para `heading`. */
+  readonly doors?: readonly Door[];
+  /** Uma sala: anda-se dentro deste retângulo, e não de uma arena redonda. */
+  readonly room?: { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number };
   /** Pousos: um tronco e um círculo de pedras. Sentado ali, para onde ele olha. */
-  readonly rests?: readonly (Spot & { readonly heading: number })[];
+  readonly rests?: readonly (Spot & { readonly heading: number; /** Já tem fogo ali: não precisa do tronco nem das pedras. */ readonly bare?: boolean })[];
 }
+export type RoomId = 'capela' | 'casa';
+export interface Door extends Spot { readonly heading: number; readonly to: RoomId | 'fora' }
 
 /** O quintal, a trilha e a arena da lua: o último capítulo. */
 export const MOON: Place = {
@@ -109,7 +115,11 @@ export const fromCenter = (x: number, z: number, { arena } = MOON) => Math.hypot
  * aberto; quem está fora, também não. `closed` é o portão fechado.
  */
 export function keepIn(from: Spot, to: Spot, r: number, closed: boolean, place = MOON): Spot {
-  const { arena, gate, pillars } = place;
+  const { arena, gate, pillars, room } = place;
+  if (room) {
+    const p = around(pillars, to, r);
+    return { x: Math.min(room.x1 - r, Math.max(room.x0 + r, p.x)), z: Math.min(room.z1 - r, Math.max(room.z0 + r, p.z)) };
+  }
   let { x, z } = to;
   const inside = fromCenter(from.x, from.z, place) < arena.r;
   // De lado para o portão: 0 é o meio dele.

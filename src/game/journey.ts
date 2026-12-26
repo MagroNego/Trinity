@@ -88,9 +88,20 @@ export interface Journey {
   floor: number;
   /** O topo da torre já caiu. */
   crowned: boolean;
+  /** Arcas que ele já abriu: cada uma rende uma vez só. */
+  chests: string[];
 }
 const each = <K extends string, V>(keys: readonly K[], v: V) => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, V>;
-export const freshJourney = (): Journey => ({ coins: 0, sparks: 0, level: 1, skills: each(SKILLS, 1), bag: each(LOOTS, 0), owned: [], worn: [], floor: 1, crowned: false });
+export const freshJourney = (): Journey => ({ coins: 0, sparks: 0, level: 1, skills: each(SKILLS, 1), bag: each(LOOTS, 0), owned: [], worn: [], floor: 1, crowned: false, chests: [] });
+/** O que há numa arca, e se ela ainda está cheia. */
+export const CHEST = { coins: 90, sparks: 12 } as const;
+export function openChest(j: Journey, id: string): boolean {
+  if (j.chests.includes(id)) return false;
+  j.chests.push(id);
+  j.coins += CHEST.coins;
+  j.sparks += CHEST.sparks;
+  return true;
+}
 
 /** Pontos de poder ainda não gastos: um por nível acima do primeiro. */
 export const freePoints = (j: Journey): number => j.level - 1 - SKILLS.reduce((n, s) => n + j.skills[s] - 1, 0);
@@ -210,6 +221,7 @@ export function restoreJourney(text: string | null): Journey {
     j.level = whole(old.level, 1, TOP_LEVEL, 1);
     j.floor = whole(old.floor, 1, 10, 1);
     j.crowned = old.crowned === true;
+    j.chests = Array.isArray(old.chests) ? old.chests.filter((c): c is string => typeof c === 'string').slice(0, 64) : [];
     for (const k of LOOTS) j.bag[k] = whole(old.bag?.[k], 0, 1e5, 0);
     for (const s of SKILLS) j.skills[s] = whole(old.skills?.[s], 1, TOP_SKILL, 1);
     if (freePoints(j) < 0) j.skills = each(SKILLS, 1);

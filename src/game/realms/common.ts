@@ -11,7 +11,7 @@ import { fallingLeaves } from '../../models/leaves';
 import { natureLayer } from '../../models/nature';
 import { MOONLIGHT } from '../../models/scythe';
 import { bare, constellation, moon } from '../arena';
-import { type FoeKind, fromCenter, offPath, type Place, type Spot } from '../place';
+import { type Door, type FoeKind, fromCenter, offPath, type Place, type Spot } from '../place';
 
 const HALF = Math.SQRT1_2;
 /** Medidas na direção da tela: `u` para a direita, `v` para quem olha. Os lugares são pensados assim, e o mundo fica na diagonal. */
@@ -32,10 +32,12 @@ export interface Layout {
   pillars?: readonly (readonly [u: number, v: number, r: number])[];
   waves: readonly (readonly FoeKind[])[];
   /** O que mais as regras precisam saber: chefe, dificuldade, descanso. */
-  more?: Partial<Pick<Place, 'boss' | 'climb' | 'tier' | 'safe'>>;
+  more?: Partial<Pick<Place, 'boss' | 'climb' | 'tier' | 'safe' | 'room' | 'start'>>;
+  /** Portas; `turn` é para onde ele olha ao sair por ela. */
+  doors?: readonly (readonly [to: Door['to'], u: number, v: number, turn: number])[];
   folk?: readonly (readonly [id: string, u: number, v: number])[];
   /** Pousos; `turn` 0 olha para quem vê a tela. */
-  rests?: readonly (readonly [u: number, v: number, turn: number])[];
+  rests?: readonly (readonly [u: number, v: number, turn: number, bare?: boolean])[];
 }
 /** Passa um lugar pensado na tela para os números que as regras usam. O portão nasce onde o caminho encontra a arena. */
 export function layPlace(l: Layout): Place {
@@ -48,7 +50,7 @@ export function layPlace(l: Layout): Place {
     path: [...points, [gate.x, gate.z, 1], [inside.x, inside.z, 1.1]], leash: l.leash ?? 2.6,
     ambush: { ...at(...l.ambush.at), wake: l.ambush.wake, foes: l.ambush.foes.map(([kind, du, dv]) => { const p = at(du, dv); return [kind, p.x - l.origin.x, p.z - l.origin.z] as const; }) },
     posts: (l.posts ?? []).map(([u, v, r]) => ({ ...at(u, v), r })), pillars: (l.pillars ?? []).map(([u, v, r]) => ({ ...at(u, v), r })),
-    throne: back, checkpoint: check, waves: l.waves, boss: null, ...l.more, ...(l.folk && { folk: l.folk.map(([id, u, v]) => ({ id, ...at(u, v) })) }), rests: (l.rests ?? []).map(([u, v, turn]) => ({ ...at(u, v), heading: FACING + turn })),
+    throne: back, checkpoint: check, waves: l.waves, boss: null, ...l.more, ...(l.folk && { folk: l.folk.map(([id, u, v]) => ({ id, ...at(u, v) })) }), ...(l.doors && { doors: l.doors.map(([to, u, v, turn]) => ({ ...at(u, v), heading: FACING + turn, to })) }), rests: (l.rests ?? []).map(([u, v, turn, bare]) => ({ ...at(u, v), heading: FACING + turn, ...(bare && { bare }) })),
   };
 }
 
