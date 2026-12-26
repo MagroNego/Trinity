@@ -59,7 +59,11 @@ async function start(): Promise<Game> {
   const wear = (id: RealmId) => { skin.look = LOOKS[id]; document.documentElement.style.setProperty('--lugar', `rgb(${skin.look.accent.map((v) => Math.round(v * 255)).join(' ')})`); };
   const pose = (id: RealmId) => { backdrop = id; game.travel(id); game.pose(); wear(id); since = 0; };
   const look = (screen: ScreenName, at: number) => {
-    if (playing) return;
+    if (playing) {
+      // No equipamento a câmera chega perto dele, como chega de quem conversa.
+      if (screen === 'equipamento') facing = { x: fight.hero.x, z: fight.hero.z }; else if (screen === 'pausa') facing = null;
+      return;
+    }
     if (screen === 'capitulos') {
       // O herói fica no meio do arco aberto.
       Object.assign(view, { x: archCenter(at), y: 0.56, zoom: 215 });
@@ -98,7 +102,7 @@ async function start(): Promise<Game> {
     look, apply: applied, tally: () => tally, journey, ending: () => (floorOf(game.worlds.id) ? 'O topo é seu' : 'A lua venceu'), resting: () => fight.stage === 'refugio',
     changed() { saveJourney(journey); fight.might = might(journey); if (fight.stage === 'refugio') fight.hero.life = fight.might.life; else fight.hero.life = Math.min(fight.hero.life, fight.might.life); },
     where() { const r = cardOf(game.worlds.id), { stage, wave: n, place } = fight; return `${r.name}  ·  ${fight.boss ? fight.boss.guard.name : stage === 'onda' || stage === 'pausa' ? `onda ${n + 1} de ${place.waves.length}` : stage === 'passagem' ? 'a passagem está aberta' : stage === 'refugio' ? 'ninguém luta aqui' : 'a caminho'}`; },
-    hero: () => game.spot(facing ?? undefined),
+    hero: () => game.spot(facing ?? undefined), body: () => game.body(),
     start(id) { void cinema.cross(LOOKS[id], () => { tally = freshTally(); enter(id); }); },
     resume: closeMenu,
     retry() { void cinema.cross(skin.look, () => { if (over && fight.stage === 'vitoria') tally = freshTally(); over = false; cinema.clear(); game.retry(); closeMenu(); }); },
@@ -110,6 +114,8 @@ async function start(): Promise<Game> {
     void cinema.cross(LOOKS[place], () => { if (next) { settings.reached = next.id; save(settings); } enter(place); });
   };
   input.onPause = pause;
+  // A mesma tecla abre e fecha.
+  input.onBag = () => { if (menu.now === 'equipamento') return closeMenu(); if (!playing || cinema.busy || menu.now) return; input.menu = true; input.release(); menu.open('equipamento'); };
   input.onZoom = (notches) => {
     settings.zoom = Math.min(ZOOM.near, Math.max(ZOOM.far, settings.zoom * ZOOM.step ** notches));
     if (Math.abs(settings.zoom - 1) < 0.035) settings.zoom = 1;

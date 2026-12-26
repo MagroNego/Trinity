@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { createBot } from '../../src/game/bot';
 import { FOLK } from '../../src/game/folk';
-import { freshJourney, ITEMS, might, SKILLS, TOP_SKILL } from '../../src/game/journey';
+import { BODY, choices, equip, freshJourney, ITEMS, might, SKILLS, TOP_SKILL } from '../../src/game/journey';
 import { fromCenter, offPath } from '../../src/game/place';
 import { cardOf, REALMS } from '../../src/game/realms';
 import { layPlace } from '../../src/game/realms/common';
@@ -10,7 +10,7 @@ import { LAYOUT as HAVEN } from '../../src/game/realms/refugio';
 import { dressing, floorLayout } from '../../src/game/realms/torre';
 import { Fight, type Orders } from '../../src/game/rules';
 import { FLOORS, floorOf } from '../../src/game/tower';
-import { churchRows, type Desk, packRows, sellRows, shopRows, towerRows } from '../../src/game/ui/trade';
+import { bodyRows, churchRows, type Desk, sellRows, shopRows, towerRows } from '../../src/game/ui/trade';
 import { LOOKS } from '../../src/game/ui/paint';
 import { FOLK_IDS } from '../../src/models/folk';
 import { FLOOR_R, TOWER_MATERIALS } from '../../src/models/tower';
@@ -147,9 +147,29 @@ describe('telas de troca', () => {
     rows[1]!.turn!(-1);
     expect(d.journey.skills.foice).toBe(TOP_SKILL - 1);
   });
-  it('a mochila mostra o que é dele, e a torre só abre até onde ele chegou', () => {
+  it('no equipamento, cada lugar troca entre o que é dele, sem repetir o mesmo anel, e diz o que a troca muda', () => {
+    const d = desk(), rows = bodyRows(d), j = d.journey;
+    expect(rows).toHaveLength(BODY.length + 1);
+    rows[0]!.go!();
+    expect([d.said.length, j.worn]).toEqual([1, []]); // nada para usar: só um tranco
+    j.owned.push('dente', 'ambar', 'cobre', 'sal');
+    rows[0]!.turn!(1);
+    expect(j.worn).toEqual(['dente']);
+    expect((rows[0]!.about as () => string)()).toContain('Âmbar do outono: dano 1,10x para 1,22x');
+    rows[2]!.turn!(1);
+    expect(choices(j, 'anel', 1)).toEqual([null, 'sal']);
+    rows[3]!.turn!(1);
+    expect(j.worn).toEqual(['dente', 'cobre', 'sal']);
+    expect(might(j).taken).toBeCloseTo(1 - 0.19);
+    rows[0]!.turn!(-1);
+    expect(j.worn).not.toContain('dente');
+    equip(j, 'anel', 0, null);
+    expect(j.worn).toEqual(['sal']);
+    equip(j, 'armadura', 0, 'noturna'); // não é dele
+    expect(j.worn).toEqual(['sal']);
+  });
+  it('a torre só abre até onde ele chegou', () => {
     const d = desk(), went: number[] = [];
-    expect(packRows(d)).toHaveLength(1);
     d.journey.floor = 3;
     const rows = towerRows(d, (n) => went.push(n));
     expect(rows).toHaveLength(10);

@@ -61,6 +61,8 @@ export interface Game {
   approach(who: { x: number; z: number }, dt: number): void;
   /** Onde o herói, ou outro ponto do chão, está na tela, de 0 a 1 a partir do alto, à esquerda. */
   spot(who?: { x: number; z: number }, up?: number): readonly [x: number, y: number];
+  /** Onde ficam na tela o pescoço, o peito, as duas mãos, a lâmina e o cabo dele: os lugares do equipamento. */
+  body(): readonly (readonly [x: number, y: number])[];
   /** Onde a chama da lanterna está na tela, de 0 a 1. */
   flame(): readonly [x: number, y: number];
   /** O lugar do mundo sob um ponto da tela, em metros a partir do herói. É a mira do mouse. */
@@ -578,6 +580,11 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       camera.pixelsPerUnit = Math.round(from.now * (height / 1080));
       goal.set((who.x * 2 + fight.hero.x) / 3, 1.05, (who.z * 2 + fight.hero.z) / 3).sub(camera.groundDirection(1, 0, side).multiplyScalar((0.27 * engine.renderer.domElement.width) / camera.pixelsPerUnit));
       camera.target.copy(settled.lerp(goal, k));
+    },
+    body() {
+      const seen = () => { at.project(engine.camera.object); return [(at.x + 1) / 2, (1 - at.y) / 2] as const; }, { object, crown, heel } = hero.weapon;
+      const bone = (name: string) => { hero.root.getObjectByName(name)!.getWorldPosition(at); return seen(); };
+      return [bone('DEF-neck'), bone('DEF-spine003'), bone('DEF-handL'), bone('DEF-handR'), (object.localToWorld(at.copy(crown)), seen()), (object.localToWorld(at.copy(heel).multiplyScalar(-0.35)), seen())];
     },
     flame() { at.copy(lantern.heart).project(engine.camera.object); return [(at.x + 1) / 2, (1 - at.y) / 2]; },
     spot(who = hero.root.position, up = 1.1) { at.set(who.x, up, who.z).project(engine.camera.object); return [(at.x + 1) / 2, (1 - at.y) / 2]; },

@@ -11,6 +11,7 @@ export class Input {
   menu = true;
   onStep: (step: Step) => void = () => {};
   onPause: () => void = () => {};
+  onBag: () => void = () => {};
   /** A roda do mouse com a tecla da câmera apertada, ou o direcional: dentes para perto (positivos) ou para longe. */
   onZoom: (notches: number) => void = () => {};
   /** Avisa qual foi o último aparelho usado, para as dicas de botão. */
@@ -34,6 +35,7 @@ export class Input {
       if (e.ctrlKey || e.metaKey) return;
       this.device(false);
       if (this.menu) {
+        if (this.actionOf(e.code) === 'equipamento') { e.preventDefault(); if (!e.repeat) this.onBag(); return; }
         const step = this.menuKey(e.code);
         if (step) { e.preventDefault(); if (!e.repeat || /^(cima|baixo|esquerda|direita)$/.test(step)) this.onStep(step); }
         return;
@@ -80,7 +82,7 @@ export class Input {
     const a = this.actionOf(code);
     return a === 'cima' || a === 'baixo' || a === 'esquerda' || a === 'direita' ? a : ({ ArrowUp: 'cima', ArrowDown: 'baixo', ArrowLeft: 'esquerda', ArrowRight: 'direita' } as Record<string, Step>)[code] ?? null;
   }
-  private down(a: Action): void { if (a === 'pausa') this.onPause(); else { this.held.add(a); this.pressed.add(a); } }
+  private down(a: Action): void { if (a === 'pausa') this.onPause(); else if (a === 'equipamento') this.onBag(); else { this.held.add(a); this.pressed.add(a); } }
   private device(pad: boolean): void { if (pad !== this.pad) { this.pad = pad; this.onDevice(pad); } }
   private finish(code: string | null): void { const f = this.capture!; this.capture = null; f(code); }
 
@@ -104,6 +106,7 @@ export class Input {
       const step = PAD_MENU[i];
       if (this.menu) { if (step) this.onStep(step); return; }
       if (step === 'pausa') this.onPause();
+      if (i === PAD.equipamento[0]) { this.onBag(); return; }
       if (step === 'esquerda' || step === 'direita') { this.onZoom(step === 'direita' ? 1.5 : -1.5); return; }
       for (const a of Object.keys(PAD) as Fighting[]) if (PAD[a][0] === i) this.pressed.add(a);
     });

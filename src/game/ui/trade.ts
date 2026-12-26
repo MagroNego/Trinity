@@ -1,7 +1,7 @@
-/** As linhas das telas de compra, venda, mochila, igreja e torre: o que cada uma diz e o que faz. Só contas e texto, sem página. */
+/** As linhas das telas de compra, venda, equipamento, igreja e torre: o que cada uma diz e o que faz. Só contas e texto, sem página. */
 import { FOLK, type NeighborId } from '../folk';
 import {
-  buy, freePoints, type Gift, type Item, type ItemId, ITEMS, type Journey, lacks, levelUp, type Loot, LOOT, LOOTS, might, PER_LEVEL, PER_SKILL, sell, type Skill, SKILLS, SLOTS, TOP_LEVEL, TOP_SKILL, toNext, tune, wear, wornOf,
+  BODY, buy, choices, equip, freePoints, type Gift, type Item, type ItemId, itemOf, ITEMS, type Journey, type Kind, lacks, levelUp, type Loot, LOOT, LOOTS, type Might, might, PER_LEVEL, PER_SKILL, sell, type Skill, SKILLS, SLOTS, TOP_LEVEL, TOP_SKILL, toNext, tune, wear, wornOf,
 } from '../journey';
 import { FLOORS } from '../tower';
 
@@ -81,11 +81,43 @@ export function sellRows({ journey: j, done, deny }: Desk): Row[] {
     { name: 'Vender tudo', about: 'Esvazia a bolsa. Os artesãos pedem alguns despojos em troca do trabalho: confira antes.', off: () => !worth(j), value: () => coins(worth(j)), go() { if (!worth(j)) return deny(); for (const l of LOOTS) sell(j, l, j.bag[l]); done(); } },
   ];
 }
-/** O que ele carrega. Dá para trocar em qualquer lugar. */
-export function packRows(desk: Desk): Row[] {
-  const { journey: j } = desk, mine = ITEMS.filter((i) => j.owned.includes(i.id));
-  const bag: Row = { name: 'Despojos', about: 'Os lojistas do refúgio compram, e pedem alguns em troca do trabalho.', value: () => { const all = pieces(j.bag); return all.length ? all.join(', ') : 'nenhum'; } };
-  return [...mine.map((i) => itemRow(desk, i)), bag];
+const PLACES: Readonly<Record<Kind, readonly [names: readonly string[], maker: string]>> = {
+  amuleto: [['Pescoço'], 'Mirela faz amuletos no refúgio.'], armadura: [['Peito'], 'Bastião faz armaduras no refúgio.'],
+  anel: [['Mão da lanterna', 'Mão da foice'], 'Mirela faz anéis no refúgio.'], encaixe: [['Lâmina', 'Cabo'], 'Noa faz encaixes para a foice no refúgio.'],
+};
+/** O que muda nas contas do herói ao trocar uma coisa por outra; vazio, nada. */
+function change(from: Might, to: Might): string {
+  const all: string[] = [], of = (label: string, a: number, b: number, show: (v: number) => string) => { if (Math.abs(a - b) > 1e-6) all.push(`${label} ${show(a)} para ${show(b)}`); };
+  of('dano', from.power, to.power, (v) => `${num(v)}x`);
+  of('vida', from.life, to.life, String);
+  of('dano recebido', from.taken, to.taken, pct);
+  of('magias', from.magic, to.magic, (v) => `${num(v)}x`);
+  of('golpes pesados', from.heavy, to.heavy, (v) => `${num(v)}x`);
+  of('contra-ataque', from.riposte, to.riposte, (v) => `${num(v)}x`);
+  of('luar', from.moon, to.moon, (v) => `${num(v)}x`);
+  return list(all);
+}
+/** O corpo dele, lugar por lugar: cada linha troca o que está ali entre o que é dele, e diz o que a próxima troca mudaria. */
+export function bodyRows({ journey: j, done, deny }: Desk): Row[] {
+  const rows = BODY.map(({ kind, slot }): Row => {
+    const now = () => wornOf(j, kind)[slot] ?? null, all = () => choices(j, kind, slot), after = (d: 1 | -1) => { const c = all(); return c[(c.indexOf(now()) + d + c.length) % c.length]!; };
+    const turn = (d: 1 | -1) => { if (all().length < 2) return deny(); equip(j, kind, slot, after(d)); done(); };
+    return {
+      name: PLACES[kind][0][slot]!, turn, go: () => turn(1), off: () => all().length < 2,
+      mid: () => { const id = now(); return id ? giftText(itemOf(id)) : ''; },
+      value: () => { const id = now(), more = all().length > 1; return `${more ? '<i>&lt; </i>' : ''}${id ? `<b class="usa">${itemOf(id).name}</b>` : 'vazio'}${more ? '<i> &gt;</i>' : ''}`; },
+      about() {
+        const id = now(), c = all();
+        if (c.length < 2) return `Nada para usar aqui ainda.\n${PLACES[kind][1]}`;
+        const next = after(1), trial: Journey = { ...j, worn: [...j.worn] };
+        equip(trial, kind, slot, next);
+        const text = change(might(j), might(trial));
+        return `${id ? itemOf(id).about : 'Vazio.'}\nA seguir, ${next ? itemOf(next).name : 'vazio'}${text ? `: ${text}` : ''}.`;
+      },
+    };
+  });
+  const bag: Row = { name: 'Bolsa', about: () => `Os lojistas do refúgio compram, e pedem alguns em troca do trabalho.\n${pieces(j.bag).length ? '' : 'O que os caídos deixam no chão a lanterna colhe.'}`, value: () => { const all = pieces(j.bag); return all.length ? all.join(', ') : 'vazia'; } };
+  return [...rows, bag];
 }
 
 const SKILL_WORDS: Readonly<Record<Skill, readonly [name: string, about: string]>> = {
