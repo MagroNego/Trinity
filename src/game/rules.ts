@@ -203,8 +203,6 @@ export class Fight {
   /** O golpe que passou, e há quanto tempo: por um instante o combo ainda continua dele. */
   private combo = { next: START as { readonly light: number; readonly hard: number }, since: 9 };
   private dashed = 9;
-  /** Está se virando, parado, para onde a mira aponta. */
-  private facing = false;
   /** Quantas investidas já saíram emendadas, e há quanto tempo saiu a última. */
   private chain = { count: 0, since: 9 };
   private frozen = 0;
@@ -348,13 +346,8 @@ export class Fight {
     let dx = 0, dz = 0;
     if (!act) {
       const wants = orders.x || orders.z, goal = wants ? HERO.speed : 0;
-      if (wants) { h.heading = turnTo(h.heading, Math.atan2(orders.x, orders.z), HERO.turn * dt); this.facing = false; }
-      else if (h.look !== null) {
-        // Parado, ele se vira para a mira; dentro de uma folga, só o olhar acompanha, e os pés ficam quietos.
-        const off = Math.abs(wrapAngle(h.look - h.heading));
-        if (off > 0.6) this.facing = true; else if (off < 0.04) this.facing = false;
-        if (this.facing) h.heading = turnTo(h.heading, h.look, HERO.turn * 0.6 * dt);
-      }
+      // Parado, ele fica como o jogador o deixou. A mira só vira o corpo na hora do golpe.
+      if (wants) h.heading = turnTo(h.heading, Math.atan2(orders.x, orders.z), HERO.turn * dt);
       h.speed = goal > h.speed ? Math.min(goal, h.speed + HERO.gain * dt) : Math.max(goal, h.speed - HERO.gain * 1.3 * dt);
       dx = Math.sin(h.heading) * h.speed * dt;
       dz = Math.cos(h.heading) * h.speed * dt;

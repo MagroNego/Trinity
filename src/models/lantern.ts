@@ -19,16 +19,20 @@ export const LANTERN_MATERIALS: Record<string, AsciiMaterialDef> = {
 const GLOW = '#b9d0ff';
 /** Tamanho dela perto do desenho original, que era do tamanho da cabeça dele. */
 const SIZE = 0.8;
-/** Onde ela paira: metros para o lado do peito, na tela, e altura do meio. */
-const ASIDE = 0.64, HEIGHT = 1.2;
+/**
+ * Ela pende da mão por uma corrente. Se a mão está na frente do corpo, a corrente abre para o lado até a lanterna sair da
+ * silhueta: `ASIDE` metros do peito, na tela. `DROP` é da mão até a argola; `REACH`, até onde a corrente estica.
+ */
+const ASIDE = 0.5, DROP = 0.1, REACH = 0.42;
 /** Só troca de lado quando a mão passa bem para o outro: na dúvida, fica. */
 const SWITCH = 0.16;
 /** A mola que a leva até lá, quanto ela freia, e quanto fica para trás quando ele arranca. */
 const PULL = 58, DRAG = 11, LAG = 0.05;
-/** Mais longe da mão que isto, a corrente some: num golpe ela não risca a tela. */
-const CHAIN = 0.5;
+const LINKS = 7;
 /** No osso da mão, o meio dos dedos fechados. */
 const HOLD = new Vector3(0.041, 0.114, 0.002);
+/** Da argola ao meio da chama. */
+const HANG = 0.262 * SIZE;
 const UP = new Vector3(0, 1, 0), DOWN = new Vector3(0, -1, 0), EAST = new Vector3(1, 0, 0);
 
 export interface Lantern {
@@ -64,7 +68,7 @@ export function lantern(owner: Object3D): Lantern {
   flame.position.y = -0.262;
   const light = new PointLight(GLOW, 4, 7.5, 1);
   light.position.set(0, -0.26, 0);
-  const body = new Group().add(frame, flame, light), links: Mesh[] = [0, 1, 2].map(() => part(bare(new SphereGeometry(0.021, 6, 5)), 'corrente')), object = new Group().add(body, ...links);
+  const body = new Group().add(frame, flame, light), links: Mesh[] = Array.from({ length: LINKS }, () => part(bare(new SphereGeometry(0.021, 6, 5)), 'corrente')), object = new Group().add(body, ...links);
   owner.add(object);
 
   body.scale.setScalar(SIZE);
@@ -80,7 +84,8 @@ export function lantern(owner: Object3D): Lantern {
       // De que lado da silhueta a mão está. `from` é onde ela paira, a partir dos pés dele.
       const mid = step.setFromMatrixPosition(chest.matrixWorld).sub(foot3).dot(right), off = step.copy(pin).sub(foot3).dot(right) - mid;
       if (fresh ? off !== 0 : off * side < -SWITCH) side = Math.sign(off);
-      goal.copy(right).multiplyScalar(mid + side * ASIDE).setY(HEIGHT + 0.035 * Math.sin(time * 1.7));
+      // Pende logo abaixo da mão, e para o lado só o que falta para não tapar o corpo.
+      goal.copy(pin).sub(foot3).addScaledVector(right, side * Math.max(0, ASIDE - Math.abs(off))).setY(pin.y - foot3.y - DROP - HANG + 0.012 * Math.sin(time * 1.7));
       if (fresh || foot3.distanceTo(last) > 4) { from.copy(goal); speed.set(0, 0, 0); flow.set(0, 0, 0); last.copy(foot3); fresh = false; }
       if (dt > 0) {
         pace.copy(foot3).sub(last).divideScalar(dt);
@@ -91,6 +96,10 @@ export function lantern(owner: Object3D): Lantern {
         for (let i = 0; i < n; i++) { speed.addScaledVector(step.copy(goal).sub(from), PULL * h).multiplyScalar(Math.exp(-DRAG * h)); from.addScaledVector(speed, h); }
         last.copy(foot3);
       }
+      // A corrente não estica mais que isto: por mais rápido que seja o golpe, a lanterna vai junto.
+      step.copy(from).add(foot3).sub(pin).setY(from.y + foot3.y - pin.y + HANG);
+      const far = step.length();
+      if (far > REACH) { step.multiplyScalar(REACH / far); from.copy(pin).add(step).sub(foot3); from.y -= HANG; speed.multiplyScalar(0.6); }
       at.copy(foot3).add(from);
       heart.copy(at);
       // Do mundo para o dono: ela some e aparece com ele.
@@ -99,11 +108,10 @@ export function lantern(owner: Object3D): Lantern {
       tilt.setFromUnitVectors(DOWN, step.set(-speed.x * 0.12, -1, -speed.z * 0.12).normalize());
       body.quaternion.copy(turn).multiply(tilt).multiply(turn.setFromAxisAngle(UP, 0.4));
       // A argola fica acima do meio da chama.
-      at.y += 0.262 * SIZE;
-      const near = pin.distanceTo(at) < CHAIN;
+      at.y += HANG;
       body.position.copy(owner.worldToLocal(at));
       owner.worldToLocal(pin);
-      links.forEach((l, i) => { l.visible = near; l.position.copy(pin).lerp(body.position, (i + 0.5) / links.length); });
+      links.forEach((l, i) => { l.position.copy(pin).lerp(body.position, (i + 0.5) / links.length); });
       swell += (pour - swell) * (1 - Math.exp(-dt * 22));
       const live = 0.94 + 0.06 * flutter(time, 3.1), size = (0.72 + 0.36 * power + 0.5 * swell) * live;
       flame.scale.set(size, size * (1 + 0.16 * swell), size);
