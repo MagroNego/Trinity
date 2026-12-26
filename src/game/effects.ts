@@ -8,6 +8,7 @@ import { part } from '../models/lamps';
 import { BLUE_MOON, crescent, MOONLIGHT, type Scythe, scythe } from '../models/scythe';
 import { VALKYRIE } from '../models/valkyrie';
 import { type Element, ELEMENTS } from './guardians';
+import { Ink, INK_MATERIALS } from './ink';
 import { spoil, SPOIL_MATERIALS } from '../models/spoils';
 import { BOSS, type Crescent, type Drop, type Hazard, isFoe, type Moon, RIFT, SPELLS, type Stars, type Thrown, type Well } from './rules';
 
@@ -240,7 +241,7 @@ export class Effects {
   private readonly wheel: Trail;
 
   constructor(private readonly engine: AsciiEngine) {
-    for (const [name, def] of Object.entries({ ...EFFECT_MATERIALS, ...SPOIL_MATERIALS })) engine.materials.define(name, def);
+    for (const [name, def] of Object.entries({ ...EFFECT_MATERIALS, ...INK_MATERIALS, ...SPOIL_MATERIALS })) engine.materials.define(name, def);
     for (const [name, { pool, make }] of Object.entries(BURSTS)) {
       const list = Array.from({ length: pool }, make);
       engine.scene.add(...list);
@@ -259,16 +260,20 @@ export class Effects {
     engine.add(spin, { layer: 'character', material: (_mesh, source) => source.name, castShadow: false });
     this.flying = spin;
     spin.visible = false;
+    this.ink = new Ink(this, engine);
     this.wheel = new Trail(this.flung, 'rastro-lua', 0.13, 0.7);
     engine.add(this.wheel.mesh, { layer: 'character', material: 'rastro-lua', castShadow: false });
     this.wheel.mesh.visible = false;
   }
   private readonly flying: Group;
+  /** Os comandos: tinta e luar. */
+  readonly ink: Ink;
 
   // ------------------------------------------------------------------------------------------------- peças guardadas
 
   /** Pega uma peça livre deste tipo, ou faz mais uma. */
-  private take(kind: string, make: () => Object3D, layer: 'detail' | 'character' = 'detail'): Object3D {
+  /** @internal */
+  take(kind: string, make: () => Object3D, layer: 'detail' | 'character' = 'detail'): Object3D {
     let pool = this.pools.get(kind);
     if (!pool) this.pools.set(kind, (pool = []));
     let o = pool.find((p) => !p.visible);
@@ -284,7 +289,7 @@ export class Effects {
 
   /** Faz tudo uma vez, visível, para a placa de vídeo já conhecer cada peça antes da luta. */
   warm(): () => void {
-    const all = [this.disc('aviso'), this.disc('alvo-lua'), this.lane(), this.sector(), this.wave('magia-lua'), this.wave('rastro-gelo'), this.star(), this.link(), this.spikes('cristal'), this.spikes('jorro'), this.spikes('espinho'), this.mote('moeda'), this.mote('centelha'), this.sphere(), this.blade(), this.gash(), this.corona(), this.rift()];
+    const all = [this.disc('aviso'), this.disc('alvo-lua'), this.lane(), this.sector(), this.wave('magia-lua'), this.wave('rastro-gelo'), this.star(), this.link(), this.spikes('cristal'), this.spikes('jorro'), this.spikes('espinho'), this.mote('moeda'), this.mote('centelha'), this.sphere(), this.blade(), this.gash(), this.corona(), this.rift(), ...this.ink.pieces()];
     this.stream.mesh.visible = this.flying.visible = true;
     const { time } = this.engine.weather, lamps = all.flatMap((o) => o.children.filter((c) => c instanceof PointLight));
     for (const l of lamps) l.visible = false;
@@ -372,7 +377,8 @@ export class Effects {
     });
   }
 
-  private run(time: number, step: (k: number) => void | false, end: () => void = () => {}): void { step(0); this.timed.add({ t: 0, time, step, end }); }
+  /** @internal */
+  run(time: number, step: (k: number) => void | false, end: () => void = () => {}): void { step(0); this.timed.add({ t: 0, time, step, end }); }
 
   // --------------------------------------------------------------------------------------------------------- comandos
 
@@ -573,7 +579,7 @@ export class Effects {
   }
 
   /** Da cena para quem olha: a câmera é ortográfica, e a direção é a mesma em toda parte. */
-  private toViewer(): Vector3 {
+  toViewer(): Vector3 {
     const { camera } = this.engine;
     camera.groundDirection(0, -1, this.view).multiplyScalar(Math.cos(camera.pitch)).y = Math.sin(camera.pitch);
     return this.view;
@@ -663,6 +669,7 @@ export class Effects {
     this.timed.clear();
     for (const t of this.trails) t.clear();
     this.wheel.clear();
+    this.ink.clear();
     this.stream.mesh.visible = this.flying.visible = false;
     for (const o of this.crescents.values()) o.visible = false;
     this.crescents.clear();

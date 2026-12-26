@@ -251,7 +251,7 @@ async function start(): Promise<Game> {
       for (const l of due) l.run();
       explorer.update(part, fight);
       for (const name of game.worlds.now.heard?.splice(0) ?? []) sound.play(name);
-      first = { x: first.x, z: first.z, holding: first.holding, look: first.look };
+      first = { x: first.x, z: first.z, holding: first.holding, keep: first.keep, look: first.look };
       dt -= part;
       if (!climbing) game.follow(part);
       if (fight.stage !== 'vitoria' && fight.stage !== 'derrota') tally.time += part;

@@ -133,6 +133,7 @@ export class Input {
     if (this.mouse.aims) o.look = under(this.mouse.x, this.mouse.y);
     else if (this.right.x || this.right.y) { const r = ground(this.right.x, this.right.y); o.look = { x: r.x * 6, z: r.z * 6 }; }
     o.holding = this.held.has('pesado') || !!this.buttons[PAD.pesado[0]];
+    o.keep = this.held.has('ataque') || !!this.buttons[PAD.ataque[0]];
     if (p.has('ataque')) o.attack = true;
     if (p.has('investida')) o.dash = true;
     if (p.has('pesado')) o.hard = true;

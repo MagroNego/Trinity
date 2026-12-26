@@ -114,6 +114,8 @@ export function chop(angle: number, side = 0): Pick<Stance, 'way' | 'edge'> {
 /** Correndo: a mão baixa, ao lado do quadril, e a lâmina rente ao chão, atrás dele. */
 export const SCYTHE_TOW = { hand: [-0.16, -0.5, -0.2], way: [-0.3, -0.3, -0.9] } as const satisfies TowOptions;
 
+/** Quanto dura uma volta do redemoinho. */
+export const REEL = 0.27;
 /** Um golpe: o clipe, e de que segundo a que segundo ele fere. */
 export interface Strike { clip: AnimationClip; from: number; to: number }
 
@@ -146,6 +148,8 @@ export interface ScytheMoves {
   /** O cabo atravessado à frente do corpo, e o empurrão que desvia o golpe. */
   guard: AnimationClip;
   deflect: AnimationClip;
+  /** Os comandos. `redemoinho` é uma volta só, sem emenda, e `pouso`, o fim dela. */
+  arts: Readonly<Record<'arrebenta' | 'redemoinho' | 'pouso' | 'eco' | 'noite', AnimationClip>>;
 }
 
 export function scytheMoves(humanoid: Object3D, idle: AnimationClip, fist: AnimationClip): ScytheMoves {
@@ -221,6 +225,17 @@ export function scytheMoves(humanoid: Object3D, idle: AnimationClip, fist: Anima
   const coil14: Stance = { grip: [-0.36, 0.86, 0.14], ...sweep(-2.0, -0.1, 1), low: 0.42, spin: -0.4, hips: [-0.03, -0.4, 0], turn: [0.2, -0.35, 0], bend: [0.18, -0.4, 0], left: [0.2, 0, 0.36, 0.2], right: [-0.26, 0, -0.2, -0.7] };
   const low14 = (spin: number): Stance => ({ grip: [0.14, 0.74, 0.46], ...sweep(0.9, -0.24, 1), low: 0.36, spin, hips: [0, -0.46, 0.04], turn: [0.24, 0.1, 0], bend: [0.26, 0.15, 0], look: [-0.2, 0, 0], left: [0.18, 0, 0.3, 0.3], right: [-0.36, 0.03, -0.42, -0.6] });
   const land14: Stance = { ...land2, hips: [0.02, -0.32, 0.08], grip: [0.3, 0.92, 0.34] };
+  // Comandos. A arrebentação vem de trás, por cima da cabeça, com os pés no chão; armada, a lâmina quase encosta nas costas.
+  const back20: Stance = { grip: [-0.18, 1.86, -0.08], ...chop(-1.95, -0.12), low: 0.38, hips: [0, -0.2, -0.08], turn: [-0.16, -0.15, 0], bend: [-0.3, -0.15, 0], look: [0.2, 0.1, 0], left: [0.16, 0, 0.42, 0.1], right: [-0.2, 0, -0.36, -0.5] };
+  const over20: Stance = { ...over3, grip: [-0.08, 1.9, 0.42], ...chop(0.35, -0.03), hips: [0, -0.08, 0.14], left: [0.17, 0, 0.6, 0.05], right: [-0.2, 0.05, -0.44, -0.4] };
+  // O redemoinho: ereto, com a foice toda para fora, na ponta dos pés.
+  const reel21 = (spin: number): Stance => ({ ...whirl(spin, 0.03), ...sweep(1.35, -0.05, 1), grip: [0.14, 1.06, 0.48], hips: [0, -0.12, 0.02], left: [0.12, 0.02, 0.12, 0.2], right: [-0.14, 0.14, -0.2, -0.2] });
+  // O eco: o corpo cai para trás e a foice fica na frente, ainda no lugar do golpe.
+  const slip22: Stance = { grip: [-0.16, 1.1, 0.5], ...sweep(-0.9, 0.12, 1), low: 0.4, hips: [0, -0.3, -0.16], turn: [-0.34, -0.1, 0], bend: [0.3, -0.15, 0], look: [0.1, 0.1, 0], left: [0.15, 0.06, 0.52, 0.1], right: [-0.18, 0.02, -0.12, -0.4] };
+  const plant22: Stance = { ...slip22, grip: [-0.4, 1.08, 0.14], ...sweep(-2.1, 0.1, 1), hips: [0, -0.32, -0.02], turn: [0.12, -0.3, 0], bend: [0.1, -0.3, 0], left: [0.18, 0, 0.42, 0.1], right: [-0.22, 0, -0.42, -0.6] };
+  // O fio da noite: agachado e quieto, a lâmina escondida atrás dele; e então já passou.
+  const hush23: Stance = { ...coil12, grip: [-0.44, 0.96, -0.12], ...sweep(-2.75, 0.02, 1), spin: -0.55, hips: [-0.04, -0.46, -0.02], turn: [0.34, -0.5, 0], bend: [0.2, -0.5, 0], look: [-0.2, 0.5, 0], left: [0.2, 0, 0.56, 0.1], right: [-0.26, 0, -0.44, -0.9] };
+  const gone23: Stance = { ...end12, ...sweep(2.3, 0.3, 1), hips: [0.05, -0.36, 0.3], left: [0.2, 0, 0.74, 0.15] };
   // Colher: a foice em pé, ao lado, e a lanterna que vai baixa à frente e sobe devagar, trazendo tudo.
   const reach15: Stance = { grip: [-0.4, 1.2, 0.12], way: [-0.12, 1, 0.04], edge: [1, 0, 0.1], free: [0.2, 0.92, 0.66], hips: [0, -0.24, 0.14], turn: [0.16, 0.12, 0], bend: [0.24, 0.12, 0], look: [0.12, 0, 0], left: [0.18, 0, 0.46, 0.1], right: [-0.22, 0, -0.3, -0.6] };
   const draw15: Stance = { ...reach15, free: [0.24, 1.52, 0.5], hips: [0, -0.08, 0.04], turn: [0, 0.05, 0], bend: [-0.08, 0.06, 0], look: [-0.12, 0, 0] };
@@ -245,6 +260,13 @@ export function scytheMoves(humanoid: Object3D, idle: AnimationClip, fist: Anima
       clip('Planta a foice', [[0, calm17], [0.7, plant17], [1.7, lean17], [3.4, plant17], [4.8, lean17], [5.7, plant17], [6.5, calm17]], 30),
       clip('Gira a foice', [[0, calm17], [0.5, wheel(-0.5)], [0.75, wheel(1.1)], [1, wheel(2.7)], [1.25, wheel(4.3)], [1.5, wheel(5.8)], [1.75, wheel(7.4)], [2, wheel(9)], [2.25, wheel(10.6)], [2.5, wheel(12.1)], [3.2, calm17]], 60),
     ],
+    arts: {
+      arrebenta: clip('Arrebentação', [[0, { ...back20, hips: [0, -0.1, -0.02] }], [0.1, back20], [0.14, back20], [0.2, over20], [0.26, hit3], [0.56, rest3]]),
+      redemoinho: clip('Redemoinho', [0, 1, 2, 3, 4, 5, 6].map((i) => [(i / 6) * REEL, reel21((i / 6) * Math.PI * 2)] as const)),
+      pouso: clip('Fim do redemoinho', [[0, { ...land2, spin: 0 }], [0.3, { ...rest2, spin: 0 }]]),
+      eco: clip('Eco', [[0, slip22], [0.16, slip22], [0.26, plant22], [0.4, plant22]]),
+      noite: clip('Fio da noite', [[0, coil12], [0.1, hush23], [0.33, { ...hush23, hips: [-0.04, -0.48, 0] }], [0.38, mid12], [0.42, gone23], [0.72, gone23], [0.92, end12]]),
+    },
     gather: clip('Colhe', [[0, reach15], [0.12, reach15], [0.4, draw15], [0.7, draw15]]),
     guard: clip('Guarda', [[0, ward11], [0.08, brace11], [0.24, brace11], [0.46, ward11]]),
     deflect: clip('Desvia', [[0, brace11], [0.07, push11], [0.2, cock11], [0.4, cock11]]),

@@ -9,6 +9,10 @@ O estado do jogo na versão 0.3.1. O que veio antes está em [mundo-e-menus.md](
   limite, e se um shader falhar a tela diz.
 - **Combate.** Sequência de cinco golpes, golpe carregado no meio dela, golpes no ar, magias que marcam e se juntam umas com as outras, e o
   *fervor*, que cresce com a sequência. Inimigo comum aguenta mais, avança e revida entre golpes; os primeiros chefes têm mais vida e dano.
+- **Comandos.** Quatro golpes saem dos mesmos dois botões conforme a direção em que ele anda, medida contra a mira (ou, sem mouse, contra o inimigo
+  mais perto): Arrebentação, Redemoinho, Eco e Fio da Noite. As regras estão em `src/game/arts.ts`, com custo em lua, recarga e tempos; recarregando,
+  o botão faz o golpe de sempre. Entram no meio da sequência sem quebrá-la, estouram ou põem a marca da lua, e se cancelam um no outro. O desenho é de
+  tinta escura com fios de luar (`src/game/ink.ts`), sempre com o meio limpo, e as peças em pé se viram para a câmera em qualquer direção.
 - **Espólios.** Cada caído larga o que tinha, com o nome por cima. **G** colhe com a lanterna: as letras do nome são sugadas pela chama.
 - **Equipamento.** **I** ou Tab: o corpo com os seis lugares, e cada item modelado, girando, em letras. As lojas mostram o mesmo.
 - **Câmera.** Segurar **Z** e rolar o mouse; também em Opções.

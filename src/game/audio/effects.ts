@@ -28,6 +28,14 @@ export const SOUNDS = {
   /** Duas magias se encontram: uma quinta aberta, bem clara, por cima de um baque. */
   uniao(c, o, t, v) { shimmer(c, o, t, [74, 81, 86, 90, 98], 0.022, 0.1 * v, 0, 1.5); tone(c, o, { t, f: 130, to: 44, fall: 0.5, peak: 0.55 * v }); gust(c, o, { t, f: 4200, to: 600, q: 0.8, fall: 0.35, peak: 0.36 * v }); },
   carregado(c, o, t, v) { shimmer(c, o, t, [81, 86], 0.03, 0.09 * v, 0, 0.7); },
+  /** A onda que quebra: um sopro que cresce, o estalo da crista e o peso da água. */
+  arrebenta(c, o, t, v, p) { swish(c, o, t, v, p, 1); gust(c, o, { t: t + 0.03, type: 'lowpass', f: 2600, to: 160, attack: 0.03, fall: 0.5, peak: 0.6 * v, pan: p }); tone(c, o, { t: t + 0.03, f: 118, to: 34, fall: 0.46, peak: 0.6 * v, pan: p }); shimmer(c, o, t + 0.02, [81, 88], 0.03, 0.04 * v, p, 0.8); },
+  /** Voltas no ar, cada uma um pouco mais aguda, de um ouvido ao outro. */
+  giro(c, o, t, v) { for (let i = 0; i < 6; i++) gust(c, o, { t: t + i * 0.135, f: 520 + 90 * i, to: 1500 + 190 * i, q: 1.8, attack: 0.05, fall: 0.09, peak: 0.26 * v, pan: i % 2 ? 0.55 : -0.55 }); tone(c, o, { t, f: 62, to: 96, attack: 0.15, hold: 0.4, fall: 0.35, peak: 0.2 * v }); },
+  eco(c, o, t, v, p) { gust(c, o, { t, f: 2800, to: 480, q: 1.1, attack: 0.02, fall: 0.24, peak: 0.34 * v, pan: p }); shimmer(c, o, t, [90, 86, 81], 0.045, 0.045 * v, -p, 0.5); },
+  /** O fôlego preso antes do fio da noite; e os cortes, que chegam todos juntos. */
+  silencio(c, o, t, v) { gust(c, o, { t, f: 2400, to: 260, q: 2.4, attack: 0.04, fall: 0.3, peak: 0.2 * v }); ring(c, o, { t: t + 0.02, f: 2093, fall: 0.6, peak: 0.05 * v, parts: [1, 2.01] }); },
+  noite(c, o, t, v) { for (let i = 0; i < 9; i++) gust(c, o, { t: t + i * 0.026, f: 2300 + 480 * (i % 4), to: 5200 - 260 * i, q: 2.6, attack: 0.008, fall: 0.055, peak: 0.3 * v, pan: ((i * 5) % 9) / 4.5 - 1 }); ring(c, o, { t: t + 0.05, f: 1480, fall: 1.2, peak: 0.11 * v }); tone(c, o, { t: t + 0.2, f: 98, to: 30, fall: 0.6, peak: 0.6 * v }); },
   arremesso(c, o, t, v, p) { for (let i = 0; i < 4; i++) gust(c, o, { t: t + i * 0.085, f: 1200, to: 2600, q: 2, attack: 0.03, fall: 0.06, peak: 0.24 * v * (1 - i * 0.16), pan: p * (1 - i * 0.2) }); },
   volta(c, o, t, v, p) { ring(c, o, { t, f: 880, fall: 0.25, peak: 0.08 * v, pan: p }); gust(c, o, { t, f: 1600, to: 500, fall: 0.08, peak: 0.24 * v, pan: p }); },
   sobe(c, o, t, v, p) { gust(c, o, { t, f: 420, to: 3000, q: 1, attack: 0.02, fall: 0.3, peak: 0.36 * v, pan: p }); tone(c, o, { t, f: 90, to: 240, fall: 0.24, peak: 0.24 * v, pan: p }); },

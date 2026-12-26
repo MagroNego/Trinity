@@ -9,7 +9,7 @@ import { part } from '../models/lamps';
 const POOL = 4, LIFE = 0.42;
 const at = new Vector3();
 
-interface Ghost { mesh: Mesh; left: number }
+interface Ghost { mesh: Mesh; left: number; life: number }
 
 export class Ghosts {
   private readonly parts: { mesh: Mesh; from: number; count: number }[] = [];
@@ -38,12 +38,12 @@ export class Ghosts {
       mesh.frustumCulled = false;
       engine.add(mesh, { layer: 'character', material: 'fantasma', castShadow: false });
       mesh.visible = false;
-      this.ghosts.push({ mesh, left: 0 });
+      this.ghosts.push({ mesh, left: 0, life: LIFE });
     }
   }
 
-  /** Deixa um vulto na pose de agora. */
-  leave(): void {
+  /** Deixa um vulto na pose de agora, por `life` segundos. */
+  leave(life = LIFE): void {
     const g = this.ghosts[this.next]!, p = g.mesh.geometry.getAttribute('position') as BufferAttribute, out = p.array as Float32Array;
     this.next = (this.next + 1) % POOL;
     for (const { mesh, from, count } of this.parts) {
@@ -62,7 +62,7 @@ export class Ghosts {
       }
     }
     p.needsUpdate = true;
-    g.left = LIFE;
+    g.left = g.life = life;
     g.mesh.visible = true;
   }
 
@@ -71,7 +71,7 @@ export class Ghosts {
       if (g.left <= 0) continue;
       g.left -= dt;
       g.mesh.visible = g.left > 0;
-      const k = 1 - Math.max(0, g.left) / LIFE;
+      const k = 1 - Math.max(0, g.left) / g.life;
       this.engine.look(g.mesh, { color: '#4a86ff', flash: 0.35 * k, vanish: 0.3 + 0.7 * k ** 1.4 });
     }
   }
