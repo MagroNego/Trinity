@@ -41,8 +41,13 @@ O Trinity passa a ser um jogo de mundo aberto. Este documento separa o que já e
 - **Vida**: doze bandos de corvos que levantam voo, espantalhos, feno, carroças, nichos com vela, barcos e um segundo moinho, que já estava parado antes.
 - **O tempo muda andando**: a chuva começa na mata e aperta até a vila, sem cortina.
 - **As estradas valem nos dois sentidos** até a Praça do Portal, o Passo e o Refúgio, que ainda são lugares à parte, com cortina.
-- **Letra miúda**, no perfil Cinema: mata, piso e parede de pedra na grade fina, e a laje aparece pelo tom e pela junta. Na cisterna, o quadro ficou 9% mais caro,
-  medido sem placa de vídeo, com a mesma troca de letra andando.
+- **Inimigos com sangue frio** (`tier.nerve`): no Bosque, nas masmorras e torre acima, revidam depois de menos cortes e descansam menos. Às vezes
+  seguram a arma no alto e, solto o golpe, saltam até 2,6 m a mais atrás de quem fugiu cedo. O sinal de aparar só acende na hora certa.
+- **Casa e moinho se desfazem** em letras quando ficam entre a câmera e ele, e voltam quando ele sai.
+- **A colheita** escreve o nome do dom grande no ar, com as próprias letras, e a lanterna o desfia.
+- **Letra miúda**, no perfil Cinema: mata, piso e parede de pedra na grade fina, e a laje aparece pelo tom e pela junta. Custa mais onde o
+  piso cobre a tela. Tempo de quadro em 1280 × 720, **sem placa de vídeo** (só vale como comparação entre versões), da 0.4.3 para a 0.4.4: cisterna 443 → 484 ms,
+  Bosque 203 → 385, Passo 250 → 456, andar IV 259 → 400, Refúgio 407 → 625. Desliga-se em Opções, em Letra miúda.
 - **Na mata**, só com copas, moitas e pedras: com a câmera andando, a troca de letra nessa grade caiu de 0,13% para 0,009%
   das células por quadro; em troca o quadro ficou de 11 a 18% mais caro, medido sem placa de vídeo. Desliga-se em Opções.
 

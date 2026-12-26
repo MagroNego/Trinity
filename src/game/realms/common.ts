@@ -269,7 +269,8 @@ export const REALM_MATERIALS: Record<string, AsciiMaterialDef> = {
   'agua-parada': { glyphs: ' .:~=', color: '#5f93b8', core: '#cfe9f7', ink: [0.1, 0.6], variety: 0.6, shade: 1, fill: 0.5, mirror: 0.6, contour: 0, crease: 0, hold: 0.4, detail: { size: [0.3, 0.3, 0.3], strength: 0.6, flow: [0.05, 0, 0.08] } },
   // Inverno.
   nevado: { glyphs: ` .,'\`:;*`, color: '#dce6f4', ink: [0.04, 0.7], gamma: 3.4, variety: 2.2, shade: 1, fill: 0.62, contour: 0, pattern: { kind: 'tufts', size: [1.9, 0.8], strength: 0.7, relief: 0.8, grain: 0.7, tint: '#a9c0dd' } },
-  'neve-pisada': { glyphs: `.,'\`:;=+ox`, color: '#9db0cc', ink: [0.08, 0.76], gamma: 2.6, variety: 2.4, shade: 1, fill: 0.5, contour: 0, pattern: { kind: 'tufts', size: [0.5, 0.3], strength: 0.8, relief: 0.6, grain: 0.8, tint: '#7f8fae' } },
+  // Pisada, ela é mais escura e batida: quem mostra a trilha é o tom, e a letra é só migalha.
+  'neve-pisada': { glyphs: ` .,'\`:;*`, color: '#9db0cc', ink: [0.05, 0.62], gamma: 2.8, variety: 1.6, shade: 1, fill: 0.64, contour: 0, pattern: { kind: 'tufts', size: [0.5, 0.3], strength: 0.8, relief: 0.6, grain: 0.8, tint: '#7f8fae' } },
   'gelo-lago': { glyphs: `.,:;=+x`, color: '#6f9cc6', core: '#dff3ff', ink: [0.04, 0.62], gamma: 3, variety: 1.4, shade: 1, fill: 0.55, mirror: 0.72, contour: 0, pattern: { kind: 'cells', size: [2.6, 2.1], strength: 0.75, relief: 0.35, grain: 0.15, tint: '#4d78ad' } },
   'telha-neve': { glyphs: '#%&8UuOo0nmC=+:;.', color: '#d3deec', ink: [0.2, 0.9], gamma: 1.2, variety: 0.9, contour: 1.1, crease: 0.8, pattern: { kind: 'tiles', size: [0.3, 0.27], strength: 0.6, relief: 0.6, tint: '#9db2cc' } },
   'pedra-neve': { glyphs: '.:~=+*oxs0%#8@', color: '#b9c6da', ink: [0, 1], gamma: 1.2, variety: 1.1, fill: 0.34, shade: 1, contour: 0, crease: 0, pattern: { kind: 'cells', size: [0.4, 0.28], strength: 0.55, relief: 0.9, grain: 0.8, tint: '#8291ae' } },
