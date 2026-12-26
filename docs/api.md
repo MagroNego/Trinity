@@ -118,6 +118,7 @@ const engine = new AsciiEngine({ canvas, width: 1920, height: 1080 });
 |---|---|
 | `add(objeto, opções)` | Põe o objeto na cena com materiais ASCII e o devolve |
 | `remove(objeto)` | Tira da cena e devolve os materiais originais. Geometrias e texturas continuam sendo do jogo |
+| `fine(material)` | Função do jogo: diz que materiais vão para a grade fina mesmo quando `add` pede o cenário. Padrão: nenhum |
 | `contact(objeto, raio, altura?)` | Escurece o chão em volta do objeto. Veja [Luzes e sombras](#luzes-e-sombras) |
 | `look(objeto, { flash?, vanish?, color? })` | Muda a aparência de um objeto adicionado, sem trocar o material. `flash`, de 0 a 1, puxa tudo para `color`: é o clarão de quem levou um golpe. `vanish`, de 0 a 1, desfaz o corpo em pedaços, com a borda na mesma cor. O que não for dito fica como está |
 | `through(objeto, tapam, material)` | Mostra o vulto do objeto através dos personagens da lista `tapam`: onde um deles o cobre, a forma aparece numa cor só, com contorno. O cenário continua tapando. O material precisa de `glow`, porque o vulto não recebe luz. Lista vazia desliga. Só para a grade `character` |

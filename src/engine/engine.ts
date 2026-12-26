@@ -249,13 +249,12 @@ export class AsciiEngine {
     object.traverse((o) => {
       if (!(o as Mesh).isMesh) return;
       const mesh = o as Mesh, casts = options.castShadow ?? true, first = Array.isArray(mesh.material) ? mesh.material[0]! : mesh.material;
-      const asked = typeof options.layer === 'function' ? options.layer(mesh, first) : options.layer ?? 'scenery';
-      const layer = asked === 'scenery' && this.fine(typeof options.material === 'string' ? options.material : options.material(mesh, first)) ? 'detail' : asked;
+      const names = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((m) => (typeof options.material === 'string' ? options.material : options.material(mesh, m)));
+      const asked = typeof options.layer === 'function' ? options.layer(mesh, first) : options.layer ?? 'scenery', layer = asked === 'scenery' && this.fine(names[0]!) ? 'detail' : asked;
       mesh.layers.set(THREE_LAYER[layer]);
       if (typeof casts === 'function' ? casts(mesh) : casts) mesh.layers.enable(CASTERS);
       this.originals.set(mesh, mesh.material);
-      const pick = (m: Material) => this.surface(layer, typeof options.material === 'string' ? options.material : options.material(mesh, m));
-      mesh.material = Array.isArray(mesh.material) ? mesh.material.map(pick) : pick(mesh.material);
+      mesh.material = Array.isArray(mesh.material) ? names.map((n) => this.surface(layer, n)) : this.surface(layer, names[0]!);
       mesh.onBeforeRender = (_r, _s, _c, _g, material) => {
         const m = material as ShaderMaterial;
         if (!m.uniforms.uObjectId) return; // passe de sombra
