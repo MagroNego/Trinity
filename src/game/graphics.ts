@@ -7,6 +7,8 @@ export interface Graphics {
   scale: number;
   /** Células menores no quadro inteiro: 10 x 16 no cenário e 5 x 8 nos personagens. São 44% de células a mais. */
   fine: boolean;
+  /** A mata na grade fina. Só vale quando o jogo é montado. */
+  dense: boolean;
   glow: number;
   reflections: number;
   focus: number;
@@ -19,9 +21,9 @@ export interface Graphics {
 }
 export type Quality = 'leve' | 'equilibrado' | 'cinema';
 export const PROFILES: Readonly<Record<Quality, Graphics>> = {
-  leve: { scale: 0.75, fine: false, glow: 0.7, reflections: 0, focus: 0, motion: 0, shafts: 0, mix: 0, shadows: true, shake: 1 },
-  equilibrado: { scale: 1, fine: false, glow: 0.8, reflections: 1, focus: 0.15, motion: 0.7, shafts: 0, mix: 0, shadows: true, shake: 1 },
-  cinema: { scale: 1, fine: true, glow: 0.8, reflections: 1, focus: 0.2, motion: 1, shafts: 1, mix: 0, shadows: true, shake: 1 },
+  leve: { scale: 0.75, fine: false, dense: false, glow: 0.7, reflections: 0, focus: 0, motion: 0, shafts: 0, mix: 0, shadows: true, shake: 1 },
+  equilibrado: { scale: 1, fine: false, dense: false, glow: 0.8, reflections: 1, focus: 0.15, motion: 0.7, shafts: 0, mix: 0, shadows: true, shake: 1 },
+  cinema: { scale: 1, fine: true, dense: true, glow: 0.8, reflections: 1, focus: 0.2, motion: 1, shafts: 1, mix: 0, shadows: true, shake: 1 },
 };
 
 /** Menor que isto, a letra do personagem deixa de se ler e vira textura. */

@@ -35,6 +35,8 @@ export const SOUNDS = {
   fenda(c, o, t, v, p) { gust(c, o, { t, f: 700, to: 180, q: 0.7, fall: 0.45, peak: 0.42 * v, pan: p }); for (let i = 0; i < 5; i++) gust(c, o, { t: t + 0.03 + i * 0.045, f: 2600 - i * 260, q: 4, fall: 0.03, peak: 0.2 * v, pan: p }); },
   ferido(c, o, t, v) { tone(c, o, { t, f: 210, to: 74, type: 'triangle', fall: 0.24, peak: 0.42 * v }); gust(c, o, { t, f: 800, to: 260, q: 0.8, fall: 0.18, peak: 0.44 * v }); },
   queda(c, o, t, v) { tone(c, o, { t, f: hz(50), to: hz(26), attack: 0.02, hold: 0.2, fall: 2.4, peak: 0.42 * v }); shimmer(c, o, t + 0.15, [74, 69, 65, 62], 0.24, 0.06 * v, 0, 2); },
+  /** Três ou quatro grasnos roucos, cada um de um lado, e o bater de asas. */
+  corvo(c, o, t, v) { [[0, 560, -0.4], [0.16, 640, 0.3], [0.3, 510, 0], [0.52, 600, 0.6]].forEach(([d, f, p]) => { tone(c, o, { t: t + d!, f: f!, to: f! * 0.66, type: 'sawtooth', low: 1500, attack: 0.012, fall: 0.13, peak: 0.07 * v, pan: p! }); gust(c, o, { t: t + d!, f: 1900, to: 1100, q: 2.4, fall: 0.12, peak: 0.1 * v, pan: p! }); }); for (let i = 0; i < 9; i++) gust(c, o, { t: t + 0.05 + i * 0.075, f: 620, to: 260, q: 0.9, fall: 0.05, peak: 0.12 * v * (1 - i / 11), pan: ((i * 0.37) % 1) - 0.5 }); },
   morte(c, o, t, v, p) { gust(c, o, { t, f: 900, to: 220, q: 1.4, attack: 0.05, fall: 0.6, peak: 0.24 * v, pan: p }); shimmer(c, o, t + 0.08, [79, 74], 0.09, 0.025 * v, p, 0.9); },
   nasce(c, o, t, v, p) { gust(c, o, { t, type: 'lowpass', f: 160, to: 900, attack: 0.3, fall: 0.35, peak: 0.3 * v, pan: p }); },
   /** Quem vai bater: um tique seco, sempre igual, para se ouvir sem olhar. */

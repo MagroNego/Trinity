@@ -5,6 +5,7 @@ import { createGame, type Game } from '../game/game';
 import { PROFILES, type Quality } from '../game/graphics';
 import { isRealm } from '../game/realms';
 import { CELL_OPTIONS, createDemoScene, parseMood } from './scene';
+import { forest } from '../models/nature';
 import { Land } from '../world/land';
 import { routeAt, ROUTE_SECONDS } from './walker';
 
@@ -28,6 +29,8 @@ async function fight(quality: Quality, place: string, walk = false): Promise<{ e
     const own = document.createElement('canvas');
     canvas.after(own);
     canvas.style.display = 'none';
+    // A mata entra na grade do primeiro perfil medido: trocar no meio pediria montar tudo de novo.
+    forest.dense = PROFILES[quality].dense;
     game = await createGame(own, 1920, 1080);
   }
   const g = game, bot = createBot(), { scale } = PROFILES[quality];

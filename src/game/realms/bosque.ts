@@ -1,4 +1,6 @@
 /** O Bosque das Folhas: uma região inteira de outono parado. O que há nela está em `src/world/bosque.ts`; aqui se monta o que se vê. */
+import { boat, cart, Crows, haystack, scarecrow, shrine } from '../../models/life';
+import { FIELDS, FLOCKS, LEAVINGS, OLD_MILL } from '../../world/bosque';
 import { REFUGIO_AIR } from './refugio';
 import { VILA_AIR } from './vila';
 import { CylinderGeometry, type Object3D, Shape, ShapeGeometry, Vector2 } from 'three';
@@ -103,9 +105,18 @@ export function bosque(engine: AsciiEngine): Realm {
   site.build(well(), 30.2, 109.4);
   for (const [o, u, v] of [[barrel(), 33.4, 106.9], [barrel(0.6, 0.21), 33, 107.3], [woodpile(3), 24.4, 107.4]] as const) site.build(o, u, v);
   const clear = (cu: number, cv: number) => (x: number, z: number) => { const p = site.at(cu + x, cv + z); return bosqueLand.roads.near(p.x, p.z).edge < 0.7 || bosqueLand.shore(p.x, p.z) < 1; };
-  for (const [u, v, w, d] of [[17, 115, 17, 9], [36, 118, 16, 8], [18, 126, 16, 6]] as const) site.raw(place(wheat(w, d, clear(u, v)), site.at(u, v)), { material: byName, layer: 'detail', castShadow: false });
+  for (const [u, v, w, d] of FIELDS) site.raw(place(wheat(w, d, clear(u, v)), site.at(u, v)), { material: byName, layer: 'detail', castShadow: false });
   site.build(fence([[0, 0], [2.4, 0.1], [4.8, 0], [7.2, 0.1]]), 9, 109.6);
   site.build(fence([[0, 0], [2.4, -0.1], [4.8, 0]]), 40.2, 111.8);
+  // O outro moinho, o velho: um dia as pás dele já tinham parado.
+  const old = windmill();
+  old.turn(0.95);
+  site.build(old.object, ...OLD_MILL, FACING + 0.3);
+  // O que as pessoas deixaram, e quem ficou com o lugar.
+  const made = { espantalho: scarecrow, feno: haystack, carroca: cart, nicho: shrine, barco: boat } as const;
+  for (const [kind, u, v, turn] of LEAVINGS) { site.build(made[kind](), u, v, FACING + turn, kind === 'feno' ? 'scenery' : 'detail'); if (kind === 'nicho') site.light(lamp(0.42, 'vidro-quente', '#ffb066', 3.4, 5), u + 0.62, v + 0.2, FACING + turn); }
+  const flocks = FLOCKS.map(([u, v, count], i) => new Crows(site.at(u, v), count, i * 13 + 5));
+  for (const f of flocks) site.raw(f.object, { material: 'corvo', layer: 'detail', castShadow: false });
   // A boca da mina.
   site.build(mineMouth(), 99, 59.4, FACING, null);
   for (const s of [-4.2, 4.4]) site.light(lamp(1.7, 'vidro-quente', '#ffb066', 7, 7), 99 + s, 63.3, FACING);
@@ -132,16 +143,18 @@ export function bosque(engine: AsciiEngine): Realm {
     wet: 0, rain: 0, wind: [0.5, -0.15], fog: { density: 0.05, height: 0.6, patches: 0.4, color: '#8d92b4' },
     grade: { saturation: 0.95, contrast: 1.08, light: [1.02, 1, 0.97], shadow: [0.008, 0.012, 0.045] }, shafts: 0.1, halos: 0.3, lamp: 0.2,
   }, [{ at: site.at(fu + PERCH[0], fv + PERCH[1]), up: 1.4, zoom: 120 }, { at: site.at(au, -1), up: 1.2, zoom: 96 }]);
+  const heard: 'corvo'[] = [];
   let spin = 0.42, free = 0;
   return {
     // Mais longe que num corredor: numa terra aberta é preciso ver em volta.
-    ...realm, terrain, zoom: [138, 146],
+    ...realm, terrain, heard, zoom: [138, 146],
     // Perto das saídas o tempo já é o do vizinho: a chuva começa antes da Vila.
     near: [{ at: bosqueLand.mark('saida-vila'), r: 42, most: 0.9, air: VILA_AIR, place: 'vila' }, { at: bosqueLand.mark('saida-refugio'), r: 30, most: 0.6, air: REFUGIO_AIR, place: 'refugio' }],
     // Perto do que é grande, o quadro abre: a cachoeira, o moinho, a boca da mina e a árvore.
-    views: [{ at: site.at(20.2, 3), r: 4.6, zoom: 84, up: 3.6, lift: 1.4 }, { at: site.at(mu, mv + 5), r: 6, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(99, 64), r: 4.2, zoom: 112, up: 1.6, lift: 0.4 }, { at: site.at(-116, 112.6), r: 5, zoom: 88, up: 3.4, lift: 1.2 }, { at: site.at(12, 188.4), r: 4.4, zoom: 112, up: 1.2, lift: 0.3 }, { at: site.at(tu, tv + 0.6), r: 6.4, zoom: 88, up: 2.6, lift: 0.8 }],
+    views: [{ at: site.at(20.2, 3), r: 4.6, zoom: 84, up: 3.6, lift: 1.4 }, { at: site.at(mu, mv + 5), r: 6, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(OLD_MILL[0], OLD_MILL[1] + 5.4), r: 5, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(99, 64), r: 4.2, zoom: 112, up: 1.6, lift: 0.4 }, { at: site.at(-116, 112.6), r: 5, zoom: 88, up: 3.4, lift: 1.2 }, { at: site.at(12, 188.4), r: 4.4, zoom: 112, up: 1.2, lift: 0.3 }, { at: site.at(tu, tv + 0.6), r: 6.4, zoom: 88, up: 2.6, lift: 0.8 }],
     update(time, dt, hero) {
       realm.update(time, dt, hero);
+      for (const f of flocks) if (f.update(time, dt, hero)) heard.push('corvo');
       const { target } = engine.camera;
       terrain.around(target.x, target.z, dt === 0);
       terrain.part(hero.x, hero.z, dt === 0 ? Infinity : dt);

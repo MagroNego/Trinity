@@ -245,8 +245,10 @@ export function grass(seed: number, size = 0.34, blades = 9, material = 'capim')
   return new Group().add(mesh(material, [out.build()]));
 }
 
-/** Lâminas finas vão para a grade fina, onde cabem duas ou três por célula da grande. */
-export const natureLayer = (_mesh: Mesh, source: { name: string }) => (/^(capim|junco|taboa|ninfeia|flor-dagua)$/.test(source.name) ? 'detail' : 'scenery');
+/** Copas, moitas, troncos e pedras em letras pequenas: quatro por célula da grande, e a forma aparece. Vale para o que for posto na cena depois. */
+export const forest = { dense: false };
+/** Lâminas finas vão sempre para a grade fina, onde cabem duas ou três por célula da grande. */
+export const natureLayer = (_mesh: Mesh, source: { name: string }) => ((forest.dense ? /^(capim.*|junco|taboa|ninfeia|flor-dagua|folha.*|arbusto|tronco|pedra)$/ : /^(capim|junco|taboa|ninfeia|flor-dagua)$/).test(source.name) ? 'detail' : 'scenery');
 
 /** Moita de flores baixas: `count` flores espalhadas num raio, todas da mesma cor (`branca`, `amarela` ou `roxa`). */
 export function flowers(seed: number, kind: 'branca' | 'amarela' | 'roxa', count = 9, radius = 0.7): Group {
