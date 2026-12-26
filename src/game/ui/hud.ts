@@ -11,7 +11,8 @@ import { type Fighting, keyMark, PAD, type Settings } from './settings';
 import type { Skin } from './skin';
 
 /** Quanto tempo a sequência espera o próximo acerto. */
-const CHAIN = 2.2;
+/** Como a tela chama cada encontro de magias, e cada grau do fervor. */
+const UNIONS = { estouro: 'Estouro lunar', conjuncao: 'Conjunção', mare: 'Maré', serra: 'Serra', total: 'Eclipse total' } as const, FERVORS = ['', 'acesa', 'viva', 'em chamas'] as const;
 /** Quanto tempo a bolsa e um despojo ficam à vista depois de ganhos. */
 const PURSE = 4.5, FOUND = 3.6;
 export interface Tally { time: number; hits: number; best: number; hurt: number; evades: number; parries: number; falls: number }
@@ -35,7 +36,6 @@ export class Hud {
   /** O que a bolsa mostra, contando até o que ele tem de verdade, e há quanto tempo mudou. */
   private readonly sum = { coins: -1, sparks: -1, t: 9 };
   private combo = 0;
-  private wait = 0;
   /** O que cada barra mostra, e o rastro do que acabou de perder. */
   private readonly life = { now: 1, ghost: 1 };
   private readonly foe = { now: 1, ghost: 1 };
@@ -65,12 +65,14 @@ export class Hud {
   /** O que aconteceu neste passo: alimenta a sequência e o placar. */
   react(events: readonly GameEvent[], tally: Tally): void {
     for (const e of events) {
-      if (e.type === 'acerto') { tally.hits++; this.combo++; this.wait = CHAIN; tally.best = Math.max(tally.best, this.combo); this.tale.n = this.combo; this.tale.beat = 1; }
-      else if (e.type === 'ferido') { tally.hurt += e.damage; this.combo = 0; }
+      if (e.type === 'acerto') { tally.hits++; this.combo++; tally.best = Math.max(tally.best, this.combo); this.tale.n = this.combo; this.tale.beat = 1; }
+      else if (e.type === 'ferido') tally.hurt += e.damage;
       else if (e.type === 'esquiva') { tally.evades++; this.shout('Esquiva exata'); }
       else if (e.type === 'aparou') { tally.parries++; this.shout('Aparou'); }
       else if (e.type === 'contra') this.shout('Contra ataque');
       else if (e.type === 'joelhos') this.shout('Caiu');
+      else if (e.type === 'uniao') this.shout(UNIONS[e.union]);
+      else if (e.type === 'fervor') this.shout(`Lanterna ${FERVORS[e.level]}`);
       else if (e.type === 'despojo' && e.loot) this.found(e.count > 1 ? `${e.count} ${LOOT[e.loot].many}` : LOOT[e.loot].name);
     }
   }
@@ -101,8 +103,9 @@ export class Hud {
       p.e.classList.toggle('pronto', ready || p.lit);
       this.write(p.e, this.pad ? PAD[p.id][1].replace('Direcional ', '') : keyMark(this.settings.keys[p.id]));
     }
-    this.wait -= dt;
-    if (this.wait <= 0) this.combo = 0;
+    // Quem conta são as regras: um golpe levado ou três segundos sem acertar zeram.
+    if (!fight.streak.n) this.combo = 0;
+    this.write(this.chain, fight.fervor ? `golpes  ·  lanterna ${FERVORS[fight.fervor]}` : 'golpes');
     this.chain.classList.toggle('on', this.combo > 1);
     const { tale, big } = this, here = this.boss(fight), ease = (v: number, on: boolean, time: number) => Math.min(1, Math.max(0, v + (on ? dt : -dt) / time));
     tale.beat *= Math.exp(-9 * dt);

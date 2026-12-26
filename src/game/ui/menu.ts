@@ -3,6 +3,7 @@ import { FOLK, type NeighborId } from '../folk';
 import { type Graphics, PROFILES, type Quality } from '../graphics';
 import type { Journey } from '../journey';
 import { REALMS, type RealmId } from '../realms';
+import { SPELLS } from '../rules';
 import { FLOORS } from '../tower';
 import { mix, MOONLIGHT, NIGHT, PALE, smooth } from './cells';
 import { el } from './dom';
@@ -53,26 +54,34 @@ const ACTIONS: readonly (readonly [Action, string, string])[] = [
   ...([['ataque', 'Ataque normal'], ['pesado', 'Ataque carregado'], ['investida', 'Investida'], ['aparar', 'Aparar'], ['crescente', 'Crescente'], ['constelacao', 'Constelação'], ['eclipse', 'Eclipse'], ['encanto', 'Lâmina acesa'], ['lua', 'Lua cheia']] as const).map(([a, name]) => [a, name, PAD[a][1]] as const),
   ['falar', 'Falar', PAD.falar[1]], ['camera', 'Câmera: segure e gire a roda do mouse', PAD.camera[1]], ['pausa', 'Pausa', 'Menu'],
 ];
-/** O que cada ordem de toques faz: `L` é o golpe normal, `P` o pesado, `S` o pesado segurado, `I` a investida, `A` aparar. */
+const PRESS = { L: 'ataque', P: 'pesado', S: 'pesado', I: 'investida', A: 'aparar', Q: 'crescente', E: 'constelacao', F: 'eclipse', C: 'encanto', R: 'lua' } as const satisfies Record<string, Action>;
+/** O que cada ordem de toques faz: as magias vão pela letra da tecla de fábrica; `L` é o golpe normal, `P` o pesado, `S` o pesado segurado, `I` a investida, `A` aparar. */
 const COMBOS: readonly (readonly [keys: string, name: string, about: string])[] = [
-  ['LLL', 'Ceifa', 'Corte, giro e salto. O terceiro é o que mais fere.'],
+  ['LLLLL', 'Ceifa', 'Corte, giro, revés, rasteira e salto. Magia e investida no meio não quebram a sequência.'],
   ['S', 'Ataque carregado', 'Segure e solte. Cheio, fere o dobro e racha o chão. Vale também para o moinho e o cometa.'],
   ['LP', 'Moinho', 'Duas voltas inteiras: pega todos em volta, duas vezes.'],
   ['LLP', 'Cometa', 'Cai do alto e racha o chão; a fenda corre em linha reta.'],
-  ['P', 'Ceifa que sobe', 'Um corte de baixo para cima, que abre a guarda.'],
-  ['PLL', 'Colheita', 'O pesado primeiro, depois o giro e o salto.'],
+  ['P', 'Ceifa que sobe', 'Joga para cima quem não é pesado. Quem abriu a guarda sobe também, seja quem for.'],
+  ['PLLP', 'Colheita no ar', 'Joga para cima, segura lá com cortes leves, e um pesado crava no chão e fere em volta.'],
+  ['LLLP', 'Ceifa no meio', 'Três cortes e o inimigo sobe: a sequência continua no ar.'],
   ['LPP', 'Moinho e cometa', 'As duas voltas e, sem pousar, a queda. É o que mais fere de perto.'],
   ['AL', 'Contra-ataque', 'Apare na hora em que o inimigo acende e golpeie: um salto até ele e o corte mais forte da foice.'],
   ['IL', 'Rasgo', 'O golpe no meio da investida corta todos no caminho.'],
   ['IP', 'Arremesso', 'O pesado logo depois da investida: a foice vai, volta, e fere nas duas.'],
+  ['QLLLLL', 'Estouro lunar', 'A crescente e a constelação marcam. O salto, o cometa, o contra-ataque ou o golpe cheio estouram a marca, ferem em volta e adiantam as magias.'],
+  ['QE', 'Conjunção', 'A constelação em quem a crescente já marcou fere mais e salta para o inimigo ao lado.'],
+  ['FQ', 'Maré', 'A crescente que entra no eclipse volta, no estouro, em várias, para todos os lados. Cabem três.'],
+  ['FIP', 'Serra', 'A foice arremessada por dentro do eclipse deixa um corte girando nele: morde três vezes mais.'],
+  ['FR', 'Eclipse total', 'A lua cheia chamada perto de um eclipse cai no meio dele, mais depressa, maior e mais forte.'],
+  ['CLLLLL', 'Ceifa acesa', 'Com a lâmina acesa, cada finalização solta uma crescente de graça.'],
 ];
 const ABOUT: Partial<Record<Action, string>> = {
-  ataque: 'Três golpes em sequência, cada um com a sua janela curta. No meio da investida, vira um corte que pega todos no caminho.',
+  ataque: 'Cinco golpes em sequência, cada um com a sua janela curta. No meio da investida, vira um corte que pega todos no caminho.',
   pesado: 'Segure: a lanterna enche a lâmina, e ao soltar o golpe fere até o dobro e racha o chão. Num toque curto, sai na hora e vira combo.',
   investida: 'Três seguidas, depois recarrega. Sair na hora exata de um golpe deixa o mundo lento, devolve a investida e enche a lua.',
   aparar: 'Quem vai bater acende um instante antes: aparar ali desvia o golpe, abre a guarda dele e enche a lua. Vale para os golpes da valquíria, menos o salto. Errar deixa você parado.',
-  crescente: 'Uma lua fina que atravessa todos na linha. Gasta 15 de lua.', constelacao: 'Marca até seis inimigos e estoura todos juntos. Gasta 35 de lua.',
-  eclipse: 'Um sol negro que puxa todos para o meio e estoura. Gasta 45 de lua.', encanto: 'A lanterna acende a foice por sete segundos: fere mais, alcança mais, e a crescente sai em leque. Gasta 25 de lua.', lua: 'Derruba a lua inteira onde a luta está. Precisa da barra cheia.',
+  crescente: `Uma lua fina que atravessa todos na linha. Marca quem fere. Gasta ${SPELLS.crescente.cost} de lua.`, constelacao: `Marca até seis inimigos e estoura todos juntos. Gasta ${SPELLS.constelacao.cost} de lua.`,
+  eclipse: `Um sol negro que puxa todos para o meio e estoura. Gasta ${SPELLS.eclipse.cost} de lua.`, encanto: `A lanterna acende a foice por sete segundos: fere mais, alcança mais, a crescente sai em leque, e cada finalização solta uma. Gasta ${SPELLS.encanto.cost} de lua.`, lua: 'Derruba a lua inteira onde a luta está. Precisa da barra cheia.',
   camera: 'Com ela apertada, a roda do mouse aproxima e afasta. A distância fica guardada; em Opções também dá para mexer.',
   falar: 'No refúgio, abre a conversa com quem está perto. O golpe normal também serve.',
 };
@@ -198,7 +207,7 @@ export class Menu {
       case 'derrota': return [{ name: 'Levantar', about: 'volta à entrada da arena, na mesma onda', go: () => host.retry() }, haven('gastar o que juntou e voltar mais forte'), { name: 'Sair', about: 'volta ao título; o capítulo fica guardado', go: () => host.leave() }];
       case 'vitoria': return [haven(this.host.journey.crowned ? 'gastar o que ganhou; todos os andares continuam abertos' : 'gastar o que ganhou; a escada da torre espera'), { name: 'Enfrentar de novo', about: 'o mesmo inimigo, outra vez', go: () => host.retry() }, { name: 'Capítulos', about: 'escolher outro lugar', go: () => this.push('capitulos') }, { name: 'Sair', about: 'volta ao título', go: () => host.leave() }];
       case 'capitulos': return REALMS.map((r) => ({ name: r.name, about: r.line, go: () => host.start(r.id) }));
-      case 'combos': return COMBOS.map(([keys, name, about]) => ({ name, about, value: () => [...keys].map((k) => { const a = ({ L: 'ataque', P: 'pesado', S: 'pesado', I: 'investida', A: 'aparar' } as const)[k as 'L' | 'P' | 'S' | 'I' | 'A']; return `${k === 'S' ? '<em class="segura">segurar</em>' : ''}<span class="golpe${a === 'pesado' ? ' forte' : ''}">${this.pad ? ACTIONS.find(([id]) => id === a)![2] : keyMark(settings.keys[a])}</span>`; }).join('') }));
+      case 'combos': return COMBOS.map(([keys, name, about]) => ({ name, about, value: () => [...keys].map((k) => { const a = PRESS[k as keyof typeof PRESS]; return `${k === 'S' ? '<em class="segura">segurar</em>' : ''}<span class="golpe${a === 'pesado' ? ' forte' : ''}">${this.pad ? ACTIONS.find(([id]) => id === a)![2] : keyMark(settings.keys[a])}</span>`; }).join('') }));
       case 'loja': return shopRows(desk, this.who, () => this.push('vender'));
       case 'vender': return sellRows(desk);
       case 'mochila': return packRows(desk);

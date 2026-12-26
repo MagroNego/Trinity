@@ -19,7 +19,7 @@ import { Puppet } from './puppet';
 import { createWorlds, type RealmId, REALMS, type Worlds } from './realms';
 import { FACING } from './realms/common';
 import { floorOf, FLOORS } from './tower';
-import { type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, LANES, lastCut, type Orders, PARRY, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
+import { AIR, type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, LANES, lastCut, type Orders, PARRY, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
 
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
 const SHOTS = { caminho: 172, arena: 146, chefe: 112, conversa: 236 } as const;
@@ -74,6 +74,8 @@ export interface Game {
 const TELL = '#ffd9a0';
 /** O gesto de cada magia. Em todas a lanterna vem à frente antes de a foice se mexer. */
 const GESTURE = { crescente: 'sling', constelacao: 'cast', eclipse: 'hook', encanto: 'temper', lua: 'call' } as const satisfies Record<Spell, keyof ScytheMoves>;
+/** Em que segundo do gesto a magia sai, como ele foi animado. */
+const PLAYED = { crescente: 0.24, constelacao: 0.2, eclipse: 0.28, encanto: 0.3, lua: 0.55 } as const satisfies Record<Spell, number>;
 /** Os golpes que também bebem da lanterna: o cometa. */
 const COMET = 5;
 /** Altura, em metros, em que a mira do mouse encontra o mundo. */
@@ -104,7 +106,7 @@ const HEAD = 'DEF-head', crownOf = (root: Object3D): number => {
   });
   return top;
 };
-interface FoeBody { puppet: Puppet; actor: Actor<FallenMoves>; root: Object3D; foe: Foe | null; flash: number }
+interface FoeBody { /** Quanto o corpo está tombado, no ar. */ tip: number; puppet: Puppet; actor: Actor<FallenMoves>; root: Object3D; foe: Foe | null; flash: number }
 
 export async function createGame(canvas: HTMLCanvasElement, width: number, height: number): Promise<Game> {
   const demo = await createDemoScene(canvas, width, height), { engine, model, hero, walker, arena } = demo;
@@ -174,7 +176,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     const actor = makers[kind](), { root } = actor;
     engine.add(root, { layer: 'character', material: byName });
     engine.contact(root, FOES[kind].radius * 1.15, 0.45);
-    const b = { actor, root, puppet: new Puppet(model, root, [actor.moves.blow.clip, hit, fall], actor.moves.carry), foe: null, flash: 0 };
+    const b = { actor, root, puppet: new Puppet(model, root, [actor.moves.blow.clip, hit, fall], actor.moves.carry), foe: null, flash: 0, tip: 0 };
     Object.assign(b.puppet.animator, { sway: 0.8, grip: 0.4 });
     root.visible = false;
     bodies[kind].push(b);
@@ -238,7 +240,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       }
       case 'nasce': {
         const b = bodies[e.foe.kind].find((o) => !o.foe) ?? grow(e.foe.kind);
-        Object.assign(b, { foe: e.foe, flash: 0 });
+        Object.assign(b, { foe: e.foe, flash: 0, tip: 0 });
         b.root.position.set(e.foe.x, 0, e.foe.z);
         b.root.rotation.y = e.foe.heading;
         b.puppet.reset();
@@ -246,6 +248,18 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         break;
       }
       case 'despojo': { const big = e.count > 0 && e.sparks > 100; effects.loot(e.x, big ? 1.8 : 0.8, e.z, big ? 9 : Math.min(3, 1 + Math.floor(e.coins / 6)), big ? 9 : 2); break; }
+      case 'sobe': effects.burst('luar', e.foe.x, 0.1, e.foe.z, 0, 0.45); effects.ring('lua', e.foe.x, e.foe.z, 1.5, 0.3); break;
+      case 'baque': effects.ring('lua', e.x, e.z, AIR.radius + 0.6, 0.35); effects.burst('poeira', e.x, 0, e.z, 0, 1.4); effects.burst('forte', e.x, 0.3, e.z); effects.shake = Math.max(effects.shake, 0.1); break;
+      case 'revida': { const b = bodyOf(e.foe); if (b) b.flash = 1; effects.burst('faisca', e.foe.x, 1.4, e.foe.z, 0, 0.7); break; }
+      case 'fervor': effects.ring('lua', h.x, h.z, 1.6 + 0.5 * e.level, 0.4); effects.burst('esquiva', h.x, 0.1, h.z, 0, 0.6 + 0.2 * e.level); break;
+      case 'uniao': {
+        const big = e.union === 'total' ? 1.6 : e.union === 'estouro' || e.union === 'conjuncao' ? 1 : 0.8;
+        effects.ring('lua', e.x, e.z, 2.6 * big, 0.4);
+        effects.burst(e.union === 'estouro' ? 'luar' : 'esquiva', e.x, 0.4, e.z, 0, 0.8 * big);
+        effects.flash('#c6d8ff', e.x, 1.6, e.z, 15 * big, 0.35);
+        effects.shake = Math.max(effects.shake, 0.06 * big);
+        break;
+      }
       case 'morte': effects.burst('alma', e.foe.x, 0.1, e.foe.z); break;
       case 'ferido': effects.burst('ferida', h.x, 1.1, h.z, e.heading); effects.shake = Math.max(effects.shake, 0.09); break;
       case 'magia': effects.burst('derrama', lantern.heart.x, lantern.heart.y, lantern.heart.z); break;
@@ -315,7 +329,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     } else if (act.kind === 'investida') body.show(moves.dash, act.t);
     else if (act.kind === 'aparo') body.show(act.done ? moves.deflect : moves.guard, act.t);
     else if (act.kind === 'arremesso') body.show(moves.hurl, act.t);
-    else if (act.kind === 'magia') body.show(moves[GESTURE[act.spell]], act.spell === 'lua' ? act.t * 1.1 : act.t);
+    // Os gestos foram feitos com um tempo; as regras os querem mais curtos. O corpo acompanha a hora em que a magia sai.
+    else if (act.kind === 'magia') body.show(moves[GESTURE[act.spell]], act.t * (PLAYED[act.spell] / SPELLS[act.spell].cast));
     else body.show(act.kind === 'caido' ? fall : hit, act.t);
     // Em luta, o olhar vai para a mira antes do corpo. Com ela nas costas, ele olha para onde corre. Sem luta, só para a frente.
     const off = h.look === null || act || !fight.fighting ? 0 : wrapAngle(h.look - yaw.x);
@@ -352,6 +367,13 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     engine.look(hero.root, leaving ? { color: '#a9c4ff', flash: leaving, vanish: leaving } : { color: act?.kind === 'ferido' ? '#ff8a74' : '#8fb6ff', flash: act?.kind === 'investida' ? 0.55 * (1 - act.t / DASH.time) + 0.2 : act?.kind === 'ferido' ? 0.6 * Math.max(0, 1 - act.t / 0.15) : 0, vanish: act?.kind === 'investida' ? 0.78 * Math.sin((Math.PI * act.t) / DASH.time) ** 0.8 : 0 });
   };
 
+  /** Quem está marcado solta uma faísca de lua por cima da cabeça, de tempo em tempo. */
+  const marks = new WeakMap<object, number>();
+  const moonmark = (who: { x: number; z: number }, y: number, dt: number) => {
+    const left = (marks.get(who) ?? 0) - dt;
+    marks.set(who, left > 0 ? left : 0.16);
+    if (left <= 0) effects.burst('brilho', who.x, y, who.z);
+  };
   const moveFoes = (dt: number) => {
     for (const b of everyone()) {
       const { foe: f, root, puppet, actor } = b;
@@ -360,15 +382,19 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       if (!f || !b.foe) continue;
       b.flash = Math.max(0, b.flash - dt / 0.13);
       const rise = f.state === 'nasce' ? Math.min(1, f.t / 0.75) : 1, gone = f.state === 'morto' ? Math.max(0, f.t - 0.55) / 0.9 : 0;
-      root.position.set(f.x, -1.7 * (1 - rise) ** 2, f.z);
+      root.position.set(f.x, f.y - 1.7 * (1 - rise) ** 2, f.z);
       root.rotation.y = f.heading;
-      const clip: AnimationClip | null = f.state === 'golpe' ? actor.moves.blow.clip : f.state === 'ferido' || f.state === 'aparado' ? hit : f.state === 'morto' ? fall : null;
-      puppet.show(clip, f.state === 'morto' ? 0.12 + f.t * 1.5 : f.state === 'aparado' ? Math.min(0.3, f.t * 1.4) : f.t);
+      // No ar ele tomba para trás, e gira um pouco a cada corte que o segura.
+      b.tip += ((f.y > 0.05 ? -1.15 : 0) - b.tip) * (1 - Math.exp(-dt * (f.y > 0.05 ? 9 : 16)));
+      root.rotation.x = b.tip;
+      const clip: AnimationClip | null = f.state === 'golpe' ? actor.moves.blow.clip : f.state === 'ferido' || f.state === 'aparado' || f.state === 'ar' ? hit : f.state === 'morto' ? fall : null;
+      puppet.show(clip, f.state === 'morto' ? 0.12 + f.t * 1.5 : f.state === 'aparado' ? Math.min(0.3, f.t * 1.4) : f.state === 'ar' ? 0.16 : f.t);
       puppet.blend(dt);
       puppet.animator.update(dt);
       // Acende em claro quente na hora de aparar, e pulsa em azul enquanto está de guarda aberta.
       const k = FOES[f.kind], now = f.state === 'golpe' && !f.struck && f.t > k.from - PARRY.window && f.t < k.from, open = f.state === 'aparado';
-      engine.look(root, { color: f.state === 'nasce' ? effects.tone : now ? TELL : open ? '#8fb6ff' : '#dce8ff', flash: Math.max(b.flash * 0.85, now ? 0.55 : 0, open ? 0.2 + 0.14 * Math.sin(f.t * 16) : 0), vanish: f.state === 'nasce' ? 1 - rise : gone });
+      engine.look(root, { color: f.state === 'nasce' ? effects.tone : now ? TELL : open || (f.mark > 0 && b.flash < 0.1) ? '#8fb6ff' : '#dce8ff', flash: Math.max(b.flash * 0.85, now ? 0.55 : 0, open ? 0.2 + 0.14 * Math.sin(f.t * 16) : 0, f.mark > 0 ? 0.16 : 0), vanish: f.state === 'nasce' ? 1 - rise : gone });
+      if (f.mark > 0 && f.state !== 'morto') moonmark(f, f.y + (f.kind === 'bruto' ? 2.5 : 2.05), dt);
     }
   };
 
@@ -377,6 +403,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     queen.root.visible = !!b && !(b.state === 'vencida' && b.t > 4.2);
     veil(!!b && b.state !== 'vencida'); // vencida, ela se desfaz, e ele aparece por si
     if (!b) return;
+    if (b.mark > 0 && b.state !== 'vencida') moonmark(b, queen.tall + b.y, dt);
     ladyFlash = Math.max(0, ladyFlash - dt / 0.9);
     queen.root.position.set(b.x, b.y, b.z);
     queen.root.rotation.y = b.heading;
