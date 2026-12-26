@@ -167,7 +167,8 @@ uniform float uReflect, uWet, uSlope, uTime, uRainy;
 uniform vec3 uShelter;
 uniform vec3 uAir;
 ${NOISE_GLSL}
-bool hit(sampler2D glyphs, sampler2D inks, ivec2 q, ivec2 size, float line, inout vec3 color, inout float emits, inout float near, inout vec2 letter) {
+// plane: a distância do piso que reflete, prolongado até q, e o quanto ela cresce por pixel de tela.
+bool hit(sampler2D glyphs, sampler2D inks, ivec2 q, ivec2 size, float line, vec2 plane, inout vec3 color, inout float emits, inout float near, inout vec2 letter) {
   ivec2 c = q / size;
   if (q.x < 0 || q.y < 0 || !within(glyphs, c)) return false;
   // As grades finas são quase todas vazias: a cor só é lida onde há letra.
@@ -176,6 +177,10 @@ bool hit(sampler2D glyphs, sampler2D inks, ivec2 q, ivec2 size, float line, inou
   vec4 ink = texelFetch(inks, c, 0);
   // Quanto de corpo se aceita atrás do que a tela mostra: parede é grossa; gente, menos, e uma moeda não pode virar risco.
   if (ink.a > line + 0.05 || ink.a < line - (size == uFine ? 0.5 : 1.1) || ink.a >= near) return false;
+  // Só reflete o que está em pé sobre o piso. A conta é no meio da célula, que é onde a distância foi guardada: assim o próprio chão,
+  // ou um chão grosso debaixo de um piso miúdo, nunca passa por figura, com a câmera longe ou perto.
+  float rest = plane.x + plane.y * (float(c.y * size.y - q.y) + 0.5 * float(size.y));
+  if (ink.a > rest - 0.04 - plane.y * 0.3 * float(size.y)) return false;
   color = ink.rgb;
   emits = optical(g.b).z;
   near = ink.a;
@@ -190,13 +195,14 @@ void main() {
   vec4 g = texelFetch(tSceneGlyph, cell, 0);
   float depth = texelFetch(tSceneInk, cell, 0).a, wet = 0.0;
   vec2 letter = vec2(0.0);
+  vec3 own = texelFetch(tSceneInk, cell, 0).rgb; // a cor de quem reflete
   bool small = false;
   // A distância guardada é a do meio da célula; num plano deitado ela cresce com a altura na tela.
   float climb = uUp.y / uBack.y / uPpu, off = float(at.y - cell.y * uCell.y) - 0.5 * float(uCell.y);
   if (uDetailed) {
     ivec2 d = (at + uDetailShift) / uFine;
     vec4 other = within(tDetailGlyph, d) ? texelFetch(tDetailGlyph, d, 0) : vec4(0.0);
-    if (other.g > 0.0) { g = other; depth = texelFetch(tDetailInk, d, 0).a; off = float(at.y + uDetailShift.y - d.y * uFine.y) - 0.5 * float(uFine.y); small = true; }
+    if (other.g > 0.0) { vec4 ink = texelFetch(tDetailInk, d, 0); g = other; own = ink.rgb; depth = ink.a; off = float(at.y + uDetailShift.y - d.y * uFine.y) - 0.5 * float(uFine.y); small = true; }
   }
   if (g.g == 0.0) return;
   depth += off * climb;
@@ -220,8 +226,6 @@ void main() {
   float rise = 0.0, stride = float(uFine.y) * 0.8, emits = 0.0;
   vec3 color = vec3(0.0);
   bool found = false;
-  // Perto demais, a própria superfície pareceria estar na linha do reflexo.
-  float clear = float(small ? uFine.y : uCell.y) * 1.3;
   // Água guarda também o que é alto: procura mais longe, e a figura custa a sumir.
   float still = smoothstep(0.62, 0.76, strength) * (wet > 0.0 ? 0.0 : 1.0);
   int reach = still > 0.0 ? 44 : 34;
@@ -230,9 +234,10 @@ void main() {
     stride *= mix(1.035, 1.045, still);
     ivec2 q = at + ivec2(round(sway * (4.0 + rise * 0.09)), rise);
     float line = depth + uSlope * rise / uPpu, near = 1e9;
-    found = hit(tActorGlyph, tActorInk, q + uActorShift, uFine, line, color, emits, near, letter) || found;
-    if (uDetailed && (!small || rise > clear)) found = hit(tDetailGlyph, tDetailInk, q + uDetailShift, uFine, line, color, emits, near, letter) || found;
-    if (small || rise > clear) found = hit(tSceneGlyph, tSceneInk, q, uCell, line, color, emits, near, letter) || found;
+    vec2 plane = vec2(depth + climb * float(q.y - at.y), climb);
+    found = hit(tActorGlyph, tActorInk, q + uActorShift, uFine, line, plane, color, emits, near, letter) || found;
+    if (uDetailed) found = hit(tDetailGlyph, tDetailInk, q + uDetailShift, uFine, line, plane, color, emits, near, letter) || found;
+    found = hit(tSceneGlyph, tSceneInk, q, uCell, line, plane, color, emits, near, letter) || found;
     if (found) break;
   }
   if (found) {
@@ -242,7 +247,6 @@ void main() {
     float most = max(color.r, max(color.g, color.b));
     if (most > 0.0) color *= mix(0.5, 0.62, polish) * (1.0 - exp(-most * 2.4)) / most;
     // Quem devolve a luz é a superfície, com a cor dela.
-    vec3 own = texelFetch(tSceneInk, cell, 0).rgb;
     float full = max(own.r, max(own.g, own.b));
     if (full > 0.0) color *= mix(vec3(1.0), own / full, mix(0.65, 0.3, polish));
     float a = strength * mix(0.3, 1.0, fade);

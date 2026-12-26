@@ -6,12 +6,17 @@ import type { AsciiMaterialDef } from '../engine';
 
 export const density = { dense: false };
 /** Pisos: a laje aparece pelo tom e pela junta, e a letra, só onde a pedra pega luz. */
-const FLOOR = /^(piso-cisterna|chao-mina|piso-capela|praca-ouro|andar-piso|piso-arena|faixa-arena|ruina|calcada|praca|laje|laje-lago)$/;
+const FLOOR = /^(piso-cisterna|chao-mina|piso-capela|praca-ouro|andar-piso|piso-arena|faixa-arena|ruina|calcada|praca|laje|laje-lago|assoalho|andar-tabua|gelo-lago)$/;
 /** Paredes e rocha perto da câmera: um pouco mais de letra, que é ela que separa a parede do chão. */
 const WALL = /^(muro-cisterna|pedra-mina|terra-solta|parede-dentro|tijolo-torre|andar-parede|muro)$/;
+/**
+ * O que se deita sobre esses pisos: anéis, canais, tapetes, cartas de estrelas. Na mesma altura, a grade fina cobre a grande; se ficassem nela,
+ * sumiriam debaixo da laje. Na torre isso é tudo.
+ */
+const INLAY = /^(andar-.*|canal|friso-torre|tapete|escuro|agua-parada|rejunte)$/;
 const WOODS = /^(capim.*|folha|folha-outono|folha-rubra|arbusto|tronco|pedra)$/;
 
-export const fine = (name: string): boolean => density.dense && (FLOOR.test(name) || WALL.test(name) || WOODS.test(name));
+export const fine = (name: string): boolean => density.dense && (FLOOR.test(name) || WALL.test(name) || INLAY.test(name) || WOODS.test(name));
 /** O mesmo material, ajustado para a letra pequena. */
 export function denser(name: string, def: AsciiMaterialDef): AsciiMaterialDef {
   const floor = FLOOR.test(name);

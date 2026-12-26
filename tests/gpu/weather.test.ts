@@ -139,6 +139,12 @@ it('glifos soltos: só pintam com a cor declarada, somem atrás dos objetos e de
   expect(r.veilBehind).toBeLessThan(r.veil! * 0.8);
 }, 60_000);
 
+it('piso miúdo que espelha não reflete o chão grosso debaixo dele', async () => {
+  const r = await call('bareMirror');
+  expect(r.bare).toBe(0);
+  expect(r.block).toBeGreaterThan(200);
+}, 60_000);
+
 describe('tudo ligado ao mesmo tempo', () => {
   it.each([['tudo', 3.2], ['shadows,rain', 8.3]])('%s em %f s: imagem só de glifos inteiros, contorno só em contorno', async (mood, t) => {
     const r = await call('reconstruct', 'm', t, false, true, mood);

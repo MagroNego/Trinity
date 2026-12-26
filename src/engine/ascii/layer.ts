@@ -1,4 +1,4 @@
-import { type Color, NearestFilter, HalfFloatType, UnsignedByteType, type Vector2, WebGLRenderTarget, type Camera, type DataTexture, type Scene, type WebGLRenderer } from 'three';
+import { type Color, FloatType, NearestFilter, UnsignedByteType, type Vector2, WebGLRenderTarget, type Camera, type DataTexture, type Scene, type WebGLRenderer } from 'three';
 import { GlyphAtlas, type FontWeight } from '../atlas/glyph-atlas';
 import type { GridFrame } from '../camera/grid-camera';
 import type { MaterialLibrary } from '../materials/library';
@@ -66,7 +66,8 @@ export class AsciiLayer {
       const t = new WebGLRenderTarget(1, 1, {
         count: 2, type: UnsignedByteType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false,
       });
-      t.textures[1]!.type = HalfFloatType;
+      // Junto com a cor vai a distância. Com 16 bits, na distância da câmera, ela andava em degraus de centímetros: piso refletia a si mesmo.
+      t.textures[1]!.type = FloatType;
       return t;
     };
     this.cells = [makeCells(), makeCells()];
