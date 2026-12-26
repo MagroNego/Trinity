@@ -1,10 +1,10 @@
 /** Painel da luta: vida, lua, poderes com a recarga, sequência de golpes, o chefe, o que ele acabou de juntar e o recado da hora. */
 import { FOLK, type NeighborId } from '../folk';
 import { ELEMENTS } from '../guardians';
-import { type Journey, LOOT } from '../journey';
+import { type Journey, type Loot, LOOT } from '../journey';
 import { DASH, type Fight, type GameEvent, HERO, SPELLS } from '../rules';
 import { el } from './dom';
-import { BLOOD, ICE, mix, MOONLIGHT, PALE, type Rgb, rgb } from './cells';
+import { BLOOD, type Cells, ICE, mix, MOONLIGHT, PALE, type Rgb, rgb } from './cells';
 import { blade, flame, sign, spear } from './paint';
 import { Plate, type Power, POWERS, ROW } from './plate';
 import { type Fighting, keyMark, PAD, type Settings } from './settings';
@@ -57,6 +57,10 @@ export class Hud {
 
   /** Só mexe na página quando o texto muda. */
   private write(e: HTMLElement, html: string): void { if (this.last.get(e) !== html) { this.last.set(e, html); e.innerHTML = html; } }
+  /** O tamanho de uma célula da folha, em fração da tela. */
+  get cell(): readonly [number, number] { const { cols, rows } = this.plate.cells; return [1 / cols, 1 / rows]; }
+  /** Como uma ação se marca na tela agora: a tecla, ou o botão do controle. */
+  mark(a: Fighting): string { return this.pad ? PAD[a][1] : keyMark(this.settings.keys[a]); }
   /** Uma linha curta no lugar dos recados, por pouco mais de um segundo. */
   tell(text: string): void { this.told = { text, left: 1.3 }; }
   private told = { text: '', left: 0 };
@@ -73,7 +77,13 @@ export class Hud {
       else if (e.type === 'joelhos') this.shout('Caiu');
       else if (e.type === 'uniao') this.shout(UNIONS[e.union]);
       else if (e.type === 'fervor') this.shout(`Lanterna ${FERVORS[e.level]}`);
-      else if (e.type === 'despojo' && e.loot) this.found(e.count > 1 ? `${e.count} ${LOOT[e.loot].many}` : LOOT[e.loot].name);
+      else if (e.type === 'coleta') {
+        // Junta os iguais: três retalhos são uma linha só.
+        const sum = new Map<Loot, number>();
+        for (const d of e.drops) if (d.loot) sum.set(d.loot, (sum.get(d.loot) ?? 0) + d.count);
+        for (const [loot, n] of sum) this.found(n > 1 ? `${n} ${LOOT[loot].many}` : LOOT[loot].name);
+        this.found(`<i>+${e.drops.reduce((n, d) => n + d.coins, 0)} moedas   +${e.drops.reduce((n, d) => n + d.sparks, 0)} centelhas</i>`);
+      }
     }
   }
 
@@ -139,7 +149,7 @@ export class Hud {
     Object.assign(this.chain.style, { left: `${((cols - 30) * w) / r}px`, top: `${((Math.round(rows * 0.36) + 5.8) * h) / r}px`, width: `${(23 * w) / r}px` });
   }
   /** A parte em células: a chama do luar, a luz da vida que sai dela, os sinais e a lança da valquíria. Anda no passo da interface, e não no da cena. */
-  paint(time: number): void {
+  paint(time: number, over: (c: Cells) => void = () => {}): void {
     const { plate, life, foe, moon, tale, big, cry } = this, { cells: c } = plate, { cols, rows } = c, { u, width, height } = this.size;
     c.clear();
     if (tale.seen > 0) plate.words(String(tale.n), cols - 9, Math.round(rows * 0.36), 1, tale.beat, tale.seen);
@@ -151,12 +161,15 @@ export class Hud {
     blade(c, 13 * u, height - 5.6 * u, 34 * u, 2.7 * u, 1, mix(PALE, BLOOD, low ? 0.6 + 0.4 * throb : 0), low ? BLOOD : MOONLIGHT, time, 1, (s) => (s < life.now ? 'cheia' : s < life.ghost ? 'perdida' : 'vazia'));
     this.powers.forEach((p, i) => sign(c, plate.icon(p.id, ROW.size * u), (ROW.x + i * ROW.step) * u, height - ROW.up * u, p.ready ? 1 : p.share * 0.98, p.lit ? 0.4 : p.flash));
     if (this.seen > 0.5) spear(c, width / 2, 5.4 * u, 62 * u, foe.now, foe.ghost, this.tone, time);
+    over(c);
     c.flush();
   }
 
   private message(f: Fight): string {
     const key = (a: Fighting) => `<b class="golpe">${this.pad ? PAD[a][1] : keyMark(this.settings.keys[a])}</b>`;
     if (f.stage === 'refugio') { const p = f.near ? FOLK[f.near as NeighborId] : null; return p ? `<span class="gotica quem">${p.name}</span>\n${key('falar')} ${p.ask}` : f.since > 3 && f.since < 11 ? 'chegue perto de alguém para falar\na passagem da lua leva de volta à jornada' : ''; }
+    // O que fica para trás ao passar se perde: vale avisar.
+    if ((f.stage === 'passagem' || f.stage === 'vencido') && f.drops.length && f.since > 1.5) return `ainda há espólios no chão\n${key('coletar')} colher com a lanterna`;
     return f.stage === 'caminho' && !f.ambushed && f.since > 4 && f.since < 13 ? `${key('ataque')} golpe     ${key('pesado')} segure e solte: carregado     ${key('investida')} investida     ${key('aparar')} aparar\nquem vai bater acende: é a hora de aparar, e o golpe seguinte é o contra-ataque\no mouse mira; a lista de combos está na pausa` : '';
   }
   private headline(f: Fight): string {

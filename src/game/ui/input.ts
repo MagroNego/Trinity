@@ -131,6 +131,7 @@ export class Input {
     if (p.has('pesado')) o.hard = true;
     if (p.has('aparar')) o.parry = true;
     if (p.has('falar')) o.talk = true;
+    if (p.has('coletar')) o.gather = true;
     for (const s of ['crescente', 'constelacao', 'eclipse', 'encanto', 'lua'] as const) if (p.has(s)) o[s] = true;
     p.clear();
     return o;

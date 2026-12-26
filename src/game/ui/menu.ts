@@ -52,7 +52,7 @@ const LETTERS: readonly (readonly [name: string, scale: number, fine: boolean])[
 const ACTIONS: readonly (readonly [Action, string, string])[] = [
   ['cima', 'Andar para cima', 'Alavanca esquerda'], ['baixo', 'Andar para baixo', 'Alavanca esquerda'], ['esquerda', 'Andar para a esquerda', 'Alavanca esquerda'], ['direita', 'Andar para a direita', 'Alavanca esquerda'],
   ...([['ataque', 'Ataque normal'], ['pesado', 'Ataque carregado'], ['investida', 'Investida'], ['aparar', 'Aparar'], ['crescente', 'Crescente'], ['constelacao', 'Constelação'], ['eclipse', 'Eclipse'], ['encanto', 'Lâmina acesa'], ['lua', 'Lua cheia']] as const).map(([a, name]) => [a, name, PAD[a][1]] as const),
-  ['falar', 'Falar', PAD.falar[1]], ['camera', 'Câmera: segure e gire a roda do mouse', PAD.camera[1]], ['pausa', 'Pausa', 'Menu'],
+  ['coletar', 'Colher com a lanterna', PAD.coletar[1]], ['falar', 'Falar', PAD.falar[1]], ['camera', 'Câmera: segure e gire a roda do mouse', PAD.camera[1]], ['pausa', 'Pausa', 'Menu'],
 ];
 const PRESS = { L: 'ataque', P: 'pesado', S: 'pesado', I: 'investida', A: 'aparar', Q: 'crescente', E: 'constelacao', F: 'eclipse', C: 'encanto', R: 'lua' } as const satisfies Record<string, Action>;
 /** O que cada ordem de toques faz: as magias vão pela letra da tecla de fábrica; `L` é o golpe normal, `P` o pesado, `S` o pesado segurado, `I` a investida, `A` aparar. */
@@ -82,6 +82,7 @@ const ABOUT: Partial<Record<Action, string>> = {
   aparar: 'Quem vai bater acende um instante antes: aparar ali desvia o golpe, abre a guarda dele e enche a lua. Vale para os golpes da valquíria, menos o salto. Errar deixa você parado.',
   crescente: `Uma lua fina que atravessa todos na linha. Marca quem fere. Gasta ${SPELLS.crescente.cost} de lua.`, constelacao: `Marca até seis inimigos e estoura todos juntos. Gasta ${SPELLS.constelacao.cost} de lua.`,
   eclipse: `Um sol negro que puxa todos para o meio e estoura. Gasta ${SPELLS.eclipse.cost} de lua.`, encanto: `A lanterna acende a foice por sete segundos: fere mais, alcança mais, a crescente sai em leque, e cada finalização solta uma. Gasta ${SPELLS.encanto.cost} de lua.`, lua: 'Derruba a lua inteira onde a luta está. Precisa da barra cheia.',
+  coletar: 'O que os caídos deixam fica no chão, com o nome em cima. Perto deles, a lanterna puxa tudo de uma vez.',
   camera: 'Com ela apertada, a roda do mouse aproxima e afasta. A distância fica guardada; em Opções também dá para mexer.',
   falar: 'No refúgio, abre a conversa com quem está perto. O golpe normal também serve.',
 };

@@ -98,3 +98,10 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 #boot { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: var(--noite); color: var(--lua); transition: opacity .7s; white-space: pre; text-align: center; }
 #boot.on { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .item, .linha, .tela { animation-duration: .01s !important; animation-delay: 0s !important; } }
+/* O nome do que está no chão. A posição vem do jogo, quadro a quadro. */
+.espolios { position: absolute; inset: 0; }
+.espolios .nome { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .2s; white-space: nowrap; font-size: .95rem; line-height: 1.5; padding: 0 .5rem; background: rgb(6 9 21 / .62); color: #e9d9b0; } .espolios .nome.on { opacity: 1; }
+.espolios .nome b { font-weight: 500; color: var(--claro); margin-right: .7rem; } .espolios .nome b::before { content: "["; color: var(--apagado); } .espolios .nome b::after { content: "]"; color: var(--apagado); }
+.espolios .nome i { font-style: normal; margin-left: .8rem; color: var(--ouro); } .espolios .nome i::before { content: "o "; }
+.espolios .retalho { color: #ff9aa6; } .espolios .ponta { color: #b9d0ff; } .espolios .placa { color: #f0bf90; } .espolios .pluma { color: #fff; } .espolios .selo, .espolios .moeda { color: var(--ouro); }
+.achados i { font-style: normal; color: var(--apagado); }
