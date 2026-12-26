@@ -1,6 +1,6 @@
 # Mundo vivo: combate de combo, espólios, som, torre por fora, salas e programa
 
-O estado do jogo na versão 0.3. O que veio antes está em [mundo-e-menus.md](mundo-e-menus.md). Voltar atrás: `git revert` até `00fb11f`.
+O estado do jogo na versão 0.3.1. O que veio antes está em [mundo-e-menus.md](mundo-e-menus.md). Voltar atrás: `git revert` até `00fb11f`.
 
 ## O que mudou e porquê
 
@@ -16,8 +16,9 @@ O estado do jogo na versão 0.3. O que veio antes está em [mundo-e-menus.md](mu
   são dez variações sobre o mesmo baixo.
 - **Descanso.** Perto de um tronco com pedras, no caminho, **T** senta: a lanterna vira a fogueira e a vida volta. No Bosque há um na beira do
   lago, de frente para a cachoeira. A tela de título é esse lugar.
-- **A torre por fora.** Entre um andar e outro, ele sobe a escada que dá a volta na torre. Do segundo ao quinto, a cidade encolhe lá embaixo;
-  do sexto em diante, nuvem. As cores são as do andar para onde se vai. Clique ou espaço pula.
+- **A torre por fora.** Entre um andar e outro, o jogador sobe a escada que dá a volta na torre, até a porta acesa. São 58 m, pouco mais de uma volta,
+  com 3,6 m de largura: 11,6 s correndo, 8,5 s com investidas. Direita e esquerda sobem e descem, cima e baixo escolhem entre a parede e
+  a beira, e não se cai. **T** pula a subida. Do segundo ao quinto andar a cidade encolhe lá embaixo; do sexto em diante, nuvem.
 - **Entrar nas construções.** **T** na porta. A igreja do refúgio tem a nave, e é lá dentro que a Irmã Celeste atende. A primeira casa da vila tem
   lareira para descansar e uma arca, que rende uma vez. Quem entra no meio de um capítulo acha tudo lá fora como deixou; em luta a porta não abre.
 - **Corpo do herói, em teste.** Em Opções, *Corpo do herói*: `alto e fino` tem a perna 24% mais comprida e o tronco e a capa estreitos.
@@ -25,8 +26,11 @@ O estado do jogo na versão 0.3. O que veio antes está em [mundo-e-menus.md](mu
 
 ## Como funciona
 
-- `src/game/realms/escada.ts` monta a torre por fora e diz onde fica cada ponto da subida (`stairAt`). `game.ascend` e `game.climb` levam o herói e
-  a câmera; o chão deixa de ser zero só ali (`demo.ground`).
+- `src/game/realms/escada.ts` monta a torre por fora. O tamanho da subida é `CLIMB.to`, e a largura e a inclinação são `WALL`, `EDGE` e `TURN`.
+  `game.ascend` põe o herói lá e `game.climb` é o passo do jogo na escada: as regras de movimento são as de sempre (`Place.ring` segura entre
+  a parede e a beira), e o chão deixa de ser zero só ali (`demo.ground`).
+- **A câmera da subida não orbita: ela vira nas quinas.** Girar invalida o histórico das letras. Medido em 720p, andar 2: parada no trecho, 0,05%
+  das células do cenário trocam de letra por quadro; girando, 91%. Por isso ela fica parada e vira em 0,75 s quando ele chega à quina.
 - `src/models/rooms.ts` faz as salas como um canto de duas paredes, com vãos de verdade: a luz que entra pelas janelas e cai no piso é a sombra da parede.
   `Place.room` é o retângulo onde se anda, `Place.doors` são as portas. `Fight.visit` guarda o lado de fora e `Fight.comeOut` devolve.
 - **Mais uma sala:** a planta em `rooms.ts`, os números em `ROOM_LAYOUTS` (`realms/salas.ts`) e uma linha em `doors` do lugar de fora.
