@@ -3,7 +3,6 @@ import { GlyphAtlas, type FontWeight } from '../atlas/glyph-atlas';
 import type { GridCamera, GridFrame } from '../camera/grid-camera';
 import { LIGHT_GLSL, type LightUniforms } from '../scene/lights';
 import { NOISE_GLSL, type WeatherUniforms } from '../scene/weather';
-import { bitmapTexture } from './compose-pass';
 import { FullscreenPass } from './fullscreen';
 import type { AsciiLayer } from './layer';
 import { MODE, toDefines } from './params';
@@ -249,7 +248,7 @@ void main() {
 /** Foco e velocidade: cor misturada com a das vizinhas, o quanto a célula se desfaz em tom, e se ela cabe numa letra maior. */
 const lensShader = `${HEAD}
 layout(location = 1) out vec4 oPlace;
-uniform sampler2D tMask;
+uniform sampler2D tMask, tCoarseGlyph;
 uniform float uBlur, uSharp, uFocus, uRange, uMix;
 uniform vec2 uStreak; // células por quadro
 uniform ivec2 uParity;
@@ -296,14 +295,13 @@ void main() {
       vec4 g = texelFetch(tSceneGlyph, clamp(low + ROUND[k], ivec2(0), last), 0);
       same = g.b == first.b && g.g == first.g;
     }
-    if (same && worst > 1.0 - 0.9 * uMix) oPlace.r = 1.0;
+    if (same && worst > 1.0 - 0.9 * uMix) oPlace = vec4(texelFetch(tCoarseGlyph, (cell + uParity) / 2, 0).rgb, 1.0);
   }
 }`;
 
 /** Grade do dobro da célula, lida das mesmas amostras do cenário: uma em cada duas. */
 class CoarseGrid {
   readonly atlas: GlyphAtlas;
-  readonly bitmap;
   readonly parity = new Vector2();
   private readonly pass;
   private cells: [WebGLRenderTarget, WebGLRenderTarget];
@@ -312,7 +310,6 @@ class CoarseGrid {
   constructor(private readonly scenery: AsciiLayer, weight: FontWeight) {
     const o = scenery.options;
     this.atlas = new GlyphAtlas({ cellWidth: o.cellWidth * 2, cellHeight: o.cellHeight * 2, samplesX: o.samplesX, samplesY: o.samplesY, weight });
-    this.bitmap = bitmapTexture(this.atlas);
     this.pass = createSelectPass(this.atlas);
     const make = () => { const t = new WebGLRenderTarget(1, 1, { count: 2, type: UnsignedByteType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false }); t.textures[1]!.type = HalfFloatType; return t; };
     this.cells = [make(), make()];
@@ -336,7 +333,7 @@ class CoarseGrid {
     this.cells = [this.cells[1], this.cells[0]];
     this.previous = world;
   }
-  dispose(): void { for (const c of this.cells) c.dispose(); this.bitmap.dispose(); this.pass.uniforms.tShapes.value?.dispose(); this.pass.uniforms.tTemplates.value?.dispose(); this.pass.dispose(); }
+  dispose(): void { for (const c of this.cells) c.dispose(); this.pass.uniforms.tShapes.value?.dispose(); this.pass.uniforms.tTemplates.value?.dispose(); this.pass.dispose(); }
 }
 
 export interface OpticsFrame {
@@ -388,7 +385,7 @@ export class OpticsPass {
     this.air = new FullscreenPass('ascii:air', airShader, { ...this.shared, ...lights, tGlow: tex(), uGlow: { value: 0 }, uShafts: { value: 0 }, uHalos: { value: 0 } });
     this.mirror = new FullscreenPass('ascii:mirror', mirrorShader, { ...this.shared, tNormal: tex(), uSamples: pair(), uReflect: { value: 0 }, uWet: { value: 0 }, uSlope: { value: 0 }, uRainy: { value: 0 }, uAir: axis() });
     this.lens = new FullscreenPass('ascii:lens', lensShader, {
-      ...this.shared, tMask: tex(), uBlur: { value: 0 }, uSharp: { value: 0 }, uFocus: { value: 0 }, uRange: { value: 1 }, uMix: { value: 0 }, uStreak: pair(), uParity: pair(),
+      ...this.shared, tMask: tex(), tCoarseGlyph: tex(), uBlur: { value: 0 }, uSharp: { value: 0 }, uFocus: { value: 0 }, uRange: { value: 1 }, uMix: { value: 0 }, uStreak: pair(), uParity: pair(),
     });
   }
 
@@ -452,7 +449,7 @@ export class OpticsPass {
       this.lensTarget.setSize(cols, rows);
       v.tMask.value = f.mask; v.uBlur.value = o.blur; v.uSharp.value = o.sharp; v.uFocus.value = f.focus; v.uRange.value = f.range; v.uMix.value = o.mix;
       v.uStreak.value.set(streak.x * limit, streak.y * limit);
-      if (result.coarse) v.uParity.value.copy(result.coarse.parity);
+      if (result.coarse) { v.uParity.value.copy(result.coarse.parity); v.tCoarseGlyph.value = result.coarse.glyphs; }
       this.lens.render(renderer, this.lensTarget);
       result.lens = this.lensTarget.textures[0]!;
       result.place = this.lensTarget.textures[1]!;

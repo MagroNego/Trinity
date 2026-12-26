@@ -1,6 +1,6 @@
-import { Color, type ColorRepresentation, type Material, Mesh, NearestFilter, NoToneMapping, type Object3D, Scene, type ShaderMaterial, SkinnedMesh, type Texture, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
-import type { FontWeight } from './atlas/glyph-atlas';
-import { createComposePass } from './ascii/compose-pass';
+import { Color, type ColorRepresentation, HalfFloatType, type Material, Mesh, NearestFilter, NoToneMapping, type Object3D, Scene, type ShaderMaterial, SkinnedMesh, type Texture, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
+import type { FontWeight, GlyphAtlas } from './atlas/glyph-atlas';
+import { createComposePass, sheetTexture } from './ascii/compose-pass';
 import { AsciiLayer, type DepthCues, type Occluder } from './ascii/layer';
 import { createMaskPass } from './ascii/mask-pass';
 import { type Grade, NO_OPTICS, type Optics, OpticsPass } from './ascii/optics';
@@ -152,6 +152,7 @@ export class AsciiEngine {
   private readonly swarms: LooseGlyphs[] = [];
   /** @internal Uma amostra por célula do cenário; ver mask-pass.ts. */
   mask: WebGLRenderTarget | null = null;
+  private sheet: { of: AsciiLayer; wide: GlyphAtlas | null; texture: Texture } | null = null;
   private readonly air = new Color();
   private readonly surfaces = new Map<string, ShaderMaterial>();
   /** Materiais de antes do `add`, devolvidos no `remove`. */
@@ -386,7 +387,8 @@ export class AsciiEngine {
     this.scene.matrixWorldAutoUpdate = true;
     this.frames = { scenery: frame, detail: small, character: actor };
 
-    this.mask ??= new WebGLRenderTarget(1, 1, { type: UnsignedByteType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false });
+    this.mask ??= new WebGLRenderTarget(1, 1, { count: 2, type: UnsignedByteType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false });
+    this.mask.textures[1]!.type = HalfFloatType;
     this.mask.setSize(scenery.cols, scenery.rows);
     const k = this.maskPass.uniforms;
     k.tSceneInk.value = scenery.ink;
@@ -400,6 +402,9 @@ export class AsciiEngine {
     k.uFine.value.set(fineWidth, fineHeight);
     k.uActorOffset.value.set(actor.x.offset, actor.y.offset);
     k.uDetailOffset.value.set(small.x.offset, small.y.offset);
+    k.uRaining.value = raining !== null;
+    k.tRainGlyph.value = raining?.glyphs ?? null;
+    k.tRainInk.value = raining?.ink ?? null;
     this.maskPass.render(this.renderer, this.mask);
 
     const u = this.compose.uniforms;
@@ -409,23 +414,25 @@ export class AsciiEngine {
     u.tSceneGlyph.value = scenery.glyphs;
     u.tSceneInk.value = scenery.ink;
     u.tMaterials.value = scenery.materialTexture;
-    u.tSceneAtlas.value = scenery.bitmap;
     u.tActorGlyph.value = character.glyphs;
     u.tActorInk.value = character.ink;
     u.tDetailGlyph.value = detail.glyphs;
     u.tDetailInk.value = detail.ink;
-    u.tFineAtlas.value = character.bitmap;
     u.uRaining.value = raining !== null;
-    if (raining) {
-      u.tRainGlyph.value = raining.glyphs;
-      u.tRainInk.value = raining.ink;
-    }
+    u.tDrop.value = this.mask.textures[1]!;
     u.uOffset.value.set(frame.x.offset, frame.y.offset);
     u.uCell.value.set(cellWidth, cellHeight);
     u.uFine.value.set(fineWidth, fineHeight);
     u.uDetailOffset.value.set(small.x.offset, small.y.offset);
     u.uActorOffset.value.set(actor.x.offset, actor.y.offset);
-    this.lookThrough(view, this.mask.texture);
+    const wide = this.lookThrough(view, this.mask.texture);
+    // Os glifos das grades cabem numa textura só; ela é refeita quando a célula muda ou a grade grande entra.
+    if (this.sheet?.of !== scenery || this.sheet.wide !== wide) {
+      this.sheet?.texture.dispose();
+      this.sheet = { of: scenery, wide, texture: sheetTexture([scenery.atlas, character.atlas, ...(wide ? [wide] : [])]) };
+    }
+    u.tSheet.value = this.sheet.texture;
+    u.uSheet.value.set(cellHeight, cellHeight + fineHeight);
     this.compose.render(this.renderer, null);
     if (this.swarms.length) {
       this.loosePass ??= new LoosePass(this.weather, this.lights.uniforms);
@@ -434,8 +441,8 @@ export class AsciiEngine {
     this.stats.end();
   }
 
-  /** Luz e lente deste quadro, e a cor geral, para a composição. */
-  private lookThrough(view: ReturnType<GridCamera['view']>, mask: Texture): void {
+  /** Luz e lente deste quadro, e a cor geral, para a composição. Devolve o atlas da grade grande, se ela entrou. */
+  private lookThrough(view: ReturnType<GridCamera['view']>, mask: Texture): GlyphAtlas | null {
     const { optics: o, grade, frames, passed } = this, { scenery, detail, character } = this.layers, u = this.compose.uniforms, ppu = this.camera.pixelsPerUnit;
     u.uTone.value.set(grade.saturation, grade.contrast);
     u.uLight.value.copy(grade.light);
@@ -447,7 +454,7 @@ export class AsciiEngine {
     Object.assign(passed, { x, y, time: this.weather.time, valid: true });
     const any = o.glow > 0 || o.reflections > 0 || o.blur > 0 || o.motion > 0 || o.shafts > 0 || o.halos > 0 || o.mix > 0;
     u.uAired.value = u.uMirrored.value = u.uLensed.value = u.uMixed.value = false;
-    if (!any) return;
+    if (!any) return null;
     this.opticsPass ??= new OpticsPass(this.lights.uniforms, this.weather.uniforms);
     const { focus, range, air } = this.cues('scenery'), eye = view.back.dot(this.camera.object.position), at = this.focusOn ? eye - view.back.dot(this.focusOn) : focus;
     const r = this.opticsPass.render(o, {
@@ -459,7 +466,8 @@ export class AsciiEngine {
     u.uLensed.value = r.lens !== null; u.tLens.value = r.lens;
     u.uFocus.value.set(at, range, o.sharp, o.blur);
     u.uMixed.value = r.coarse !== null; u.tPlace.value = r.place;
-    if (r.coarse) { u.tCoarseGlyph.value = r.coarse.glyphs; u.tCoarseAtlas.value = r.coarse.bitmap; u.uParity.value.copy(r.coarse.parity); }
+    if (r.coarse) u.uParity.value.copy(r.coarse.parity);
+    return r.coarse?.atlas ?? null;
   }
 
   /** Libera tudo que a engine criou na GPU. As geometrias do jogo ficam com ele. */
@@ -477,6 +485,7 @@ export class AsciiEngine {
     this.loosePass?.dispose();
     this.opticsPass?.dispose();
     this.mask?.dispose();
+    this.sheet?.texture.dispose();
     this.renderer.dispose();
   }
 

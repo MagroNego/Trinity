@@ -6,26 +6,30 @@ import { MODE, toDefines } from './params';
 /**
  * Imagem final. As únicas entradas são: índice do glifo, cor da tinta e bitmap do atlas.
  * As texturas da cena 3D não estão ligadas a este shader, então nenhum pixel delas pode sair.
+ *
+ * O DirectX 11, por onde os navegadores desenham no Windows, aceita 16 texturas por shader; passando disso a tela fica
+ * vazia. Aqui são 15: antes de somar uma, junte outra. Quem cobra é tests/gpu/limits.test.ts.
  */
 const FRAGMENT = /* glsl */ `
 precision highp float;
 precision highp int;
 precision highp sampler2D;
 layout(location = 0) out vec4 oColor;
-uniform sampler2D tSceneGlyph, tSceneInk, tSceneAtlas, tMaterials;
+uniform sampler2D tSceneGlyph, tSceneInk, tMaterials;
+uniform sampler2D tSheet; // os glifos das três grades, uma embaixo da outra; ver sheetTexture
+uniform ivec2 uSheet; // em que linha começam os da grade fina e os da grande
 uniform sampler2D tActorGlyph, tActorInk;
 uniform sampler2D tDetailGlyph, tDetailInk;
-uniform sampler2D tFineAtlas; // o mesmo para detalhes e personagens
 uniform sampler2D tMask; // ver mask-pass.ts
 uniform float uHalo;
 uniform float uWash; // quanto da cor do caractere tinge o fundo da célula dele
 uniform bool uRaining;
-uniform sampler2D tRainGlyph, tRainInk;
+uniform sampler2D tDrop; // ver mask-pass.ts
 uniform ivec2 uOffset, uCell, uFine, uActorOffset, uDetailOffset;
 uniform vec3 uBackground;
 // Luz e lente, uma cor por célula; ver optics.ts. Desligadas, não são lidas.
 uniform bool uAired, uMirrored, uLensed, uMixed;
-uniform sampler2D tAir, tMirror, tLetter, tLens, tPlace, tCoarseGlyph, tCoarseAtlas;
+uniform sampler2D tAir, tMirror, tLetter, tLens, tPlace;
 uniform ivec2 uParity;
 uniform vec4 uFocus; // distância, alcance, faixa nítida, força
 uniform vec2 uTone; // saturação, contraste
@@ -45,7 +49,7 @@ float fine(sampler2D glyphs, sampler2D inks, ivec2 q, out vec3 color) {
   ivec2 at = q / uFine;
   int g = int(texelFetch(glyphs, at, 0).r * 255.0 + 0.5);
   color = texelFetch(inks, at, 0).rgb;
-  return texelFetch(tFineAtlas, ivec2(g * uFine.x, 0) + q - at * uFine, 0).r;
+  return texelFetch(tSheet, ivec2(g * uFine.x, uSheet.x) + q - at * uFine, 0).r;
 }
 /**
  * Tom do fundo no pixel \`q\` de uma grade: mistura as quatro células em volta que são da mesma superfície, para a sombra
@@ -108,23 +112,23 @@ void main() {
     // A chuva usa a grade do cenário e nunca cobre o personagem: a silhueta dele vem primeiro.
     vec4 glyph = texelFetch(tSceneGlyph, cell, 0);
     color = texelFetch(tSceneInk, cell, 0).rgb;
-    bool wide = uMixed && texelFetch(tPlace, cell, 0).r > 0.5;
+    vec4 place = uMixed ? texelFetch(tPlace, cell, 0) : vec4(0.0);
+    bool wide = place.a > 0.5;
     ivec2 block = (cell + uParity) / 2;
     if (uLensed) { loose = lens.a; color = mix(color, lens.rgb, min(1.0, loose * 1.6)); }
-    if (wide) glyph = texelFetch(tCoarseGlyph, block, 0);
+    if (wide) glyph = place;
     if (uRaining) {
       // Um risco de água só se vê contra o que é mais escuro que ele, e não fura contornos.
-      vec4 drop = texelFetch(tRainGlyph, cell, 0);
-      vec3 wet = texelFetch(tRainInk, cell, 0).rgb;
+      vec4 drop = texelFetch(tDrop, cell, 0);
       float behind = glyph.r > 0.0 ? max(color.r, max(color.g, color.b)) : 0.0; // glifo 0 é o espaço
       bool contour = int(glyph.g * 255.0 + 0.5) == MODE_contour;
-      if (drop.g > 0.0 && !contour && max(wet.r, max(wet.g, wet.b)) > behind) { glyph = drop; color = wet; wide = false; }
+      if (drop.a > 0.0 && !contour && max(drop.r, max(drop.g, drop.b)) > behind) { glyph.r = (drop.a - 1.0) / 255.0; color = drop.rgb; wide = false; }
     }
     color *= 1.0 - uHalo * mask.b;
     int index = int(glyph.r * 255.0 + 0.5);
     ink = wide
-      ? texelFetch(tCoarseAtlas, ivec2(index * uCell.x * 2, 0) + p - (block * 2 - uParity) * uCell, 0).r
-      : texelFetch(tSceneAtlas, ivec2(index * uCell.x, 0) + local, 0).r;
+      ? texelFetch(tSheet, ivec2(index * uCell.x * 2, uSheet.y) + p - (block * 2 - uParity) * uCell, 0).r
+      : texelFetch(tSheet, ivec2(index * uCell.x, 0) + local, 0).r;
   }
   bool own = ink > 0.0 || color != vec3(0.0);
   vec3 ground = (own ? color : under) * uWash;
@@ -160,7 +164,7 @@ void main() {
     vec4 letter = texelFetch(tLetter, low, 0);
     if (letter.g > 0.0 && polish > 0.0) {
       ivec2 at = p - low * uFine;
-      seenInk = texelFetch(tFineAtlas, ivec2(int(letter.r * 255.0 + 0.5) * uFine.x, 0) + ivec2(at.x, uFine.y - 1 - at.y), 0).r;
+      seenInk = texelFetch(tSheet, ivec2(int(letter.r * 255.0 + 0.5) * uFine.x, uSheet.x) + ivec2(at.x, uFine.y - 1 - at.y), 0).r;
       // Junto do corpo o reflexo recua: a silhueta de quem está de pé vem primeiro.
       seenColor = graded(min(vec3(1.0), middle.rgb / middle.a * 1.6)) * (1.0 - 0.6 * max(mask.b, mask.a));
       flipped = polish;
@@ -179,14 +183,16 @@ void main() {
   oColor = vec4(mix(color, seenColor, seenInk * flipped), 1.0);
 }`;
 
-/** Glifos lado a lado, um byte por pixel. */
-export function bitmapTexture(atlas: GlyphAtlas): DataTexture {
-  const { cellWidth: w, cellHeight: h, count } = atlas;
-  const data = new Uint8Array(count * w * h);
-  for (let g = 0; g < count; g++) for (let y = 0; y < h; y++) {
-    data.set(atlas.bitmapOf(g).subarray(y * w, (y + 1) * w), y * count * w + g * w);
+/** Uma faixa por atlas, de baixo para cima, com os glifos lado a lado. Um byte por pixel. */
+export function sheetTexture(atlases: readonly GlyphAtlas[]): DataTexture {
+  const width = Math.max(...atlases.map((a) => a.count * a.cellWidth)), data = new Uint8Array(width * atlases.reduce((n, a) => n + a.cellHeight, 0));
+  let from = 0;
+  for (const atlas of atlases) {
+    const { cellWidth: w, cellHeight: h, count } = atlas;
+    for (let g = 0; g < count; g++) for (let y = 0; y < h; y++) data.set(atlas.bitmapOf(g).subarray(y * w, (y + 1) * w), (from + y) * width + g * w);
+    from += h;
   }
-  const t = new DataTexture(data, count * w, h, RedFormat, UnsignedByteType);
+  const t = new DataTexture(data, width, from, RedFormat, UnsignedByteType);
   t.minFilter = t.magFilter = NearestFilter;
   t.unpackAlignment = 1;
   t.needsUpdate = true;
@@ -196,11 +202,10 @@ export function bitmapTexture(atlas: GlyphAtlas): DataTexture {
 export function createComposePass() {
   const tex = () => ({ value: null as Texture | null });
   return new FullscreenPass('ascii:compose', FRAGMENT, {
-    tSceneGlyph: tex(), tSceneInk: tex(), tSceneAtlas: tex(),
+    tSceneGlyph: tex(), tSceneInk: tex(), tSheet: tex(), uSheet: { value: new Vector2() },
     tActorGlyph: tex(), tActorInk: tex(),
     tMaterials: tex(), tMask: tex(), uHalo: { value: 0 }, uWash: { value: 0 }, tDetailGlyph: tex(), tDetailInk: tex(),
-    tFineAtlas: tex(),
-    uRaining: { value: false }, tRainGlyph: tex(), tRainInk: tex(),
+    uRaining: { value: false }, tDrop: tex(),
     uOffset: { value: new Vector2() },
     uCell: { value: new Vector2() },
     uActorOffset: { value: new Vector2() },
@@ -208,7 +213,7 @@ export function createComposePass() {
     uFine: { value: new Vector2() },
     uBackground: { value: new Color() },
     uAired: { value: false }, uMirrored: { value: false }, uLensed: { value: false }, uMixed: { value: false },
-    tAir: tex(), tMirror: tex(), tLetter: tex(), tLens: tex(), tPlace: tex(), tCoarseGlyph: tex(), tCoarseAtlas: tex(),
+    tAir: tex(), tMirror: tex(), tLetter: tex(), tLens: tex(), tPlace: tex(),
     uParity: { value: new Vector2() }, uFocus: { value: new Vector4(0, 1, 0, 0) },
     uTone: { value: new Vector2(1, 1) }, uLight: { value: new Vector3(1, 1, 1) }, uShadow: { value: new Vector3() },
   });
