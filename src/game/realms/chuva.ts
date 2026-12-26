@@ -12,7 +12,7 @@ import { FACING, type Site, wild } from './common';
 export function rainVillage(site: Site, disc: (r: number, seed: number) => ReturnType<typeof bare>): void {
   const [au, av] = VILLAGE.at, { r } = VILLAGE;
   site.lay(part(disc(r + 0.6, 1), 'praca'), au, av, 0, 'scenery', 0.012);
-  HOUSES.forEach(([u, v, width, length, walls, roof, wood], i) => { site.home(house({ width, length, walls, roof, ...(wood && { skin: 'tabua-velha', shutters: false }), ...(i === 2 && { chimney: true }) }), u, v); });
+  HOUSES.forEach(([u, v, width, length, walls, roof, wood], i) => { site.screen(site.home(house({ width, length, walls, roof, ...(wood && { skin: 'tabua-velha', shutters: false }), ...(i === 2 && { chimney: true }) }), u, v).object, u, v, width, length, walls + roof); });
   // A fonte no meio da praça, que transbordou faz tempo.
   const bowl = new LatheGeometry([[0, 0], [1.2, 0], [1.24, 0.12], [1.1, 0.2], [1.08, 0.5], [1.22, 0.56], [1.22, 0.68], [0.98, 0.68], [0.96, 0.42], [0, 0.42]].map(([x, y]) => new Vector2(x, y)), 20).toNonIndexed(), post = new Kit();
   bowl.computeVertexNormals();
@@ -24,7 +24,7 @@ export function rainVillage(site: Site, disc: (r: number, seed: number) => Retur
   const wall = new Kit();
   for (let i = 0; i < 34; i++) { const a = 0.5 + (i / 33) * 2.14, d = r + 1.1; if (Math.abs(a - Math.PI / 2) < 0.26) continue; wall.within(-a + Math.PI / 2, Math.cos(a) * d, Math.sin(a) * d, (b) => { b.box('muro', -0.38, 0, -0.2, 0.38, 0.42 + 0.05 * wild(i), 0.2); if (i % 5 === 0) b.box('muro-claro', -0.24, 0.4, -0.25, 0.24, 0.62, 0.25); }); }
   for (const m of wall.build()) site.build(m, au, av, FACING, 'scenery');
-  for (const [u, v] of [[82.4, 275], [119.2, 273.4], [96.4, 290], [109.6, 251.8], [96.6, 306], [94.2, 268.2], [106, 268.4], [93.6, 277.6], [106.6, 277.4]] as const) site.light(lamp(1.75, 'vidro-quente', '#ffa95c', 6.5, 7), u, v, FACING);
+  for (const [u, v, power] of [[82.4, 275, 7], [119.2, 273.4, 7], [96.4, 290, 8], [109.6, 251.8, 8], [96.6, 306, 8], [94.2, 268.2, 13], [106, 268.4, 13], [93.6, 277.6, 13], [106.6, 277.4, 13]] as const) site.light(lamp(1.75, 'vidro-quente', '#ffa95c', power, power > 9 ? 8 : 7), u, v, FACING);
   for (const [o, u, v] of [[barrel(), 90.6, 263.5], [barrel(0.6, 0.21), 90.9, 263.9], [woodpile(3), 109.2, 262.8], [barrel(), 119.6, 272.2], [barrel(0.6, 0.21), 81.8, 273.7], [woodpile(5), 79.6, 283.8]] as const) site.build(o, u, v);
   // Aqui não chove: o chão é de terra clara, seca, e um lampião baixo continua aceso.
   site.lay(part(disc(DRY.r, 6), 'terra'), DRY.at[0], DRY.at[1], 0, 'scenery', 0.014);

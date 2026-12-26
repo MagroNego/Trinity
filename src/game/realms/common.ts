@@ -100,6 +100,13 @@ const plain = (name: string) => Object.assign(new MeshBasicMaterial(), { name })
 export const byName = (_mesh: Object3D, source: { name: string }) => source.name;
 
 /** Junta tudo de um lugar: cada coisa entra na engine e na lista que liga e desliga o lugar inteiro. */
+/** Quanto de uma construção some quando tapa o herói: sobra o bastante para se saber que ela está ali. */
+const GONE = 0.8;
+/** Esta construção esconde quem está em `me`? A câmera olha de cima, então cada metro de altura cobre 1,4 m de chão atrás. */
+export function covers(s: { u: number; v: number; wide: number; deep: number; tall: number }, me: { u: number; v: number }): boolean {
+  const behind = s.v - s.deep - me.v;
+  return Math.abs(me.u - s.u) < s.wide / 2 + 0.35 && behind > -0.2 && behind < s.tall * 1.42 - 1.1;
+}
 export class Site {
   readonly at: Frame;
   /** O contrário de `at`: do mundo para a tela. */
@@ -117,6 +124,19 @@ export class Site {
     this.roots.push(this.gate.object, this.gate.glow);
   }
 
+  /** O que é alto e pode ficar entre a câmera e ele: onde está a frente, a largura, o fundo e a altura, em metros. */
+  private readonly screens: { o: Object3D; u: number; v: number; wide: number; deep: number; tall: number; gone: number }[] = [];
+  /** Esta construção se desfaz em letras quando ele passa atrás dela, e volta quando ele sai. */
+  screen<T extends Object3D>(o: T, u: number, v: number, wide: number, deep: number, tall: number): T { this.screens.push({ o, u, v, wide, deep, tall, gone: 0 }); return o; }
+  private unveil(hero: Spot, dt: number): void {
+    const me = this.from(hero.x, hero.z);
+    for (const s of this.screens) {
+      const want = covers(s, me) ? GONE : 0, k = dt === 0 ? 1 : 1 - Math.exp(-dt * 6), gone = Math.abs(want - s.gone) < 0.01 ? want : s.gone + (want - s.gone) * k;
+      if (gone === s.gone) continue;
+      s.gone = gone;
+      this.engine.look(s.o, { vanish: gone });
+    }
+  }
   /** Onde nada se espalha: a água e a montanha, por exemplo. */
   bar: (x: number, z: number, h: number) => boolean = () => false;
   /** Cabe aqui algo de altura `h`? Nem no caminho nem na arena, e sem tapar quem passa por trás. */
@@ -152,6 +172,7 @@ export class Site {
     for (const h of this.houses) h.smoke(time);
     for (const l of this.loops) l.update(dt, hero.x, hero.z, hero.speed);
     for (const t of this.tiles) t.follow(this.engine.camera.target);
+    this.unveil(hero, dt);
   }
   finish(air: Air, shots: Realm['shots']): Realm { return { zoom: [172, 146], place: this.place, air, roots: this.roots, gate: this.gate, shots, update: (t, dt, hero) => this.update(t, dt, hero) }; }
 
