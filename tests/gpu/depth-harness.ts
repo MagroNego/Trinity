@@ -3,7 +3,7 @@ import {
   BoxGeometry, DirectionalLight, HemisphereLight, IcosahedronGeometry, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, PointLight, Vector3,
 } from 'three';
 import { AsciiEngine, MAX_POINT } from '../../src/engine';
-import { half, readCanvas, readCells } from './cells';
+import { readCanvas, readCells } from './cells';
 import { samples, world } from './weather-harness';
 
 const plainBox = (x: number, y: number, z: number) => new Mesh(new BoxGeometry(x, y, z), new MeshBasicMaterial());
@@ -176,7 +176,7 @@ export function depthCues() {
   const plain = draw(0, 0), faded = draw(0, 0.8);
   let glyphs = 0, dimmed = 0, brighter = 0, near = 0, nearChanged = 0;
   for (let y = 0; y < plain.rows; y++) for (let x = 0; x < plain.cols; x++) {
-    const i = (y * plain.cols + x) * 4, a = half(plain.ink[i]!), b = half(faded.ink[i]!);
+    const i = (y * plain.cols + x) * 4, a = plain.ink[i]!, b = faded.ink[i]!;
     if (plain.glyph[i] !== faded.glyph[i]) glyphs++;
     if (b > a + 1e-3) brighter++;
     if (y > plain.rows * 0.8 && b < a * 0.6) dimmed++;
@@ -223,7 +223,7 @@ export function detailGrid() {
       for (const [dx, dy] of [[0, 0], [5, 0], [0, 9], [5, 9]] as const) {
         const cx = Math.floor((x * 6 + dx + sx) / 6), cy = Math.floor((y * 10 + dy + sy) / 10), j = (cy * d.cols + cx) * 4;
         if (cx < 0 || cy < 0 || cx >= d.cols || cy >= d.rows || !d.glyph[j + 1]) continue;
-        if (half(d.ink[j + 3]!) < half(a.ink[i + 3]!) - 0.3) leaks++;
+        if (d.ink[j + 3]! < a.ink[i + 3]! - 0.3) leaks++;
       }
     }
     move(post, -1.5);
@@ -278,7 +278,7 @@ export function fire() {
       if (!a.glyph[i + 1]) continue;
       const r = Math.hypot((x + 0.5) * 6 - 120 - engine.frames.detail.x.offset, (y + 0.5) * 10 - 100 - engine.frames.detail.y.offset) / 80;
       if (r < from || r > to) continue;
-      const red = half(a.ink[i]!), green = half(a.ink[i + 1]!);
+      const red = a.ink[i]!, green = a.ink[i + 1]!;
       g += green; all += red + green;
     }
     return g / all;

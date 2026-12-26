@@ -2,13 +2,13 @@
 import type { AsciiEngine } from '../../src/engine';
 import type { GlyphAtlas } from '../../src/engine/atlas/glyph-atlas';
 
-export interface Cells { glyph: Uint8Array; ink: Uint16Array; cols: number; rows: number; atlas: GlyphAtlas }
+export interface Cells { glyph: Uint8Array; ink: Float32Array; cols: number; rows: number; atlas: GlyphAtlas }
 
 export function readCells(engine: AsciiEngine) {
   const { detail, ...always } = engine.layers;
   const drawn = { ...always, ...(detail.active ? { detail } : {}), ...(engine.weather.rain.amount > 0 && engine.rainLayer ? { rain: engine.rainLayer } : {}) };
   return Object.fromEntries(Object.entries(drawn).map(([name, l]) => {
-    const glyph = new Uint8Array(l.cols * l.rows * 4), ink = new Uint16Array(l.cols * l.rows * 4);
+    const glyph = new Uint8Array(l.cols * l.rows * 4), ink = new Float32Array(l.cols * l.rows * 4);
     engine.renderer.readRenderTargetPixels(l.target, 0, 0, l.cols, l.rows, glyph, undefined, 0);
     engine.renderer.readRenderTargetPixels(l.target, 0, 0, l.cols, l.rows, ink, undefined, 1);
     return [name, { glyph, ink, cols: l.cols, rows: l.rows, atlas: l.atlas }];
