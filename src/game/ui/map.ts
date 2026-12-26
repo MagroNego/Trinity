@@ -25,7 +25,7 @@ const TINT: Readonly<Record<MarkKind, Rgb>> = { vila: rgb('#ffcf8a'), torre: rgb
 const WHAT: Readonly<Record<MarkKind, string>> = { vila: 'vila', torre: 'refúgio e torre', masmorra: 'masmorra', moinho: 'moinho', templo: 'ruína', lago: 'lago', pouso: 'fogueira', ponte: 'ponte', vau: 'vau', arvore: 'segredo', saida: 'saída', dom: 'segredo' };
 const WATER = rgb('#2f8c93'), FOAM = rgb('#b7f2e8'), ROAD = rgb('#d8b888'), LEAVES = ['#c98a45', '#b9573f', '#d9a650', '#9c7d42'].map(rgb), WOOD = rgb('#4a2f1e'), GRASS = rgb('#35371f'), WHEAT = rgb('#8a6c2c'), EAR = rgb('#f0cd74'), ROCK = rgb('#3d3b4c'), PEAK = rgb('#b9b5c8');
 
-export interface MapHost { journey: Journey; /** O marco é conhecido? Os escondidos só depois de achados. */ known(m: Mark): boolean; close(): void; sound(name: 'passaItem' | 'confirma'): void; /** Os destinos mudaram. */ changed(): void; /** O que há para fazer agora, em uma frase. */ task(): string; /** Sentado numa fogueira, dá para ir até este lugar? */ reach(m: Mark): boolean; go(m: Mark): void }
+export interface MapHost { journey: Journey; /** O marco é conhecido? Os escondidos só depois de achados. */ known(m: Mark): boolean; close(): void; sound(name: 'passaItem' | 'confirma'): void; /** Os destinos mudaram. */ changed(): void; /** O que há para fazer agora, em uma frase. */ task(): string; /** Os dons da lanterna, um por linha. */ gifts(): string; /** Sentado numa fogueira, dá para ir até este lugar? */ reach(m: Mark): boolean; go(m: Mark): void }
 interface Base { code: string[]; color: Rgb[]; tone: Rgb[]; body: Float32Array; chunk: Int32Array; cols: number; rows: number; land: string }
 
 export class MapView {
@@ -35,6 +35,7 @@ export class MapView {
   private readonly list = el('div', 'lugares');
   private readonly tip = el('div', 'legenda');
   private readonly task = el('div', 'tarefa');
+  private readonly lamp = el('div', 'dons');
   private land: Land | null = null;
   private hero = { x: 0, z: 0 };
   private at = 0;
@@ -44,7 +45,7 @@ export class MapView {
 
   constructor(atlas: Pick<GlyphAtlas, 'cellWidth' | 'cellHeight' | 'bitmaps'>, private readonly host: MapHost, private readonly parent: HTMLElement) {
     this.cells = new Cells(atlas, 'folha');
-    this.root.append(this.cells.canvas, this.names, el('h1', 'gotica', 'Mapa'), this.task, this.list, this.tip);
+    this.root.append(this.cells.canvas, this.names, el('h1', 'gotica', 'Mapa'), this.task, this.list, this.lamp, this.tip);
   }
   /** Fechado, ele nem está na página: quem pergunta que tela está aberta não o encontra. */
   get open(): boolean { return this.root.isConnected; }
@@ -115,6 +116,7 @@ export class MapView {
     });
     this.list.replaceChildren(...all.map((m, i) => { const e = el('div', `ponto ${m.kind}${state(m, i)}${this.host.reach(m) ? ' acesa' : ''}`); e.innerHTML = `<b>${m.name}</b><i>${this.host.reach(m) ? 'fogueira acesa: dá para ir' : WHAT[m.kind]}</i><em>${Math.round(this.away(m))} m</em>`; return pick(e, i); }));
     this.task.textContent = this.host.task();
+    this.lamp.textContent = this.host.gifts();
     const here = all[this.at];
     this.tip.textContent = `[Enter] ${here && this.host.reach(here) ? 'ir até esta fogueira' : here?.id === goal ? 'deixar de seguir' : 'marcar o caminho'}\n[setas] outro lugar\n[M] fechar`;
   }

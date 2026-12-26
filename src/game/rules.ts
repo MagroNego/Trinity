@@ -363,6 +363,8 @@ export class Fight {
     return this.place.doors?.find((d) => distance(d, this.hero) < 1.5) ?? null;
   }
 
+  /** O pouso em que ele acorda se cair. Quem sabe onde ele já sentou é a jornada. */
+  wakeAt(at: Spot & { heading: number }): void { this.hearth = { x: at.x, z: at.z, heading: at.heading }; }
   /** Caiu fora de uma arena, numa terra aberta ou numa masmorra: acorda no último pouso, com os grupos vivos de volta ao lugar. */
   revive(): boolean {
     const { outside } = this, place = outside?.place ?? this.place;

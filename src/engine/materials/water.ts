@@ -146,15 +146,20 @@ uniform int uBodyCount;
 /** xy: inclinação; z: crista (acima de zero) e vale; w: espuma. */
 vec4 stirred(vec2 p) {
   vec4 sum = vec4(0.0);
+  // Onde dois anéis se cruzam vale o mais forte. Somados, o rastro de quem anda viraria uma mancha branca.
+  float high = 0.0, low = 0.0;
   for (int i = 0; i < uRippleCount; i++) {
     vec4 r = uRipples[i];
     vec2 d = p - r.xy;
     // Abre depressa e vai parando; quanto mais larga, mais fraca.
-    float l = max(length(d), 1e-4), e = (l - 0.14 - 1.25 * r.z / (1.0 + 0.35 * r.z)) / (0.06 + 0.05 * r.z);
+    float l = max(length(d), 1e-4), e = (l - 0.14 - 1.25 * r.z / (1.0 + 0.35 * r.z)) / (0.034 + 0.03 * r.z);
     if (abs(e) > 4.0) continue;
     float left = 1.0 - r.z / ${RIPPLE_LIFE.toFixed(2)}, wave = (exp(-e * e) - 0.7 * exp(-(e + 1.8) * (e + 1.8))) * r.w * left * left;
-    sum += vec4(d / l * wave, wave, 0.0);
+    sum.xy += d / l * wave * 0.6;
+    high = max(high, wave);
+    low = min(low, wave);
   }
+  sum.z = high + low;
   for (int i = 0; i < uBodyCount; i++) {
     vec2 d = p - uBodies[i].xy, way = uBodies[i].zw;
     float pace = max(length(way), 1e-3), l = max(length(d), 1e-4);
@@ -214,7 +219,7 @@ vec3 clearColor(vec3 world, vec3 toCamera) {
   vec3 pearl = mix(uCurrent, vec3(0.95, 0.99, 0.98), 0.4) * light;
   color = mix(color, pearl, streaks(q).x * vFlow.z * 0.3);
   color *= 1.0 - 0.45 * clamp(-stir.z, 0.0, 1.0);
-  color = mix(color, pearl, clamp(stir.z * 1.25, 0.0, 1.0) * 0.8);
+  color = mix(color, pearl, clamp(stir.z, 0.0, 1.0) * 0.62);
   float lap = (1.0 - smoothstep(0.02, 0.1, vShoal)) * smoothstep(0.4, 0.7, valueNoise(vec3(q.x * 2.0, q.y * 2.6, uTime * 0.5)));
   float flake = valueNoise(vec3(vFlow.x * 6.0, (vFlow.y - t) * 3.2, 17.0)), foam = max(smoothstep(1.0 - vFlow.w, 1.25 - vFlow.w, flake), max(lap * 0.5, clamp(stir.w, 0.0, 1.0)));
   return mix(color, vec3(0.95, 0.99, 0.98) * pale(light), foam);

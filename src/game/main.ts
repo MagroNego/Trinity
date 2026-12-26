@@ -4,7 +4,7 @@ import gothic from '../../assets/fonts/pirata-one-latin-400.woff2?inline';
 import type { NeighborId } from './folk';
 import { PROFILES, type Quality } from './graphics';
 import { createGame, type Game } from './game';
-import { CHESTS, loadJourney, might, openChest, saveJourney } from './journey';
+import { CHESTS, GIFTS, loadJourney, might, openChest, saveJourney } from './journey';
 import { Sound } from './audio/sound';
 import { cardOf, type RealmId, REALMS } from './realms';
 import { floorOf, FLOORS } from './tower';
@@ -69,9 +69,9 @@ async function start(): Promise<Game> {
   let later: { t: number; run: () => void }[] = [];
   const after = (t: number, run: () => void) => { later.push({ t, run }); };
   const map = new MapView(engine.layers.character.atlas, { journey, known: (m) => explorer.known(m), sound: (name) => sound.play(name), changed: () => saveJourney(journey), close: () => shutMap(),
-    task: () => explorer.task(),
+    task: () => explorer.task(), gifts: () => explorer.gifts(),
     reach: (m) => fight.hero.act?.kind === 'descanso' && fight.place.id === 'bosque' && explorer.rested(m) && Math.hypot(m.x - fight.hero.x, m.z - fight.hero.z) > 6,
-    go: (m) => { shutMap(); sound.play('passagem'); void cinema.cross(skin.look, () => { voice.hush(); game.travel('bosque', { x: m.x, z: m.z + 1.2, heading: Math.PI / 4 }); }); } }, ui);
+    go: (m) => { shutMap(); sound.play('passagem'); void cinema.cross(skin.look, () => { voice.hush(); game.travel('bosque', { x: m.x, z: m.z + 1.2, heading: Math.PI / 4 }); settleIn(); }); } }, ui);
   map.resize(skin.width, skin.height, devicePixelRatio || 1);
   const shutMap = () => { map.hide(); input.menu = false; input.release(); };
   // O navegador só deixa tocar depois do primeiro toque de alguém.
@@ -105,6 +105,8 @@ async function start(): Promise<Game> {
 
   // ------------------------------------------------------------------------------------------------------- a partida
   const closeMenu = () => { facing = null; menu.close(); input.menu = false; input.release(); setLens(0); };
+  /** Depois de chegar numa terra aberta: se cair, acorda na fogueira acesa mais perto dali. */
+  const settleIn = () => { const { land } = fight.place, m = land instanceof Land ? explorer.hearth(land, fight.hero.x, fight.hero.z) : null; if (m) fight.wakeAt({ x: m.x, z: m.z + 1.2, heading: Math.PI / 4 }); };
   /** `from` é o lugar de onde ele vem a pé: numa terra aberta, chega pela estrada certa. */
   const enter = (id: RealmId, from: string | null = null) => {
     climbing = null;
@@ -113,6 +115,7 @@ async function start(): Promise<Game> {
     // Numa terra aberta ele volta para onde parou, ou entra pela estrada por onde veio.
     const road = id === 'bosque' ? bosqueLand.marks.find((m) => m.id === `saida-${from}`) : undefined, mid = bosqueLand.at(0, 100);
     game.travel(id, road ? { x: road.x, z: road.z, heading: Math.atan2(mid.x - road.x, mid.z - road.z) } : journey.spot?.id === id ? journey.spot : null);
+    settleIn();
     wear(id);
     const chapter = REALMS.find((r) => r.id === id);
     if (chapter) { settings.reached = chapter.id; save(settings); }
@@ -154,7 +157,7 @@ async function start(): Promise<Game> {
     sound.play('colhe');
     spoils.pull(name, { x: tree.x, z: tree.z }, up, game.spot, hud.cell);
     for (const [k, word] of words.entries()) after(0.35 + 0.3 * k, () => { const a = k * 1.9; spoils.pull(word, { x: tree.x + 2.4 * Math.cos(a), z: tree.z + 2.4 * Math.sin(a) }, 1 + 0.8 * (k % 3), game.spot, hud.cell); sound.play('colhe', 0.6); });
-    after(2.3, () => { journey.gifts.push(gift); journey.goal = null; journey.sparks += 80; saveJourney(journey); fight.might = might(journey); sound.play('passagem'); game.effects.flash('#ffd9a0', h.x, 1.4, h.z, 30, 1.4); game.effects.ring('lua', h.x, h.z, 9, 1.6); explorer.say(`dom:${gift}`); });
+    after(2.3, () => { journey.gifts.push(gift); journey.goal = null; journey.sparks += 80; saveJourney(journey); fight.might = might(journey); sound.play('passagem'); game.effects.flash('#ffd9a0', h.x, 1.4, h.z, 30, 1.4); game.effects.ring('lua', h.x, h.z, 9, 1.6); explorer.say(`dom:${gift}`); hud.tell(`${GIFTS[gift]!.name}: ${GIFTS[gift]!.about}`); });
   };
   const pause = () => { if (map.open) shutMap(); if (!playing || cinema.busy || menu.now) return; input.menu = true; input.release(); setLens(1); menu.open('pausa'); };
   const menu = new Menu(ui, settings, input, {
