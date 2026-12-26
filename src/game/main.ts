@@ -14,6 +14,7 @@ import { archCenter, Menu, type ScreenName } from './ui/menu';
 import { LOOKS } from './ui/paint';
 import { load, save, ZOOM } from './ui/settings';
 import { FACE, Skin } from './ui/skin';
+import { Spoils } from './ui/spoils';
 import css from './ui/ui.css?inline';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!, ui = document.querySelector<HTMLElement>('#ui')!, boot = document.querySelector<HTMLElement>('#boot')!;
@@ -42,6 +43,8 @@ async function start(): Promise<Game> {
     console.error(name, log);
   };
   const skin = new Skin(engine, ui), input = new Input(settings), hud = new Hud(settings), cinema = new Cinema(skin);
+  const spoils = new Spoils();
+  hud.root.prepend(spoils.root);
   ui.append(hud.root);
   hud.resize(skin);
   fight.might = might(journey);
@@ -131,6 +134,7 @@ async function start(): Promise<Game> {
       const part = Math.min(dt, 1 / 50);
       game.step(part, first);
       hud.react(fight.events, tally);
+      for (const e of fight.events) if (e.type === 'colhe') spoils.gather(e.drops, game.spot, hud.cell);
       for (const e of fight.events) {
         if (e.type === 'chefe') cinema.letterbox(true);
         else if (e.type === 'pouso') { if (fight.stage === 'descida') cinema.boss(fight.boss!.guard); }
@@ -139,7 +143,7 @@ async function start(): Promise<Game> {
         // Vencer um andar abre o seguinte, mesmo que ele não suba agora.
         else if (e.type === 'vitoria') { const n = floorOf(game.worlds.id); if (n) { journey.floor = Math.min(FLOORS.length, Math.max(journey.floor, n + 1)); if (n === FLOORS.length) journey.crowned = true; saveJourney(journey); } }
         // Guardado a cada queda: fechar a página no meio da luta não perde nada.
-        else if (e.type === 'despojo') { journey.coins += e.coins; journey.sparks += e.sparks; if (e.loot) journey.bag[e.loot] += e.count; saveJourney(journey); }
+        else if (e.type === 'coleta') { for (const d of e.drops) { journey.coins += d.coins; journey.sparks += d.sparks; if (d.loot) journey.bag[d.loot] += d.count; } saveJourney(journey); }
       }
       first = { x: first.x, z: first.z, holding: first.holding, look: first.look };
       dt -= part;
@@ -182,7 +186,7 @@ async function start(): Promise<Game> {
       menu.paint(skin, now, part);
       cinema.paint(now, part);
       for (const c of [skin.veil, skin.fine, skin.top]) c.flush();
-      if (playing && !menu.now) hud.paint(skin.time);
+      if (playing && !menu.now) hud.paint(skin.time, (c) => spoils.paint(c, game.flame()));
     }
     hud.root.classList.toggle('fora', !playing || !!menu.now || cinema.wide);
     hud.root.classList.toggle('calmo', fight.stage === 'refugio');
@@ -193,7 +197,7 @@ async function start(): Promise<Game> {
       const f = engine.stats.interval.summary(), g = engine.stats.gpu.samples.summary();
       stats = settings.stats ? `quadro p50 ${f.p50.toFixed(1)}  p95 ${f.p95.toFixed(1)}  p99 ${f.p99.toFixed(1)} ms${g.count ? `\nGPU p50 ${g.p50.toFixed(1)}  p95 ${g.p95.toFixed(1)}  p99 ${g.p99.toFixed(1)} ms` : ''}` : '';
     }
-    if (playing) hud.update(fight, dt, stats, journey);
+    if (playing) { hud.update(fight, dt, stats, journey); spoils.update(fight, game.spot, hud.mark('coletar'), dt); }
   };
   requestAnimationFrame(loop);
   boot.classList.add('on');

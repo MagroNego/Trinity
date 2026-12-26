@@ -8,7 +8,8 @@ import { part } from '../models/lamps';
 import { BLUE_MOON, crescent, MOONLIGHT, type Scythe, scythe } from '../models/scythe';
 import { VALKYRIE } from '../models/valkyrie';
 import { type Element, ELEMENTS } from './guardians';
-import { BOSS, type Crescent, type Hazard, isFoe, type Moon, RIFT, SPELLS, type Stars, type Thrown, type Well } from './rules';
+import { spoil, SPOIL_MATERIALS } from '../models/spoils';
+import { BOSS, type Crescent, type Drop, type Hazard, isFoe, type Moon, RIFT, SPELLS, type Stars, type Thrown, type Well } from './rules';
 
 /** Perigo é vermelho, magia dele é azul-lua, gelo dela é ciano claro. Nenhuma das três se confunde com as outras. */
 const DANGER = '#ff5b4a';
@@ -207,6 +208,8 @@ type Aim = { x: number; z: number; heading: number };
 const STAKE: Readonly<Record<Element, 'cristal' | 'jorro' | 'espinho'>> = {
   gelo: 'cristal', estrela: 'cristal', rubi: 'cristal', luz: 'cristal', areia: 'jorro', brasa: 'jorro', agua: 'jorro', tinta: 'jorro', fio: 'espinho', seiva: 'espinho', bronze: 'espinho',
 };
+/** Quanto tempo uma peça leva para pousar, e a altura em que paira. */
+const LAND = 0.45, HOVER = 0.5;
 /** Uma moeda ou centelha no ar: sai de onde o corpo caiu, espera um instante e corre para ele. */
 interface Mote { o: Object3D; t: number; wait: number; from: Vector3; push: Vector3; at: Vector3 }
 
@@ -218,6 +221,8 @@ export class Effects {
   private readonly lights: PointLight[];
   private readonly crescents = new Map<Crescent, Object3D>();
   private readonly motes: Mote[] = [];
+  /** O que está no chão, por peça. */
+  private readonly laid = new Map<Drop, { o: Object3D; beat: number }>();
   private element: Element = 'gelo';
   /** A cor do elemento deste lugar: a do gelo dela, ou a do guardião da vez. */
   get tone(): string { return ELEMENTS[this.element].color; }
@@ -233,7 +238,7 @@ export class Effects {
   private readonly wheel: Trail;
 
   constructor(private readonly engine: AsciiEngine) {
-    for (const [name, def] of Object.entries(EFFECT_MATERIALS)) engine.materials.define(name, def);
+    for (const [name, def] of Object.entries({ ...EFFECT_MATERIALS, ...SPOIL_MATERIALS })) engine.materials.define(name, def);
     for (const [name, { pool, make }] of Object.entries(BURSTS)) {
       const list = Array.from({ length: pool }, make);
       engine.scene.add(...list);
@@ -376,6 +381,29 @@ export class Effects {
     for (const name of ['gelo', 'fio-gelo'] as const) { const def = VALKYRIE.materials[name]!; this.engine.materials.retune(name, cold ? def : { ...def, color, core }); }
     this.engine.materials.retune('rastro-gelo', cold ? EFFECT_MATERIALS['rastro-gelo']! : { ...EFFECT_MATERIALS['rastro-gelo']!, color, core });
     for (const name of ['estilhaco', 'nevasca'] as const) for (const b of this.bursts.get(name)!.list) b.paint(cold ? COLD : [core, `#${A_COLOR.set(color).lerp(B_COLOR.set(core), 0.45).getHexString()}`, color]);
+  }
+
+  /** Uma peça salta do corpo e pousa. Cada forma tem as suas cópias guardadas, para nada ser montado no meio da luta. */
+  private drop(d: Drop): void {
+    const o = this.take(`espolio-${d.loot ?? 'moeda'}`, () => spoil(d.loot, d.coins));
+    o.visible = true;
+    this.laid.set(d, { o, beat: 0.2 });
+  }
+  /** A lanterna a levou. */
+  lift(d: Drop): void { const l = this.laid.get(d); if (l) l.o.visible = false; this.laid.delete(d); }
+  /** Põe cada peça no lugar: cai em arco, paira e gira devagar, e pisca de tempo em tempo. */
+  lay(drops: readonly Drop[], dt: number): void {
+    for (const d of drops) if (!this.laid.has(d)) this.drop(d);
+    for (const [d, l] of this.laid) {
+      if (!drops.includes(d)) { this.lift(d); continue; }
+      const k = Math.min(1, d.t / LAND), [top, low] = l.o.children, big = d.sparks > 100 ? 1.7 : 1;
+      l.o.position.set(d.x, 1.3 * Math.sin(Math.PI * k) * (1 - k * 0.4), d.z);
+      l.o.scale.setScalar(big * (0.5 + 0.5 * k));
+      top!.position.y = HOVER + 0.06 * Math.sin(this.engine.weather.time * 2.2 + d.id);
+      top!.rotation.y = this.engine.weather.time * 1.5 + d.id;
+      low!.rotation.y = d.id;
+      if ((l.beat -= dt) <= 0) { l.beat = 0.55; this.burst('brilho', d.x, 0.45 * big, d.z); }
+    }
   }
 
   /** Solta `coins` moedas e `sparks` centelhas de um ponto. `update` as leva até ele. */

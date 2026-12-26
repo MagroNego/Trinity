@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { TOWER_GUARDS } from '../../src/game/guardians';
 import { buy, freePoints, freshJourney, type Gift, itemOf, ITEMS, type ItemId, lacks, LEAST_TAKEN, levelUp, LOOT, LOOTS, might, restoreJourney, sell, SLOTS, SPOILS, toNext, TOP_LEVEL, TOP_SKILL, tune, wear, wornOf } from '../../src/game/journey';
 import { ARENA, MOON, type Place } from '../../src/game/place';
-import { type Boss, DASH, Fight, FOES, type GameEvent, HERO, type Orders, PARRY, SLASHES, SPELLS } from '../../src/game/rules';
+import { GATHER, type Boss, DASH, Fight, FOES, type GameEvent, HERO, type Orders, PARRY, SLASHES, SPELLS } from '../../src/game/rules';
 
 const STILL: Orders = { x: 0, z: 0 }, STEP = 1 / 60;
 const run = (f: Fight, time: number, orders: Orders = STILL): GameEvent[] => { const seen: GameEvent[] = []; for (let t = 0; t < time - 1e-9; t += STEP) { f.update(STEP, t === 0 ? orders : { x: orders.x, z: orders.z }); seen.push(...f.events); } return seen; };
@@ -140,14 +140,50 @@ describe('na luta', () => {
     expect(f.hero.act).toMatchObject({ kind: 'aparo', window: PARRY.window + 0.08 });
   });
   it('quem cai deixa moeda e centelha, mais nos lugares difíceis, sem mudar a sorte da luta', () => {
-    const drop = (place: Place) => { const { f, foe } = duel(place); foe.life = 1; return run(f, 0.5, { ...STILL, attack: true }).find((e) => e.type === 'despojo'); };
+    const drop = (place: Place) => { const { f, foe } = duel(place); foe.life = 1; return run(f, 0.5, { ...STILL, attack: true }).flatMap((e) => (e.type === 'caiu' ? [e.drop] : []))[0]; };
     const a = drop(MOON), b = drop({ ...MOON, tier: { life: 2, harm: 1, gain: 3 } });
     expect(a).toMatchObject({ sparks: SPOILS.bruto.sparks });
     expect(b).toMatchObject({ sparks: SPOILS.bruto.sparks * 3 });
     let kept = 0;
-    for (let i = 0; i < 60; i++) { const f = new Fight(MOON.start, i); f.skipTo(2); for (let k = 0; k < 200 && !f.foes.some((o) => o.kind === 'bruto'); k++) f.update(STEP, STILL); const foe = f.foes.find((o) => o.kind === 'bruto')!; (f as unknown as { wound: (t: unknown, n: number, h: number, x: boolean, m: boolean) => void }).wound(foe, 999, 0, false, false); if (f.events.some((e) => e.type === 'despojo' && e.loot === 'placa')) kept++; }
+    for (let i = 0; i < 60; i++) { const f = new Fight(MOON.start, i); f.skipTo(2); for (let k = 0; k < 200 && !f.foes.some((o) => o.kind === 'bruto'); k++) f.update(STEP, STILL); const foe = f.foes.find((o) => o.kind === 'bruto')!; (f as unknown as { wound: (t: unknown, n: number, h: number, x: boolean, m: boolean) => void }).wound(foe, 999, 0, false, false); if (f.events.some((e) => e.type === 'caiu' && e.drop.loot === 'placa')) kept++; }
     expect(kept / 60).toBeGreaterThan(0.6);
     expect(kept / 60).toBeLessThan(0.95);
+  });
+});
+
+describe('colheita', () => {
+  const fell = () => { const { f, foe } = duel(MOON); foe.life = 1; run(f, 0.5, { ...STILL, attack: true }); f.foes = []; f.hero.act = null; return f; };
+  it('o que cai fica no chão até a lanterna colher, e só o que está ao alcance', () => {
+    const f = fell(), far = { ...f.drops[0]!, id: 77, x: f.hero.x + GATHER.reach + 1, z: f.hero.z };
+    expect(f.drops).toHaveLength(1);
+    f.drops.push(far);
+    expect(run(f, 3).filter((e) => e.type === 'coleta')).toHaveLength(0);
+    const seen = run(f, GATHER.end + 0.05, { ...STILL, gather: true }), got = seen.flatMap((e) => (e.type === 'coleta' ? e.drops : []));
+    expect(seen.map((e) => e.type)).toEqual(expect.arrayContaining(['colhe', 'coleta']));
+    expect(got).toHaveLength(1);
+    expect(f.drops).toEqual([far]);
+    expect(f.hero.act).toBeNull();
+  });
+  it('sem nada por perto a tecla não prende o herói, e um golpe levado desfaz a colheita', () => {
+    const f = fell();
+    const move = (by: number) => { f.drops = f.drops.map((d) => ({ ...d, x: d.x + by })); };
+    move(30);
+    run(f, 0.1, { ...STILL, gather: true });
+    expect(f.hero.act).toBeNull();
+    move(-30);
+    run(f, 0.1, { ...STILL, gather: true });
+    expect(f.hero.act?.kind).toBe('coleta');
+    f.hero.safe = 0;
+    (f as unknown as { strike: (n: number, a: number) => void }).strike(5, 0);
+    expect(run(f, 1).some((e) => e.type === 'coleta')).toBe(false);
+    expect(f.drops).toHaveLength(1);
+  });
+  it('mudar de lugar deixa para trás; no fim da jornada a lanterna colhe sozinha', () => {
+    const f = fell(), end = fell();
+    f.travel(MOON);
+    expect(f.drops).toEqual([]);
+    Object.assign(end, { stage: 'vitoria', since: 0 });
+    expect(run(end, 2.2).some((e) => e.type === 'coleta')).toBe(true);
   });
 });
 
@@ -227,7 +263,7 @@ describe('guardiões', () => {
     b.life = 0;
     const seen = run(f, 0.1);
     expect(f.foes.every((o) => o.state === 'morto')).toBe(true);
-    expect(seen.filter((e) => e.type === 'despojo')).toHaveLength(1);
+    expect(seen.filter((e) => e.type === 'caiu')).toHaveLength(1);
   });
   it('vencido, abre a passagem para o andar de cima, com vida cheia', () => {
     const { f, b } = call(0);

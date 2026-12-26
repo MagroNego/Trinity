@@ -1,6 +1,6 @@
 /** Um jogador de mentira, para as prévias e os testes: segue o caminho, bate, desvia na hora do golpe e usa as magias. */
 import { fromCenter, type Spot } from './place';
-import { BOSS, DASH, type Fight, FOES, isFoe, lastCut, type Orders, radiusOf, SLASHES, SPELLS } from './rules';
+import { BOSS, DASH, type Fight, FOES, GATHER, isFoe, lastCut, type Orders, radiusOf, SLASHES, SPELLS } from './rules';
 
 const distance = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -66,6 +66,9 @@ export function createBot(): (fight: Fight) => Orders {
       }
       return to;
     }
+    // Sem ninguém por perto, colhe o que ficou no chão antes de seguir.
+    const left = fight.drops[0];
+    if (left && fight.stage !== 'travessia') return h.act ? { x: 0, z: 0 } : fight.within(GATHER.reach - 0.5).length ? press({ x: 0, z: 0, gather: true }) : go(left);
     if (fight.stage === 'passagem') return go(throne);
     if (fight.closed) return distance(h, ARENA) > 2 ? go(ARENA) : { x: 0, z: 0 };
     while (leg < PATH.length && distance(h, { x: PATH[leg]![0], z: PATH[leg]![1] }) < 0.7) leg++;

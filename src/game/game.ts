@@ -19,7 +19,7 @@ import { Puppet } from './puppet';
 import { createWorlds, type RealmId, REALMS, type Worlds } from './realms';
 import { FACING } from './realms/common';
 import { floorOf, FLOORS } from './tower';
-import { AIR, type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, LANES, lastCut, type Orders, PARRY, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
+import { AIR, type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, LANES, lastCut, type Orders, PARRY, GATHER, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
 
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
 const SHOTS = { caminho: 172, arena: 146, chefe: 112, conversa: 236 } as const;
@@ -60,7 +60,9 @@ export interface Game {
   /** Conversa: a câmera chega perto de alguém e o deixa à direita, para a lista caber ao lado. */
   approach(who: { x: number; z: number }, dt: number): void;
   /** Onde o herói, ou outro ponto do chão, está na tela, de 0 a 1 a partir do alto, à esquerda. */
-  spot(who?: { x: number; z: number }): readonly [x: number, y: number];
+  spot(who?: { x: number; z: number }, up?: number): readonly [x: number, y: number];
+  /** Onde a chama da lanterna está na tela, de 0 a 1. */
+  flame(): readonly [x: number, y: number];
   /** O lugar do mundo sob um ponto da tela, em metros a partir do herói. É a mira do mouse. */
   under(x: number, y: number): { x: number; z: number };
   /** Aplica as opções gráficas. `lens` abre o foco raso, para o menu. */
@@ -129,7 +131,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   lantern.light.castShadow = false;
   // O braço da lanterna acompanha um pouco a passada: preso de todo, ele pareceria de outro corpo.
   demo.animator.addOverlay(moves.bear, 'DEF-shoulderL', 0.84);
-  const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.hurl, moves.sling, moves.cast, moves.hook, moves.temper, moves.call, moves.guard, moves.deflect, hit, fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
+  const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.hurl, moves.sling, moves.cast, moves.hook, moves.temper, moves.call, moves.guard, moves.deflect, moves.gather, hit, fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
   let haunt = 0, chip = 0, gaze = 0;
   /** A luz no caminho da lanterna à foice, quanto dela já está na lâmina, e quanto a lâmina cresceu. */
   const flow = { head: 0, tail: 0 }, lit = { k: 0, grow: 0 };
@@ -247,7 +249,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         effects.burst('poeira', e.foe.x, 0, e.foe.z);
         break;
       }
-      case 'despojo': { const big = e.count > 0 && e.sparks > 100; effects.loot(e.x, big ? 1.8 : 0.8, e.z, big ? 9 : Math.min(3, 1 + Math.floor(e.coins / 6)), big ? 9 : 2); break; }
+      case 'colhe': effects.burst('derrama', lantern.heart.x, lantern.heart.y, lantern.heart.z); effects.ring('lua', h.x, h.z, GATHER.reach * 0.7, 0.45); break;
+      case 'coleta': for (const d of e.drops) { effects.lift(d); const big = d.sparks > 100; effects.loot(d.x, 0.7, d.z, big ? 9 : Math.min(3, 1 + Math.floor(d.coins / 6)), big ? 9 : 2); } effects.flash('#c6d8ff', h.x, 1.6, h.z, 12, 0.4); break;
       case 'sobe': effects.burst('luar', e.foe.x, 0.1, e.foe.z, 0, 0.45); effects.ring('lua', e.foe.x, e.foe.z, 1.5, 0.3); break;
       case 'baque': effects.ring('lua', e.x, e.z, AIR.radius + 0.6, 0.35); effects.burst('poeira', e.x, 0, e.z, 0, 1.4); effects.burst('forte', e.x, 0.3, e.z); effects.shake = Math.max(effects.shake, 0.1); break;
       case 'revida': { const b = bodyOf(e.foe); if (b) b.flash = 1; effects.burst('faisca', e.foe.x, 1.4, e.foe.z, 0, 0.7); break; }
@@ -313,7 +316,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     hero.weapon.object.visible = !fight.thrown;
     // Apagada, a foice não gasta uma das luzes da tela: quem ilumina em volta é a lanterna.
     hero.weapon.light.visible = lit.k > 0.05;
-    lantern.update(dt, engine.weather.time, h.moon / HERO.moon, (cast && t < cast) || (act?.kind === 'golpe' && act.held && act.charge) ? 1 : 0, engine.camera.groundDirection(1, 0, beside));
+    lantern.update(dt, engine.weather.time, h.moon / HERO.moon, (cast && t < cast) || (act?.kind === 'golpe' && act.held && act.charge) || act?.kind === 'coleta' ? 1 : 0, engine.camera.groundDirection(1, 0, beside));
     effects.pour(lantern, hero.weapon, flow.head, flow.tail);
   };
 
@@ -329,6 +332,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     } else if (act.kind === 'investida') body.show(moves.dash, act.t);
     else if (act.kind === 'aparo') body.show(act.done ? moves.deflect : moves.guard, act.t);
     else if (act.kind === 'arremesso') body.show(moves.hurl, act.t);
+    else if (act.kind === 'coleta') body.show(moves.gather, act.t);
     // Os gestos foram feitos com um tempo; as regras os querem mais curtos. O corpo acompanha a hora em que a magia sai.
     else if (act.kind === 'magia') body.show(moves[GESTURE[act.spell]], act.t * (PLAYED[act.spell] / SPELLS[act.spell].cast));
     else body.show(act.kind === 'caido' ? fall : hit, act.t);
@@ -458,6 +462,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     moveQueen(pace);
     effects.hurled(fight.thrown, pace);
     effects.update(pace, fight.shots, lantern.heart);
+    effects.lay(fight.drops, pace);
     sparkle(pace);
     closing = MathUtils.clamp(closing + (fight.closed && fight.stage !== 'vitoria' && fight.stage !== 'refugio' ? pace : -pace) / 0.5, 0, 1);
     gate.grow(closing);
@@ -574,7 +579,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       goal.set((who.x * 2 + fight.hero.x) / 3, 1.05, (who.z * 2 + fight.hero.z) / 3).sub(camera.groundDirection(1, 0, side).multiplyScalar((0.27 * engine.renderer.domElement.width) / camera.pixelsPerUnit));
       camera.target.copy(settled.lerp(goal, k));
     },
-    spot(who = hero.root.position) { at.set(who.x, 1.1, who.z).project(engine.camera.object); return [(at.x + 1) / 2, (1 - at.y) / 2]; },
+    flame() { at.copy(lantern.heart).project(engine.camera.object); return [(at.x + 1) / 2, (1 - at.y) / 2]; },
+    spot(who = hero.root.position, up = 1.1) { at.set(who.x, up, who.z).project(engine.camera.object); return [(at.x + 1) / 2, (1 - at.y) / 2]; },
     under(x, y) {
       // Na altura do peito, e não no chão: quem mira põe o cursor no corpo do inimigo.
       const { camera } = engine, h = fight.hero;

@@ -2,11 +2,11 @@
 import { type Graphics, PROFILES, type Quality } from '../graphics';
 import type { Chapter } from '../realms';
 
-export type Action = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'ataque' | 'investida' | 'pesado' | 'aparar' | 'crescente' | 'constelacao' | 'eclipse' | 'encanto' | 'lua' | 'falar' | 'camera' | 'pausa';
+export type Action = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'ataque' | 'investida' | 'pesado' | 'aparar' | 'crescente' | 'constelacao' | 'eclipse' | 'encanto' | 'lua' | 'falar' | 'coletar' | 'camera' | 'pausa';
 export const DEFAULT_KEYS: Readonly<Record<Action, readonly string[]>> = {
   cima: ['KeyW', 'ArrowUp'], baixo: ['KeyS', 'ArrowDown'], esquerda: ['KeyA', 'ArrowLeft'], direita: ['KeyD', 'ArrowRight'],
   ataque: ['KeyJ', 'Mouse0'], investida: ['Space', 'ShiftLeft'], pesado: ['KeyK', 'Mouse2'], aparar: ['KeyV', 'Mouse1'],
-  crescente: ['KeyQ'], constelacao: ['KeyE'], eclipse: ['KeyF'], encanto: ['KeyC'], lua: ['KeyR'], falar: ['KeyT', 'Enter'], camera: ['KeyZ'], pausa: ['Escape', 'KeyP'],
+  crescente: ['KeyQ'], constelacao: ['KeyE'], eclipse: ['KeyF'], encanto: ['KeyC'], lua: ['KeyR'], falar: ['KeyT', 'Enter'], coletar: ['KeyG'], camera: ['KeyZ'], pausa: ['Escape', 'KeyP'],
 };
 export interface Settings {
   quality: Quality | 'sua';
@@ -48,7 +48,7 @@ const NAMES: Record<string, string> = { Space: 'Espaço', Escape: 'Esc', ArrowUp
 export type Fighting = Exclude<Action, 'cima' | 'baixo' | 'esquerda' | 'direita' | 'pausa'>;
 /** O controle padrão do navegador: o número do botão e o nome escrito nele. */
 export const PAD: Readonly<Record<Fighting, readonly [button: number, name: string]>> = {
-  ataque: [2, 'X'], pesado: [3, 'Y'], investida: [0, 'A'], aparar: [4, 'LB'], crescente: [5, 'RB'], constelacao: [1, 'B'], eclipse: [6, 'LT'], encanto: [12, 'Direcional ↑'], lua: [7, 'RT'], falar: [2, 'X'], camera: [15, 'Direcional ← →'],
+  ataque: [2, 'X'], pesado: [3, 'Y'], investida: [0, 'A'], aparar: [4, 'LB'], crescente: [5, 'RB'], constelacao: [1, 'B'], eclipse: [6, 'LT'], encanto: [12, 'Direcional ↑'], lua: [7, 'RT'], falar: [2, 'X'], coletar: [13, 'Direcional ↓'], camera: [15, 'Direcional ← →'],
 };
 /** Nome curto de uma tecla, como está escrito nela. */
 export const keyName = (code: string): string => NAMES[code] ?? code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ');

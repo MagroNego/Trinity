@@ -137,6 +137,8 @@ export interface ScytheMoves {
   temper: AnimationClip;
   /** Foice ao alto com as duas mãos e descida: chama a lua. */
   call: AnimationClip;
+  /** A lanterna estendida, baixa, e erguida até o peito: puxa o que está no chão. */
+  gather: AnimationClip;
   /** O cabo atravessado à frente do corpo, e o empurrão que desvia o golpe. */
   guard: AnimationClip;
   deflect: AnimationClip;
@@ -215,7 +217,11 @@ export function scytheMoves(humanoid: Object3D, idle: AnimationClip, fist: Anima
   const coil14: Stance = { grip: [-0.36, 0.86, 0.14], ...sweep(-2.0, -0.1, 1), low: 0.42, spin: -0.4, hips: [-0.03, -0.4, 0], turn: [0.2, -0.35, 0], bend: [0.18, -0.4, 0], left: [0.2, 0, 0.36, 0.2], right: [-0.26, 0, -0.2, -0.7] };
   const low14 = (spin: number): Stance => ({ grip: [0.14, 0.74, 0.46], ...sweep(0.9, -0.24, 1), low: 0.36, spin, hips: [0, -0.46, 0.04], turn: [0.24, 0.1, 0], bend: [0.26, 0.15, 0], look: [-0.2, 0, 0], left: [0.18, 0, 0.3, 0.3], right: [-0.36, 0.03, -0.42, -0.6] });
   const land14: Stance = { ...land2, hips: [0.02, -0.32, 0.08], grip: [0.3, 0.92, 0.34] };
+  // Colher: a foice em pé, ao lado, e a lanterna que vai baixa à frente e sobe devagar, trazendo tudo.
+  const reach15: Stance = { grip: [-0.4, 1.2, 0.12], way: [-0.12, 1, 0.04], edge: [1, 0, 0.1], free: [0.2, 0.92, 0.66], hips: [0, -0.24, 0.14], turn: [0.16, 0.12, 0], bend: [0.24, 0.12, 0], look: [0.12, 0, 0], left: [0.18, 0, 0.46, 0.1], right: [-0.22, 0, -0.3, -0.6] };
+  const draw15: Stance = { ...reach15, free: [0.24, 1.52, 0.5], hips: [0, -0.08, 0.04], turn: [0, 0.05, 0], bend: [-0.08, 0.06, 0], look: [-0.12, 0, 0] };
   return {
+    gather: clip('Colhe', [[0, reach15], [0.12, reach15], [0.4, draw15], [0.7, draw15]]),
     guard: clip('Guarda', [[0, ward11], [0.08, brace11], [0.24, brace11], [0.46, ward11]]),
     deflect: clip('Desvia', [[0, brace11], [0.07, push11], [0.2, cock11], [0.4, cock11]]),
     bear: clip('Lanterna à frente', [[0, bear]]),
