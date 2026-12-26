@@ -23,6 +23,8 @@ export const FACING = Math.PI / 4;
 export interface Layout {
   id: string;
   origin: Spot;
+  /** Em que ponto do caminho ele começa, se não é no primeiro: antes dali fica a estrada de volta. */
+  readonly from?: number;
   path: readonly (readonly [u: number, v: number, half: number])[];
   arena: readonly [u: number, v: number, r: number];
   leash?: number;
@@ -43,7 +45,7 @@ export interface Layout {
 export function layPlace(l: Layout): Place {
   const at = frame(l.origin), arena = { ...at(l.arena[0], l.arena[1]), r: l.arena[2] }, points = l.path.map(([u, v, half]) => [at(u, v).x, at(u, v).z, half] as const);
   const [lx, lz] = points.at(-1)!, away = Math.hypot(lx - arena.x, lz - arena.z), dx = (lx - arena.x) / away, dz = (lz - arena.z) / away, on = (r: number) => ({ x: arena.x + dx * r, z: arena.z + dz * r });
-  const gate = on(arena.r), inside = on(arena.r - 2.4), check = on(arena.r - 1.9), [sx, sz] = points[0]!, [nx, nz] = points[1]!;
+  const gate = on(arena.r), inside = on(arena.r - 2.4), check = on(arena.r - 1.9), from = l.from ?? 0, [sx, sz] = points[from]!, [nx, nz] = points[from + 1]!;
   const back = at(l.arena[0], l.arena[1] - l.arena[2] * 0.76);
   return {
     id: l.id, start: { x: sx, z: sz, heading: Math.atan2(nx - sx, nz - sz) }, arena, gate: { ...gate, half: l.gate ?? 1.8 },
@@ -73,6 +75,8 @@ export interface Air {
 
 /** Um lugar montado. */
 export interface Realm {
+  /** Divisas: perto delas o ar já é um pouco o do lugar de lá, até `most` de 0 a 1. */
+  near?: readonly { readonly at: Spot; readonly r: number; readonly most: number; readonly air: Air; readonly place: string }[];
   /** O terreno que se monta em volta do jogador, numa terra aberta. */
   terrain?: { readonly count: number };
   place: Place;

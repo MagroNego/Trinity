@@ -88,7 +88,9 @@ export interface Ground {
 }
 export type RoomId = 'capela' | 'casa' | 'mina' | 'cisterna' | 'pomar';
 /** `to` é uma sala, a saída dela, ou a estrada para outro lugar do mundo. */
-export interface Door extends Spot { readonly heading: number; readonly to: RoomId | 'fora' | 'vila' | 'refugio' }
+/** Os outros lugares a que se chega por estrada. */
+export type Beyond = 'vila' | 'refugio' | 'bosque';
+export interface Door extends Spot { readonly heading: number; readonly to: RoomId | 'fora' | Beyond }
 
 /** O quintal, a trilha e a arena da lua: o último capítulo. */
 export const MOON: Place = {

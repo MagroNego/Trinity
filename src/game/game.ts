@@ -16,7 +16,7 @@ import { Effects } from './effects';
 import { Ghosts } from './ghosts';
 import { applyGraphics, type Graphics, PROFILES } from './graphics';
 import { ELEMENTS, type Guardian, VALKYRIE_GUARD } from './guardians';
-import { type Door, fromCenter, THRONE, toWall } from './place';
+import { type Beyond, type Door, fromCenter, THRONE, toWall } from './place';
 import { Puppet } from './puppet';
 import { createWorlds, type RealmId, REALMS, type Worlds } from './realms';
 import { FACING } from './realms/common';
@@ -58,7 +58,7 @@ export interface Game {
   ascend(n: number): void;
   climb(dt: number, orders: Orders): boolean;
   /** Passa por uma porta: entra na sala, ou sai dela e acha lá fora como deixou. */
-  through(to: Exclude<Door['to'], 'vila' | 'refugio'>): void;
+  through(to: Exclude<Door['to'], Beyond>): void;
   /** O capítulo que vem depois deste, se houver. */
   readonly next: RealmId | null;
   /** Ele entrou na passagem. Sem ninguém para cuidar da cortina, a viagem é na hora. */
