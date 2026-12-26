@@ -1,5 +1,6 @@
 /** Capítulo 1: bosque de outono no fim da tarde. Estrada de terra, ruínas, sol baixo e folhas caindo de leve. */
-import type { Object3D } from 'three';
+import { CylinderGeometry, type Object3D } from 'three';
+import { part } from '../../models/lamps';
 import type { AsciiEngine } from '../../engine';
 import { Kit } from '../../models/kit';
 import { fence, well } from '../../models/buildings';
@@ -11,7 +12,7 @@ import { type Bed, drift, foamLines, gravel, LEVEL, riverStones, stoneFoam, wate
 import { byName, dress, FACING, frame, type Layout, type Realm, Site, Tiles, wild } from './common';
 
 export const LAYOUT: Layout = {
-  id: 'bosque', origin: { x: 320, z: 0 },
+  id: 'bosque', origin: { x: 320, z: 0 }, rests: [[18.2, 1.3, 0.35]],
   path: [[21.4, 3.7, 1], [17.4, 3.3, 1.1], [13, 3.2, 1], [8.5, 4.4, 1.1], [4, 3, 1.15], [0, 3.4, 1.1], [-3.4, 2.2, 1]],
   arena: [-13, 0, 8.6],
   ambush: { at: [2.4, 2.8], wake: 4.6, foes: [['guerreiro', -1, 0.2], ['guerreiro', -2.4, 1.2]] },
@@ -21,6 +22,8 @@ export const LAYOUT: Layout = {
 
 /** Onde a cachoeira bate, na tela, e o leito a partir dali: para o lado, para a frente, meia largura e velocidade. */
 export const FALL = [21, -6.6] as const;
+/** A laje do lago, a partir da queda. */
+const PERCH = [-0.55, 4.35] as const;
 const COURSE: Bed = [[0, 0.42, 2.66, 1.1], [0.1, 1.9, 2.6, 0.8], [1, 3.6, 2.2, 0.7], [3.1, 5, 1.4, 0.8], [5.7, 6, 1.05, 1], [8.6, 8, 1, 1.1], [11.5, 12, 1, 1.1], [15, 19, 1, 1], [20, 30, 1, 1]];
 
 /** A queda, o leito e a água, só em forma: servem à cena e a quem confere que ninguém anda sobre ela. */
@@ -36,11 +39,18 @@ export function bosque(engine: AsciiEngine): Realm {
   const [fu, fv] = FALL, { fall, bed, pond, way } = lake();
   site.bar = (x, z, h) => { const shore = way.shore(x, z), { u, v } = site.from(x, z); return shore < 0.5 || fall.level(x, z) > 0 || (h > 1.2 && u > fu - 6.4 && u < fu + 9 && v < 1.5); };
   site.raw(fall.object, FALL_LOOK);
-  const stones = ([[-3.4, 2.5, 0.42], [-2.5, 1.9, 0.26], [2.6, 3.1, 0.34], [-0.6, 5.2, 0.2], [4.7, 5.5, 0.24]] as const).map(([u, v, r]) => ({ ...site.at(fu + u, fv + v), r }));
-  site.raw(riverStones(stones), { material: 'pedra-rio' });
+  // Daqui a queda se vê de perto: a névoa inteira taparia as letras dela com um borrão.
+  fall.water.fog.visible = false;
+  const stones = ([[-3.4, 2.5, 0.42], [-2.5, 1.9, 0.26], [2.6, 3.1, 0.34], [-0.6, 5.2, 0.2], [4.7, 5.5, 0.24], [PERCH[0], PERCH[1], 1.55]] as const).map(([u, v, r]) => ({ ...site.at(fu + u, fv + v), r }));
+  site.raw(riverStones(stones.slice(0, -1)), { material: 'pedra-rio' });
   const span = { x: [pond.x - 6, pond.x + 9], z: [pond.z - 8, pond.z + 6] } as const;
   site.raw(gravel(way, span), { material: 'cascalho', layer: 'detail', castShadow: false });
   site.float(drift(bed, { from: 0.6, to: 3, lanes: 5 }), drift(bed, { from: 3, to: 7, lanes: 2 }), ...foamLines(bed, { from: 0.9, to: 7, stones }), ...stoneFoam(stones), snowfall(fall.place, { y: fall.height, spread: 11, depth: 11 }));
+  // Uma laje no meio do lago, rente à água: é dela que se vê a queda de frente. Quem está no caminho não chega lá.
+  const slab = new CylinderGeometry(1.5, 1.72, 0.34, 11, 1).toNonIndexed(), sp = slab.getAttribute('position');
+  for (let i = 0; i < sp.count; i++) { const a = Math.atan2(sp.getZ(i), sp.getX(i)), k = Math.hypot(sp.getX(i), sp.getZ(i)) > 0.1 ? 1 + 0.12 * Math.sin(a * 3 + 1) + 0.07 * Math.sin(a * 5) : 1; sp.setXYZ(i, sp.getX(i) * k * 1.12, sp.getY(i) - 0.17, sp.getZ(i) * k * 0.86); }
+  slab.computeVertexNormals();
+  site.lay(part(slab.deleteAttribute('uv') as typeof slab, 'laje-lago'), fu + PERCH[0], fv + PERCH[1], FACING);
   const slope = slopeWoods(fall);
   for (const o of slope) site.raw(o, { material: byName, layer: natureLayer });
   for (const [u, v, i] of [[-5.1, 4.6, 0], [-4.7, 3.4, 1], [3.7, 4.4, 2]] as const) site.plant(reeds(i * 2 + 3, 0.62, 3), fu + u, fv + v);
@@ -71,9 +81,12 @@ export function bosque(engine: AsciiEngine): Realm {
   // Folhas ao vento, poucas e devagar: balançam de um lado para o outro enquanto descem.
   site.swarm(new Tiles(16, { count: 34, period: 11, steps: 26, glyphs: "*o+~'", colors: ['#e0a04f', '#c9723c', '#b5523d', '#e6c06a'], size: [1.3, 2.1], turn: 0.7, glow: 0.8, tint: 0.3, plate: 0.2, full: 90 },
     (q, t) => { const sway = Math.sin(t * 15 + q(1) * 6) * 0.03; return [q(2) - 0.5 + t * 0.09 + sway, 5.2 * (1 - t), q(3) - 0.5 - t * 0.03 - sway * 0.7, Math.min(1, t * 8, (1 - t) * 10)]; }));
+  // O vento traz folhas compridas de um lado ao outro, devagar, em ondas: umas vêm altas, outras quase raspam a água.
+  site.swarm(new Tiles(18, { count: 58, period: 17, steps: 30, glyphs: "*o~+", colors: ['#f0a848', '#d8683a', '#c04a3c', '#f2cc72'], size: [2.1, 3.5], turn: 0.9, glow: 1, tint: 0.25, plate: 0.2, full: 90 },
+    (q, t) => { const rush = t + 0.05 * Math.sin(t * 9 + q(1) * 6), up = 0.35 + 2.6 * q(4) + 0.5 * Math.sin(t * 11 + q(5) * 6) * (0.4 + q(6)); return [q(2) - 0.5 + rush * 0.62, up * (1 - 0.35 * t), q(3) - 0.5 - rush * 0.34 + 0.03 * Math.sin(t * 13 + q(1) * 9), Math.min(1, t * 7, (1 - t) * 7)]; }));
   return { ...site.finish({
     sun: { color: '#ffd3a0', intensity: 3.3, from: [-5, 3.7, 1.6] }, sky: { color: '#7d92cc', ground: '#5d5648', intensity: 0.76 }, fill: { color: '#8f8fc4', intensity: 0.4 },
     wet: 0, rain: 0, wind: [0.5, -0.15], fog: { density: 0.05, height: 0.6, patches: 0.4, color: '#8d92b4' },
     grade: { saturation: 0.95, contrast: 1.08, light: [1.02, 1, 0.97], shadow: [0.008, 0.012, 0.045] }, shafts: 0.1, halos: 0.3, lamp: 0.2,
-  }, [{ at: site.at(6, 2.4), up: 1.4, zoom: 120 }, { at: site.at(au, -1), up: 1.2, zoom: 96 }]), views: [{ at: site.at(20.2, 3), r: 4.6, zoom: 84, up: 3.6, lift: 1.4 }] };
+  }, [{ at: site.at(fu + PERCH[0], fv + PERCH[1]), up: 1.4, zoom: 120 }, { at: site.at(au, -1), up: 1.2, zoom: 96 }]), views: [{ at: site.at(20.2, 3), r: 4.6, zoom: 84, up: 3.6, lift: 1.4 }] };
 }

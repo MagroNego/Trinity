@@ -31,8 +31,8 @@ const size = () => {
   return [Math.max(2, Math.round(innerWidth * r)), Math.max(2, Math.round(innerHeight * r))] as const;
 };
 const STILL: Orders = { x: 0, z: 0 };
-/** Quanto cada lugar fica no fundo do título. */
-const SCENE_TIME = 15;
+/** O título: ele descansa na laje do lago, com a queda atrás. Onde ele fica na tela, e o zoom. */
+const TITLE = { x: 0.745, y: 0.6, zoom: 204 } as const;
 
 async function start(): Promise<Game> {
   const [game] = await Promise.all([createGame(canvas, ...size()), document.fonts.load(`40px ${FACE}`), document.fonts.load('16px "Letra do mundo"')]), { engine, fight } = game;
@@ -58,7 +58,7 @@ async function start(): Promise<Game> {
   const setLens = (v: number) => { lens = v; applied(); };
 
   // ----------------------------------------------------------------------------------------------- o fundo dos menus
-  const view = { x: 0.76, y: 0.54, zoom: 235 };
+  const view = { ...TITLE };
   let backdrop: RealmId = 'vila', since = 0, waiting = 0;
   /** A interface toma as cores do lugar que está na tela. */
   const wear = (id: RealmId) => { sound.scene(id); skin.look = LOOKS[id]; document.documentElement.style.setProperty('--lugar', `rgb(${skin.look.accent.map((v) => Math.round(v * 255)).join(' ')})`); };
@@ -75,7 +75,7 @@ async function start(): Promise<Game> {
       clearTimeout(waiting);
       // Passando depressa pelas cartas, só a que ficar é montada.
       waiting = window.setTimeout(() => { if (menu.now !== 'capitulos') return; if (backdrop !== REALMS[at]!.id) pose(REALMS[at]!.id); requestAnimationFrame(() => requestAnimationFrame(() => menu.ready())); }, 180);
-    } else Object.assign(view, screen === 'titulo' ? { x: 0.76, y: 0.54, zoom: 235 } : { x: 0.83, y: 0.54, zoom: 215 });
+    } else Object.assign(view, screen === 'titulo' ? TITLE : { x: 0.83, y: 0.54, zoom: 215 });
   };
 
   // ------------------------------------------------------------------------------------------------------- a partida
@@ -91,7 +91,7 @@ async function start(): Promise<Game> {
     cinema.clear();
     cinema.chapter(cardOf(id));
   };
-  const toTitle = () => { playing = over = false; cinema.clear(); input.menu = true; lens = 1; pose(REALMS.find((r) => r.id === settings.reached)?.id ?? 'vila'); applied(); menu.open('titulo'); };
+  const toTitle = () => { playing = over = false; cinema.clear(); input.menu = true; lens = 1; pose('bosque'); applied(); menu.open('titulo'); };
   /** Com quem ele fala agora. */
   let facing: { x: number; z: number } | null = null;
   const talk = (id: string) => {
@@ -194,7 +194,6 @@ async function start(): Promise<Game> {
       since += dt;
       game.idle(dt);
       game.frame(view.x, view.y, view.zoom, dt);
-      if (menu.now === 'titulo' && since > SCENE_TIME && !cinema.busy) { const i = REALMS.findIndex((r) => r.id === backdrop); const { id } = REALMS[(i + 1) % REALMS.length]!; void cinema.cross(LOOKS[id], () => { if (!playing) pose(id); }); }
     }
     // As letras da interface andam a 30 quadros: mais que isso ninguém vê, e a luta fica com o resto.
     drawn += dt;

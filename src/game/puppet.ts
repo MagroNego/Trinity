@@ -14,6 +14,8 @@ export class Puppet {
   private readonly shares = new Map<BodyAction, number>();
   private readonly carried: PoseOverlay | null;
   private now: BodyAction | null = null;
+  /** Quem entra e sai devagar, e em quantos segundos: sentar não é um golpe. */
+  private readonly slow = new Map<BodyAction, number>();
 
   /** `animator` pronto, se quem criou o corpo já tem um. */
   constructor(model: Model, readonly root: Object3D, clips: readonly AnimationClip[], carry: AnimationClip | null, own?: { animator: WalkAnimator; carry: PoseOverlay }) {
@@ -23,8 +25,9 @@ export class Puppet {
   }
 
   /** O golpe deste quadro e em que segundo ele está; `null` solta o corpo. */
-  show(clip: AnimationClip | null, time = 0): void {
+  show(clip: AnimationClip | null, time = 0, ease = 0): void {
     this.now = clip ? this.actions.get(clip)! : null;
+    if (this.now && ease) this.slow.set(this.now, ease);
     if (this.now) this.now.time = Math.min(time, this.now.duration);
   }
 
@@ -32,7 +35,7 @@ export class Puppet {
   blend(dt: number): void {
     let busy = 0;
     for (const [a, was] of this.shares) {
-      const share = a === this.now ? Math.min(1, was + dt / TAKE) : Math.max(0, was - dt / LEAVE);
+      const share = a === this.now ? Math.min(1, was + dt / (this.slow.get(a) ?? TAKE)) : Math.max(0, was - dt / Math.min(0.35, this.slow.get(a) ?? LEAVE));
       this.shares.set(a, share);
       // Entra e sai sem canto: a pose não arranca nem para de uma vez.
       a.weight = share * share * (3 - 2 * share);

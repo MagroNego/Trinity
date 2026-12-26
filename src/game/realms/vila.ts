@@ -9,7 +9,7 @@ import { bare, column } from '../arena';
 import { dress, FACING, type Layout, type Realm, Site, Tiles, wild } from './common';
 
 export const LAYOUT: Layout = {
-  id: 'vila', origin: { x: 0, z: 320 },
+  id: 'vila', origin: { x: 0, z: 320 }, rests: [[14.4, 1.9, 0.2]],
   path: [[17, 3, 1.2], [12, 3.6, 1.3], [6.5, 2.8, 1.3], [1.5, 3.4, 1.3], [-2, 2.6, 1.2]],
   leash: 1.9, arena: [-12, 0, 8.6],
   ambush: { at: [6, 2.8], wake: 4.6, foes: [['guerreiro', -1.6, -0.4], ['lanceiro', -3, 0.8], ['guerreiro', -2, 1.4]] },
