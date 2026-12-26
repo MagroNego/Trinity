@@ -1,6 +1,6 @@
 import { DirectionalLight, HemisphereLight, IcosahedronGeometry, MathUtils, Mesh, MeshBasicMaterial, type Object3D, PointLight, Vector3 } from 'three';
 import { type AddOptions, AsciiEngine, type CellSize, DEFAULT_CELL, type LayerName, WalkAnimator } from '../engine';
-import { CAST_MATERIALS, clipOf, type Model, reaper } from '../models/cast';
+import { type Build, CAST_MATERIALS, clipOf, type Model, reaper } from '../models/cast';
 import { holdInHand, HUMANOID_LEGS, HUMANOID_TORSO, TORCH_ARM } from '../models/humanoid';
 import { barrel, bridge, BUILDING_MATERIALS, buildingCastsShadow, buildingLayer, fence, house, well, woodpile } from '../models/buildings';
 import { brazier, castsShadow, lamp, LAMP_MATERIALS, type LightSource, torch } from '../models/lamps';
@@ -180,7 +180,7 @@ export function forest(): Object3D[] {
   });
 }
 
-export async function createDemoScene(canvas: HTMLCanvasElement, width: number, height: number, cell: CellSize = DEFAULT_CELL): Promise<DemoScene> {
+export async function createDemoScene(canvas: HTMLCanvasElement, width: number, height: number, cell: CellSize = DEFAULT_CELL, build: Build = 'atual'): Promise<DemoScene> {
   const engine = new AsciiEngine({ canvas, width, height, cell });
   const m = engine.materials;
 
@@ -262,12 +262,12 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   const leaves = fallingLeaves(plants, { floor: fall.level, water: way });
   engine.add(leaves.object, { layer: 'detail', material: byName, castShadow: false });
 
-  const hero = reaper(model), humanoid = hero.root, cloak = hero.dressed;
+  const hero = reaper(model, build), own = hero.model, humanoid = hero.root, cloak = hero.dressed;
   engine.add(humanoid, { layer: 'character', material: byName });
   // Os pés tocam o chão e o corpo tapa parte do céu.
   for (const leg of HUMANOID_LEGS) engine.contact(humanoid.getObjectByName(leg.toe)!, 0.1);
   engine.contact(humanoid, 0.42, 0.5);
-  const clip = (name: string) => clipOf(model, name);
+  const clip = (name: string) => clipOf(own, name);
   const animator = new WalkAnimator(humanoid, { idle: clip('Idle_Loop'), walk: clip('Walk_Loop'), run: clip('Sprint_Loop'), legs: HUMANOID_LEGS, torso: HUMANOID_TORSO });
   const walker = new Walker(animator.naturalSpeed);
 

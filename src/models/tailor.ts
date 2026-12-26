@@ -11,6 +11,7 @@ import type { AsciiMaterialDef } from 'glifo3d';
 import { type Cape, cape, type CapeOptions } from './cape';
 import { type Plume, plume, type PlumeOptions } from './plume';
 
+export interface Slim { torso: number; limb: number; head: number; /** Quanto a perna é mais comprida; os ossos têm de ser também. */ legs?: number }
 export interface Outfit {
   materials: Record<string, AsciiMaterialDef>;
   /** Que material cobre um ponto do corpo, pelo osso que mais o move e pelo lugar dele. */
@@ -19,6 +20,8 @@ export interface Outfit {
   ease: Readonly<Record<string, number>>;
   /** Proporções do corpo: muda o ponto no lugar. Os ossos não mudam. */
   shape?(at: Vector3, bone: string): void;
+  /** Afina o corpo já vestido, com tudo que foi costurado nele: a grossura do tronco e dos membros, e o tamanho da cabeça. */
+  slim?: Slim;
   /** Costura as peças. */
   wear(tailor: Tailor): void;
   cape?: CapeOptions;
@@ -160,6 +163,29 @@ function gather(humanoid: Object3D): SkinnedMesh {
   return one;
 }
 
+/**
+ * Aproxima cada ponto do eixo do osso que o move: o tronco, do meio do corpo; braço e perna, da linha entre as juntas. Os ossos ficam onde
+ * estão, então as poses e os golpes são os mesmos.
+ */
+function thin(g: BufferGeometry, bones: readonly string[], joint: (name: string) => Vector3, { torso, limb, head, legs = 1 }: Slim): void {
+  const p = g.getAttribute('position'), index = g.getAttribute('skinIndex'), weight = g.getAttribute('skinWeight'), sum = new Vector3(), v = new Vector3();
+  const next: Readonly<Record<string, string>> = { 'DEF-thigh': 'DEF-shin', 'DEF-shin': 'DEF-foot', 'DEF-upper_arm': 'DEF-forearm', 'DEF-forearm': 'DEF-hand' };
+  const move = bones.map((name): ((v: Vector3) => Vector3) => {
+    if (/head/.test(name)) { const at = joint(name); return (o) => o.sub(at).multiplyScalar(head).add(at); }
+    if (/hips|spine|neck/.test(name)) return (o) => o.set(o.x * torso, o.y, o.z * torso);
+    if (/shoulder/.test(name)) return (o) => o.set(o.x * (1 + torso) / 2, o.y, o.z * torso);
+    const side = name.slice(-1), to = next[name.slice(0, -1)];
+    if (!to) return (o) => o;
+    const a = joint(name), b = joint(`${to}${side}`), along = b.sub(a), long = along.lengthSq(), on = new Vector3(), stretch = /thigh|shin/.test(name) ? legs : 1;
+    return (o) => { const k = Math.min(1, Math.max(0, on.copy(o).sub(a).dot(along) / long)); return o.sub(on.copy(a).addScaledVector(along, k)).multiplyScalar(limb).add(on.copy(a).addScaledVector(along, k * stretch)); };
+  });
+  for (let i = 0; i < p.count; i++) {
+    sum.set(0, 0, 0);
+    for (let k = 0; k < 4; k++) { const w = weight.getComponent(i, k); if (w > 0) sum.addScaledVector(move[index.getComponent(i, k)]!(v.fromBufferAttribute(p, i)), w); }
+    p.setXYZ(i, sum.x, sum.y, sum.z);
+  }
+}
+
 /** Veste o manequim. Chamar antes de `engine.add`. O nome do material na malha é a chave em `outfit.materials`. */
 export function dress(humanoid: Object3D, outfit: Outfit): Dressed {
   const body = gather(humanoid), names = Object.keys(outfit.materials), g = body.geometry, { bones } = body.skeleton;
@@ -204,6 +230,7 @@ export function dress(humanoid: Object3D, outfit: Outfit): Dressed {
   }
   const whole = new BufferGeometry().setIndex(parts.flat()), materials: MeshBasicMaterial[] = [];
   for (const name of NAMES) whole.setAttribute(name, name === 'skinIndex' ? new Uint16BufferAttribute(data[name], 4) : new Float32BufferAttribute(data[name], name === 'skinWeight' ? 4 : 3));
+  if (outfit.slim) thin(whole, bones.map((b) => b.name), (name) => tailor.joint(name), outfit.slim);
   let start = 0;
   parts.forEach((list, i) => {
     if (!list.length) return;

@@ -2,7 +2,7 @@
 import { type AnimationClip, MathUtils, type Mesh, type Object3D, PointLight, Quaternion, type SkinnedMesh, Vector3 } from 'three';
 import type { AsciiEngine } from '../engine';
 import { createDemoScene, type DemoScene } from '../demo/scene';
-import { type Actor, clipOf, fallen, guardian, valkyrie, type Weapon } from '../models/cast';
+import { type Actor, type Build, clipOf, fallen, guardian, valkyrie, type Weapon } from '../models/cast';
 import type { FallenMoves } from '../models/fallen';
 import { guardPaint } from '../models/guardians';
 import { chase } from '../models/moves';
@@ -118,8 +118,8 @@ const HEAD = 'DEF-head', crownOf = (root: Object3D): number => {
 };
 interface FoeBody { /** Quanto o corpo está tombado, no ar. */ tip: number; puppet: Puppet; actor: Actor<FallenMoves>; root: Object3D; foe: Foe | null; flash: number }
 
-export async function createGame(canvas: HTMLCanvasElement, width: number, height: number): Promise<Game> {
-  const demo = await createDemoScene(canvas, width, height), { engine, model, hero, walker, arena } = demo;
+export async function createGame(canvas: HTMLCanvasElement, width: number, height: number, build: Build = 'atual'): Promise<Game> {
+  const demo = await createDemoScene(canvas, width, height, undefined, build), { engine, model, hero, walker, arena } = demo;
   // Tudo que a cena pôs no mundo, menos quem vai junto na viagem: o herói e as três luzes do céu.
   const traveling = new Set<Object3D>([hero.root, demo.sun, demo.sun.target, demo.fill, demo.fill.target, demo.sky]), home = engine.scene.children.filter((o) => !traveling.has(o));
   demo.setMood({ night: true, lamps: true, moon: true, shadows: true, torch: false, fog: false, rain: false });
@@ -133,13 +133,13 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   worlds.onAir = (air) => { hero.lantern.reach = air.lamp; applyGraphics(engine, graphics, air, lens); };
   worlds.enter('lua');
   const effects = new Effects(engine);
-  const hit = clipOf(model, 'Hit_Chest'), fall = clipOf(model, 'Death01'), { moves } = hero;
+  const hit = clipOf(model, 'Hit_Chest'), fall = clipOf(model, 'Death01'), { moves } = hero, his = { hit: clipOf(hero.model, 'Hit_Chest'), fall: clipOf(hero.model, 'Death01') };
   const { lantern } = hero;
   lantern.object.visible = true;
   lantern.light.castShadow = false;
   // O braço da lanterna acompanha um pouco a passada: preso de todo, ele pareceria de outro corpo.
   demo.animator.addOverlay(moves.bear, 'DEF-shoulderL', 0.84);
-  const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.hurl, moves.sling, moves.cast, moves.hook, moves.temper, moves.call, moves.guard, moves.deflect, moves.gather, moves.sit, ...moves.pastimes, hit, fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
+  const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.hurl, moves.sling, moves.cast, moves.hook, moves.temper, moves.call, moves.guard, moves.deflect, moves.gather, moves.sit, ...moves.pastimes, his.hit, his.fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
   let haunt = 0, chip = 0, gaze = 0;
   /** A luz no caminho da lanterna à foice, quanto dela já está na lâmina, e quanto a lâmina cresceu. */
   const flow = { head: 0, tail: 0 }, lit = { k: 0, grow: 0 };
@@ -371,7 +371,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     else if (act.kind === 'coleta') body.show(moves.gather, act.t);
     // Os gestos foram feitos com um tempo; as regras os querem mais curtos. O corpo acompanha a hora em que a magia sai.
     else if (act.kind === 'magia') body.show(moves[GESTURE[act.spell]], act.t * (PLAYED[act.spell] / SPELLS[act.spell].cast));
-    else body.show(act.kind === 'caido' ? fall : hit, act.t);
+    else body.show(act.kind === 'caido' ? his.fall : his.hit, act.t);
     // Em luta, o olhar vai para a mira antes do corpo. Com ela nas costas, ele olha para onde corre. Sem luta, só para a frente.
     const off = h.look === null || act || !fight.fighting ? 0 : wrapAngle(h.look - yaw.x);
     gaze += (off * (1 - MathUtils.smoothstep(Math.abs(off), 1.7, 2.5)) - gaze) * (1 - Math.exp(-dt * 9));

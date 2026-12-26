@@ -26,13 +26,15 @@ export interface Stance {
   low?: number;
   /** Mão esquerda fora do cabo, neste lugar. */
   free?: V3;
+  /** Sentado, de 0 a 1. */
+  seat?: number;
   /** Giro do corpo inteiro, com arma e pés, em volta do próprio eixo. Passa de uma volta: 6,28 é uma pirueta. */
   spin?: number;
 }
 
 /** Pose de partida: de lado, joelhos soltos. */
 const STAND = {
-  hips: [0, -0.05, 0], turn: [0, 0, 0], bend: [0, 0, 0], look: [0, 0, 0], left: [0.17, 0, 0.2, 0.15], right: [-0.18, 0, -0.17, -0.5], low: 0.5, spin: 0,
+  hips: [0, -0.05, 0], turn: [0, 0, 0], bend: [0, 0, 0], look: [0, 0, 0], left: [0.17, 0, 0.2, 0.15], right: [-0.18, 0, -0.17, -0.5], low: 0.5, spin: 0, seat: 0,
 } as const satisfies Omit<Stance, 'grip' | 'way' | 'edge'>;
 
 /** O nó, na mão direita, que carrega a arma. */
@@ -194,6 +196,8 @@ export function choreographer(humanoid: Object3D, idle: AnimationClip, fist: Ani
   const all: Object3D[] = [];
   humanoid.traverse((o) => { if (o !== humanoid && (/^DEF-/.test(o.name) || o.name === WEAPON)) all.push(o); });
   const first = (clip: AnimationClip, name: string, kind: string) => clip.tracks.find((t) => t.name === `${name}.${kind}`)?.values as ArrayLike<number> | undefined;
+  /** Pernas mais compridas que as de sempre: a perna alcança mais, e as mãos trabalham mais alto. */
+  const { reach: leg = 1, rise = 0 } = (humanoid.userData['legs'] ?? {}) as { reach?: number; rise?: number }, span = 0.79 * leg;
   /** Os dedos fechados, dos dois lados. */
   const fingers: [Object3D, Quaternion][] = [];
   bone('DEF-handL').traverse((o) => {
@@ -216,7 +220,9 @@ export function choreographer(humanoid: Object3D, idle: AnimationClip, fist: Ani
     start();
     const feet = SIDES.map((side) => ({ side, sole: place(bone(`DEF-foot${side}`)), turn: facing(bone(`DEF-foot${side}`)) }));
     const hips = bone('DEF-hips'), ground = Math.min(...feet.map((f) => f.sole.y));
-    const to = place(hips).add(new Vector3(...s.hips));
+    // Sentado, o quadril fica na altura do assento, e não na das pernas; as mãos descem com ele.
+    const lift = rise * (1 - s.seat), to = place(hips).add(new Vector3(...s.hips));
+    to.y -= rise * s.seat;
     to.x = s.hips[0];
     to.z = s.hips[2] - 0.05;
     hips.position.copy(hips.parent!.worldToLocal(to));
@@ -231,15 +237,15 @@ export function choreographer(humanoid: Object3D, idle: AnimationClip, fist: Ani
       const [x, y, z, yaw] = f.side === 'L' ? s.left : s.right, thigh = bone(`DEF-thigh${f.side}`), shin = bone(`DEF-shin${f.side}`), foot = bone(`DEF-foot${f.side}`), way = f.side === 'L' ? 1 : -1;
       // O pé do clipe parado já aponta um pouco para fora.
       const flat = new Vector3(0, 1, 0).applyQuaternion(f.turn), was = Math.atan2(flat.x, flat.z);
-      const spot = new Vector3(x, ground + y, z), room = 0.79 - Math.max(0, place(thigh).distanceTo(spot) - 0.79);
-      if (room < 0.79) spot.y += (0.79 - room) * 0.7; // longe demais: o calcanhar sobe
+      const spot = new Vector3(x, ground + y, z), room = span - Math.max(0, place(thigh).distanceTo(spot) - span);
+      if (room < span) spot.y += (span - room) * 0.7; // longe demais: o calcanhar sobe
       reach(thigh, shin, foot, spot, new Vector3(Math.sin(yaw) + way * 0.12, 0.05, Math.cos(yaw)));
       const lift = Math.min(0.9, (spot.y - ground) * 3.2);
       orient(foot, new Quaternion().setFromAxisAngle(UP, yaw - was).multiply(f.turn).premultiply(new Quaternion().setFromAxisAngle(new Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), lift)));
     }
     const rest = euler(s.turn).multiply(euler(s.bend)), out = (x: number, y: number, z: number) => new Vector3(x, y, z).applyQuaternion(rest);
     const way = UP.clone().applyQuaternion(s.aim);
-    hold(bone, 'R', new Vector3(...s.grip), way, out(-0.8, -0.55, -0.35));
+    hold(bone, 'R', new Vector3(...s.grip).add(new Vector3(0, lift, 0)), way, out(-0.8, -0.55, -0.35));
     orient(bone(WEAPON), s.aim);
     // A direita pode não ter chegado: a esquerda procura o cabo onde ele ficou de verdade, na altura mais perto da pedida.
     const at = place(bone(WEAPON)), shoulder = place(bone('DEF-upper_armL')), armLong = 0.6;
@@ -251,7 +257,7 @@ export function choreographer(humanoid: Object3D, idle: AnimationClip, fist: Ani
     const grip = at.addScaledVector(way, -low);
     // Fora do cabo, o braço vai para o lugar pedido, com a mão relaxada na direção dele.
     if (s.hold < 1) {
-      const free = new Vector3(...s.free), calm = out(0.25, -0.2, 1).normalize();
+      const free = new Vector3(...s.free).add(new Vector3(0, lift, 0)), calm = out(0.25, -0.2, 1).normalize();
       hold(bone, 'L', free.lerp(grip, s.hold), calm.lerp(way, s.hold).normalize(), out(0.8, -0.6, -0.4));
     } else hold(bone, 'L', grip, way, out(0.8, -0.6, -0.4));
     if (s.spin) {
@@ -266,14 +272,14 @@ export function choreographer(humanoid: Object3D, idle: AnimationClip, fist: Ani
   return function clip(name: string, keys: readonly (readonly [seconds: number, pose: Stance])[], fps = 60): AnimationClip {
     const times = keys.map(([t]) => t), end = Math.max(times.at(-1)!, 0.1), saved = all.map((o) => [o, o.position.clone(), o.quaternion.clone()] as const);
     const read = <K extends keyof typeof STAND>(k: K) => keys.map(([, p]) => (typeof (p[k] ?? STAND[k]) === 'number' ? [(p[k] ?? STAND[k]) as number] : [...((p[k] ?? STAND[k]) as readonly number[])]));
-    const channels = { hips: read('hips'), turn: read('turn'), bend: read('bend'), look: read('look'), left: read('left'), right: read('right'), low: read('low'), spin: read('spin'), grip: keys.map(([, p]) => [...p.grip]), hold: keys.map(([, p]) => [p.free ? 0 : 1]), free: keys.map(([, p], i) => [...(p.free ?? keys.slice(i).find(([, q]) => q.free)?.[1].free ?? keys.find(([, q]) => q.free)?.[1].free ?? [0.3, 1, 0.1])]) };
+    const channels = { hips: read('hips'), turn: read('turn'), bend: read('bend'), look: read('look'), left: read('left'), right: read('right'), low: read('low'), spin: read('spin'), seat: read('seat'), grip: keys.map(([, p]) => [...p.grip]), hold: keys.map(([, p]) => [p.free ? 0 : 1]), free: keys.map(([, p], i) => [...(p.free ?? keys.slice(i).find(([, q]) => q.free)?.[1].free ?? keys.find(([, q]) => q.free)?.[1].free ?? [0.3, 1, 0.1])]) };
     const aims = keys.map(([, p]) => {
       return aimOf(new Vector3(...p.way), new Vector3(...p.edge));
     });
     const frames = keys.length === 1 ? 1 : Math.round(end * fps), stamps: number[] = [], turns = new Map(BODY.map((n) => [n, [] as number[]])), hips: number[] = [];
     for (let i = 0; i <= frames; i++) {
       const t = (i / frames) * end, at = Object.fromEntries(Object.entries(channels).map(([k, v]) => [k, curve(times, v, t)])) as Record<keyof typeof channels, number[]>;
-      pose({ ...at, low: at.low[0]!, spin: at.spin[0]!, hold: at.hold[0]!, aim: heading(times, aims, t) } as unknown as Parameters<typeof pose>[0]);
+      pose({ ...at, low: at.low[0]!, spin: at.spin[0]!, seat: at.seat[0]!, hold: at.hold[0]!, aim: heading(times, aims, t) } as unknown as Parameters<typeof pose>[0]);
       stamps.push(t);
       for (const n of BODY) {
         const list = turns.get(n)!, q = bone(n).quaternion, k = list.length;

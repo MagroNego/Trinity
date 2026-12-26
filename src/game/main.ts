@@ -39,7 +39,7 @@ const STILL: Orders = { x: 0, z: 0 };
 const TITLE = { x: 0.745, y: 0.6, zoom: 204 } as const;
 
 async function start(): Promise<Game> {
-  const [game] = await Promise.all([createGame(canvas, ...size()), document.fonts.load(`40px ${FACE}`), document.fonts.load('16px "Letra do mundo"')]), { engine, fight } = game;
+  const [game] = await Promise.all([createGame(canvas, ...size(), settings.body), document.fonts.load(`40px ${FACE}`), document.fonts.load('16px "Letra do mundo"')]), { engine, fight } = game;
   // Placa que recusa um shader deixa a tela vazia, sem erro nenhum à vista. Melhor parar e dizer qual foi.
   engine.renderer.debug.onShaderError = (gl, program, _, fragment) => {
     const name = /#define SHADER_NAME (.*)/.exec(gl.getShaderSource(fragment) ?? '')?.[1] ?? '?', log = (gl.getProgramInfoLog(program) || gl.getShaderInfoLog(fragment) || 'sem detalhe').trim().slice(0, 300);

@@ -186,3 +186,24 @@ describe('caídos', () => {
     expect(at2('bruto')).toBeGreaterThan(at2('lanceiro'));
   });
 });
+
+describe('corpo alto e fino', () => {
+  const box = (root: Object3D) => { root.updateMatrixWorld(true); const b = new Box3(); root.traverse((o) => { const m = o as Mesh; if (m.isMesh && m.name === 'corpo') b.expandByObject(m, true); }); return b.getSize(new Vector3()); };
+  it('é mais alto e mais estreito, com os pés no chão em todos os golpes', async () => {
+    const model = await load(), slim = reaper(model, 'esbelto'), usual = reaper(model);
+    const heights = [slim, usual].map(({ root, moves }) => { let top = 0; play(root, moves.slashes[0]!, () => {}); root.updateMatrixWorld(true); top = at(root, 'DEF-head').y; return top; });
+    expect(heights[0]! / heights[1]!).toBeGreaterThan(1.08);
+    expect(box(slim.root).y).toBeGreaterThan(box(usual.root).y * 1.05);
+    for (const { root, moves } of [slim]) for (const strike of moves.slashes) {
+      let low = Infinity, deep = 0;
+      play(root, strike, () => { const y = Math.min(at(root, 'DEF-footL').y, at(root, 'DEF-footR').y); low = Math.min(low, y); deep = Math.max(deep, -y); });
+      expect(low, strike.clip.name).toBeGreaterThan(-0.03);
+      expect(deep, strike.clip.name).toBeLessThan(0.03);
+    }
+  });
+  it('sentado, o quadril fica na altura do tronco nos dois corpos', async () => {
+    const model = await load();
+    const seats = (['atual', 'esbelto'] as const).map((build) => { const { root, moves } = reaper(model, build); play(root, { clip: moves.sit }, () => {}); return at(root, 'DEF-hips').y / root.scale.y; });
+    expect(Math.abs(seats[0]! - seats[1]!)).toBeLessThan(0.05);
+  });
+});

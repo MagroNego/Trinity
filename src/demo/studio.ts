@@ -32,9 +32,9 @@ const byName = (_mesh: Mesh, src: { name: string }) => src.name;
 function actor(who: CastName) {
   let a = actors.get(who);
   if (!a) {
-    const shape = who === 'ceifador' ? reaper(model) : who === 'valquiria' ? valkyrie(model) : GUARD_IDS.includes(who) ? guardian(model, who, TOWER_GUARDS.find((g) => g.id === who)!.size, ELEMENTS[TOWER_GUARDS.find((g) => g.id === who)!.element].color) : fallen(model, who as 'bruto')(), { root, moves, dressed } = shape;
+    const shape = who === 'ceifador' || who === 'esbelto' ? reaper(model, who === 'esbelto' ? 'esbelto' : 'atual') : who === 'valquiria' ? valkyrie(model) : GUARD_IDS.includes(who) ? guardian(model, who, TOWER_GUARDS.find((g) => g.id === who)!.size, ELEMENTS[TOWER_GUARDS.find((g) => g.id === who)!.element].color) : fallen(model, who as 'bruto')(), { root, moves, dressed } = shape;
     engine.add(root, { layer: 'character', material: byName });
-    const animator = new WalkAnimator(root, { idle: clipOf(model, who === 'guerreiro' ? 'Sword_Idle' : 'Idle_Loop'), walk: clipOf(model, 'Walk_Loop'), run: clipOf(model, new URLSearchParams(location.search).get('corrida') ?? 'Sprint_Loop'), legs: HUMANOID_LEGS, torso: HUMANOID_TORSO });
+    const from = 'model' in shape ? shape.model : model, animator = new WalkAnimator(root, { idle: clipOf(from, who === 'guerreiro' ? 'Sword_Idle' : 'Idle_Loop'), walk: clipOf(from, 'Walk_Loop'), run: clipOf(from, new URLSearchParams(location.search).get('corrida') ?? 'Sprint_Loop'), legs: HUMANOID_LEGS, torso: HUMANOID_TORSO });
     const clips = Object.values(moves).flat().flatMap((m) => (m instanceof AnimationClip ? [m] : m && 'clip' in m ? [m.clip] : [])).filter((c) => c !== moves.carry && !('bear' in moves && c === moves.bear));
     if (moves.carry) animator.addOverlay(moves.carry, 'DEF-shoulderR');
     if ('bear' in moves) animator.addOverlay(moves.bear, 'DEF-shoulderL', 0.85);

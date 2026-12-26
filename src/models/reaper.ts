@@ -20,10 +20,11 @@ const thread = (from: Spot, to: Spot, w = 0.008): Spot[] => {
 const STARS: readonly Spot[] = [[-0.2, 0.86], [-0.1, 0.72], [0.01, 0.8], [0.1, 0.65], [0.21, 0.73], [0.16, 0.9]];
 
 /** Gibão de couro cruzado por correias, um ombro só de aço, braçadeiras e botas leves. O que clareia é pouco e tem função. */
-function wear(t: Tailor): void {
+export const wearReaper = (hem: number) => (t: Tailor): void => {
   const v = (...xy: readonly (readonly [number, number])[]) => xy.map(([x, y]) => new Vector2(x, y));
-  t.skirt('tunica', 0.05, 0.6, { gap: 0.12 });
-  t.skirt('friso', 0.6, 0.645, { gap: 0.12 });
+  // `hem` é até onde a túnica desce na coxa, de 0 (quadril) a 1 (joelho).
+  t.skirt('tunica', 0.05, hem, { gap: 0.12 });
+  t.skirt('friso', hem, hem + 0.045, { gap: 0.12 });
   // Faixa de pano na cintura, com dois cintos por cima: um reto e um caído de lado, onde vai o que ele usa.
   t.band({ material: 'capa-noite', center: new Vector3(0, 1.065, 0), normal: up, width: 0.1, lift: 0.018, reach: 0.3 });
   t.band({ material: 'correia', center: new Vector3(0, 1.035, 0), normal: up, width: 0.036, lift: 0.032, reach: 0.3 });
@@ -77,7 +78,7 @@ function wear(t: Tailor): void {
   head('elmo', shell(HELM));
   head('fresta', patch(HELM, [[1.61, -0.06, 0.06], [1.66, -0.12, 0.12], [1.72, -0.19, 0.19], [1.735, -0.84, 0.84], [1.77, -1.02, 1.02], [1.81, -0.96, 0.96], [1.828, -0.5, 0.5]]));
   for (const s of [-1, 1]) head('olhos', patch(HELM, [[1.752, s * 0.4, s * 0.6], [1.772, s * 0.24, s * 0.8], [1.792, s * 0.3, s * 0.9], [1.806, s * 0.66, s * 0.88]].map(([y, a, b]) => [y!, Math.min(a!, b!), Math.max(a!, b!)] as const), 0.009));
-}
+};
 /** Os anéis do elmo, do pescoço ao alto. */
 const HELM: readonly Ring[] = [[1.55, 0.066, 0.08, 0.02], [1.58, 0.082, 0.104, 0.034], [1.64, 0.1, 0.12, 0.036], [1.7, 0.114, 0.128, 0.026], [1.76, 0.12, 0.13, 0.014], [1.81, 0.116, 0.12, 0.008], [1.85, 0.096, 0.096, 0.004], [1.88, 0.062, 0.06, 0], [1.9, 0.012, 0.012, 0]];
 
@@ -131,7 +132,7 @@ export const REAPER: Outfit = {
     const waist = Math.exp(-(((at.y - 1.08) / 0.1) ** 2));
     if (/spine|hips/.test(bone)) { at.x *= 1 - 0.1 * waist; at.z *= 1 - 0.08 * waist; }
   },
-  wear,
+  wear: wearReaper(0.6),
   cape: { cloth: 'capa-noite', trim: ['capa-luz', 'capa-brasa', 'barra-luz'], length: 1.42, width: 1.5, away: 0.05, ragged: 0.09,
     stitch: [{ material: 'bordado', triangles: [...STARS.flatMap((p, i) => star(p, i % 2 ? 0.026 : 0.034)), ...STARS.slice(1).flatMap((p, i) => thread(STARS[i]!, p))].map(([x, y]) => [x / 0.31, y / 1.2] as const) }],
   },

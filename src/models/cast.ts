@@ -1,14 +1,14 @@
 /** O elenco: todos são o mesmo humanoide com outra roupa, outra arma, outro tamanho e os seus golpes. */
-import type { AnimationClip, Object3D, PointLight, Vector3 } from 'three';
+import { type AnimationClip, type Object3D, type PointLight, Vector3 } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { AsciiMaterialDef } from 'glifo3d';
 import { BRUTE, FALLEN_MATERIALS, type FallenKind, fallenMoves, type FallenMoves, fallenOutfit, fallenWeapon } from './fallen';
 import { guardCarry, GUARD_MATERIALS, guardOutfit, guardWeapon } from './guardians';
 import { lantern, type Lantern, LANTERN_MATERIALS } from './lantern';
 import { arm, type Tow, tow } from './moves';
-import { REAPER } from './reaper';
+import { REAPER, wearReaper } from './reaper';
 import { type Scythe, scythe, SCYTHE_MATERIALS, SCYTHE_TOW, type ScytheMoves, scytheMoves } from './scythe';
-import { dress, type Dressed } from './tailor';
+import { dress, type Dressed, type Outfit } from './tailor';
 import { GIANT, iceAxe, VALKYRIE, type ValkyrieMoves, valkyrieMoves } from './valkyrie';
 
 export interface Model { scene: Object3D; animations: readonly AnimationClip[] }
@@ -24,13 +24,41 @@ export function clipOf(model: Model, name: string): AnimationClip {
 }
 const base = (model: Model) => ({ root: clone(model.scene), idle: clipOf(model, 'Idle_Loop'), fist: clipOf(model, 'Idle_Torch_Loop') });
 
+/** As proporções dele: `atual` é a de sempre; `esbelto` é mais alto, com o corpo fino, a cabeça menor e a capa estreita. */
+export type Build = 'atual' | 'esbelto';
+const TALL = 1.05, LEGS = 1.24;
+const SLENDER: Outfit = { ...REAPER, wear: wearReaper(0.34), slim: { torso: 0.72, limb: 0.76, head: 0.9, legs: LEGS }, cape: { ...REAPER.cape!, length: 1.56, width: 1.05, narrow: 0.68, away: 0.03 } };
+
+/**
+ * O mesmo manequim com as pernas `legs` vezes mais compridas: muda a distância entre as juntas, na pose e em todos os clipes, e sobe o
+ * quadril na mesma conta. Deitado, sobe quase nada, porque a conta é uma proporção.
+ */
+export function longLegs(model: Model, legs: number): Model {
+  const scene = clone(model.scene), hips = scene.getObjectByName('DEF-hips')!, leg = ['DEF-shinL', 'DEF-footL'].reduce((n, b) => n + scene.getObjectByName(b)!.position.length(), 0);
+  const up = hips.position.z, k = (up + leg * (legs - 1)) / up;
+  const change = (name: string, p: { x: number; y: number; z: number }) => { if (/DEF-(shin|foot)[LR]$/.test(name)) { p.x *= legs; p.y *= legs; p.z *= legs; } else if (name === 'DEF-hips') p.z *= k; };
+  scene.traverse((o) => change(o.name, o.position));
+  const v = new Vector3(), animations = model.animations.map((a) => {
+    const c = a.clone();
+    for (const t of c.tracks) {
+      const [name, kind] = t.name.split('.');
+      if (kind === 'position') for (let i = 0; i < t.values.length; i += 3) { v.fromArray(t.values, i); change(name!, v); v.toArray(t.values, i); }
+    }
+    return c;
+  });
+  scene.userData['legs'] = { reach: legs, rise: up * (k - 1) };
+  return { scene, animations };
+}
+
 /** O ceifador, com a foice na mão direita e a lanterna, apagada até alguém a mostrar, na esquerda. */
-export function reaper(model: Model): Actor<ScytheMoves> & { weapon: Scythe; lantern: Lantern; /** A foice arrastada, para correr. */ tow: Tow } {
-  const { root, idle, fist } = base(model), moves = scytheMoves(root, idle, fist), dressed = dress(root, REAPER), weapon = scythe();
+export function reaper(plain: Model, build: Build = 'atual'): Actor<ScytheMoves> & { /** De onde saem os clipes dele: o corpo comprido tem os seus. */ model: Model; weapon: Scythe; lantern: Lantern; /** A foice arrastada, para correr. */ tow: Tow } {
+  const model = build === 'esbelto' ? longLegs(plain, LEGS) : plain, { root, idle, fist } = base(model), moves = scytheMoves(root, idle, fist), dressed = dress(root, build === 'esbelto' ? SLENDER : REAPER), weapon = scythe();
   arm(root, weapon.object);
+  // Ele cresce; a foice e a lanterna, quase nada.
+  if (build === 'esbelto') { root.scale.setScalar(TALL); weapon.object.scale.setScalar(1.03 / TALL); }
   const light = lantern(root);
   light.object.visible = false;
-  return { root, dressed, moves, weapon, lantern: light, tow: tow(root, SCYTHE_TOW) };
+  return { model, root, dressed, moves, weapon, lantern: light, tow: tow(root, SCYTHE_TOW) };
 }
 
 /** A valquíria, já no tamanho dela. */

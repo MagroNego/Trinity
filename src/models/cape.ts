@@ -12,6 +12,8 @@ export interface CapeOptions {
   length?: number;
   /** Quanto o pano é largo embaixo. */
   width?: number;
+  /** Quanto o pano é estreito em volta dos ombros: 1 é a medida de sempre. */
+  narrow?: number;
   /** Quanto a barra se afasta das costas, em metros, para não encostar na saia. */
   away?: number;
   /**
@@ -22,12 +24,12 @@ export interface CapeOptions {
 }
 
 /** Medidas de cada fileira na pose de repouso, do pescoço à barra. `arc` é até onde ela dá a volta no corpo. */
-const profileOf = (length: number, width: number, away: number) => Array.from({ length: ROWS + 1 }, (_, i) => {
+const profileOf = (length: number, width: number, away: number, narrow: number) => Array.from({ length: ROWS + 1 }, (_, i) => {
   // A última fileira é estreita: é a barra, de outra cor.
   const t = i === ROWS ? 1 : (i / (ROWS - 1)) * 0.94, over = Math.min(1, t / 0.13);
   return {
     t, y: 1.555 - 0.065 * over - 0.9 * length * Math.max(0, t - 0.13), back: 0.1 + 0.095 * over - 0.02 * t + away * Math.min(1, t * 1.6),
-    half: 0.105 + 0.135 * Math.sqrt(over) + (0.1 + 0.24 * (width - 1)) * t, deep: 0.17 - 0.04 * t, arc: 2.1 - 0.7 * over - 0.05 * t,
+    half: narrow * (0.105 + 0.135 * Math.sqrt(over) + (0.1 + 0.24 * (width - 1)) * t), deep: narrow * (0.17 - 0.04 * t), arc: 2.1 - 0.7 * over - 0.05 * t,
   };
 });
 /** O que empurra o pano: raio e ossos, de cima para baixo. */
@@ -62,8 +64,8 @@ export interface Cape {
 }
 
 /** `skin` é a malha do corpo: dela saem os ossos e a pose de repouso. */
-export function cape(root: Object3D, skin: SkinnedMesh, { cloth, trim: hem, length = 1, width: wide = 1, away = 0, ragged = 0, stitch = [] }: CapeOptions): Cape {
-  const profile = profileOf(length, wide, away);
+export function cape(root: Object3D, skin: SkinnedMesh, { cloth, trim: hem, length = 1, width: wide = 1, away = 0, ragged = 0, stitch = [], narrow = 1 }: CapeOptions): Cape {
+  const profile = profileOf(length, wide, away, narrow);
   const bone = (name: string) => root.getObjectByName(name)!;
   const spine = SPINE.map((name) => {
     const b = bone(name), rest = skin.skeleton.boneInverses[skin.skeleton.bones.indexOf(b as never)]!.clone().multiply(skin.bindMatrix);

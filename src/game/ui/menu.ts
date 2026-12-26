@@ -272,6 +272,7 @@ export class Menu {
       slide('Rastro de movimento', 'motion', 'O que corre deixa a cor escorrer para trás.'),
       slide('Feixes de luz', 'shafts', 'A luz do céu e das tochas desenhada na névoa.'),
       slide('Tremor da câmera', 'shake', 'O quanto a tela sente uma pancada.'),
+      { name: 'Corpo do herói', about: 'O de sempre, ou um mais alto e mais fino. Em teste: trocar recarrega o jogo.', value: () => arrows(settings.body === 'esbelto' ? 'alto e fino' : 'atual'), turn: () => { settings.body = settings.body === 'esbelto' ? 'atual' : 'esbelto'; save(settings); location.reload(); }, go: () => { settings.body = settings.body === 'esbelto' ? 'atual' : 'esbelto'; save(settings); location.reload(); } },
       { name: 'Distância da câmera', about: 'Mais perto se vê o personagem; mais longe, a luta inteira. No jogo, segure a tecla da câmera e gire a roda do mouse.', value: () => arrows(`${Math.round(settings.zoom * 100)}%`), turn: (d) => { settings.zoom = Math.min(ZOOM.near, Math.max(ZOOM.far, Math.round((settings.zoom + d * 0.05) * 20) / 20)); done(); }, go: () => { settings.zoom = 1; done(); } },
       flip('Sombras', 'Sombra só em tom, sem letra.', () => settings.graphics.shadows, (on) => { settings.graphics.shadows = on; mine(); }),
       flip('Tempo de quadro', 'Mostra no canto quanto cada quadro leva: metade, 95% e 99% deles.', () => settings.stats, (on) => { settings.stats = on; done(); }),
