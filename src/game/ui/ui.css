@@ -106,7 +106,7 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 .espolios .retalho { color: #ff9aa6; } .espolios .ponta { color: #b9d0ff; } .espolios .placa { color: #f0bf90; } .espolios .pluma { color: #fff; } .espolios .selo, .espolios .moeda { color: var(--ouro); }
 .achados i { font-style: normal; color: var(--apagado); }
 /* Listas compridas: as linhas apertam para caberem todas acima do texto. */
-.opcoes .tabela { top: 13rem; } .opcoes .linha { height: 2.86rem; } .opcoes .linha .gotica { font-size: 1.8rem; }
+.opcoes .tabela { top: 13rem; } .opcoes .linha { height: 2.7rem; } .opcoes .linha .gotica { font-size: 1.8rem; }
 .controles .tabela { top: 12.4rem; } .controles .linha { height: 2.12rem; } .controles .linha .gotica { font-size: 1.5rem; } .opcoes h1.gotica, .controles h1.gotica { top: 2.6rem; font-size: 6.2rem; }
 /* A vitrine: a lista estreita, o item grande no meio e o que ele é embaixo. O item é desenhado na cena, e não aqui. */
 .vitrine .tabela { width: 35rem; } .vitrine .linha { grid-template-columns: 1fr auto; } .vitrine .linha .valor { grid-column: 2; }

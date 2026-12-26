@@ -13,6 +13,7 @@ export const MOON_SAYS = {
   'marco:ponte-torta': ['Mais uma que ninguém consertou. Quem conserta ponte em lugar parado?'],
   'marco:vau-pedras': ['Dá pra passar. Vai molhar a barra da capa, mas dá.'],
   'marco:moinho': ['O trigo está maduro faz vinte anos. Ninguém consegue terminar de ceifar.'],
+  'marco:moinho-velho': ['Esse aí já tinha parado antes de tudo parar. Ninguém percebeu a diferença.'],
   'moinho': ['Sem vento, não gira. O vento parou junto com o resto.'],
   'moinho-solto': ['Ouviu? Voltou a ranger. Vinte anos de farinha atrasada.'],
   'marco:mina': ['Cavaram três anos atrás do dom. Só acharam raiz.'],

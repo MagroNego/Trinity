@@ -15,6 +15,7 @@ import { Voice } from './ui/voice';
 import { bosqueLand } from '../world/bosque';
 import { cisterna } from '../world/cisterna';
 import { Land } from '../world/land';
+import { forest } from '../models/nature';
 import type { Orders } from './rules';
 import { Cinema } from './ui/cinema';
 import { freshTally, Hud } from './ui/hud';
@@ -46,6 +47,7 @@ const STILL: Orders = { x: 0, z: 0 };
 const TITLE = { x: 0.745, y: 0.6, zoom: 204 } as const;
 
 async function start(): Promise<Game> {
+  forest.dense = settings.graphics.dense;
   const [game] = await Promise.all([createGame(canvas, ...size(), settings.figure), document.fonts.load(`40px ${FACE}`), document.fonts.load('16px "Letra do mundo"')]), { engine, fight } = game;
   // Placa que recusa um shader deixa a tela vazia, sem erro nenhum à vista. Melhor parar e dizer qual foi.
   engine.renderer.debug.onShaderError = (gl, program, _, fragment) => {
@@ -241,6 +243,7 @@ async function start(): Promise<Game> {
       later = later.filter((l) => l.t > 0);
       for (const l of due) l.run();
       explorer.update(part, fight);
+      for (const name of game.worlds.now.heard?.splice(0) ?? []) sound.play(name);
       first = { x: first.x, z: first.z, holding: first.holding, look: first.look };
       dt -= part;
       if (!climbing) game.follow(part);

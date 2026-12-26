@@ -6,6 +6,21 @@ export const FALL = [21, -6.6] as const;
 /** A arena do templo caído, no alto da região. */
 export const TEMPLE = { at: [-13, 0], r: 8.6 } as const;
 
+/** O que as pessoas deixaram: tipo, lugar, para onde está virado e o raio que se contorna. */
+export type Leaving = 'espantalho' | 'feno' | 'carroca' | 'nicho' | 'barco';
+export const LEAVINGS: readonly (readonly [kind: Leaving, u: number, v: number, turn: number, r: number])[] = [
+  ['espantalho', 14, 113.4, 0.2, 0.2], ['espantalho', 40.6, 120.4, -0.4, 0.2], ['feno', 23.6, 121.6, 0, 0.95], ['feno', 45.4, 101.6, 1, 0.95], ['feno', 20.8, 100.6, 2, 0.8],
+  ['carroca', -35.4, 37.6, 0.5, 1.1], ['carroca', 73.4, 167.6, -0.8, 1.1], ['carroca', 20.6, 84.4, 2.2, 1.1],
+  ['nicho', -59.4, 36.6, 0, 0.42], ['nicho', 89.6, 186.4, -0.2, 0.42], ['nicho', -88.6, 107.4, 0.3, 0.42], ['nicho', 5.6, 24.6, 0, 0.42], ['nicho', 68.4, 66.4, 0.1, 0.42],
+  ['barco', -28.6, 58.2, 0.3, 0.9], ['barco', 96.4, 126.4, -0.5, 0.9],
+];
+/** Os trigais: meio, largura e fundo. Neles não nasce mais nada. */
+export const FIELDS = [[17, 115, 17, 9], [36, 118, 16, 8], [18, 126, 16, 6]] as const;
+/** Onde os corvos pousam, e quantos. */
+export const FLOCKS: readonly (readonly [u: number, v: number, count: number])[] = [[12, 111.6, 6], [31, 119.6, 7], [-34, 41, 4], [-9, 34, 3], [54, 74, 5], [-46, 118, 6], [84, 176, 5], [-88, 180, 6], [4, 176, 4], [-104, 40, 4], [100, 222, 5], [-20, 74, 4]];
+/** O moinho que já estava parado antes de tudo parar. */
+export const OLD_MILL = [-47, 110] as const;
+
 export const BOSQUE: LandDef = {
   id: 'bosque', origin: { x: 320, z: 0 }, bounds: { u0: -132, u1: 132, v0: -22, v1: 240 },
   pond: { at: [FALL[0] - 1.5, FALL[1] + 3.9], radiusX: 2.9, radiusZ: 2.5 },
@@ -29,6 +44,8 @@ export const BOSQUE: LandDef = {
     { material: 'terra', points: [[24, 90, 0.8], [44, 80, 0.85], [66, 70, 0.85], [84, 66, 0.85], [96, 62.4, 0.9]] },
     // Sai da estrada velha, do outro lado da ponte caída, até a corda do pomar.
     { material: 'terra', points: [[-91.6, 111.4, 0.6], [-102, 114, 0.65], [-114, 113, 0.7]] },
+    // Da estrada do oeste até o moinho velho.
+    { material: 'terra', points: [[-80, 96, 0.55], [-70, 104, 0.6], [-58, 112, 0.6], [-48, 114, 0.7]] },
     // Do outro lado da ponte torta, até a cisterna.
     { material: 'terra', points: [[1.4, 163.8, 0.6], [2, 172, 0.7], [7, 181, 0.7], [12, 187.4, 0.8]] },
     // A trilha que se perde na mata do sul, para quem procura.
@@ -46,6 +63,7 @@ export const BOSQUE: LandDef = {
     { id: 'templo', kind: 'templo', name: 'Templo Caído', at: [-13, 0], clear: 10.5 },
     { id: 'moinho', kind: 'moinho', name: 'Moinho Parado', at: [36, 108], clear: 7.5 },
     { id: 'mina', kind: 'masmorra', name: 'Mina das Raízes', at: [99, 60], clear: 6 },
+    { id: 'moinho-velho', kind: 'moinho', name: 'Moinho Velho', at: [-47, 113.4], clear: 6.5 },
     { id: 'cisterna', kind: 'masmorra', name: 'Cisterna Afogada', at: [12, 186], clear: 6 },
     { id: 'pomar', kind: 'masmorra', name: 'Pomar Suspenso', at: [-116, 110], clear: 7 },
     { id: 'pouso-ponte', kind: 'pouso', name: 'Pouso da Ponte', at: [-14.4, 53.6], clear: 2.6 },
@@ -58,11 +76,11 @@ export const BOSQUE: LandDef = {
   ],
   blocks: [
     // O morro da mina, e a casa e a torre do moinho.
-    { at: [99, 54.6], half: [9.5, 4.4] }, { at: [36, 104.8], half: [1.9, 1.7] }, { at: [27.4, 105.6], half: [1.9, 1.8] }, { at: [12, 184.2], half: [2.9, 2.2] },
+    { at: [99, 54.6], half: [9.5, 4.4] }, { at: [36, 104.8], half: [1.9, 1.7] }, { at: [27.4, 105.6], half: [1.9, 1.8] }, { at: [12, 184.2], half: [2.9, 2.2] }, { at: [OLD_MILL[0], OLD_MILL[1]], half: [1.9, 1.7] },
   ],
   // O paredão da cachoeira, em anfiteatro em volta da queda.
   cliffs: [[[-1.6, -400], [-1, -15.6], [1.2, -14.4], [3.6, -13.4], [8.4, -11.4], [11.4, -9.6], [16, -7.4], [17, -6], [23.6, -6], [47.4, 8.6], [48.4, -400]]],
-  posts: [[5.6, -0.9, 0.75], [30.2, 109.4, 0.75], [94.8, 63.4, 0.3], [103.4, 63.2, 0.3]],
+  posts: [[5.6, -0.9, 0.75], [30.2, 109.4, 0.75], [94.8, 63.4, 0.3], [103.4, 63.2, 0.3], ...LEAVINGS.map(([, u, v, , r]) => [u, v, r] as const)],
   camps: [
     { id: 'estrada', at: [2.4, 2.8], wake: 4.6, foes: [['guerreiro', -1, 0.2], ['guerreiro', -2.4, 1.2]] },
     { id: 'curva', at: [-7, 40], foes: [['guerreiro', -1.4, -1], ['lanceiro', 1.6, 0.6], ['guerreiro', 0.2, 2]] },
@@ -82,6 +100,6 @@ export const BOSQUE: LandDef = {
     const field = Math.max(0, 1 - Math.hypot((u - 38) / 44, (v - 106) / 27) ** 3), deep = Math.max(0, 1 - Math.hypot((u + 80) / 60, (v - 170) / 60) ** 2);
     return (patch - 0.18) * 1.15 * (1 - field) + 0.4 * deep;
   },
-  bare: (u, v) => Math.hypot(u - TEMPLE.at[0], v - TEMPLE.at[1]) < TEMPLE.r + 2.2,
+  bare: (u, v) => FIELDS.some(([a, b, w, d]) => Math.abs(u - a) < w / 2 + 0.6 && Math.abs(v - b) < d / 2 + 1.6) || LEAVINGS.some(([, a, b, , r]) => Math.hypot(u - a, v - b) < r + 0.9) || Math.hypot(u - TEMPLE.at[0], v - TEMPLE.at[1]) < TEMPLE.r + 2.2,
 };
 export const bosqueLand = new Land(BOSQUE);
