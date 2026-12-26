@@ -90,16 +90,31 @@ export interface Journey {
   crowned: boolean;
   /** Arcas que ele já abriu: cada uma rende uma vez só. */
   chests: string[];
+  /** Os dons que a lanterna já carrega, pela terra de onde vieram. */
+  gifts: string[];
+  /** O que a Lua já disse. */
+  heard: string[];
+  /** Por onde já andou, em pedaços de terreno (`terra:i,j`), e os marcos escondidos que achou. */
+  seen: string[];
+  found: string[];
+  /** O marco que o mapa aponta. */
+  goal: string | null;
+  /** Onde parou, numa terra aberta. */
+  spot: { id: string; x: number; z: number; heading: number } | null;
 }
 const each = <K extends string, V>(keys: readonly K[], v: V) => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, V>;
-export const freshJourney = (): Journey => ({ coins: 0, sparks: 0, level: 1, skills: each(SKILLS, 1), bag: each(LOOTS, 0), owned: [], worn: [], floor: 1, crowned: false, chests: [] });
+export const freshJourney = (): Journey => ({ coins: 0, sparks: 0, level: 1, skills: each(SKILLS, 1), bag: each(LOOTS, 0), owned: [], worn: [], floor: 1, crowned: false, chests: [], gifts: [], heard: [], seen: [], found: [], goal: null, spot: null });
+/** Quanto um dom a mais na lanterna rende, em moedas e centelhas: a colheita não se perde. */
+export const GIFT_GAIN = 0.2;
+export const gainOf = (j: Journey): number => 1 + GIFT_GAIN * j.gifts.length;
 /** O que há numa arca, e se ela ainda está cheia. */
-export const CHEST = { coins: 90, sparks: 12 } as const;
+export const CHESTS: Readonly<Record<string, { readonly coins: number; readonly sparks: number }>> = { casa: { coins: 90, sparks: 12 }, mina: { coins: 240, sparks: 60 } };
 export function openChest(j: Journey, id: string): boolean {
-  if (j.chests.includes(id)) return false;
+  const inside = CHESTS[id];
+  if (!inside || j.chests.includes(id)) return false;
   j.chests.push(id);
-  j.coins += CHEST.coins;
-  j.sparks += CHEST.sparks;
+  j.coins += inside.coins;
+  j.sparks += inside.sparks;
   return true;
 }
 
@@ -162,6 +177,8 @@ export function wear(j: Journey, id: ItemId): void {
 export interface Might {
   life: number;
   power: number;
+  /** Quanto rende o que os caídos deixam. */
+  gain: number;
   /** Fração do dano que chega. */
   taken: number;
   moon: number;
@@ -185,7 +202,7 @@ export function might(j: Journey): Might {
   return {
     life: 100 + (j.level - 1) * PER_LEVEL.life + sum('life'),
     power: (1 + (j.level - 1) * PER_LEVEL.power) * (1 + sum('power')),
-    taken: Math.max(LEAST_TAKEN, 1 - sum('guard')),
+    gain: gainOf(j), taken: Math.max(LEAST_TAKEN, 1 - sum('guard')),
     moon: 1 + sum('moon'), thirst: sum('thirst'), magic: 1 + sum('magic'), heavy: 1 + sum('heavy'), links: sum('links'),
     riposte: 1 + sum('riposte') + up('aparo') * PER_SKILL.riposte, blade: 1 + up('foice') * PER_SKILL.blade, window: up('aparo') * PER_SKILL.window,
     spell: Object.fromEntries(SPELL_NAMES.map((s) => [s, 1 + up(s) * PER_SKILL.spell])) as Record<Spell, number>,
@@ -221,7 +238,15 @@ export function restoreJourney(text: string | null): Journey {
     j.level = whole(old.level, 1, TOP_LEVEL, 1);
     j.floor = whole(old.floor, 1, 10, 1);
     j.crowned = old.crowned === true;
-    j.chests = Array.isArray(old.chests) ? old.chests.filter((c): c is string => typeof c === 'string').slice(0, 64) : [];
+    const words = (v: unknown, most: number): string[] => (Array.isArray(v) ? [...new Set(v.filter((c): c is string => typeof c === 'string' && c.length < 40))].slice(0, most) : []);
+    j.chests = words(old.chests, 64);
+    j.gifts = words(old.gifts, 3);
+    j.heard = words(old.heard, 400);
+    j.seen = words(old.seen, 4000);
+    j.found = words(old.found, 200);
+    j.goal = typeof old.goal === 'string' ? old.goal : null;
+    const { spot } = old;
+    if (spot && typeof spot.id === 'string' && [spot.x, spot.z, spot.heading].every((n) => typeof n === 'number' && Number.isFinite(n))) j.spot = { id: spot.id, x: spot.x, z: spot.z, heading: spot.heading };
     for (const k of LOOTS) j.bag[k] = whole(old.bag?.[k], 0, 1e5, 0);
     for (const s of SKILLS) j.skills[s] = whole(old.skills?.[s], 1, TOP_SKILL, 1);
     if (freePoints(j) < 0) j.skills = each(SKILLS, 1);

@@ -114,3 +114,23 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 .ficha .tipo { color: var(--apagado); letter-spacing: .22em; font-size: .9rem; } .ficha .nome { font-size: 3.2rem; color: #fff; margin: .3rem 0 .5rem; white-space: nowrap; }
 .ficha .efeito { color: var(--ouro); font-size: 1.15rem; } .ficha .conto { margin-top: .9rem; color: var(--tinta); } .ficha .resto { margin-top: .9rem; color: var(--lugar); white-space: pre-line; }
 .ficha .outros { margin-top: 1.1rem; color: var(--apagado); font-size: .95rem; } .ficha .outros b { font-weight: 500; color: var(--claro); } .ficha .outros i { font-style: normal; margin: 0 .6rem; color: #4a5a94; }
+/* A voz da lanterna: no alto, na cor do luar. */
+.voz { position: absolute; left: 0; right: 0; top: 7.2rem; text-align: center; pointer-events: none; }
+.voz.fora { opacity: 0; }
+.voz .fala { display: inline-block; max-width: 62rem; font-size: 1.32rem; line-height: 1.6; padding: .15rem 1.2rem; background: rgb(6 9 21 / .7); color: #c6d6ff; opacity: 0; transition: opacity .35s; } .voz .fala.on { opacity: 1; }
+.voz .fala::before { content: "*"; color: #7ea6ff; margin-right: .8rem; } .voz .fala i { visibility: hidden; font-style: normal; }
+/* O rumo do lugar marcado. */
+#hud .rumo { position: absolute; left: 50%; translate: -50% 0; top: 2rem; padding: .2rem 1.2rem; background: rgb(6 9 21 / .7); white-space: nowrap; font-size: 1.05rem; color: var(--claro); opacity: 0; transition: opacity .4s; } #hud .rumo.on { opacity: .95; }
+#hud .rumo b { display: inline-block; font-size: 1.7rem; line-height: 1; margin-right: .9rem; color: var(--lua); vertical-align: -.12em; } #hud .rumo i { font-style: normal; margin-left: .9rem; color: var(--apagado); }
+/* O mapa. */
+.mapa[hidden] { display: none; } .mapa .nomes { position: absolute; inset: 0; }
+.mapa .lugar { position: absolute; left: 0; top: 0; padding: 0 .6rem; white-space: nowrap; font-size: 1.12rem; line-height: 1.45; color: #e6ebf8; background: rgb(6 9 21 / .82); cursor: pointer; } .mapa .lugar.on { color: #fff; background: rgb(30 46 108 / .95); } .mapa .lugar.alvo::before, .mapa .ponto.alvo b::before { content: "* "; color: var(--ouro); }
+/* Pouso só diz o nome quando escolhido: a lista já tem todos. */
+.mapa .lugar.pouso { visibility: hidden; font-size: 1rem; } .mapa .lugar.pouso.on { visibility: visible; }
+.mapa h1.gotica { position: absolute; left: 3.4rem; top: 2rem; font-size: 5.6rem; margin: 0; color: #fff; }
+.mapa .lugares { position: absolute; left: 3.4rem; top: 12rem; width: 27rem; } .mapa .ponto { display: grid; grid-template-columns: 1fr 4.6rem; padding: .34rem .8rem; cursor: pointer; color: #c9d2ea; line-height: 1.35; } .mapa .ponto b { font-weight: 500; font-size: 1.16rem; } .mapa .ponto i { grid-row: 2; font-style: normal; font-size: .86rem; color: var(--apagado); } .mapa .ponto em { grid-column: 2; grid-row: 1; font-style: normal; text-align: right; color: var(--lugar); }
+.mapa .ponto.on { background: rgb(30 46 108 / .8); color: #fff; } .mapa .ponto.on i, .mapa .ponto.on em { color: #c4d3ff; } .mapa .ponto.vila b { color: #ffcf8a; } .mapa .ponto.torre b { color: #ffb98f; } .mapa .ponto.masmorra b { color: #f0968a; }
+.mapa .ponto.pouso { padding: .18rem .8rem; } .mapa .ponto.pouso i { display: none; } .mapa .ponto.pouso b { font-size: 1rem; }
+.mapa .legenda { position: absolute; left: 4.2rem; bottom: 2.4rem; white-space: pre; line-height: 1.7; color: var(--apagado); }
+/* O recado comprido, das teclas, fica embaixo à direita: no meio ele taparia o herói. */
+#hud .aviso.longo { left: auto; right: 2.4rem; bottom: 2rem; text-align: right; font-size: .92rem; }

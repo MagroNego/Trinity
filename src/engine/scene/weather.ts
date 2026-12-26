@@ -1,3 +1,4 @@
+import { Ripples } from './ripples';
 import { Color, type ColorRepresentation, Vector2 } from 'three';
 import type { MaterialLibrary } from '../materials/library';
 
@@ -43,15 +44,19 @@ export class Weather {
   wet = 0;
   readonly rain: Rain = { amount: 0, speed: 7, length: 0.42, color: color('#a9c1dc') };
 
+  /** Os anéis e os rastros de quem anda na água. */
+  readonly ripples = new Ripples();
+
   /** @internal */
   readonly uniforms = {
     uTime: { value: 0 }, uWind: { value: this.wind },
     uFogDensity: { value: 0 }, uFogShape: { value: new Vector2() }, uFogPatches: { value: 0 }, uFogColor: { value: this.fog.color },
-    uRain: { value: 0 }, uFogMaterial: { value: -1 },
+    uRain: { value: 0 }, uFogMaterial: { value: -1 }, ...this.ripples.uniforms,
   };
 
   /** @internal */
   update(materials: MaterialLibrary): void {
+    this.ripples.update(this.time);
     const u = this.uniforms;
     if (this.fog.density > 0 && !materials.has(FOG_MATERIAL)) {
       materials.define(FOG_MATERIAL, { glyphs: ' .`:~"=', color: '#fff', ink: [0.14, 0.72], gamma: 1.15, variety: 0.3, contour: 0, hold: 0.25 });

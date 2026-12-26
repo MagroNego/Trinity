@@ -22,7 +22,8 @@ function room(id: RoomId, origin: { x: number; z: number }, half: { x: number; z
   };
 }
 const across = (x: number, zs: readonly number[], r: number) => zs.map((z) => [...uv(x, z), r] as const);
-export const ROOM_LAYOUTS: Readonly<Record<RoomId, Layout>> = {
+/** As que são uma sala só. A mina tem o arquivo dela. */
+export const ROOM_LAYOUTS: Readonly<Record<Exclude<RoomId, 'mina'>, Layout>> = {
   capela: room('capela', { x: 1600, z: -400 }, CHAPEL, [CHAPEL.x - 0.8, 0], LEFT, {
     doors: [['fora', ...uv(CHAPEL.x - 0.5, 0), 0]], folk: [['celeste', ...uv(-4.5, 0)]],
     pillars: [...across(-4.5, [0], 0.42), ...across(-6.6, [-1, 0, 1], 0.75), ...across(-5.75, [-1.95, 1.95], 0.4), ...PEWS.flatMap((x) => [...across(x + 0.05, [1.35, 1.95, 2.55, 3.15, 3.7], 0.42), ...across(x + 0.05, [-1.35, -1.95, -2.55, -3.15, -3.7], 0.42)]), ...across(5.25, [-3.6], 0.75)],
@@ -42,7 +43,7 @@ const indoor = (sun: Air['sun'], sky: Air['sky'], fog: string): Air => ({
 });
 
 /** `opened` diz se a arca da casa já foi aberta. */
-export function sala(engine: AsciiEngine, model: Model, id: RoomId, opened: () => boolean): Realm {
+export function sala(engine: AsciiEngine, model: Model, id: Exclude<RoomId, 'mina'>, opened: () => boolean): Realm {
   const site = new Site(engine, ROOM_LAYOUTS[id]), glow = (x: number, z: number, y: number, color: string, power: number, reach: number, shadow = false) => {
     // Só a luz: quem a mostra são as velas e o fogo da sala.
     const object = new Group(), light = new PointLight(color, power, reach, 1.25), seed = x * 3 + z;

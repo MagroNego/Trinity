@@ -105,6 +105,11 @@ export class Sound {
     const a = AMBIENCES[place] ?? AMBIENCES['vila']!, loud = { rain: 0.1, wind: 0.24, water: 0.13, fire: 0.3, hollow: 0.5 } as const;
     for (const k of ['rain', 'wind', 'water', 'fire', 'hollow'] as const) this.beds.get(k)!.gain.setTargetAtTime((a[k] ?? 0) * loud[k], this.ctx.currentTime, 0.7);
   }
+  /** O pé batendo na água: um passo é 1, uma investida é 2. */
+  splash(force: number, pan: number): void {
+    this.walked = 0;
+    if (this.ready && this.ctx && this.buses) STEPS_ON.agua(this.ctx, this.buses.efeitos, this.ctx.currentTime, 0.75 * force, pan);
+  }
   /** O passo do herói: um som a cada quase um metro. */
   walk(metres: number, speed: number, pan: number): void {
     this.walked += metres;

@@ -4,6 +4,7 @@
  */
 import type { Element, Guardian, Pattern } from './guardians';
 import { freshJourney, type Loot, type Might, might, SPOILS } from './journey';
+import type { Camp } from '../world/land';
 import { type Door, type FoeKind, fromCenter, keepIn, keepNear, MOON, type Place, type Spot, toWall } from './place';
 
 const TAU = Math.PI * 2;
@@ -24,6 +25,8 @@ export const HERO = { radius: 0.36, life: 100, speed: 5.1, gain: 28, turn: 15, m
  * `safe` é quanto da investida ninguém acerta. Saem até `links` emendadas, uma a cada `link` segundos; depois da última é
  * preciso esperar `rest`. Tempos contados do começo de cada uma.
  */
+/** Quanto se anda com a água na canela. */
+export const WADE = 0.6;
 export const DASH = { time: 0.23, distance: 3.9, safe: 0.2, links: 3, link: 0.27, rest: 1 } as const;
 /** Atacar durante a investida: a lâmina vai aberta e corta quem estiver a menos de `reach` do caminho. */
 export const RIP = { reach: 1.15, damage: 65 } as const;
@@ -261,6 +264,11 @@ export class Fight {
   slow = 0;
   private ids = 0;
   ambushed = false;
+  /** Os grupos que já acordaram, e o que está de pé agora. Quem foge longe os faz voltar ao lugar. */
+  readonly woken = new Set<string>();
+  private camp: Camp | null = null;
+  /** O último pouso em que ele sentou: é onde acorda se cair numa terra aberta. */
+  private hearth: (Spot & { heading: number }) | null = null;
   private readonly roll: () => number;
   /** A sorte dos despojos é outra: o que se ganha não muda como a luta anda. */
   private readonly luck: () => number;
@@ -309,6 +317,8 @@ export class Fight {
     const h = this.hero, { x, z, heading } = place.start;
     Object.assign(h, { x, z, heading, speed: 0, life: this.might.life, moon: Math.max(40, h.moon), act: null, safe: 1, dash: 0, rest: rested(), lit: 0, look: null, opening: null });
     this.ambushed = false;
+    this.woken.clear();
+    this.camp = this.hearth = null;
     this.closed = !!place.safe;
     this.wave = -1;
     this.enter(place.safe ? 'refugio' : 'caminho');
@@ -323,9 +333,11 @@ export class Fight {
     this.clear();
     this.drops = [];
     this.place = room;
-    this.closed = true;
+    this.wave = -1;
+    this.camp = null;
+    this.closed = !!room.safe;
     Object.assign(this.hero, { ...room.start, speed: 0, act: null, dash: 0, look: null });
-    this.enter('refugio');
+    this.enter(room.safe ? 'refugio' : 'caminho');
   }
   /** Sai da sala, e o lugar de fora volta como estava. */
   comeOut(): void {
@@ -344,6 +356,20 @@ export class Fight {
     return this.place.doors?.find((d) => distance(d, this.hero) < 1.5) ?? null;
   }
 
+  /** Caiu fora de uma arena, numa terra aberta ou numa masmorra: acorda no último pouso, com os grupos vivos de volta ao lugar. */
+  revive(): boolean {
+    const { outside } = this, place = outside?.place ?? this.place;
+    if (!place.land || (!outside && this.wave >= 0)) return false;
+    if (outside) this.comeOut();
+    const { x, z, heading } = this.hearth ?? place.start;
+    this.clear();
+    if (this.camp) this.woken.delete(this.camp.id);
+    this.camp = null;
+    this.closed = false;
+    Object.assign(this.hero, { x, z, heading, speed: 0, life: this.might.life, moon: 40, act: null, safe: 1, dash: 0, rest: rested(), lit: 0, look: null, opening: null });
+    this.enter('caminho');
+    return true;
+  }
   /** Volta à entrada da arena, com vida cheia, na onda em que caiu. */
   retry(): void {
     const wave = Math.max(0, this.wave), { waves, boss, checkpoint, arena } = this.place, atBoss = boss && this.wave >= waves.length, h = this.hero;
@@ -378,7 +404,7 @@ export class Fight {
   /** Com quem dá para falar daqui, num lugar de descanso. */
   get near(): string | null {
     let best: string | null = null, far = 2.3;
-    for (const p of this.stage === 'refugio' ? this.place.folk ?? [] : []) { const d = distance(p, this.hero); if (d < far) { far = d; best = p.id; } }
+    for (const p of this.stage === 'refugio' || (this.place.land && this.stage === 'caminho') ? this.place.folk ?? [] : []) { const d = distance(p, this.hero) - (p.id === 'arvore' ? 1.6 : 0); if (d < far) { far = d; best = p.id; } }
     return best;
   }
   /** O pouso ao alcance, se há calma para sentar. */
@@ -446,7 +472,7 @@ export class Fight {
     const act = h.act;
     let dx = 0, dz = 0;
     if (!act) {
-      const wants = orders.x || orders.z, goal = wants ? HERO.speed : 0;
+      const wants = orders.x || orders.z, goal = wants ? HERO.speed * (this.place.land?.wading?.(h.x, h.z) ? WADE : 1) : 0;
       // Parado, ele fica como o jogador o deixou. A mira só vira o corpo na hora do golpe.
       if (wants) h.heading = turnTo(h.heading, Math.atan2(orders.x, orders.z), HERO.turn * dt);
       h.speed = goal > h.speed ? Math.min(goal, h.speed + HERO.gain * dt) : Math.max(goal, h.speed - HERO.gain * 1.3 * dt);
@@ -520,14 +546,15 @@ export class Fight {
       if (d < need && d > 0) to = { x: boss.x + ((to.x - boss.x) / d) * need, z: boss.z + ((to.z - boss.z) / d) * need };
     }
     to = keepIn(from, to, HERO.radius, this.closed, this.place);
-    return fromCenter(to.x, to.z, this.place) > this.place.arena.r + 0.5 ? keepNear(to, HERO.radius, this.place) : to;
+    return fromCenter(to.x, to.z, this.place) > this.place.arena.r + 0.5 ? keepNear(to, HERO.radius, this.place, this.hero.act?.kind === 'investida') : to;
   }
 
   /** Começa a próxima ação, se a atual deixar. */
   private choose(orders: Orders): void {
     const h = this.hero, { act } = h, seat = orders.talk && !act && !this.near ? this.seat : null;
     if (orders.talk && !act && !this.near && this.door) { this.events.push({ type: 'porta', to: this.door.to }); return; }
-    if (seat) { h.act = { kind: 'descanso', t: 0, from: { x: h.x, z: h.z }, at: seat }; this.events.push({ type: 'senta' }); return; }
+    if (seat) { h.act = { kind: 'descanso', t: 0, from: { x: h.x, z: h.z }, at: seat }; if (this.place.land && !this.outside) this.hearth = { ...seat }; this.events.push({ type: 'senta' }); return; }
+    if (orders.talk && !act && this.stage === 'caminho' && this.near) { this.events.push({ type: 'conversa', id: this.near }); return; }
     if (this.stage === 'refugio') {
       // Num lugar de descanso a foice não sai do ombro.
       this.pressed.attack = this.pressed.hard = this.pressed.parry = 9;
@@ -750,7 +777,7 @@ export class Fight {
         if (this.hero.life > 0) this.hero.life = Math.min(this.might.life, this.hero.life + this.might.thirst);
         this.events.push({ type: 'morte', foe: t });
         const { coins, sparks, loot, chance } = SPOILS[t.kind], { gain } = this.tier;
-        this.leaveLoot(t, { coins: Math.round(coins * gain * (0.8 + 0.4 * this.luck())), sparks: Math.round(sparks * gain), loot: this.luck() < chance ? loot : null, count: 1 });
+        this.leaveLoot(t, { coins: Math.round(coins * gain * this.might.gain * (0.8 + 0.4 * this.luck())), sparks: Math.round(sparks * gain * this.might.gain), loot: this.luck() < chance ? loot : null, count: 1 });
       } else if (t.state === 'ar') {
         // No ar, o leve segura e o pesado crava.
         t.push = { x: Math.sin(heading) * 0.8, z: Math.cos(heading) * 0.8 };
@@ -976,7 +1003,7 @@ export class Fight {
       }
     }
     f.speed = speed;
-    const to = fromCenter(before.x, before.z, this.place) < this.place.arena.r ? keepIn(before, { x: before.x + dx, z: before.z + dz }, k.radius, true, this.place) : { x: before.x + dx, z: before.z + dz };
+    const to = fromCenter(before.x, before.z, this.place) < this.place.arena.r ? keepIn(before, { x: before.x + dx, z: before.z + dz }, k.radius, true, this.place) : this.place.land?.stand({ x: before.x + dx, z: before.z + dz }, k.radius) ?? { x: before.x + dx, z: before.z + dz };
     f.x = to.x;
     f.z = to.z;
   }
@@ -1192,13 +1219,21 @@ export class Fight {
     if (this.stage === 'vencido') { if (this.since > 3.6) { this.boss = null; h.life = this.might.life; this.leave(); } return; }
     const clear = !this.queue.length && this.foes.every((f) => f.state === 'morto');
     if (this.stage === 'caminho') {
-      if (!this.ambushed && distance(h, ambush) < ambush.wake) {
+      const { camps } = this.place, camp = camps?.find((c) => !this.woken.has(c.id) && distance(h, c) < c.wake);
+      if (camp) {
+        this.woken.add(camp.id);
+        this.camp = camp;
+        for (const [kind, dx, dz] of camp.foes) this.spawn(kind, this.place.land?.stand({ x: camp.x + dx, z: camp.z + dz }, FOES[kind].radius) ?? { x: camp.x + dx, z: camp.z + dz });
+        this.enter('emboscada');
+      } else if (!camps && !this.ambushed && distance(h, ambush) < ambush.wake) {
         this.ambushed = true;
         for (const [kind, dx, dz] of ambush.foes) this.spawn(kind, { x: ambush.x + dx, z: ambush.z + dz });
         this.enter('emboscada');
       } else if (away < arena.r - 1.6) this.close();
     } else if (this.stage === 'emboscada') {
-      if (clear) this.enter('caminho');
+      if (clear) { this.camp = null; this.enter('caminho'); }
+      // Numa terra aberta dá para largar a briga: de longe eles desistem, e voltam para onde estavam.
+      else if (this.camp && distance(h, this.camp) > LOST && this.foes.every((f) => distance(h, f) > LOST / 2)) { this.foes = []; this.woken.delete(this.camp.id); this.camp = null; this.enter('caminho'); }
       // Dá para passar correndo por eles: aí eles ficam para trás.
       else if (away < arena.r - 1.6) { this.foes = []; this.close(); }
     } else if (this.stage === 'entrada' && this.since > 1.3) this.start(0);
@@ -1234,6 +1269,8 @@ export class Fight {
   }
 }
 
+/** Até onde um grupo persegue quem foge, em metros do lugar dele. */
+const LOST = 26;
 /** De que lado saem as linhas do talho: a do meio primeiro. */
 export const LANES = [0, -0.44, 0.44] as const;
 export const isFoe = (t: Foe | Boss): t is Foe => 'kind' in t;

@@ -21,7 +21,9 @@ export const freshTally = (): Tally => ({ time: 0, hits: 0, best: 0, hurt: 0, ev
 /** Nota de uma partida: conta o dano que levou e quantas vezes caiu. */
 export function rank({ hurt, falls }: Pick<Tally, 'hurt' | 'falls'>): 'S' | 'A' | 'B' | 'C' { const d = hurt + falls * 90; return d <= 30 ? 'S' : d <= 100 ? 'A' : d <= 220 ? 'B' : 'C'; }
 
-const ENTER: Readonly<Record<Door['to'], string>> = { capela: 'entrar na igreja', casa: 'entrar na casa', fora: 'sair' };
+const ENTER: Readonly<Record<Door['to'], string>> = { capela: 'entrar na igreja', casa: 'entrar na casa', mina: 'entrar na mina', fora: 'sair', vila: 'seguir para a Vila da Chuva', refugio: 'seguir para o Refúgio' };
+/** O que dá para fazer numa terra aberta, fora conversar. */
+const TOUCH: Readonly<Record<string, string>> = { arvore: 'colher o outono', moinho: 'examinar o moinho', raiz: 'examinar as raízes' };
 export class Hud {
   readonly root = el('div', 'tela');
   /** Usa os nomes dos botões do controle. */
@@ -35,6 +37,7 @@ export class Hud {
   private readonly stats = el('div', 'quadro solta');
   private readonly purse = el('div', 'bolsa solta');
   private readonly finds = el('div', 'achados solta');
+  private readonly way = el('div', 'rumo solta');
   /** O que a bolsa mostra, contando até o que ele tem de verdade, e há quanto tempo mudou. */
   private readonly sum = { coins: -1, sparks: -1, t: 9 };
   private combo = 0;
@@ -54,7 +57,7 @@ export class Hud {
 
   constructor(private readonly settings: Settings) {
     this.root.id = 'hud';
-    this.root.append(this.plate.cells.canvas, ...this.powers.map((p) => p.e), this.lady, this.chain, this.note, this.stats, this.purse, this.finds);
+    this.root.append(this.plate.cells.canvas, ...this.powers.map((p) => p.e), this.lady, this.chain, this.note, this.stats, this.purse, this.finds, this.way);
   }
 
   /** Só mexe na página quando o texto muda. */
@@ -65,6 +68,12 @@ export class Hud {
   mark(a: Fighting): string { return this.pad ? PAD[a][1] : keyMark(this.settings.keys[a]); }
   /** Uma linha curta no lugar dos recados, por pouco mais de um segundo. */
   tell(text: string): void { this.told = { text, left: 1.3 }; }
+  /** O rumo do lugar marcado no mapa: uma seta, o nome e quantos metros faltam. `angle` 0 aponta para a direita da tela. */
+  toward(name: string | null, angle = 0, away = 0): void {
+    this.way.classList.toggle('on', name !== null);
+    if (name === null) return;
+    this.write(this.way, `<b style="rotate:${Math.round((angle * 180) / Math.PI / 5) * 5}deg">&gt;</b>${name}<i>${Math.round(away)} m</i>`);
+  }
   private told = { text: '', left: 0 };
   private shout(text: string): void { this.cry.text = text; this.cry.t = 0; }
 
@@ -133,7 +142,7 @@ export class Hud {
     this.told.left -= dt;
     const say = this.told.left > 0 ? this.told.text : this.message(fight), title = this.headline(fight);
     this.note.classList.toggle('on', !!say);
-    if (say) this.write(this.note, say);
+    if (say) { this.write(this.note, say); this.note.classList.toggle('longo', say.split('\n').length > 2); }
     if (title && (title !== big.text || !big.on)) { big.text = title; big.t = 0; }
     big.on = !!title;
     big.t += dt;
@@ -168,13 +177,14 @@ export class Hud {
   }
 
   /** A arca da casa já foi aberta? */
-  emptied: () => boolean = () => false;
+  emptied: (place: string) => boolean = () => false;
   private message(f: Fight): string {
     const key = (a: Fighting) => `<b class="golpe">${this.pad ? PAD[a][1] : keyMark(this.settings.keys[a])}</b>`;
     if (f.hero.act?.kind === 'descanso') return f.hero.act.t > 1 && f.hero.act.t < 5 ? 'ande para levantar' : '';
     if (f.place.ring) return f.since < 6 ? `suba até a porta acesa\n${key('falar')} pular a subida` : '';
     if (f.door && !f.near) return `${key('falar')} ${ENTER[f.door.to]}`;
-    if (f.near === 'arca') return this.emptied() ? 'a arca está vazia' : `${key('falar')} abrir a arca`;
+    if (f.near === 'arca' || f.near === 'bau') return this.emptied(f.place.id) ? 'a arca está vazia' : `${key('falar')} abrir a arca`;
+    if (f.near && TOUCH[f.near]) return f.near === 'arvore' && f.place.freed?.() ? '' : `${key('falar')} ${TOUCH[f.near]}`;
     if (f.seat && !(f.stage === 'refugio' && f.near)) return `${key('falar')} sentar e descansar`;
     if (f.stage === 'refugio') { const p = f.near ? FOLK[f.near as NeighborId] : null; return p ? `<span class="gotica quem">${p.name}</span>\n${key('falar')} ${p.ask}` : f.since > 3 && f.since < 11 && f.place.id === 'refugio' ? 'chegue perto de alguém para falar\na passagem da lua leva de volta à jornada' : ''; }
     // O que fica para trás ao passar se perde: vale avisar.

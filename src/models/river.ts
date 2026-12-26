@@ -12,6 +12,8 @@ export const RIVER_MATERIALS: Record<string, AsciiMaterialDef> = {
   agua: { glyphs: ' .', color: '#0c0b1c', ink: [0.2, 0.32], fill: 1, gamma: 3, variety: 0, contour: 0, water: { waves: 0.15, mirror: 0 } },
   // A do lago: verde-água, como os fios da queda, com o céu por cima e uma onda pequena.
   lago: { glyphs: '.~=', color: '#1f5c62', core: '#a8efe2', ink: [0.34, 0.8], fill: 0.9, gamma: 1.9, variety: 0, contour: 0, water: { waves: 0.42, mirror: 0.2, current: '#8fe6d6', speed: 0.8 } },
+  // A dos riachos: clara, com o fundo de pedras à vista, o reflexo da margem por cima e poucos glifos passando.
+  riacho: { glyphs: ' .,~=', color: '#0a4a54', core: '#e4fbf5', ink: [0.3, 0.9], fill: 0.92, gamma: 2, variety: 0, contour: 0, mirror: 0.8, water: { waves: 0.5, mirror: 0.8, current: '#a9e6d8', speed: 0.8, clear: { stone: '#6f8a84', sand: '#4a4630' } } },
   margem: { glyphs: ' .:;', color: '#4a4a58', ink: [0.02, 0.5], gamma: 2.4, fill: 0.2, shade: 1, contour: 0, crease: 0 },
   'pedra-rio': { glyphs: ".:~=+*oxs0%#", color: '#9ea3b2', ink: [0, 1.05], gamma: 1.1, variety: 1.2, fill: 0.3, shade: 1, contour: 0, crease: 0, pattern: { kind: 'cells', size: [0.24, 0.18], strength: 0.5, relief: 0.9, grain: 0.8 } },
   cascalho: { glyphs: '.:~=+*oxs', color: '#8d92a6', ink: [0.02, 0.95], gamma: 1.3, variety: 1.4, fill: 0.1, shade: 1, contour: 0, crease: 0 },
@@ -69,6 +71,8 @@ export const GLINTS = { glyphs: `++*.''`, colors: ['#eef4ff', '#eef4ff', '#c9d2e
 export const sparseGlint = (slot: number) => wild(slot * 1.7 + 5) < 0.42;
 
 export interface DriftOptions {
+  /** As cores dos ciscos: escuras na água preta, claras na água clara. */
+  colors?: readonly string[];
   /** De que ponto do leito a que ponto. */
   from?: number;
   to?: number;
@@ -77,7 +81,7 @@ export interface DriftOptions {
   lanes?: number;
 }
 /** Ciscos apagados que descem com a corrente, em filas que não se atropelam: sem eles, a água entre as linhas pareceria parada. */
-export function drift(bed: Bed, { from = 0, to = bed.length - 1, y = LEVEL, speed = 0.9, lanes = 4 }: DriftOptions = {}): LooseGlyphs {
+export function drift(bed: Bed, { from = 0, to = bed.length - 1, y = LEVEL, speed = 0.9, lanes = 4, colors = ['#34354e', '#4d4f6a', '#74778f'] }: DriftOptions = {}): LooseGlyphs {
   // Um ponto vive SECONDS e nesse tempo passa por TRAVEL lugares da fila. Quem está TRAVEL lugares atrás anda no mesmo
   // passo e chega ao começo dela quando ele some: cada um ocupa o lugar de outro.
   const SECONDS = 3.2, STEPS = 49, TRAVEL = 9, gap = (speed * SECONDS) / TRAVEL, samples = sampleBed(bed);
@@ -99,7 +103,7 @@ export function drift(bed: Bed, { from = 0, to = bed.length - 1, y = LEVEL, spee
       out.set([s.x + s.dz * u, y + 0.015, s.z - s.dx * u, Math.max(0, Math.min(1, 6 * f, 6 * (1 - f), 1.5 * (last - at), 4 * (at - first)))], (i * STEPS + k) * 4);
     }
   }
-  return new LooseGlyphs({ glyphs: '.x+*o', colors: ['#34354e', '#4d4f6a', '#74778f'], size: [0.5, 1], glow: 0.8, plate: 0, full: 100, count, steps: STEPS, period: SECONDS, own, paths: out });
+  return new LooseGlyphs({ glyphs: '.x+*o', colors, size: [0.5, 1], glow: 0.8, plate: 0, full: 100, count, steps: STEPS, period: SECONDS, own, paths: out });
 }
 
 /** Pedra que sai da água: centro e raio na linha d'água. A espuma desvia dela. */

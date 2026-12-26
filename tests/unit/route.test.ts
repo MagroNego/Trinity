@@ -1,3 +1,4 @@
+import { bosqueLand } from '../../src/world/bosque';
 import { Box3, type Mesh, type Object3D, Raycaster, Vector3 } from 'three';
 import { expect, it } from 'vitest';
 import { LAYOUT, lake } from '../../src/game/realms/bosque';
@@ -40,13 +41,20 @@ it('o percurso do demo não encosta em casa, pedra, tronco, luz, água nem pared
 }, 30_000);
 
 it('no bosque ninguém anda sobre o lago nem dentro do paredão, por mais que saia do caminho', () => {
-  const place = layPlace(LAYOUT), { way, fall } = lake(), { x, z } = place.start;
-  let near = Infinity;
-  for (let dx = -14; dx <= 14; dx += 0.4) for (let dz = -14; dz <= 14; dz += 0.4) {
-    const p = keepNear({ x: x + dx, z: z + dz }, 0.36, place);
-    near = Math.min(near, way.shore(p.x, p.z));
-    expect(fall.level(p.x, p.z)).toBe(0);
+  const place = layPlace(LAYOUT), { way, fall } = lake();
+  let near = Infinity, close = Infinity;
+  // Do começo, em toda direção, escorregando no que encontrar: passo de quem corre e passo de quem investe.
+  for (const step of [0.09, 0.3]) for (let k = 0; k < 72; k++) {
+    let p = { x: place.start.x, z: place.start.z };
+    for (let n = 0; n < 26 / step; n++) {
+      p = keepNear({ x: p.x + Math.sin((k * Math.PI) / 36) * step, z: p.z + Math.cos((k * Math.PI) / 36) * step }, 0.36, place);
+      near = Math.min(near, way.shore(p.x, p.z));
+      const { u, v } = bosqueLand.from(p.x, p.z);
+      close = Math.min(close, bosqueLand.rock(u, v).away);
+      expect(fall.level(p.x, p.z), `direção ${k * 5}°, em ${u.toFixed(1)}, ${v.toFixed(1)}`).toBe(0);
+    }
   }
-  expect(near).toBeGreaterThan(0.3);
-  expect(near).toBeLessThan(2.5); // mas chega à beira
+  expect(near).toBeGreaterThan(0.2);
+  expect(near).toBeLessThan(0.5); // mas chega à beira
+  expect(close).toBeLessThan(0.5); // e ao pé da rocha
 });

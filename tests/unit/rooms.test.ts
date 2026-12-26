@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHEST, freshJourney, openChest, restoreJourney } from '../../src/game/journey';
+import { CHESTS, freshJourney, openChest, restoreJourney } from '../../src/game/journey';
 import { keepIn, keepNear, type Place, type Spot, fromCenter } from '../../src/game/place';
 import { layPlace } from '../../src/game/realms/common';
 import { LAYOUT as HAVEN } from '../../src/game/realms/refugio';
@@ -70,7 +70,7 @@ describe('salas', () => {
     const j = freshJourney();
     expect(openChest(j, 'casa')).toBe(true);
     expect(openChest(j, 'casa')).toBe(false);
-    expect(j.coins).toBe(CHEST.coins);
+    expect(j.coins).toBe(CHESTS.casa!.coins);
     expect(restoreJourney(JSON.stringify(j)).chests).toEqual(['casa']);
     expect(restoreJourney('{"chests":[1,null]}').chests).toEqual([]);
   });

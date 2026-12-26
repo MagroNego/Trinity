@@ -4,11 +4,11 @@ import type { Build } from '../../models/cast';
 import type { Volumes } from '../audio/sound';
 import type { Chapter } from '../realms';
 
-export type Action = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'ataque' | 'investida' | 'pesado' | 'aparar' | 'crescente' | 'constelacao' | 'eclipse' | 'encanto' | 'lua' | 'falar' | 'coletar' | 'equipamento' | 'camera' | 'pausa';
+export type Action = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'ataque' | 'investida' | 'pesado' | 'aparar' | 'crescente' | 'constelacao' | 'eclipse' | 'encanto' | 'lua' | 'falar' | 'coletar' | 'equipamento' | 'mapa' | 'camera' | 'pausa';
 export const DEFAULT_KEYS: Readonly<Record<Action, readonly string[]>> = {
   cima: ['KeyW', 'ArrowUp'], baixo: ['KeyS', 'ArrowDown'], esquerda: ['KeyA', 'ArrowLeft'], direita: ['KeyD', 'ArrowRight'],
   ataque: ['KeyJ', 'Mouse0'], investida: ['Space', 'ShiftLeft'], pesado: ['KeyK', 'Mouse2'], aparar: ['KeyV', 'Mouse1'],
-  crescente: ['KeyQ'], constelacao: ['KeyE'], eclipse: ['KeyF'], encanto: ['KeyC'], lua: ['KeyR'], falar: ['KeyT', 'Enter'], coletar: ['KeyG'], equipamento: ['KeyI', 'Tab'], camera: ['KeyZ'], pausa: ['Escape', 'KeyP'],
+  crescente: ['KeyQ'], constelacao: ['KeyE'], eclipse: ['KeyF'], encanto: ['KeyC'], lua: ['KeyR'], falar: ['KeyT', 'Enter'], coletar: ['KeyG'], equipamento: ['KeyI', 'Tab'], mapa: ['KeyM'], camera: ['KeyZ'], pausa: ['Escape', 'KeyP'],
 };
 export interface Settings {
   quality: Quality | 'sua';
@@ -16,8 +16,8 @@ export interface Settings {
   keys: Record<Action, string[]>;
   /** Mostra o tempo de quadro no canto. */
   stats: boolean;
-  /** As proporções do herói: em teste, para escolher uma. */
-  body: Build;
+  /** As proporções do herói. */
+  figure: Build;
   /** Volumes, de 0 a 1. */
   sound: Volumes;
   /** Quanto a câmera está mais perto (acima de 1) ou mais longe que o enquadramento do lugar. */
@@ -29,7 +29,7 @@ export interface Settings {
 export const ZOOM = { far: 0.55, near: 1.7, step: 1.08 } as const;
 /** O número muda quando uma tecla padrão muda de dono: guardada de antes, ela ficaria com duas ações. */
 const PLACE = 'trinity.opcoes.2';
-const fresh = (): Settings => ({ quality: 'cinema', graphics: { ...PROFILES.cinema }, keys: Object.fromEntries(Object.entries(DEFAULT_KEYS).map(([k, v]) => [k, [...v]])) as Settings['keys'], stats: false, body: 'atual', sound: { efeitos: 0.8, musica: 0.6, ambiente: 0.6 }, zoom: 1, reached: null });
+const fresh = (): Settings => ({ quality: 'cinema', graphics: { ...PROFILES.cinema }, keys: Object.fromEntries(Object.entries(DEFAULT_KEYS).map(([k, v]) => [k, [...v]])) as Settings['keys'], stats: false, figure: 'esbelto', sound: { efeitos: 0.8, musica: 0.6, ambiente: 0.6 }, zoom: 1, reached: null });
 
 /** Junta o que foi guardado com o padrão, campo a campo: um valor estragado ou de outra versão não derruba o jogo. */
 export function restore(text: string | null): Settings {
@@ -43,7 +43,7 @@ export function restore(text: string | null): Settings {
     for (const k of Object.keys(s.keys) as Action[]) { const v = old.keys?.[k]; if (Array.isArray(v) && v.length && v.every((c) => typeof c === 'string')) s.keys[k] = [...v]; }
     if (typeof old.stats === 'boolean') s.stats = old.stats;
     for (const k of Object.keys(s.sound) as (keyof Volumes)[]) { const v = old.sound?.[k]; if (typeof v === 'number' && v >= 0 && v <= 1) s.sound[k] = v; }
-    if (old.body === 'esbelto') s.body = old.body;
+    if (old.figure === 'atual') s.figure = old.figure;
     if (typeof old.zoom === 'number' && old.zoom >= ZOOM.far && old.zoom <= ZOOM.near) s.zoom = old.zoom;
     if (['bosque', 'vila', 'passo', 'lua'].includes(old.reached as string)) s.reached = old.reached!;
   } catch { return fresh(); }
@@ -56,7 +56,7 @@ const NAMES: Record<string, string> = { Space: 'Espaço', Escape: 'Esc', ArrowUp
 export type Fighting = Exclude<Action, 'cima' | 'baixo' | 'esquerda' | 'direita' | 'pausa'>;
 /** O controle padrão do navegador: o número do botão e o nome escrito nele. */
 export const PAD: Readonly<Record<Fighting, readonly [button: number, name: string]>> = {
-  ataque: [2, 'X'], pesado: [3, 'Y'], investida: [0, 'A'], aparar: [4, 'LB'], crescente: [5, 'RB'], constelacao: [1, 'B'], eclipse: [6, 'LT'], encanto: [12, 'Direcional ↑'], lua: [7, 'RT'], falar: [2, 'X'], coletar: [13, 'Direcional ↓'], equipamento: [8, 'Exibir'], camera: [15, 'Direcional ← →'],
+  ataque: [2, 'X'], pesado: [3, 'Y'], investida: [0, 'A'], aparar: [4, 'LB'], crescente: [5, 'RB'], constelacao: [1, 'B'], eclipse: [6, 'LT'], encanto: [12, 'Direcional ↑'], lua: [7, 'RT'], falar: [2, 'X'], coletar: [13, 'Direcional ↓'], equipamento: [8, 'Exibir'], mapa: [10, 'Alavanca esq.'], camera: [15, 'Direcional ← →'],
 };
 /** Nome curto de uma tecla, como está escrito nela. */
 export const keyName = (code: string): string => NAMES[code] ?? code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ');
