@@ -190,6 +190,8 @@ export function person(model: Model, id: FolkId, x: number, z: number, heading: 
   // Cada um respira no seu tempo.
   mixer.update((id.length * 2.3) % SPELL);
   let body = 0, gaze = 0;
+  // O animador só escreve num osso quando a pose muda. Sem devolver a de antes, o giro somaria quadro a quadro, e a cabeça daria a volta.
+  const turned = [neck, head].map((bone) => ({ bone, pose: bone.quaternion.clone() }));
   /** Vira um osso em volta do eixo do mundo, por cima da pose. */
   const look = (bone: Object3D, a: number) => { bone.parent!.getWorldQuaternion(above); bone.getWorldQuaternion(world).premultiply(twist.setFromAxisAngle(up, a)); bone.quaternion.copy(above.invert().multiply(world)); bone.updateMatrixWorld(true); };
   return {
@@ -199,7 +201,9 @@ export function person(model: Model, id: FolkId, x: number, z: number, heading: 
       body += ((sees ? Math.max(-BODY, Math.min(BODY, turn * 0.5)) : 0) - body) * k;
       gaze += ((sees ? Math.max(-HEAD, Math.min(HEAD, turn - body)) : 0) - gaze) * k;
       root.rotation.y = heading + body;
+      for (const t of turned) t.bone.quaternion.copy(t.pose);
       mixer.update(dt);
+      for (const t of turned) t.pose.copy(t.bone.quaternion);
       root.updateMatrixWorld(true);
       look(neck, gaze * 0.4);
       look(head, gaze * 0.6);

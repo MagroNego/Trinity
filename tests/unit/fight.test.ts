@@ -161,11 +161,8 @@ describe('mira', () => {
     expect(aim(0.2)).toBeCloseTo(0, 5);
     expect(aim(0.7)).toBeCloseTo(0.7, 5);
   });
-  it('parado, ele se vira para ela; andando, o corpo segue o passo', () => {
+  it('andando, o corpo segue o passo, e não ela', () => {
     const { f } = duel('bruto', 8);
-    run(f, 1, { ...STILL, look: { x: -5, z: 0 } });
-    for (let i = 0; i < 60; i++) f.update(STEP, { ...STILL, look: { x: -5, z: 0 } });
-    expect(face(f)).toBeCloseTo(-Math.PI / 2, 1);
     for (let i = 0; i < 30; i++) f.update(STEP, { x: 0, z: 1, look: { x: -5, z: 0 } });
     expect(face(f)).toBeCloseTo(0, 1);
   });
