@@ -205,7 +205,7 @@ export function rain() {
       if (front[i]! > 0 && drops[i]! > front[i]! + 0.06) mixed.leakedSamples++; else mixed.front++;
     }
     for (let i = 0; i < c.rain!.glyph.length; i += 4) {
-      if (c.rain!.glyph[i + 1] && c.scenery.glyph[i + 1] && half(c.rain!.ink[i + 3]!) > half(c.scenery.ink[i + 3]!) + 0.3) mixed.leakedCells++;
+      if (c.rain!.glyph[i + 1] && c.scenery.glyph[i + 1] && c.rain!.ink[i + 3]! > c.scenery.ink[i + 3]! + 0.3) mixed.leakedCells++;
     }
   }
   engine.dispose();
@@ -312,7 +312,7 @@ export function shade() {
     engine.render();
     const { glyph, ink, cols, rows } = readCells(engine).scenery, count = { shadow: 0, lit: 0, shadowInk: 0, litBlank: 0, shadowTone: 0 };
     for (let i = 0; i < cols * rows; i++) {
-      const red = half(ink[i * 4]!), blue = half(ink[i * 4 + 2]!), ratio = blue / Math.max(1e-4, red);
+      const red = ink[i * 4]!, blue = ink[i * 4 + 2]!, ratio = blue / Math.max(1e-4, red);
       // A tinta é sRGB. Só com o céu (#8090ff) há 255/128 = 2 vezes mais azul que vermelho; com o sol junto, menos de 1,6.
       const where = ratio > 1.9 ? 'shadow' : ratio < 1.6 ? 'lit' : null;
       if (!where) continue;

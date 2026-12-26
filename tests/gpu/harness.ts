@@ -7,7 +7,7 @@ import { CHARSET, CONTOUR_GLYPHS, GlyphAtlas } from '../../src/engine/atlas/glyp
 import { MODE } from '../../src/engine/ascii/params';
 import { createSelectPass } from '../../src/engine/ascii/select-pass';
 import { MaterialLibrary } from '../../src/engine/materials/library';
-import { half, readCanvas, readCells } from './cells';
+import { readCanvas, readCells } from './cells';
 import { bareMirror, shade, current, loose, waterHue, fog, pointLight, rain, shadow, water } from './weather-harness';
 import * as depth from './depth-harness';
 import { type CellResult, EMPTY_CELL, type Sample, selectGlyph } from '../select-reference';
@@ -143,7 +143,7 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
   let raindrops = 0;
   const { rain: wet, scenery: dry } = cells, seen = { ...dry, glyph: dry.glyph.slice(), ink: dry.ink.slice() };
   if (wet) for (let i = 0; i < wet.glyph.length; i += 4) {
-    const peak = (c: Uint16Array) => Math.max(half(c[i]!), half(c[i + 1]!), half(c[i + 2]!));
+    const peak = (c: Float32Array) => Math.max(c[i]!, c[i + 1]!, c[i + 2]!);
     if (!wet.glyph[i + 1] || dry.glyph[i + 1] === MODE.contour || peak(wet.ink) <= (dry.glyph[i] ? peak(dry.ink) : 0)) continue;
     raindrops++;
     seen.glyph.set(wet.glyph.subarray(i, i + 4), i);
@@ -170,7 +170,7 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
     if (grid === A) actorPixels++;
     if (grid === D && D) detailPixels++;
     // O fundo da célula inteira leva uma sombra da cor dela; onde o glifo do cenário sumiu, fica o fundo dele.
-    const own = grid && [0, 1, 2].some((k) => layer.ink[at + k]!) ? [0, 1, 2].map((k) => half(layer.ink[at + k]!) * halo) : [0, 1, 2].map((k) => half(cells.scenery.ink[place * 4 + k]!) * (1 - (engine.depth.halo * mask[place * 4 + 2]!) / 255));
+    const own = grid && [0, 1, 2].some((k) => layer.ink[at + k]!) ? [0, 1, 2].map((k) => layer.ink[at + k]! * halo) : [0, 1, 2].map((k) => cells.scenery.ink[place * 4 + k]! * (1 - (engine.depth.halo * mask[place * 4 + 2]!) / 255));
     // Material de fundo cheio: a cor dele enche a célula, mesmo onde o glifo dela sumiu, menos sob o personagem.
     const fine = D && D.cells.glyph[cellAt(D) * 4 + 1] ? D : null, under = (fine ?? S).cells, spot = fine ? cellAt(fine) * 4 : place * 4;
     const fill = grid === A || under.glyph[spot + 1] !== MODE.volume ? 0 : engine.materials.all[under.glyph[spot + 2]!]!.fill;
@@ -181,7 +181,7 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
         const ox = k & 1, oy = k >> 1, cx = Math.min(g.cells.cols - 1, Math.max(0, low[0] + ox)), cy = Math.min(g.cells.rows - 1, Math.max(0, low[1] + oy)), i = (cy * g.cells.cols + cx) * 4;
         if (g.cells.glyph[i + 2] !== material || g.cells.glyph[i + 1] !== MODE.volume) continue;
         const w = (ox ? at[0] - low[0] : 1 - at[0] + low[0]) * (oy ? at[1] - low[1] : 1 - at[1] + low[1]);
-        const ink = [0, 1, 2].map((c) => half(g.cells.ink[i + c]!)), peak = Math.max(...ink);
+        const ink = [0, 1, 2].map((c) => g.cells.ink[i + c]!), peak = Math.max(...ink);
         for (let c = 0; c < 3; c++) sum[c]! += ink[c]! * peak * w;
       }
       return sum;
@@ -189,7 +189,7 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
     const ground = fill ? blend(fine ?? S, under.glyph[spot + 2]!).map((v) => v * (1 - (engine.depth.halo * mask[place * 4 + (fine ? 3 : 2)]!) / 255) * fill) : own.map((v) => v * engine.wash);
     if (fill) filled++;
     for (let k = 0; k < 3; k++) {
-      const expected = 255 * ((bg[k]! + ground[k]!) * (1 - ink) + half(layer.ink[at + k]!) * halo * ink);
+      const expected = 255 * ((bg[k]! + ground[k]!) * (1 - ink) + layer.ink[at + k]! * halo * ink);
       maxDiff = Math.max(maxDiff, Math.abs(expected - image.px[(y * image.w + x) * 4 + k]!));
     }
   }
@@ -269,7 +269,7 @@ function occlusionLeaks(engine: AsciiEngine) {
       const sx = Math.floor((x * w + dx! + shift.x) / W), sy = Math.floor((y * h + dy! + shift.y) / H);
       if (sx < 0 || sy < 0 || sx >= c.scenery.cols || sy >= c.scenery.rows) return false;
       const j = (sy * c.scenery.cols + sx) * 4;
-      return c.scenery.glyph[j + 1]! > 0 && half(c.scenery.ink[j + 3]!) < half(c.character.ink[i + 3]!) - 0.3;
+      return c.scenery.glyph[j + 1]! > 0 && c.scenery.ink[j + 3]! < c.character.ink[i + 3]! - 0.3;
     });
     if (hidden) cells++;
   }
