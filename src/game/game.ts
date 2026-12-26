@@ -1,6 +1,4 @@
 /** Junta as regras (`rules.ts`) com a cena: a cada passo, lê o estado da luta e põe corpos, golpes, efeitos e câmera no lugar. */
-import { LEVEL } from '../models/river';
-import { Land } from '../world/land';
 import { Waders } from './waders';
 import { type AnimationClip, MathUtils, type Mesh, type Object3D, PointLight, Quaternion, type SkinnedMesh, Vector3 } from 'three';
 import type { AsciiEngine } from '../engine';
@@ -236,7 +234,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     const h = fight.hero;
     switch (e.type) {
       case 'investida':
-        effects.burst('investida', e.from.x, demo.ground.y, e.from.z, Math.atan2(e.to.x - e.from.x, e.to.z - e.from.z));
+        effects.spark('investida', e.from.x, demo.ground.y, e.from.z, Math.atan2(e.to.x - e.from.x, e.to.z - e.from.z));
         break;
       case 'rasgo': effects.rip(e.x, e.z, e.heading, DASH.distance); effects.flash(BLUE_MOON, e.x + Math.sin(e.heading) * 2, 1.2, e.z + Math.cos(e.heading) * 2, 12, 0.3); break;
       case 'esquiva': effects.burst('esquiva', h.x, 0.1, h.z); effects.ring('lua', h.x, h.z, 3.4, 0.5); effects.flash('#a9c4ff', h.x, 1.5, h.z, 16, 0.4); effects.hush = 1; break;
@@ -270,7 +268,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         effects.burst('poeira', e.foe.x, 0, e.foe.z);
         break;
       }
-      case 'colhe': effects.burst('derrama', lantern.heart.x, lantern.heart.y, lantern.heart.z); effects.ring('lua', h.x, h.z, GATHER.reach * 0.7, 0.45); break;
+      case 'colhe': effects.spark('derrama', lantern.heart.x, lantern.heart.y, lantern.heart.z); effects.ring('lua', h.x, h.z, GATHER.reach * 0.7, 0.45); break;
       case 'coleta': for (const d of e.drops) { effects.lift(d); const big = d.sparks > 100; effects.loot(d.x, 0.7, d.z, big ? 9 : Math.min(3, 1 + Math.floor(d.coins / 6)), big ? 9 : 2); } effects.flash('#c6d8ff', h.x, 1.6, h.z, 12, 0.4); break;
       case 'sobe': effects.burst('luar', e.foe.x, 0.1, e.foe.z, 0, 0.45); effects.ring('lua', e.foe.x, e.foe.z, 1.5, 0.3); break;
       case 'baque': effects.ring('lua', e.x, e.z, AIR.radius + 0.6, 0.35); effects.burst('poeira', e.x, 0, e.z, 0, 1.4); effects.burst('forte', e.x, 0.3, e.z); effects.shake = Math.max(effects.shake, 0.1); break;
@@ -286,12 +284,12 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       }
       case 'morte': effects.burst('alma', e.foe.x, 0.1, e.foe.z); break;
       case 'ferido': effects.burst('ferida', h.x, 1.1, h.z, e.heading); effects.shake = Math.max(effects.shake, 0.09); break;
-      case 'magia': effects.burst('derrama', lantern.heart.x, lantern.heart.y, lantern.heart.z); break;
+      case 'magia': effects.spark('derrama', lantern.heart.x, lantern.heart.y, lantern.heart.z); break;
       case 'encanto': effects.burst('esquiva', h.x, 0.3, h.z); effects.ring('lua', h.x, h.z, 2.2, 0.45); effects.flash('#c6d8ff', h.x, 2, h.z, 14, 0.5); break;
-      case 'apaga': hero.weapon.object.localToWorld(at.copy(hero.weapon.crown)); effects.burst('derrama', at.x, at.y, at.z); break;
+      case 'apaga': hero.weapon.object.localToWorld(at.copy(hero.weapon.crown)); effects.spark('derrama', at.x, at.y, at.z); break;
       case 'eclipse': effects.eclipse(e.well); effects.flash(BLUE_MOON, e.well.x, 1.8, e.well.z, 12, 1.2); break;
       case 'colapso': effects.collapse(e.well); break;
-      case 'carregado': hero.weapon.object.localToWorld(at.copy(hero.weapon.crown)); effects.burst('derrama', at.x, at.y, at.z); effects.flash('#c6d8ff', at.x, at.y, at.z, 12, 0.35); effects.ring('lua', h.x, h.z, 1.7, 0.35); break;
+      case 'carregado': hero.weapon.object.localToWorld(at.copy(hero.weapon.crown)); effects.spark('derrama', at.x, at.y, at.z); effects.flash('#c6d8ff', at.x, at.y, at.z, 12, 0.35); effects.ring('lua', h.x, h.z, 1.7, 0.35); break;
       case 'arremesso': effects.burst('lasca', h.x, 1.2, h.z, e.thrown.heading); break;
       case 'volta': effects.burst('chegada', h.x, 0.2, h.z); effects.flash(BLUE_MOON, h.x, 1.4, h.z, 7, 0.2); break;
       case 'fenda': effects.crack(e.x, e.z, e.heading); break;
@@ -419,14 +417,14 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     if (cutting && chip <= 0) {
       chip = 0.022;
       hero.weapon.object.localToWorld(at.copy(hero.weapon.tip));
-      effects.burst('lasca', at.x, at.y, at.z, Math.atan2(at.x - h.x, at.z - h.z) + 0.9);
+      effects.spark('lasca', at.x, at.y, at.z, Math.atan2(at.x - h.x, at.z - h.z) + 0.9);
     }
     // Um vulto na saída e mais um a cada trecho igual do caminho.
     if (act?.kind === 'investida' && act.t >= haunt) { ghosts.leave(); haunt += DASH.time / 3; }
     if (act?.kind !== 'investida') haunt = 0;
     ghosts.update(dt);
     // Na investida ele se desfaz em estrelas e se refaz na chegada.
-    if (gliding && act?.kind !== 'investida') effects.burst('chegada', h.x, demo.ground.y, h.z, h.heading);
+    if (gliding && act?.kind !== 'investida') effects.spark('chegada', h.x, demo.ground.y, h.z, h.heading);
     gliding = act?.kind === 'investida';
     const leaving = fight.stage === 'travessia' ? Math.min(1, fight.since / 0.5) : 0;
     engine.look(hero.root, leaving ? { color: '#a9c4ff', flash: leaving, vanish: leaving } : { color: act?.kind === 'ferido' ? '#ff8a74' : '#8fb6ff', flash: act?.kind === 'investida' ? 0.55 * (1 - act.t / DASH.time) + 0.2 : act?.kind === 'ferido' ? 0.6 * Math.max(0, 1 - act.t / 0.15) : 0, vanish: act?.kind === 'investida' ? 0.78 * Math.sin((Math.PI * act.t) / DASH.time) ** 0.8 : 0 });
@@ -511,21 +509,22 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     else if (who === 3) hero.weapon.object.localToWorld(at.lerpVectors(hero.weapon.heel, hero.weapon.tip, 0.4 + 0.6 * Math.random()));
     else if (who === 4) at.copy(lantern.heart);
     else if (cape) vertex(cape.object as never, 0.9);
-    effects.burst('brilho', at.x, at.y, at.z);
+    effects.spark('brilho', at.x, at.y, at.z);
   };
 
   const stones = arena.stones.map((s) => ({ s, lit: 0 }));
   /** Quem entra no riacho afunda um pouco, solta anéis e respinga. */
   const waders = new Waders(), { ripples } = engine.weather;
+  effects.floor = (x, z) => fight.place.land?.floor?.(x, z) ?? 0;
   const wade = (dt: number) => {
     waders.update(dt, fight.place.land, [fight.hero, ...fight.foes.filter((f) => f.state !== 'morto' && f.state !== 'nasce' && f.y < 0.05)], {
       ring: (x, z, force, vx, vz) => ripples.drop(engine.weather.time, x, z, force, vx, vz),
-      splash: (x, z, force, who) => { effects.burst('respingo', x, LEVEL, z, 0, force > 1 ? 1.7 : 1); if (who === fight.hero) game.onSplash(force); },
+      splash: (x, z, force, who) => { effects.spark('respingo', x, fight.place.land?.surface ?? 0, z, 0, force > 1 ? 1.7 : 1); if (who === fight.hero) game.onSplash(force); },
     });
     ripples.bodies(waders.wet);
-    if (!(fight.place.land instanceof Land)) return;
-    demo.ground.y = -waders.sink(fight.hero);
-    for (const b of everyone()) if (b.foe) b.root.position.y -= waders.sink(b.foe);
+    if (!fight.place.land) return;
+    demo.ground.y = waders.height(fight.hero);
+    for (const b of everyone()) if (b.foe) b.root.position.y += waders.height(b.foe);
   };
   const step = (dt: number, orders: Orders) => {
     const pace = fight.update(dt, orders);
@@ -571,7 +570,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   };
   const follow = (dt: number) => {
     const h = fight.hero, { camera } = engine, b = fight.boss;
-    goal.set(h.x, 1, h.z);
+    goal.set(h.x, 1 + 0.6 * demo.ground.y, h.z);
     // O quadro abre para onde a luta está, sem nunca perder o herói.
     if (b) { goal.lerp(aim.set(b.x, 3.6 * b.guard.size + b.y * (b.state === 'desce' ? 0 : 0.5), b.z), b.state === 'desce' ? 0.62 : 0.45); }
     else {

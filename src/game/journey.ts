@@ -108,7 +108,7 @@ export const freshJourney = (): Journey => ({ coins: 0, sparks: 0, level: 1, ski
 export const GIFT_GAIN = 0.2;
 export const gainOf = (j: Journey): number => 1 + GIFT_GAIN * j.gifts.length;
 /** O que há numa arca, e se ela ainda está cheia. */
-export const CHESTS: Readonly<Record<string, { readonly coins: number; readonly sparks: number }>> = { casa: { coins: 90, sparks: 12 }, mina: { coins: 240, sparks: 60 } };
+export const CHESTS: Readonly<Record<string, { readonly coins: number; readonly sparks: number }>> = { casa: { coins: 90, sparks: 12 }, mina: { coins: 240, sparks: 60 }, cisterna: { coins: 320, sparks: 90 } };
 export function openChest(j: Journey, id: string): boolean {
   const inside = CHESTS[id];
   if (!inside || j.chests.includes(id)) return false;

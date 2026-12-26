@@ -87,6 +87,25 @@ export function mineMouth(): Group {
   return g;
 }
 
+/** A casa da cisterna: abóbada de pedra meio enterrada, um arco e a escada que desce no escuro. A frente é +z. */
+export function cisternHouse(): Group {
+  const g = new Group(), k = new Kit(), ARC = 9, half = 1.9;
+  // A abóbada, em aduelas de fora a fora.
+  for (let n = 0; n < ARC; n++) {
+    const at = (r: number, a: number, z: number) => v(Math.cos(a) * r, 0.5 + Math.sin(a) * r, z), a0 = Math.PI * (n / ARC), a1 = Math.PI * ((n + 1) / ARC);
+    k.prism('alvenaria', [at(1.35, a0, -2), at(half, a0, -2), at(half, a1, -2), at(1.35, a1, -2)], [at(1.35, a0, 1.5), at(half, a0, 1.5), at(half, a1, 1.5), at(1.35, a1, 1.5)]);
+    k.prism('muro-claro', [at(1.25, a0, 1.5), at(half + 0.14, a0, 1.5), at(half + 0.14, a1, 1.5), at(1.25, a1, 1.5)], [at(1.25, a0, 1.78), at(half + 0.14, a0, 1.78), at(half + 0.14, a1, 1.78), at(1.25, a1, 1.78)]);
+  }
+  for (const s of [-1, 1]) { k.box('alvenaria', Math.min(s * 1.35, s * half), 0, -2, Math.max(s * 1.35, s * half), 0.52, 1.5); k.box('muro-claro', Math.min(s * 1.25, s * 2.04), 0, 1.5, Math.max(s * 1.25, s * 2.04), 0.52, 1.8); k.box('alvenaria', s * 2.7 - 0.7, 0, 1.2, s * 2.7 + 0.7, 0.62, 1.6); }
+  k.box('escuro', -1.34, 0, 0.1, 1.34, 1.8, 0.3);
+  // Degraus que somem lá dentro.
+  for (let n = 0; n < 4; n++) k.box('muro-claro', -1.24, 0, 0.3 + n * 0.36, 1.24, 0.03 + n * 0.045, 0.62 + n * 0.36);
+  const heap = (x: number, z: number, size: number, seed: number) => { const o = rocks(seed, size, 3); o.position.set(x, 0, z); g.add(o); };
+  heap(-2.9, -0.6, 0.9, 4); heap(2.9, -0.9, 1.1, 7); heap(-1.6, -2.4, 1, 9); heap(1.4, -2.6, 0.9, 11);
+  g.add(...k.build());
+  return g;
+}
+
 /** Placa de estrada: um poste e uma tábua para cada lado da lista, de -1 (esquerda) a 1 (direita). */
 export function signpost(...ways: readonly number[]): Group {
   const k = new Kit();

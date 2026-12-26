@@ -9,6 +9,7 @@ export interface Volumes { efeitos: number; musica: number; ambiente: number }
 export interface Ambience { rain?: number; wind?: number; water?: number; fire?: number; hollow?: number; ground: Ground }
 export const AMBIENCES: Readonly<Record<string, Ambience>> = {
   vila: { rain: 0.8, wind: 0.2, fire: 0.2, ground: 'pedra' }, bosque: { wind: 0.4, water: 0.2, ground: 'folha' }, passo: { wind: 0.85, ground: 'neve' }, lua: { wind: 0.35, water: 0.35, ground: 'relva' },
+  mina: { hollow: 0.55, ground: 'pedra' }, cisterna: { hollow: 0.5, water: 0.75, ground: 'pedra' }, capela: { hollow: 0.3, fire: 0.2, ground: 'pedra' }, casa: { fire: 0.6, ground: 'madeira' },
   refugio: { wind: 0.12, fire: 0.5, water: 0.18, ground: 'pedra' }, andar1: { wind: 0.3, hollow: 0.5, fire: 0.3, ground: 'pedra' }, andar2: { hollow: 0.5, ground: 'pedra' }, andar3: { hollow: 0.5, fire: 1, ground: 'pedra' },
   andar4: { water: 0.9, hollow: 0.6, ground: 'agua' }, andar5: { hollow: 0.35, fire: 0.2, ground: 'madeira' }, andar6: { wind: 0.4, water: 0.25, ground: 'relva' }, andar7: { wind: 0.5, hollow: 0.5, ground: 'pedra' },
   andar8: { wind: 0.35, hollow: 0.7, ground: 'pedra' }, andar9: { hollow: 0.5, fire: 0.35, ground: 'pedra' }, andar10: { wind: 0.9, ground: 'pedra' },
@@ -23,6 +24,7 @@ export class Sound {
   private buses: { efeitos: GainNode; musica: GainNode; ambiente: GainNode; score: GainNode; muffle: BiquadFilterNode } | null = null;
   private readonly beds = new Map<string, GainNode>();
   private place = 'vila';
+  private tune = 'vila';
   private song = { place: '', step: 0, at: 0, tension: 0 as Tension };
   private readonly last = new Map<string, number>();
   private walked = 0;
@@ -58,7 +60,7 @@ export class Sound {
     this.buses = { efeitos, musica, ambiente, score, muffle };
     this.lay();
     this.level(this.volumes);
-    this.scene(this.place);
+    this.scene(this.place, this.tune);
   }
   get ready(): boolean { return this.ctx?.state === 'running'; }
 
@@ -98,9 +100,10 @@ export class Sound {
     bed('fire', 'lowpass', 260, 0.6, 60, 1.7);
     bed('hollow', 'bandpass', 110, 4, 22, 0.05);
   }
-  /** Troca de lugar: o fundo e a música passam aos poucos. */
-  scene(place: string): void {
+  /** Troca de lugar: o fundo e a música passam aos poucos. Numa sala, `outside` é a terra de fora: a música continua a dela. */
+  scene(place: string, outside = place): void {
     this.place = place;
+    this.tune = outside;
     if (!this.ctx) return;
     const a = AMBIENCES[place] ?? AMBIENCES['vila']!, loud = { rain: 0.1, wind: 0.24, water: 0.13, fire: 0.3, hollow: 0.5 } as const;
     for (const k of ['rain', 'wind', 'water', 'fire', 'hollow'] as const) this.beds.get(k)!.gain.setTargetAtTime((a[k] ?? 0) * loud[k], this.ctx.currentTime, 0.7);
@@ -126,10 +129,10 @@ export class Sound {
     if (!ctx || !buses || ctx.state !== 'running') return;
     const now = ctx.currentTime;
     if (menu !== this.hushed) { this.hushed = menu; buses.muffle.frequency.setTargetAtTime(menu ? 620 : 18000, now, 0.18); }
-    if (song.place !== this.place) {
+    if (song.place !== this.tune) {
       // A que tocava some por baixo da outra.
       buses.score.gain.setTargetAtTime(0, now, 0.25);
-      Object.assign(song, { place: this.place, step: 0, at: now + 1.1, tension });
+      Object.assign(song, { place: this.tune, step: 0, at: now + 1.1, tension });
       buses.score.gain.setTargetAtTime(1, now + 1, 0.35);
     }
     // Atrasou demais (a aba ficou escondida): recomeça de agora, sem despejar tudo de uma vez.

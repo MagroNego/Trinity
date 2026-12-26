@@ -23,9 +23,14 @@ export class Burrow {
     this.camps = def.camps.map((c) => ({ id: c.id, ...this.at(...c.at), wake: c.wake ?? 7, foes: c.foes }));
   }
   at(i: number, j: number): Point { return { x: this.def.origin.x + i, z: this.def.origin.z + j }; }
-  open(i: number, j: number): boolean { return this.cells.has(key(i + 1000, j + 1000)); }
+  /** Foi cavado aqui? */
+  has(i: number, j: number): boolean { return this.cells.has(key(i + 1000, j + 1000)); }
+  /** E dá para pisar agora? Numa masmorra em que nada se mexe, é a mesma pergunta. */
+  open(i: number, j: number): boolean { return this.has(i, j); }
+  /** Altura do chão. */
+  floor(_x: number, _z: number): number { return 0; }
   /** Todas as células de chão. */
-  *floor(): Generator<readonly [i: number, j: number]> { for (const k of this.cells) yield [Math.floor(k / 4096) - 1000, (k % 4096) - 1000]; }
+  *digs(): Generator<readonly [i: number, j: number]> { for (const k of this.cells) yield [Math.floor(k / 4096) - 1000, (k % 4096) - 1000]; }
 
   /** O ponto permitido mais perto de `to` para um corpo de raio `r`. */
   stand(to: Point, r: number): Point {

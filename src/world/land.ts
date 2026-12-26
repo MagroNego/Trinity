@@ -95,8 +95,14 @@ export interface Plant { readonly kind: PlantKind; readonly x: number; readonly 
 export interface Bridge extends Point { readonly id: string; readonly name: string; /** Direção de quem atravessa. */ readonly dx: number; readonly dz: number; readonly length: number; readonly width: number; readonly gap: number }
 export interface Mark extends Point { readonly id: string; readonly kind: MarkKind; readonly name: string; readonly clear: number; readonly secret: boolean }
 interface Block extends Point { readonly hx: number; readonly hz: number; readonly cos: number; readonly sin: number }
-export interface Camp extends Point { readonly id: string; readonly wake: number; readonly foes: readonly (readonly [kind: 'guerreiro' | 'lanceiro' | 'bruto', dx: number, dz: number])[] }
+export interface Camp extends Point { /** Já pode acordar? Sem isto, sempre. */ ready?: () => boolean; readonly id: string; readonly wake: number; readonly foes: readonly (readonly [kind: 'guerreiro' | 'lanceiro' | 'bruto', dx: number, dz: number])[] }
 
+/** Até onde o corpo afunda no vau, em metros: a barra da capa molha, e o joelho não. */
+export const SINK = 0.24;
+/** Altura da água dos riachos. */
+const LEVEL = -0.1;
+/** O desenho da água corre a 80% da velocidade do leito, e os anéis vão junto com ele. */
+const RUN = 0.8;
 /** Lado de um pedaço de terreno, em metros: é a unidade do que se monta, se desmonta e se descobre no mapa. */
 export const CHUNK = 20;
 /** Altura de uma árvore adulta, para saber o que ela tapa. */
@@ -181,6 +187,11 @@ export class Land {
     if (this.shore(x, z) > 0) return false;
     return this.def.fords.some((f) => { const p = this.at(...f.at), s = this.streams.near(p.x, p.z); return Math.hypot(x - p.x, z - p.z) < 5 && Math.abs((x - p.x) * s.dx + (z - p.z) * s.dz) < f.half; });
   }
+  /** Altura do chão: no vau se afunda aos poucos, e em volta é tudo plano. */
+  floor(x: number, z: number): number { return this.wading(x, z) ? -SINK * Math.min(1, -this.shore(x, z) / 0.5) : 0; }
+  /** Para onde a água vai ali, em metros por segundo. */
+  flow(x: number, z: number): { dx: number; dz: number } { const s = this.streams.near(x, z); return { dx: s.dx * s.speed * RUN, dz: s.dz * s.speed * RUN }; }
+  readonly surface = LEVEL;
   /** O ponto permitido mais perto de `to` para um corpo de raio `r`. `leap` é a investida: passa por cima do vão de uma ponte quebrada. */
   stand(to: Point, r: number, leap = false): Point {
     let { x, z } = to;

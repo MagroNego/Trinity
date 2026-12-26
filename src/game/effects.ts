@@ -399,7 +399,7 @@ export class Effects {
     for (const [d, l] of this.laid) {
       if (!drops.includes(d)) { this.lift(d); continue; }
       const k = Math.min(1, d.t / LAND), [top, low] = l.o.children, big = d.sparks > 100 ? 1.7 : 1;
-      l.o.position.set(d.x, 1.3 * Math.sin(Math.PI * k) * (1 - k * 0.4), d.z);
+      l.o.position.set(d.x, this.floor(d.x, d.z) + 1.3 * Math.sin(Math.PI * k) * (1 - k * 0.4), d.z);
       l.o.scale.setScalar(big * (0.5 + 0.5 * k));
       top!.position.y = HOVER + 0.06 * Math.sin(this.engine.weather.time * 2.2 + d.id);
       top!.rotation.y = this.engine.weather.time * 1.5 + d.id;
@@ -430,11 +430,16 @@ export class Effects {
       if (k < 1) continue;
       m.o.visible = false;
       this.motes.splice(i, 1);
-      if (i % 3 === 0) this.burst('brilho', to.x, to.y, to.z);
+      if (i % 3 === 0) this.spark('brilho', to.x, to.y, to.z);
     }
   }
 
-  burst(name: Burst, x: number, y: number, z: number, heading = 0, scale = 1): void {
+  /** Altura do chão num ponto. Tudo o que se pede a tantos metros do chão conta a partir dela. */
+  floor: (x: number, z: number) => number = () => 0;
+  /** Um estouro a `y` metros do chão dali. */
+  burst(name: Burst, x: number, y: number, z: number, heading = 0, scale = 1): void { this.spark(name, x, y + this.floor(x, z), z, heading, scale); }
+  /** O mesmo, numa altura do mundo. */
+  spark(name: Burst, x: number, y: number, z: number, heading = 0, scale = 1): void {
     const b = this.bursts.get(name)!, o = b.list[b.next]!;
     b.next = (b.next + 1) % b.list.length;
     o.position.set(x, y, z);

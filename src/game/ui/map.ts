@@ -40,12 +40,12 @@ export class MapView {
   /** Glifo e cor do chão de cada célula, calculados uma vez por terra. */
   private base: Base | null = null;
 
-  constructor(atlas: Pick<GlyphAtlas, 'cellWidth' | 'cellHeight' | 'bitmaps'>, private readonly host: MapHost) {
+  constructor(atlas: Pick<GlyphAtlas, 'cellWidth' | 'cellHeight' | 'bitmaps'>, private readonly host: MapHost, private readonly parent: HTMLElement) {
     this.cells = new Cells(atlas, 'folha');
     this.root.append(this.cells.canvas, this.names, el('h1', 'gotica', 'Mapa'), this.list, this.tip);
-    this.root.hidden = true;
   }
-  get open(): boolean { return !this.root.hidden; }
+  /** Fechado, ele nem está na página: quem pergunta que tela está aberta não o encontra. */
+  get open(): boolean { return this.root.isConnected; }
   /** Os lugares conhecidos, os grandes primeiro e os pousos no fim. */
   private get marks(): readonly Mark[] { const all = this.land?.marks.filter((m) => this.host.known(m)) ?? [], order = ['vila', 'torre', 'masmorra', 'arvore', 'moinho', 'templo', 'lago']; return [...all].sort((a, b) => (order.indexOf(a.kind) + 9) % 9 - (order.indexOf(b.kind) + 9) % 9); }
   private away(m: Mark): number { return Math.hypot(m.x - this.hero.x, m.z - this.hero.z); }
@@ -53,13 +53,13 @@ export class MapView {
   show(land: Land, hero: { x: number; z: number }): void {
     this.land = land;
     this.hero = { x: hero.x, z: hero.z };
-    this.root.hidden = false;
+    this.parent.append(this.root);
     this.born = performance.now();
     const { goal } = this.host.journey, all = this.marks, chosen = all.findIndex((m) => m.id === goal);
     this.at = chosen >= 0 ? chosen : all.reduce((best, m, i) => (this.away(m) < this.away(all[best]!) ? i : best), 0);
     this.label();
   }
-  hide(): void { this.root.hidden = true; }
+  hide(): void { this.root.remove(); }
   resize(width: number, height: number, ratio: number): void { this.cells.resize(width, height, ratio); this.base = null; if (this.open) this.label(); }
 
   /** Da terra para a folha: o mapa ocupa a altura toda, um pouco à direita, porque a lista mora à esquerda. */
