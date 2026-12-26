@@ -27,6 +27,8 @@ export const BOSQUE: LandDef = {
     { material: 'terra', points: [[-73, 81.4, 0.8], [-80, 96, 0.8], [-92, 112, 0.75], [-98, 130, 0.7]] },
     // Para a mina, a leste.
     { material: 'terra', points: [[24, 90, 0.8], [44, 80, 0.85], [66, 70, 0.85], [84, 66, 0.85], [96, 62.4, 0.9]] },
+    // Sai da estrada velha, do outro lado da ponte caída, até a corda do pomar.
+    { material: 'terra', points: [[-91.6, 111.4, 0.6], [-102, 114, 0.65], [-114, 113, 0.7]] },
     // Do outro lado da ponte torta, até a cisterna.
     { material: 'terra', points: [[1.4, 163.8, 0.6], [2, 172, 0.7], [7, 181, 0.7], [12, 187.4, 0.8]] },
     // A trilha que se perde na mata do sul, para quem procura.
@@ -45,6 +47,7 @@ export const BOSQUE: LandDef = {
     { id: 'moinho', kind: 'moinho', name: 'Moinho Parado', at: [36, 108], clear: 7.5 },
     { id: 'mina', kind: 'masmorra', name: 'Mina das Raízes', at: [99, 60], clear: 6 },
     { id: 'cisterna', kind: 'masmorra', name: 'Cisterna Afogada', at: [12, 186], clear: 6 },
+    { id: 'pomar', kind: 'masmorra', name: 'Pomar Suspenso', at: [-116, 110], clear: 7 },
     { id: 'pouso-ponte', kind: 'pouso', name: 'Pouso da Ponte', at: [-14.4, 53.6], clear: 2.6 },
     { id: 'pouso-campo', kind: 'pouso', name: 'Pouso do Campo', at: [47, 119], clear: 2.6 },
     { id: 'pouso-oeste', kind: 'pouso', name: 'Pouso do Oeste', at: [-90, 33.4], clear: 2.6 },

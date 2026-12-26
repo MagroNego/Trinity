@@ -106,6 +106,28 @@ export function cisternHouse(): Group {
   return g;
 }
 
+/** A corda que desce do céu: presa num anel de pedras que boiam, com nós para subir. */
+export function skyRope(): Group {
+  const g = new Group(), k = new Kit();
+  for (let i = 0; i < 34; i++) { const y = i * 0.24, sway = 0.07 * Math.sin(i * 0.5); k.box(i % 4 === 3 ? 'viga' : 'linho', sway - (i % 4 === 3 ? 0.09 : 0.035), y, -(i % 4 === 3 ? 0.09 : 0.035), sway + (i % 4 === 3 ? 0.09 : 0.035), y + 0.25, i % 4 === 3 ? 0.09 : 0.035); }
+  g.add(...k.build());
+  // Os cacos que não acabaram de subir: menores e mais altos para dentro.
+  for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.3, r = 2.4 - 0.12 * i, o = rocks(20 + i, 0.32 + 0.3 * wild(i + 4), 2); o.position.set(Math.cos(a) * r, 0.5 + 0.62 * i, Math.sin(a) * r); g.add(o); }
+  return g;
+}
+/** Uma arca, com a tampa solta para abrir. A frente é +z; a origem é o meio dela, no chão. */
+export function chestBox(): { object: Group; lid: Group } {
+  const object = new Group(), lid = new Group(), box = new Kit(), top = new Kit();
+  box.box('movel', -0.52, 0, -0.31, 0.52, 0.46, 0.31);
+  for (const x of [-0.36, 0.28]) box.box('gente-ouro', x, 0, 0.3, x + 0.09, 0.47, 0.34);
+  lid.position.set(0, 0.46, -0.31);
+  top.box('movel', -0.54, 0, 0, 0.54, 0.14, 0.64);
+  for (const x of [-0.36, 0.28]) top.box('gente-ouro', x, -0.01, 0.03, x + 0.09, 0.16, 0.66);
+  lid.add(...top.build());
+  object.add(lid, ...box.build());
+  return { object, lid };
+}
+
 /** Placa de estrada: um poste e uma tábua para cada lado da lista, de -1 (esquerda) a 1 (direita). */
 export function signpost(...ways: readonly number[]): Group {
   const k = new Kit();

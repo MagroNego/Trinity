@@ -21,9 +21,9 @@ export const freshTally = (): Tally => ({ time: 0, hits: 0, best: 0, hurt: 0, ev
 /** Nota de uma partida: conta o dano que levou e quantas vezes caiu. */
 export function rank({ hurt, falls }: Pick<Tally, 'hurt' | 'falls'>): 'S' | 'A' | 'B' | 'C' { const d = hurt + falls * 90; return d <= 30 ? 'S' : d <= 100 ? 'A' : d <= 220 ? 'B' : 'C'; }
 
-const ENTER: Readonly<Record<Door['to'], string>> = { capela: 'entrar na igreja', casa: 'entrar na casa', mina: 'entrar na mina', cisterna: 'descer à cisterna', fora: 'sair', vila: 'seguir para a Vila da Chuva', refugio: 'seguir para o Refúgio' };
+const ENTER: Readonly<Record<Door['to'], string>> = { capela: 'entrar na igreja', casa: 'entrar na casa', mina: 'entrar na mina', cisterna: 'descer à cisterna', pomar: 'subir pela corda', fora: 'sair', vila: 'seguir para a Vila da Chuva', refugio: 'seguir para o Refúgio' };
 /** O que dá para fazer numa terra aberta, fora conversar. */
-const TOUCH: Readonly<Record<string, string>> = { arvore: 'colher o outono', moinho: 'examinar o moinho', raiz: 'examinar as raízes', roda: 'girar a roda', portao: 'abrir o portão', trancado: 'examinar o portão' };
+const TOUCH: Readonly<Record<string, string>> = { arvore: 'colher o outono', moinho: 'examinar o moinho', raiz: 'examinar as raízes', roda: 'girar a roda', mirante: 'olhar a terra de cima', portao: 'abrir o portão', trancado: 'examinar o portão' };
 export class Hud {
   readonly root = el('div', 'tela');
   /** Usa os nomes dos botões do controle. */

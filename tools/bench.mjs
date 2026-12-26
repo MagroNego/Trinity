@@ -4,9 +4,9 @@
  * Uso: npm run bench                     (janela visível, GPU de verdade)
  *      npm run bench -- --seconds 30     (padrão: 15 s)
  *      npm run bench -- --sizes p,m,g    (padrão: só o M, o tamanho escolhido)
- *      npm run bench -- --moods "fog;rain" (padrão: limpo;tudo;luta;luta:equilibrado: o quintal sem e com os
+ *      npm run bench -- --moods "fog;rain" (padrão: limpo;tudo;luta;luta:equilibrado;passeio: o quintal sem e com os
  *                                     efeitos, e a arena com ondas e valquíria nos perfis Cinema, o do jogo, e Equilibrado;
- *                                     `luta:leve` mede o perfil Leve, e `luta:cinema:andar9`, outro lugar)
+ *                                     `passeio` corre pelo Bosque aberto, com o terreno sendo montado; `luta:leve` mede o perfil Leve, e `luta:cinema:andar9`, outro lugar)
  *      npm run bench -- --headless       (só para conferir que o script roda)
  *      CHROME_PATH=/usr/bin/brave npm run bench
  */
@@ -36,7 +36,7 @@ try {
   const f = (x) => x.toFixed(2).padStart(7);
   const line = (name, m) => console.log(`  ${name.padEnd(9)} p50 ${f(m.p50)}   p95 ${f(m.p95)}   p99 ${f(m.p99)}   máx ${f(m.max)} ms   (${m.count} quadros)`);
   const results = [];
-  for (const key of opt('--sizes', 'm').split(',')) for (const mood of opt('--moods', 'limpo;tudo;luta;luta:equilibrado').split(';')) {
+  for (const key of opt('--sizes', 'm').split(',')) for (const mood of opt('--moods', 'limpo;tudo;luta;luta:equilibrado;passeio').split(';')) {
     const r = await page.evaluate(([k, m, n, w]) => window.bench(k, m, n, w), [key, mood, seconds, warmup]);
     results.push(r);
     console.log(`Célula ${r.cell}, cena ${r.mood}`);

@@ -80,8 +80,13 @@ export interface Ground {
   shore?(x: number, z: number): number;
   flow?(x: number, z: number): { dx: number; dz: number };
   readonly surface?: number;
+  /** Masmorra em que o chão se mexe: o tempo dela, quanto ele leva quem está em cima, onde não há chão nenhum e onde ele é firme. */
+  tick?(dt: number): void;
+  carry?(x: number, z: number): Spot;
+  hollow?(x: number, z: number): boolean;
+  firm?(x: number, z: number): boolean;
 }
-export type RoomId = 'capela' | 'casa' | 'mina' | 'cisterna';
+export type RoomId = 'capela' | 'casa' | 'mina' | 'cisterna' | 'pomar';
 /** `to` é uma sala, a saída dela, ou a estrada para outro lugar do mundo. */
 export interface Door extends Spot { readonly heading: number; readonly to: RoomId | 'fora' | 'vila' | 'refugio' }
 

@@ -37,7 +37,7 @@ export class Waders {
       t.x = who.x; t.z = who.z;
       // Entra e sai em rampa. Quem apareceu longe já aparece na altura certa.
       t.y = gone > 1.5 ? goal : t.y + (goal - t.y) * (1 - Math.exp(-dt * 13));
-      if (!inside) { if (goal === 0 && t.y > -0.004) this.tracks.delete(who); continue; }
+      if (!inside) { if (goal === 0 && Math.abs(t.y) < 0.004) this.tracks.delete(who); continue; }
       const f = land.flow?.(who.x, who.z) ?? { dx: 0, dz: 0 }, speed = Math.min(12, gone / dt);
       this.wet.push({ x: who.x, z: who.z, dx: f.dx - Math.max(-4, Math.min(4, vx)), dz: f.dz - Math.max(-4, Math.min(4, vz)) });
       if (speed > 0.25) {

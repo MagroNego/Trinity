@@ -26,8 +26,15 @@ const BARE = 0.64;
 /** Até onde se monta e a partir de onde se desmonta, do meio da tela, em metros. */
 export const LOAD = 27, DROP = 46;
 
+/** Quanto de um quadro a montagem do terreno pode gastar, em milésimos de segundo. */
+const SLICE = 1.6;
+interface Cut { ground: BufferGeometry; water: BufferGeometry | null; bank: BufferGeometry | null }
+/** Faz de uma vez um trabalho que sabe parar no meio. */
+function whole<T>(job: Generator<void, T>): T { for (;;) { const step = job.next(); if (step.done) return step.value; } }
 /** O chão, a água e o barranco de um pedaço. Longe da água é um quadrado só; perto dela, a margem é cortada na linha certa. */
-export function carve(land: Land, i: number, j: number, foam: (x: number, z: number) => number = () => 0): { ground: BufferGeometry; water: BufferGeometry | null; bank: BufferGeometry | null } {
+export const carve = (land: Land, i: number, j: number, foam?: (x: number, z: number) => number): Cut => whole(carving(land, i, j, foam));
+/** O mesmo trabalho, com pausas: perto da água ele não cabe num quadro. */
+function* carving(land: Land, i: number, j: number, foam: (x: number, z: number) => number = () => 0): Generator<void, Cut> {
   const x0 = i * CHUNK, z0 = j * CHUNK, soil: number[] = [], wet: number[] = [], flow: number[] = [], shoal: number[] = [], index: number[] = [], side: number[] = [], ids = new Map<number, number>();
   const slab = (a: number, b: number, c: number, d: number) => soil.push(a, 0, b, a, 0, d, c, 0, d, a, 0, b, c, 0, d, c, 0, b);
   const tiles = CHUNK / TILE, coarse = new Float32Array((tiles + 1) ** 2);
@@ -43,6 +50,7 @@ export function carve(land: Land, i: number, j: number, foam: (x: number, z: num
     if (plainTile && from < 0) from = a;
     if (!plainTile && from >= 0) { slab(x0 + from * TILE, z0 + b * TILE, x0 + a * TILE, z0 + (b + 1) * TILE); from = -1; }
     if (a < tiles && !plainTile) for (let q = b * per; q <= (b + 1) * per; q++) for (let p = a * per; p <= (a + 1) * per; p++) if (field[q * (n + 1) + p] === 9) field[q * (n + 1) + p] = land.shore(x0 + p * FINE, z0 + q * FINE) || 1e-6;
+    if (a === tiles && b % 3 === 2) yield;
   }
   const vertex = (key: number, x: number, z: number) => {
     let id = ids.get(key);
@@ -56,6 +64,7 @@ export function carve(land: Land, i: number, j: number, foam: (x: number, z: num
   };
   const corners = [[0, 0], [0, 1], [1, 1], [1, 0]] as const;
   for (let q = 0; q < n; q++) for (let p = 0; p < n; p++) {
+    if (p === 0) yield;
     if (dry(Math.floor(p / per), Math.floor(q / per))) continue;
     const v = corners.map(([a, b]) => field[(q + b) * (n + 1) + p + a]!), X = x0 + p * FINE, Z = z0 + q * FINE;
     if (v.every((k) => k > 0)) { slab(X, Z, X + FINE, Z + FINE); continue; }
@@ -91,6 +100,8 @@ interface Piece { objects: Object3D[]; own: BufferGeometry[]; trees: Tree[] }
 export class Terrain {
   /** O que está montado agora; é a mesma lista que liga e desliga o lugar inteiro. */
   private readonly pieces = new Map<string, Piece>();
+  /** O pedaço que está sendo montado. */
+  private job: Generator<void, void> | null = null;
   constructor(private readonly engine: AsciiEngine, readonly land: Land, private readonly look: TerrainOptions, private readonly roots: Object3D[]) {
     // As estradas são finas e não pesam: entram inteiras, cada trecho com o seu contorno.
     land.def.roads.forEach((r, i) => {
@@ -118,15 +129,22 @@ export class Terrain {
     for (const { trees } of this.pieces.values()) for (const t of trees) t.leaves.visible = t.turn >= k;
   }
 
-  private build(i: number, j: number): void {
-    const { land, look, engine } = this, piece: Piece = { objects: [], own: [], trees: [] }, { ground, water, bank } = carve(land, i, j, look.foam);
+  /** Monta um pedaço, com uma pausa a cada pouco de trabalho. */
+  private *build(i: number, j: number): Generator<void, void> {
+    const { land, look, engine } = this, piece: Piece = { objects: [], own: [], trees: [] }, { ground, water, bank } = yield* carving(land, i, j, look.foam);
+    yield;
     const add = (g: BufferGeometry, material: string, options: Parameters<AsciiEngine['add']>[1]) => { piece.own.push(g); piece.objects.push(engine.add(new Mesh(g, plain(material)), options)); };
     add(ground, look.ground, { material: byName, castShadow: false });
     if (water) add(water, look.water, { material: byName, castShadow: false, layer: 'detail' });
     if (bank) add(bank, 'margem', { material: byName, castShadow: false, layer: waterLayer });
     // A copa é um objeto só dela, porque some quando tapa o jogador. O resto vira uma malha por material.
     const small = new Map<string, BufferGeometry[]>(), at = new Matrix4(), turn = new Matrix4();
-    for (const p of land.flora(i, j)) {
+    yield;
+    const plants = land.flora(i, j);
+    yield;
+    let n = 0;
+    for (const p of plants) {
+      if (++n % 6 === 0) yield;
       const kinds = look.nursery[p.kind], model = kinds[p.seed % kinds.length]!;
       if (p.kind === 'arvore') {
         const leaves = model.children.find((c) => LEAF.test(((c as Mesh).material as MeshBasicMaterial).name))!.clone() as Mesh, fall = hash(p.x, p.z, 9) / BARE;
@@ -146,7 +164,7 @@ export class Terrain {
         small.set(name, list);
       });
     }
-    for (const [name, list] of small) { const [casts, material] = name.split('|') as [string, string]; add(mergeGeometries(list), material, { material: byName, layer: natureLayer, castShadow: casts === '1' }); for (const g of list) g.dispose(); }
+    for (const [name, list] of small) { yield; const [casts, material] = name.split('|') as [string, string]; add(mergeGeometries(list), material, { material: byName, layer: natureLayer, castShadow: casts === '1' }); for (const g of list) g.dispose(); }
     this.pieces.set(`${i},${j}`, piece);
     this.roots.push(...piece.objects);
   }
@@ -165,7 +183,14 @@ export class Terrain {
     const far = (i: number, j: number) => Math.hypot(Math.max(i * CHUNK - x, 0, x - (i + 1) * CHUNK), Math.max(j * CHUNK - z, 0, z - (j + 1) * CHUNK));
     for (let i = ci - span; i <= ci + span; i++) for (let j = cj - span; j <= cj + span; j++) { const d = far(i, j); if (d < LOAD && !this.pieces.has(`${i},${j}`)) missing.push({ i, j, d }); }
     missing.sort((a, b) => a.d - b.d);
-    for (const m of all ? missing : missing.slice(0, 1)) this.build(m.i, m.j);
+    if (all) {
+      if (this.job) { whole(this.job); this.job = null; }
+      for (const m of missing) if (!this.pieces.has(`${m.i},${m.j}`)) whole(this.build(m.i, m.j));
+    } else {
+      // Andando, um pedaço por vez e uma fatia por quadro: ele fica pronto bem antes de aparecer na tela.
+      if (!this.job && missing[0]) this.job = this.build(missing[0].i, missing[0].j);
+      for (const until = performance.now() + SLICE; this.job && performance.now() < until; ) if (this.job.next().done) this.job = null;
+    }
     for (const [key, piece] of this.pieces) { const [i, j] = key.split(',').map(Number) as [number, number]; if (far(i, j) > DROP) this.drop(key, piece); }
   }
 
