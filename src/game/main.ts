@@ -155,7 +155,7 @@ async function start(): Promise<Game> {
     h.act = { kind: 'coleta', t: 0, done: false };
     voice.hush();
     sound.play('colhe');
-    spoils.pull(name, { x: tree.x, z: tree.z }, up, game.spot, hud.cell);
+    spoils.proclaim(name, { x: tree.x, z: tree.z }, up, game.spot, hud.cell);
     for (const [k, word] of words.entries()) after(0.35 + 0.3 * k, () => { const a = k * 1.9; spoils.pull(word, { x: tree.x + 2.4 * Math.cos(a), z: tree.z + 2.4 * Math.sin(a) }, 1 + 0.8 * (k % 3), game.spot, hud.cell); sound.play('colhe', 0.6); });
     after(2.3, () => { journey.gifts.push(gift); journey.goal = null; journey.sparks += 80; saveJourney(journey); fight.might = might(journey); sound.play('passagem'); game.effects.flash('#ffd9a0', h.x, 1.4, h.z, 30, 1.4); game.effects.ring('lua', h.x, h.z, 9, 1.6); explorer.say(`dom:${gift}`); hud.tell(`${GIFTS[gift]!.name}: ${GIFTS[gift]!.about}`); });
   };
