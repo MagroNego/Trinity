@@ -5,7 +5,9 @@ import type { DemoScene } from '../../demo/scene';
 import type { Model } from '../../models/cast';
 import { CISTERN_MATERIALS } from '../../models/cistern';
 import { COUNTRY_MATERIALS } from '../../models/countryside';
+import { ORCHARD_MATERIALS } from '../../models/orchard';
 import { cisternaRealm } from './cisterna';
+import { pomarRealm } from './pomar';
 import { ROOM_MATERIALS } from '../../models/rooms';
 import { TOWER_MATERIALS } from '../../models/tower';
 import { MOON, type RoomId, type Spot } from '../place';
@@ -68,7 +70,7 @@ export interface Worlds {
 
 /** `home` são os objetos da cena de origem: o quintal, a trilha e a arena da lua. */
 export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 'sky' | 'fill'> & { model: Model }, home: readonly Object3D[]): Worlds {
-  for (const [name, def] of Object.entries({ ...REALM_MATERIALS, ...HAVEN_DEFS, ...ROOM_MATERIALS, ...COUNTRY_MATERIALS, ...CISTERN_MATERIALS, ...TOWER_MATERIALS })) engine.materials.define(name, def);
+  for (const [name, def] of Object.entries({ ...REALM_MATERIALS, ...HAVEN_DEFS, ...ROOM_MATERIALS, ...COUNTRY_MATERIALS, ...CISTERN_MATERIALS, ...ORCHARD_MATERIALS, ...TOWER_MATERIALS })) engine.materials.define(name, def);
   // A chefe não deixa passagem: a da arena da lua existe só para o tipo, longe de tudo.
   const none = moonGate(engine, { x: -300, z: -300 }), makers = { bosque, vila, passo, refugio };
   none.object.visible = none.glow.visible = false;
@@ -112,7 +114,7 @@ export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 
     opened: () => false, freed: () => false,
     room(inside) {
       let realm = rooms.get(inside);
-      if (!realm) rooms.set(inside, (realm = inside === 'mina' ? masmorra(engine, (id) => worlds.opened(id)) : inside === 'cisterna' ? cisternaRealm(engine, (id) => worlds.opened(id)) : sala(engine, demo.model, inside, () => worlds.opened(inside))));
+      if (!realm) rooms.set(inside, (realm = inside === 'mina' ? masmorra(engine, (id) => worlds.opened(id)) : inside === 'cisterna' ? cisternaRealm(engine, (id) => worlds.opened(id)) : inside === 'pomar' ? pomarRealm(engine, (id) => worlds.opened(id)) : sala(engine, demo.model, inside, () => worlds.opened(inside))));
       return show(realm);
     },
     stairs(n) {

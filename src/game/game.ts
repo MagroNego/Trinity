@@ -24,7 +24,7 @@ import { floorOf, FLOORS } from './tower';
 import { camp, CAMP_MATERIALS, HEARTH } from '../models/camp';
 import type { ItemId } from './journey';
 import { backdrop, gear, GEAR_MATERIALS } from '../models/gear';
-import { AIR, type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, LANES, lastCut, type Orders, PARRY, GATHER, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
+import { AIR, type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, LANES, lastCut, PLUNGE, type Orders, PARRY, GATHER, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
 
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
 /** A câmera da subida: em que ângulo, a partir do meio da tela, ela vira; quanto e em quantos segundos; e o zoom no caminho e na porta. */
@@ -427,7 +427,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     if (gliding && act?.kind !== 'investida') effects.spark('chegada', h.x, demo.ground.y, h.z, h.heading);
     gliding = act?.kind === 'investida';
     const leaving = fight.stage === 'travessia' ? Math.min(1, fight.since / 0.5) : 0;
-    engine.look(hero.root, leaving ? { color: '#a9c4ff', flash: leaving, vanish: leaving } : { color: act?.kind === 'ferido' ? '#ff8a74' : '#8fb6ff', flash: act?.kind === 'investida' ? 0.55 * (1 - act.t / DASH.time) + 0.2 : act?.kind === 'ferido' ? 0.6 * Math.max(0, 1 - act.t / 0.15) : 0, vanish: act?.kind === 'investida' ? 0.78 * Math.sin((Math.PI * act.t) / DASH.time) ** 0.8 : 0 });
+    if (act?.kind === 'despenca') engine.look(hero.root, { color: '#a9c4ff', flash: act.t / PLUNGE.time, vanish: Math.min(1, act.t / PLUNGE.time) });
+    else engine.look(hero.root, leaving ? { color: '#a9c4ff', flash: leaving, vanish: leaving } : { color: act?.kind === 'ferido' ? '#ff8a74' : '#8fb6ff', flash: act?.kind === 'investida' ? 0.55 * (1 - act.t / DASH.time) + 0.2 : act?.kind === 'ferido' ? 0.6 * Math.max(0, 1 - act.t / 0.15) : 0, vanish: act?.kind === 'investida' ? 0.78 * Math.sin((Math.PI * act.t) / DASH.time) ** 0.8 : 0 });
   };
 
   /** Quem está marcado solta uma faísca de lua por cima da cabeça, de tempo em tempo. */
@@ -523,7 +524,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     });
     ripples.bodies(waders.wet);
     if (!fight.place.land) return;
-    demo.ground.y = waders.height(fight.hero);
+    const { act } = fight.hero, fell = act?.kind === 'despenca' ? act.t : 0;
+    demo.ground.y = waders.height(fight.hero) - 13 * fell * fell;
     for (const b of everyone()) if (b.foe) b.root.position.y += waders.height(b.foe);
   };
   const step = (dt: number, orders: Orders) => {

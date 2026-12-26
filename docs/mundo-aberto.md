@@ -15,7 +15,7 @@ O Trinity passa a ser um jogo de mundo aberto. Este documento separa o que já e
 | O quê | Limite |
 |---|---|
 | Quadro na RX 6650 XT, 1080p | 16,6 ms (medir com `npm run bench`) |
-| Montar um pedaço de terreno | cabe num quadro; medido no teste |
+| Montar um pedaço de terreno | em fatias de 1,6 ms por quadro. Medido numa caminhada de 190 m, sem placa de vídeo: o pior quadro caiu de 27,8 para 3,8 ms |
 | Texturas por shader | 16 (Direct3D 11) |
 | Materiais | 256, porque o número viaja em 8 bits; terras que não aparecem juntas dividem vaga |
 | Troca de letra com a câmera andando | não pode subir em relação ao que é hoje |
@@ -26,6 +26,10 @@ O Trinity passa a ser um jogo de mundo aberto. Este documento separa o que já e
   (só a investida passa), dois vaus, o moinho com o trigal, quatro pousos com fogueira e onze grupos de inimigos. Um grupo acorda quando se chega
   perto, e desiste de quem foge longe. Quem cai acorda no último pouso em que sentou.
 - **A Mina das Raízes** é a primeira masmorra, desenhada numa grade: grupos, uma arca e a raiz que diz onde fica a árvore.
+- **A Cisterna Afogada** é a masmorra submersa. Duas rodas mudam a altura da água: cheia, uma balsa vira ponte e o tanque não deixa passar; vazia,
+  desce-se por rampas ao fundo, onde os afogados acordam. O portão da volta só abre por dentro.
+- **O Pomar Suspenso** é a masmorra aérea: ilhas em alturas diferentes, pontes, uma delas partida, e pedras que vão e voltam. Andando, a beira segura;
+  investindo para o vazio ele cai de verdade, perde um pouco de vida e volta à última terra firme. Do mirante, o mapa inteiro fica conhecido.
 - **O mapa** (tecla M) sai da mesma descrição do mundo. Mostra os lugares com a distância, marca um destino, e a tela passa a apontar para ele.
 - **A Lua fala** pela lanterna, uma vez cada coisa. As falas estão em `src/game/moon.ts`.
 - **A colheita do dom**: na árvore sem folhas. Depois dela parte das copas perde as folhas, o moinho volta a girar e os caídos rendem mais.
@@ -38,6 +42,4 @@ O Trinity passa a ser um jogo de mundo aberto. Este documento separa o que já e
 |---|---|
 | 2. Vila e Passo no mesmo chão | Anda-se do outono à chuva e à neve sem cortina; o ar muda aos poucos |
 | 3. Refúgio e torre no mundo | A torre de verdade no horizonte do mapa, a praça em volta dela |
-| 4. Masmorra submersa | Cisternas e túneis alagados: nível da água que sobe e desce |
-| 5. Masmorra aérea | Ilhas e pontes no alto, com queda de verdade |
-| 6. Engine | Mais letra por tela onde couber, nível de detalhe por distância e por zoom, medição contínua |
+| 4. Engine | Mais letra por tela onde couber, nível de detalhe por distância e por zoom, medição contínua |

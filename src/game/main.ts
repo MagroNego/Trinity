@@ -126,6 +126,7 @@ async function start(): Promise<Game> {
     if (id === 'moinho') { explorer.say(journey.gifts.includes('bosque') ? 'moinho-solto' : 'moinho', !voice.busy); return; }
     if (id === 'raiz') { if (!voice.busy) explorer.say('raiz', true); explorer.reveal('arvore'); return; }
     if (id === 'arvore') { reap(); return; }
+    if (id === 'mirante') { if (!voice.busy) explorer.say('mirante', true); explorer.survey(bosqueLand); sound.play('passagem'); return; }
     if (id === 'roda') { if (cisterna.level !== cisterna.want) return; cisterna.turn(); sound.play('porta'); sound.splash(2, 0); hud.tell(cisterna.want ? 'a água sobe' : 'a água desce'); if (!explorer.say('roda') && !cisterna.want) explorer.say('fundo'); return; }
     if (id === 'portao') { if (cisterna.gate) return; cisterna.gate = true; journey.found.push('portao-cisterna'); saveJourney(journey); sound.play('porta'); hud.tell('o portão se abre'); return; }
     if (id === 'trancado') { hud.tell(cisterna.gate ? 'o portão está aberto' : 'só abre do outro lado'); return; }
@@ -221,10 +222,11 @@ async function start(): Promise<Game> {
         else if (e.type === 'pouso') { if (fight.stage === 'descida') cinema.boss(fight.boss!.guard); }
         else if (e.type === 'queda') tally.falls++;
         else if (e.type === 'conversa') talk(e.id);
+        else if (e.type === 'volta') explorer.say('despenca');
         else if (e.type === 'porta' && !cinema.busy) {
           const { to } = e;
           if (to === 'vila' || to === 'refugio') void cinema.cross(LOOKS[to], () => { tally = freshTally(); enter(to); });
-          else { sound.play('porta'); void cinema.cross(skin.look, () => { voice.hush(); game.through(to); sound.scene(to === 'fora' ? game.worlds.id : to, game.worlds.id); if (to === 'mina' || to === 'cisterna') after(1.2, () => explorer.say(to)); }); }
+          else { sound.play('porta'); void cinema.cross(skin.look, () => { voice.hush(); game.through(to); sound.scene(to === 'fora' ? game.worlds.id : to, game.worlds.id); if (to === 'mina' || to === 'cisterna' || to === 'pomar') after(1.2, () => explorer.say(to)); }); }
         }
         else if (e.type === 'senta' && fight.place.land) explorer.say('pouso');
         // Vencer um andar abre o seguinte, mesmo que ele não suba agora.

@@ -168,6 +168,8 @@ export type HeroAct =
   | { kind: 'coleta'; t: number; done: boolean }
   | { kind: 'descanso'; t: number; from: Spot; at: Spot & { heading: number } }
   | { kind: 'ferido'; t: number }
+  /** Investiu para o vazio e está caindo. */
+  | { kind: 'despenca'; t: number }
   | { kind: 'caido'; t: number };
 export interface Hero extends Spot { x: number; z: number; heading: number; speed: number; life: number; moon: number; act: HeroAct | null; /** Ninguém o acerta por mais este tempo. */ safe: number; dash: number; rest: Record<Spell, number>; /** Por quanto tempo a lâmina ainda fica acesa. */ lit: number; /** Para onde a mira aponta, em radianos; `null` sem mira. */ look: number | null; /** Quem ele acabou de aparar, e por quanto tempo ainda dá para revidar. */ opening: { target: Foe | Boss; left: number } | null }
 export interface Foe extends Spot { id: number; kind: FoeKind; x: number; z: number; heading: number; speed: number; life: number; state: 'nasce' | 'anda' | 'golpe' | 'ferido' | 'ar' | 'aparado' | 'morto'; t: number; rest: number; struck: boolean; push: { x: number; z: number }; side: number; /** Altura e velocidade, no ar. */ y: number; vy: number; /** Foi cravado: ao cair, fere em volta. */ slam: boolean; /** Segundos que a marca da lua ainda dura. */ mark: number; /** Cortes seguidos que levou, e por quanto tempo nada o interrompe. */ fed: number; hard: number }
@@ -192,7 +194,7 @@ export type GameEvent =
   | { type: 'eclipse'; well: Well } | { type: 'colapso'; well: Well } | { type: 'encanto' } | { type: 'apaga' } | { type: 'arremesso'; thrown: Thrown } | { type: 'volta' } | { type: 'fenda'; x: number; z: number; heading: number }
   | { type: 'acerto'; x: number; z: number; y: number; heading: number; damage: number; heavy: boolean; magic: boolean; target: Foe | Boss }
   | { type: 'caiu'; drop: Drop } | { type: 'colhe'; drops: readonly Drop[] } | { type: 'coleta'; drops: readonly Drop[] } | { type: 'senta' } | { type: 'levanta' } | { type: 'conversa'; id: string } | { type: 'porta'; to: Door['to'] }
-  | { type: 'morte'; foe: Foe } | { type: 'nasce'; foe: Foe } | { type: 'ferido'; damage: number; heading: number } | { type: 'queda' }
+  | { type: 'morte'; foe: Foe } | { type: 'nasce'; foe: Foe } | { type: 'ferido'; damage: number; heading: number } | { type: 'queda' } | { type: 'despenca' } | { type: 'volta' }
   | { type: 'crescente'; shot: Crescent } | { type: 'constelacao'; stars: Stars } | { type: 'estouro'; stars: Stars } | { type: 'lua'; moon: Moon } | { type: 'impacto-lua'; moon: Moon }
   | { type: 'perigo'; hazard: Hazard } | { type: 'gelo'; hazard: Hazard } | { type: 'aviso'; move: BossMove; x: number; z: number; heading: number; time: number }
   /** Ela saiu do chão: o ponto da queda já está decidido. */
@@ -212,6 +214,8 @@ export interface Orders { x: number; z: number; attack?: boolean; hard?: boolean
 export type Stage = 'caminho' | 'emboscada' | 'entrada' | 'onda' | 'pausa' | 'descida' | 'chefe' | 'passagem' | 'travessia' | 'vencido' | 'refugio' | 'vitoria' | 'derrota';
 
 /** Descansar num pouso: a que distância dá para sentar, quanto leva, e o que volta por segundo, em parte da vida e em lua. */
+/** Cair de uma ilha: quanto dura, em segundos, e o que custa de vida. Nunca mata. */
+export const PLUNGE = { time: 0.75, hurt: 12 } as const;
 export const REST = { near: 2, settle: 0.7, heal: 0.3, moon: 16 } as const;
 
 /** O que um caído deixou no chão. Fica lá até a lanterna o colher. */
@@ -269,6 +273,8 @@ export class Fight {
   private camp: Camp | null = null;
   /** O último pouso em que ele sentou: é onde acorda se cair numa terra aberta. */
   private hearth: (Spot & { heading: number }) | null = null;
+  /** O último chão firme em que ele pisou. */
+  private solid: Spot = { x: 0, z: 0 };
   private readonly roll: () => number;
   /** A sorte dos despojos é outra: o que se ganha não muda como a luta anda. */
   private readonly luck: () => number;
@@ -297,6 +303,7 @@ export class Fight {
     this.since += dt;
     if (this.streak.n && (this.streak.left -= dt) <= 0) this.streak.n = 0;
     if (this.boss) this.boss.mark = Math.max(0, this.boss.mark - dt);
+    this.place.land?.tick?.(dt);
     this.moveHero(dt, orders);
     this.magic(dt);
     for (const f of this.foes) this.moveFoe(f, dt);
@@ -460,6 +467,16 @@ export class Fight {
     const at = this.spot(orders, 99);
     h.look = at && toward(h, at);
     if (h.act?.kind === 'caido') { h.act.t += dt; return; }
+    const { land } = this.place;
+    if (h.act?.kind === 'despenca') {
+      if ((h.act.t += dt) < PLUNGE.time) return;
+      Object.assign(h, { ...this.solid, act: null, speed: 0, safe: 1, life: Math.max(1, h.life - PLUNGE.hurt) });
+      this.events.push({ type: 'volta' });
+      return;
+    }
+    if (land?.firm?.(h.x, h.z)) this.solid = { x: h.x, z: h.z };
+    // Acabada a investida, quem ficou sem chão cai.
+    else if (h.act?.kind !== 'investida' && land?.hollow?.(h.x, h.z)) { const at = land.stand(h, HERO.radius); if (land.hollow(at.x, at.z)) { h.act = { kind: 'despenca', t: 0 }; h.speed = 0; h.safe = PLUNGE.time + 1; this.events.push({ type: 'despenca' }); return; } h.x = at.x; h.z = at.z; }
     if (h.act?.kind === 'descanso') {
       const { act } = h, k = Math.min(1, (act.t += dt) / REST.settle), go = k * k * (3 - 2 * k);
       Object.assign(h, { x: act.from.x + (act.at.x - act.from.x) * go, z: act.from.z + (act.at.z - act.from.z) * go, heading: turnTo(h.heading, act.at.heading, HERO.turn * 0.4 * dt), speed: 0 });
@@ -471,6 +488,8 @@ export class Fight {
     this.choose(orders);
     const act = h.act;
     let dx = 0, dz = 0;
+    const ride = act?.kind === 'investida' ? null : land?.carry?.(h.x, h.z);
+    if (ride) { h.x += ride.x; h.z += ride.z; before.x += ride.x; before.z += ride.z; }
     if (!act) {
       const wants = orders.x || orders.z, goal = wants ? HERO.speed * (this.place.land?.wading?.(h.x, h.z) ? WADE : 1) : 0;
       // Parado, ele fica como o jogador o deixou. A mira só vira o corpo na hora do golpe.

@@ -25,6 +25,13 @@ export class Explorer {
   /** Marca no mapa um lugar escondido, e passa a apontar para ele. */
   reveal(id: string): void { if (!this.journey.found.includes(id)) this.journey.found.push(id); this.journey.goal = id; this.keep(); }
 
+  /** Do alto se vê tudo: a terra inteira passa a conhecida. */
+  survey(land: Land): void {
+    const { bounds: b } = land.def, { journey } = this, all = new Set(journey.seen);
+    for (let u = b.u0; u <= b.u1; u += CHUNK / 3) for (let v = b.v0; v <= b.v1; v += CHUNK / 3) { const p = land.at(u, v); all.add(`${land.id}:${Math.floor(p.x / CHUNK)},${Math.floor(p.z / CHUNK)}`); }
+    journey.seen = [...all];
+    this.keep();
+  }
   update(dt: number, fight: Fight): void {
     const { land } = fight.place, { hero } = fight, { journey } = this;
     if (!(land instanceof Land)) return;
