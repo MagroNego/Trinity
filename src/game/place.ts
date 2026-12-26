@@ -71,8 +71,17 @@ export interface Place {
   readonly rests?: readonly (Spot & { readonly heading: number; /** Já tem fogo ali: não precisa do tronco nem das pedras. */ readonly bare?: boolean })[];
 }
 /** Onde se pisa numa terra aberta. `leap` é a investida, que passa por cima do vão de uma ponte caída. */
-export interface Ground { stand(to: Spot, r: number, leap?: boolean): Spot; wading?(x: number, z: number): boolean }
-export type RoomId = 'capela' | 'casa' | 'mina';
+export interface Ground {
+  stand(to: Spot, r: number, leap?: boolean): Spot;
+  /** Altura do chão ali; sem isto, tudo é plano. */
+  floor?(x: number, z: number): number;
+  /** Há água na altura do pé? E quanto falta para a margem, negativo dentro dela; para onde ela vai; e a altura dela. */
+  wading?(x: number, z: number): boolean;
+  shore?(x: number, z: number): number;
+  flow?(x: number, z: number): { dx: number; dz: number };
+  readonly surface?: number;
+}
+export type RoomId = 'capela' | 'casa' | 'mina' | 'cisterna';
 /** `to` é uma sala, a saída dela, ou a estrada para outro lugar do mundo. */
 export interface Door extends Spot { readonly heading: number; readonly to: RoomId | 'fora' | 'vila' | 'refugio' }
 

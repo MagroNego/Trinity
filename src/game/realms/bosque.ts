@@ -4,7 +4,7 @@ import { part } from '../../models/lamps';
 import type { AsciiEngine } from '../../engine';
 import { Kit } from '../../models/kit';
 import { barrel, bridge, fence, house, well, woodpile } from '../../models/buildings';
-import { bareTree, brokenBridge, mineMouth, signpost, wheat, windmill } from '../../models/countryside';
+import { bareTree, brokenBridge, cisternHouse, mineMouth, signpost, wheat, windmill } from '../../models/countryside';
 import { lamp } from '../../models/lamps';
 import { bush, flowers, grass, lilies, natureLayer, pebbles, reeds, rocks, tree } from '../../models/nature';
 import { BOSQUE, bosqueLand, FALL, TEMPLE } from '../../world/bosque';
@@ -26,7 +26,7 @@ export const LAYOUT: Layout = {
   more: { land: bosqueLand, camps: bosqueLand.camps },
   // O primeiro fica na beira do lago; os outros, ao longo das estradas.
   rests: [[18.2, 1.3, 0.35], ...BOSQUE.marks.filter((m) => m.kind === 'pouso').map((m, i) => [...m.at, 0.25 - 0.2 * i] as const)],
-  doors: [['mina', 99, 62.6, 0], ['vila', 111.4, 235.4, Math.PI], ['refugio', -128.4, 28.4, Math.PI / 2]],
+  doors: [['mina', 99, 62.6, 0], ['cisterna', 12, 187.6, 0], ['vila', 111.4, 235.4, Math.PI], ['refugio', -128.4, 28.4, Math.PI / 2]],
   folk: [['arvore', ...spot('arvore')], ['moinho', 36, 107.6]],
 };
 /** A laje do lago, a partir da queda. */
@@ -107,6 +107,9 @@ export function bosque(engine: AsciiEngine): Realm {
   // A boca da mina.
   site.build(mineMouth(), 99, 59.4, FACING, null);
   for (const s of [-4.2, 4.4]) site.light(lamp(1.7, 'vidro-quente', '#ffb066', 7, 7), 99 + s, 63.3, FACING);
+  // A casa da cisterna, meio enterrada, com a escada que desce.
+  site.build(cisternHouse(), 12, 184.6, FACING, null);
+  for (const s of [-2.6, 2.6]) site.light(lamp(1.3, 'vidro-frio', '#7fc4ff', 3, 5), 12 + s, 187.2, FACING);
   // Placas nas encruzilhadas, viradas para quem vem.
   for (const [u, v, ...ways] of [[4, 21.6, 1, -1], [21.6, 92.6, 1, -1], [-59.6, 42, 1, -1], [108.4, 230.4, 1], [-124.4, 26.2, -1], [60.6, 124, -1]] as const) site.build(signpost(...ways), u, v);
   // A árvore que se procura: a única sem folhas, num chão que as outras não tocam.
@@ -129,7 +132,7 @@ export function bosque(engine: AsciiEngine): Realm {
     // Mais longe que num corredor: numa terra aberta é preciso ver em volta.
     ...realm, terrain, zoom: [138, 146],
     // Perto do que é grande, o quadro abre: a cachoeira, o moinho, a boca da mina e a árvore.
-    views: [{ at: site.at(20.2, 3), r: 4.6, zoom: 84, up: 3.6, lift: 1.4 }, { at: site.at(mu, mv + 5), r: 6, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(99, 64), r: 4.2, zoom: 112, up: 1.6, lift: 0.4 }, { at: site.at(tu, tv + 0.6), r: 6.4, zoom: 88, up: 2.6, lift: 0.8 }],
+    views: [{ at: site.at(20.2, 3), r: 4.6, zoom: 84, up: 3.6, lift: 1.4 }, { at: site.at(mu, mv + 5), r: 6, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(99, 64), r: 4.2, zoom: 112, up: 1.6, lift: 0.4 }, { at: site.at(12, 188.4), r: 4.4, zoom: 112, up: 1.2, lift: 0.3 }, { at: site.at(tu, tv + 0.6), r: 6.4, zoom: 88, up: 2.6, lift: 0.8 }],
     update(time, dt, hero) {
       realm.update(time, dt, hero);
       const { target } = engine.camera;

@@ -27,7 +27,7 @@ export interface MineSpots { readonly props: readonly (readonly [i: number, j: n
 /** Tudo na grade da mina, com a origem no canto dela. `lid` é a tampa da arca. */
 export function mineWorks(burrow: Burrow, { props, rail, root, chest }: MineSpots): { object: Group; lid: Group } {
   const g = new Group(), floor: number[] = [], stone: number[] = [], k = new Kit(), add = (material: string, geometry: BufferGeometry) => { const m = new Mesh(geometry, plain(material)); g.add(m); return m; };
-  for (const [i, j] of burrow.floor()) {
+  for (const [i, j] of burrow.digs()) {
     floor.push(i, 0, j, i, 0, j + 1, i + 1, 0, j + 1, i, 0, j, i + 1, 0, j + 1, i + 1, 0, j);
     if (!burrow.open(i, j - 1)) rock(stone, 'x', j, i, WALL);
     if (!burrow.open(i - 1, j)) rock(stone, 'z', i, j, WALL);

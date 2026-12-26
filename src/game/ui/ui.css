@@ -123,7 +123,7 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 #hud .rumo { position: absolute; left: 50%; translate: -50% 0; top: 2rem; padding: .2rem 1.2rem; background: rgb(6 9 21 / .7); white-space: nowrap; font-size: 1.05rem; color: var(--claro); opacity: 0; transition: opacity .4s; } #hud .rumo.on { opacity: .95; }
 #hud .rumo b { display: inline-block; font-size: 1.7rem; line-height: 1; margin-right: .9rem; color: var(--lua); vertical-align: -.12em; } #hud .rumo i { font-style: normal; margin-left: .9rem; color: var(--apagado); }
 /* O mapa. */
-.mapa[hidden] { display: none; } .mapa .nomes { position: absolute; inset: 0; }
+.mapa .nomes { position: absolute; inset: 0; }
 .mapa .lugar { position: absolute; left: 0; top: 0; padding: 0 .6rem; white-space: nowrap; font-size: 1.12rem; line-height: 1.45; color: #e6ebf8; background: rgb(6 9 21 / .82); cursor: pointer; } .mapa .lugar.on { color: #fff; background: rgb(30 46 108 / .95); } .mapa .lugar.alvo::before, .mapa .ponto.alvo b::before { content: "* "; color: var(--ouro); }
 /* Pouso só diz o nome quando escolhido: a lista já tem todos. */
 .mapa .lugar.pouso { visibility: hidden; font-size: 1rem; } .mapa .lugar.pouso.on { visibility: visible; }

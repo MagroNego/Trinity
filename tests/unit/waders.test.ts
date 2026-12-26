@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_RIPPLES, RIPPLE_LIFE, Ripples } from '../../src/engine/scene/ripples';
-import { SINK, Waders } from '../../src/game/waders';
+import { Waders } from '../../src/game/waders';
 import { BOSQUE, bosqueLand as land } from '../../src/world/bosque';
+import { SINK } from '../../src/world/land';
 
 describe('a água sente quem passa', () => {
   it('um anel é levado pela corrente, envelhece e some; cheia, a fila solta o mais velho', () => {
@@ -24,7 +25,7 @@ describe('a água sente quem passa', () => {
     for (let i = 0; i < 48; i++) { who.x += (s.dz * 2.4) / 60; who.z -= (s.dx * 2.4) / 60; w.update(1 / 60, land, [who], out); }
     expect(out.rings.length).toBeGreaterThan(6);
     expect(out.splashes.length).toBeGreaterThan(1);
-    expect(w.sink(who)).toBeGreaterThan(SINK * 0.8);
+    expect(w.height(who)).toBeLessThan(-SINK * 0.8);
     const still = listen();
     for (let i = 0; i < 120; i++) w.update(1 / 60, land, [who], still);
     expect(still.rings.length).toBeLessThan(5);
@@ -36,6 +37,6 @@ describe('a água sente quem passa', () => {
     const w = new Waders(), out = listen(), dry = { ...land.at(8, 12) }, bridge = { x: land.bridges[0]!.x, z: land.bridges[0]!.z };
     for (let i = 0; i < 30; i++) w.update(1 / 60, land, [dry, bridge], out);
     w.update(1 / 60, undefined, [dry], out);
-    expect([w.wet.length, out.rings.length, w.sink(dry), w.sink(bridge)]).toEqual([0, 0, 0, 0]);
+    expect([w.wet.length, out.rings.length, w.height(dry), w.height(bridge)]).toEqual([0, 0, 0, 0]);
   });
 });

@@ -1219,7 +1219,7 @@ export class Fight {
     if (this.stage === 'vencido') { if (this.since > 3.6) { this.boss = null; h.life = this.might.life; this.leave(); } return; }
     const clear = !this.queue.length && this.foes.every((f) => f.state === 'morto');
     if (this.stage === 'caminho') {
-      const { camps } = this.place, camp = camps?.find((c) => !this.woken.has(c.id) && distance(h, c) < c.wake);
+      const { camps } = this.place, camp = camps?.find((c) => !this.woken.has(c.id) && distance(h, c) < c.wake && (c.ready?.() ?? true));
       if (camp) {
         this.woken.add(camp.id);
         this.camp = camp;
