@@ -22,8 +22,10 @@ export interface MenuHost {
   retry(): void;
   /** Larga a partida e volta à tela de título. */
   leave(): void;
-  /** As opções gráficas mudaram. */
+  /** As opções mudaram: imagem, câmera ou som. */
   apply(): void;
+  /** Um som da interface. */
+  sound(name: 'passaItem' | 'confirma' | 'volta1' | 'nega' | 'compra' | 'nivel'): void;
   /** Qual tela está aberta; nos capítulos, qual carta. Serve para enquadrar o que aparece atrás. */
   look(screen: ScreenName, at: number): void;
   tally(): Tally;
@@ -245,7 +247,12 @@ export class Menu {
       settings.quality = q; settings.graphics = { ...(PROFILES[q] as Graphics) }; done();
     };
     const letter = () => Math.max(0, LETTERS.findIndex(([, scale, fine]) => scale === settings.graphics.scale && fine === settings.graphics.fine)), size = (d: 1 | -1) => { const [, scale, fine] = LETTERS[(letter() + d + LETTERS.length) % LETTERS.length]!; Object.assign(settings.graphics, { scale, fine }); mine(); };
+    const loud = (name: string, key: 'efeitos' | 'musica' | 'ambiente', about: string): Row => ({
+      name, about, value: () => gauge(settings.sound[key]),
+      turn: (d) => { const v = Math.round(Math.min(1, Math.max(0, settings.sound[key] + d * 0.1)) * 10) / 10; if (v !== settings.sound[key]) { settings.sound[key] = v; done(); } },
+    });
     return [
+      loud('Efeitos', 'efeitos', 'Golpes, magias, passos e tudo o que acontece na luta.'), loud('Música', 'musica', 'Cada lugar tem a sua, e ela aperta quando a luta começa.'), loud('Ambiente', 'ambiente', 'A chuva, o vento, a água e o fogo de cada lugar.'),
       { name: 'Qualidade', about: 'Leve tira os efeitos de lente e de luz. Cinema liga todos.\nMexer em qualquer linha abaixo faz a sua própria.', value: () => arrows(settings.quality), turn: quality, go: () => quality(1) },
       { name: 'Tamanho das letras', about: 'Letras maiores desenham menos caracteres por quadro: a imagem fica mais simples, e o jogo, mais leve.', value: () => arrows(LETTERS[letter()]![0]), turn: size, go: () => size(1) },
       slide('Letras misturadas', 'mix', 'Ao longe, quatro células viram uma letra só, maior. Perto do herói a grade continua fina.'),
@@ -340,10 +347,11 @@ export class Menu {
   /** O que a linha escolhida é. */
   private tell(): void { const row = this.rows[this.at]; if (this.about && row) this.about.textContent = typeof row.about === 'string' ? row.about : row.about(); }
   /** Um clarão na linha escolhida, ou um tranco quando não dá. */
-  private mark(how: 'feito' | 'nega'): void { const n = this.nodes[this.at]; if (!n) return; n.classList.remove('feito', 'nega'); void n.offsetWidth; n.classList.add(how); }
+  private mark(how: 'feito' | 'nega'): void { this.host.sound(how === 'nega' ? 'nega' : this.now === 'igreja' ? 'nivel' : this.now === 'loja' || this.now === 'vender' ? 'compra' : 'confirma'); const n = this.nodes[this.at]; if (!n) return; n.classList.remove('feito', 'nega'); void n.offsetWidth; n.classList.add(how); }
 
   private select(i: number): void {
     if (i === this.at) return;
+    if (this.at >= 0) this.host.sound('passaItem');
     this.nodes[this.at]?.classList.remove('on');
     this.at = i;
     const node = this.nodes[i]!;
