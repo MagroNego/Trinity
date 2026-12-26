@@ -1,4 +1,5 @@
 /** Regras da luta: rodam sem tela, então dá para jogar partidas inteiras aqui. */
+import { CHORD } from '../../src/game/arts';
 import { describe, expect, it } from 'vitest';
 import { createBot } from '../../src/game/bot';
 import { ARENA, CHECKPOINT, fromCenter, GATE, keepIn, keepNear, LEASH, offPath, PATH, POSTS, STONES, toWall } from '../../src/game/place';
@@ -78,9 +79,10 @@ describe('golpes: janela curta, dano alto', () => {
   it('leve e pesado se misturam: cada ordem de toques é um combo, e todos emendam', () => {
     const play = (keys: string) => {
       const { f } = duel('bruto', 6), order: number[] = [];
-      for (let t = 0, i = 0; t < 4 && order.length < keys.length; t += STEP) {
-        f.update(STEP, { ...STILL, attack: keys[i] === 'L', hard: keys[i] === 'P' });
-        for (const e of f.events) if (e.type === 'golpe') { order.push(e.index); i++; }
+      // Entre um toque e outro, o tempo de uma mão: os dois botões no mesmo instante são outra coisa.
+      for (let t = 0, i = 0, rest = 0; t < 4 && order.length < keys.length; t += STEP, rest -= STEP) {
+        f.update(STEP, { ...STILL, attack: rest <= 0 && keys[i] === 'L', hard: rest <= 0 && keys[i] === 'P' });
+        for (const e of f.events) if (e.type === 'golpe') { order.push(e.index); i++; rest = CHORD + 0.02; }
       }
       return order.join('');
     };
@@ -152,6 +154,7 @@ describe('mira', () => {
   const face = (f: Fight) => f.hero.heading;
   it('o golpe vai para a mira, mesmo andando para o outro lado e com inimigo atrás', () => {
     const { f, foe } = duel('bruto', -1.8);
+    f.hero.arts.redemoinho = 1; // pronto, andar para trás e bater seria ele
     f.update(STEP, { x: 0, z: -1, attack: true, look: { x: 0, z: 4 } });
     expect(face(f)).toBeCloseTo(0, 5);
     run(f, 0.3);

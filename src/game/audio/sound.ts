@@ -163,6 +163,11 @@ export class Sound {
     for (const e of events) switch (e.type) {
       case 'golpe': this.play([2, 3, 5].includes(e.index) ? 'corteForte' : 'corte', 0.8, 0); break;
       case 'contra': this.play('corteForte'); break;
+      case 'arte': if (e.art !== 'arrebenta') this.play(({ redemoinho: 'giro', eco: 'eco', noite: 'silencio' } as const)[e.art], 0.9); break;
+      case 'arrebenta': this.play('arrebenta', 0.9 + 0.1 * e.load); break;
+      case 'redemoinho': this.play('baque', 0.85, side(e)); this.play('corteForte', 0.8, side(e)); break;
+      case 'eco-corta': this.play('corteForte', 1, side(e.echo)); this.play('crescente', 0.5, side(e.echo)); break;
+      case 'noite': this.play('noite', 1); break;
       case 'rasgo': this.play('corte', 1); break;
       case 'investida': this.play('investida', 0.8); break;
       case 'acerto': this.play(e.magic ? 'acertoMagia' : e.heavy ? 'acertoForte' : 'acerto', e.heavy ? 0.95 : 0.8, side(e)); break;

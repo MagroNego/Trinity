@@ -9,7 +9,7 @@ import type { FallenMoves } from '../models/fallen';
 import { guardPaint } from '../models/guardians';
 import { chase } from '../models/moves';
 import type { ScytheMoves } from '../models/scythe';
-import { BLUE_MOON } from '../models/scythe';
+import { BLUE_MOON, REEL } from '../models/scythe';
 import type { ValkyrieMoves } from '../models/valkyrie';
 import { iceGate } from './arena';
 import { Effects } from './effects';
@@ -24,6 +24,7 @@ import { floorOf, FLOORS } from './tower';
 import { camp, CAMP_MATERIALS, HEARTH } from '../models/camp';
 import type { ItemId } from './journey';
 import { backdrop, gear, GEAR_MATERIALS } from '../models/gear';
+import { ARTS } from './arts';
 import { AIR, type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, LANES, lastCut, PLUNGE, type Orders, PARRY, GATHER, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
 
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
@@ -150,7 +151,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   lantern.light.castShadow = false;
   // O braço da lanterna acompanha um pouco a passada: preso de todo, ele pareceria de outro corpo.
   demo.animator.addOverlay(moves.bear, 'DEF-shoulderL', 0.84);
-  const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.hurl, moves.sling, moves.cast, moves.hook, moves.temper, moves.call, moves.guard, moves.deflect, moves.gather, moves.sit, ...moves.pastimes, his.hit, his.fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
+  const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.hurl, moves.sling, moves.cast, moves.hook, moves.temper, moves.call, moves.guard, moves.deflect, moves.gather, ...Object.values(moves.arts), moves.sit, ...moves.pastimes, his.hit, his.fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
   let haunt = 0, chip = 0, gaze = 0;
   /** A luz no caminho da lanterna à foice, quanto dela já está na lâmina, e quanto a lâmina cresceu. */
   const flow = { head: 0, tail: 0 }, lit = { k: 0, grow: 0 };
@@ -235,6 +236,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     switch (e.type) {
       case 'investida':
         effects.spark('investida', e.from.x, demo.ground.y, e.from.z, Math.atan2(e.to.x - e.from.x, e.to.z - e.from.z));
+        effects.ink.trail(e.from, Math.atan2(e.to.x - e.from.x, e.to.z - e.from.z), DASH.distance);
         break;
       case 'rasgo': effects.rip(e.x, e.z, e.heading, DASH.distance); effects.flash(BLUE_MOON, e.x + Math.sin(e.heading) * 2, 1.2, e.z + Math.cos(e.heading) * 2, 12, 0.3); break;
       case 'esquiva': effects.burst('esquiva', h.x, 0.1, h.z); effects.ring('lua', h.x, h.z, 3.4, 0.5); effects.flash('#a9c4ff', h.x, 1.5, h.z, 16, 0.4); effects.hush = 1; break;
@@ -293,6 +295,16 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       case 'arremesso': effects.burst('lasca', h.x, 1.2, h.z, e.thrown.heading); break;
       case 'volta': effects.burst('chegada', h.x, 0.2, h.z); effects.flash(BLUE_MOON, h.x, 1.4, h.z, 7, 0.2); break;
       case 'fenda': effects.crack(e.x, e.z, e.heading); break;
+      case 'arte':
+        effects.spark('derrama', lantern.heart.x, lantern.heart.y, lantern.heart.z);
+        // Antes do fio da noite o mundo perde a cor por um instante.
+        if (e.art === 'noite') { effects.hush = Math.max(effects.hush, 1); effects.burst('sorve', h.x, 0.6, h.z, 0, 0.5); }
+        break;
+      case 'arrebenta': effects.ink.breaker(e.x, e.z, e.heading, e.long, e.load); effects.flash(BLUE_MOON, e.x + Math.sin(e.heading) * 2.6, 1.4, e.z + Math.cos(e.heading) * 2.6, 16 + 10 * e.load, 0.35); effects.shake = Math.max(effects.shake, 0.08 + 0.05 * e.load); break;
+      case 'redemoinho': effects.ink.ring(e.x, e.z, ARTS.redemoinho.radius * 1.25, 0.42, 7); effects.ring('lua', e.x, e.z, ARTS.redemoinho.radius, 0.36); effects.flash('#a9c4ff', e.x, 1.5, e.z, 18, 0.35); effects.shake = Math.max(effects.shake, 0.1); break;
+      case 'eco': ghosts.leave(ARTS.eco.fuse + 0.16); effects.ink.trail(e.echo, e.echo.heading + Math.PI, ARTS.eco.back); break;
+      case 'eco-corta': effects.ink.ring(e.echo.x, e.echo.z, ARTS.eco.radius, 0.4, 9); effects.ring('lua', e.echo.x, e.echo.z, ARTS.eco.radius * 0.92, 0.26); effects.flash(BLUE_MOON, e.echo.x, 1.4, e.echo.z, 15, 0.3); effects.shake = Math.max(effects.shake, 0.07); break;
+      case 'noite': effects.ink.slashes(e.x, e.z, e.heading); effects.flash('#dce8ff', e.x + Math.sin(e.heading) * 2.8, 1.6, e.z + Math.cos(e.heading) * 2.8, 26, 0.4); effects.shake = Math.max(effects.shake, 0.13); break;
       case 'crescente': effects.flash(BLUE_MOON, h.x, 1.3, h.z, 8, 0.25); break;
       case 'constelacao': effects.constellation(e.stars); break;
       case 'estouro': for (const m of e.stars.marks) { effects.burst('corte', m.target.x + m.dx, isFoe(m.target) ? 0.9 : 1.7, m.target.z + m.dz); } if (e.stars.marks[0]) { const { target } = e.stars.marks[0]; effects.flash('#a9c4ff', target.x, 1.6, target.z, 14, 0.35); } break;
@@ -323,8 +335,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   const kindle = (dt: number) => {
     const h = fight.hero, { act } = h, cast = act?.kind === 'magia' ? SPELLS[act.spell].cast : act?.kind === 'golpe' && act.index === COMET ? SLASHES[COMET].from : 0, t = cast ? (act as { t: number }).t : 0;
     // Carregando, a luz corre sem parar enquanto ele segura; solto o golpe, o que sobrou do fio entra na lâmina.
-    const load = act?.kind === 'golpe' ? charged(act) : 0;
-    if (act?.kind === 'golpe' && act.charge) { flow.head = MathUtils.smoothstep(act.charge, 0.04, 0.3); flow.tail = act.held ? 0 : Math.min(1, flow.tail + dt * 9); }
+    const load = act?.kind === 'golpe' || act?.kind === 'arte' ? charged(act) : 0;
+    if ((act?.kind === 'golpe' || act?.kind === 'arte') && act.charge) { flow.head = MathUtils.smoothstep(act.charge, 0.04, 0.3); flow.tail = act.held ? 0 : Math.min(1, flow.tail + dt * 9); }
     // A luz chega à ponta um pouco antes de a magia sair; depois a lanterna para de dar, e o fio se recolhe na lâmina.
     else if (cast && t < cast + 0.22) { flow.head = MathUtils.smoothstep(t, 0.02, cast * 0.92); flow.tail = MathUtils.smoothstep(t, cast * 0.62, cast + 0.2); } else flow.head = flow.tail = 0;
     const full = cast ? MathUtils.smoothstep(flow.head, 0.45, 1) * (1 - MathUtils.smoothstep(t, cast + 0.12, cast + 0.4)) : 0, hot = act?.kind === 'golpe' && (act.moonlit || act.index > 2) ? 0.7 : act?.kind === 'aparo' && (act.done || act.t < act.window) ? 0.85 : act?.kind === 'investida' && act.rip ? 0.8 : 0;
@@ -335,7 +347,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     hero.weapon.object.visible = !fight.thrown;
     // Apagada, a foice não gasta uma das luzes da tela: quem ilumina em volta é a lanterna.
     hero.weapon.light.visible = lit.k > 0.05;
-    lantern.update(dt, engine.weather.time, h.moon / HERO.moon, (cast && t < cast) || (act?.kind === 'golpe' && act.held && act.charge) || act?.kind === 'coleta' ? 1 : act?.kind === 'descanso' ? 0.35 : 0, engine.camera.groundDirection(1, 0, beside));
+    lantern.update(dt, engine.weather.time, h.moon / HERO.moon, (cast && t < cast) || ((act?.kind === 'golpe' || act?.kind === 'arte') && act.held && act.charge) || act?.kind === 'coleta' ? 1 : act?.kind === 'descanso' ? 0.35 : 0, engine.camera.groundDirection(1, 0, beside));
     effects.pour(lantern, hero.weapon, flow.head, flow.tail);
   };
 
@@ -388,6 +400,10 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       // Cheio, o braço treme.
       body.show(m.clip, act.held ? act.t + 0.006 * charged(act) * Math.sin(engine.weather.time * 70) : act.t);
       cutting = act.t > s.from - 0.04 && act.t < lastCut(s) + 0.03;
+    } else if (act.kind === 'arte') {
+      if (act.art === 'redemoinho') { if (act.out) body.show(moves.arts.pouso, act.t - act.out); else body.show(moves.arts.redemoinho, act.t % REEL); }
+      else body.show(moves.arts[act.art], act.held ? act.t + 0.004 * charged(act) * Math.sin(engine.weather.time * 70) : act.t);
+      cutting = act.art === 'redemoinho' ? !act.out : act.art === 'arrebenta' ? act.t > ARTS.arrebenta.from - 0.04 && act.t < ARTS.arrebenta.to + 0.03 : act.art === 'noite' && act.t > ARTS.noite.from - 0.02 && act.t < ARTS.noite.from + 0.12;
     } else if (act.kind === 'investida') body.show(moves.dash, act.t);
     else if (act.kind === 'aparo') body.show(act.done ? moves.deflect : moves.guard, act.t);
     else if (act.kind === 'arremesso') body.show(moves.hurl, act.t);
@@ -419,6 +435,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       hero.weapon.object.localToWorld(at.copy(hero.weapon.tip));
       effects.spark('lasca', at.x, at.y, at.z, Math.atan2(at.x - h.x, at.z - h.z) + 0.9);
     }
+    effects.ink.storming(act?.kind === 'arte' && act.art === 'redemoinho' && !act.out, h.x, h.z, dt);
     // Um vulto na saída e mais um a cada trecho igual do caminho.
     if (act?.kind === 'investida' && act.t >= haunt) { ghosts.leave(); haunt += DASH.time / 3; }
     if (act?.kind !== 'investida') haunt = 0;
@@ -426,9 +443,10 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     // Na investida ele se desfaz em estrelas e se refaz na chegada.
     if (gliding && act?.kind !== 'investida') effects.spark('chegada', h.x, demo.ground.y, h.z, h.heading);
     gliding = act?.kind === 'investida';
+    const slipping = act?.kind === 'arte' && act.art === 'eco' ? Math.min(1, act.t / ARTS.eco.time) % 1 : 0;
     const leaving = fight.stage === 'travessia' ? Math.min(1, fight.since / 0.5) : 0;
     if (act?.kind === 'despenca') engine.look(hero.root, { color: '#a9c4ff', flash: act.t / PLUNGE.time, vanish: Math.min(1, act.t / PLUNGE.time) });
-    else engine.look(hero.root, leaving ? { color: '#a9c4ff', flash: leaving, vanish: leaving } : { color: act?.kind === 'ferido' ? '#ff8a74' : '#8fb6ff', flash: act?.kind === 'investida' ? 0.55 * (1 - act.t / DASH.time) + 0.2 : act?.kind === 'ferido' ? 0.6 * Math.max(0, 1 - act.t / 0.15) : 0, vanish: act?.kind === 'investida' ? 0.78 * Math.sin((Math.PI * act.t) / DASH.time) ** 0.8 : 0 });
+    else engine.look(hero.root, leaving ? { color: '#a9c4ff', flash: leaving, vanish: leaving } : { color: act?.kind === 'ferido' ? '#ff8a74' : '#8fb6ff', flash: act?.kind === 'investida' ? 0.55 * (1 - act.t / DASH.time) + 0.2 : slipping ? 0.5 * (1 - slipping) + 0.2 : act?.kind === 'ferido' ? 0.6 * Math.max(0, 1 - act.t / 0.15) : 0, vanish: slipping ? 0.86 * Math.sin(Math.PI * slipping) : act?.kind === 'investida' ? 0.78 * Math.sin((Math.PI * act.t) / DASH.time) ** 0.8 : 0 });
   };
 
   /** Quem está marcado solta uma faísca de lua por cima da cabeça, de tempo em tempo. */
@@ -457,7 +475,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       puppet.animator.update(dt);
       // Acende em claro quente na hora de aparar, e pulsa em azul enquanto está de guarda aberta.
       const k = FOES[f.kind], now = f.state === 'golpe' && !f.struck && f.t > k.from - PARRY.window && f.t < k.from, open = f.state === 'aparado';
-      engine.look(root, { color: f.state === 'nasce' ? effects.tone : now ? TELL : open || (f.mark > 0 && b.flash < 0.1) ? '#8fb6ff' : '#dce8ff', flash: Math.max(b.flash * 0.85, now ? 0.55 : 0, open ? 0.2 + 0.14 * Math.sin(f.t * 16) : 0, f.mark > 0 ? 0.16 : 0), vanish: f.state === 'nasce' ? 1 - rise : gone });
+      engine.look(root, { color: f.state === 'nasce' ? effects.tone : now ? TELL : open || (f.mark > 0 && b.flash < 0.1) ? '#8fb6ff' : '#dce8ff', flash: Math.max(b.flash * 0.85, now ? 0.55 : 0, open ? 0.2 + 0.14 * Math.sin(f.t * 16) : 0, f.mark > 0 ? 0.3 : 0), vanish: f.state === 'nasce' ? 1 - rise : gone });
       if (f.mark > 0 && f.state !== 'morto') moonmark(f, f.y + (f.kind === 'bruto' ? 2.5 : 2.05), dt);
     }
   };

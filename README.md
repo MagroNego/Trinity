@@ -36,6 +36,10 @@ npm run bench        # tempo de quadro em 1080p, quintal limpo, quintal completo
 | Mirar | Mouse | Alavanca direita |
 | Ataque normal | Botão esquerdo ou J | X |
 | Ataque carregado: segure e solte | Botão direito ou K | Y |
+| Arrebentação: andando para o inimigo, com o carregado | W, A, S ou D e botão direito | Alavanca e Y |
+| Redemoinho: andando para longe dele, segure o normal | W, A, S ou D e botão esquerdo | Alavanca e X |
+| Eco: andando para longe dele, com o carregado | W, A, S ou D e botão direito | Alavanca e Y |
+| Fio da Noite: os dois ataques juntos | Botões esquerdo e direito | X e Y |
 | Investida | Espaço ou Shift | A |
 | Aparar: na hora em que o inimigo acende; o golpe seguinte é o contra-ataque | V ou botão do meio | LB |
 | Crescente, constelação, eclipse | Q, E, F | RB, B, LT |

@@ -1,4 +1,5 @@
 /** Um jogador de mentira, para as prévias e os testes: segue o caminho, bate, desvia na hora do golpe e usa as magias. */
+import { ARTS } from './arts';
 import { fromCenter, type Spot } from './place';
 import { BOSS, DASH, type Fight, FOES, GATHER, isFoe, lastCut, type Orders, radiusOf, SLASHES, SPELLS } from './rules';
 
@@ -38,6 +39,14 @@ export function createBot(): (fight: Fight) => Orders {
       }
       for (const d of fight.hazards) if (d.fuse - d.t < 0.16 && distance(h, d) < d.radius + 0.4 && h.dash <= 0) return flee(d);
       const to = go(near);
+      // Os comandos: a direção é a do inimigo, para a frente ou para trás, e a mira fica nele.
+      if (h.act?.kind === 'arte' && h.act.art === 'redemoinho' && !h.act.out) return { ...to, look: { x: near.x - h.x, z: near.z - h.z }, keep: h.act.t < 1.1 };
+      const past = !h.act || (h.act.kind === 'golpe' && !h.act.held && h.act.t >= lastCut(SLASHES[h.act.index]!)), can = (art: keyof typeof ARTS) => past && !hold && h.arts[art] <= 0 && h.moon >= ARTS[art].cost, look = { x: near.x - h.x, z: near.z - h.z }, back = { x: -to.x, z: -to.z };
+      const close = fight.target.filter((t) => distance(h, t) - radiusOf(t) < 2.8).length;
+      if (close > 2 && can('redemoinho')) return press({ ...back, look, attack: true, keep: true });
+      if (close > 1 && h.moon > 45 && can('noite')) return press({ x: 0, z: 0, look, attack: true, hard: true });
+      if (away < 1.7 && near.mark <= 0 && can('eco')) return press({ ...back, look, hard: true });
+      if (away < 4 && (near.mark > 0 || away > 2.2) && can('arrebenta')) return press({ ...to, look, hard: true });
       if (!h.act) {
         if (h.moon >= SPELLS.lua.cost && fight.target.length && (b || fight.target.length > 2)) return press({ ...to, lua: true });
         const pack = fight.foes.filter((f) => f.state !== 'morto' && f.state !== 'nasce' && distance(h, f) < 7).length;
