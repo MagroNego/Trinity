@@ -13,6 +13,7 @@ export class Cinema {
   private sheet: { look: Look; from: number; opened: number } | null = null;
   private bars = false;
   private tall = 0;
+  private note: HTMLElement | null = null;
   private card: { node: HTMLElement; name: string; from: number; boss: boolean } | null = null;
 
   constructor(private readonly skin: Skin) {}
@@ -44,8 +45,10 @@ export class Cinema {
   }
   chapter({ over, name, line }: { over: string; name: string; line: string }): void { this.show(el('div', 'capitulo solta', `<div class="gotica numeral">${over || '&nbsp;'}</div><div class="frase">${line}</div>`), name, false, CARD); }
   boss({ name, line }: { name: string; line: string }): void { this.show(el('div', 'chefe', `<div class="gotica nome">${name}</div><div class="frase">${line}</div>`), '', true, BOSS); }
-  /** Tira o cartão e as tarjas. */
-  clear(): void { this.card?.node.remove(); this.card = null; this.bars = false; this.tall = 0; }
+  /** Uma linha pequena na tarja de baixo. */
+  aside(text: string): void { this.note?.remove(); this.note = el('div', 'aparte', text); this.skin.root.append(this.note); }
+  /** Tira o cartão, a linha e as tarjas. */
+  clear(): void { this.card?.node.remove(); this.card = null; this.note?.remove(); this.note = null; this.bars = false; this.tall = 0; }
 
   paint(now: number, dt: number): void {
     const { skin, card } = this, { fine, veil, u, height } = skin;

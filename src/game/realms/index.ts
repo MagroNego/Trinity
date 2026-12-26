@@ -8,6 +8,7 @@ import { MOON, type Spot } from '../place';
 import { type FloorId, floorOf, FLOORS } from '../tower';
 import { bosque } from './bosque';
 import { type Air, moonGate, type Realm, REALM_MATERIALS } from './common';
+import { escada, type Stairs } from './escada';
 import { passo } from './passo';
 import { HAVEN_DEFS, refugio } from './refugio';
 import { torre } from './torre';
@@ -46,6 +47,8 @@ export interface Worlds {
   readonly id: RealmId;
   /** Monta o lugar, se for a primeira vez, e troca a cena por ele. */
   enter(id: RealmId): Realm;
+  /** A escada por fora da torre, com as cores do andar `n`, para onde ela leva. `id` não muda: ainda não se chegou lá. */
+  stairs(n: number): Realm;
   update(time: number, dt: number, hero: Spot & { speed: number }): void;
   /** Quem quiser saber que o ar mudou. */
   onAir: (air: Air) => void;
@@ -73,19 +76,29 @@ export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 
     engine.grade.light.set(...grade.light);
     engine.grade.shadow.set(...grade.shadow);
   };
+  let stairs: Stairs | null = null;
+  const show = <R extends Realm>(realm: R): R => {
+    if (realm !== now) for (const o of now.roots) { hidden.set(o, o.visible); o.visible = false; }
+    realm.enter?.();
+    for (const o of realm.roots) if (hidden.has(o)) { o.visible = hidden.get(o)!; hidden.delete(o); }
+    now = realm;
+    breathe(realm.air);
+    worlds.onAir(realm.air);
+    return realm;
+  };
   const worlds: Worlds = {
     get now() { return now; }, get id() { return id; },
     onAir: () => {},
     enter(next) {
-      if (next !== id) for (const o of now.roots) { hidden.set(o, o.visible); o.visible = false; }
       let realm = built.get(next);
       if (!realm) built.set(next, (realm = floorOf(next) ? torre(engine, next as FloorId) : makers[next as keyof typeof makers](engine, demo.model)));
-      realm.enter?.();
-      for (const o of realm.roots) if (hidden.has(o)) { o.visible = hidden.get(o)!; hidden.delete(o); }
-      [id, now] = [next, realm];
-      breathe(realm.air);
-      worlds.onAir(realm.air);
-      return realm;
+      id = next;
+      return show(realm);
+    },
+    stairs(n) {
+      stairs ??= escada(engine);
+      stairs.toward(n);
+      return show(stairs);
     },
     update(time, dt, hero) { now.update(time, dt, hero); },
   };

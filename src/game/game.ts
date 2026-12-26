@@ -2,6 +2,7 @@
 import { type AnimationClip, MathUtils, type Mesh, type Object3D, PointLight, Quaternion, type SkinnedMesh, Vector3 } from 'three';
 import type { AsciiEngine } from '../engine';
 import { createDemoScene, type DemoScene } from '../demo/scene';
+import { CLIMB, STAIR, stairAt } from './realms/escada';
 import { type Actor, type Build, clipOf, fallen, guardian, valkyrie, type Weapon } from '../models/cast';
 import type { FallenMoves } from '../models/fallen';
 import { guardPaint } from '../models/guardians';
@@ -50,6 +51,9 @@ export interface Game {
   worlds: Worlds;
   /** Vai para o começo de um capítulo. */
   travel(id: RealmId): void;
+  /** Põe o herói no pé da escada que dá a volta na torre até o andar `n`; `climb` o leva por ela e diz quando ele chegou à porta. */
+  ascend(n: number): void;
+  climb(dt: number): boolean;
   /** O capítulo que vem depois deste, se houver. */
   readonly next: RealmId | null;
   /** Ele entrou na passagem. Sem ninguém para cuidar da cortina, a viagem é na hora. */
@@ -586,7 +590,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     follow(Infinity);
   };
   settle();
-  const framed = { x: 0.5, y: 0.5 };
+  const framed = { x: 0.5, y: 0.5 }, ascent = { t: 0 };
   // A vitrine: o item da vez, virado para a câmera, à frente de tudo e com luz própria.
   for (const [name, def] of Object.entries(GEAR_MATERIALS)) engine.materials.define(name, def);
   const gears = new Map<ItemId, Object3D>(), vitrine = { item: null as ItemId | null, o: null as Object3D | null, x: 0.5, y: 0.4, size: 1, t: 0, night: backdrop(), light: new PointLight('#e8eeff', 16, 9, 1.2) };
@@ -619,7 +623,35 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     get next() { const i = REALMS.findIndex((r) => r.id === worlds.id), n = floorOf(worlds.id); return n ? FLOORS[n]?.id ?? null : i < 0 ? null : REALMS[i + 1]?.id ?? null; },
     onCross: (to) => game.travel(to),
     setGraphics(g, open = 0) { graphics = g; lens = open; demo.sun.castShadow = g.shadows; applyGraphics(engine, g, worlds.now.air, open); },
+    ascend(n) {
+      const realm = worlds.stairs(n), { x, z, heading } = stairAt(0);
+      ascent.t = 0;
+      Object.assign(fight.hero, { x, z, heading, speed: 0, act: null, look: null });
+      engine.weather.time += 0.001;
+      settle();
+      settled.set(NaN, 0, 0);
+      realm.update(engine.weather.time, 0, fight.hero);
+      game.climb(0);
+    },
+    climb(dt) {
+      ascent.t = Math.min(CLIMB.time + 1, ascent.t + dt);
+      // Arranca e chega sem tranco: a velocidade sobe e desce em `SOFT` segundos.
+      const SOFT = 0.7, { t } = ascent, whole = CLIMB.time - SOFT, gone = t < SOFT ? (t * t) / (2 * SOFT) : t > whole ? whole - Math.max(0, CLIMB.time - t) ** 2 / (2 * SOFT) : t - SOFT / 2;
+      const k = Math.min(1, gone / whole), at = stairAt(k), h = fight.hero, { camera } = engine;
+      Object.assign(h, { x: at.x, z: at.z, heading: k < 1 ? at.heading : at.heading - Math.PI / 2 - Math.PI, speed: (STAIR / whole) * Math.min(1, t / SOFT, Math.max(0, CLIMB.time - t) / SOFT) });
+      demo.ground.y = at.y;
+      moveHero(dt);
+      effects.update(dt, [], lantern.heart);
+      worlds.update(engine.weather.time, dt, h);
+      // Primeiro a torre inteira, com ele pequeno na escada; perto do fim, a câmera chega nele e na porta.
+      const near = MathUtils.smoothstep(t, CLIMB.time * 0.45, CLIMB.time * 0.8), hub = stairAt(0.72);
+      camera.pixelsPerUnit = Math.round(MathUtils.lerp(56, 112, near) * (height / 1080));
+      goal.set(MathUtils.lerp(hub.x, at.x, 0.12 + 0.88 * near), at.y + 1.4 + 2.2 * (1 - near), MathUtils.lerp(hub.z, at.z, 0.12 + 0.88 * near));
+      camera.target.copy(goal);
+      return t >= CLIMB.time;
+    },
     travel(id) {
+      demo.ground.y = 0;
       const realm = worlds.enter(id);
       fight.travel(realm.place);
       crown(realm.place.boss);

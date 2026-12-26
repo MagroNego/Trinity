@@ -121,12 +121,18 @@ async function start(): Promise<Game> {
   });
   game.onCross = (to) => {
     // Vencido um capítulo, a passagem dá no refúgio; de lá se segue para o próximo.
-    const next = REALMS.find((r) => r.id === to), place = next ? 'refugio' : to;
+    const next = REALMS.find((r) => r.id === to), place = next ? 'refugio' : to, n = floorOf(to);
+    // De um andar ao outro se sobe pela escada de fora.
+    if (n > 1 && floorOf(game.worlds.id)) { void cinema.cross(LOOKS[to], () => { climbing = to; wear(to); game.ascend(n); cinema.clear(); cinema.letterbox(true); cinema.aside(`${PRESS()} para seguir`); }); return; }
     void cinema.cross(LOOKS[place], () => { if (next) { settings.reached = next.id; save(settings); } enter(place); });
   };
-  input.onPause = pause;
+  /** O andar para onde ele está subindo. */
+  let climbing: RealmId | null = null;
+  const PRESS = () => (hud.pad ? '(A)' : 'clique ou espaço');
+  const arrive = () => { const to = climbing; if (!to || cinema.busy) return; void cinema.cross(LOOKS[to], () => { climbing = null; enter(to); }); };
+  input.onPause = () => { if (climbing) arrive(); else pause(); };
   // A mesma tecla abre e fecha.
-  input.onBag = () => { if (menu.now === 'equipamento') return closeMenu(); if (!playing || cinema.busy || menu.now) return; input.menu = true; input.release(); menu.open('equipamento'); };
+  input.onBag = () => { if (menu.now === 'equipamento') return closeMenu(); if (!playing || climbing || cinema.busy || menu.now) return; input.menu = true; input.release(); menu.open('equipamento'); };
   input.onZoom = (notches) => {
     settings.zoom = Math.min(ZOOM.near, Math.max(ZOOM.far, settings.zoom * ZOOM.step ** notches));
     if (Math.abs(settings.zoom - 1) < 0.035) settings.zoom = 1;
@@ -135,7 +141,7 @@ async function start(): Promise<Game> {
     save(settings);
   };
   input.onDevice = (pad) => { hud.pad = pad; menu.setPad(pad); };
-  addEventListener('blur', pause);
+  addEventListener('blur', () => { if (!climbing) pause(); });
   addEventListener('resize', () => { applied(); skin.resize(); hud.resize(skin); });
 
   const query = new URLSearchParams(location.search), wave = query.get('onda'), chapter = (query.get('capitulo') ?? (wave === null ? '' : 'lua')) as RealmId;
@@ -193,7 +199,8 @@ async function start(): Promise<Game> {
     Object.assign(from, { x: hero.x, z: hero.z });
     input.poll(dt);
     // Com a cortina fechada, a luta espera.
-    if (playing && (!menu.now || over)) play(cinema.busy && fight.stage !== 'travessia' ? 0.001 : dt);
+    if (climbing) { const o = input.orders((x, y) => engine.camera.groundDirection(x, y), () => ({ x: 0, z: 0 })), there = game.climb(dt); if (there || o.attack || o.dash || o.hard || o.talk) arrive(); }
+    else if (playing && (!menu.now || over)) play(cinema.busy && fight.stage !== 'travessia' ? 0.001 : dt);
     // Na conversa a praça continua viva atrás da lista.
     else if (playing && facing) { game.idle(dt); game.approach(facing, dt); }
     else if (!playing) {

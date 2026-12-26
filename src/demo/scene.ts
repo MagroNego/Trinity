@@ -50,6 +50,8 @@ export interface DemoScene {
   /** O braço que leva a foice no ombro. O jogo o solta durante um golpe. */
   carry: { weight: number };
   walker: Walker;
+  /** A altura do chão debaixo dele: só numa escada não é zero. */
+  ground: { y: number };
   arena: Arena;
   /** O sol, ou a lua, e o céu. `setMood` acerta os dois; o jogo pode mudar depois. */
   sun: DirectionalLight;
@@ -320,8 +322,9 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   const home = { x: 0.05, y: 1.0, z: -0.15 };
   engine.camera.target.set(home.x, home.y, home.z);
 
+  const ground = { y: 0 };
   const place = () => {
-    humanoid.position.set(walker.x, 0, walker.z);
+    humanoid.position.set(walker.x, ground.y, walker.z);
     humanoid.rotation.y = walker.heading;
   };
   // Limite do mapa: não se anda sobre a água, fora da ponte, nem dentro do paredão.
@@ -363,7 +366,7 @@ export async function createDemoScene(canvas: HTMLCanvasElement, width: number, 
   restart();
 
   return {
-    engine, model, hero, humanoid, animator, carry, walker, sun, sky, fill, firefly, arena: ruin, step, advance, settle, restart, setMood,
+    engine, model, hero, humanoid, animator, carry, walker, ground, sun, sky, fill, firefly, arena: ruin, step, advance, settle, restart, setMood,
     get mood() { return mood; },
     wait: (dt) => clock(engine.weather.time + dt),
     playRoute(t) {
