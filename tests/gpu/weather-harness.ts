@@ -7,9 +7,9 @@ import { half, readCanvas, readCells } from './cells';
 
 const CELL = { width: 12, height: 20 };
 
-export function world(width = 480, height = 320) {
-  const engine = new AsciiEngine({ canvas: document.createElement('canvas'), width, height, cell: CELL });
-  engine.camera.pixelsPerUnit = 80;
+export function world(width = 480, height = 320, cell = CELL, ppu = 80) {
+  const engine = new AsciiEngine({ canvas: document.createElement('canvas'), width, height, cell });
+  engine.camera.pixelsPerUnit = ppu;
   engine.materials.define('chao', { glyphs: ' .:+*#', color: '#fff', contour: 0 });
   engine.materials.define('bloco', { glyphs: ' .:+*#', color: '#fff' });
   engine.materials.define('agua', { glyphs: ' .:~=*', color: '#fff', water: {} });
@@ -408,4 +408,25 @@ export function loose() {
   const hidden = count().tinted;
   engine.dispose();
   return { onScreen: culled[0]!, atEdge: culled[1]!, offScreen: culled[2]!, veil: veiled.tinted, veilOdd: veiled.odd, veilForeign: veiled.foreign, veilBehind: hidden, ...front, same, moved, behind, alone, brightest, gone };
+}
+
+/** Um piso miúdo que espelha, deitado sobre um chão grosso claro: quantos pixels o reflexo muda sem nada em cima dele, e com um bloco. */
+export function bareMirror() {
+  // As medidas são as do jogo: o defeito depende do tamanho da célula e da escala.
+  const { engine, plane, box } = world(200, 480, { width: 10, height: 16 }), out: number[] = [], block: number[] = [];
+  engine.materials.define('gelo', { glyphs: ' .:+*#', color: '#6f9cc6', contour: 0, mirror: 0.72 });
+  engine.fine = (name) => name === 'gelo';
+  engine.scene.add(new HemisphereLight('#fff', '#fff', 0.8));
+  plane('chao');
+  plane('gelo').position.y = 0.012;
+  const shot = (reflections: number) => { engine.optics.reflections = reflections; for (const l of ['scenery', 'detail', 'character'] as const) engine.layers[l].invalidateHistory(); engine.render(); return readCanvas(engine).px; };
+  const changed = () => { const a = shot(0), b = shot(1); let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i]! - b[i]!) + Math.abs(a[i + 1]! - b[i + 1]!) + Math.abs(a[i + 2]! - b[i + 2]!) > 3) n++; return n; };
+  // A câmera sobe de pouco em pouco: o defeito só aparecia em certas linhas da tela, conforme a sobra entre as duas grades.
+  const scales = [88, 118, 205, 290];
+  for (const ppu of scales) { engine.camera.pixelsPerUnit = ppu; for (let i = 0; i < 6; i++) { engine.camera.target.set(0, i * 0.0113, 0); out.push(changed()); } }
+  engine.camera.target.set(0, 0, 0);
+  box(0.4, 0.5, 0.4).position.y = 0.25;
+  for (const ppu of scales) { engine.camera.pixelsPerUnit = ppu; block.push(changed()); }
+  engine.dispose();
+  return { bare: Math.max(...out), block: Math.min(...block) };
 }
