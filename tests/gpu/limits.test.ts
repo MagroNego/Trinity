@@ -6,6 +6,7 @@ import type { Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 // @ts-expect-error módulo .mjs de ferramenta, sem tipos
 import { open } from '../../tools/browser.mjs';
+import { MAX_MATERIALS } from '../../src/engine/ascii/ids';
 
 /** Os limites que o ANGLE informa em DirectX 11. */
 const DIRECT3D = { textures: 16, fragmentVectors: 1024 };
@@ -39,8 +40,8 @@ it.each(['vila', 'lua&onda=9', 'andar4&onda=1'])('nenhum shader passa dos limite
   await page.close();
 }, 90_000);
 
-/** O número do material cabe em 8 bits na imagem que o segundo passe lê. Quem passa do limite só aparece quando a última terra é montada. */
-it('todas as terras, com chuva, cabem em 256 materiais', async () => {
+/** O número do material cabe em 10 bits na imagem que o segundo passe lê (`src/engine/ascii/ids.ts`). Quem passa do limite só aparece quando a última terra é montada. */
+it('todas as terras, com chuva, cabem no limite de materiais', async () => {
   const page = await session.browser.newPage({ viewport: { width: 320, height: 180 } }), errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${session.url}index.html?capitulo=bosque`);
@@ -54,7 +55,7 @@ it('todas as terras, com chuva, cabem em 256 materiais', async () => {
     if (materials.records.length !== before) throw new Error('a maquete trouxe material novo: ' + materials.records.slice(before).map((r) => r.name));
     return materials.records.length + ['chuva', 'respingo'].filter((n) => !materials.records.some((r) => r.name === n)).length;
   })()`);
-  expect(count).toBeLessThanOrEqual(256);
+  expect(count).toBeLessThanOrEqual(MAX_MATERIALS);
   expect(errors).toEqual([]);
   await page.close();
 }, 90_000);

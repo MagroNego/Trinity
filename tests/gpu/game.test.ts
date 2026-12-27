@@ -396,12 +396,12 @@ describe('a luta desenhada', () => {
       engine.through(hero, [], 'vulto');
       const off = ids();
       let through = 0, elsewhere = 0, own = 0, empty = 0, id = 0;
-      for (let i = 0; i < on.length; i++) if ((on[i] & 255) === ghost) { through++; id = (on[i] >> 8) & 0xffff; }
+      for (let i = 0; i < on.length; i++) if ((on[i] & 1023) === ghost) { through++; id = (on[i] >> 10) & 0x3fff; }
       for (let i = 0; i < on.length; i++) {
-        const is = (on[i] & 255) === ghost;
+        const is = (on[i] & 1023) === ghost;
         if (!is && on[i] !== off[i]) elsewhere++;      // mudou fora do vulto
         if (is && off[i] === 0) empty++;               // vulto onde não havia ninguém tapando
-        if (is && ((off[i] >> 8) & 0xffff) === id) own++; // vulto por cima do próprio corpo à vista
+        if (is && ((off[i] >> 10) & 0x3fff) === id) own++; // vulto por cima do próprio corpo à vista
       }
       const twins = []; hero.traverse((o) => { if (o.renderOrder) twins.push(o); });
       return { through, elsewhere, empty, own, left: twins.length };

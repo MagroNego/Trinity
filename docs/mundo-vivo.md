@@ -19,7 +19,7 @@ O estado do jogo na versão 0.3.1. O que veio antes está em [mundo-e-menus.md](
 - **Lobos.** Duas matilhas no Bosque e uma no Passo da Neve. Rodam a uns quatro metros e atacam quem está de costas ou ocupado, no máximo dois por
   vez: abaixam, acendem, saltam, mordem e fogem. Quem espera de frente ganha uns segundos, e só. O lobo do gelo prende o passo do herói por 2,2 s
   (62% da velocidade). Deixam presas, que o encaixe Sede pede. Corpo em `src/models/wolf.ts`, regras em `PACK` e `CHILL` de `src/game/rules.ts`. As
-  feras têm só dois materiais, que trocam de cor conforme a terra: o jogo tem 256 ao todo e sobram poucos.
+  feras têm só dois materiais, que trocam de cor conforme a terra.
 - **Corrida, mapa e teleporte.** Shift segurado corre; **M** abre o mapa em maquete, com pontos, rota e teleporte. Veja [o rumo de RPG](rpg.md#o-mapa).
 - **As nove skills**, e a Vazante, tomaram o lugar das magias e do golpe carregado. Veja [o rumo de RPG](rpg.md).
 - **Espólios.** Cada caído larga o que tinha, com o nome por cima. **G** colhe com a lanterna: as letras do nome são sugadas pela chama.

@@ -1,4 +1,5 @@
 import type { PatternKind } from './patterns';
+import { MAX_MATERIALS } from '../ascii/ids';
 import { Color, type ColorRepresentation, DataTexture, FloatType, NearestFilter, RGBAFormat, Vector2, Vector3 } from 'three';
 import { CHARSET, CONTOUR_ONLY, type GlyphAtlas } from '../atlas/glyph-atlas';
 
@@ -146,7 +147,6 @@ const alive = (r: Omit<AsciiMaterialRecord, 'live'>): AsciiMaterialRecord['live'
 export const MAX_SET = 28;
 /** @internal Texels de cabeçalho por linha na textura de materiais. */
 export const MATERIAL_HEADER = 4;
-const MAX_MATERIALS = 256;
 
 export class MaterialLibrary {
   private readonly records: AsciiMaterialRecord[] = [];

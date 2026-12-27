@@ -219,7 +219,7 @@ já existe.
 | `water` | nenhum | Transforma a malha em água |
 
 `materials.retune(nome, opções)` troca a aparência de um material já em uso: tudo que é feito dele muda no mesmo quadro,
-sem refazer malha nem shader. Serve para dar outra paleta a um lugar ou a um personagem sem gastar mais um dos 256 materiais.
+sem refazer malha nem shader. Serve para dar outra paleta a um lugar ou a um personagem sem gastar mais um dos 1024 materiais.
 O tipo do `pattern` tem de continuar o mesmo, e água não troca.
 
 Dois ganchos deixam um perfil gráfico mudar a densidade sem mexer em quem monta a cena. Ligue-os antes de definir e adicionar:
@@ -510,7 +510,7 @@ Na pasta da engine, `npm run bench` mede a demo em 1080p e mostra p50, p95 e p99
 
 - Chão plano: `WalkAnimator`, respingo da chuva e sombra de contato supõem isso.
 - A sombra do sol só cai entre as alturas -1 e 5 do mundo.
-- Até 256 materiais. Eles não podem ser redefinidos nem apagados.
+- Até 1024 materiais e 16384 objetos com número próprio. Eles não podem ser redefinidos nem apagados.
 - Objeto com menos de uma célula e meia some e volta quando a câmera anda. Aumente-o ou use `detail`.
 - Todos os personagens dividem a grade do `characterAnchor`. Os outros aparecem, mas trocam mais de caractere ao
   andar.
