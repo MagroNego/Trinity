@@ -45,6 +45,8 @@ export const FOE_BODIES: Readonly<Record<FoeKind, Body>> = {
   urso: BEAR, 'urso-chuva': BEAR, 'urso-neve': { ...BEAR, under: ['golpe-gelo', 0.5] },
   glacial: { matter: 'pelo', under: ['golpe-gelo', 0.5], hurt: ['lobo-rosna', 0.5, 1.05], dies: ['lobo-morre', 1, 0.86], roar: ['lobo-rosna', 1, 0.86] },
 };
+/** O que se ouve quando ele arma o golpe `blow`: cada um com a própria voz. O druida canta inteiro quando é canto, e só uma nota curta quando chama a raiz. */
+export const cryOf = (kind: FoeKind, blow = 0): Layer | null => { const { roar } = FOE_BODIES[kind]; return kind === 'druida' && blow !== 2 ? ['druida-canta', 0.5, 1.45] : roar ?? null; };
 const LORD: Body = { matter: 'metal', under: ['golpe-carne', 0.5, 0.8], roar: ['armadura-ataca', 1.2, 0.6] };
 /** Os chefes, pelo nome de quem guarda. Quem não está aqui é placa por cima de carne. */
 export const BOSS_BODIES: Readonly<Record<string, Body>> = {

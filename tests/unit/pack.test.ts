@@ -3,11 +3,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { spot } from '../../src/game/audio/decks';
 import { SOUNDS, STEPS_ON } from '../../src/game/audio/effects';
-import { BOSS_BODIES, bossBody, FIGHT_SONGS, FOE_BODIES, type Layer, MIXES, songOf } from '../../src/game/audio/layers';
+import { BOSS_BODIES, bossBody, cryOf, FIGHT_SONGS, FOE_BODIES, type Layer, MIXES, songOf } from '../../src/game/audio/layers';
 import { open } from '../../src/game/audio/pack';
 import { AMBIENCES, TAPES } from '../../src/game/audio/sound';
 import { FLOORS } from '../../src/game/tower';
-import { FOES } from '../../src/game/rules';
+import { FOE_KINDS } from '../../src/game/foes';
+import { FOES, isWolf } from '../../src/game/rules';
 
 const raw = readFileSync(new URL('../../assets/som/trinity.som', import.meta.url)), file = open(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer), { index } = file;
 const recipe = JSON.parse(readFileSync(new URL('../../assets/som/receita.json', import.meta.url), 'utf8')) as { sons: Record<string, unknown[]>; fundos: Record<string, { a: number; b: number }>; musicas: Record<string, { a: number; b: number }> };
@@ -36,6 +37,10 @@ describe('quem usa as gravações', () => {
     expect(Object.keys(FOE_BODIES).sort()).toEqual(Object.keys(FOES).sort());
     for (const { guard } of FLOORS) expect(BOSS_BODIES, guard.id).toHaveProperty(guard.id);
     for (const [who, b] of [...Object.entries(FOE_BODIES), ...Object.entries(BOSS_BODIES), ['outro', bossBody('outro')] as const]) { expect(index.sons[`golpe-${b.matter}`], who).toBeDefined(); for (const l of [b.under, b.hurt, b.dies, b.roar]) there(l, who); }
+  });
+  it('ao armar o golpe, cada um usa a própria voz: só lobo rosna como lobo', () => {
+    for (const k of FOE_KINDS) for (let b = 0; b <= (FOES[k].more?.length ?? 0); b++) { const cry = cryOf(k, b); expect(cry, k).not.toBeNull(); there(cry!, k); if (!isWolf(k)) expect(cry![0], k).not.toBe('lobo-rosna'); }
+    expect(cryOf('druida', 2)![1]).toBeGreaterThan(cryOf('druida', 1)![1]);
   });
   it('todo chão tem passos gravados, mais de quatro de cada, para dois seguidos nunca serem iguais', () => { for (const g of Object.keys(STEPS_ON)) expect(index.sons[`passo-${g}`]?.length ?? 0, g).toBeGreaterThan(4); });
   it('todo lugar tem música e todo fundo tem gravação', () => {
