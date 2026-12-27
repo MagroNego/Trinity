@@ -6,28 +6,29 @@
 <link rel="icon" href="data:,">
 <title>Trinity</title>
 <style>
+  /* Este estilo fica na página o jogo inteiro: tudo aqui começa por #boot, para não mexer em nada do jogo. */
   html, body { margin: 0; height: 100%; background: #060915; overflow: hidden; }
   /* A tela de carregamento. Tudo aqui anda só por opacidade e deslocamento: não para enquanto o jogo é montado. */
   #boot { position: fixed; inset: 0; z-index: 10; overflow: hidden; background: radial-gradient(46vh 44vh at 50% 48%, #16308c73, #0b174352 45%, #06091500 78%), #060915; color: #7ea6ff; font: clamp(13px, 1.55vh, 26px)/.96 ui-monospace, "Cascadia Mono", Consolas, "JetBrains Mono", monospace; transition: opacity .8s .1s; }
   #boot.on { opacity: 0; pointer-events: none; } #boot.fim { display: none; }
   #boot.erro { display: grid; place-items: center; padding: 2rem; white-space: pre-wrap; text-align: center; line-height: 1.5; }
   #boot pre { margin: 0; font: inherit; } #boot b { font-weight: 700; }
-  .chama { position: absolute; left: 50%; top: 66vh; width: 63ch; height: 45.12em; translate: -50% -93%; font-size: clamp(9px, 1.22vh, 24px); }
-  .fogo { position: absolute; inset: 0; opacity: 0; transition: opacity .7s; }
-  .fogo pre { position: absolute; inset: 0; opacity: 0; animation: quadro 1.14s step-end infinite; animation-delay: calc((var(--k) - 12) * .095s); will-change: opacity; }
+  #boot .chama { position: absolute; left: 50%; top: 66vh; width: 63ch; height: 45.12em; translate: -50% -93%; font-size: clamp(9px, 1.22vh, 24px); }
+  #boot .fogo { position: absolute; inset: 0; opacity: 0; transition: opacity .7s; }
+  #boot .fogo pre { position: absolute; inset: 0; opacity: 0; animation: quadro 1.14s step-end infinite; animation-delay: calc((var(--k) - 12) * .095s); will-change: opacity; }
   @keyframes quadro { 0% { opacity: 1; } 8.3333% { opacity: 0; } }
   #boot[data-passo="0"] .f1, #boot[data-passo="1"] .f2, #boot[data-passo="2"] .f3, #boot[data-passo="3"] .f3, #boot[data-passo="4"] .f3 { opacity: 1; }
-  .t0 { color: #2445c9; } .t1 { color: #3a68ec; } .t2 { color: #5590ff; } .t3 { color: #9cc0ff; } .t4 { color: #f0f5ff; }
+  #boot .t0 { color: #2445c9; } #boot .t1 { color: #3a68ec; } #boot .t2 { color: #5590ff; } #boot .t3 { color: #9cc0ff; } #boot .t4 { color: #f0f5ff; }
   /* As fagulhas: sobem, abrem para o lado e somem. */
-  .fagulha { position: absolute; left: calc(50% + var(--x) * 1ch); bottom: 10em; color: #9cc0ff; opacity: 0; animation: sobe var(--t) linear infinite; animation-delay: var(--d); }
+  #boot .fagulha { position: absolute; left: calc(50% + var(--x) * 1ch); bottom: 10em; color: #9cc0ff; opacity: 0; animation: sobe var(--t) linear infinite; animation-delay: var(--d); }
   @keyframes sobe { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: .95; } 70% { opacity: .5; } 100% { transform: translate(calc(var(--x) * .8ch), -36em); opacity: 0; } }
   /* O fio: a parte acesa aparece sem que nenhuma letra saia do lugar. */
-  .fio { position: absolute; left: 50%; top: 71vh; width: 64ch; translate: -50% 0; color: #26356e; white-space: pre; }
-  .fio div { position: absolute; inset: 0; overflow: hidden; transform: translateX(-100%); transition: transform var(--dura, 1.2s) cubic-bezier(.2, .7, .3, 1); } .fio div span { display: block; color: #8fb8ff; transform: translateX(100%); transition: inherit; }
+  #boot .fio { position: absolute; left: 50%; top: 71vh; width: 64ch; translate: -50% 0; color: #26356e; white-space: pre; }
+  #boot .fio div { position: absolute; inset: 0; overflow: hidden; transform: translateX(-100%); transition: transform var(--dura, 1.2s) cubic-bezier(.2, .7, .3, 1); } #boot .fio div span { display: block; color: #8fb8ff; transform: translateX(100%); transition: inherit; }
   #boot[data-passo="1"] .fio { --falta: 60%; --dura: 2.6s; } #boot[data-passo="2"] .fio { --falta: 46%; } #boot[data-passo="3"] .fio { --falta: 14%; --dura: 2.6s; } #boot[data-passo="4"] .fio { --falta: 0%; --dura: .3s; }
-  .fio div { transform: translateX(calc(-1 * var(--falta, 96%))); } .fio div span { transform: translateX(var(--falta, 96%)); }
-  .feito, .conselho { position: absolute; left: 0; right: 0; text-align: center; line-height: 1.5; } .feito { top: calc(71vh + 2.2em); color: #cfe0ff; } .conselho { bottom: 7vh; color: #7884ac; }
-  @media (prefers-reduced-motion: reduce) { .fagulha { display: none; } .fogo pre { animation: none; } .fogo pre:first-child { opacity: 1; } }
+  #boot .fio div { transform: translateX(calc(-1 * var(--falta, 96%))); } #boot .fio div span { transform: translateX(var(--falta, 96%)); }
+  #boot .feito, #boot .conselho { position: absolute; left: 0; right: 0; text-align: center; line-height: 1.5; } #boot .feito { top: calc(71vh + 2.2em); color: #cfe0ff; } #boot .conselho { bottom: 7vh; color: #7884ac; }
+  @media (prefers-reduced-motion: reduce) { #boot .fagulha { display: none; } #boot .fogo pre { animation: none; } #boot .fogo pre:first-child { opacity: 1; } }
 </style>
 </head>
 <body>
