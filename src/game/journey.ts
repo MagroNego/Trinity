@@ -58,6 +58,7 @@ export const SPOILS: Readonly<Record<FoeKind, Spoil>> = {
   mareante: { coins: 14, sparks: 70, loot: 'escama', chance: 0.55, rare: ['gota', 0.3] },
   gigante: { coins: 90, sparks: 300, loot: 'medula', chance: 0.6 },
   leviata: { coins: 380, sparks: 1150, loot: 'escama', chance: 1, count: 8 },
+  pomareiro: { coins: 520, sparks: 1700, loot: 'medula', chance: 1, count: 6 },
   arvore: { coins: 6, sparks: 66, loot: 'casca', chance: 0.5 },
   andarilho: { coins: 16, sparks: 130, loot: 'casca', chance: 0.7, rare: ['semente', 0.1] },
   anciao: { coins: 44, sparks: 330, loot: 'casca', chance: 1, count: 2, rare: ['semente', 0.3] },
@@ -89,6 +90,7 @@ export const ITEMS = [
   { id: 'estilhaco', kind: 'amuleto', name: 'Estilhaço do trono', about: 'Um pedaço do gelo onde ela desceu.', price: 3900, needs: { pluma: 2, ponta: 20 }, power: 0.38, magic: 0.1 },
   { id: 'lasca', kind: 'amuleto', name: 'Lasca que respira', about: 'Encostada no peito, ela acerta o passo do coração. Ou o contrário.', price: 6800, needs: { adamantita: 4, semente: 3 }, power: 0.44, crit: 0.05 },
   { id: 'botao', kind: 'amuleto', name: 'Olho de botão', about: 'Um era dele. O outro ele nunca procurou.', price: 900, found: true, power: 0.2, crit: 0.06 },
+  { id: 'caroco', kind: 'amuleto', name: 'Caroço do pomar', about: 'Plantado, sobe. No peito, tira o peso da foice na hora de erguer.', price: 8200, needs: { medula: 10, brasa: 3 }, power: 0.5, heavy: 0.2 },
   { id: 'cobre', kind: 'anel', name: 'Anel de cobre', about: 'Esquenta antes de um golpe chegar.', price: 190, guard: 0.07 },
   { id: 'sal', kind: 'anel', name: 'Anel de sal', about: 'Quem o usa sangra menos.', price: 900, needs: { ponta: 12 }, guard: 0.12 },
   { id: 'argola', kind: 'anel', name: 'Argola do ralo', about: 'Tapava um cano. Quem a puxou não sabia o que ela segurava.', price: 2000, found: true, guard: 0.13, moon: 0.3 },
@@ -96,6 +98,7 @@ export const ITEMS = [
   { id: 'vigilia', kind: 'anel', name: 'Anel da vigília', about: 'Forjado para quem fica de guarda a noite inteira.', price: 3400, needs: { placa: 12, selo: 2 }, guard: 0.18, life: 15 },
   { id: 'capataz', kind: 'anel', name: 'Anel do capataz', about: 'Por dentro está gravado: não contem a ninguém.', price: 3000, found: true, guard: 0.15, power: 0.08 },
   { id: 'alianca', kind: 'anel', name: 'Aliança do Cobrador', about: 'Quente. São muitas, fundidas numa só.', price: 3600, found: true, guard: 0.2, power: 0.1 },
+  { id: 'enxerto', kind: 'anel', name: 'Anel de enxerto', about: 'Um ramo de outra árvore. Pegou em você.', price: 4300, found: true, guard: 0.21, life: 20 },
   { id: 'viagem', kind: 'armadura', name: 'Couro de viagem', about: 'Leve: não prende o ombro da foice.', price: 320, life: 25 },
   { id: 'lamelar', kind: 'armadura', name: 'Lamelar azulado', about: 'Placas pequenas, costuradas uma a uma.', price: 1400, needs: { placa: 10 }, life: 50, guard: 0.06 },
   { id: 'musgo', kind: 'armadura', name: 'Pele da barranca', about: 'Couro de urso, com o musgo ainda vivo.', price: 2600, needs: { couro: 8, placa: 6 }, life: 70, guard: 0.08 },
@@ -115,6 +118,7 @@ export const ITEMS = [
   { id: 'picareta', kind: 'encaixe', name: 'Ponta de picareta', about: 'Gasta de um lado só, de tanto bater no mesmo lugar.', price: 3000, found: true, heavy: 0.35, crit: 0.06 },
   { id: 'sabao', kind: 'encaixe', name: 'Sabão de cinza', about: 'Tira sangue. Não tira o resto.', price: 2400, found: true, thirst: 6, magic: 0.12 },
   { id: 'concha', kind: 'encaixe', name: 'Concha muda', about: 'Encoste no ouvido: é ela que escuta.', price: 2800, found: true, magic: 0.2, moon: 0.2 },
+  { id: 'tesoura', kind: 'encaixe', name: 'Tesoura de poda', about: 'Quem cuida também corta.', price: 3200, found: true, power: 0.1, crit: 0.08 },
   { id: 'pressagio', kind: 'encaixe', name: 'Presságio', about: 'O corvo pousa antes do golpe.', price: 2000, needs: { presa: 18, ponta: 10 }, crit: 0.15 },
 ] as const satisfies readonly Item[];
 export type ItemId = (typeof ITEMS)[number]['id'];
@@ -211,9 +215,10 @@ export interface Chest { readonly coins: number; readonly sparks: number; readon
 export const CHESTS: Readonly<Record<string, Chest>> = {
   'mina-parede': { coins: 620, sparks: 900, item: 'capataz' }, 'mina-veio': { coins: 900, sparks: 1800, loot: [['adamantita', 1]], item: 'picareta' }, 'mina-ninho': { coins: 1500, sparks: 3000, loot: [['adamantita', 3]] },
   'cis-ralo': { coins: 560, sparks: 800, item: 'argola' }, 'cis-viveiro': { coins: 840, sparks: 1500, loot: [['escama', 6]], item: 'concha' }, 'cis-nascente': { coins: 1300, sparks: 2600, loot: [['escama', 10], ['gota', 4]] },
+  'pom-raiz': { coins: 680, sparks: 1200, item: 'tesoura' }, 'pom-pedra': { coins: 960, sparks: 1900, loot: [['medula', 3]], item: 'enxerto' }, 'pom-altar': { coins: 1700, sparks: 3600, loot: [['medula', 6], ['brasa', 2]] },
   casa: { coins: 90, sparks: 12 }, mina: { coins: 360, sparks: 300 }, cisterna: { coins: 480, sparks: 450 }, pomar: { coins: 540, sparks: 550 } };
 /** Quem guarda uma arca: com ele de pé, ela não se abre. */
-export const KEEPERS: Readonly<Record<string, FoeKind>> = { 'mina-ninho': 'dragao', 'cis-nascente': 'leviata' };
+export const KEEPERS: Readonly<Record<string, FoeKind>> = { 'mina-ninho': 'dragao', 'cis-nascente': 'leviata', 'pom-altar': 'pomareiro' };
 /** Que arca é esta: a do lugar, ou uma das escondidas nele. */
 export const chestAt = (near: string, place: string): string => (near.startsWith('bau:') ? near.slice(4) : place);
 /** O que cada arena da terra entrega a quem a cala, uma vez só. */

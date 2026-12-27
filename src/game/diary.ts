@@ -181,6 +181,16 @@ export const PAGES: readonly Page[] = [
     tale: 'A água do Refúgio vem de baixo, e embaixo alguma coisa aprendeu a ter fome. Firmina achou um dente no balde. Lavou, secou e pôs na janela.', close: 'Sem água ele é só um bicho grande numa pedra. Demorei a entender isso.', task: 'Vença o leviatã na nascente, no fundo da Cisterna. A água o protege: as duas comportas a mandam embora.',
     goal: { fell: 'leviata', n: 1 }, where: 'cisterna', pay: { coins: 1000, sparks: 3000 },
   },
+  {
+    id: 'medula', art: 'medula', title: 'O que subiu com o chão', by: 'mirela', after: ['escamas', 'cerne'], ask: 'Osso de gigante não pesa. Já segurou um? Ele puxa para cima. Me traz seis medulas, e eu te mostro o que dá para fazer com isso.', thanks: 'Olha, solta. Viu? Foi parar no teto. Agora imagina no peito.',
+    tale: 'Mirela quer medula de gigante. Eles moram nos terraços do pomar, acima do mirante. Plantaram aquilo antes de ele voar, e continuam colhendo.', close: 'Continuavam.', task: 'Traga seis medulas de gigante a Mirela. Eles vivem nos terraços do Pomar Suspenso, acima do mirante.',
+    goal: { bring: 'medula', n: 6 }, where: 'pomar', pay: { coins: 900, sparks: 3200, opens: ['caroco'] },
+  },
+  {
+    id: 'pomareiro', art: 'tesoura', title: 'O mais velho', by: 'celeste', after: ['medula'], ask: 'Tem um que eu conheço de nome. O Pomareiro. Ensinou a primeira de nós a podar. Se ele ainda está de pé, está cansado. Vai lá. E me conta como estava a copa.', thanks: 'Tinha maçã? Que bom. Então estava tudo certo.',
+    tale: 'Celeste me pediu para subir até a copa. Lá em cima mora quem ensinou a família dela a podar. Ela não disse a palavra. Eu também não.', close: 'Ele bateu até o chão acabar. Depois sentou. Acho que estava esperando alguém chegar para poder parar.', task: 'Vença o Pomareiro na copa do Pomar Suspenso. A casca dele não corta: faça a árvore dele ficar presa no chão.',
+    goal: { fell: 'pomareiro', n: 1 }, where: 'pomar', pay: { coins: 1800, sparks: 5200 },
+  },
 ];
 export const pageOf = (id: string): Page | undefined => PAGES.find((p) => p.id === id);
 const free = (j: Journey, p: Page) => !j.diary.open.includes(p.id) && !j.diary.done.includes(p.id) && (p.after ?? []).every((a) => j.diary.done.includes(a));

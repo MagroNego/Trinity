@@ -48,6 +48,7 @@ export const FOE_BODIES: Readonly<Record<FoeKind, Body>> = {
   atlante: { matter: 'escama', hurt: ['atlante-chia', 0.3, 1.25], dies: ['atlante-chia', 0.85, 0.8], roar: ['atlante-chia', 0.6, 1.1] },
   mareante: { matter: 'escama', hurt: ['atlante-chia', 0.32, 1.4], dies: ['atlante-chia', 0.9, 0.66], roar: ['atlante-chia', 0.8, 0.86] },
   gigante: { matter: 'pedra', under: ['golpe-carne', 0.4, 0.6], hurt: ['gigante-ruge', 0.4, 1.2], dies: ['gigante-ruge', 1.2, 0.72], roar: ['gigante-ruge', 1, 0.95] },
+  pomareiro: { matter: 'pedra', under: ['golpe-pedra', 0.5, 0.7], dies: ['gigante-ruge', 1.4, 0.58], roar: ['gigante-ruge', 1.25, 0.72] },
   arvore: { matter: 'madeira', hurt: ['arvore-geme', 0.3, 1.3], dies: ['arvore-cai', 1], roar: ['arvore-geme', 0.95] },
   andarilho: { matter: 'madeira', hurt: ['arvore-geme', 0.32, 1.12], dies: ['arvore-cai', 1.1, 0.92], roar: ['arvore-geme', 1.05, 0.86] },
   anciao: { matter: 'madeira', under: ['golpe-pedra', 0.35, 0.7], hurt: ['arvore-geme', 0.36, 0.9], dies: ['arvore-cai', 1.3, 0.76], roar: ['arvore-geme', 1.25, 0.66] },

@@ -4,7 +4,7 @@
 import type { FoeKind } from './place';
 
 /** A família: é dela que vem o jeito de lutar. */
-export type Clan = 'gente' | 'lobo' | 'cervo' | 'urso' | 'druida' | 'arvore' | 'atlante' | 'gigante' | 'dragao' | 'leviata';
+export type Clan = 'gente' | 'lobo' | 'cervo' | 'urso' | 'druida' | 'arvore' | 'atlante' | 'gigante' | 'pomareiro' | 'dragao' | 'leviata';
 /** O que um golpe deixa nele, conforme a terra: o gelo prende o passo, a brasa segue queimando, a chuva leva lua. */
 export type Touch = 'gelo' | 'brasa' | 'chuva' | 'mare';
 /**
@@ -18,6 +18,8 @@ export interface Blow {
   readonly from: number; readonly to: number; readonly end: number;
   readonly reach: number; readonly arc: number; readonly damage: number; readonly lunge: number;
   readonly run?: number; readonly ahead?: number; readonly radius?: number;
+  /** O baque parte o chão onde cai; errando, a arma fica presa por `stuck` segundos, e ele com a guarda aberta. */ readonly stuck?: number;
+  /** O baque é o corpo inteiro: ele salta até onde o herói está. */ readonly leap?: true;
   readonly near?: number; readonly far?: number; /** Na distância dele, com que frequência sai. */ readonly often?: number;
 }
 export interface FoeDef extends Blow {
@@ -33,6 +35,7 @@ export interface FoeDef extends Blow {
   /** Quão depressa ele se vira, em radianos por segundo. Sem isto, 5. */ readonly turn?: number;
   /** Chefe solto pelo mundo: tem a barra grande, a música de chefe, e não se dobra a golpe nenhum. */ readonly chief?: string;
   readonly gems?: Gems;
+  /** Casca de pedra: é quanto do dano passa enquanto ele está de guarda fechada. */ readonly hide?: number;
   /** Vive numa bacia: não anda pelo chão. O número é quanto do dano passa enquanto há água em volta dele. */ readonly swims?: number;
 }
 /**
@@ -56,6 +59,18 @@ const BEAR = {
   reach: 2.3, arc: 1.15, from: 0.62, to: 0.76, end: 1.4, lunge: 1.1,
 } as const;
 const SLAM = { shape: 'baque', from: 1.05, to: 1.12, end: 2.05, reach: 0, arc: 0, lunge: 0, ahead: 1.7, radius: 2.6, near: 0, far: 3.8, often: 0.42 } as const;
+
+/**
+ * O Pomareiro, o mais velho dos gigantes. A laje que cresceu nele leva quase todo golpe; o que o abre é a pressa dele. A árvore que ele usa de marreta
+ * parte o chão da copa: acertando, foi-se o herói; errando, ela fica presa na pedra, e ele com ela.
+ */
+export const KEEPER_BLOWS = { varrida: 0, marreta: 1, salto: 2, raiz: 3 } as const;
+const KEEPER = {
+  clan: 'pomareiro', tall: 7, chest: 3.4, tough: true, radius: 1.35, speed: 3.1, rest: 1.05, grit: 99, leash: 26, sight: 10.5, warn: 2, turn: 2.6, hide: 0.3,
+  reach: 5.3, arc: 0.85, from: 1.05, to: 1.2, end: 2.1, lunge: 1.1,
+} as const;
+/** Depois de quanto tempo atrás de um buraco ele desiste de dar a volta e salta; e com quanta vida cada marretada passa a levar duas lajes. */
+export const KEEPER_WAY = { wait: 2.2, rage: 0.5 } as const;
 
 /** A árvore é a linha de frente: anda quase nada, e o que faz é ficar no caminho de quem quer chegar ao druida. Parada, é só mais uma na mata. */
 const TREE = {
@@ -137,6 +152,11 @@ export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
   mareante: { ...DRUID, clan: 'atlante', name: 'Mareante', touch: 'mare', tall: 2.45, life: 420, damage: 12, speed: 3, more: [{ ...ROOTS, radius: 1.7, damage: 18 }] },
   // O das ilhas: poucos, e cada um é uma luta.
   gigante: { clan: 'gigante', name: 'Gigante do pomar', tall: 4.5, chest: 2.4, tough: true, life: 3600, radius: 0.95, speed: 2.5, reach: 3.9, arc: 0.75, from: 0.92, to: 1.04, end: 1.85, damage: 40, rest: 1.15, lunge: 0.8, grit: 99, turn: 3, more: [{ shape: 'baque', from: 1.2, to: 1.27, end: 2.3, reach: 0, arc: 0, lunge: 0, ahead: 2.3, radius: 3.2, near: 0, far: 4.8, often: 0.42, damage: 54 }] },
+  pomareiro: { ...KEEPER, name: 'Pomareiro, o mais velho', chief: 'ainda cuida do que caiu para cima', life: 22000, damage: 40, more: [
+    { shape: 'baque', from: 1.35, to: 1.42, end: 2.6, reach: 0, arc: 0, lunge: 0, ahead: 3.9, radius: 3, near: 0, far: 6.2, damage: 48, stuck: 2.6 },
+    { shape: 'baque', from: 1.5, to: 1.57, end: 2.4, reach: 0, arc: 0, lunge: 0, ahead: 0, radius: 3.3, near: 5, far: 24, damage: 44, leap: true },
+    { ...ROOTS, from: 1.2, to: 1.27, end: 1.8, radius: 2, near: 4, far: 18, damage: 30 },
+  ] },
   leviata: { ...LEVIATHAN, name: 'Leviatã da nascente', touch: 'mare', chief: 'a água aprendeu a ter fome', life: 19500, damage: 46, more: LEVIATHAN_MORE },
   arvore: { ...TREE, name: 'Árvore desperta', life: 1500, damage: 32, more: [{ ...STOMP, damage: 42 }] },
   andarilho: { ...STRIDER, name: 'Andarilho de casca', tall: 4.3, chest: 2.4, radius: 0.72, speed: 3.6, life: 1900, damage: 34, more: [{ ...TREAD, damage: 44 }, { ...MARCH, damage: 46 }] },

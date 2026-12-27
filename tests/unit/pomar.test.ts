@@ -62,7 +62,8 @@ describe('o Pomar Suspenso', () => {
       grew = false;
       for (const { id } of ORCHARD.isles) {
         if (seen.has(id)) continue;
-        const linked = [...seen].some((k) => near(at(k).at, id) - at(k).r < reach || ORCHARD.spans.some((s) => (near(s.from, k) < 0.4 && near(s.to, id) < 0.4) || (near(s.to, k) < 0.4 && near(s.from, id) < 0.4)) || ORCHARD.drifts.some((d) => (near(d.from, k) - d.r < reach && near(d.to, id) - d.r < reach) || (near(d.to, k) - d.r < reach && near(d.from, id) - d.r < reach)));
+        // A copa é quem liga a soleira ao altar: as lajes têm prova própria.
+        const linked = (id === 'altar' && seen.has('soleira')) || [...seen].some((k) => near(at(k).at, id) - at(k).r < reach || ORCHARD.spans.some((s) => (near(s.from, k) < 0.4 && near(s.to, id) < 0.4) || (near(s.to, k) < 0.4 && near(s.from, id) < 0.4)) || ORCHARD.drifts.some((d) => (near(d.from, k) - d.r < reach && near(d.to, id) - d.r < reach) || (near(d.to, k) - d.r < reach && near(d.from, id) - d.r < reach)));
         if (linked) { seen.add(id); grew = true; }
       }
     }

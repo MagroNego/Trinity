@@ -5,7 +5,7 @@
 import { type Element, type Guardian, hard, type Pattern } from './guardians';
 import { freshJourney, type Loot, type Might, might, SPOILS } from './journey';
 import type { Camp } from '../world/land';
-import { blowOf, BOND, DRAGON_BLOWS, EBB, FOES, isWolf, LEVIATHAN_BLOWS, SNARE, SONG, TIDE_CALL, TOUCH, type Touch } from './foes';
+import { blowOf, BOND, DRAGON_BLOWS, EBB, FOES, isWolf, KEEPER_BLOWS, KEEPER_WAY, LEVIATHAN_BLOWS, SNARE, SONG, TIDE_CALL, TOUCH, type Touch } from './foes';
 import { type Art, ART_NAMES, artFor, ARTS, CHORD, idle } from './arts';
 import { BACK, BASIC, CRIT, EMBER, FELLED, FLASK, GUARD, HARSH, MOVES, MOVE_NAMES, type Move, POSTURE, REAPED, TIDE, YIELD, restedMoves } from './skills';
 import type { Round } from '../world/land';
@@ -245,6 +245,8 @@ export type GameEvent =
   | { type: 'encalhou'; foe: Foe } | { type: 'mergulhou'; foe: Foe }
   /** O golpe caiu na água em volta dele, e não nele. */
   | { type: 'abafou'; foe: Foe }
+  /** O chão rachou, caiu; e a arma de quem errou ficou presa nele. */
+  | { type: 'racha'; x: number; z: number } | { type: 'desaba'; x: number; z: number } | { type: 'prendeu'; foe: Foe }
   /** A corrida Lúmen acendeu. */
   | { type: 'lumen' }
   /** A vazante levou as pernas dele. */
@@ -297,7 +299,7 @@ export type Stage = 'caminho' | 'emboscada' | 'entrada' | 'onda' | 'pausa' | 'de
 
 /** Descansar num pouso: a que distância dá para sentar, quanto leva, e o que volta por segundo, em parte da vida e em lua. */
 /** Cair de uma ilha: quanto dura, em segundos, e o que custa de vida. Nunca mata. */
-export const PLUNGE = { time: 0.75, hurt: 12 } as const;
+export const PLUNGE = { time: 0.75, hurt: 12, /** Na luta com um chefe, a parte da vida que uma queda leva. */ fight: 0.16 } as const;
 export const REST = { near: 2, settle: 0.7, heal: 0.3, moon: 16 } as const;
 
 /** O que um caído deixou no chão. Fica lá até a lanterna o colher. */
@@ -311,6 +313,13 @@ const PATIENCE = 0.26;
 const QUEUE = 0.5;
 /** Pausa do mundo num acerto: é o peso do golpe. */
 const STOP = { light: 0.045, heavy: 0.1 } as const;
+
+/** A que altura vai quem salta, no meio do salto: só para quem desenha, porque as regras já o levam pelo chão. */
+export function aloft(f: Foe): number {
+  if (f.state !== 'golpe') return 0;
+  const b = blowOf(f), from = b.from * 0.62;
+  return b.leap && f.t > from && f.t < b.from ? 3.6 * Math.sin((Math.PI * (f.t - from)) / (b.from - from)) : 0;
+}
 
 export class Fight {
   hero: Hero;
@@ -441,6 +450,7 @@ export class Fight {
       if (this.nine && b.calm > POSTURE.bossWait) b.hurt = Math.max(0, b.hurt - POSTURE.bossBack * dt);
     }
     this.place.land?.tick?.(dt);
+    for (const s of this.place.land?.drops?.() ?? []) this.events.push({ type: 'desaba', x: s.x, z: s.z });
     if (this.nine) this.chase(dt);
     this.moveHero(dt, orders);
     this.magic(dt);
@@ -649,7 +659,8 @@ export class Fight {
     const { land } = this.place;
     if (h.act?.kind === 'despenca') {
       if ((h.act.t += dt) < PLUNGE.time) return;
-      Object.assign(h, { ...this.solid, act: null, speed: 0, safe: 1, life: Math.max(1, h.life - PLUNGE.hurt) });
+      // O chão de onde ele caiu pode não estar mais lá. E no meio da luta com um chefe a queda custa caro.
+      Object.assign(h, { ...(land?.steady?.(this.solid) ?? this.solid), act: null, speed: 0, safe: 1, life: Math.max(1, h.life - Math.max(PLUNGE.hurt, this.lord ? PLUNGE.fight * this.might.life : 0)) });
       this.events.push({ type: 'volta' });
       return;
     }
@@ -1424,7 +1435,8 @@ export class Fight {
 
   /** Quem tem cristais no corpo: o golpe vai para o mais perto de quem bate, e o corpo só leva a casca dele. Devolve quanto o corpo leva. */
   private chip(t: Foe, damage: number): number {
-    const { gems, swims } = FOES[t.kind];
+    const { gems, swims, hide } = FOES[t.kind];
+    if (hide && t.state !== 'aparado') { this.events.push({ type: 'abafou', foe: t }); return Math.max(1, Math.round(damage * hide)); }
     if (swims && !t.dry) { this.events.push({ type: 'abafou', foe: t }); return Math.max(1, Math.round(damage * swims)); }
     if (!gems || !t.gems.some((v) => v > 0)) return damage;
     const dx = this.hero.x - t.x, dz = this.hero.z - t.z, side = dx * Math.cos(t.heading) - dz * Math.sin(t.heading), front = dx * Math.sin(t.heading) + dz * Math.cos(t.heading), far = (i: number) => Math.hypot(gems.at[i]![0] - side, gems.at[i]![2] - front);
@@ -1719,8 +1731,18 @@ export class Fight {
         }
       } else if (b.shape === 'baque') {
         const lock = b.from * 0.62;
-        if (f.t >= lock && was < lock) { f.spot = { x: f.x + Math.sin(f.heading) * b.ahead!, z: f.z + Math.cos(f.heading) * b.ahead! }; this.events.push({ type: 'alvo', ...f.spot, radius: b.radius!, time: b.from - lock }); }
-        if (f.t >= b.from && was < b.from && f.spot) { this.events.push({ type: 'pancada', ...f.spot, radius: b.radius! }); if (distance(f.spot, h) < b.radius! + HERO.radius * 0.6) this.strike(this.force(f), distance(f, h) > 0.05 ? toward(f, h) : f.heading, f, true); }
+        if (f.t >= lock && was < lock) { f.spot = b.leap ? this.place.land?.steady?.(h) ?? { x: h.x, z: h.z } : { x: f.x + Math.sin(f.heading) * b.ahead!, z: f.z + Math.cos(f.heading) * b.ahead! }; this.events.push({ type: 'alvo', ...f.spot, radius: b.radius!, time: b.from - lock }); }
+        // No ar ele passa por cima do que faltar de chão.
+        if (b.leap && f.spot && f.t > lock && was < b.from) { const k = Math.min(1, (f.t - Math.max(was, lock)) / Math.max(1e-6, b.from - Math.max(was, lock))); f.x += (f.spot.x - f.x) * k; f.z += (f.spot.z - f.z) * k; f.speed = 0; if (f.t < b.from) return; before.x = f.x; before.z = f.z; }
+        if (f.t >= b.from && was < b.from && f.spot) {
+          const full = h.life;
+          this.events.push({ type: 'pancada', ...f.spot, radius: b.radius! });
+          if (distance(f.spot, h) < b.radius! + HERO.radius * 0.6) this.strike(this.force(f), distance(f, h) > 0.05 ? toward(f, h) : f.heading, f, true);
+          if (b.stuck) {
+            for (const s of this.place.land?.crack?.(f.spot, f, f.life < f.most * KEEPER_WAY.rage ? 2 : 1) ?? []) this.events.push({ type: 'racha', x: s.x, z: s.z });
+            if (h.life === full && (f.state as string) === 'golpe') { f.open = b.stuck; this.shift(f, 'aparado'); this.events.push({ type: 'prendeu', foe: f }); }
+          }
+        }
       } else if (b.shape === 'raiz') {
         // Marca o chão onde ele está, e as raízes saem ali: quem continua andando já saiu.
         const lock = b.from * 0.4;
@@ -1786,7 +1808,9 @@ export class Fight {
     }
     f.speed = speed;
     if (k.swims) { this.swim(f, dt); return; }
-    const to = this.settle(before, { x: before.x + dx, z: before.z + dz }, k.radius);
+    let to = this.settle(before, { x: before.x + dx, z: before.z + dz }, k.radius);
+    // O chão sumiu debaixo dele: dá um passo para o que sobrou.
+    if (k.hide && this.place.land?.hollow?.(to.x, to.z)) { const s = this.place.land.steady!(to), d = distance(s, to) || 1, go = Math.min(d, 9 * dt); to = { x: to.x + ((s.x - to.x) / d) * go, z: to.z + ((s.z - to.z) / d) * go }; }
     f.x = to.x;
     f.z = to.z;
   }
@@ -1842,6 +1866,8 @@ export class Fight {
       if (away > 6) return away < 9 && roll < (bare ? 0.35 : 0.6) ? DRAGON_BLOWS.sopro : DRAGON_BLOWS.carga;
       return close ? (roll < 0.52 ? DRAGON_BLOWS.garra : roll < 0.8 ? DRAGON_BLOWS.baque : DRAGON_BLOWS.sopro) : 0;
     }
+    // Perto, varre ou desce a árvore; longe, ou com um buraco no meio, salta ou chama a raiz.
+    if (f.kind === 'pomareiro') { const roll = this.roll(); return close ? (roll < 0.42 ? KEEPER_BLOWS.varrida : KEEPER_BLOWS.marreta) : away > 6.4 || f.t > KEEPER_WAY.wait ? (roll < 0.62 ? KEEPER_BLOWS.salto : KEEPER_BLOWS.raiz) : 0; }
     // Na bacia: perto, morde ou cai de peito; longe, o jato, ou a água debaixo de quem foge.
     if (f.kind === 'leviata') { const roll = this.roll(); return close ? (roll < 0.45 ? LEVIATHAN_BLOWS.mordida : roll < 0.8 ? LEVIATHAN_BLOWS.queda : LEVIATHAN_BLOWS.jato) : away < 9 && roll < 0.6 ? LEVIATHAN_BLOWS.jato : LEVIATHAN_BLOWS.jorro; }
     // Quem canta escolhe pela falta: canta quando há quem ouvir, chama a raiz de longe, e de perto usa o cajado.

@@ -12,7 +12,7 @@ import { GATHER, type Boss, DASH, Fight, FOES, type GameEvent, HERO, type Orders
 
 const STILL: Orders = { x: 0, z: 0 }, STEP = 1 / 60;
 const run = (f: Fight, time: number, orders: Orders = STILL): GameEvent[] => { const seen: GameEvent[] = []; for (let t = 0; t < time - 1e-9; t += STEP) { f.update(STEP, t === 0 ? orders : { x: orders.x, z: orders.z }); seen.push(...f.events); } return seen; };
-const rich = () => Object.assign(freshJourney(), { coins: 1e5, sparks: 1e6, bag: Object.fromEntries(LOOTS.map((l) => [l, 99])) as ReturnType<typeof freshJourney>['bag'], diary: { ...freshDiary(), done: PAGES.map((p) => p.id) } });
+const rich = () => Object.assign(freshJourney(), { coins: 2e5, sparks: 1e6, bag: Object.fromEntries(LOOTS.map((l) => [l, 99])) as ReturnType<typeof freshJourney>['bag'], diary: { ...freshDiary(), done: PAGES.map((p) => p.id) } });
 /** Um bruto quieto à frente do herói, no meio da arena. */
 function duel(place: Place = MOON) {
   const f = new Fight(MOON.start, 7, place);
