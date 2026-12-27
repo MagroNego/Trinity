@@ -110,6 +110,14 @@ void main() {
       surface = texelFetch(tDetailGlyph, d / uFine, 0);
       small = true;
     }
+    // A chuva passa por cima da letra fina como passa pela grande: só onde é mais clara, sem furar contorno nem cobrir o personagem.
+    if (uRaining && small && !actor) {
+      vec4 drop = texelFetch(tDrop, cell, 0);
+      if (drop.a > 0.0 && int(surface.g * 255.0 + 0.5) != MODE_contour) {
+        float wet = texelFetch(tSheet, ivec2(int(drop.a - 0.5) * uCell.x, 0) + local, 0).r;
+        if (wet * max(drop.r, max(drop.g, drop.b)) > ink * max(color.r, max(color.g, color.b))) { ink = wet; color = drop.rgb; loose = 0.0; }
+      }
+    }
   } else {
     // A chuva usa a grade do cenário e nunca cobre o personagem: a silhueta dele vem primeiro.
     vec4 glyph = texelFetch(tSceneGlyph, cell, 0);

@@ -150,6 +150,8 @@ describe('tudo ligado ao mesmo tempo', () => {
     const r = await call('reconstruct', 'm', t, false, true, mood);
     expect(r.actorPixels).toBeGreaterThan(1000);
     expect(r.raindrops).toBeGreaterThan(200);
+    // E também sobre a letra fina: com o mundo inteiro nela, a chuva sumiria.
+    expect(r.overFine).toBeGreaterThan(200);
     expect(r.maxDiff).toBeLessThanOrEqual(1.01);
     expect(r.contourInVolume! + r.volumeInContour!).toBe(0);
   }, 60_000);
