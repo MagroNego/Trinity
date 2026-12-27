@@ -147,7 +147,7 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
   engine.renderer.readRenderTargetPixels(engine.mask!, 0, 0, cells.scenery.cols, cells.scenery.rows, mask);
   const bg = [0x07, 0x08, 0x0b].map((v) => v / 255);
   // A chuva troca a célula do cenário quando é mais clara que ela, menos nos contornos.
-  let raindrops = 0;
+  let raindrops = 0, overFine = 0;
   const { rain: wet, scenery: dry } = cells, seen = { ...dry, glyph: dry.glyph.slice(), ink: dry.ink.slice() };
   if (wet) for (let i = 0; i < wet.glyph.length; i += 4) {
     const peak = (c: Float32Array) => Math.max(c[i]!, c[i + 1]!, c[i + 2]!);
@@ -176,8 +176,14 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
     if (halo < 1) haloPixels++;
     if (grid === A) actorPixels++;
     if (grid === D && D) detailPixels++;
+    // Por cima da letra fina a chuva passa pixel a pixel: vence onde é mais clara, longe do personagem e fora dos contornos.
+    let drop: number[] | null = null;
+    if (wet && D && !actor && wet.glyph[place * 4 + 1] && D.cells.glyph[cellAt(D) * 4 + 1] && D.cells.glyph[cellAt(D) * 4 + 1] !== MODE.contour) {
+      const color = [0, 1, 2].map((k) => wet.ink[place * 4 + k]!), dot = wet.atlas.bitmapOf(wet.glyph[place * 4]!)[((y + S.at.y.offset) % S.h) * S.w + ((x + S.at.x.offset) % S.w)]! / 255;
+      if (dot * Math.max(...color) > ink * (grid ? Math.max(...[0, 1, 2].map((k) => layer.ink[at + k]! * halo)) : 0)) { drop = color; ink = dot; overFine++; }
+    }
     // O fundo da célula inteira leva uma sombra da cor dela; onde o glifo do cenário sumiu, fica o fundo dele.
-    const own = grid && [0, 1, 2].some((k) => layer.ink[at + k]!) ? [0, 1, 2].map((k) => layer.ink[at + k]! * halo) : [0, 1, 2].map((k) => cells.scenery.ink[place * 4 + k]! * (1 - (engine.depth.halo * mask[place * 4 + 2]!) / 255));
+    const own = drop ?? (grid && [0, 1, 2].some((k) => layer.ink[at + k]!) ? [0, 1, 2].map((k) => layer.ink[at + k]! * halo) : [0, 1, 2].map((k) => cells.scenery.ink[place * 4 + k]! * (1 - (engine.depth.halo * mask[place * 4 + 2]!) / 255)));
     // Material de fundo cheio: a cor dele enche a célula, mesmo onde o glifo dela sumiu, menos sob o personagem.
     const fine = D && D.cells.glyph[cellAt(D) * 4 + 1] ? D : null, under = (fine ?? S).cells, spot = fine ? cellAt(fine) * 4 : place * 4;
     const fill = grid === A || under.glyph[spot + 1] !== MODE.volume ? 0 : engine.materials.all[rowAt(under.glyph, spot)]!.fill;
@@ -196,11 +202,11 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
     const ground = fill ? blend(fine ?? S, rowAt(under.glyph, spot)).map((v) => v * (1 - (engine.depth.halo * mask[place * 4 + (fine ? 3 : 2)]!) / 255) * fill) : own.map((v) => v * engine.wash);
     if (fill) filled++;
     for (let k = 0; k < 3; k++) {
-      const expected = 255 * ((bg[k]! + ground[k]!) * (1 - ink) + layer.ink[at + k]! * halo * ink);
+      const expected = 255 * ((bg[k]! + ground[k]!) * (1 - ink) + (drop ? drop[k]! : layer.ink[at + k]! * halo) * ink);
       maxDiff = Math.max(maxDiff, Math.abs(expected - image.px[(y * image.w + x) * 4 + k]!));
     }
   }
-  return { filled, maxDiff, actorPixels, detailPixels, haloPixels, raindrops, ...wrong };
+  return { filled, maxDiff, actorPixels, detailPixels, haloPixels, raindrops, overFine, ...wrong };
 }
 
 /**
