@@ -156,7 +156,7 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
     seen.glyph.set(wet.glyph.subarray(i, i + 4), i);
     seen.ink.set(wet.ink.subarray(i, i + 4), i);
   }
-  let filled = 0, maxDiff = 0, actorPixels = 0, detailPixels = 0, haloPixels = 0;
+  let ties = 0, filled = 0, maxDiff = 0, actorPixels = 0, detailPixels = 0, haloPixels = 0;
   const wrong = { contourInVolume: 0, volumeInContour: 0 };
   for (const c of Object.values(cells)) for (let i = 0; i < c.cols * c.rows; i++) {
     const contour = CONTOUR_GLYPHS.includes(CHARSET[c.glyph[i * 4]!]!), mode = c.glyph[i * 4 + 1];
@@ -180,7 +180,10 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
     let drop: number[] | null = null;
     if (wet && D && !actor && wet.glyph[place * 4 + 1] && D.cells.glyph[cellAt(D) * 4 + 1] && D.cells.glyph[cellAt(D) * 4 + 1] !== MODE.contour) {
       const color = [0, 1, 2].map((k) => wet.ink[place * 4 + k]!), dot = wet.atlas.bitmapOf(wet.glyph[place * 4]!)[((y + S.at.y.offset) % S.h) * S.w + ((x + S.at.x.offset) % S.w)]! / 255;
-      if (dot * Math.max(...color) > ink * (grid ? Math.max(...[0, 1, 2].map((k) => layer.ink[at + k]! * halo)) : 0)) { drop = color; ink = dot; overFine++; }
+      const wetter = dot * Math.max(...color), under = ink * (grid ? Math.max(...[0, 1, 2].map((k) => layer.ink[at + k]! * halo)) : 0);
+      // Iguais a menos de um décimo de nível de cor, a placa e esta conta podem arredondar cada uma para um lado: as duas respostas valem.
+      if (dot && under && Math.abs(wetter - under) < 0.1 / 255) { ties++; continue; }
+      if (wetter > under) { drop = color; ink = dot; overFine++; }
     }
     // O fundo da célula inteira leva uma sombra da cor dela; onde o glifo do cenário sumiu, fica o fundo dele.
     const own = drop ?? (grid && [0, 1, 2].some((k) => layer.ink[at + k]!) ? [0, 1, 2].map((k) => layer.ink[at + k]! * halo) : [0, 1, 2].map((k) => cells.scenery.ink[place * 4 + k]! * (1 - (engine.depth.halo * mask[place * 4 + 2]!) / 255)));
@@ -206,7 +209,7 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
       maxDiff = Math.max(maxDiff, Math.abs(expected - image.px[(y * image.w + x) * 4 + k]!));
     }
   }
-  return { filled, maxDiff, actorPixels, detailPixels, haloPixels, raindrops, overFine, ...wrong };
+  return { ties, filled, maxDiff, actorPixels, detailPixels, haloPixels, raindrops, overFine, ...wrong };
 }
 
 /**
