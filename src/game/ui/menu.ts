@@ -14,6 +14,8 @@ import { type Arch, blade, dusk, letters, LOOKS, moon, star, thread, wall } from
 import { type Action, DEFAULT_KEYS, keyMark, LANTERN, keyName, PAD, PAD_QUICK, rebind, save, type Settings, ZOOM } from './settings';
 import type { Skin } from './skin';
 import type { Good } from '../pantry';
+import { assign } from '../journey';
+import { GOODS } from '../pantry';
 import { type Art, bodyRows, cardOf, churchRows, coins, type Desk, lootRows, pantryRows, type Row, sellRows, shopRows, sparks, sums, towerRows } from './trade';
 
 export type ScreenName = 'titulo' | 'capitulos' | 'opcoes' | 'controles' | 'pausa' | 'combos' | 'derrota' | 'vitoria' | 'loja' | 'vender' | 'equipamento' | 'lanterna' | 'igreja' | 'torre';
@@ -143,8 +145,18 @@ export class Menu {
   private tab = 0;
   /** Troca de parte. */
   private turnTab(to: number): void { if (this.now !== 'equipamento') return; this.tab = (to + TABS.length) % TABS.length; this.remembered.delete('equipamento'); this.host.sound('passaItem'); this.draw(); }
-  /** Uma tecla antes de virar passo: na bolsa, Q e E passam de uma parte à outra. */
-  raw(code: string): boolean { if (this.now !== 'equipamento' || (code !== 'KeyQ' && code !== 'KeyE')) return false; this.turnTab(this.tab + (code === 'KeyE' ? 1 : -1)); return true; }
+  /** Uma tecla antes de virar passo: na bolsa, Q e E passam de uma parte à outra, e as teclas rápidas ficam com a poção escolhida, ou a soltam. */
+  raw(code: string): boolean {
+    if (this.now !== 'equipamento') return false;
+    if (code === 'KeyQ' || code === 'KeyE') { this.turnTab(this.tab + (code === 'KeyE' ? 1 : -1)); return true; }
+    const { keys } = this.settings, key = keys.rapida1.includes(code) ? 0 : keys.rapida2.includes(code) ? 1 : null, id = this.tab === 1 ? GOODS[this.at] : undefined, { journey } = this.host;
+    if (key === null || !id) return false;
+    assign(journey, key, journey.quick[key] === id ? null : id);
+    this.host.changed();
+    this.mark('feito');
+    this.refresh();
+    return true;
+  }
   button(i: number): boolean { if (this.now !== 'equipamento' || (i !== 4 && i !== 5)) return false; this.turnTab(this.tab + (i === 5 ? 1 : -1)); return true; }
   /** Com quem ele fala, e quantas vezes já falou com cada um. */
   private who: NeighborId = 'mirela';

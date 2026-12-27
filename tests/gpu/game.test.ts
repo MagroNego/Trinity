@@ -306,7 +306,10 @@ describe('o refúgio', () => {
     expect(await page.locator('.linha.on .gotica').textContent()).toBe('Seiva de bétula');
     // Setenta moedas dão para duas seivas, de vinte e quatro. A terceira não sai.
     const purse = () => page.evaluate("JSON.parse(localStorage.getItem('trinity.jornada.1')).coins");
+    const seats = () => page.evaluate("[...document.querySelectorAll('.linha')].map((e) => Math.round(e.getBoundingClientRect().top))"), still = await seats();
     for (const left of [46, 22, 22]) { await page.keyboard.press('Enter'); await play(page, 0.3); expect(await purse()).toBe(left); }
+    // Comprar acende a linha, e não a tira do lugar.
+    expect(await seats()).toEqual(still);
     await page.keyboard.press('Escape');
     await play(page, 0.5);
     await page.keyboard.press('KeyI');
@@ -322,6 +325,12 @@ describe('o refúgio', () => {
     await page.keyboard.press('Enter');
     await play(page, 0.3);
     expect(await page.locator('.linha.on .valor').textContent()).toBe('tecla 2  5');
+    // As próprias teclas escolhem, e nada sai do lugar; ela não some do painel quando acaba.
+    const rows = await seats();
+    await page.keyboard.press('Digit3');
+    await play(page, 0.3);
+    expect(await page.locator('.linha.on .valor').textContent()).toBe('tecla 3  5');
+    expect(await seats()).toEqual(rows);
     expect(errors).toEqual([]);
     await page.close();
   }, 90_000);

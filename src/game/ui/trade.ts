@@ -171,7 +171,7 @@ export function pantryRows({ journey: j, done, deny }: Desk, use: (id: Good) => 
     return {
       name, item: () => id, turn, off: () => !j.pantry[id],
       value: () => `${taken() ? `<i>faz efeito, ${clock(taken())}</i>  ` : ''}${KEYS.map((k) => (on() === k ? `<b class="usa">tecla ${mark(k)}</b>  ` : '')).join('')}${j.pantry[id] || 'nenhum'}`,
-      about: () => `${about}\n${j.pantry[id] ? 'Confirme para tomar agora. Para os lados, escolhe a tecla rápida.' : 'Firmina faz no Refúgio.'}`,
+      about: () => `${about}\n${j.pantry[id] ? 'Confirme para tomar agora.' : 'Acabou. Firmina faz no Refúgio.'} ${/RB/.test(mark(0)) ? 'Para os lados, escolhe a tecla rápida.' : `Aperte ${mark(0)} ou ${mark(1)} para pôr nessa tecla.`}`,
       go() { if (!j.pantry[id]) return deny(); if (use(id)) deny(); else done(); },
     };
   });
