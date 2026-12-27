@@ -6,6 +6,8 @@
  */
 import { CatmullRomCurve3, Vector3 } from 'three';
 
+/** Quem se enfrenta. Os números de cada um estão em `src/game/foes.ts`. */
+export type FoeKind = 'guerreiro' | 'lanceiro' | 'bruto' | 'lobo' | 'encharcado' | 'glacial' | 'cervo' | 'cervo-chuva' | 'cervo-neve' | 'urso' | 'urso-chuva' | 'urso-neve';
 export interface Point { readonly x: number; readonly z: number }
 type Uv = readonly [u: number, v: number];
 /** Do alto para a foz: lugar, meia largura e velocidade da água. */
@@ -17,7 +19,7 @@ export interface BridgeDef { readonly id: string; readonly name: string; readonl
 export interface FordDef { readonly id: string; readonly at: Uv; readonly half: number }
 /** Bloco que ninguém atravessa: uma casa, um morro. `turn` 0 fica de frente para quem olha. */
 export interface BlockDef { readonly at: Uv; readonly half: Uv; readonly turn?: number }
-export interface CampDef { readonly id: string; readonly at: Uv; readonly foes: readonly (readonly [kind: 'guerreiro' | 'lanceiro' | 'bruto' | 'lobo' | 'glacial', du: number, dv: number])[]; readonly wake?: number }
+export interface CampDef { readonly id: string; readonly at: Uv; readonly foes: readonly (readonly [kind: FoeKind, du: number, dv: number])[]; readonly wake?: number }
 /** Um lugar de caça: grupos de pé, cada um no seu posto, que voltam `every` segundos depois de o último deles cair. `life`, `harm` e `gain` são a vida, o dano e o que rendem, perto do resto da terra. */
 export interface RoundDef { readonly id: string; readonly every: number; readonly life: number; readonly harm: number; readonly gain: number; readonly packs: readonly { readonly at: Uv; readonly foes: CampDef['foes'] }[] }
 /** Raio em volta de um posto onde não nasce árvore nem pedra. */
@@ -100,7 +102,7 @@ export interface Plant { readonly kind: PlantKind; readonly x: number; readonly 
 export interface Bridge extends Point { readonly id: string; readonly name: string; /** Direção de quem atravessa. */ readonly dx: number; readonly dz: number; readonly length: number; readonly width: number; readonly gap: number }
 export interface Mark extends Point { readonly id: string; readonly kind: MarkKind; readonly name: string; readonly clear: number; readonly secret: boolean }
 interface Block extends Point { readonly hx: number; readonly hz: number; readonly cos: number; readonly sin: number }
-export interface Camp extends Point { /** Já pode acordar? Sem isto, sempre. */ ready?: () => boolean; readonly id: string; readonly wake: number; readonly foes: readonly (readonly [kind: 'guerreiro' | 'lanceiro' | 'bruto' | 'lobo' | 'glacial', dx: number, dz: number])[] }
+export interface Camp extends Point { /** Já pode acordar? Sem isto, sempre. */ ready?: () => boolean; readonly id: string; readonly wake: number; readonly foes: readonly (readonly [kind: FoeKind, dx: number, dz: number])[] }
 
 export interface Pack extends Point { readonly id: string; readonly foes: Camp['foes'] }
 export interface Round { readonly id: string; readonly every: number; readonly life: number; readonly harm: number; readonly gain: number; readonly packs: readonly Pack[] }

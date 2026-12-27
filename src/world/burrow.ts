@@ -1,5 +1,5 @@
 /** Uma masmorra cavada, só em números: salas e corredores numa grade de um metro. Serve às regras, a quem monta as paredes e ao mapa. */
-import type { Camp, Point } from './land';
+import type { Camp, FoeKind, Point } from './land';
 
 export interface BurrowDef {
   readonly id: string;
@@ -9,7 +9,7 @@ export interface BurrowDef {
   readonly rects: readonly (readonly [i: number, j: number, wide: number, deep: number])[];
   /** O que se contorna: lugar e raio, na grade. */
   readonly posts: readonly (readonly [i: number, j: number, r: number])[];
-  readonly camps: readonly { readonly id: string; readonly at: readonly [i: number, j: number]; readonly wake?: number; readonly foes: readonly (readonly [kind: 'guerreiro' | 'lanceiro' | 'bruto' | 'lobo' | 'glacial', di: number, dj: number])[] }[];
+  readonly camps: readonly { readonly id: string; readonly at: readonly [i: number, j: number]; readonly wake?: number; readonly foes: readonly (readonly [kind: FoeKind, di: number, dj: number])[] }[];
 }
 const key = (i: number, j: number) => i * 4096 + j;
 

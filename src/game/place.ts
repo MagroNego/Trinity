@@ -1,5 +1,5 @@
 /** Onde fica cada coisa do percurso, em metros. Só números: servem às regras e a quem monta o cenário. */
-import type { Camp, Round } from '../world/land';
+import type { Camp, FoeKind, Round } from '../world/land';
 import { type Guardian, VALKYRIE_GUARD } from './guardians';
 
 export interface Spot { readonly x: number; readonly z: number }
@@ -28,7 +28,7 @@ export const POSTS: readonly (Spot & { readonly r: number })[] = [...STONES.map(
 export const LEASH = 2.4;
 
 /** Quem vem lutar, por onda. */
-export type FoeKind = 'guerreiro' | 'lanceiro' | 'bruto' | 'lobo' | 'glacial';
+export type { FoeKind };
 
 /** Um lugar do jogo, só em números: um caminho que termina numa arena redonda. As regras não sabem mais nada dele. */
 export interface Place {
