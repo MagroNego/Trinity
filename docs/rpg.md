@@ -91,13 +91,20 @@ os números de cada bicho em `src/game/foes.ts`.
 | Pasto das Galhadas | 4 a 7 | Cervos de brasa, e lobos atrás deles | 28 s | Pontas de galhada, brasa mansa |
 | Barranca do Musgo | 7 a 10 | Ursos de musgo; um grupo com lobos | 40 s | Couro de urso |
 | Várzea Afogada | 10 a 14 | Lobos, cervos e um urso, molhados | 36 s | Gota parada |
+| Mata do Coro | 14 a 18 | Druidas e as árvores que eles não deixam dormir | 40 s | Casca que anda, semente cantada |
 
 - **O cervo** pasta, e só briga se esbarram nele. Cava o chão, baixa a galhada e corre em linha reta: quem sai de lado o faz bater de cabeça no que houver atrás, e
   ele fica tonto. A brasa queima aos poucos; pisar na água a apaga.
 - **O urso** avisa, de pé, por pouco mais de um segundo. Quem recua é deixado em paz. Não sobe na Preamar, e o golpe de corpo inteiro não se apara: sai-se do círculo.
+- **O druida** não quer briga: fica a uns oito metros e canta. O canto, a cada 8,5 s, cura 10% de quem está em volta e por 7 s o faz bater 18% mais forte e andar mais
+  depressa. Entre um canto e outro chama raízes para debaixo de quem está longe: um círculo avisa, e quem fica nele apanha e perde o passo. A investida rasga a raiz.
+  Tem pouca vida e se interrompe com um golpe ou com o chute.
+- **A árvore** anda devagar, bate largo e se deixa cair com o corpo inteiro. Fica no caminho entre o herói e o druida. **O elo:** enquanto um druida do grupo vive, ela
+  leva metade do dano e fere 35% a mais, e se vê um fio de seiva entre os dois. Morto o druida, as folhas caem, ela fica 1,9 s de guarda aberta, e o que sobra é a força
+  dela mesma: ainda a que mais bate no Bosque. Os números estão em `BOND`, `SONG` e `SNARE` (`src/game/foes.ts`), e as provas em `tests/unit/grove.test.ts`.
 - **Molhados**, os três levam 22 de lua a cada golpe. No Passo há cervos e um urso brancos, que prendem o passo.
 - **O que se mediu**, com um jogador simulado que erra metade das esquivas, hesita e não usa poção, 15 minutos em cada lugar. No nível de entrada ele caiu 2 vezes na
-  Clareira, 9 no Pasto, 7 na Barranca e 10 na Várzea; no de saída, 0, 0, 0 e 1. `tests/unit/hunt.test.ts` cobra que cada grupo se vença no nível de entrada, e que não
+  Clareira, 9 no Pasto, 7 na Barranca, 10 na Várzea e 9 na Mata do Coro; no de saída, 0, 0, 0, 1 e 3. Na Mata do Coro isso é indo no druida primeiro. `tests/unit/hunt.test.ts` cobra que cada grupo se vença no nível de entrada, e que não
   caia depressa demais.
 
 ## O diário

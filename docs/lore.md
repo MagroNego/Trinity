@@ -44,6 +44,9 @@ Os **caídos** são soldados de outras dinastias que vieram buscar esses dons. N
 
 - **Cervos.** A galhada cai todo outono e nasce outra. No Bosque o outono não acaba: ela nunca caiu, e só cresce. Na ponta mora um fogo manso.
 - **Ursos.** Dormem no inverno, e o inverno não vem. Estão acordados há vinte anos. Não têm raiva: têm sono.
+- **Druidas.** O coro que, no fim do outono, cantava até a mata dormir, e só parava com a última folha no chão. Esperaram vinte anos por ela. Quando enfim
+  caiu, já não sabiam parar. Cada um leva uma semente na boca, para não perder o tom.
+- **Árvores despertas.** De tanto ouvir cantiga sem poder dormir, aprenderam a andar. A única que dorme é a pelada, e é em volta dela que o coro canta.
 - **Os da Várzea** apanham chuva há nove anos, e algumas gotas desistiram no meio do pelo. **Os do Passo** aprenderam a não entregar o calor que têm.
 
 ## A valquíria
