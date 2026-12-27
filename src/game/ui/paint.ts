@@ -244,7 +244,7 @@ export function flame(c: Cells, px: number, base: number, tall: number, wide: nu
     parts.push(part);
   };
   // As labaredas soltas ficam atrás de tudo: nascem na ponta, sobem e encolhem.
-  for (let i = 0; i < 2; i++) { const s = (t * 0.55 + i * 0.5) % 1, k = Math.sin(Math.PI * s) ** 0.7 * (0.25 + 0.75 * share), a = (wild(Math.floor(t * 0.55 + i * 0.5), i, 21) - 0.5) * girth * 1.1; add(base - high * (0.74 + 0.34 * s), high * 0.24 * k + 1, girth * 0.24 * k, (v) => a + Math.sin(t * 3 + i * 2 + v * 2) * girth * 0.12); }
+  for (let i = 0; i < 3; i++) { const s = (t * 0.55 + i / 3) % 1, k = Math.sin(Math.PI * s) ** 0.7 * (0.25 + 0.75 * share), a = (wild(Math.floor(t * 0.55 + i / 3), i, 21) - 0.5) * girth * 1.1; add(base - high * (0.74 + 0.34 * s), high * 0.24 * k + 1, girth * 0.24 * k, (v) => a + Math.sin(t * 3 + i * 2 + v * 2) * girth * 0.12); }
   const loose = parts.length;
   TONGUES.forEach(([lean, from, h, thick], i) => add(base - from * high, high * h * (0.84 + 0.32 * noise(t * 1.9, i * 5, 13)), girth * thick, (v) => girth * (lean * (0.7 + 0.5 * v) + (noise(v * 1.8 - t * 1.5, i * 3, 11) - 0.5) * 1.3 * Math.max(0, v) ** 1.2)));
   // De quem é cada célula: da língua mais à frente que passa por ela.
@@ -266,8 +266,18 @@ export function flame(c: Cells, px: number, base: number, tall: number, wide: nu
       c.ink(x, y, mark, mix(color, mix(MOONLIGHT, PALE, 0.35), rim ? 0.35 : 0.6), me < loose ? 0.85 : 1);
     } else c.ink(x, y, ramp(0.16 + 0.84 * heat, 0.5), color, me < loose ? 0.8 : 1);
   }
-  for (let i = 0; i < 6; i++) {
-    const s = (t * (0.35 + 0.3 * wild(i, 2)) + wild(i, 1)) % 1, a = (wild(i, 3) - 0.5) * girth * 1.9 + Math.sin(t * 1.7 + i * 2) * girth * 0.3 * s;
-    c.ink(Math.floor((px + a) / c.w), Math.floor((base - high * (0.5 + 0.75 * s)) / c.h), s < 0.35 ? '*' : s < 0.7 ? '+' : '.', mix(MOONLIGHT, PALE, 1 - s), Math.sin(Math.PI * s) * (0.3 + 0.7 * share));
+  // Fagulhas: sobem em caracol e se apagam. São mais, e vão mais alto, com a lua cheia.
+  const many = Math.round(7 + 13 * share);
+  for (let i = 0; i < many; i++) {
+    const turn = t * (0.3 + 0.34 * wild(i, 2)) + wild(i, 1), s = turn % 1, seed = Math.floor(turn) * 3 + i, a = (wild(seed, 3) - 0.5) * girth * 1.5 + Math.sin(s * 7 + i * 2.4) * girth * (0.16 + 0.34 * s);
+    c.ink(Math.floor((px + a) / c.w), Math.floor((base - high * (0.42 + (0.55 + 0.6 * wild(seed, 4)) * s)) / c.h), s < 0.3 ? '*' : s < 0.62 ? '+' : s < 0.85 ? "'" : '.', mix(MOONLIGHT, PALE, 1 - s), Math.sin(Math.PI * s) ** 0.7 * (0.4 + 0.6 * share));
+  }
+  // De tempo em tempo uma estrela abre ao lado dela e fecha.
+  for (let i = 0; i < 3; i++) {
+    const turn = t * 0.62 + i / 3, s = turn % 1, seed = Math.floor(turn) * 5 + i, k = Math.sin(Math.PI * Math.min(1, s * 2.2)), side = wild(seed, 8) < 0.5 ? -1 : 1;
+    if (s > 0.45 || share < 0.08) continue;
+    const x = Math.floor((px + side * girth * (0.95 + 0.5 * wild(seed, 6))) / c.w), y = Math.floor((base - high * (0.2 + 0.7 * wild(seed, 7))) / c.h);
+    c.ink(x, y, k > 0.6 ? '*' : '+', PALE, k);
+    if (k > 0.75) for (const [dx, dy, ch] of [[-1, 0, '-'], [1, 0, '-'], [0, -1, '|'], [0, 1, '|']] as const) c.ink(x + dx, y + dy, ch, MOONLIGHT, (k - 0.75) * 3.4);
   }
 }
