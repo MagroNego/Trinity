@@ -8,21 +8,17 @@ import type { AsciiMaterialDef } from 'glifo3d';
 import { part } from './lamps';
 
 export type Coat = 'lobo' | 'glacial';
-const PAINT: Record<Coat, Record<'pelo' | 'juba' | 'ventre' | 'focinho' | 'olho', string>> = {
-  lobo: { pelo: '#8c7660', juba: '#5e4b40', ventre: '#b8a184', focinho: '#4b3d37', olho: '#ffc861' },
-  glacial: { pelo: '#f1f5fb', juba: '#c3d2e8', ventre: '#ffffff', focinho: '#7d8ca6', olho: '#8fe6ff' },
-};
+/** Cor do pelo e da juba. */
+const PAINT: Record<Coat, readonly [pelo: string, juba: string]> = { lobo: ['#8c7660', '#574539'], glacial: ['#f1f5fb', '#b4c4dd'] };
 /**
- * Os materiais das feras são cinco vagas que mudam de cor conforme o bicho: o jogo inteiro tem 256, e duas espécies nunca dividem a mesma terra.
+ * Só o pelo e a juba são da fera, e mudam de cor conforme a terra: o jogo inteiro tem 256 materiais, e duas espécies nunca dividem a mesma. O
+ * resto é emprestado: osso no ventre, nas patas e nos dentes; nos olhos, brasa ou o gelo dos caídos.
  */
 export const wolfPaint = (coat: Coat): Record<string, AsciiMaterialDef> => {
-  const { pelo, juba, ventre, focinho, olho } = PAINT[coat], fur = { variety: 0, contour: 1, crease: 0.15, ...(coat === 'glacial' ? { gamma: 0.72 } : {}) } as const;
-  return {
-    'fera-pelo': { glyphs: '~s8', color: pelo, ink: [0.42, 1], ...fur }, 'fera-juba': { glyphs: '~x%', color: juba, ink: [0.42, 0.95], ...fur },
-    'fera-ventre': { glyphs: '~o8', color: ventre, ink: [0.45, 1], ...fur }, 'fera-focinho': { glyphs: '=o#', color: focinho, ink: [0.5, 1], ...fur },
-    'fera-olho': { glyphs: '#@', color: olho, core: '#ffffff', ink: [1, 1], variety: 0, contour: 0, crease: 0, glow: 2 },
-  };
+  const [pelo, juba] = PAINT[coat], fur = { variety: 0, contour: 1, crease: 0.15, ...(coat === 'glacial' ? { gamma: 0.72 } : {}) } as const;
+  return { 'fera-pelo': { glyphs: '~s8', color: pelo, ink: [0.42, 1], ...fur }, 'fera-juba': { glyphs: '~x%', color: juba, ink: [0.42, 0.95], ...fur } };
 };
+const SKIN = { pelo: 'fera-pelo', juba: 'fera-juba', ventre: 'osso', focinho: 'fera-juba', brasa: 'brasa', gelo: 'olho-morto' } as const;
 
 /** Tubo por anéis ao longo de z: `[z, y, meia largura, meia altura]`. As pontas fecham. */
 function hull(rows: readonly (readonly [z: number, y: number, w: number, h: number])[], around = 12): BufferGeometry {
@@ -54,10 +50,10 @@ interface Leg { side: number; hind: boolean; hip: Vector3; bones: Object3D[]; pa
 
 /** O que a pose lê de quem luta. */
 export interface Prey { state: string; t: number; x: number; z: number; heading: number; side: number }
-export interface Wolf { root: Group; update(f: Prey, dt: number, look: { x: number; z: number }): void; reset(f: Prey): void }
+export interface Wolf { root: Group; /** De que terra ele é: só os olhos trocam aqui; o pelo é do material. */ wear(coat: Coat): void; update(f: Prey, dt: number, look: { x: number; z: number }): void; reset(f: Prey): void }
 
 export function wolf(): Wolf {
-  const skin = (g: BufferGeometry[], name: keyof (typeof PAINT)['lobo']) => part(g.length > 1 ? mergeGeometries(g) : g[0]!, `fera-${name}`);
+  const skin = (g: BufferGeometry[], name: keyof typeof SKIN) => part(g.length > 1 ? mergeGeometries(g) : g[0]!, SKIN[name]);
   const root = new Group(), body = new Group(), chest = new Group(), hips = new Group(), neck = new Group(), head = new Group(), jaw = new Group(), tails = [new Group(), new Group(), new Group()];
   root.add(body); body.add(chest, hips); chest.add(neck); neck.add(head); head.add(jaw);
 
@@ -72,9 +68,10 @@ export function wolf(): Wolf {
   neck.add(skin([hull([[-0.08, -0.02, 0.15, 0.19], [0.10, 0.03, 0.135, 0.165], [0.27, 0.06, 0.105, 0.12]]), tuft([0.10, -0.03, 0.08], [1, -0.5, -0.9], 0.16, 0.06), tuft([-0.10, -0.03, 0.08], [-1, -0.5, -0.9], 0.16, 0.06), tuft([0.09, -0.02, 0.20], [1, -0.4, -0.9], 0.14, 0.05), tuft([-0.09, -0.02, 0.20], [-1, -0.4, -0.9], 0.14, 0.05)], 'pelo'),
     skin([0, 0.10, 0.19].map((z) => tuft([0, 0.13 + z * 0.12, z], [0, 1, -0.6], 0.17, 0.06)), 'juba'));
   head.position.set(0, 0.07, 0.27);
+  const eyes = (['brasa', 'gelo'] as const).map((name) => skin([ball(0.062, 0.045, 0.118, 0.019, 0.016, 0.02), ball(-0.062, 0.045, 0.118, 0.019, 0.016, 0.02)], name));
   head.add(skin([hull([[-0.10, 0, 0.09, 0.09], [0, 0.015, 0.115, 0.105], [0.10, 0.01, 0.10, 0.09], [0.17, -0.005, 0.062, 0.062]]), tuft([0.085, 0.09, -0.03], [0.30, 1, -0.10], 0.17, 0.052), tuft([-0.085, 0.09, -0.03], [-0.30, 1, -0.10], 0.17, 0.052)], 'pelo'),
     skin([hull([[0.13, -0.005, 0.062, 0.052], [0.25, -0.02, 0.048, 0.040], [0.34, -0.026, 0.036, 0.030]]), ball(0, -0.008, 0.352, 0.026, 0.022, 0.02)], 'focinho'),
-    skin([ball(0.062, 0.045, 0.118, 0.019, 0.016, 0.02), ball(-0.062, 0.045, 0.118, 0.019, 0.016, 0.02)], 'olho'),
+    ...eyes,
     skin([[0.026, 0.31], [-0.026, 0.31], [0.034, 0.24], [-0.034, 0.24]].map(([x, z]) => tuft([x!, -0.045, z!], [0, -1, 0], 0.048, 0.011)), 'ventre'));
   jaw.position.set(0, -0.045, 0.10);
   jaw.add(skin([hull([[0, -0.006, 0.050, 0.026], [0.12, -0.010, 0.036, 0.020], [0.21, -0.008, 0.026, 0.015]])], 'focinho'));
@@ -144,8 +141,10 @@ export function wolf(): Wolf {
     }
   };
 
+  const wear = (coat: Coat) => eyes.forEach((o, i) => { o.visible = (i === 1) === (coat === 'glacial'); });
+  wear('lobo');
   return {
-    root,
+    root, wear,
     reset(f) { Object.assign(was, { x: f.x, z: f.z }); yaw = f.heading; speed = turn = 0; Object.assign(at, { low: 0, pitch: 0, roll: 0, neck: 0.25, head: -0.2, jaw: 0, tail: 0, air: 0, reach: 0, limp: 0 }); root.rotation.set(0, yaw, 0); place(0); },
     update(f, dt, look) {
       if (dt <= 0) return;

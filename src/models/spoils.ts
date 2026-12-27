@@ -11,7 +11,6 @@ export const SPOIL_MATERIALS: Record<string, AsciiMaterialDef> = {
   'espolio-pano': { glyphs: 'xX', color: '#d0485e', core: '#ffc9b8', ink: [0.7, 1], variety: 0, ...flat, glow: 1.1 },
   'espolio-ferro': { glyphs: '=8', color: '#a9c1e8', core: '#ffffff', ink: [0.75, 1], variety: 0, ...flat, glow: 1.1 },
   'espolio-placa': { glyphs: '=o#', color: '#c08a5c', core: '#ffe0b4', ink: [0.7, 1], variety: 0, ...flat, glow: 1 },
-  'espolio-presa': { glyphs: '=8', color: '#e2d3b4', core: '#ffffff', ink: [0.8, 1], variety: 0, ...flat, glow: 1.1 },
   'espolio-pluma': { glyphs: '~8', color: '#dfe8ff', core: '#ffffff', ink: [0.85, 1], variety: 0, ...flat, glow: 1.7 },
   'espolio-selo': { glyphs: 'o8', color: '#e8b04a', core: '#fff3c8', ink: [0.8, 1], variety: 0, ...flat, glow: 1.6 },
 };
@@ -30,7 +29,7 @@ const SHAPES: Readonly<Record<Loot, () => readonly [BufferGeometry, string]>> = 
   retalho: () => [rag(), 'espolio-pano'],
   ponta: () => [mergeGeometries([bare(new ConeGeometry(0.1, 0.46, 4).scale(1, 1, 0.4).translate(0, 0.1, 0)), bare(new CylinderGeometry(0.035, 0.03, 0.16, 6).translate(0, -0.2, 0))]).rotateZ(0.5), 'espolio-ferro'],
   placa: () => [mergeGeometries([bare(new BoxGeometry(0.36, 0.34, 0.06)).rotateZ(0.2), bare(new SphereGeometry(0.05, 6, 5).translate(0.1, 0.08, 0.05)), bare(new SphereGeometry(0.05, 6, 5).translate(-0.1, -0.08, 0.05))]), 'espolio-placa'],
-  presa: () => [mergeGeometries(Array.from({ length: 6 }, (_, i) => bare(new SphereGeometry(0.085 * (1 - i / 7), 7, 6).scale(1, 1.25, 1).translate(0.16 * Math.sin(i * 0.36), 0.2 - i * 0.085, 0)))).rotateZ(0.25), 'espolio-presa'],
+  presa: () => [mergeGeometries(Array.from({ length: 6 }, (_, i) => bare(new SphereGeometry(0.085 * (1 - i / 7), 7, 6).scale(1, 1.25, 1).translate(0.16 * Math.sin(i * 0.36), 0.2 - i * 0.085, 0)))).rotateZ(0.25), 'espolio-pluma'],
   pluma: () => [mergeGeometries([bare(new SphereGeometry(0.1, 8, 8).scale(1, 3, 0.3).translate(0, 0.1, 0)), bare(new CylinderGeometry(0.014, 0.01, 0.34, 5).translate(0, -0.28, 0))]).rotateZ(-0.45), 'espolio-pluma'],
   selo: () => [mergeGeometries([bare(new CylinderGeometry(0.2, 0.2, 0.05, 18).rotateX(Math.PI / 2)), bare(new TorusGeometry(0.2, 0.035, 5, 18)), bare(new OctahedronGeometry(0.09, 0).translate(0, 0, 0.05))]), 'espolio-selo'],
 };
