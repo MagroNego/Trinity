@@ -2,8 +2,8 @@
 import { FOLK, type NeighborId } from '../folk';
 import type { Door } from '../place';
 import { ELEMENTS } from '../guardians';
-import { type Journey, type Loot, LOOT } from '../journey';
-import { DASH, FERVOR, type Fight, type GameEvent, HERO } from '../rules';
+import { chestAt, type Journey, type Loot, LOOT } from '../journey';
+import { DASH, FERVOR, type Fight, type GameEvent, HERO, FOES } from '../rules';
 import { FLASK, MOVES } from '../skills';
 import { el } from './dom';
 import { type Cells, GOLD, ICE, mix, MOONLIGHT, NIGHT, PALE, type Rgb, rgb } from './cells';
@@ -37,6 +37,8 @@ const UP = '<svg class="maiuscula" viewBox="0 0 16 16"><path d="M8 1.5L14.6 8.6H
 const QUIET = { after: 4, left: 0.42 } as const;
 /** O que dá para fazer numa terra aberta, fora conversar. */
 const TOUCH: Readonly<Record<string, string>> = { arvore: 'colher o outono', seco: 'colher a chuva', degelo: 'colher o calor', moinho: 'examinar o moinho', raiz: 'examinar as raízes', roda: 'girar a roda', mirante: 'olhar a terra de cima', portao: 'abrir o portão', trancado: 'examinar o portão' };
+/** A cor do cristal de adamantita. */
+const ADAMANT = rgb('#46dcbc');
 export class Hud {
   readonly root = el('div', 'tela');
   /** Usa os nomes dos botões do controle. */
@@ -124,6 +126,7 @@ export class Hud {
       else if (e.type === 'bebeu') { if (!e.left) this.tell('acabaram os frascos: Firmina vende no Refúgio', 3.5); else if (e.left === FLASK.few) this.tell(`restam ${e.left} frascos`, 2.6); }
       else if (e.type === 'naoBebeu') { const p = this.powers.find((o) => o.id === 'frasco'); if (p) p.deny = 1; if (e.why === 'vazio') this.tell('sem frascos: Firmina vende no Refúgio', 2.4); else if (e.why === 'cheia') this.tell('a lua já está cheia'); }
       else if (e.type === 'gelou' || e.type === 'enraizou') this.shout('Passo preso');
+      else if (e.type === 'cristal') { if (FOES[e.foe.kind].chief) this.shout(e.left ? 'Cristal partido' : 'Sem proteção'); }
       else if (e.type === 'murchou') this.shout('O canto parou');
       else if (e.type === 'interrompeu') this.shout('Interrompeu');
       else if (e.type === 'quebrou') this.shout('Guarda quebrada');
@@ -181,8 +184,8 @@ export class Hud {
     for (const [k, v] of [['coins', coins], ['sparks', sparks]] as const) sum[k] = Math.abs(v - sum[k]) < 0.6 ? v : sum[k] + (v - sum[k]) * (1 - Math.exp(-7 * dt));
     this.write(this.purse, `<span class="moedas">${Math.round(sum.coins)}</span><span class="centelhas">${Math.round(sum.sparks)}</span>`);
     this.purse.classList.toggle('on', sum.t < PURSE || fight.stage === 'refugio');
-    const h = fight.hero, b = fight.boss, fade = 1 - Math.exp(-4 * dt);
-    for (const [bar, v] of [[this.life, h.life / fight.might.life], [this.foe, b ? b.life / b.guard.life : 1]] as const) { bar.now = Math.max(0, v); bar.ghost = v > bar.ghost ? v : bar.ghost + (v - bar.ghost) * fade; }
+    const h = fight.hero, b = fight.boss, { lord } = fight, fade = 1 - Math.exp(-4 * dt);
+    for (const [bar, v] of [[this.life, h.life / fight.might.life], [this.foe, b ? b.life / b.guard.life : lord ? lord.life / lord.most : 1]] as const) { bar.now = Math.max(0, v); bar.ghost = v > bar.ghost ? v : bar.ghost + (v - bar.ghost) * fade; }
     this.dry = !fight.flasks;
     // Gastou de uma vez, a chama se deita; voltou de uma vez, ela clareia. O que pinga aos poucos não conta.
     const { breath } = this, jump = h.moon - breath.last;
@@ -222,7 +225,7 @@ export class Hud {
     this.streak = Math.min(1, fight.streak.left / FERVOR.left);
     this.write(this.chain, fight.fervor ? `golpes  ·  lanterna ${FERVORS[fight.fervor]}` : 'golpes');
     this.chain.classList.toggle('on', this.combo > 1);
-    const { tale, big } = this, here = this.boss(fight), ease = (v: number, on: boolean, time: number) => Math.min(1, Math.max(0, v + (on ? dt : -dt) / time));
+    const { tale, big } = this, here = this.boss(fight) || !!lord, ease = (v: number, on: boolean, time: number) => Math.min(1, Math.max(0, v + (on ? dt : -dt) / time));
     tale.beat *= Math.exp(-9 * dt);
     tale.seen = ease(tale.seen, this.combo > 1, 0.3);
     this.seen = ease(this.seen, here, 0.6);
@@ -233,6 +236,10 @@ export class Hud {
       this.tone = element === 'gelo' ? ICE : mix(rgb(color), rgb(core), 0.35);
       this.lady.style.color = `rgb(${this.tone.map((v) => Math.round(v * 255)).join(' ')})`;
     }
+    // Quem é chefe sem ter arena: o nome, a cor do cristal, e quantos ainda o seguram.
+    if (lord) this.gems = lord.gems.map((v) => v > 0);
+    if (lord && this.last.get(this.lady) !== FOES[lord.kind].name) { this.write(this.lady, FOES[lord.kind].name); this.tone = ADAMANT; this.lady.style.color = '#a9f0dd'; }
+    if (b) this.gems = [];
     this.told.left -= dt;
     const say = this.told.left > 0 ? this.told.text : this.message(fight), title = this.headline(fight);
     this.note.classList.toggle('on', !!say);
@@ -292,6 +299,8 @@ export class Hud {
     if (cry.t < 1) { this.small.words(cry.text, m.cols / 2, Math.round(m.rows * 0.235), 0.5, Math.exp(-cry.t * 6), Math.min(1, (1 - cry.t) * 4), cry.t / 0.18); this.small.spread(); }
     // Abre do meio para as pontas.
     if (this.seen > 0) bossBar(m, width / 2, 6.3 * u, 64 * u * (1 - (1 - this.seen) ** 3), 1.9 * u, foe.now, foe.ghost, this.tone, time);
+    // Os cristais dele, embaixo da barra: aceso é o que ainda falta partir.
+    if (this.seen > 0.5) this.gems.forEach((on, i) => { const x = Math.round((width / 2 + (i - (this.gems.length - 1) / 2) * 2.9 * u) / m.w), y = Math.round((8.5 * u) / m.h), pulse = on ? 0.5 + 0.5 * Math.sin(time * 2.4 + i) : 0; for (const [dx, dy, ch] of [[0, -1, '^'], [-1, 0, '<'], [0, 0, on ? '8' : '.'], [1, 0, '>'], [0, 1, 'v']] as const) { m.tone(x + dx, y + dy, on ? mix(NIGHT, ADAMANT, 0.4 + 0.2 * pulse) : NIGHT, 0.85); m.ink(x + dx, y + dy, ch, on ? mix(ADAMANT, PALE, 0.35 * pulse) : mix(NIGHT, PALE, 0.3), this.seen); } });
     over(c);
     c.flush();
     m.flush();
@@ -319,6 +328,7 @@ export class Hud {
     for (const side of [-1, 1]) for (const [k, ch] of [side < 0 ? '>' : '<', '=', '-'].entries()) { const x = Math.round((f.x + side * 0.72 * f.wide) * u / c.w) + side * k; c.tone(x, y, NIGHT, 0.72 - 0.16 * k); c.ink(x, y, ch, color, 1 - 0.2 * k); }
   }
   private dry = false;
+  private gems: boolean[] = [];
   /** Quem está na briga: onde está a cabeça dele, quanto resta de vida, quanto da postura já se foi, se a guarda está aberta e se está marcado. */
   foes: readonly { id: number; x: number; y: number; life: number; k: number; open: boolean; hunt: boolean; big: boolean }[] = [];
   /** O rastro do que cada um acabou de perder. */
@@ -338,7 +348,7 @@ export class Hud {
     if (f.hero.act?.kind === 'descanso') return f.hero.act.t > 1 && f.hero.act.t < 5 ? 'ande para levantar' : '';
     if (f.place.ring) return f.since < 6 ? `suba até a porta acesa\n${key('falar')} pular a subida` : '';
     if (f.door && !f.near) return `${key('falar')} ${ENTER[f.door.to]}`;
-    if (f.near === 'arca' || f.near === 'bau') return this.emptied(f.place.id) ? 'a arca está vazia' : `${key('falar')} abrir a arca`;
+    if (f.near === 'arca' || f.near?.startsWith('bau')) return this.emptied(chestAt(f.near, f.place.id)) ? 'a arca está vazia' : `${key('falar')} abrir a arca`;
     if (f.near && TOUCH[f.near]) return f.hero.act?.kind === 'coleta' || (f.near === 'arvore' && f.place.freed?.()) || (f.near === 'seco' && f.place.freed?.('chuva')) || (f.near === 'degelo' && f.place.freed?.('neve')) ? '' : `${key('falar')} ${TOUCH[f.near]}`;
     if (f.seat && !(f.stage === 'refugio' && f.near)) return `${key('falar')} sentar e descansar`;
     if (f.stage === 'refugio') { const p = f.near ? FOLK[f.near as NeighborId] : null; return p ? `<span class="gotica quem">${p.name}</span>\n${key('falar')} ${p.ask}` : f.since > 3 && f.since < 11 && f.place.id === 'refugio' ? 'chegue perto de alguém para falar\na passagem da lua leva de volta à jornada' : ''; }

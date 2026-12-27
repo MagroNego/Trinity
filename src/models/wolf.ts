@@ -2,10 +2,10 @@
 import type { AsciiMaterialDef } from 'glifo3d';
 import { ball, type Beast, calmStates, hull, type Plan, quadruped, skin, tuft } from './quadruped';
 
-export type Coat = 'lobo' | 'encharcado' | 'glacial';
+export type Coat = 'lobo' | 'encharcado' | 'glacial' | 'lobo-veio';
 /** Cor do pelo e da juba. */
-const PAINT: Record<Coat, readonly [pelo: string, juba: string]> = { lobo: ['#8c7660', '#574539'], encharcado: ['#6f8496', '#3f5063'], glacial: ['#f1f5fb', '#b4c4dd'] };
-const EYES: Record<Coat, string> = { lobo: 'brasa', encharcado: 'olho-morto', glacial: 'olho-morto' };
+const PAINT: Record<Coat, readonly [pelo: string, juba: string]> = { lobo: ['#8c7660', '#574539'], encharcado: ['#6f8496', '#3f5063'], glacial: ['#f1f5fb', '#b4c4dd'], 'lobo-veio': ['#a79cc4', '#5c5278'] };
+const EYES: Record<Coat, string> = { lobo: 'brasa', encharcado: 'olho-morto', glacial: 'olho-morto', 'lobo-veio': 'olho-morto' };
 /** O pelo e a juba são de cada um. O resto é emprestado: osso no ventre, nas patas e nos dentes; nos olhos, brasa ou o gelo dos caídos. */
 export const WOLF_MATERIALS: Record<string, AsciiMaterialDef> = Object.fromEntries((Object.keys(PAINT) as Coat[]).flatMap((coat) => {
   const [pelo, juba] = PAINT[coat], fur = { variety: 0, contour: 1, crease: 0.15, ...(coat === 'glacial' ? { gamma: 0.72 } : {}) } as const;

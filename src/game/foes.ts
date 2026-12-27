@@ -4,16 +4,17 @@
 import type { FoeKind } from './place';
 
 /** A família: é dela que vem o jeito de lutar. */
-export type Clan = 'gente' | 'lobo' | 'cervo' | 'urso' | 'druida' | 'arvore';
+export type Clan = 'gente' | 'lobo' | 'cervo' | 'urso' | 'druida' | 'arvore' | 'dragao';
 /** O que um golpe deixa nele, conforme a terra: o gelo prende o passo, a brasa segue queimando, a chuva leva lua. */
 export type Touch = 'gelo' | 'brasa' | 'chuva';
 /**
  * Um golpe. `corte` pega quem está no leque à frente; `carga` corre em linha reta `run` metros, e o corpo é a arma; `baque` cai `ahead` metros à
  * frente e pega o que estiver em `radius`. `raiz` nasce no chão onde o herói estiver, de longe, e o prende; `canto` não fere: fortalece quem está em
- * volta. `near` e `far` são as distâncias de que ele sai.
+ * volta. `cauda` varre tudo em volta, menos o que está à frente dele; `sopro` dura de `from` a `to`, virando devagar atrás de quem foge. `near` e `far` são
+ * as distâncias de que ele sai.
  */
 export interface Blow {
-  readonly shape?: 'corte' | 'carga' | 'baque' | 'raiz' | 'canto';
+  readonly shape?: 'corte' | 'carga' | 'baque' | 'raiz' | 'canto' | 'cauda' | 'sopro';
   readonly from: number; readonly to: number; readonly end: number;
   readonly reach: number; readonly arc: number; readonly damage: number; readonly lunge: number;
   readonly run?: number; readonly ahead?: number; readonly radius?: number;
@@ -28,7 +29,16 @@ export interface FoeDef extends Blow {
   /** De que distância nota quem chega, num lugar de caça. Quem não é agressivo só se mexe quando se esbarra nele, ou quando apanha. */ readonly sight?: number;
   /** Antes de atacar ele avisa, por este tempo. Quem recua a tempo é deixado em paz. */ readonly warn?: number;
   readonly more?: readonly Blow[];
+  /** Quão depressa ele se vira, em radianos por segundo. Sem isto, 5. */ readonly turn?: number;
+  /** Chefe solto pelo mundo: tem a barra grande, a música de chefe, e não se dobra a golpe nenhum. */ readonly chief?: string;
+  readonly gems?: Gems;
 }
+/**
+ * Cristais de adamantita no corpo. Enquanto sobra um, o corpo só leva `shell` do dano; o golpe vai inteiro para o cristal mais perto de quem bate, que
+ * aguenta `life` da vida dele. Partido, o bicho cambaleia por `daze`; partido o último, cai aberto por `open`. `at` é o lugar de cada um no corpo: para o
+ * lado, para cima e para a frente, em metros.
+ */
+export interface Gems { readonly at: readonly (readonly [side: number, up: number, front: number])[]; readonly life: number; readonly shell: number; readonly daze: number; readonly open: number }
 const MAN = { clan: 'gente', tall: 2.05, chest: 1.1, tough: false } as const;
 // Os lobos: pouca vida, muita perna. O alcance é o da boca; o resto é o bote.
 const WOLF = { clan: 'lobo', tall: 1.45, chest: 0.75, tough: false, arc: 0.6, lunge: 0.4 } as const;
@@ -59,6 +69,23 @@ const DRUID = {
 const ROOTS = { shape: 'raiz', from: 1.05, to: 1.1, end: 1.7, reach: 0, arc: 0, lunge: 0, radius: 1.5, near: 2.6, far: 12.5 } as const;
 const CHANT = { shape: 'canto', from: 1.7, to: 1.75, end: 2.2, reach: 0, arc: 0, lunge: 0, damage: 0, radius: 10, near: 0, far: 40 } as const;
 
+/**
+ * O dragão que dormia no veio. Vira-se devagar, e é nisso que se ganha dele: quem dá a volta chega aos cristais de trás, e aí ele usa a cauda. De longe sopra
+ * ou vem correndo; se bate na parede, um cristal se parte sozinho.
+ */
+const DRAGON = {
+  clan: 'dragao', tall: 3.7, chest: 1.7, tough: true, radius: 1.45, speed: 3.1, rest: 1.05, grit: 99, sight: 7.5, warn: 1.9, turn: 1.75,
+  reach: 4.1, arc: 0.95, from: 0.72, to: 0.88, end: 1.5, lunge: 0.9,
+} as const;
+const DRAGON_MORE = [
+  { shape: 'baque', from: 1.25, to: 1.32, end: 2.2, reach: 0, arc: 0, lunge: 0, ahead: 1.9, radius: 3.7, near: 0, far: 5, damage: 39 },
+  { shape: 'cauda', from: 0.8, to: 1.02, end: 1.65, reach: 5.6, arc: 1.15, lunge: 0, near: 0, far: 5.6, damage: 29 },
+  { shape: 'sopro', from: 1.1, to: 2.7, end: 3.3, reach: 9.2, arc: 0.36, lunge: 0, near: 2, far: 9, damage: 15 },
+  { shape: 'carga', from: 1.05, to: 1.95, end: 2.9, reach: 0.5, arc: 0, lunge: 0, run: 14, near: 6, far: 16, damage: 42 },
+] as const satisfies readonly Blow[];
+/** Os golpes dele pelo nome, na ordem de `more`; zero é a garra. */
+export const DRAGON_BLOWS = { garra: 0, baque: 1, cauda: 2, sopro: 3, carga: 4 } as const;
+
 /** `lunge` é quanto ele avança no golpe. Depois de `grit` cortes seguidos ele para de recuar e revida: é hora de sair, aparar ou jogá-lo para cima. */
 export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
   guerreiro: { ...MAN, name: 'Guerreiro caído', life: 260, radius: 0.38, speed: 3.5, reach: 1.75, arc: 0.85, from: 0.4, to: 0.52, end: 1, damage: 15, rest: 0.8, lunge: 0.9, grit: 6 },
@@ -73,6 +100,13 @@ export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
   urso: { ...BEAR, name: 'Urso de musgo', life: 1250, damage: 29, more: [{ ...SLAM, damage: 41 }] },
   'urso-chuva': { ...BEAR, name: 'Urso do temporal', touch: 'chuva', life: 1400, damage: 31, more: [{ ...SLAM, damage: 44 }] },
   'urso-neve': { ...BEAR, name: 'Urso branco', touch: 'gelo', life: 1550, damage: 33, more: [{ ...SLAM, damage: 47 }] },
+  'lobo-veio': { ...WOLF, name: 'Lobo do veio', life: 210, radius: 0.38, speed: 5.5, reach: 1.3, from: 0.45, to: 0.59, end: 1, damage: 15, rest: 1, grit: 4 },
+  'urso-veio': { ...BEAR, name: 'Urso do veio', life: 1500, damage: 33, more: [{ ...SLAM, damage: 47 }], gems: { at: [[0, 1.75, 0.2]], life: 0.22, shell: 0.35, daze: 1.6, open: 1.9 } },
+  dragao: {
+    ...DRAGON, name: 'Dragão de Adamantita', chief: 'o veio que os mineiros cavaram respirava', life: 21000, damage: 30, more: DRAGON_MORE,
+    // Dois nos ombros, dois nos quadris, um no peito e um na raiz da cauda.
+    gems: { at: [[0.95, 2.1, 0.9], [-0.95, 2.1, 0.9], [0.95, 1.9, -1.2], [-0.95, 1.9, -1.2], [0, 1.5, 1.7], [0, 1.6, -2.1]], life: 0.075, shell: 0.12, daze: 1.1, open: 5 },
+  },
   druida: { ...DRUID, name: 'Druida do coro', life: 330, damage: 12, more: [{ ...ROOTS, damage: 17 }, CHANT] },
   arvore: { ...TREE, name: 'Árvore desperta', life: 1500, damage: 32, more: [{ ...STOMP, damage: 42 }] },
 };

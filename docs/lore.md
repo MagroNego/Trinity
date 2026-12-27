@@ -47,6 +47,8 @@ Os **caídos** são soldados de outras dinastias que vieram buscar esses dons. N
 - **Druidas.** O coro que, no fim do outono, cantava até a mata dormir, e só parava com a última folha no chão. Esperaram vinte anos por ela. Quando enfim
   caiu, já não sabiam parar. Cada um leva uma semente na boca, para não perder o tom.
 - **Árvores despertas.** De tanto ouvir cantiga sem poder dormir, aprenderam a andar. A única que dorme é a pelada, e é em volta dela que o coro canta.
+- **O Dragão de Adamantita.** Dormiu tanto encostado na pedra que a pedra cresceu nele. Os mineiros cavaram três anos atrás do outono, seguindo a raiz, e o veio que
+  achavam ser ferro era o dorso dele. Venderam lascas a Bastião e foram embora sem saber. **Os bichos do veio** beberam da água que passa por ali.
 - **Os da Várzea** apanham chuva há nove anos, e algumas gotas desistiram no meio do pelo. **Os do Passo** aprenderam a não entregar o calor que têm.
 
 ## A valquíria

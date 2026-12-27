@@ -36,7 +36,7 @@ export const LOOT: Readonly<Record<Loot, { name: string; many: string; price: nu
 };
 export const LOOTS = Object.keys(LOOT) as readonly Loot[];
 /** O que cada um deixa: moedas, centelhas, a chance de um despojo e, às vezes, algo mais raro no lugar dele. */
-export interface Spoil { readonly coins: number; readonly sparks: number; readonly loot: Loot; readonly chance: number; readonly rare?: readonly [loot: Loot, chance: number] }
+export interface Spoil { readonly coins: number; readonly sparks: number; readonly loot: Loot; readonly chance: number; readonly rare?: readonly [loot: Loot, chance: number]; /** Quantos despojos de uma vez. */ readonly count?: number }
 export const SPOILS: Readonly<Record<FoeKind, Spoil>> = {
   guerreiro: { coins: 4, sparks: 10, loot: 'retalho', chance: 0.45 },
   lanceiro: { coins: 5, sparks: 12, loot: 'ponta', chance: 0.45 },
@@ -50,6 +50,9 @@ export const SPOILS: Readonly<Record<FoeKind, Spoil>> = {
   urso: { coins: 5, sparks: 52, loot: 'couro', chance: 0.8, rare: ['brasa', 0.12] },
   'urso-chuva': { coins: 6, sparks: 62, loot: 'couro', chance: 0.85, rare: ['gota', 0.25] },
   'urso-neve': { coins: 7, sparks: 74, loot: 'couro', chance: 0.9, rare: ['geada', 0.28] },
+  'lobo-veio': { coins: 3, sparks: 24, loot: 'presa', chance: 0.55, rare: ['adamantita', 0.008] },
+  'urso-veio': { coins: 10, sparks: 92, loot: 'couro', chance: 0.9, rare: ['adamantita', 0.07] },
+  dragao: { coins: 420, sparks: 1500, loot: 'adamantita', chance: 1, count: 3 },
   druida: { coins: 9, sparks: 48, loot: 'semente', chance: 0.32 },
   arvore: { coins: 6, sparks: 66, loot: 'casca', chance: 0.5 },
 };
@@ -72,22 +75,25 @@ export interface Gift {
   /** Quanto as skills batem a mais na postura. */ heavy?: number;
   /** Chance de golpe crítico a mais. */ crit?: number;
 }
-export interface Item extends Gift { id: string; kind: Kind; name: string; about: string; price: number; /** Despojos que o artesão pede, além das moedas. */ needs?: Partial<Record<Loot, number>> }
+export interface Item extends Gift { id: string; kind: Kind; name: string; about: string; price: number; /** Despojos que o artesão pede, além das moedas. */ needs?: Partial<Record<Loot, number>>; /** Não se vende: só se acha numa arca. */ found?: true }
 export const ITEMS = [
   { id: 'dente', kind: 'amuleto', name: 'Dente de corvo', about: 'Um colar simples. A lâmina entra mais fundo.', price: 220, power: 0.1 },
   { id: 'ambar', kind: 'amuleto', name: 'Âmbar do outono', about: 'Há uma folha presa dentro, e ela ainda cai.', price: 1000, needs: { retalho: 14 }, power: 0.22 },
   { id: 'galho', kind: 'amuleto', name: 'Galho em brasa', about: 'Mirela não achou onde termina o osso e começa o fogo.', price: 2100, needs: { galhada: 14, brasa: 4 }, power: 0.3, crit: 0.04 },
   { id: 'estilhaco', kind: 'amuleto', name: 'Estilhaço do trono', about: 'Um pedaço do gelo onde ela desceu.', price: 3900, needs: { pluma: 2, ponta: 20 }, power: 0.38, magic: 0.1 },
+  { id: 'lasca', kind: 'amuleto', name: 'Lasca que respira', about: 'Encostada no peito, ela acerta o passo do coração. Ou o contrário.', price: 6800, needs: { adamantita: 4, semente: 3 }, power: 0.44, crit: 0.05 },
   { id: 'cobre', kind: 'anel', name: 'Anel de cobre', about: 'Esquenta antes de um golpe chegar.', price: 190, guard: 0.07 },
   { id: 'sal', kind: 'anel', name: 'Anel de sal', about: 'Quem o usa sangra menos.', price: 900, needs: { ponta: 12 }, guard: 0.12 },
   { id: 'orvalho', kind: 'anel', name: 'Anel de orvalho', about: 'Uma gota que nunca escorreu, presa num aro.', price: 2300, needs: { gota: 6 }, guard: 0.14, moon: 0.2 },
   { id: 'vigilia', kind: 'anel', name: 'Anel da vigília', about: 'Forjado para quem fica de guarda a noite inteira.', price: 3400, needs: { placa: 12, selo: 2 }, guard: 0.18, life: 15 },
+  { id: 'capataz', kind: 'anel', name: 'Anel do capataz', about: 'Por dentro está gravado: não contem a ninguém.', price: 3000, found: true, guard: 0.15, power: 0.08 },
   { id: 'viagem', kind: 'armadura', name: 'Couro de viagem', about: 'Leve: não prende o ombro da foice.', price: 320, life: 25 },
   { id: 'lamelar', kind: 'armadura', name: 'Lamelar azulado', about: 'Placas pequenas, costuradas uma a uma.', price: 1400, needs: { placa: 10 }, life: 50, guard: 0.06 },
   { id: 'musgo', kind: 'armadura', name: 'Pele da barranca', about: 'Couro de urso, com o musgo ainda vivo.', price: 2600, needs: { couro: 8, placa: 6 }, life: 70, guard: 0.08 },
   { id: 'noturna', kind: 'armadura', name: 'Couraça noturna', about: 'Escura como o vão entre duas estrelas.', price: 4800, needs: { placa: 24, selo: 5 }, life: 85, guard: 0.12 },
   { id: 'cerne', kind: 'armadura', name: 'Cota de cerne', about: 'Pendure alto. De manhã ela nunca está onde você deixou.', price: 5400, needs: { casca: 14, couro: 4 }, life: 100, guard: 0.13 },
   { id: 'inverno', kind: 'armadura', name: 'Manto do inverno', about: 'Pelo branco, de quem enfim dormiu.', price: 6200, needs: { couro: 14, geada: 4 }, life: 115, guard: 0.1 },
+  { id: 'veio', kind: 'armadura', name: 'Couraça do veio', about: 'Ninguém cavou esta pedra. Ela foi largada.', price: 9400, needs: { adamantita: 6, placa: 14 }, life: 130, guard: 0.16 },
   { id: 'eco', kind: 'encaixe', name: 'Eco', about: 'O contra-ataque soa duas vezes.', price: 780, needs: { ponta: 8 }, riposte: 0.5 },
   { id: 'sede', kind: 'encaixe', name: 'Sede', about: 'Cada caído devolve um pouco de vida.', price: 840, needs: { presa: 12 }, thirst: 4 },
   { id: 'mare', kind: 'encaixe', name: 'Maré', about: 'A lua enche mais depressa a cada golpe.', price: 980, needs: { retalho: 12, ponta: 6 }, moon: 0.4 },
@@ -96,6 +102,7 @@ export const ITEMS = [
   { id: 'zenite', kind: 'encaixe', name: 'Zênite', about: 'As skills queimam mais forte.', price: 2400, needs: { selo: 4 }, magic: 0.3 },
   { id: 'galope', kind: 'encaixe', name: 'Galope', about: 'O corte chega com o peso de quem vinha correndo.', price: 1900, needs: { galhada: 12, presa: 8 }, power: 0.08, heavy: 0.2 },
   { id: 'cantiga', kind: 'encaixe', name: 'Cantiga', about: 'A semente cantarola, e cada caído devolve vida e lua.', price: 3000, needs: { semente: 5 }, thirst: 5, moon: 0.25 },
+  { id: 'picareta', kind: 'encaixe', name: 'Ponta de picareta', about: 'Gasta de um lado só, de tanto bater no mesmo lugar.', price: 3000, found: true, heavy: 0.35, crit: 0.06 },
   { id: 'pressagio', kind: 'encaixe', name: 'Presságio', about: 'O corvo pousa antes do golpe.', price: 2000, needs: { presa: 18, ponta: 10 }, crit: 0.15 },
 ] as const satisfies readonly Item[];
 export type ItemId = (typeof ITEMS)[number]['id'];
@@ -185,13 +192,20 @@ const fromGifts = (j: Journey, k: 'life' | 'moon' | 'power'): number => j.gifts.
 export const GIFT_GAIN = 0.2;
 export const gainOf = (j: Journey): number => 1 + GIFT_GAIN * j.gifts.length;
 /** O que há numa arca, e se ela ainda está cheia. */
-export const CHESTS: Readonly<Record<string, { readonly coins: number; readonly sparks: number }>> = { casa: { coins: 90, sparks: 12 }, mina: { coins: 360, sparks: 300 }, cisterna: { coins: 480, sparks: 450 }, pomar: { coins: 540, sparks: 550 } };
+export interface Chest { readonly coins: number; readonly sparks: number; readonly loot?: readonly (readonly [Loot, number])[]; /** Uma peça que só existe ali. */ readonly item?: ItemId }
+export const CHESTS: Readonly<Record<string, Chest>> = {
+  'mina-parede': { coins: 620, sparks: 900, item: 'capataz' }, 'mina-veio': { coins: 900, sparks: 1800, loot: [['adamantita', 1]], item: 'picareta' }, 'mina-ninho': { coins: 1500, sparks: 3000, loot: [['adamantita', 3]] },
+  casa: { coins: 90, sparks: 12 }, mina: { coins: 360, sparks: 300 }, cisterna: { coins: 480, sparks: 450 }, pomar: { coins: 540, sparks: 550 } };
+/** Que arca é esta: a do lugar, ou uma das escondidas nele. */
+export const chestAt = (near: string, place: string): string => (near.startsWith('bau:') ? near.slice(4) : place);
 export function openChest(j: Journey, id: string): boolean {
   const inside = CHESTS[id];
   if (!inside || j.chests.includes(id)) return false;
   j.chests.push(id);
   j.coins += inside.coins;
   j.sparks += inside.sparks;
+  for (const [l, n] of inside.loot ?? []) j.bag[l] += n;
+  if (inside.item && !j.owned.includes(inside.item)) j.owned.push(inside.item);
   return true;
 }
 

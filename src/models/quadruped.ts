@@ -36,12 +36,12 @@ interface Leg { side: number; hind: boolean; hip: Vector3; bones: Object3D[]; pa
 type Size = readonly [top: number, low: number];
 
 /** O que a pose lê de quem luta. */
-export interface Prey { state: string; t: number; x: number; z: number; heading: number; side: number; /** Quanto ele fica caído, se derrubado. */ down: number; /** Qual dos golpes dele está saindo. */ blow?: number; /** A árvore: tem quem cante por ela. */ bond?: number }
+export interface Prey { state: string; t: number; x: number; z: number; heading: number; side: number; /** Quanto ele fica caído, se derrubado. */ down: number; /** Qual dos golpes dele está saindo. */ blow?: number; /** A árvore: tem quem cante por ela. */ bond?: number; /** Os cristais do corpo dele: quanto aguenta cada um. */ gems?: readonly number[] }
 /**
  * O que uma pose diz, tudo em relação ao corpo parado: quanto abaixa, inclina e tomba; pescoço, cabeça e boca; cauda; altura no ar; patas esticadas
  * no salto; pernas soltas; de pé nas de trás; pata da frente erguida, e para que lado ela varre; e casco cavando o chão.
  */
-export const REST = { low: 0, pitch: 0, roll: 0, neck: 0.25, head: -0.2, jaw: 0, tail: 0, air: 0, reach: 0, limp: 0, rear: 0, paw: 0, sweep: 0, dig: 0 };
+export const REST = { low: 0, pitch: 0, roll: 0, neck: 0.25, head: -0.2, jaw: 0, tail: 0, air: 0, reach: 0, limp: 0, rear: 0, paw: 0, sweep: 0, dig: 0, /** Quanto a cauda vai para um lado, e o corpo com ela. */ lash: 0, twist: 0 };
 export type Pose = typeof REST;
 export interface Parts { chest: Group; hips: Group; neck: Group; head: Group; jaw: Group; tails: readonly Group[] }
 export interface Plan {
@@ -60,6 +60,8 @@ export interface Plan {
   dress(parts: Parts): void;
   /** Escreve em `goal` a pose deste instante, por cima da parada, e devolve com que pressa ele chega nela. */
   pose(f: Prey, goal: Pose, clock: number): number;
+  /** O que mais mexe nele a cada quadro, além da pose. */
+  live?(f: Prey, dt: number): void;
   /** Em que estados as patas andam no chão. */
   grounded(f: Prey): boolean;
 }
@@ -102,7 +104,7 @@ export function quadruped(plan: Plan): Beast {
     const up = 1.08 * at.rear;
     body.position.y -= plan.hips * Math.sin(up);
     body.position.z = plan.hips * (1 - Math.cos(up));
-    body.rotation.set(at.pitch - up + move * run * 0.10 * Math.cos(beat + 0.6), 0, at.roll);
+    body.rotation.set(at.pitch - up + move * run * 0.10 * Math.cos(beat + 0.6), at.twist, at.roll);
     chest.position.z = plan.chest;
     hips.position.z = plan.hips;
     // Na corrida a coluna abre e fecha; é isso que faz galope, e não as pernas.
@@ -112,7 +114,7 @@ export function quadruped(plan: Plan): Beast {
     neck.rotation.set(-at.neck - 0.4 * at.pitch + 0.45 * up - 0.35 * run * move * 0.6, turn * 0.55, 0);
     head.rotation.set(-at.head + 0.5 * at.neck * 0.4 + 0.4 * up + 0.25 * run * move, turn * 0.45, 0);
     jaw.rotation.x = Math.max(0, at.jaw);
-    tails.forEach((t, i) => t.rotation.set((i ? 0.10 : -0.62 + 0.50 * run * move + at.tail) - (i ? 0.12 * at.tail : 0), Math.sin(clock * 2.1 - i * 0.8) * (0.16 + 0.05 * i) * (1 - 0.6 * run), 0));
+    tails.forEach((t, i) => t.rotation.set((i ? 0.10 : -0.62 + 0.50 * run * move + at.tail) - (i ? 0.12 * at.tail : 0), Math.sin(clock * 2.1 - i * 0.8) * (0.16 + 0.05 * i) * (1 - 0.6 * run) + at.lash * (0.35 + 0.2 * i), 0));
     for (const o of [body, chest, hips]) o.updateMatrix();
     const duty = MathUtils.lerp(0.62, 0.38, run), stride = Math.min(plan.stride[0] * 0.97, (plan.stride[0] + plan.stride[1] * speed) * duty);
     for (const leg of legs) {
@@ -161,6 +163,7 @@ export function quadruped(plan: Plan): Beast {
       const ease = 1 - Math.exp(-dt * quick);
       for (const k of Object.keys(at) as (keyof typeof at)[]) at[k] += (goal[k] - at[k]) * ease;
       root.rotation.set(0, yaw, 0);
+      plan.live?.(f, dt);
       place(dt);
     },
   };

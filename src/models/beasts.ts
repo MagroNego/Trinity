@@ -3,6 +3,8 @@ import { type BufferGeometry, CatmullRomCurve3, MathUtils, OctahedronGeometry, T
 import type { AsciiMaterialDef } from 'glifo3d';
 import type { FoeKind } from '../world/land';
 import { ball, bare, type Beast, calmStates, hull, type Plan, type Pose, type Prey, quadruped, skin, tuft } from './quadruped';
+import { FOES } from '../game/foes';
+import { dragon, DRAGON_MATERIALS } from './dragon';
 import { GROVE_MATERIALS, tree } from './grove';
 import { type Coat, wolf, WOLF_MATERIALS } from './wolf';
 
@@ -11,9 +13,9 @@ type Bear = Extract<FoeKind, `urso${string}`>;
 /** Pelo, a parte escura dele, e o elemento, que brilha. */
 const PAINT: Readonly<Record<Deer | Bear, readonly [pelo: string, juba: string, dom: string, core: string]>> = {
   cervo: ['#9f7a5a', '#64483a', '#ff8f3e', '#fff0c4'], 'cervo-chuva': ['#74889a', '#465869', '#5cc0dc', '#eafcff'], 'cervo-neve': ['#e6edf6', '#aebfd8', '#9adfff', '#ffffff'],
-  urso: ['#765a43', '#463327', '#ffa544', '#fff0c4'], 'urso-chuva': ['#5b6c7b', '#3a4856', '#58b9d6', '#eafcff'], 'urso-neve': ['#eff3f9', '#bccbe0', '#9adfff', '#ffffff'],
+  urso: ['#765a43', '#463327', '#ffa544', '#fff0c4'], 'urso-chuva': ['#5b6c7b', '#3a4856', '#58b9d6', '#eafcff'], 'urso-neve': ['#eff3f9', '#bccbe0', '#9adfff', '#ffffff'], 'urso-veio': ['#9086a8', '#544a6a', '#4fe0c0', '#e9fff8'],
 };
-export const BEAST_MATERIALS: Record<string, AsciiMaterialDef> = { ...WOLF_MATERIALS, ...GROVE_MATERIALS, ...Object.fromEntries((Object.keys(PAINT) as (Deer | Bear)[]).flatMap((kind) => {
+export const BEAST_MATERIALS: Record<string, AsciiMaterialDef> = { ...WOLF_MATERIALS, ...GROVE_MATERIALS, ...DRAGON_MATERIALS, ...Object.fromEntries((Object.keys(PAINT) as (Deer | Bear)[]).flatMap((kind) => {
   const [pelo, juba, dom, core] = PAINT[kind], fur = { variety: 0, contour: 1, crease: 0.15, ...(kind.endsWith('neve') ? { gamma: 0.72 } : {}) } as const;
   return [
     [`${kind}-pelo`, { glyphs: '~s8', color: pelo, ink: [0.42, 1], ...fur }], [`${kind}-juba`, { glyphs: '~x%', color: juba, ink: [0.42, 0.95], ...fur }],
@@ -142,9 +144,10 @@ function hurtPose(f: Prey, goal: Pose, stand: number, face: { neck: number; head
 
 /** O corpo de um bicho, pelo nome dele. Quem não é bicho não tem. */
 export function beastOf(kind: FoeKind): Beast | null {
-  if (kind === 'lobo' || kind === 'encharcado' || kind === 'glacial') return wolf(kind as Coat);
+  if (kind === 'lobo' || kind === 'encharcado' || kind === 'glacial' || kind === 'lobo-veio') return wolf(kind as Coat);
   if (kind.startsWith('cervo')) return quadruped(deerPlan(kind as Deer));
   if (kind.startsWith('urso')) return quadruped(bearPlan(kind as Bear));
   if (kind === 'arvore') return tree();
+  if (kind === 'dragao') return dragon(FOES.dragao.gems!.at);
   return null;
 }

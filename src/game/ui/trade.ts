@@ -136,7 +136,7 @@ export function shopRows(desk: Desk, who: NeighborId, toSell: () => void): Row[]
   const kinds = FOLK[who].sells ?? [];
   return [
     ...(FOLK[who].pantry ? [flaskRow(desk), ...GOODS.map((g) => goodRow(desk, g))] : []),
-    ...ITEMS.filter((i) => (kinds as readonly string[]).includes(i.kind)).map((i) => itemRow(desk, i)),
+    ...ITEMS.filter((i: Item) => (kinds as readonly string[]).includes(i.kind) && (!i.found || desk.journey.owned.includes(i.id as ItemId))).map((i) => itemRow(desk, i)),
     { name: 'Vender despojos', about: 'O que os caídos deixaram vira moeda aqui.', value: () => { const n = worth(desk.journey); return n ? `vale ${coins(n)}` : 'bolsa vazia'; }, go: toSell },
   ];
 }

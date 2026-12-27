@@ -397,6 +397,18 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         break;
       }
       case 'murchou': effects.burst('desfolha', e.foe.x, 0, e.foe.z); break;
+      // O dragão avisa no chão por onde vem: em volta, na cauda; em faixa, no sopro e na corrida.
+      case 'bote': {
+        const f = e.foe, b = blowOf(f), alive = () => f.state === 'golpe' && f.t < b.from;
+        if (f.kind !== 'dragao') break;
+        if (b.shape === 'cauda') effects.warnCircle(f.x, f.z, b.reach, b.from);
+        else if (b.shape === 'sopro') effects.warnLane(f, 1.6, () => b.reach, b.from, alive);
+        else if (b.shape === 'carga') effects.warnLane(f, FOES[f.kind].radius + 0.2, () => b.run!, b.from, alive);
+        break;
+      }
+      case 'sopro': effects.spark('sopro', e.foe.x + Math.sin(e.foe.heading) * 2.5, demo.ground.y + 1.05, e.foe.z + Math.cos(e.foe.heading) * 2.5, e.foe.heading); effects.shake = Math.max(effects.shake, 0.03); break;
+      case 'cristal': effects.spark('cristal', e.x, demo.ground.y + e.y, e.z); effects.flash('#7ff5d8', e.x, e.y, e.z, e.left ? 18 : 34, e.left ? 0.35 : 0.8); effects.shake = Math.max(effects.shake, e.left ? 0.11 : 0.2); if (!e.left) effects.ring('lua', e.foe.x, e.foe.z, 6, 0.8); break;
+      case 'trombou': effects.burst('poeira', e.foe.x + Math.sin(e.foe.heading) * 1.5, 0, e.foe.z + Math.cos(e.foe.heading) * 1.5, 0, 1.6); effects.shake = Math.max(effects.shake, FOES[e.foe.kind].chief ? 0.2 : 0.07); break;
       case 'pancada': effects.ring('gelo', e.x, e.z, e.radius); effects.burst('estilhaco', e.x, 0.1, e.z, 0, 1.3); effects.burst('poeira', e.x, 0, e.z, 0, 1.5); effects.flash(effects.tone, e.x, 1.2, e.z, 12, 0.35); effects.shake = Math.max(effects.shake, 0.13); break;
       case 'pouso': effects.ring('gelo', e.x, e.z, 5, 0.7); effects.burst('nevasca', e.x, 0, e.z, 0, 1.4); effects.flash(effects.tone, e.x, 2, e.z, 24, 0.9); effects.shake = Math.max(effects.shake, 0.22); break;
       case 'furia': { const b = fight.boss!; effects.ring('gelo', b.x, b.z, 6, 0.8); effects.burst('nevasca', b.x, 0, b.z, 1, 1.5); effects.flash(effects.tone, b.x, 3, b.z, 22, 0.9); break; }
