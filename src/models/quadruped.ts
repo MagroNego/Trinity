@@ -51,7 +51,7 @@ export interface Plan {
   readonly shoulder: readonly [number, number, number]; readonly hip: readonly [number, number, number]; readonly rest: { readonly x: number; readonly fore: number; readonly hind: number };
   /** Onde ficam o peito e os quadris, ao longo do corpo. */
   readonly chest: number; readonly hips: number;
-  readonly foreLimb: readonly [Size, Size]; readonly hindLimb: readonly [Size, Size, Size]; readonly paw: () => BufferGeometry;
+  readonly foreLimb: readonly [Size, Size]; readonly hindLimb: readonly [Size, Size, Size]; readonly paw: () => BufferGeometry; /** As garras, de osso, se ele as tem à mostra. */ readonly claw?: () => BufferGeometry;
   readonly thigh: string; readonly shin: string; readonly foot: string;
   /** Metros por passada parado e quanto ela cresce com a velocidade; de que velocidade em diante ele corre. */
   readonly stride: readonly [number, number]; readonly gallop: readonly [number, number];
@@ -79,6 +79,7 @@ export function quadruped(plan: Plan): Beast {
     const s = side as number, back = hind as boolean, at = back ? plan.hip : plan.shoulder, hip = new Vector3(s * at[0], at[1], at[2]), paw = new Group(), sizes = back ? [[HIND[0], ...plan.hindLimb[0]], [HIND[1], ...plan.hindLimb[1]], [Math.hypot(HOCK.up, HOCK.back), ...plan.hindLimb[2]]] : [[FORE[0], ...plan.foreLimb[0]], [FORE[1], ...plan.foreLimb[1]]];
     const bones = sizes.map(([long, top, low], i) => { const b = new Group(); b.add(skin([limb(long!, top!, low!)], i ? plan.shin : plan.thigh)); root.add(b); return b; });
     paw.add(skin([plan.paw()], plan.foot));
+    if (plan.claw) paw.add(skin([plan.claw()], 'osso'));
     root.add(paw);
     return { side: s, hind: back, hip, bones, paw, rest: new Vector3(s * plan.rest.x, 0, back ? plan.rest.hind : plan.rest.fore), trot: trot as number, run: run as number, foot: new Vector3() };
   });

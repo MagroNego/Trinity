@@ -38,7 +38,7 @@ import { AIR, blowOf, type Boss, BOSS, calm, DASH, Fight, type Foe, type FoeKind
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
 /** A câmera da subida: em que ângulo, a partir do meio da tela, ela vira; quanto e em quantos segundos; e o zoom no caminho e na porta. */
 const LEDGE = { corner: 1.1, turn: 2, time: 0.75, zoom: 88, door: 108 } as const;
-const SHOTS = { caminho: 172, arena: 146, chefe: 112, conversa: 236, lanterna: 450, bolsa: 346 } as const;
+const SHOTS = { caminho: 172, arena: 146, chefe: 112, solto: 116, conversa: 236, lanterna: 450, bolsa: 346 } as const;
 /** O que o quadro de um chefe guarda livre, em pixels na altura 1080: a barra de vida em cima, um respiro embaixo. */
 const ROOM = { top: 132, foot: 64 } as const;
 /** Em quantos degraus o quadro se abre quando os dois se afastam. São poucos: a cada mudança de zoom a grade inteira se refaz. */
@@ -752,10 +752,12 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     fitLetters(engine, graphics, near.want);
   };
   const follow = (dt: number) => {
-    const h = fight.hero, { camera } = engine, b = fight.boss;
+    const h = fight.hero, { camera } = engine, b = fight.boss, lord = b ? undefined : fight.lord;
     goal.set(h.x, 1 + 0.6 * demo.ground.y, h.z);
     // O quadro abre para onde a luta está, sem nunca perder o herói.
     if (b) { goal.lerp(aim.set(b.x, 3.6 * b.guard.size + b.y * (b.state === 'desce' ? 0 : 0.5), b.z), b.state === 'desce' ? 0.62 : 0.45); }
+    // O chefe solto é grande: o quadro é dele e do herói, e não da média de quem está em volta.
+    else if (lord) goal.lerp(aim.set(lord.x, 0.5 * tallOf(lord.kind), lord.z), 0.42);
     else {
       const near = fight.foes.filter((f) => f.state !== 'morto' && !calm(f));
       if (near.length) { aim.set(0, 1, 0); for (const f of near) { aim.x += f.x / near.length; aim.z += f.z / near.length; } goal.lerp(aim, Math.min(0.32, 2.6 / Math.max(0.1, goal.distanceTo(aim)))); }
@@ -766,10 +768,11 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     sight = view;
     if (view) goal.add(camera.groundDirection(0, 1, side).multiplyScalar(view.up)).setY(goal.y + view.lift);
     let wide = 0;
-    if (b && b.state !== 'vencida') {
+    const giant = b ? (b.state === 'vencida' ? null : { x: b.x, z: b.z, tall: queen.tall * (b.state === 'desce' ? 0.8 : 1) }) : lord ? { x: lord.x, z: lord.z, tall: 1.2 * tallOf(lord.kind) } : null, base = b ? SHOTS.chefe / (0.5 + 0.5 * b.guard.size) : SHOTS.solto;
+    if (giant) {
       // Quanto os dois ocupam de alto a baixo da tela, em metros: a cabeça de quem estiver mais em cima e os pés de quem estiver mais embaixo.
-      const sin = Math.sin(camera.pitch), cos = Math.cos(camera.pitch), away = (p: { x: number; z: number }) => -(p.x * Math.sin(FACING) + p.z * Math.cos(FACING)) * sin, tall = queen.tall * (b.state === 'desce' ? 0.8 : 1), base = SHOTS.chefe / (0.5 + 0.5 * b.guard.size);
-      const top = Math.max(away(b) + tall * cos, away(h) + 2 * cos), foot = Math.min(away(b), away(h)) - 0.3, fits = (1080 - ROOM.top - ROOM.foot) / (top - foot);
+      const sin = Math.sin(camera.pitch), cos = Math.cos(camera.pitch), away = (p: { x: number; z: number }) => -(p.x * Math.sin(FACING) + p.z * Math.cos(FACING)) * sin;
+      const top = Math.max(away(giant) + giant.tall * cos, away(h) + 2 * cos), foot = Math.min(away(giant), away(h)) - 0.3, fits = (1080 - ROOM.top - ROOM.foot) / (top - foot);
       wide = WIDER.findIndex((k) => base * k <= fits);
       if (wide < 0) wide = WIDER.length - 1;
       // Só fecha de novo com folga, para não ficar indo e vindo na divisa.
@@ -779,7 +782,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       goal.y += (Math.min(Math.max(at, high), low) - at) / cos;
     }
     opened = wide;
-    const zoom = b ? Math.round((SHOTS.chefe / (0.5 + 0.5 * b.guard.size)) * WIDER[wide]!) : view ? view.zoom : fromCenter(h.x, h.z, fight.place) < fight.place.arena.r + 1.5 ? worlds.now.zoom?.[1] ?? SHOTS.arena : worlds.now.zoom?.[0] ?? SHOTS.caminho;
+    const zoom = b || lord ? Math.round(base * WIDER[wide]!) : view ? view.zoom : fromCenter(h.x, h.z, fight.place) < fight.place.arena.r + 1.5 ? worlds.now.zoom?.[1] ?? SHOTS.arena : worlds.now.zoom?.[0] ?? SHOTS.caminho;
     // Correndo, o quadro abre e olha mais à frente: há menos tempo para ver o que vem.
     glide(fight.running ? Math.round(zoom * 0.84) : zoom, dt);
     if (effects.shake > 0.004) {
