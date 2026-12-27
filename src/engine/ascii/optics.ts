@@ -60,7 +60,7 @@ layout(location = 0) out vec4 oColor;
 ${toDefines('MODE', MODE, true)}
 uniform sampler2D tSceneGlyph, tSceneInk, tActorGlyph, tActorInk, tDetailGlyph, tDetailInk, tMaterials;
 uniform bool uDetailed;
-uniform ivec2 uCell, uFine, uActorShift, uDetailShift; // de pixel da grade do cenário para pixel das outras
+uniform ivec2 uCell, uFine, uActorCell, uActorShift, uDetailShift; // de pixel da grade do cenário para pixel das outras
 uniform vec2 uCorner; // pixel de mundo onde a grade começa
 uniform vec3 uRight, uUp, uBack;
 uniform float uEye, uPpu;
@@ -71,11 +71,11 @@ ${ID_GLSL}vec4 optical(vec2 id) { return texelFetch(tMaterials, ivec2(3, rowOf(i
 
 /** Luz própria de cada célula do cenário, contando o que as grades finas têm no lugar dela. */
 const emissionShader = `${HEAD}
-vec3 fine(sampler2D glyphs, sampler2D inks, ivec2 low) {
+vec3 fine(sampler2D glyphs, sampler2D inks, ivec2 low, ivec2 size) {
   vec3 sum = vec3(0.0);
-  ivec2 from = low / uFine;
+  // Quatro pontos espalhados na célula do cenário, seja qual for o tamanho das de lá.
   for (int k = 0; k < 4; k++) {
-    ivec2 c = from + ivec2(k & 1, k >> 1);
+    ivec2 c = (low + ivec2(k & 1, k >> 1) * uCell / 2) / size;
     if (!within(glyphs, c)) continue;
     vec4 g = texelFetch(glyphs, c, 0);
     if (g.g == 0.0) continue;
@@ -89,8 +89,8 @@ void main() {
   vec4 g = texelFetch(tSceneGlyph, cell, 0);
   vec3 ink = texelFetch(tSceneInk, cell, 0).rgb;
   vec3 sum = g.g > 0.0 ? ink * ink * optical(g.ba).z : vec3(0.0);
-  sum += fine(tActorGlyph, tActorInk, low + uActorShift);
-  if (uDetailed) sum += fine(tDetailGlyph, tDetailInk, low + uDetailShift);
+  sum += fine(tActorGlyph, tActorInk, low + uActorShift, uActorCell);
+  if (uDetailed) sum += fine(tDetailGlyph, tDetailInk, low + uDetailShift, uFine);
   oColor = vec4(sum, 1.0);
 }`;
 
@@ -177,7 +177,7 @@ bool hit(sampler2D glyphs, sampler2D inks, ivec2 q, ivec2 size, float line, vec2
   if (g.g == 0.0) return false;
   vec4 ink = texelFetch(inks, c, 0);
   // Quanto de corpo se aceita atrás do que a tela mostra: parede é grossa; gente, menos, e uma moeda não pode virar risco.
-  if (ink.a > line + 0.05 || ink.a < line - (size == uFine ? 0.5 : 1.1) || ink.a >= near) return false;
+  if (ink.a > line + 0.05 || ink.a < line - (size == uCell ? 1.1 : 0.5) || ink.a >= near) return false;
   // Só reflete o que está em pé sobre o piso. A conta é no meio da célula, que é onde a distância foi guardada: assim o próprio chão,
   // ou um chão grosso debaixo de um piso miúdo, nunca passa por figura, com a câmera longe ou perto.
   float rest = plane.x + plane.y * (float(c.y * size.y - q.y) + 0.5 * float(size.y));
@@ -186,7 +186,7 @@ bool hit(sampler2D glyphs, sampler2D inks, ivec2 q, ivec2 size, float line, vec2
   emits = optical(g.ba).z;
   near = ink.a;
   // Traço de contorno não entra: repetido linha após linha, viraria escada.
-  letter = size == uFine && int(g.g * 255.0 + 0.5) == MODE_volume ? vec2(g.r, 1.0) : vec2(0.0);
+  letter = size != uCell && int(g.g * 255.0 + 0.5) == MODE_volume ? vec2(g.r, 1.0) : vec2(0.0);
   return true;
 }
 void main() {
@@ -236,7 +236,7 @@ void main() {
     ivec2 q = at + ivec2(round(sway * (4.0 + rise * 0.09)), rise);
     float line = depth + uSlope * rise / uPpu, near = 1e9;
     vec2 plane = vec2(depth + climb * float(q.y - at.y), climb);
-    found = hit(tActorGlyph, tActorInk, q + uActorShift, uFine, line, plane, color, emits, near, letter) || found;
+    found = hit(tActorGlyph, tActorInk, q + uActorShift, uActorCell, line, plane, color, emits, near, letter) || found;
     if (uDetailed) found = hit(tDetailGlyph, tDetailInk, q + uDetailShift, uFine, line, plane, color, emits, near, letter) || found;
     found = hit(tSceneGlyph, tSceneInk, q, uCell, line, plane, color, emits, near, letter) || found;
     if (found) break;
@@ -381,7 +381,7 @@ export class OpticsPass {
     const tex = () => ({ value: null as Texture | null }), pair = () => ({ value: new Vector2() }), axis = () => ({ value: new Vector3() });
     this.shared = {
       tSceneGlyph: tex(), tSceneInk: tex(), tActorGlyph: tex(), tActorInk: tex(), tDetailGlyph: tex(), tDetailInk: tex(), tMaterials: tex(),
-      uDetailed: { value: false }, uCell: pair(), uFine: pair(), uActorShift: pair(), uDetailShift: pair(), uCorner: pair(),
+      uDetailed: { value: false }, uCell: pair(), uFine: pair(), uActorCell: pair(), uActorShift: pair(), uDetailShift: pair(), uCorner: pair(),
       uRight: axis(), uUp: axis(), uBack: axis(), uEye: { value: 0 }, uPpu: { value: 1 }, uTime: weather.uTime,
     };
     const soft = (filter: typeof LinearFilter | typeof NearestFilter = LinearFilter, count = 1) => new WebGLRenderTarget(1, 1, { count, type: HalfFloatType, minFilter: filter, magFilter: filter, depthBuffer: false });
@@ -406,7 +406,7 @@ export class OpticsPass {
   forget(): void { this.coarse?.grid.forget(); }
 
   render(o: Optics, f: OpticsFrame): OpticsResult {
-    const { renderer, camera, layers: { scenery, detail, character }, frames } = f, u = this.shared, own = scenery.options, fine = character.options, { cols, rows } = scenery;
+    const { renderer, camera, layers: { scenery, detail, character }, frames } = f, u = this.shared, own = scenery.options, actor = character.options, fine = { cellWidth: own.cellWidth / 2, cellHeight: own.cellHeight / 2 }, { cols, rows } = scenery;
     u.tSceneGlyph.value = scenery.glyphs; u.tSceneInk.value = scenery.ink;
     u.tActorGlyph.value = character.glyphs; u.tActorInk.value = character.ink;
     u.tDetailGlyph.value = detail?.glyphs ?? null; u.tDetailInk.value = detail?.ink ?? null;
@@ -414,6 +414,7 @@ export class OpticsPass {
     u.uDetailed.value = detail !== null;
     u.uCell.value.set(own.cellWidth, own.cellHeight);
     u.uFine.value.set(fine.cellWidth, fine.cellHeight);
+    u.uActorCell.value.set(actor.cellWidth, actor.cellHeight);
     const { scenery: a, detail: b, character: c } = frames;
     u.uActorShift.value.set(c.x.offset - a.x.offset, c.y.offset - a.y.offset);
     u.uDetailShift.value.set(b.x.offset - a.x.offset, b.y.offset - a.y.offset);

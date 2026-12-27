@@ -33,8 +33,10 @@ export interface AsciiEngineOptions {
   /** Tamanho da imagem em pixels físicos. */
   width: number;
   height: number;
-  /** Célula do cenário; sem ela, `DEFAULT_CELL`. Largura e altura pares: a do personagem tem metade de cada lado. */
+  /** Célula do cenário; sem ela, `DEFAULT_CELL`. Largura e altura pares: a das grades finas tem metade de cada lado. */
   cell?: CellSize;
+  /** Célula só do personagem, em pixels. Sem ela, é a das grades finas. */
+  characterCell?: CellSize;
   background?: ColorRepresentation;
   /** Peso da letra em cada grade. As duas finas usam o mesmo. */
   weight?: { scenery?: FontWeight; character?: FontWeight };
@@ -136,6 +138,7 @@ export class AsciiEngine {
   /** @internal Grade da chuva, igual à do cenário; null enquanto não chove. */
   rainLayer: AsciiLayer | null = null;
 
+  private characterCell: CellSize | null = null;
   private readonly weight: Required<NonNullable<AsciiEngineOptions['weight']>>;
   private readonly lights = new LightRig();
   private readonly rain = new RainField(this.weather, this.lights.uniforms);
@@ -199,21 +202,27 @@ export class AsciiEngine {
     this.compose.uniforms.uBackground.value.set(options.background ?? '#07080b');
     // O passe final trabalha em sRGB, como texto de tela; o Color guarda linear.
     this.compose.uniforms.uBackground.value.convertLinearToSRGB();
-    this.setCell(options.cell ?? DEFAULT_CELL);
+    this.setCell(options.cell ?? DEFAULT_CELL, options.characterCell);
     this.resize(options.width, options.height);
   }
 
-  /** Troca o tamanho da célula em tempo de execução. Largura e altura pares. */
-  setCell(cell: CellSize): void {
-    const { width: w, height: h } = cell;
+  /**
+   * Troca o tamanho da célula em tempo de execução. Largura e altura pares. `character` dá ao personagem a sua própria, menor que a das
+   * grades finas: mais letras no corpo dele, e nada muda no mundo. Uma vez dada, vale nas trocas seguintes; `null` a desfaz, e a dele volta a
+   * acompanhar as finas.
+   */
+  setCell(cell: CellSize, given?: CellSize | null): void {
+    if (given !== undefined) this.characterCell = given;
+    const { width: w, height: h } = cell, character = this.characterCell;
+    if (character && !(character.width >= 3 && character.height >= 4)) throw new RangeError(`Célula do personagem ${character.width}x${character.height}: pequena demais para uma letra`);
     if (!(w >= 4 && h >= 4) || w % CHARACTER_RATIO || h % CHARACTER_RATIO) {
       throw new RangeError(`Célula ${w}x${h}: use múltiplos de ${CHARACTER_RATIO}, a partir de 4, para as grades finas se encaixarem`);
     }
     if (this.layers) for (const l of Object.values(this.layers)) l.dispose();
     this.rainLayer?.dispose();
     this.rainLayer = null;
-    const fine = (name: 'detail' | 'character') => new AsciiLayer({
-      cellWidth: w / CHARACTER_RATIO, cellHeight: h / CHARACTER_RATIO, samplesX: SAMPLES.fine.x, samplesY: SAMPLES.fine.y,
+    const half = { width: w / CHARACTER_RATIO, height: h / CHARACTER_RATIO }, fine = (name: 'detail' | 'character', size: CellSize) => new AsciiLayer({
+      cellWidth: size.width, cellHeight: size.height, samplesX: SAMPLES.fine.x, samplesY: SAMPLES.fine.y,
       weight: this.weight.character, threeLayer: THREE_LAYER[name], depthThreshold: 0.06,
     });
     this.layers = {
@@ -221,8 +230,8 @@ export class AsciiEngine {
         cellWidth: w, cellHeight: h, samplesX: SAMPLES.scenery.x, samplesY: SAMPLES.scenery.y,
         weight: this.weight.scenery, threeLayer: THREE_LAYER.scenery, depthThreshold: 0.14,
       }),
-      detail: fine('detail'),
-      character: fine('character'),
+      detail: fine('detail', half),
+      character: fine('character', character ?? half),
     };
   }
 
@@ -341,7 +350,7 @@ export class AsciiEngine {
     // O alfa 0 é o que diz "nada aqui". A cada quadro, porque o Three.js o perde junto com o contexto.
     this.renderer.setClearColor(BLACK, 0);
     const { scenery, detail, character } = this.layers;
-    const { cellWidth, cellHeight } = scenery.options, { cellWidth: fineWidth, cellHeight: fineHeight } = character.options;
+    const { cellWidth, cellHeight } = scenery.options, { cellWidth: fineWidth, cellHeight: fineHeight } = detail.options, { cellWidth: actorWidth, cellHeight: actorHeight } = character.options;
     const ppu = this.camera.pixelsPerUnit;
     const frame = this.camera.align(this.width, this.height, cellWidth, cellHeight);
     // Zoom ou giro mudam o que cada célula de mundo significa: o histórico não vale mais.
@@ -370,7 +379,8 @@ export class AsciiEngine {
 
     this.occlusion.character.uRim.value = this.depth.rim;
     this.occlusion.scenery.uCellWorld.value.set(cellWidth / ppu, cellHeight / ppu);
-    for (const name of ['detail', 'character'] as const) this.occlusion[name].uCellWorld.value.set(fineWidth / ppu, fineHeight / ppu);
+    this.occlusion.detail.uCellWorld.value.set(fineWidth / ppu, fineHeight / ppu);
+    this.occlusion.character.uCellWorld.value.set(actorWidth / ppu, actorHeight / ppu);
     const pass = { renderer: this.renderer, scene: this.scene, camera: this.camera.object, pixelsPerUnit: ppu, library: this.materials };
     scenery.render({ ...pass, frame, cues: this.cues('scenery'), occluder: null });
     const raining = this.renderRain(frame); // antes de a câmera ir para as grades finas
@@ -386,7 +396,7 @@ export class AsciiEngine {
     if (this.detailed) detail.render({ ...pass, frame: small, cues: this.cues('detail'), occluder: behind('detail', small) });
     else detail.skip();
     const anchor = this.characterAnchor && ANCHOR.setFromMatrixPosition(this.characterAnchor.matrixWorld);
-    const actor = this.camera.align(this.width, this.height, fineWidth, fineHeight, anchor);
+    const actor = this.camera.align(this.width, this.height, actorWidth, actorHeight, anchor);
     character.render({
       ...pass, frame: actor, cues: this.cues('character'),
       occluder: behind('character', actor), detail: this.detailed ? behind('character', actor, detail, small) : null,
@@ -407,6 +417,7 @@ export class AsciiEngine {
     k.uOffset.value.set(frame.x.offset, frame.y.offset);
     k.uCell.value.set(cellWidth, cellHeight);
     k.uFine.value.set(fineWidth, fineHeight);
+    k.uActorCell.value.set(actorWidth, actorHeight);
     k.uActorOffset.value.set(actor.x.offset, actor.y.offset);
     k.uDetailOffset.value.set(small.x.offset, small.y.offset);
     k.uRaining.value = raining !== null;
@@ -430,16 +441,17 @@ export class AsciiEngine {
     u.uOffset.value.set(frame.x.offset, frame.y.offset);
     u.uCell.value.set(cellWidth, cellHeight);
     u.uFine.value.set(fineWidth, fineHeight);
+    u.uActorCell.value.set(actorWidth, actorHeight);
     u.uDetailOffset.value.set(small.x.offset, small.y.offset);
     u.uActorOffset.value.set(actor.x.offset, actor.y.offset);
     const wide = this.lookThrough(view, this.mask.texture);
     // Os glifos das grades cabem numa textura só; ela é refeita quando a célula muda ou a grade grande entra.
     if (this.sheet?.of !== scenery || this.sheet.wide !== wide) {
       this.sheet?.texture.dispose();
-      this.sheet = { of: scenery, wide, texture: sheetTexture([scenery.atlas, character.atlas, ...(wide ? [wide] : [])]) };
+      this.sheet = { of: scenery, wide, texture: sheetTexture([scenery.atlas, detail.atlas, character.atlas, ...(wide ? [wide] : [])]) };
     }
     u.tSheet.value = this.sheet.texture;
-    u.uSheet.value.set(cellHeight, cellHeight + fineHeight);
+    u.uSheet.value.set(cellHeight, cellHeight + fineHeight, cellHeight + fineHeight + actorHeight);
     this.compose.render(this.renderer, null);
     if (this.swarms.length) {
       this.loosePass ??= new LoosePass(this.weather, this.lights.uniforms);

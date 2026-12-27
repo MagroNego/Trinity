@@ -38,9 +38,9 @@ uniform ivec2 uFrom;
 uniform bool uHasParent;
 uniform ivec2 uCellPx, uParentCellPx, uParentShift;
 uniform sampler2D tParentGlyph, tParentInk;
-// E onde cai na grade de detalhes, que tem células do mesmo tamanho.
+// E onde cai na grade de detalhes, que pode ter células de outro tamanho.
 uniform bool uHasDetail;
-uniform ivec2 uDetailShift;
+uniform ivec2 uDetailShift, uDetailCellPx;
 uniform sampler2D tDetailGlyph, tDetailInk;
 uniform float uParentBias;
 // O que está além do foco vai se apagando e puxando para a cor do ar.
@@ -173,6 +173,8 @@ void main() {
       float n = 0.0;
       for (int i = 0; i < NS; i++) if (key[i] == probes[p]) n += 1.0;
       float share = n / float(NS);
+      // O que é mais fino que uma letra pode pesar mais, para não virar pontilhado.
+      if (n > 0.0) share *= 1.0 + texelFetch(tMaterials, ivec2(MATERIAL_HEADER, probes[p] & ROW_MASK), 0).z;
       if (n > 0.0 && probes[p] == prevKey) share += P_ownerMargin;
       if (share > bestShare) { bestShare = share; owner = probes[p]; }
     }
@@ -223,7 +225,7 @@ void main() {
   // Superfície de fundo cheio, como a água, cede menos à margem: meia célula cedida deixaria um retângulo preto nela.
   float bias = uParentBias * (1.0 + 1.5 * texelFetch(tMaterials, ivec2(3, owner & ROW_MASK), 0).x);
   if (uHasParent && behind(tParentGlyph, tParentInk, uParentCellPx, cell * uCellPx + uParentShift, cellDepth, bias)) return;
-  if (uHasDetail && behind(tDetailGlyph, tDetailInk, uCellPx, cell * uCellPx + uDetailShift, cellDepth, uParentBias)) return;
+  if (uHasDetail && behind(tDetailGlyph, tDetailInk, uDetailCellPx, cell * uCellPx + uDetailShift, cellDepth, uParentBias)) return;
   oGlyph = vec4(float(glyph), float(mode), float(owner & 255), float((owner >> 8) & 255)) / 255.0;
   // Só a tinta: o glifo não pode depender de onde a câmera está, ou trocaria com ela andando.
   float away = smoothstep(0.0, uFadeRange, cellDepth - uFocus);
@@ -272,7 +274,7 @@ export function createSelectPass(atlas: GlyphAtlas) {
     uParentCellPx: { value: new Vector2(1, 1) },
     uParentShift: { value: new Vector2() },
     tParentGlyph: tex(), tParentInk: tex(),
-    uHasDetail: { value: false }, uDetailShift: { value: new Vector2() }, tDetailGlyph: tex(), tDetailInk: tex(),
+    uHasDetail: { value: false }, uDetailShift: { value: new Vector2() }, uDetailCellPx: { value: new Vector2(1, 1) }, tDetailGlyph: tex(), tDetailInk: tex(),
     uParentBias: { value: 0.2 },
     uFade: { value: 0 }, uHaze: { value: 0 }, uAir: { value: new Color(1, 1, 1) }, uFocus: { value: 0 }, uFadeRange: { value: 1 },
   });
