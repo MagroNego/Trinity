@@ -48,6 +48,10 @@ it('todas as terras, com chuva, cabem em 256 materiais', async () => {
   const count = await page.evaluate(`(async () => {
     const { game } = await import('/src/game/main.ts'), { REALMS } = await import('/src/game/realms/index.ts'), { FLOORS } = await import('/src/game/tower.ts'), { materials } = game.engine;
     for (const { id } of [...REALMS, ...FLOORS]) game.travel(id);
+    // A maquete do mapa e o fio de luz também: eles só usam materiais que a terra já tem.
+    const { MapStage } = await import('/src/game/mapstage.ts'), before = materials.records.length;
+    new MapStage(game.engine, game.worlds).prepare();
+    if (materials.records.length !== before) throw new Error('a maquete trouxe material novo: ' + materials.records.slice(before).map((r) => r.name));
     return materials.records.length + ['chuva', 'respingo'].filter((n) => !materials.records.some((r) => r.name === n)).length;
   })()`);
   expect(count).toBeLessThanOrEqual(256);

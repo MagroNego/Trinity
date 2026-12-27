@@ -306,6 +306,49 @@ describe('o refúgio', () => {
   }, 90_000);
 });
 
+describe('o mapa', () => {
+  it('um clique põe um ponto, F leva ele até lá correndo, e Enter numa fogueira acesa o teleporta', async () => {
+    const { page, errors } = await visit('index.html?capitulo=bosque', true, { coins: 0, sparks: 0, level: 5, seen: [], found: ['fogo:pouso-campo'], gifts: [] });
+    await page.setViewportSize({ width: 960, height: 540 });
+    const run = <T>(code: string) => page.evaluate(`(async () => { const { game, screens: { map } } = await import('/src/game/main.ts'), { bosqueLand: land } = await import('/src/world/bosque.ts'), { fight } = game, h = fight.hero, saved = () => JSON.parse(localStorage.getItem('trinity.jornada.1') ?? '{}'); ${code} })()`) as Promise<T>;
+    // Sem placa de vídeo, desenhar tudo levaria minutos: um quadro do jogo e um do mapa bastam para achar erro de shader.
+    const draw = (n: number) => run(`const e = game.engine; e.draw ??= e.render.bind(e); let left = ${n}; e.render = () => { if (left-- > 0) e.draw(); }`);
+    await draw(1);
+    await play(page, 2);
+    await page.keyboard.press('KeyM');
+    await draw(1);
+    await play(page, 1);
+    expect(await run('return map.open')).toBe(true);
+    // Um ponto na estrada ao sul, num lugar que o quadro de abertura mostra; o segundo sai com o botão direito.
+    const spot = (u: number, v: number) => run<[number, number]>(`const p = land.stand(land.at(${u}, ${v}), 0.5), s = map.stage.screen(map.stage.place(p.x, p.z)); return s`), click = async (at: readonly number[], button: 'left' | 'right' = 'left') => { await page.mouse.click(at[0]! * 960, at[1]! * 540, { button }); await play(page, 0.1); };
+    await click(await spot(5, 18));
+    await click(await spot(-3, 33));
+    expect(await page.locator('.pino').count()).toBe(2);
+    await click([0.6, 0.3], 'right');
+    expect(await page.locator('.pino').count()).toBe(1);
+    const pin = await run<{ x: number; z: number }>('return saved().pins[0]'), want = await run<{ x: number; z: number }>('return land.at(5, 18)');
+    expect(Math.hypot(pin.x - want.x, pin.z - want.z)).toBeLessThan(2.5);
+    await page.keyboard.press('KeyF');
+    await play(page, 1.2);
+    expect(await run('return [map.open, fight.running]')).toEqual([false, true]);
+    await play(page, 4);
+    expect(await run(`return Math.hypot(h.x - ${pin.x}, h.z - ${pin.z}) < 3.5`)).toBe(true);
+    expect(await run('return saved().pins')).toEqual([]);
+    // Mexer nele devolve o controle.
+    await run('fight.foes.length = 0');
+    await page.keyboard.press('KeyM');
+    await play(page, 0.6);
+    await page.locator('.mapa .ponto', { hasText: 'Pouso do Campo' }).click();
+    await play(page, 0.4);
+    expect(await page.locator('.cartao .forte').textContent()).toContain('Teleportar');
+    await page.keyboard.press('Enter');
+    await play(page, 3);
+    expect(await run("const m = land.mark('pouso-campo'); return [map.open, Math.hypot(h.x - m.x, h.z - m.z) < 4]")).toEqual([false, true]);
+    expect(errors).toEqual([]);
+    await page.close();
+  }, 60_000);
+});
+
 describe('a luta desenhada', () => {
   it('zoom sem salto na passagem para a arena, luzes dentro do limite e cenário inteiro até a vitória', async () => {
     const { page, errors } = await visit('play.html?w=320&h=180', false);

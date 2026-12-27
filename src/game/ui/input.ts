@@ -17,6 +17,9 @@ export class Input {
   onBag: () => void = () => {};
   /** Abre e fecha o painel da lanterna. */
   onLantern: () => void = () => {};
+  /** Com um menu aberto, quem quiser vê a tecla, ou o botão do controle, antes: se a usar, ela não vira passo. */
+  onRaw: (code: string) => boolean = () => false;
+  onButton: (button: number) => boolean = () => false;
   /** Abre e fecha o mapa. */
   onMap: () => void = () => {};
   /** A roda do mouse com a tecla da câmera apertada, ou o direcional: dentes para perto (positivos) ou para longe. */
@@ -46,6 +49,7 @@ export class Input {
       if (e.ctrlKey || e.metaKey) return;
       this.device(false);
       if (this.menu) {
+        if (this.onRaw(e.code)) { e.preventDefault(); return; }
         if (this.actionOf(e.code) === 'equipamento') { e.preventDefault(); if (!e.repeat) this.onBag(); return; }
         if (this.actionOf(e.code) === 'lanterna') { e.preventDefault(); if (!e.repeat) this.onLantern(); return; }
         if (this.actionOf(e.code) === 'mapa') { e.preventDefault(); if (!e.repeat) this.onMap(); return; }
@@ -125,7 +129,7 @@ export class Input {
     now.forEach((on, i) => {
       if (!on || this.buttons[i] || this.capture) return;
       const step = PAD_MENU[i];
-      if (this.menu) { if (step) this.onStep(step); return; }
+      if (this.menu) { if (!this.onButton(i) && step) this.onStep(step); return; }
       if (step === 'pausa') this.onPause();
       if (i === PAD.equipamento[0]) { this.onBag(); return; }
       if (i === PAD.mapa[0]) { this.onMap(); return; }

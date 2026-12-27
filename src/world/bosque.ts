@@ -85,6 +85,7 @@ export const BOSQUE: LandDef = {
     { id: 'moinho-velho', kind: 'moinho', name: 'Moinho Velho', at: [-47, 113.4], clear: 6.5 },
     { id: 'cisterna', kind: 'masmorra', name: 'Cisterna Afogada', at: [12, 186], clear: 6 },
     { id: 'pomar', kind: 'masmorra', name: 'Pomar Suspenso', at: [-116, 110], clear: 7 },
+    { id: 'pouso-lago', kind: 'pouso', name: 'Pouso do Lago', at: [18.2, 1.3], clear: 0 },
     { id: 'pouso-ponte', kind: 'pouso', name: 'Pouso da Ponte', at: [-14.4, 53.6], clear: 2.6 },
     { id: 'pouso-campo', kind: 'pouso', name: 'Pouso do Campo', at: [47, 119], clear: 2.6 },
     { id: 'pouso-oeste', kind: 'pouso', name: 'Pouso do Oeste', at: [-90, 33.4], clear: 2.6 },

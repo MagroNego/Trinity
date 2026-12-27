@@ -1,139 +1,259 @@
 /**
- * O mapa: a mesma descrição de que o mundo é feito, vista de cima e desenhada em letras. Mostra tudo o que se conhece; onde ele já andou fica
- * aceso. Escolhido um destino, a tela do jogo aponta para lá.
+ * O mapa: a terra em miniatura, em pé na mesa, desenhada pela mesma engine do jogo. Aqui ficam a câmera dele, os nomes, a rota, os pontos que se põem com o
+ * mouse e as ações de cada lugar. O que ele ainda não viu fica sob uma névoa que se mexe: dá para saber que há algo ali, e não o quê.
  */
+import type { Vector3 } from 'three';
 import type { GlyphAtlas } from '../../engine/atlas/glyph-atlas';
-import type { Journey } from '../journey';
-import { CHUNK, type Land, type Mark, type MarkKind } from '../../world/land';
-import { Cells, GOLD, mix, MOONLIGHT, NIGHT, PALE, type Rgb, rgb, smooth, wild } from './cells';
+import { CHUNK, haze, type Land, type Mark, type MarkKind } from '../../world/land';
+import { type Journey, PINS } from '../journey';
+import type { MapStage } from '../mapstage';
+import { TINY } from '../../models/diorama';
+import { Cells, clamp, GOLD, mix, MOONLIGHT, NIGHT, PALE, rgb } from './cells';
 import { el } from './dom';
 
-/** Cada tipo de lugar tem um desenho, com o nome embaixo. Espaço é fundo, e fica escuro para o desenho saltar. */
-const DRAW: Readonly<Record<MarkKind, readonly string[]>> = {
-  vila: ['     _     _   ', '   _/ \\_  / \\_ ', '  /_____\\/____\\', '  |o _ o||o _ |', '  |_|n|_||_|n||'],
-  torre: ['     +     ', '    _#_    ', '   |#o#|   ', '  _|###|_  ', '  |##o##|  ', ' _|#####|_ ', ' |#o###o#| ', '_|###n###|_'],
-  masmorra: ['   _______   ', '  /#######\\  ', ' /##/---\\##\\ ', ' |#|     |#| ', ' |#| === |#| '],
-  moinho: ['\\\\     //', '  \\\\_//  ', '  //_\\\\  ', '//|   |\\\\', '  | o |  ', ' /__n__\\ '],
-  templo: ['  _______  ', ' /_______\\ ', '  || | ||  ', '  || | ||  ', ' _||_|_||_ '],
-  lago: ['   ||||||   ', '   ||||||   ', ' ~~~||||~~~ ', '~~~~~~~~~~~~', '  ~~~~~~~~  '],
-  dom: ['  *  ', '* + *', '  *  '],
-  pouso: ['  (  ', ' (*) ', '====='],
-  ronda: ['\\     /', ' \\   / ', '  \\ /  ', '   X   ', ' _/ \\_ '],
-  ponte: ['#=#'], vau: ['o.o'], saida: ['-->'],
-  arvore: ['\\_ | _/ /', '  \\|/__/ ', ' __|/    ', '   |     ', '  /|\\    '],
-};
-const TINT: Readonly<Record<MarkKind, Rgb>> = { vila: rgb('#ffcf8a'), torre: rgb('#ffb98f'), masmorra: rgb('#f0968a'), moinho: rgb('#ffe9a8'), templo: rgb('#dcd8ea'), lago: rgb('#a8f0e6'), pouso: rgb('#9cc0ff'), ponte: rgb('#d9ba90'), vau: rgb('#b8d8d4'), arvore: rgb('#ffffff'), saida: PALE, dom: rgb('#ffffff'), ronda: rgb('#ff9f7a') };
-const WHAT: Readonly<Record<MarkKind, string>> = { vila: 'vila', torre: 'refúgio e torre', masmorra: 'masmorra', moinho: 'moinho', templo: 'ruína', lago: 'lago', pouso: 'fogueira', ponte: 'ponte', vau: 'vau', arvore: 'segredo', saida: 'saída', dom: 'segredo', ronda: 'caça' };
-const WATER = rgb('#2f8c93'), FOAM = rgb('#b7f2e8'), ROAD = rgb('#d8b888'), LEAVES = ['#c98a45', '#b9573f', '#d9a650', '#9c7d42'].map(rgb), WOOD = rgb('#4a2f1e'), GRASS = rgb('#35371f'), WHEAT = rgb('#8a6c2c'), EAR = rgb('#f0cd74'), ROCK = rgb('#3d3b4c'), PEAK = rgb('#b9b5c8');
+const WHAT: Readonly<Record<MarkKind, string>> = { vila: 'vila', torre: 'lojas, igreja e torre', masmorra: 'masmorra', moinho: 'moinho', templo: 'ruína', lago: 'lago', pouso: 'fogueira', ponte: 'ponte', vau: 'vau', arvore: 'segredo', saida: 'passagem', dom: 'segredo', ronda: 'lugar de caça' };
+/** Quem diz o nome primeiro quando não cabem todos, e a partir de que aproximação cada tipo o diz. */
+const LOUD: Readonly<Record<MarkKind, number>> = { torre: 0, vila: 0, masmorra: 0, saida: 0, moinho: 0, ronda: 0, arvore: 0, lago: 1.5, templo: 1.5, dom: 1.2, pouso: 1.9, ponte: 9, vau: 9 };
+/** A altura de cada desenho, em unidades da maquete: o nome fica embaixo dele, e o mouse acha o meio. */
+const TALL: Readonly<Record<MarkKind, number>> = { torre: 1.5, vila: 0.7, masmorra: 0.7, moinho: 1.1, templo: 0.6, lago: 0.9, ronda: 0.6, arvore: 0.9, dom: 0.6, pouso: 0.2, saida: 0.6, ponte: 0.1, vau: 0.1 };
+/** Quanto se aproxima no máximo, em vezes o quadro inteiro da terra; e onde, na tela, fica o meio do mapa: a lista mora à esquerda. */
+const NEAREST = 3.4, OPENS = 1.9, MIDDLE = { x: 0.61, y: 0.53 } as const;
+const FLAME = rgb('#9cc0ff'), THREAD = rgb('#8a5f1c');
+/** Célula da névoa, em pixels de tela: a mesma do cenário. */
+const MIST = { w: 10, h: 16 } as const;
 
-export interface MapHost { journey: Journey; /** O marco é conhecido? Os escondidos só depois de achados. */ known(m: Mark): boolean; close(): void; sound(name: 'passaItem' | 'confirma'): void; /** Os destinos mudaram. */ changed(): void; /** O que há para fazer agora, em uma frase. */ task(): string; /** Os dons da lanterna, um por linha. */ gifts(): string; /** Sentado numa fogueira, dá para ir até este lugar? */ reach(m: Mark): boolean; go(m: Mark): void }
-interface Base { code: string[]; color: Rgb[]; tone: Rgb[]; body: Float32Array; chunk: Int32Array; cols: number; rows: number; land: string }
+interface Point { x: number; z: number }
+/** Se dá para se teleportar até lá: sim, não e por quê, ou não é lugar disso. */
+export type Passage = { ok: boolean; why: string } | null;
+export interface MapHost {
+  journey: Journey;
+  /** O marco é conhecido? Os escondidos só depois de achados. */
+  known(m: Mark): boolean;
+  close(): void;
+  sound(name: 'passaItem' | 'confirma' | 'nega'): void;
+  /** Os destinos mudaram. */
+  changed(): void;
+  /** O que há para fazer agora, em uma frase; e os dons da lanterna, um por linha. */
+  task(): string;
+  gifts(): string;
+  /** Esta fogueira já está acesa? */
+  lit(m: Mark): boolean;
+  passage(m: Mark): Passage;
+  travel(m: Mark): void;
+  /** Fecha o mapa e sai andando sozinho pela rota. Devolve por que não dá, se não der. */
+  walk(): string | null;
+  /** O caminho a pé entre dois pontos. */
+  path(from: Point, to: Point): Point[];
+}
 
 export class MapView {
   readonly root = el('div', 'tela mapa');
   private readonly cells: Cells;
+  private readonly mist = document.createElement('canvas');
   private readonly names = el('div', 'nomes');
+  private readonly flags = el('div', 'nomes');
   private readonly list = el('div', 'lugares');
+  private readonly card = el('div', 'cartao');
   private readonly tip = el('div', 'legenda');
   private readonly task = el('div', 'tarefa');
-  private readonly lamp = el('div', 'dons');
   private land: Land | null = null;
   private hero = { x: 0, z: 0 };
   private at = 0;
-  private born = 0;
-  /** Glifo e cor do chão de cada célula, calculados uma vez por terra. */
-  private base: Base | null = null;
+  /** Onde a câmera está e para onde vai: o ponto da terra no meio, e a aproximação em vezes o quadro inteiro. */
+  private readonly eye = { x: 0, z: 0, k: 1 };
+  private readonly goal = { x: 0, z: 0, k: 1 };
+  /** Aproximando com a roda, o que está sob o cursor não sai de baixo dele. */
+  private anchor: { sx: number; sy: number; at: Point } | null = null;
+  private drag: { id: number; x: number; y: number; far: number } | null = null;
+  private width = 1;
+  private height = 1;
+  private ratio = 1;
+  /** Os nomes na tela, com a largura já medida, e os pontos deles na maquete. */
+  private labels: { m: Mark; e: HTMLElement; foot: Vector3; body: Vector3; wide: number; tall: number }[] = [];
+  private said = '';
 
-  constructor(atlas: Pick<GlyphAtlas, 'cellWidth' | 'cellHeight' | 'bitmaps'>, private readonly host: MapHost, private readonly parent: HTMLElement) {
+  constructor(atlas: Pick<GlyphAtlas, 'cellWidth' | 'cellHeight' | 'bitmaps'>, private readonly host: MapHost, private readonly stage: MapStage, private readonly parent: HTMLElement) {
     this.cells = new Cells(atlas, 'folha');
-    this.root.append(this.cells.canvas, this.names, el('h1', 'gotica', 'Mapa'), this.task, this.list, this.lamp, this.tip);
+    this.mist.className = 'folha nevoa';
+    this.root.append(this.mist, this.cells.canvas, el('div', 'margem'), this.names, this.flags, el('h1', 'gotica', 'Mapa'), this.task, this.list, this.card, this.tip);
+    this.listen();
   }
   /** Fechado, ele nem está na página: quem pergunta que tela está aberta não o encontra. */
   get open(): boolean { return this.root.isConnected; }
-  /** Os lugares conhecidos, os grandes primeiro e os pousos no fim. */
-  private get marks(): readonly Mark[] { const all = this.land?.marks.filter((m) => this.host.known(m)) ?? [], order = ['vila', 'torre', 'saida', 'masmorra', 'ronda', 'arvore', 'dom', 'moinho', 'templo', 'lago']; return [...all].sort((a, b) => (order.indexOf(a.kind) + 12) % 12 - (order.indexOf(b.kind) + 12) % 12); }
-  private away(m: Mark): number { return Math.hypot(m.x - this.hero.x, m.z - this.hero.z); }
+  /** Primeiro para onde se pode ir num instante; depois o resto, dos grandes para os pequenos. */
+  private get marks(): readonly Mark[] {
+    const all = this.land?.marks.filter((m) => this.host.known(m)) ?? [], order: MarkKind[] = ['pouso', 'torre', 'vila', 'saida', 'masmorra', 'ronda', 'arvore', 'dom', 'moinho', 'templo', 'lago'], rank = (m: Mark) => (m.kind === 'pouso' && !this.host.lit(m) ? 40 : 0) + (m.kind === 'torre' ? -1 : order.indexOf(m.kind));
+    return [...all].sort((a, b) => rank(a) - rank(b));
+  }
+  private get chosen(): Mark | undefined { return this.marks[this.at]; }
+  private away(m: Point): number { return Math.hypot(m.x - this.hero.x, m.z - this.hero.z); }
+  /** Pixels por unidade da maquete com a terra inteira à vista. */
+  private get whole(): number { const b = this.land!.def.bounds; return Math.min((this.width * 0.7) / ((b.u1 - b.u0) * TINY), (this.height * 0.92) / ((b.v1 - b.v0) * TINY * 0.577 + 1.2)); }
 
-  show(land: Land, hero: { x: number; z: number }): void {
+  show(land: Land, hero: Point): void {
     this.land = land;
     this.hero = { x: hero.x, z: hero.z };
+    this.stage.show((id) => { const m = land.marks.find((k) => k.id === id); return !!m && this.host.known(m); });
     this.parent.append(this.root);
-    this.born = performance.now();
-    const { goal } = this.host.journey, all = this.marks, chosen = all.findIndex((m) => m.id === goal);
-    this.at = chosen >= 0 ? chosen : all.reduce((best, m, i) => (this.away(m) < this.away(all[best]!) ? i : best), 0);
+    Object.assign(this.goal, { x: hero.x, z: hero.z, k: OPENS });
+    Object.assign(this.eye, { x: hero.x, z: hero.z, k: OPENS * 0.86 });
+    this.bound(this.eye);
+    this.anchor = this.drag = null;
+    this.routes = '';
+    const all = this.marks, { goal } = this.host.journey, marked = all.findIndex((m) => m.id === goal);
+    this.at = marked >= 0 ? marked : Math.max(0, all.reduce((best, m, i) => (this.away(m) < this.away(all[best]!) ? i : best), 0));
+    this.aim();
     this.label();
   }
-  hide(): void { this.root.remove(); }
-  resize(width: number, height: number, ratio: number): void { this.cells.resize(width, height, ratio); this.base = null; if (this.open) this.label(); }
-
-  /** Da terra para a folha: o mapa ocupa a altura toda, um pouco à direita, porque a lista mora à esquerda. */
-  private get frame() {
-    const { cols, rows, w, h } = this.cells, b = this.land!.def.bounds, wide = b.u1 - b.u0, tall = b.v1 - b.v0, px = Math.min((cols * w * 0.66) / wide, (rows * h * 0.95) / tall);
-    return { px, x0: cols * w * 0.62 - (wide * px) / 2, y0: (rows * h - tall * px) / 2, u: b.u0, v: b.v0 };
-  }
-  private spot(x: number, z: number): readonly [number, number] { const f = this.frame, p = this.land!.from(x, z), { w, h } = this.cells; return [(f.x0 + (p.u - f.u) * f.px) / w, (f.y0 + (p.v - f.v) * f.px) / h]; }
-
-  /** O chão visto de cima. Cada tipo de chão é um tom, com um sinal repetido de longe em longe, como nos mapas antigos: assim se lê a forma, e não o chiado. */
-  private survey(): Base {
-    const { cells, land } = this, { cols, rows, w, h } = cells;
-    if (this.base && this.base.land === land!.id && this.base.cols === cols && this.base.rows === rows) return this.base;
-    const f = this.frame, n = cols * rows, code: string[] = Array(n).fill(' '), color: Rgb[] = Array(n).fill(NIGHT), tone: Rgb[] = Array(n).fill(NIGHT), body = new Float32Array(n), chunk = new Int32Array(n).fill(-1), b = land!.def.bounds, half = (0.5 * h) / f.px;
-    for (let y = 0, k = 0; y < rows; y++) for (let x = 0; x < cols; x++, k++) {
-      const u = f.u + ((x + 0.5) * w - f.x0) / f.px, v = f.v + ((y + 0.5) * h - f.y0) / f.px, inside = Math.min(u - b.u0, b.u1 - u, v - b.v0, b.v1 - v);
-      // A borda é rasgada, e não cortada a régua.
-      if (inside < 1 + 5 * wild(Math.floor(x / 3), Math.floor(y / 2), 11)) continue;
-      const p = land!.at(u, v), wood = land!.def.wood(u, v), wet = land!.shore(p.x, p.z), road = land!.roads.near(p.x, p.z).edge, set = (t: Rgb, a: number, ch = ' ', c: Rgb = PALE) => { tone[k] = t; body[k] = a; code[k] = ch; color[k] = c; };
-      chunk[k] = (Math.floor(p.x / CHUNK) + 500) * 1000 + Math.floor(p.z / CHUNK) + 500;
-      // Os sinais ficam numa malha em quincôncio, com um tremor pequeno.
-      const row = y % 3 === 0, tree = row && (x + ((y / 3) % 2) * 3 + Math.floor(2 * wild(x >> 2, y))) % 6 === 0;
-      if (land!.rock(u, v).away < 0 || land!.def.blocks.some((c) => c.half[0] > 3 && Math.abs(u - c.at[0]) < c.half[0] && Math.abs(v - c.at[1]) < c.half[1])) set(ROCK, 0.95, y % 2 === 0 && (x + y) % 5 === 0 ? 'A' : ' ', PEAK);
-      else if (wet < half * 0.9) set(WATER, 0.95, (x + 3 * y) % 7 === 0 ? '~' : ' ', FOAM);
-      else if (road < half * 0.9) set(mix(GRASS, ROAD, 0.34), 0.95, (x + y) % 2 === 0 ? '.' : ' ', ROAD);
-      else if (wood > 0.24) set(mix(GRASS, WOOD, Math.min(1, 0.55 + wood)), 0.92, tree ? '&' : ' ', LEAVES[Math.floor(wild(x, y, 3) * 4)]!);
-      else if (wood < -0.1 && v > 96) set(WHEAT, 0.85, y % 2 === 0 && x % 3 === 0 ? 'i' : ' ', EAR);
-      else set(GRASS, 0.88, tree && wild(x, y, 8) < 0.4 ? ',' : ' ', rgb('#8f9160'));
-    }
-    return (this.base = { code, color, tone, body, chunk, cols, rows, land: land!.id });
+  hide(): void { this.stage.hide(); this.root.remove(); }
+  resize(width: number, height: number, ratio: number): void {
+    Object.assign(this, { width, height, ratio });
+    this.cells.resize(width, height, ratio);
+    this.mist.width = Math.ceil(width / MIST.w);
+    this.mist.height = Math.ceil(height / MIST.h);
+    Object.assign(this.mist.style, { width: `${(this.mist.width * MIST.w) / ratio}px`, height: `${(this.mist.height * MIST.h) / ratio}px` });
+    if (this.open) { this.aim(); this.label(); }
   }
 
-  /** Os nomes, cada um embaixo do desenho dele, a lista com as distâncias e a legenda. */
-  private label(): void {
-    if (!this.land || !this.cells.cols) return;
-    const r = devicePixelRatio || 1, { w, h } = this.cells, { goal } = this.host.journey, all = this.marks, pick = (e: HTMLElement, i: number) => { e.onclick = () => { this.at = i; this.choose(); }; e.onpointerenter = () => { if (this.at !== i) { this.at = i; this.label(); } }; return e; };
-    const state = (m: Mark, i: number) => `${i === this.at ? ' on' : ''}${m.id === goal ? ' alvo' : ''}`;
-    this.names.replaceChildren(...all.map((m, i) => {
-      const [x, y] = this.spot(m.x, m.z), e = el('div', `lugar ${m.kind}${state(m, i)}`, m.name);
-      e.style.transform = `translate(${(x * w) / r}px, ${((y + DRAW[m.kind].length / 2 + 0.4) * h) / r}px) translate(-50%, 0)`;
-      return pick(e, i);
-    }));
-    // Nome em cima de nome não se lê: quem chega depois sobe para cima do próprio desenho.
-    const boxes: DOMRect[] = [];
-    [...this.names.children].forEach((c, i) => {
-      const e = c as HTMLElement, m = all[i]!;
-      if (m.kind === 'pouso' && i !== this.at) return;
-      let b = e.getBoundingClientRect();
-      if (boxes.some((o) => b.left < o.right && b.right > o.left && b.top < o.bottom && b.bottom > o.top)) { const [x, y] = this.spot(m.x, m.z); e.style.transform = `translate(${(x * w) / r}px, ${((y - DRAW[m.kind].length / 2 - 0.4) * h) / r}px) translate(-50%, -100%)`; b = e.getBoundingClientRect(); }
-      boxes.push(b);
+  // ---------------------------------------------------------------------------------------------------------- a câmera
+  private aim(): void { this.stage.aim(this.eye, this.whole * this.eye.k, MIDDLE.x, MIDDLE.y); }
+  private under(sx: number, sy: number): Point { return this.stage.under(sx, sy); }
+  /** O quadro não passeia no vazio: por mais que se arraste, a terra enche a tela, com uma folga nas beiras. */
+  private bound(p: { x: number; z: number }, k = this.eye.k): void {
+    const land = this.land!, b = land.def.bounds, q = land.from(p.x, p.z), one = this.whole * k * TINY, wide = this.width / one, tall = this.height / one / 0.577, keep = (v: number, low: number, high: number) => (low > high ? (low + high) / 2 : clamp(v, low, high));
+    const u = keep(q.u, b.u0 + wide * (MIDDLE.x - 0.27), b.u1 - wide * (0.97 - MIDDLE.x)), v = keep(q.v, b.v0 + tall * (MIDDLE.y - 0.16), b.v1 - tall * (0.93 - MIDDLE.y)), at = land.at(u, v);
+    p.x = at.x;
+    p.z = at.z;
+  }
+  private zoom(notches: number, sx: number = MIDDLE.x, sy: number = MIDDLE.y): void {
+    this.anchor = { sx, sy, at: this.under(sx, sy) };
+    this.goal.k = clamp(this.goal.k * 1.22 ** notches, 1, NEAREST);
+  }
+  /** Uma vez por quadro, com o mapa aberto: leva a câmera e põe os nomes nos lugares deles. */
+  frame(dt: number, time: number): void {
+    if (!this.land) return;
+    const { eye, goal } = this, k = 1 - Math.exp(-11 * dt);
+    eye.k += (goal.k - eye.k) * k;
+    if (this.anchor) {
+      this.aim();
+      const now = this.under(this.anchor.sx, this.anchor.sy);
+      eye.x += this.anchor.at.x - now.x;
+      eye.z += this.anchor.at.z - now.z;
+      this.bound(eye);
+      Object.assign(goal, { x: eye.x, z: eye.z });
+      if (Math.abs(goal.k - eye.k) < 0.002) { eye.k = goal.k; this.anchor = null; }
+    } else { const to = { x: goal.x, z: goal.z }; this.bound(to); eye.x += (to.x - eye.x) * k; eye.z += (to.z - eye.z) * k; }
+    this.aim();
+    this.stage.update(time, (id) => { const m = this.land!.marks.find((o) => o.id === id); return !!m && this.host.lit(m); });
+    this.stage.light(this.chosen?.id ?? null, 0.5 + 0.5 * Math.sin(time * 4));
+    this.settle();
+  }
+
+  // ------------------------------------------------------------------------------------------------------------ o mouse
+  private listen(): void {
+    const at = (e: MouseEvent) => [e.clientX / innerWidth, e.clientY / innerHeight] as const, over = (e: Event) => !!(e.target as HTMLElement).closest('.lugares, .cartao, .pino');
+    // O botão direito, nos menus, volta. Aqui ele tira um ponto: o toque morre no mapa.
+    this.root.addEventListener('mousedown', (e) => e.stopPropagation());
+    this.root.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!over(e)) this.unpin(); });
+    this.root.addEventListener('wheel', (e) => { if ((e.target as HTMLElement).closest('.lugares')) return; e.preventDefault(); const n = -e.deltaY / (e.deltaMode === 1 ? 3 : 100); this.zoom(clamp(n, -2, 2), ...at(e)); }, { passive: false });
+    this.root.addEventListener('pointerdown', (e) => { if (e.button !== 0 || over(e)) return; this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0 }; this.root.setPointerCapture(e.pointerId); });
+    this.root.addEventListener('pointermove', (e) => {
+      const { drag } = this;
+      if (drag) {
+        drag.far += Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
+        if (drag.far > 5) {
+          const a = this.under(drag.x / innerWidth, drag.y / innerHeight), b = this.under(...at(e));
+          this.anchor = null;
+          for (const p of [this.eye, this.goal]) { p.x += a.x - b.x; p.z += a.z - b.z; this.bound(p); }
+          this.aim();
+          this.root.classList.add('leva');
+        }
+        Object.assign(drag, { x: e.clientX, y: e.clientY });
+        return;
+      }
+      if (over(e)) return;
+      const i = this.near(...at(e));
+      this.root.classList.toggle('aponta', i >= 0);
+      if (i >= 0 && i !== this.at) { this.at = i; this.label(); }
     });
-    this.list.replaceChildren(...all.map((m, i) => { const e = el('div', `ponto ${m.kind}${state(m, i)}${this.host.reach(m) ? ' acesa' : ''}`); e.innerHTML = `<b>${m.name}</b><i>${this.host.reach(m) ? 'fogueira acesa: dá para ir' : WHAT[m.kind]}</i><em>${Math.round(this.away(m))} m</em>`; return pick(e, i); }));
-    this.task.textContent = this.host.task();
-    this.lamp.textContent = this.host.gifts();
-    const here = all[this.at];
-    this.tip.textContent = `[Enter] ${here && this.host.reach(here) ? 'ir até esta fogueira' : here?.id === goal ? 'deixar de seguir' : 'marcar o caminho'}\n[setas] outro lugar\n[M] fechar`;
+    this.root.addEventListener('pointerup', (e) => {
+      const { drag } = this;
+      this.drag = null;
+      this.root.classList.remove('leva');
+      if (!drag || drag.far > 5) return;
+      const i = this.near(...at(e));
+      if (i >= 0) { this.at = i; this.host.sound('passaItem'); this.label(); } else this.pin(this.under(...at(e)));
+    });
+    this.root.addEventListener('dblclick', (e) => { if (!over(e) && this.near(...at(e)) >= 0) this.act(); });
   }
-  private choose(): void {
-    const m = this.marks[this.at], { journey } = this.host;
+  /** O lugar sob um ponto da tela, ou -1. */
+  private near(sx: number, sy: number): number {
+    let best = -1, low = Infinity;
+    const all = this.marks;
+    for (const l of this.labels) {
+      const [x, y] = this.stage.screen(l.body), k = this.whole * this.eye.k, reach = Math.max(18 * this.ratio, TALL[l.m.kind] * k * 0.55), d = Math.hypot((x - sx) * this.width, (y - sy) * this.height * 0.85);
+      if (d < reach && d < low) { low = d; best = all.indexOf(l.m); }
+    }
+    return best;
+  }
+
+  // ----------------------------------------------------------------------------------------------- os pontos e as ações
+  private pin(p: Point): void {
+    const land = this.land!, { journey } = this.host, q = land.from(p.x, p.z), b = land.def.bounds;
+    if (q.u < b.u0 + 4 || q.u > b.u1 - 4 || q.v < b.v0 + 4 || q.v > b.v1 - 4) return;
+    if (journey.pins.length >= PINS) { this.host.sound('nega'); this.say(`cabem ${PINS} pontos`); return; }
+    const to = land.stand(p, 0.5);
+    journey.pins.push({ x: to.x, z: to.z });
+    this.host.sound('confirma');
+    this.changed();
+  }
+  private unpin(i = this.host.journey.pins.length - 1): void {
+    const { journey } = this.host;
+    if (i < 0) return;
+    journey.pins.splice(i, 1);
+    this.host.sound('passaItem');
+    this.changed();
+  }
+  private changed(): void { this.host.changed(); this.label(); }
+  private note = { text: '', t: 0 };
+  private say(text: string): void { this.note = { text, t: performance.now() }; this.label(); setTimeout(() => { if (performance.now() - this.note.t > 2300 && this.note.text) { this.note.text = ''; this.label(); } }, 2400); }
+  /** Marca ou desmarca o lugar escolhido como destino. */
+  private follow(): void {
+    const m = this.chosen, { journey } = this.host;
     if (!m) return;
-    if (this.host.reach(m)) { this.host.go(m); return; }
     journey.goal = journey.goal === m.id ? null : m.id;
     this.host.sound('confirma');
-    this.host.changed();
-    this.label();
+    this.changed();
   }
-  /** Uma tecla, com o mapa aberto. As setas vão para o lugar mais perto naquele lado do desenho. */
+  /** O que o lugar escolhido faz: teleporta, se dá; senão, vira o destino. */
+  private act(): void {
+    const m = this.chosen, pass = m ? this.host.passage(m) : null;
+    if (m && pass?.ok) this.host.travel(m);
+    else if (pass) { this.host.sound('nega'); this.say(pass.why); } else this.follow();
+  }
+  private walk(): void {
+    const m = this.chosen, { journey } = this.host;
+    // Sem nada marcado, vai para o lugar que está aceso.
+    if (!journey.pins.length && !journey.goal && m) { journey.goal = m.id; this.host.changed(); }
+    const why = this.host.walk();
+    if (why) { this.host.sound('nega'); this.say(why); }
+  }
+  /** Uma tecla que não é das de menu. Diz se a usou. */
+  raw(code: string): boolean {
+    if (code === 'Space') this.follow();
+    else if (code === 'KeyF') this.walk();
+    else if (code === 'KeyX' || code === 'Delete') { this.host.journey.pins.length = 0; this.host.journey.goal = null; this.host.sound('passaItem'); this.changed(); }
+    else if (code === 'Equal' || code === 'NumpadAdd' || code === 'PageUp') this.zoom(1.2);
+    else if (code === 'Minus' || code === 'NumpadSubtract' || code === 'PageDown') this.zoom(-1.2);
+    else return false;
+    return true;
+  }
+  /** Um botão do controle, pelo número. */
+  button(i: number): boolean { const code = ({ 2: 'KeyF', 3: 'KeyX', 6: 'Minus', 7: 'Equal' } as Record<number, string>)[i]; return !!code && this.raw(code); }
+  /** Uma tecla de menu. As setas vão para o lugar mais perto naquele lado, e a câmera vai junto. */
   key(s: 'cima' | 'baixo' | 'esquerda' | 'direita' | 'confirma' | 'volta'): void {
     if (s === 'volta') { this.host.close(); return; }
-    if (s === 'confirma') { this.choose(); return; }
+    if (s === 'confirma') { this.act(); return; }
     const all = this.marks, me = all[this.at];
     if (!me) return;
     const [dx, dy] = { cima: [0, -1], baixo: [0, 1], esquerda: [-1, 0], direita: [1, 0] }[s] as [number, number], from = this.land!.from(me.x, me.z);
@@ -144,47 +264,136 @@ export class MapView {
       const cost = ahead + aside * 2;
       if (cost < low) { low = cost; best = i; }
     });
-    if (best < 0) return;
-    this.at = best;
-    this.host.sound('passaItem');
-    this.label();
+    if (best >= 0) { this.host.sound('passaItem'); this.go(best); }
+  }
+  /** Escolhe um lugar e leva a câmera até ele. */
+  private go(i: number): void { const m = this.marks[i]; if (!m) return; this.at = i; this.anchor = null; Object.assign(this.goal, { x: m.x, z: m.z }); this.label(); }
+
+  // ---------------------------------------------------------------------------------------------------------- o que se lê
+  private label(): void {
+    if (!this.land || !this.cells.cols) return;
+    const { host } = this, { journey } = host, all = this.marks, state = (m: Mark, i: number) => `${i === this.at ? ' on' : ''}${m.id === journey.goal ? ' alvo' : ''}`;
+    // Os nomes: só se refazem quando a lista muda; escolher outro só troca a classe.
+    if (this.labels.length !== all.length || this.labels.some((l, i) => l.m !== all[i])) {
+      this.names.replaceChildren();
+      this.labels = all.map((m) => { const e = el('div', '', m.name); e.className = `lugar ${m.kind}`; this.names.append(e); return { m, e, foot: this.stage.place(m.x, m.z), body: this.stage.place(m.x, m.z, TALL[m.kind] / 2), wide: 0, tall: 0 }; });
+    }
+    this.labels.forEach((l, i) => { l.e.className = `lugar ${l.m.kind}${state(l.m, i)}`; });
+    for (const l of this.labels) { l.wide = l.e.offsetWidth; l.tall = l.e.offsetHeight; }
+    const row = (m: Mark, i: number) => { const e = el('div', `ponto ${m.kind}${state(m, i)}`, `<b>${m.name}</b><em>${Math.round(this.away(m))} m</em>`); e.onclick = () => { this.host.sound('passaItem'); this.go(i); }; e.ondblclick = () => this.act(); return e; };
+    const fast = all.filter((m) => host.passage(m)?.ok || (m.kind === 'pouso' && host.lit(m)) || m.kind === 'torre'), rest = all.filter((m) => !fast.includes(m) && m.kind !== 'pouso'), dark = all.filter((m) => m.kind === 'pouso' && !host.lit(m));
+    this.list.replaceChildren(el('h2', '', 'Teleporte'), ...fast.map((m) => row(m, all.indexOf(m))), el('p', 'falta', dark.length ? `${dark.length} ${dark.length > 1 ? 'fogueiras apagadas: passe perto delas' : 'fogueira apagada: passe perto dela'}` : 'todas as fogueiras acesas'), el('h2', '', 'Lugares'), ...rest.map((m) => row(m, all.indexOf(m))));
+    this.task.textContent = host.task();
+    this.flags.replaceChildren(...journey.pins.map((_, i) => { const e = el('div', 'pino', String(i + 1)); e.title = 'clique para tirar'; e.onpointerdown = (ev) => ev.stopPropagation(); e.onclick = () => this.unpin(i); e.oncontextmenu = (ev) => { ev.preventDefault(); this.unpin(i); }; return e; }));
+    this.posts = journey.pins.map((p) => this.stage.place(p.x, p.z, 0.02));
+    this.tell();
+    this.tip.innerHTML = '<span><kbd>clique</kbd>põe um ponto</span><span><kbd>botão direito</kbd>tira</span><span><kbd>arraste</kbd>move</span><span><kbd>roda</kbd>aproxima</span><span><kbd>X</kbd>limpa</span><span><kbd>M</kbd>fecha</span>';
+    this.trace();
+    this.settle();
+  }
+  private posts: Vector3[] = [];
+  /** O cartão do lugar escolhido, com o que dá para fazer ali. */
+  private tell(): void {
+    const m = this.chosen, { host } = this, { journey } = host, pass = m ? host.passage(m) : null, far = this.long > 0 ? `rota de ${Math.round(this.long)} m, ${Math.max(1, Math.round(this.long / 10))} s correndo` : '';
+    const main = !m ? '' : pass ? `<button data-faz="age" class="${pass.ok ? 'forte' : 'morto'}"><kbd>Enter</kbd>Teleportar</button>` : '', gifts = host.gifts();
+    const html = `${m ? `<span class="gotica nome">${m.name}</span><span class="tipo">${m.kind === 'pouso' ? (host.lit(m) ? 'fogueira acesa' : 'fogueira apagada') : WHAT[m.kind]}</span>` : ''}${pass && !pass.ok ? `<span class="porque">${pass.why}</span>` : ''}${this.note.text ? `<span class="porque">${this.note.text}</span>` : ''}
+      <div class="acoes">${main}${m ? `<button data-faz="segue"><kbd>${pass?.ok ? 'Espaço' : pass ? 'Espaço' : 'Enter'}</kbd>${journey.goal === m.id ? 'Desmarcar' : 'Marcar caminho'}</button>` : ''}<button data-faz="anda"><kbd>F</kbd>Ir andando</button></div>${far ? `<span class="longe">${far}</span>` : ''}${gifts ? `<span class="dons">${gifts}</span>` : ''}`;
+    if (html === this.said) return;
+    this.said = html;
+    this.card.innerHTML = html;
+    for (const b of this.card.querySelectorAll<HTMLElement>('button')) b.onclick = () => { if (b.dataset.faz === 'age') this.act(); else if (b.dataset.faz === 'segue') this.follow(); else this.walk(); };
   }
 
+  // --------------------------------------------------------------------------------------------------------------- a rota
+  private routes = '';
+  private line: Vector3[] = [];
+  private long = 0;
+  private readonly legs = new Map<string, Point[]>();
+  /** Refaz a rota, se algum ponto mudou: dele ao primeiro ponto, e de ponto em ponto; sem pontos, até o lugar marcado. */
+  private trace(): void {
+    const { journey } = this.host, land = this.land!, goal = land.marks.find((m) => m.id === journey.goal), stops: Point[] = [this.hero, ...(journey.pins.length ? journey.pins : goal ? [goal] : [])], key = stops.map((p) => `${p.x.toFixed(1)},${p.z.toFixed(1)}`).join(' ');
+    if (key === this.routes) return;
+    this.routes = key;
+    const all: Point[] = [];
+    for (let i = 1; i < stops.length; i++) {
+      const a = stops[i - 1]!, b = stops[i]!, id = `${a.x.toFixed(1)},${a.z.toFixed(1)}>${b.x.toFixed(1)},${b.z.toFixed(1)}`;
+      let leg = this.legs.get(id);
+      if (!leg) this.legs.set(id, (leg = this.host.path(a, b)));
+      all.push(...leg);
+    }
+    this.long = all.reduce((n, p, i) => (i ? n + Math.hypot(p.x - all[i - 1]!.x, p.z - all[i - 1]!.z) : 0), 0);
+    this.line = all.map((p) => this.stage.place(p.x, p.z, 0.05));
+    this.tell();
+  }
+
+  /** Os nomes e os pontos seguem a câmera. Nome em cima de nome não se lê: quem fala mais baixo se cala. */
+  private settle(): void {
+    if (!this.labels.length) return;
+    // A lista, o cartão e a legenda também ocupam lugar.
+    const boxes = [this.list, this.card, this.tip].map((e): [number, number, number, number] => { const b = e.getBoundingClientRect(); return [b.left - 6, b.top - 6, b.right + 6, b.bottom + 6]; }), k = this.eye.k, order = [...this.labels].sort((a, b) => this.rank(a.m) - this.rank(b.m));
+    for (const l of order) {
+      const on = l.m === this.chosen, [x, y] = this.stage.screen(l.foot), w = l.wide, h = l.tall, left = x * innerWidth - w / 2, top = y * innerHeight + 5, mine: [number, number, number, number] = [left - 4, top - 2, left + w + 4, top + h + 2];
+      const show = (on || l.m.id === this.host.journey.goal || k >= LOUD[l.m.kind]) && x > -0.05 && x < 1.05 && y > -0.05 && y < 1.02 && !boxes.some((b) => mine[0] < b[2] && mine[2] > b[0] && mine[1] < b[3] && mine[3] > b[1]);
+      l.e.style.opacity = show ? '1' : '0';
+      if (!show) continue;
+      boxes.push(mine);
+      l.e.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+    }
+    [...this.flags.children].forEach((e, i) => { const p = this.posts[i]; if (!p) return; const [x, y] = this.stage.screen(p); (e as HTMLElement).style.transform = `translate(${Math.round(x * innerWidth)}px, ${Math.round(y * innerHeight)}px) translate(-50%, -100%)`; });
+  }
+  private rank(m: Mark): number { return m === this.chosen ? -2 : m.id === this.host.journey.goal ? -1 : LOUD[m.kind] * 10 + (m.kind === 'torre' || m.kind === 'vila' ? 0 : 1); }
+
+  /** A névoa: um ponto por célula, ampliado pela placa. A borda dela é soprada, e não cortada nos quadrados do que se viu. */
+  private fog(time: number): void {
+    const { mist, land } = this, { width, height } = mist, ctx = mist.getContext('2d')!, image = ctx.createImageData(width, height), { data } = image, seen = new Set<number>();
+    for (const s of this.host.journey.seen) { if (!s.startsWith(`${land!.id}:`)) continue; const [i, j] = s.slice(land!.id.length + 1).split(',').map(Number) as [number, number]; seen.add((i + 500) * 1000 + j + 500); }
+    // Da tela para a terra a conta é uma reta: três pontos bastam para saber todos.
+    const flat = (sx: number, sy: number) => this.under(sx, sy), o = flat(0, 0), rx = flat(1, 0), dn = flat(0, 1), b = land!.def.bounds;
+    for (let y = 0, d = 0; y < height; y++) for (let x = 0; x < width; x++, d += 4) {
+      const sx = ((x + 0.5) * MIST.w) / this.width, sy = ((y + 0.5) * MIST.h) / this.height, X = o.x + (rx.x - o.x) * sx + (dn.x - o.x) * sy, Z = o.z + (rx.z - o.z) * sx + (dn.z - o.z) * sy, { u, v } = land!.from(X, Z);
+      if (u < b.u0 || u > b.u1 || v < b.v0 || v > b.v1) continue;
+      const wx = 9 * (haze(X * 0.09 + time * 0.06, Z * 0.09, 41) - 0.5), wz = 9 * (haze(X * 0.09, Z * 0.09 - time * 0.05, 42) - 0.5);
+      if (seen.has((Math.floor((X + wx) / CHUNK) + 500) * 1000 + Math.floor((Z + wz) / CHUNK) + 500)) continue;
+      const thick = 0.62 + 0.3 * (haze(u * 0.05 - time * 0.09, v * 0.08 + time * 0.03, 43) - 0.35);
+      data[d] = 13; data[d + 1] = 17; data[d + 2] = 36; data[d + 3] = 255 * clamp(thick, 0.4, 0.86);
+    }
+    ctx.putImageData(image, 0, 0);
+  }
+
+  /** O que se risca por cima da maquete, na cadência da interface. */
   paint(time: number, hero: { x: number; z: number; heading: number }): void {
     if (!this.land) return;
-    const { cells, land } = this, { cols, rows } = cells, base = this.survey(), { journey } = this.host, age = (performance.now() - this.born) / 1000;
-    const seen = new Set(journey.seen.filter((s) => s.startsWith(`${land.id}:`)).map((s) => { const [i, j] = s.slice(land.id.length + 1).split(',').map(Number) as [number, number]; return (i + 500) * 1000 + j + 500; }));
+    const { cells, stage } = this, put = (p: Vector3) => { const [x, y] = stage.screen(p); return [x * this.width / cells.w, y * this.height / cells.h] as const; };
+    this.fog(time);
     cells.clear();
-    const [hx, hy] = this.spot(hero.x, hero.z), breath = 0.5 + 0.5 * Math.sin(time * 3.2);
-    for (let y = 0, k = 0; y < rows; y++) for (let x = 0; x < cols; x++, k++) {
-      if (base.chunk[k]! < 0) { cells.tone(x, y, NIGHT, 0.95); continue; }
-      // Abre a partir dele, como tinta que se espalha. O que ele ainda não viu fica mais apagado, mas se lê.
-      const show = smooth(0, 1, age * 3.2 - Math.hypot((x - hx) * 0.62, y - hy) / 55), lit = seen.has(base.chunk[k]!) ? 0 : 0.42;
-      cells.tone(x, y, mix(NIGHT, base.tone[k]!, base.body[k]! * show * (1 - lit)), 0.97);
-      if (base.code[k] !== ' ' && show > 0.3) cells.ink(x, y, base.code[k]!, mix(base.color[k]!, NIGHT, lit * 0.9), show);
+    // A rota: um pontilhado que corre para o destino.
+    let gone = 0, last: readonly [number, number] | null = null;
+    for (const p of this.line) {
+      const at = put(p);
+      if (last) {
+        // De célula em célula, para o fio não ter buraco por mais perto que se olhe.
+        const dx = at[0] - last[0], dy = at[1] - last[1], n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy))));
+        for (let i = 0; i < n; i++) { const x = Math.floor(last[0] + (dx * i) / n), y = Math.floor(last[1] + (dy * i) / n), wave = (((gone++ - time * 26) % 16) + 16) % 16, on = wave < 4; cells.tone(x, y, on ? PALE : THREAD, on ? 0.95 : 0.82); cells.ink(x, y, on ? ' ' : '=', GOLD, 0.8); }
+      }
+      last = at;
     }
-    for (const b of land.bridges) for (let s = -1; s <= 1; s += 0.1) { if (b.gap && Math.abs(s) < 0.34) continue; const [x, y] = this.spot(b.x + b.dx * s * b.length, b.z + b.dz * s * b.length); for (const side of [0, 1]) cells.ink(Math.floor(x) + side, Math.floor(y), '#', TINT.ponte); }
-    const goal = land.marks.find((m) => m.id === journey.goal);
-    if (goal) {
-      const [gx, gy] = this.spot(goal.x, goal.z), n = Math.round(Math.hypot((gx - hx) * 0.62, gy - hy) / 1.3);
-      for (let i = 1; i < n; i++) { const f = i / n, on = ((i - time * 6) % 6 + 6) % 6 < 2; if (on || i % 2) cells.ink(Math.floor(hx + (gx - hx) * f), Math.floor(hy + (gy - hy) * f), on ? '*' : '.', on ? PALE : GOLD); }
+    // Fogueiras acesas chamam: um anel de luz que abre e se fecha.
+    for (const l of this.labels) if (l.m.kind === 'pouso' && this.host.lit(l.m)) {
+      const [x, y] = put(l.body), r = 1.6 + 1.1 * (0.5 + 0.5 * Math.sin(time * 2.4 + l.m.x));
+      for (let j = -4; j <= 4; j++) for (let i = -7; i <= 7; i++) { const d = Math.hypot(i * 0.6, j); if (Math.abs(d - r) < 0.34) cells.tone(Math.floor(x) + i, Math.floor(y) + j, mix(NIGHT, FLAME, 0.85), 0.55); }
     }
-    this.marks.forEach((m, i) => {
-      const art = DRAW[m.kind], [x, y] = this.spot(m.x, m.z), on = i === this.at, c = on ? mix(PALE, GOLD, 0.4 * breath) : TINT[m.kind], wide = art[0]!.length, left = Math.round(x - wide / 2), top = Math.round(y - art.length / 2);
-      // Um halo escuro em volta: o desenho se destaca do chão, seja qual for.
-      for (let r = -1; r <= art.length; r++) for (let q = -2; q < wide + 2; q++) { const far = Math.hypot((q - (wide - 1) / 2) / (wide / 2 + 1.5), (r - (art.length - 1) / 2) / (art.length / 2 + 0.8)); if (far < 1.05) { cells.tone(left + q, top + r, on ? mix(NIGHT, MOONLIGHT, 0.2 + 0.12 * breath) : NIGHT, 0.96); cells.ink(left + q, top + r, ' ', c); } }
-      art.forEach((line, r) => [...line].forEach((ch, q) => { if (ch !== ' ') cells.ink(left + q, top + r, ch, c); }));
-    });
-    // Ele: a chama do luar, um anel que abre, e para onde está virado.
-    const f = land.from(land.def.origin.x + Math.sin(hero.heading), land.def.origin.z + Math.cos(hero.heading)), X = Math.floor(hx), Y = Math.floor(hy), ring = (time * 0.7) % 1;
+    this.me(time, hero, put);
+    cells.flush();
+  }
+  /** Ele: a chama do luar com um anel que abre, e uma seta para onde está virado. */
+  private me(time: number, hero: { x: number; z: number; heading: number }, put: (p: Vector3) => readonly [number, number]): void {
+    const { cells } = this, [hx, hy] = put(this.stage.place(hero.x, hero.z, 0.05)), ahead = put(this.stage.place(hero.x + Math.sin(hero.heading) * 6, hero.z + Math.cos(hero.heading) * 6, 0.05)), X = Math.floor(hx), Y = Math.floor(hy), ring = (time * 0.7) % 1;
     for (let y = -7; y <= 7; y++) for (let x = -11; x <= 11; x++) {
       const d = Math.hypot(x * 0.62, y);
-      if (d < 2.6) cells.tone(X + x, Y + y, mix(NIGHT, MOONLIGHT, 0.9 - 0.24 * d), 0.97);
-      else if (Math.abs(d - 2 - 4.5 * ring) < 0.45) cells.tone(X + x, Y + y, mix(NIGHT, MOONLIGHT, 0.75 * (1 - ring)), 0.95);
-      if (d < 2.6) cells.ink(X + x, Y + y, ' ', PALE);
+      if (d < 2.4) { cells.tone(X + x, Y + y, mix(NIGHT, MOONLIGHT, 0.95 - 0.24 * d), 0.92); cells.ink(X + x, Y + y, ' ', PALE); } else if (Math.abs(d - 2 - 4.5 * ring) < 0.45) cells.tone(X + x, Y + y, mix(NIGHT, MOONLIGHT, 0.9), 0.75 * (1 - ring));
     }
     for (const [q, r, ch] of [[0, 0, '@'], [-1, 0, '('], [1, 0, ')'], [0, -1, '^']] as const) cells.ink(X + q, Y + r, ch, PALE);
-    for (const s of [2.6, 3.6]) cells.ink(Math.round(X + f.u * s * 1.6), Math.round(Y + f.v * s), '*', PALE);
-    cells.flush();
+    const dx = (ahead[0] - hx) * cells.w, dy = (ahead[1] - hy) * cells.h, l = Math.hypot(dx, dy) || 1;
+    for (const s of [26, 36]) cells.ink(Math.round(hx + (dx / l) * s * this.ratio / cells.w), Math.round(hy + (dy / l) * s * this.ratio / cells.h), '*', PALE);
   }
 }

@@ -9,6 +9,8 @@ import { Sound } from './audio/sound';
 import { cardOf, type RealmId, REALMS } from './realms';
 import { floorOf, FLOORS } from './tower';
 import { Explorer } from './explore';
+import { Guide } from './guide';
+import { MapStage } from './mapstage';
 import { MapView } from './ui/map';
 import { Voice } from './ui/voice';
 import { bosqueLand } from '../world/bosque';
@@ -74,10 +76,40 @@ async function start(): Promise<Game> {
   /** O que acontece daqui a pouco, no relógio do jogo. */
   let later: { t: number; run: () => void }[] = [];
   const after = (t: number, run: () => void) => { later.push({ t, run }); };
-  const map = new MapView(engine.layers.character.atlas, { journey, known: (m) => explorer.known(m), sound: (name) => sound.play(name), changed: () => saveJourney(journey), close: () => shutMap(),
-    task: () => explorer.task(), gifts: () => explorer.gifts(),
-    reach: (m) => fight.hero.act?.kind === 'descanso' && fight.place.id === 'bosque' && explorer.rested(m) && Math.hypot(m.x - fight.hero.x, m.z - fight.hero.z) > 6,
-    go: (m) => { shutMap(); sound.play('passagem'); void cinema.cross(skin.look, () => { voice.hush(); game.travel('bosque', { x: m.x, z: m.z + 1.2, heading: Math.PI / 4 }); settleIn(); }); } }, ui);
+  const stage = new MapStage(engine, game.worlds), guide = new Guide(engine);
+  /** Ele vai sozinho pela rota do mapa, até chegar, até alguém mandar nele ou até aparecer um inimigo. */
+  let walking = false;
+  const busy = () => fight.fighting || (!!fight.boss && fight.boss.state !== 'vencida') || fight.stage === 'onda' || fight.stage === 'pausa' || fight.stage === 'derrota';
+  const map = new MapView(engine.layers.character.atlas, {
+    journey, known: (m) => explorer.known(m), sound: (name) => sound.play(name), changed: () => saveJourney(journey), close: () => shutMap(), task: () => explorer.task(), gifts: () => explorer.gifts(),
+    lit: (m) => explorer.rested(m), path: (a, b) => explorer.path(bosqueLand, a, b),
+    // De onde quer que ele esteja, menos no meio de uma luta: até uma fogueira acesa, o Refúgio ou a praça onde já esteve.
+    passage(m) {
+      if (m.kind !== 'pouso' && m.kind !== 'torre' && m.id !== 'saida-vila') return null;
+      if (m.kind === 'pouso' && !explorer.rested(m)) return { ok: false, why: 'apagada: passe perto dela para acendê-la' };
+      if (m.id === 'saida-vila' && REALMS.findIndex((r) => r.id === settings.reached) < 1) return { ok: false, why: 'chegue lá a pé uma vez' };
+      if (busy()) return { ok: false, why: 'não dá para se teleportar no meio de uma luta' };
+      if (m.kind === 'torre' ? game.worlds.id === 'refugio' : m.kind === 'pouso' && fight.place.land === bosqueLand && Math.hypot(m.x - fight.hero.x, m.z - fight.hero.z) < 5) return { ok: false, why: 'você já está aqui' };
+      return { ok: true, why: '' };
+    },
+    travel(m) {
+      shutMap();
+      sound.play('passagem');
+      const id: RealmId = m.kind === 'torre' ? 'refugio' : m.id === 'saida-vila' ? 'vila' : 'bosque';
+      void cinema.cross(LOOKS[id], () => { tally = freshTally(); enter(id, null, id === 'bosque' ? { x: m.x, z: m.z + 1.2, heading: Math.PI / 4 } : null); if (id === 'bosque') after(0.5, () => { game.effects.ring('lua', fight.hero.x, fight.hero.z, 2.4, 0.6); game.effects.burst('luar', fight.hero.x, 0.2, fight.hero.z); }); });
+    },
+    walk() {
+      if (fight.place.land !== bosqueLand) return 'só dá para ir andando na terra aberta';
+      if (busy()) return 'acabe a luta primeiro';
+      if (!explorer.target(fight)) return 'marque um ponto primeiro';
+      if (!explorer.route(fight)) return 'não há caminho a pé até lá';
+      walking = true;
+      shutMap();
+      return null;
+    },
+  }, stage, ui);
+  explorer.onFire = (m) => { sound.play('confirma'); hud.tell(`${m.name}: fogueira acesa. Pelo mapa já dá para se teleportar até ela`, 4); };
+  explorer.onPoint = (left) => { sound.play('confirma'); if (!left) walking = false; hud.tell(left ? `ponto alcançado, ${left > 1 ? `faltam ${left}` : 'falta 1'}` : 'chegou'); };
   map.resize(skin.width, skin.height, devicePixelRatio || 1);
   const shutMap = () => { map.hide(); input.menu = false; input.release(); };
   // O navegador só deixa tocar depois do primeiro toque de alguém.
@@ -114,14 +146,18 @@ async function start(): Promise<Game> {
   /** Depois de chegar numa terra aberta: se cair, acorda na fogueira acesa mais perto dali. */
   const settleIn = () => { const { land } = fight.place, m = land instanceof Land ? explorer.hearth(land, fight.hero.x, fight.hero.z) : null; if (m) fight.wakeAt({ x: m.x, z: m.z + 1.2, heading: Math.PI / 4 }); };
   /** `from` é o lugar de onde ele vem a pé: numa terra aberta, chega pela estrada certa. */
-  const enter = (id: RealmId, from: string | null = null) => {
+  const enter = (id: RealmId, from: string | null = null, at: { x: number; z: number; heading: number } | null = null) => {
+    const here = game.worlds.id === id && playing;
     climbing = null;
+    walking = false;
     later = [];
     voice.hush();
     // Numa terra aberta ele volta para onde parou, ou entra pela estrada por onde veio.
     const road = id === 'bosque' ? bosqueLand.marks.find((m) => m.id === `saida-${from}`) : undefined, mid = bosqueLand.at(0, 100);
-    game.travel(id, road ? { x: road.x, z: road.z, heading: Math.atan2(mid.x - road.x, mid.z - road.z) } : journey.spot?.id === id ? journey.spot : null);
+    game.travel(id, at ? at : road ? { x: road.x, z: road.z, heading: Math.atan2(mid.x - road.x, mid.z - road.z) } : journey.spot?.id === id ? journey.spot : null);
     settleIn();
+    // A maquete do mapa leva meio segundo para montar: aqui, com a cortina fechada, ninguém o sente.
+    if (id === 'bosque') stage.prepare();
     wear(id);
     const chapter = REALMS.find((r) => r.id === id);
     if (chapter) { settings.reached = chapter.id; save(settings); }
@@ -129,7 +165,8 @@ async function start(): Promise<Game> {
     over = false;
     closeMenu();
     cinema.clear();
-    cinema.chapter(cardOf(id));
+    // De uma fogueira a outra da mesma terra não há capítulo novo.
+    if (!(at && here)) cinema.chapter(cardOf(id));
     if (id === 'passo' && !journey.gifts.includes('neve')) after(4.6, () => explorer.say('passo'));
     if (id === 'bosque') after(4.6, () => { if (explorer.say('bosque')) explorer.say('mapa'); });
   };
@@ -193,6 +230,8 @@ async function start(): Promise<Game> {
   input.onPause = pause;
   game.onSplash = (force) => sound.splash(force, 0);
   const step = input.onStep;
+  input.onRaw = (code) => map.open && map.raw(code);
+  input.onButton = (i) => map.open && map.button(i);
   input.onStep = (s) => { if (map.open) map.key(s === 'sim' ? 'confirma' : s === 'volta' || s === 'pausa' ? 'volta' : s); else step(s); };
   /** Numa masmorra o mapa é o da terra de fora, com ele na porta por onde entrou. Nos vizinhos, com ele na estrada que leva até lá. */
   const whereOnMap = () => { const h = fight.hero, { land } = fight.place; return land instanceof Land ? { land, at: h } : { land: bosqueLand, at: { heading: 0, ...(game.worlds.id === 'bosque' ? journey.spot ?? bosqueLand.mark('lago') : bosqueLand.mark(game.worlds.id === 'refugio' || floorOf(game.worlds.id) ? 'saida-refugio' : 'saida-vila')) } }; };
@@ -227,6 +266,10 @@ async function start(): Promise<Game> {
   const play = (dt: number) => {
     // Com o fim na tela, a cena segue viva, mas ninguém manda no herói.
     let first = menu.now ? (input.release(), STILL) : input.orders((x, y) => engine.camera.groundDirection(x, y), (x, y) => game.under(x, y));
+    if (walking) {
+      const to = explorer.stroll(fight), mine = first.x || first.z || first.attack || first.skill || first.dash || first.parry || first.talk || first.gather;
+      if (!to || mine || fight.fighting) { walking = false; if (!mine && fight.fighting) hud.tell('inimigos no caminho: é com você'); } else first = { ...first, ...to, run: true };
+    }
     // Passos curtos: numa máquina lenta, nem a investida nem a janela do golpe são puladas.
     do {
       const part = Math.min(dt, 1 / 50);
@@ -291,6 +334,7 @@ async function start(): Promise<Game> {
     // Com a cortina fechada, a luta espera.
     if (playing && !map.open && (!menu.now || over)) play(cinema.busy && fight.stage !== 'travessia' ? 0.001 : dt);
     // Na conversa a praça continua viva atrás da lista.
+    else if (map.open) { engine.weather.time += dt; map.frame(dt, engine.weather.time); }
     else if (playing && facing) { game.idle(dt); game.approach(facing, dt); }
     else if (!playing) {
       since += dt;
@@ -307,7 +351,7 @@ async function start(): Promise<Game> {
       menu.paint(skin, now, part);
       cinema.paint(now, part);
       for (const c of [skin.veil, skin.fine, skin.top]) c.flush();
-      if (map.open) map.paint(skin.time, whereOnMap()?.at ?? fight.hero);
+      if (map.open) map.paint(engine.weather.time, whereOnMap()?.at ?? fight.hero);
       // Vida e postura de quem está na briga; quem só espera no posto não mostra nada até ser visto ou apanhar.
       const near = (f: { x: number; z: number }) => Math.hypot(f.x - fight.hero.x, f.z - fight.hero.z);
       hud.foes = fight.foes.filter((f) => f.state !== 'morto' && f.state !== 'nasce' && !calm(f)).sort((a, b) => near(a) - near(b)).slice(0, 14).map((f) => { const [x, y] = game.spot(f, f.y + tallOf(f.kind) + 0.22); return { id: f.id, x, y, life: Math.min(1, Math.max(0, f.life / f.most)), k: Math.min(1, f.posture / fight.holds(f)), open: f.open > PARRY.daze, hunt: f.hunt > 0, big: f.kind === 'bruto' }; });
@@ -317,8 +361,9 @@ async function start(): Promise<Game> {
     hud.root.classList.toggle('fora', !playing || (!!menu.now && menu.now !== 'lanterna') || map.open || cinema.wide);
     voice.root.classList.toggle('fora', !playing || !!menu.now || map.open);
     if (playing && !menu.now && !map.open && !cinema.busy) voice.update(dt);
-    const way = playing ? explorer.heading(fight) : null;
-    hud.toward(way?.name ?? null, way?.angle, way?.away);
+    const way = playing && !map.open ? explorer.heading(fight) : null;
+    if (!map.open) guide.update(dt, engine.weather.time, playing && !menu.now && !fight.fighting ? explorer.route(fight) : null, (x, z) => (bosqueLand.wading(x, z) ? bosqueLand.surface ?? 0 : 0));
+    hud.toward(way ? `${way.name}${walking ? ', indo sozinho' : ''}` : null, way?.angle, way?.away);
     hud.root.classList.toggle('calmo', fight.stage === 'refugio');
     document.body.classList.toggle('mira', playing && !menu.now);
     engine.render();

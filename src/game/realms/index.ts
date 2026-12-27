@@ -66,6 +66,8 @@ export interface Worlds {
   /** A escada por fora da torre, com as cores do andar `n`, para onde ela leva. `id` não muda: ainda não se chegou lá. */
   stairs(n: number): Realm;
   update(time: number, dt: number, hero: Spot & { speed: number }): void;
+  /** Empresta à cena o ar de outra coisa, como a maquete do mapa; `null` devolve o do lugar. */
+  lend(air: Air | null): void;
   /** Quem quiser saber que o ar mudou. */
   onAir: (air: Air) => void;
   /** Perto de uma divisa: qual vizinho, e quanto do ar dele já chegou. */
@@ -147,6 +149,7 @@ export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 
       stairs.toward(n);
       return show(stairs);
     },
+    lend(air) { breathe(air ?? now.air); far = 0; worlds.onAir(air ?? now.air); },
     onBorder: () => {},
     update(time, dt, hero) { now.update(time, dt, hero); if (now.near) border(hero); },
   };

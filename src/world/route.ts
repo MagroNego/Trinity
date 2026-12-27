@@ -121,6 +121,8 @@ export class Trip {
     for (let k = Math.max(0, this.i - 6), stop = Math.min(this.path.length, this.i + 26); k < stop; k++) { const d = Math.hypot(this.path[k]!.x - at.x, this.path[k]!.z - at.z); if (d < best) { best = d; this.i = k; } }
     return best;
   }
+  /** Em que ponto do caminho ele está. */
+  get step(): number { return this.i; }
   get left(): number { return this.rest[this.i] ?? 0; }
   /** O ponto do caminho `far` metros adiante. */
   ahead(far: number): Point {
