@@ -334,7 +334,7 @@ describe('o que se lê', () => {
         const ink = (e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].filter((b) => b.width > 1); }, over = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 3 && b.top < a.bottom - 3;
         for (let at = 0; at < all.length; at++) {
           menu.select(at);
-          const texts = [...root.querySelectorAll('h1, .onde, .bolsa, .pontos, .pedidos .linha > span, .numero, .degrau, .nicho > b, .sobre, .soma, .dica')].map((e) => [e.className + ':' + e.textContent.slice(0, 14), ink(e)]);
+          const texts = [...root.querySelectorAll('h1, .onde, .bolsa, .pontos, .altar .linha > span, .numero, .degrau > b, .degrau > .valor, .dote > b, .sobre, .soma, .dica')].map((e) => [e.className + ':' + e.textContent.slice(0, 14), ink(e)]);
           for (const [name, rects] of texts) if (rects.some((b) => b.left < 0 || b.right > innerWidth || b.bottom > innerHeight)) out.add(name + ' sai da tela em ${width}x${height}');
           texts.forEach(([a, x], i) => { for (const [b, y] of texts.slice(i + 1)) if (x.some((p) => y.some((q) => over(p, q)))) out.add(a + ' sobre ' + b + ' em ${width}x${height}'); });
         }
@@ -351,12 +351,12 @@ describe('o que se lê', () => {
     expect(await state()).toEqual([13, 2, 4, 16]);
     await page.keyboard.press('KeyQ');
     expect(await state()).toEqual([13, 1, 4, 15]);
-    const kick = page.locator('.tela.igreja:not(.sai) .nicho', { hasText: 'Chute' }).locator('.vela');
+    const kick = page.locator('.tela.igreja:not(.sai) .dote', { hasText: 'Chute' }).locator('.vela');
     await kick.nth(3).click();
     expect(await state()).toEqual([13, 1, 3, 14]);
     await kick.nth(3).click();
     expect(await state()).toEqual([13, 1, 4, 15]);
-    await page.locator('.tela.igreja:not(.sai) .roda').click();
+    await page.locator('.tela.igreja:not(.sai) .degrau').click();
     expect((await state())[0]).toBe(14);
     expect(errors).toEqual([]);
     await page.close();

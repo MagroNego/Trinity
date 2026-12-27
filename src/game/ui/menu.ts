@@ -17,10 +17,10 @@ import { type Arch, blade, dusk, frame, letters, LOOKS, moon, notebook, star, th
 import { type Action, DEFAULT_KEYS, keyMark, LANTERN, keyName, PAD, PAD_HOOD, PAD_QUICK, rebind, save, type Settings, ZOOM } from './settings';
 import type { Skin } from './skin';
 import type { Good } from '../pantry';
-import { assign, BODY, freePoints, type ItemId, itemOf, LOOT, type Might, might, SKILLS, TOP_LEVEL, TOP_SKILL, toNext } from '../journey';
+import { assign, BODY, freePoints, type ItemId, itemOf, LOOT, type Might, might, TOP_LEVEL, TOP_SKILL, toNext } from '../journey';
 import { Icons } from './icons';
 import { PANTRY } from '../pantry';
-import { Altar, nicheAt } from './altar';
+import { Altar } from './altar';
 import { type Art, bagRows, cardOf, churchRows, coins, type Desk, FIGURES, type Row, sellRows, shopRows, sparks, sums, towerRows, type Zone, askedRows, diaryRows } from './trade';
 
 export type ScreenName = 'titulo' | 'capitulos' | 'opcoes' | 'controles' | 'pausa' | 'combos' | 'derrota' | 'vitoria' | 'loja' | 'vender' | 'equipamento' | 'lanterna' | 'igreja' | 'torre' | 'diario';
@@ -222,11 +222,7 @@ export class Menu {
     if (!name || !this.screen) return;
     if (cards) return;
     const node = this.nodes[this.at];
-    if (name === 'igreja') {
-      const { journey: j } = this.host, row = this.rows[this.at];
-      this.altar.paint(skin, { level: j.level, share: j.level < TOP_LEVEL ? Math.min(1, j.sparks / toNext(j.level)) : 1, free: freePoints(j), skills: j.skills, chosen: row?.power ? SKILLS.indexOf(row.power as (typeof SKILLS)[number]) : row && !row.power && this.nodes[this.at]?.classList.contains('roda') ? -1 : -2 }, now);
-      return;
-    }
+    if (name === 'igreja') { const { journey: j } = this.host; this.altar.paint(skin, { share: j.level < TOP_LEVEL ? Math.min(1, j.sparks / toNext(j.level)) : 1, free: freePoints(j), skills: j.skills, chosen: this.rows[this.at]?.power ?? null }, now); }
     if (name === 'diario') { const { flip, way } = this.open2, k = Math.min(1, (now - flip) / 420); notebook(fine, skin.width / 2, u, Math.min(1, t / 0.22), k < 1 ? (way > 0 ? k : 1 - k) : -1); return; }
     if (table) {
       if (name === 'equipamento') {
@@ -243,6 +239,8 @@ export class Menu {
         if (node) frame(fine, skin.box(node), PALE, time, 1, s / 0.14);
         return;
       }
+      // Na igreja, só a estrela: o nome já fica em ouro, e as velas e o fio de luz não querem nada passando por cima.
+      if (node && name === 'igreja' && !node.classList.contains('linha')) { const b = skin.box(node); star(fine, b.x - 1.7 * u, b.y + (node.classList.contains('dote') ? 2.45 : 3.2) * u, 1.1, look.accent, time); return; }
       if (node) { const b = skin.box(node), y = b.y + b.height / 2; star(fine, b.x - 1.9 * u, y, 1.1, look.accent, time); blade(fine, b.x - 0.4 * u, b.y + b.height - 0.12 * u, b.width * 0.94, 0.2 * u, s / 0.16, PALE, look.accent, time); }
       return;
     }
@@ -456,21 +454,18 @@ export class Menu {
     }
   }
 
-  /** A parede da igreja: a rosácea com o nível, os nichos dos poderes, e em cima deles o que alguém pediu. O desenho está em `altar.ts`. */
+  /** A igreja: o que alguém pediu, o nível com o fio de luz, e os dez poderes em duas colunas, com as velas de cada um. O fogo está em `altar.ts`. */
   private readonly altar = new Altar();
   private drawAltar(s: HTMLElement): void {
-    const asked = el('nav', 'pedidos');
+    const box = el('nav', 'altar'), powers = el('div', 'dotes');
     this.nodes = this.rows.map((r) => {
-      if (r.power) {
-        const [x, y] = nicheAt(SKILLS.indexOf(r.power as (typeof SKILLS)[number])), b = el('button', 'nicho', `<span class="velas">${'<i class="vela"></i>'.repeat(TOP_SKILL)}</span><b class="gotica">${r.name}</b>`);
-        b.style.cssText = `left:${x}rem;top:${y}rem`;
-        return b;
-      }
-      if (r.mid) return el('button', 'roda', `<span class="gotica numero"></span><span class="degrau"><b class="gotica">${r.name}</b><span class="valor"></span></span>`);
+      if (r.power) return el('button', 'dote', `<span class="sinal"></span><b class="gotica">${r.name}</b><span class="velas">${'<i class="vela"></i>'.repeat(TOP_SKILL)}</span>`);
+      if (r.mid) return el('button', 'degrau', `<span class="gotica numero"></span><b class="gotica">${r.name}</b><span class="valor"></span><span class="linha-de-luz"></span>`);
       return el('button', 'linha', `<span class="gotica">${r.name}</span><span class="valor"></span>`);
     });
-    asked.append(...this.nodes.filter((n) => n.classList.contains('linha')));
-    s.append(asked, el('p', 'pontos'), ...this.nodes.filter((n) => !n.classList.contains('linha')));
+    this.nodes.forEach((n) => (n.classList.contains('dote') ? powers : box).append(n));
+    box.append(el('p', 'pontos'), powers);
+    s.append(box);
     this.altar.hang(s);
   }
 

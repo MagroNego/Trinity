@@ -121,9 +121,8 @@ de *O que falta* para *O que já foi*. **Enter** marca o lugar no mapa.
 
 ## Níveis, preços e dificuldade
 
-**A parede da igreja.** À esquerda, uma rosácea com um vidro por nível: os acesos são os que ele já tem, e o próximo se enche com as centelhas. À direita, um nicho por poder, com
-cinco velas: cada ponto acende uma. As setas andam, **Enter** acende, **Q** apaga e devolve a vela; com o mouse, clica-se na própria vela. O desenho está em
-`src/game/ui/altar.ts`: a pedra e o vidro só se refazem quando algo muda, e o fogo anda por cima a 24 quadros por segundo.
+**A tela da igreja.** Em cima, o nível, com um fio de luz que se enche com as centelhas. Embaixo, os dez poderes, cada um com o sinal da skill e cinco velinhas: cada ponto
+acende uma. As setas andam, **Enter** acende, **Q** apaga e devolve a vela; com o mouse, clica-se na própria vela. As velas são desenhadas em `src/game/ui/altar.ts`.
 
 **Na igreja.** Um nível custa `82 x nível^1,57` centelhas: 82 no primeiro, 723 no quarto, 3.047 no décimo. Dá 6 de vida, 5% de dano e um ponto de poder. Tirar um ponto o
 devolve, sem custo. Pela caça medida com o jogador que erra, no lugar certo para cada nível: 0,7 minuto no primeiro, 2,5 no quarto, 6 no oitavo, 5 no décimo, 6,3 no
