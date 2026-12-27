@@ -95,11 +95,13 @@ os números de cada bicho em `src/game/foes.ts`.
 | Eira dos Caídos | 8 a 12 | Guerreiros, lanceiros e brutos, em fila | 34 s | O melhor lugar para moeda, até a Vigília |
 | Várzea Afogada | 10 a 14 | Lobos, cervos e um urso, molhados | 36 s | Gota parada |
 | Mata do Coro | 14 a 18 | Druidas e as árvores que eles não deixam dormir | 40 s | Casca que anda, semente cantada |
+| Eclusas, embaixo da Cisterna Afogada | 14 a 18 | Atlantes, com mareantes em cada grupo | 45 s | Escama de atlante |
 | Campo Branco | 16 a 20 | Lobos e cervos brancos, quatro grupos | 36 s | |
 | Veio Fundo, dentro da Mina das Raízes | 18 a 22 | Lobos e ursos que beberam da água do veio | 45 s | Lasca de adamantita, rara |
 | Toca do Urso Branco | 20 a 24 | Ursos brancos, com lobos e cervos | 44 s | Geada |
 | Vigília | 24 a 28 | Os que juraram vigiar: brutos e lanceiros em ordem, e druidas atrás | 42 s | |
 | Coração da Mata | 26 a 30 | As árvores que andam em duas pernas: andarilhos e anciões | 40 s | O lugar que mais rende centelhas no jogo |
+| Nascente, no fundo da Cisterna | 17 a 20 | O leviatã | 10 min | Oito escamas de atlante |
 | Ninho, no fim do veio | 20 a 24 | O Dragão de Adamantita | 10 min | Três lascas de adamantita |
 
 - **O cervo** pasta, e só briga se esbarram nele. Cava o chão, baixa a galhada e corre em linha reta: quem sai de lado o faz bater de cabeça no que houver atrás, e
@@ -140,6 +142,26 @@ Três arenas a céu aberto, cada uma com duas ondas e um dono. Entrar fecha o po
 | O Cobrador | Lago Gelado, no Passo | nível 15: 6; nível 17: 5; nível 20: 8 | 81 a 90 s | 1.200 moedas, 3.200 centelhas, Aliança do Cobrador |
 
 O jogador simulado perde metade das esquivas e bebe uma poção a cada 12 s, abaixo de meia vida. O tempo é só o do chefe. Os números estão em `LAND_GUARDS` (`src/game/guardians.ts`).
+
+## A cisterna
+
+A parte de cima é a de sempre. **Com o tanque vazio** se vê, na parede dele, o arco do ralo: por ali se desce às Eclusas, ao viveiro das vieiras, onde os atlantes moravam, e à nascente. Duas paredes têm uma racha
+com coral saindo por ela, e cedem no terceiro golpe, como as da mina.
+
+| Arca | Onde | O que tem |
+|---|---|---|
+| A do caminho | Na sala da balsa | 480 moedas, 450 centelhas |
+| A do ralo | Atrás da parede rachada do corredor | 560 moedas, 800 centelhas, Argola do ralo |
+| A do viveiro | Atrás da parede rachada das vieiras | 840 moedas, 1.500 centelhas, seis escamas, Concha muda |
+| A da nascente | Com o leviatã no chão | 1.300 moedas, 2.600 centelhas, dez escamas, quatro gotas |
+
+**O leviatã** vive na bacia e segue a beira por dentro. Com água em volta, só 14% do dano chega nele. Há **duas comportas**, uma em cada canto: girar uma esvazia a bacia em 1,5 s, e por 9 s ele fica encalhado na
+pedra, sem atacar e levando tudo. Depois a água volta de uma vez, empurra quem ficou colado, e aquela comporta emperra até se girar a outra. Abaixo de 55% da vida, cada volta traz atlantes, até três de pé. De perto
+morde e cai de peito; de longe varre com um jato, que atrasa as recargas, ou chama a água para debaixo de quem corre.
+
+Com o jogador simulado que perde metade das esquivas, bebe uma poção a cada 12 s e sabe girar as comportas: no nível 15 vence 1 vez em 8; no 17, 6; do 18 ao 22, 7. A luta dura de 76 a 104 s, com 4 ou 5 giros. Os
+números estão em `LEVIATHAN` (`src/game/foes.ts`) e `BASIN` (`src/world/cisterna.ts`), e as provas em `tests/unit/cisterna.test.ts`. O mapa dela está em `src/world/cisterna.ts`; o que se vê embaixo, em
+`src/models/depths.ts`, e o corpo dele, em `src/models/leviathan.ts`.
 
 ## A torre e a Valquíria
 

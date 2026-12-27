@@ -62,7 +62,7 @@ export const YIELD: Readonly<Partial<Record<Move, Readonly<Partial<Record<Move, 
  * Postura: cada inimigo aguenta `hold` antes de abrir a guarda. Enche com o que as skills batem e volta a esvaziar se passarem `wait` segundos sem
  * nada. Quebrada, ele fica aberto por `open` segundos e leva `bonus` vezes o dano. É ela que cobra constância.
  */
-export const POSTURE = { hold: { guerreiro: 90, lanceiro: 70, bruto: 230, lobo: 60, encharcado: 65, glacial: 75, cervo: 100, 'cervo-chuva': 105, 'cervo-neve': 110, urso: 300, 'urso-chuva': 310, 'urso-neve': 330, druida: 70, atlante: 95, mareante: 90, gigante: 560, arvore: 340, andarilho: 380, anciao: 620, 'lobo-veio': 80, 'urso-veio': 340, dragao: 900 }, wait: 2.4, back: 42, open: 2.3, bonus: 1.35, /** Quanto da conta passa para um chefe, que tem a dele. */ boss: 2.2, bossWait: 3, bossBack: 130 } as const;
+export const POSTURE = { hold: { guerreiro: 90, lanceiro: 70, bruto: 230, lobo: 60, encharcado: 65, glacial: 75, cervo: 100, 'cervo-chuva': 105, 'cervo-neve': 110, urso: 300, 'urso-chuva': 310, 'urso-neve': 330, druida: 70, atlante: 95, mareante: 90, gigante: 560, arvore: 340, andarilho: 380, anciao: 620, 'lobo-veio': 80, 'urso-veio': 340, dragao: 900, leviata: 900 }, wait: 2.4, back: 42, open: 2.3, bonus: 1.35, /** Quanto da conta passa para um chefe, que tem a dele. */ boss: 2.2, bossWait: 3, bossBack: 130 } as const;
 /** Golpe crítico: quantas vezes ele fere, e a chance de quem não veste nada para isso. */
 export const CRIT = { times: 1.6, chance: 0.1 } as const;
 /** Pelas costas: quantas vezes fere, e a partir de que ângulo, contado da frente de quem apanha. No ar e no chão não há costas. */

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { layPlace } from '../../src/game/realms/common';
 import { CISTERN_LAYOUT } from '../../src/game/realms/cisterna';
 import { Fight, HERO } from '../../src/game/rules';
-import { CISTERN, cisterna as c, HIGH, LOW, PIT } from '../../src/world/cisterna';
+import { BASIN, CISTERN, cisterna as c, HIGH, LOW, PIT } from '../../src/world/cisterna';
 import type { Point } from '../../src/world/land';
 
 /** Tudo a que se chega andando a partir de um ponto, com a água e o portão como estão. */
@@ -59,9 +59,58 @@ describe('a Cisterna Afogada', () => {
       for (const k of c.camps) if (k !== camp) f.woken.add(k.id);
       Object.assign(f.hero, { x: camp.x, z: camp.z + 1 });
       f.update(1 / 60, still);
-      expect(f.foes.length).toBe(empty ? camp.foes.length : 0);
-      for (const foe of f.foes) expect(c.floor(foe.x, foe.z)).toBe(PIT);
+      // Os de baixo, que têm posto, não são destes.
+      const here = f.foes.filter((o) => !o.post);
+      expect(here.length).toBe(empty ? camp.foes.length : 0);
+      for (const foe of here) expect(c.floor(foe.x, foe.z)).toBe(PIT);
     }
+    c.reset(false);
+  });
+});
+
+describe('a parte de baixo', () => {
+  const inside = ([i, j]: readonly [number, number]) => reach(c.at(6, 18.5))(c.at(i, j));
+  it('com o tanque cheio ninguém passa pelo ralo; vazio, se chega às três casas, às comportas e à arca da nascente, e não às salas escondidas', () => {
+    c.reset(true);
+    expect(reach(at(CISTERN.start))(at([-2, 18.5]))).toBe(false);
+    c.turn(); settle();
+    const { 'cis-ralo': duct, 'cis-viveiro': nursery, 'cis-nascente': spring } = CISTERN.chests;
+    expect([...CISTERN.sluices, spring, [-20, 0], [-39, 15]].map((p) => inside(p as [number, number]))).toEqual([true, true, true, true, true]);
+    expect([inside(duct), inside(nursery)]).toEqual([false, false]);
+    c.recall(['cis-ralo', 'cis-viveiro']);
+    expect([inside(duct), inside(nursery)]).toEqual([true, true]);
+    c.reset(false);
+  });
+  it('as paredes falsas cedem a golpe, cada uma do seu lado', () => {
+    c.reset(true); c.turn(); settle();
+    for (const [zone, from, heading] of [['cis-ralo', [-4, 18.3], Math.PI], ['cis-viveiro', [-28.6, -5], -Math.PI / 2]] as const) expect(Array.from({ length: 3 }, () => c.knock(at(from), heading)).map((w) => [w?.zone, w?.fell])).toEqual([[zone, false], [zone, false], [zone, true]]);
+    c.reset(false);
+  });
+  it('a comporta esvazia a bacia por um tempo, emperra, e só a do outro lado a esvazia de novo', () => {
+    c.reset(true);
+    const run = (s: number) => { for (let t = 0; t < s; t += 1 / 60) c.tick(1 / 60); };
+    expect([c.dry, c.pool, c.sluice(0), c.sluice(1)]).toEqual([false, 1, 'gira', 'cheia']);
+    run(BASIN.drain + 0.1);
+    expect([c.dry, c.pool]).toEqual([true, 0]);
+    run(BASIN.dry + BASIN.fill + 0.2);
+    expect([c.dry, c.pool, c.sluice(0), c.sluice(1)]).toEqual([false, 1, 'presa', 'gira']);
+    c.reset(false);
+  });
+  it('o leviatã segue a beira sem sair da bacia; na água o golpe se perde, e sem ela ele sobe na pedra e apanha inteiro', () => {
+    c.reset(true); c.want = c.level = 0;
+    const place = layPlace(CISTERN_LAYOUT), f = new Fight(place.start, 5, place), still = { x: 0, z: 0 }, [bi, bj, bw, bd] = CISTERN.basin, wet = (p: Point) => { const i = p.x - c.def.origin.x, j = p.z - c.def.origin.z; return i > bi && i < bi + bw && j > bj && j < bj + bd; };
+    f.kit = 'nove';
+    for (const k of place.camps!) f.woken.add(k.id);
+    const go = (i: number, j: number, s: number) => { Object.assign(f.hero, c.at(i, j), { safe: 99 }); for (let t = 0; t < s; t += 1 / 60) f.update(1 / 60, still); };
+    go(-41, 32.6, 5);
+    const beast = f.foes.find((o) => o.kind === 'leviata')!, hit = () => { const was = beast.life; (f as unknown as { wound(t: unknown, n: number, h: number, a: boolean, b: boolean): void }).wound(beast, 1000, 0, false, false); return was - beast.life; };
+    for (const [i, j] of [[-41, 32.6], [-30, 43], [-41, 53], [-53, 43]] as const) { go(i, j, 8); expect(wet(beast), `${i},${j}`).toBe(true); expect(Math.hypot(beast.x - f.hero.x, beast.z - f.hero.z)).toBeLessThan(6.4); }
+    const soaked = hit();
+    c.sluice(0); go(-53, 43, BASIN.drain + 1.2);
+    expect([beast.dry, beast.state, wet(beast)]).toEqual([true, 'aparado', false]);
+    expect(soaked).toBeLessThan(hit() * 0.25);
+    go(-53, 43, BASIN.dry + 1);
+    expect([beast.dry, wet(beast)]).toEqual([false, true]);
     c.reset(false);
   });
 });

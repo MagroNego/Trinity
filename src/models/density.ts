@@ -6,9 +6,9 @@ import type { AsciiMaterialDef } from '../engine';
 
 export const density = { dense: false };
 /** Pisos: a laje aparece pelo tom e pela junta, e a letra, só onde a pedra pega luz. */
-const FLOOR = /^(piso-cisterna|chao-mina|piso-capela|praca-ouro|andar-piso|piso-arena|faixa-arena|ruina|calcada|praca|laje|laje-lago|assoalho|andar-tabua|gelo-lago)$/;
+const FLOOR = /^(piso-cisterna|piso-fundo|chao-mina|piso-capela|praca-ouro|andar-piso|piso-arena|faixa-arena|ruina|calcada|praca|laje|laje-lago|assoalho|andar-tabua|gelo-lago)$/;
 /** Paredes e rocha perto da câmera: um pouco mais de letra, que é ela que separa a parede do chão. */
-const WALL = /^(muro-cisterna|pedra-mina|terra-solta|parede-dentro|tijolo-torre|andar-parede|muro)$/;
+const WALL = /^(muro-cisterna|muro-fundo|pedra-mina|terra-solta|parede-dentro|tijolo-torre|andar-parede|muro)$/;
 /**
  * O que foi desenhado para a letra grande e, na pequena, viraria sopa de letras: aqui a forma vem do desenho da peça (fiada, telha, tábua) e do tom
  * por baixo, e a letra só marca onde pega luz. São os mesmos números da torre, que é o que ficou melhor.

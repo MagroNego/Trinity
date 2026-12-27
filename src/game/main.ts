@@ -8,7 +8,7 @@ import { PROFILES, type Quality } from './graphics';
 import { createGame, type Game } from './game';
 import { Lessons } from './lessons';
 import { saves } from './saves';
-import { chestAt, CHESTS, consume, digest, GIFTS, itemOf, LOOT, might, openChest, PRIZES, silence, silenced } from './journey';
+import { chestAt, CHESTS, consume, digest, GIFTS, itemOf, KEEPERS, LOOT, might, openChest, PRIZES, silence, silenced } from './journey';
 import { type Good, LARDER, PANTRY } from './pantry';
 import { Sound } from './audio/sound';
 import { cardOf, isRegion, type RealmId, REALMS } from './realms';
@@ -19,6 +19,7 @@ import { MapStage } from './mapstage';
 import { MapView } from './ui/map';
 import { Voice } from './ui/voice';
 import { arrival, bosqueLand, type Region, regionAt } from '../world/bosque';
+import { Delved } from '../world/burrow';
 import { cisterna } from '../world/cisterna';
 import { mina } from '../world/mina';
 import { Land } from '../world/land';
@@ -219,7 +220,9 @@ async function start(): Promise<Game> {
     if (menu.now || cinema.busy) return;
     if (id === 'arca' || id.startsWith('bau')) {
       const at = chestAt(id, fight.place.id), inside = CHESTS[at]!;
-      if (at === 'mina-ninho' && fight.foes.some((f) => f.kind === 'dragao' && f.state !== 'morto')) { hud.tell('não com ele aqui'); return; }
+      // A arca de quem é grande só se abre com ele no chão.
+      const keeper = KEEPERS[at];
+      if (keeper && fight.foes.some((f) => f.kind === keeper && f.state !== 'morto')) { hud.tell('não com ele aqui'); return; }
       if (!openChest(journey, at)) return;
       saves.save(journey);
       sound.play('compra');
@@ -231,6 +234,7 @@ async function start(): Promise<Game> {
     if (id === 'arvore' || id === 'seco' || id === 'degelo') { reap(id); return; }
     if (id === 'mirante') { if (!voice.busy) explorer.say('mirante', true); explorer.survey(bosqueLand); sound.play('passagem'); return; }
     if (id === 'roda') { if (cisterna.level !== cisterna.want) return; cisterna.turn(); sound.play('porta'); sound.splash(2, 0); hud.tell(cisterna.want ? 'a água sobe' : 'a água desce'); if (!explorer.say('roda') && !cisterna.want) explorer.say('fundo'); return; }
+    if (id.startsWith('comporta')) { const how = cisterna.sluice(Number(id.split(':')[1])); if (how === 'gira') { sound.play('porta'); sound.splash(2.4, 0); game.effects.shake = Math.max(game.effects.shake, 0.1); } else { sound.play('nega', 0.7); hud.tell(how === 'presa' ? 'emperrou: gire a do outro lado' : 'a água ainda não voltou', 1.8); } return; }
     if (id === 'portao') { if (cisterna.gate) return; cisterna.gate = true; journey.found.push('portao-cisterna'); saves.save(journey); sound.play('porta'); hud.tell('o portão se abre'); return; }
     if (id === 'trancado') { hud.tell(cisterna.gate ? 'o portão está aberto' : 'só abre do outro lado'); return; }
     facing = fight.place.folk!.find((p) => p.id === id)!;
@@ -292,7 +296,7 @@ async function start(): Promise<Game> {
   /** O andar para onde ele está subindo. */
   let climbing: RealmId | null = null;
   const arrive = () => { const to = climbing; if (!to || cinema.busy) return; void cinema.cross(LOOKS[to], () => enter(to)); };
-  cisterna.gate = journey.found.includes('portao-cisterna');
+  cisterna.reset(journey.found.includes('portao-cisterna'), journey.found);
   /** A descida da mina se abre com o outono colhido, e as paredes que ele já derrubou continuam no chão. */
   const delve = () => mina.reset(journey.gifts.includes('bosque'), journey.found);
   delve();
@@ -364,6 +368,7 @@ async function start(): Promise<Game> {
       if (climbing) { if (game.climb(part, first) || first.talk) arrive(); } else game.step(part, first);
       hud.react(fight.events, tally);
       lessons.update(fight, part);
+      if (fight.place.land === cisterna && cisterna.below(fight.hero)) explorer.say('ralo');
       sound.react(fight.events, side, fight.boss);
       for (const e of fight.events) if (e.type === 'colhe') spoils.gather(e.drops, game.spot, hud.cell);
       for (const e of fight.events) {
@@ -386,13 +391,14 @@ async function start(): Promise<Game> {
           else if (to === 'passo') { const foot = bosqueLand.mark('escadaria'), p = bosqueLand.from(foot.x, foot.z); void cinema.cross(LOOKS.passo, () => { tally = freshTally(); enter('passo', { ...bosqueLand.at(p.u, p.v + 2.4), heading: Math.PI / 4 }); }); }
           else { sound.play('porta'); void cinema.cross(skin.look, () => { voice.hush(); game.through(to); sound.scene(to === 'fora' ? game.worlds.id : to, game.worlds.id); if (to === 'mina' || to === 'cisterna' || to === 'pomar') after(1.2, () => explorer.say(to === 'mina' && mina.deep ? 'mina-funda' : to)); }); }
         }
+        else if (e.type === 'avisa' && e.foe.kind === 'leviata') explorer.say('nascente');
         else if (e.type === 'avisa' && e.foe.kind === 'dragao') { explorer.say('ninho');
         }
         else if (e.type === 'senta' && fight.place.land) explorer.sit(fight);
         // Vencer um andar abre o seguinte, mesmo que ele não suba agora.
         else if (e.type === 'vitoria') { const n = floorOf(game.worlds.id); if (n) { journey.floor = Math.min(FLOORS.length, Math.max(journey.floor, n + 1)); if (n === FLOORS.length) journey.crowned = true; explorer.leaf(); saves.save(journey); } }
-        else if ((e.type === 'golpe' || (e.type === 'solta' && e.n === 0)) && fight.place.id === 'mina') {
-          const wall = mina.knock(fight.hero, fight.hero.heading);
+        else if ((e.type === 'golpe' || (e.type === 'solta' && e.n === 0)) && fight.place.land instanceof Delved) {
+          const wall = fight.place.land.knock(fight.hero, fight.hero.heading);
           if (!wall) continue;
           game.effects.burst('poeira', wall.at.x, 0.2, wall.at.z, 0, wall.fell ? 2.4 : 1);
           game.effects.shake = Math.max(game.effects.shake, wall.fell ? 0.2 : 0.06);
@@ -406,6 +412,7 @@ async function start(): Promise<Game> {
         else if (e.type === 'morte') explorer.slew(e.foe.kind, e.foe.post?.round.id);
         // Guardado a cada queda: fechar a página no meio da luta não perde nada.
         else if (e.type === 'marulhou') explorer.say('mare');
+        else if (e.type === 'abafou') explorer.say('abafou');
         else if (e.type === 'bebeu') { journey.flasks = fight.flasks; saves.save(journey); }
         else if (e.type === 'coleta') { for (const d of e.drops) { journey.coins += d.coins; journey.sparks += d.sparks; if (d.loot) journey.bag[d.loot] += d.count; } for (const l of new Set(e.drops.flatMap((d) => d.loot ?? []))) explorer.gathered(l); saves.save(journey); }
       }

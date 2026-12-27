@@ -93,6 +93,10 @@ export interface Ground {
   /** Quanto se aguenta e se fere ali, quando muda de um canto a outro. */
   tier?(x: number, z: number): Tier | null;
   tick?(dt: number): void;
+  /** Uma bacia com alguém dentro: onde ele fica, de frente para um ponto; se está sem água, e por quanto tempo ainda. */
+  berth?(to: Spot): Spot;
+  readonly dry?: boolean;
+  readonly left?: number;
   carry?(x: number, z: number): Spot;
   hollow?(x: number, z: number): boolean;
   firm?(x: number, z: number): boolean;

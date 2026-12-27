@@ -15,7 +15,8 @@ const seasoned = might(Object.assign(freshJourney(), { level: 6, owned: ['dente'
 const able = might(Object.assign(freshJourney(), { level: 10, skills: { ...freshJourney().skills, foice: 3, encalco: 2, colheita: 3, condensacao: 3, preamar: 2 }, owned: ['galho', 'sal', 'orvalho', 'musgo', 'mare', 'bigorna'], worn: ['galho', 'sal', 'orvalho', 'musgo', 'mare', 'bigorna'] }));
 describe.each(['nove', 'antigo'] as const)('com os golpes de %s', (kit) => {
 it.each([['terra', LAYOUT], ['mina', MINE_LAYOUT], ['cisterna', CISTERN_LAYOUT], ['pomar', ORCHARD_LAYOUT]] as const)('%s: todo grupo se vence, e ninguém fica preso em água, parede ou beira', (_, layout) => {
-  const place = layPlace(layout);
+  // Só os grupos do caminho: os lugares de caça têm prova própria, no nível deles.
+  const place = { ...layPlace(layout), ...(layout !== LAYOUT && { rounds: [] }) };
   for (const camp of place.camps!) {
     cisterna.level = cisterna.want = camp.id === 'cis-fundo' ? 0 : 1;
     let won = 0;

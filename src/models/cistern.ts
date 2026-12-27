@@ -36,6 +36,8 @@ export function cisternWorks(c: Cistern): CisternWorks {
   // O chão, célula por célula, na altura dele. Entre duas alturas, o degrau vira parede do lado que a câmera vê.
   const floor: number[] = [], wet = (i: number, j: number) => c.has(i, j) && (within(i, j, CISTERN.tank) || within(i, j, CISTERN.canal)), low = (x: number, z: number, i: number, j: number) => { const e = 1e-3; return wetFloor(c, Math.min(i + 1 - e, Math.max(i + e, x)), Math.min(j + 1 - e, Math.max(j + e, z))); };
   for (const [i, j] of c.digs()) {
+    // A parte de baixo se desenha à parte, em `depths.ts`.
+    if (i < 4 && c.floor(c.def.origin.x + i + 0.5, c.def.origin.z + j + 0.5) < 0) continue;
     const y = [low(i, j, i, j), low(i, j + 1, i, j), low(i + 1, j + 1, i, j), low(i + 1, j, i, j)] as const;
     quad(floor, v(i, y[0], j), v(i, y[1], j + 1), v(i + 1, y[2], j + 1), v(i + 1, y[3], j));
     // Paredes de trás, com um rodapé e uma cimalha.
@@ -48,7 +50,7 @@ export function cisternWorks(c: Cistern): CisternWorks {
     // Degrau para o tanque: a parede dele, vista de frente, e a beira de pedra clara.
     if (wet(i, j)) {
       if (c.has(i, j - 1) && !wet(i, j - 1) && Math.min(y[0], y[3]) < -0.02) quad(stone, v(i, y[0], j), v(i + 1, y[3], j), v(i + 1, 0, j), v(i, 0, j));
-      if (c.has(i - 1, j) && !wet(i - 1, j) && Math.min(y[0], y[1]) < -0.02) quad(stone, v(i, y[1], j + 1), v(i, y[0], j), v(i, 0, j), v(i, 0, j + 1));
+      if (c.has(i - 1, j) && !wet(i - 1, j) && !within(i - 1, j, CISTERN.drain) && Math.min(y[0], y[1]) < -0.02) quad(stone, v(i, y[1], j + 1), v(i, y[0], j), v(i, 0, j), v(i, 0, j + 1));
       // Os lados das rampas, de pedra até o fundo.
       if (wet(i, j - 1)) { const o = low(i, j, i, j - 1), p = low(i + 1, j, i, j - 1); if (o > y[0] + 0.02 || p > y[3] + 0.02) quad(stone, v(i, y[0], j), v(i + 1, y[3], j), v(i + 1, p, j), v(i, o, j)); }
       if (wet(i - 1, j)) { const o = low(i, j, i - 1, j), p = low(i, j + 1, i - 1, j); if (o > y[0] + 0.02 || p > y[1] + 0.02) quad(stone, v(i, y[1], j + 1), v(i, y[0], j), v(i, o, j), v(i, p, j + 1)); }
@@ -116,7 +118,7 @@ export function cisternWorks(c: Cistern): CisternWorks {
   object.add(lid, ...k.build());
 
   // A água: uma folha por tanque, que sobe e desce. A distância até a parede dá a profundidade.
-  const sheets = [CISTERN.tank, CISTERN.canal].map((r) => sheet(r));
+  const sheets = [CISTERN.tank, CISTERN.canal].map((r) => waterSheet(r));
   object.add(...sheets.map((s) => s.mesh));
   return {
     object, lid,
@@ -134,7 +136,8 @@ const ramped = (i: number, j: number) => CISTERN.ramps.some((r) => within(i, j, 
 /** O chão de verdade, sem contar a balsa: embaixo dela o canal é fundo. */
 const wetFloor = (c: Cistern, i: number, j: number) => (within(Math.floor(i), Math.floor(j), CISTERN.raft) ? PIT : c.depth(i, j));
 
-function sheet([i, j, w, d]: readonly [number, number, number, number]) {
+/** Uma folha de água, que sobe e desce. */
+export function waterSheet([i, j, w, d]: readonly [number, number, number, number]) {
   const N = 2, nx = w * N, nz = d * N, position: number[] = [], flow: number[] = [], edge: number[] = [], index: number[] = [];
   for (let b = 0; b <= nz; b++) for (let a = 0; a <= nx; a++) { const x = a / N, z = b / N; position.push(i + x, 0, j + z); flow.push(z + x * 0.2, x, 0.55, 0); edge.push(Math.min(x, z, w - x, d - z)); }
   for (let b = 0; b < nz; b++) for (let a = 0; a < nx; a++) { const p = b * (nx + 1) + a; index.push(p, p + nx + 1, p + nx + 2, p, p + nx + 2, p + 1); }
