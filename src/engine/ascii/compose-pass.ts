@@ -18,7 +18,7 @@ precision highp sampler2D;
 layout(location = 0) out vec4 oColor;
 ${ID_GLSL}uniform sampler2D tSceneGlyph, tSceneInk, tMaterials;
 uniform sampler2D tSheet; // os glifos das três grades, uma embaixo da outra; ver sheetTexture
-uniform ivec2 uSheet; // em que linha começam os da grade fina e os da grande
+uniform ivec3 uSheet; // em que linha começam os da grade fina, os do personagem e os da grande
 uniform sampler2D tActorGlyph, tActorInk;
 uniform sampler2D tDetailGlyph, tDetailInk;
 uniform sampler2D tMask; // ver mask-pass.ts
@@ -26,7 +26,7 @@ uniform float uHalo;
 uniform float uWash; // quanto da cor do caractere tinge o fundo da célula dele
 uniform bool uRaining;
 uniform sampler2D tDrop; // ver mask-pass.ts
-uniform ivec2 uOffset, uCell, uFine, uActorOffset, uDetailOffset;
+uniform ivec2 uOffset, uCell, uFine, uActorCell, uActorOffset, uDetailOffset;
 uniform vec3 uBackground;
 // Luz e lente, uma cor por célula; ver optics.ts. Desligadas, não são lidas.
 uniform bool uAired, uMirrored, uLensed, uMixed;
@@ -37,20 +37,20 @@ uniform vec2 uTone; // saturação, contraste
 uniform vec3 uLight, uShadow;
 ${toDefines('MODE', MODE, true)}
 
-/** Há célula fina ocupada no retângulo que começa em \`low\`, em pixels da grade dela? */
+/** Há célula do personagem ocupada no retângulo que começa em \`low\`, em pixels da grade dela? */
 bool occupied(sampler2D glyphs, ivec2 low, ivec2 size) {
-  ivec2 from = max(low, ivec2(0)) / uFine, to = min(max(low + size - 1, ivec2(0)) / uFine, textureSize(glyphs, 0) - 1);
+  ivec2 from = max(low, ivec2(0)) / uActorCell, to = min(max(low + size - 1, ivec2(0)) / uActorCell, textureSize(glyphs, 0) - 1);
   for (int y = from.y; y <= to.y; y++) for (int x = from.x; x <= to.x; x++) {
     if (texelFetch(glyphs, ivec2(x, y), 0).g > 0.0) return true;
   }
   return false;
 }
 /** Tinta e cor do glifo de uma grade fina no pixel \`q\` dela. */
-float fine(sampler2D glyphs, sampler2D inks, ivec2 q, out vec3 color) {
-  ivec2 at = q / uFine;
+float fine(sampler2D glyphs, sampler2D inks, ivec2 q, ivec2 size, int from, out vec3 color) {
+  ivec2 at = q / size;
   int g = int(texelFetch(glyphs, at, 0).r * 255.0 + 0.5);
   color = texelFetch(inks, at, 0).rgb;
-  return texelFetch(tSheet, ivec2(g * uFine.x, uSheet.x) + q - at * uFine, 0).r;
+  return texelFetch(tSheet, ivec2(g * size.x, from) + q - at * size, 0).r;
 }
 /**
  * Tom do fundo no pixel \`q\` de uma grade: mistura as quatro células em volta que são da mesma superfície, para a sombra
@@ -98,10 +98,10 @@ void main() {
   vec4 lens = uLensed ? texelFetch(tLens, cell, 0) : vec4(0.0);
   if (actor || detail) {
     ivec2 q = ivec2(gl_FragCoord.xy) + uActorOffset, d = ivec2(gl_FragCoord.xy) + uDetailOffset;
-    if (actor && texelFetch(tActorGlyph, q / uFine, 0).g > 0.0) { ink = fine(tActorGlyph, tActorInk, q, color); front = true; }
+    if (actor && texelFetch(tActorGlyph, q / uActorCell, 0).g > 0.0) { ink = fine(tActorGlyph, tActorInk, q, uActorCell, uSheet.y, color); front = true; }
     // O mesmo entre as duas grades finas: detalhe tocado pelo personagem some por inteiro.
     else if (detail && !(actor && occupied(tActorGlyph, d / uFine * uFine - uDetailOffset + uActorOffset, uFine))) {
-      ink = fine(tDetailGlyph, tDetailInk, d, color);
+      ink = fine(tDetailGlyph, tDetailInk, d, uFine, uSheet.x, color);
       color *= 1.0 - uHalo * mask.a;
       if (uLensed) loose = max(softness(texelFetch(tDetailInk, d / uFine, 0).a), lens.a - softness(texelFetch(tSceneInk, cell, 0).a));
     }
@@ -128,7 +128,7 @@ void main() {
     color *= 1.0 - uHalo * mask.b;
     int index = int(glyph.r * 255.0 + 0.5);
     ink = wide
-      ? texelFetch(tSheet, ivec2(index * uCell.x * 2, uSheet.y) + p - (block * 2 - uParity) * uCell, 0).r
+      ? texelFetch(tSheet, ivec2(index * uCell.x * 2, uSheet.z) + p - (block * 2 - uParity) * uCell, 0).r
       : texelFetch(tSheet, ivec2(index * uCell.x, 0) + local, 0).r;
   }
   bool own = ink > 0.0 || color != vec3(0.0);
@@ -204,7 +204,7 @@ export function sheetTexture(atlases: readonly GlyphAtlas[]): DataTexture {
 export function createComposePass() {
   const tex = () => ({ value: null as Texture | null });
   return new FullscreenPass('ascii:compose', FRAGMENT, {
-    tSceneGlyph: tex(), tSceneInk: tex(), tSheet: tex(), uSheet: { value: new Vector2() },
+    tSceneGlyph: tex(), tSceneInk: tex(), tSheet: tex(), uSheet: { value: new Vector3() },
     tActorGlyph: tex(), tActorInk: tex(),
     tMaterials: tex(), tMask: tex(), uHalo: { value: 0 }, uWash: { value: 0 }, tDetailGlyph: tex(), tDetailInk: tex(),
     uRaining: { value: false }, tDrop: tex(),
@@ -213,6 +213,7 @@ export function createComposePass() {
     uActorOffset: { value: new Vector2() },
     uDetailOffset: { value: new Vector2() },
     uFine: { value: new Vector2() },
+    uActorCell: { value: new Vector2() },
     uBackground: { value: new Color() },
     uAired: { value: false }, uMirrored: { value: false }, uLensed: { value: false }, uMixed: { value: false },
     tAir: tex(), tMirror: tex(), tLetter: tex(), tLens: tex(), tPlace: tex(),

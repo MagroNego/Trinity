@@ -100,6 +100,7 @@ const engine = new AsciiEngine({ canvas, width: 1920, height: 1080 });
 | `canvas` | obrigatório | `HTMLCanvasElement` ou `OffscreenCanvas` |
 | `width`, `height` | obrigatório | Tamanho da imagem em **pixels físicos**: tamanho na tela × `devicePixelRatio` |
 | `cell` | `DEFAULT_CELL`, 12×20 | Célula do cenário. Largura e altura pares, a partir de 4 |
+| `characterCell` | a das grades finas | Célula só do personagem, em pixels: mais letras no corpo dele, sem mexer no mundo. Depois, `setCell(célula, doPersonagem)` |
 | `background` | `#07080b` | Cor onde não há nada |
 | `weight` | `{ scenery: 'medium', character: 'heavy' }` | Peso da letra. As duas grades finas usam o de `character` |
 
@@ -124,7 +125,7 @@ const engine = new AsciiEngine({ canvas, width: 1920, height: 1080 });
 | `through(objeto, tapam, material)` | Mostra o vulto do objeto através dos personagens da lista `tapam`: onde um deles o cobre, a forma aparece numa cor só, com contorno. O cenário continua tapando. O material precisa de `glow`, porque o vulto não recebe luz. Lista vazia desliga. Só para a grade `character` |
 | `render()` | Desenha um quadro. Chame uma vez por quadro, depois de mover tudo |
 | `resize(largura, altura)` | Novo tamanho da imagem, em pixels físicos |
-| `setCell({ width, height })` | Troca a célula com o jogo rodando |
+| `setCell({ width, height }, doPersonagem?)` | Troca a célula com o jogo rodando. A segunda é só do personagem; `null` a desfaz |
 | `dispose()` | Libera o que a engine criou na placa de vídeo |
 
 A imagem precisa ter exatamente o tamanho do canvas na tela. Se o navegador esticar o canvas, os caracteres
@@ -214,6 +215,7 @@ já existe.
 | `glow` | `0` | Brilho próprio. Não ilumina os outros: para isso, junte uma `PointLight` |
 | `core` | igual a `color` | Cor do brilho próprio no miolo, para chama e lâmpada |
 | `mirror` | `0` | Quanto espelha o que está em cima, com `optics.reflections` ligado. Água que não cai começa em 0,55 |
+| `rank` | 0 | Quanto pesa a mais quando divide uma célula com outro material. Com 1,5, uma linha mais fina que uma letra sai inteira, e não pontilhada |
 | `pattern` | nenhum | Desenho da superfície: pedra, tábua, telha |
 | `detail` | nenhum | Manchas suaves na luz |
 | `water` | nenhum | Transforma a malha em água |

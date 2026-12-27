@@ -109,6 +109,11 @@ export interface AsciiMaterialDef {
    * plano e deitado: gelo, água parada, piso polido. Padrão 0; água usa 0,55.
    */
   mirror?: number;
+  /**
+   * Quanto este material pesa a mais quando divide uma célula com outro, 0 (padrão) em diante. É para o que é mais fino que uma letra: com 1,5 um
+   * bordado que cobre um terço da célula fica com ela, e a linha sai inteira em vez de pontilhada.
+   */
+  rank?: number;
   /** Superfície de água: ondas, reflexo das luzes e anéis de chuva. Pensada para malhas planas. */
   water?: WaterDef;
 }
@@ -131,6 +136,7 @@ export interface AsciiMaterialRecord {
   fill: number;
   shade: number;
   mirror: number;
+  rank: number;
   core: Color;
   water: { waves: number; shine: number; mirror: number; current: Color | null; speed: number; fall: boolean; clear: { stone: Color; sand: Color } | null } | null;
   /** @internal O que o shader da superfície lê: os mesmos objetos para todas as peças deste material. */
@@ -209,6 +215,7 @@ export class MaterialLibrary {
       fill: def.fill ?? 0,
       shade: def.shade ?? 0,
       mirror: def.mirror ?? (def.water && !def.water.fall ? 0.55 : 0),
+      rank: def.rank ?? 0,
       core: new Color(def.core ?? def.color),
       water: def.water ? {
         waves: def.water.waves ?? 1, shine: def.water.shine ?? 70, mirror: def.water.mirror ?? 1, speed: def.water.speed ?? 1, fall: def.water.fall ?? false,
@@ -235,7 +242,7 @@ export class MaterialLibrary {
    * [1] tinta mínima, tinta máxima, variedade, contorno
    * [2] peso das dobras, resistência à troca de glifo, contorno interno, sorteio por célula
    * [3] fundo cheio, quanto a sombra apaga o glifo, quanto o brilho próprio vaza, quanto espelha
-   * [4...] índice e densidade de cada glifo
+   * [4...] índice e densidade de cada glifo; no primeiro, também quanto o material pesa na disputa pela célula
    */
   toTexture(atlas: GlyphAtlas): DataTexture {
     const width = MATERIAL_HEADER + MAX_SET, height = Math.max(1, this.records.length);
@@ -246,7 +253,7 @@ export class MaterialLibrary {
       data.set([sorted.length, atlas.density[sorted[0]!]!, atlas.density[sorted.at(-1)!]!, m.gamma], row);
       data.set([m.ink[0], m.ink[1], m.variety, m.contour], row + 4);
       data.set([m.crease, m.hold, m.inner, m.pattern?.grain ?? 0, m.fill, m.shade, Math.min(1.5, Math.max(0, m.glow - 0.25)), m.mirror], row + 8);
-      sorted.forEach((g, i) => data.set([g, atlas.density[g]!, 0, 0], row + (MATERIAL_HEADER + i) * 4));
+      sorted.forEach((g, i) => data.set([g, atlas.density[g]!, i ? 0 : m.rank, 0], row + (MATERIAL_HEADER + i) * 4));
     }
     const t = new DataTexture(data, width, height, RGBAFormat, FloatType);
     t.minFilter = t.magFilter = NearestFilter;
