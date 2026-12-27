@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { createBot } from '../../src/game/bot';
 import { FOLK } from '../../src/game/folk';
-import { BODY, choices, equip, freshJourney, ITEMS, might, SKILLS, TOP_SKILL } from '../../src/game/journey';
+import { GOODS, PANTRY } from '../../src/game/pantry';
+import { BODY, choices, equip, freshJourney, itemOf, ITEMS, might, SKILLS, TOP_SKILL } from '../../src/game/journey';
 import { fromCenter, offPath } from '../../src/game/place';
 import { cardOf, REALMS } from '../../src/game/realms';
 import { layPlace } from '../../src/game/realms/common';
@@ -119,19 +120,19 @@ describe('telas de troca', () => {
     const d = desk(), rows = () => shopRows(d, 'mirela', () => {}), first = rows()[0]!;
     first.go!();
     expect(d.said).toEqual(['nega']);
-    expect(about(first)).toContain('Falta: 60 moedas');
-    d.journey.coins = 60;
+    expect(about(first)).toContain(`Falta: ${itemOf('dente').price} moedas`);
+    d.journey.coins = itemOf('dente').price;
     rows()[0]!.go!();
     expect([d.journey.coins, d.journey.worn, d.said]).toEqual([0, ['dente'], ['nega', 'feito']]);
     rows()[0]!.go!();
     expect(d.journey.worn).toEqual([]);
   });
   it('cada loja mostra só o que é dela', () => {
-    for (const who of ['mirela', 'bastiao', 'noa'] as const) {
+    for (const who of ['mirela', 'bastiao', 'noa', 'firmina'] as const) {
       const names = shopRows(desk(), who, () => {}).slice(0, -1).map((r) => r.name);
-      // Só Noa tem frascos, e eles vêm primeiro.
-      const flasks = FOLK[who].flasks ? ['Dez frascos de luar', 'Cinquenta frascos', 'Duzentos frascos'] : [];
-      expect(flasks.length > 0).toBe(who === 'noa');
+      // Só Firmina tem o que se bebe e se come, e os frascos vêm depois.
+      const flasks = FOLK[who].pantry ? [...GOODS.map((g) => PANTRY[g].name), 'Dez frascos de luar', 'Cinquenta frascos', 'Duzentos frascos'] : [];
+      expect(flasks.length > 0).toBe(who === 'firmina');
       expect(names).toEqual([...flasks, ...ITEMS.filter((i) => (FOLK[who].sells as readonly string[]).includes(i.kind)).map((i) => i.name)]);
       expect(names.length).toBeGreaterThan(2);
     }
@@ -159,7 +160,7 @@ describe('telas de troca', () => {
   });
   it('no equipamento, cada lugar troca entre o que é dele, sem repetir o mesmo anel, e diz o que a troca muda', () => {
     const d = desk(), rows = bodyRows(d), j = d.journey;
-    expect(rows).toHaveLength(BODY.length + 1);
+    expect(rows).toHaveLength(BODY.length);
     rows[0]!.go!();
     expect([d.said.length, j.worn]).toEqual([1, []]); // nada para usar: só um tranco
     j.owned.push('dente', 'ambar', 'cobre', 'sal');

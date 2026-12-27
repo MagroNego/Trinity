@@ -1,8 +1,9 @@
 /** As linhas das telas de compra, venda, equipamento, igreja e torre: o que cada uma diz e o que faz. Só contas e texto, sem página. */
 import { FLASK } from '../skills';
 import { FOLK, type NeighborId } from '../folk';
+import { type Good, GOODS, LARDER, PANTRY } from '../pantry';
 import {
-  BODY, buy, buyFlasks, choices, equip, freePoints, type Gift, type Item, type ItemId, itemOf, ITEMS, type Journey, type Kind, lacks, levelUp, type Loot, LOOT, LOOTS, type Might, might, PER_LEVEL, PER_SKILL, sell, type Skill, SKILLS, SLOTS, TOP_LEVEL, TOP_SKILL, toNext, tune, wear, wornOf,
+  assign, BODY, buy, buyFlasks, buyGood, choices, equip, freePoints, type Gift, type Item, type ItemId, itemOf, ITEMS, type Journey, type Kind, lacks, levelUp, type Loot, LOOT, LOOTS, type Might, might, PER_LEVEL, PER_SKILL, sell, type Skill, SKILLS, SLOTS, TOP_LEVEL, TOP_SKILL, toNext, tune, wear, wornOf,
 } from '../journey';
 import { FLOORS } from '../tower';
 
@@ -16,11 +17,13 @@ export interface Row {
   mid?: () => string;
   /** Apagada: não dá para usar agora. */
   off?: () => boolean;
-  /** O item que esta linha mostra na vitrine; `null` é um lugar vazio. */
-  item?: () => ItemId | null;
+  /** O que esta linha mostra na vitrine; `null` é um lugar vazio. */
+  item?: () => Art | null;
   /** O que mais cabe ali, com o da vez marcado. */
   others?: () => string;
 }
+/** Tudo o que tem um modelo para se ver grande. */
+export type Art = ItemId | Good | Loot;
 /** O que as linhas pedem à tela: avisar que algo mudou, ou que não deu. */
 export interface Desk { journey: Journey; done(): void; deny(): void }
 
@@ -45,6 +48,20 @@ export function giftText(g: Gift): string {
   if (g.thirst) all.push(`+${g.thirst} de vida por caído`);
   if (g.links) all.push(`+${g.links} investida`);
   return all.join(', ');
+}
+/** Minutos e segundos do que ainda faz efeito. */
+export const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+/** O que uma poção ou comida faz, curto: "dano +10% por 10 min". */
+export function goodText(id: Good): string {
+  const { heal, time, boon = {} } = PANTRY[id], all = [heal ? `devolve ${pct(heal)} da vida` : '', giftText(boon), boon.quick ? `recarga das skills -${pct(boon.quick)}` : '', boon.warm ? 'nada prende o passo' : ''].filter(Boolean).join(', ');
+  return time ? `${all} por ${time >= 120 ? `${time / 60} min` : `${time} s`}` : all;
+}
+/** O que a ficha da vitrine diz do que está nela. */
+export function cardOf(id: Art): { type: string; name: string; effect: string } {
+  if (id in PANTRY) { const p = PANTRY[id as Good]; return { type: p.dish === 'pocao' ? 'Poção' : 'Comida', name: p.name, effect: goodText(id as Good) }; }
+  if (id in LOOT) { const l = LOOT[id as Loot]; return { type: 'Despojo', name: l.name, effect: `vale ${l.price} ${l.price > 1 ? 'moedas' : 'moeda'}` }; }
+  const it = itemOf(id as ItemId);
+  return { type: KIND_NAMES[it.kind], name: it.name, effect: giftText(it) };
 }
 export const KIND_NAMES: Readonly<Record<Kind, string>> = { amuleto: 'Amuleto', anel: 'Anel', armadura: 'Armadura', encaixe: 'Encaixe da foice' };
 /** O herói numa linha: nível, vida, dano e quanto do dano chega. */
@@ -77,22 +94,30 @@ function flaskRow({ journey: j, done, deny }: Desk, n: 10 | 50 | 200): Row {
     go() { if (buyFlasks(j, n)) done(); else deny(); },
   };
 }
+/** Uma poção ou comida à venda. */
+function goodRow({ journey: j, done, deny }: Desk, id: Good): Row {
+  const { name, about, price } = PANTRY[id], full = () => j.pantry[id] >= LARDER.most;
+  return {
+    name, item: () => id, off: () => full() || j.coins < price, value: () => `${j.pantry[id] ? `<i>tem ${j.pantry[id]}  </i>` : ''}${coins(price)}`,
+    about: () => `${about}\n${full() ? `Não cabem mais de ${LARDER.most}.` : j.coins < price ? `Falta: ${price - j.coins} moedas.` : 'Confirme para comprar. Usa-se pela bolsa, ou por uma tecla rápida.'}`,
+    go() { if (buyGood(j, id)) done(); else deny(); },
+  };
+}
 /** Tudo o que alguém vende, e a porta para vender. */
 export function shopRows(desk: Desk, who: NeighborId, toSell: () => void): Row[] {
   const kinds = FOLK[who].sells ?? [];
   return [
-    ...(FOLK[who].flasks ? ([10, 50, 200] as const).map((n) => flaskRow(desk, n)) : []),
+    ...(FOLK[who].pantry ? [...GOODS.map((g) => goodRow(desk, g)), ...([10, 50, 200] as const).map((n) => flaskRow(desk, n))] : []),
     ...ITEMS.filter((i) => (kinds as readonly string[]).includes(i.kind)).map((i) => itemRow(desk, i)),
     { name: 'Vender despojos', about: 'O que os caídos deixaram vira moeda aqui.', value: () => { const n = worth(desk.journey); return n ? `vale ${coins(n)}` : 'bolsa vazia'; }, go: toSell },
   ];
 }
 const worth = (j: Journey) => LOOTS.reduce((n, l) => n + j.bag[l] * LOOT[l].price, 0);
 export function sellRows({ journey: j, done, deny }: Desk): Row[] {
-  const wanted = (l: Loot) => ITEMS.filter((i: Item) => i.needs?.[l] && !j.owned.includes(i.id as ItemId)).map((i) => i.name);
   return [
     ...LOOTS.map((l): Row => ({
       name: LOOT[l].name, off: () => !j.bag[l], mid: () => `${LOOT[l].price} cada`, value: () => (j.bag[l] ? `tem ${j.bag[l]}` : 'nenhum'),
-      about: () => { const w = wanted(l); return `${LOOT[l].about}\n${w.length ? `Ainda serve para fazer ${list(w)}.` : 'Nenhum artesão pede mais isto.'}`; },
+      about: () => { const w = wanted(j, l); return `${LOOT[l].about}\n${w.length ? `Ainda serve para fazer ${list(w)}.` : 'Nenhum artesão pede mais isto.'}`; },
       go() { if (sell(j, l, 1)) done(); else deny(); },
     })),
     { name: 'Vender tudo', about: 'Esvazia a bolsa. Os artesãos pedem alguns despojos em troca do trabalho: confira antes.', off: () => !worth(j), value: () => coins(worth(j)), go() { if (!worth(j)) return deny(); for (const l of LOOTS) sell(j, l, j.bag[l]); done(); } },
@@ -135,12 +160,32 @@ export function bodyRows({ journey: j, done, deny }: Desk): Row[] {
       },
     };
   });
-  const bag: Row = {
-    name: 'Bolsa', value: () => { const n = LOOTS.reduce((k, l) => k + j.bag[l], 0); return n ? `${n} ${n > 1 ? 'despojos' : 'despojo'}` : 'vazia'; },
-    about: () => { const all = pieces(j.bag); return `${all.length ? `Leva ${list(all)}.` : 'Nada ainda: o que os caídos deixam no chão, a lanterna colhe.'}\nOs lojistas do refúgio compram, e pedem alguns em troca do trabalho.`; },
-  };
-  return [...rows, bag];
+  return rows;
 }
+/** As teclas rápidas, na ordem: como se chamam na tela é com quem chama. */
+const KEYS = [0, 1] as const;
+/** A bolsa: cada poção e comida, o que faz, quantas restam e em que tecla está. `use` a toma na hora; `mark` diz o nome de uma tecla. */
+export function pantryRows({ journey: j, done, deny }: Desk, use: (id: Good) => string | null, mark: (key: 0 | 1) => string): Row[] {
+  return GOODS.map((id): Row => {
+    const { name, about, dish } = PANTRY[id], on = () => (j.quick.indexOf(id) as 0 | 1 | -1), taken = () => (j.taken[dish]?.id === id ? j.taken[dish]!.left : 0);
+    // Sem tecla, a primeira, a segunda, e sem tecla outra vez.
+    const turn = (d: 1 | -1) => { const at = (on() + 1 + d + 3) % 3 - 1; if (at < 0) { const k = on(); if (k >= 0) assign(j, k as 0 | 1, null); } else { const k = on(); if (k >= 0) assign(j, k as 0 | 1, null); assign(j, at as 0 | 1, id); } done(); };
+    return {
+      name, item: () => id, turn, off: () => !j.pantry[id],
+      value: () => `${taken() ? `<i>faz efeito, ${clock(taken())}</i>  ` : ''}${KEYS.map((k) => (on() === k ? `<b class="usa">tecla ${mark(k)}</b>  ` : '')).join('')}${j.pantry[id] || 'nenhum'}`,
+      about: () => `${about}\n${j.pantry[id] ? 'Confirme para tomar agora. Para os lados, escolhe a tecla rápida.' : 'Firmina faz no Refúgio.'}`,
+      go() { if (!j.pantry[id]) return deny(); if (use(id)) deny(); else done(); },
+    };
+  });
+}
+/** Os despojos que leva: o que valem e para que ainda servem. */
+export function lootRows({ journey: j }: Desk): Row[] {
+  return LOOTS.map((l): Row => ({
+    name: LOOT[l].name, item: () => l, off: () => !j.bag[l], value: () => (j.bag[l] ? String(j.bag[l]) : 'nenhum'),
+    about: () => { const w = wanted(j, l); return `${LOOT[l].about}\n${w.length ? `Serve para fazer ${list(w)}.` : 'Nenhum artesão pede mais isto.'}`; },
+  }));
+}
+const wanted = (j: Journey, l: Loot) => ITEMS.filter((i: Item) => i.needs?.[l] && !j.owned.includes(i.id as ItemId)).map((i) => i.name);
 
 const SKILL_WORDS: Readonly<Record<Skill, readonly [name: string, about: string]>> = {
   foice: ['Ceifa', 'Os cortes da foice, que devolvem a lua.'], aparo: ['Aparar e guardar', 'A janela para desviar e a força do contra-ataque.'],

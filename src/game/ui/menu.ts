@@ -11,10 +11,10 @@ import { el } from './dom';
 import { rank, type Tally } from './hud';
 import type { Input, Step } from './input';
 import { type Arch, blade, dusk, letters, LOOKS, moon, star, thread, wall } from './paint';
-import { type Action, DEFAULT_KEYS, keyMark, LANTERN, keyName, PAD, rebind, save, type Settings, ZOOM } from './settings';
+import { type Action, DEFAULT_KEYS, keyMark, LANTERN, keyName, PAD, PAD_QUICK, rebind, save, type Settings, ZOOM } from './settings';
 import type { Skin } from './skin';
-import { itemOf, type ItemId } from '../journey';
-import { bodyRows, churchRows, coins, type Desk, giftText, KIND_NAMES, type Row, sellRows, shopRows, sparks, sums, towerRows } from './trade';
+import type { Good } from '../pantry';
+import { type Art, bodyRows, cardOf, churchRows, coins, type Desk, lootRows, pantryRows, type Row, sellRows, shopRows, sparks, sums, towerRows } from './trade';
 
 export type ScreenName = 'titulo' | 'capitulos' | 'opcoes' | 'controles' | 'pausa' | 'combos' | 'derrota' | 'vitoria' | 'loja' | 'vender' | 'equipamento' | 'lanterna' | 'igreja' | 'torre';
 /** O que o menu pede ao jogo. */
@@ -27,7 +27,7 @@ export interface MenuHost {
   /** As opções mudaram: imagem, câmera ou som. */
   apply(): void;
   /** Mostra um item grande, girando, no meio de `x`, `y`, de 0 a 1 na tela; `null` o guarda. */
-  show(item: ItemId | null, x: number, y: number): void;
+  show(item: Art | null, x: number, y: number): void;
   /** Um som da interface. */
   sound(name: 'passaItem' | 'confirma' | 'volta1' | 'nega' | 'compra' | 'nivel'): void;
   /** Qual tela está aberta; nos capítulos, qual carta. Serve para enquadrar o que aparece atrás. */
@@ -42,6 +42,10 @@ export interface MenuHost {
   /** O que o herói juntou, e o aviso de que mudou: guardar e recalcular é com o jogo. */
   journey: Journey;
   changed(): void;
+  /** Toma uma poção ou comida agora. Devolve por que não deu, ou nulo. */
+  use(id: Good): string | null;
+  /** O nome da tecla rápida na tela. */
+  mark(key: 0 | 1): string;
   /** O que está em foco atrás do menu, de 0 a 1 na tela: o herói, ou quem fala com ele. */
   hero(): readonly [x: number, y: number];
   /** Onde cada lugar do equipamento fica no corpo dele, de 0 a 1 na tela, na ordem de `BODY`. */
@@ -62,7 +66,8 @@ const LETTERS: readonly (readonly [name: string, scale: number, fine: boolean])[
 const ACTIONS: readonly (readonly [Action, string, string])[] = [
   ['cima', 'Andar para cima', 'Alavanca esquerda'], ['baixo', 'Andar para baixo', 'Alavanca esquerda'], ['esquerda', 'Andar para a esquerda', 'Alavanca esquerda'], ['direita', 'Andar para a direita', 'Alavanca esquerda'],
   ...([['ataque', 'Ataque normal'], ['investida', 'Investida'], ['combinar', 'Investida; com outra tecla, combina'], ['aparar', 'Aparar e guardar'], ['colheita', 'Colheita'], ['condensacao', 'Condensação'], ['chute', 'Chute Ruptor'], ['marca', 'Marca da Caçada'], ['frasco', 'Beber um frasco de luar']] as const).map(([a, name]) => [a, name, PAD[a][1]] as const),
-  ['coletar', 'Colher com a lanterna', PAD.coletar[1]], ['equipamento', 'Equipamento', PAD.equipamento[1]], ['lanterna', 'Painel da lanterna', PAD.lanterna[1]], ['mapa', 'Mapa', PAD.mapa[1]], ['falar', 'Falar', PAD.falar[1]], ['camera', 'Câmera: segure e gire a roda do mouse', PAD.camera[1]], ['pausa', 'Pausa', 'Menu'],
+  ['rapida1', 'Primeira tecla rápida', PAD_QUICK.rapida1], ['rapida2', 'Segunda tecla rápida', PAD_QUICK.rapida2],
+  ['coletar', 'Colher com a lanterna', PAD.coletar[1]], ['equipamento', 'Bolsa e equipamento', PAD.equipamento[1]], ['lanterna', 'Painel da lanterna', PAD.lanterna[1]], ['mapa', 'Mapa', PAD.mapa[1]], ['falar', 'Falar', PAD.falar[1]], ['camera', 'Câmera: segure e gire a roda do mouse', PAD.camera[1]], ['pausa', 'Pausa', 'Menu'],
 ];
 const PRESS = { L: 'ataque', s: 'combinar', I: 'investida', A: 'aparar', Q: 'colheita', E: 'condensacao', F: 'chute', R: 'marca', '1': 'frasco' } as const satisfies Record<string, Action>;
 /** O que não é botão. */
@@ -84,7 +89,7 @@ const COMBOS: readonly (readonly [keys: string, name: string, about: string])[] 
   ['A', 'Aparar', 'Na hora em que o inimigo acende: desvia o golpe e abre a guarda dele. O corte seguinte é o contra-ataque.'],
   ['gA', 'Guarda', `O que vem da frente fere igual, mas não o interrompe. Cada golpe custa ${GUARD.cost} de lua. Dos lados e das costas, não vale.`],
   ['c', 'Pelas costas', `Quem apanha por trás leva ${Math.round((BACK.times - 1) * 100)}% a mais. Atravesse o golpe com a investida, ou quebre a guarda e dê a volta. O crítico fere ${String(CRIT.times).replace('.', ',')} vezes, com chance de ${Math.round(CRIT.chance * 100)}% sem item nenhum.`],
-  ['1', 'Frasco de luar', `Devolve ${FLASK.moon} de lua na hora, no meio de qualquer golpe. A lanterna bebe sozinha no risco que se marca no painel dela. Noa vende no Refúgio.`],
+  ['1', 'Frasco de luar', `Devolve ${FLASK.moon} de lua na hora, no meio de qualquer golpe. A lanterna bebe sozinha no risco que se marca no painel dela. Firmina vende no Refúgio.`],
   ['s+LFs+FEQA', 'Volta curta', 'Chega, corta a guarda, ergue, esmaga e gira. As cinco têm a mesma recarga: quando a última acaba, a primeira já voltou. Vale em qualquer ordem, e a Vazante cabe em qualquer lugar dela.'],
   ['Rs+LFs+FEQAs+Q', 'Volta inteira', 'A Marca abre e a Caça fecha. Emenda na próxima sem esperar; quem acaba é a lua, e aí a lanterna bebe.'],
 ];
@@ -112,6 +117,9 @@ const CLOSED = 0.056, OPENED = 0.15, GAP = 0.036;
 /** Onde o arco aberto fica quando a carta `at` é a escolhida: o herói é posto no meio dele. */
 export const archCenter = (at: number, n = REALMS.length): number => (1 - 2 * (CLOSED * (n - 1) + OPENED) - GAP * (n - 1)) / 2 + at * (2 * CLOSED + GAP) + OPENED;
 
+/** As partes da bolsa. */
+const TABS = ['Vestido', 'Poções e comidas', 'Despojos'] as const;
+
 export class Menu {
   private readonly stack: ScreenName[] = [];
   private rows: Row[] = [];
@@ -131,6 +139,13 @@ export class Menu {
   private live = false;
   private pad = false;
   private readonly remembered = new Map<ScreenName, number>();
+  /** Que parte da bolsa está aberta: o que veste, o que se come e bebe, ou os despojos. */
+  private tab = 0;
+  /** Troca de parte. */
+  private turnTab(to: number): void { if (this.now !== 'equipamento') return; this.tab = (to + TABS.length) % TABS.length; this.remembered.delete('equipamento'); this.host.sound('passaItem'); this.draw(); }
+  /** Uma tecla antes de virar passo: na bolsa, Q e E passam de uma parte à outra. */
+  raw(code: string): boolean { if (this.now !== 'equipamento' || (code !== 'KeyQ' && code !== 'KeyE')) return false; this.turnTab(this.tab + (code === 'KeyE' ? 1 : -1)); return true; }
+  button(i: number): boolean { if (this.now !== 'equipamento' || (i !== 4 && i !== 5)) return false; this.turnTab(this.tab + (i === 5 ? 1 : -1)); return true; }
   /** Com quem ele fala, e quantas vezes já falou com cada um. */
   private who: NeighborId = 'mirela';
   private readonly visits = new Map<NeighborId, number>();
@@ -164,7 +179,7 @@ export class Menu {
     if (cards) return;
     const node = this.nodes[this.at];
     if (table) {
-      if (name === 'equipamento') {
+      if (name === 'equipamento' && this.tab === 0) {
         // Do corpo dele a cada lugar da lista vai um fio de estrelas; o da vez acende.
         const spots = this.host.body(), { width } = skin;
         this.nodes.slice(0, spots.length).forEach((n, i) => {
@@ -242,7 +257,7 @@ export class Menu {
       case 'combos': return COMBOS.map(([keys, name, about]) => ({ name, about, value: () => [...keys].map((k) => { if (k === '+') return '<span class="junta">+</span>'; if (k in WAYS) return `<em class="segura">${WAYS[k as keyof typeof WAYS]}</em>`; const a = PRESS[k as keyof typeof PRESS]; return `<span class="golpe${a === 'combinar' ? ' forte' : ''}">${this.pad ? ACTIONS.find(([id]) => id === a)![2] : keyMark(settings.keys[a])}</span>`; }).join('') }));
       case 'loja': return shopRows(desk, this.who, () => this.push('vender'));
       case 'vender': return sellRows(desk);
-      case 'equipamento': return bodyRows(desk);
+      case 'equipamento': return this.tab === 0 ? bodyRows(desk) : this.tab === 1 ? pantryRows(desk, (id) => host.use(id), (k) => host.mark(k)) : lootRows(desk);
       case 'lanterna': return this.lantern();
       case 'igreja': return churchRows(desk);
       case 'torre': return towerRows(desk, (n) => host.start(FLOORS[n - 1]!.id));
@@ -260,7 +275,7 @@ export class Menu {
     return [
       { name: 'Beber sozinha', about: 'Em luta, ela bebe um frasco quando a lua cai abaixo do risco. Desligada, só com a tecla.', value: () => `<i>&lt; </i>${lantern.on ? 'sim' : 'não'}<i> &gt;</i>`, turn: flip, go: flip },
       { name: 'Quando a lua cair a', about: `É o risco na chama. Cada frasco devolve ${FLASK.moon}: acima de ${wasted}%, parte dele se perde.`, off: () => !lantern.on, value: () => gauge(lantern.at), turn: move },
-      { name: 'Frascos', about: `Com a rotação sem parar, vão uns vinte por minuto de luta.\nNoa vende no Refúgio, a ${FLASK.price} moedas cada.`, value: () => String(host.journey.flasks) },
+      { name: 'Frascos', about: `Com a rotação sem parar, vão uns vinte por minuto de luta.\nFirmina vende no Refúgio, a ${FLASK.price} moedas cada.`, value: () => String(host.journey.flasks) },
     ];
   }
   private options(): Row[] {
@@ -323,10 +338,15 @@ export class Menu {
     this.at = Math.min(this.remembered.get(name) ?? (name === 'torre' ? FLOORS.length - this.host.journey.floor : 0), this.rows.length - 1);
     this.screen = s;
     this.born = performance.now();
-    const head = { opcoes: 'Opções', controles: 'Controles', combos: 'Skills', pausa: 'Pausa', capitulos: 'Capítulos', vender: 'Vender', equipamento: 'Equipamento', lanterna: 'Lanterna', loja: FOLK[this.who].name, igreja: FOLK.celeste.name, torre: 'Torre de Babel' }[name as string];
+    const head = { opcoes: 'Opções', controles: 'Controles', combos: 'Skills', pausa: 'Pausa', capitulos: 'Capítulos', vender: 'Vender', equipamento: 'Bolsa', lanterna: 'Lanterna', loja: FOLK[this.who].name, igreja: FOLK.celeste.name, torre: 'Torre de Babel' }[name as string];
     if (head) s.append(el('h1', 'gotica', head));
     if (name === 'pausa') s.append(el('p', 'onde', this.host.where()));
     if (TRADE.has(name)) { s.classList.add('troca'); if (this.stack.length === 1 && name !== 'equipamento') { const { trade, says } = FOLK[this.who]; s.append(el('p', 'onde', `${trade}<q>${says[this.visits.get(this.who)! % says.length]}</q>`)); } s.append(el('div', 'bolsa'), el('div', 'soma')); }
+    if (name === 'equipamento') {
+      const bar = el('div', 'abas', `<span>${this.pad ? 'LB' : 'Q'}</span>${TABS.map((t, i) => `<button${i === this.tab ? ' class="on"' : ''}>${t}</button>`).join('')}<span>${this.pad ? 'RB' : 'E'}</span>`);
+      bar.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => this.turnTab(i)));
+      s.append(bar);
+    }
     if (name === 'capitulos') this.drawCards(s);
     else {
       if (TABLES.has(name)) this.drawTable(s); else this.drawList(s, name);
@@ -421,8 +441,8 @@ export class Menu {
     this.card.classList.toggle('on', shown !== undefined);
     if (shown === undefined) return;
     // A primeira linha é a história do item; a segunda, o que fazer com ele.
-    const [tale, ...rest] = text.split('\n'), it = shown ? itemOf(shown) : null;
-    const html = `<span class="tipo">${it ? KIND_NAMES[it.kind] : row.name}</span><span class="gotica nome">${it?.name ?? 'Vazio'}</span>${it ? `<span class="efeito">${giftText(it)}</span>` : ''}<span class="conto">${tale}</span><span class="resto">${rest.join('\n')}</span>${row.others ? `<span class="outros">${row.others()}</span>` : ''}`;
+    const [tale, ...rest] = text.split('\n'), it = shown ? cardOf(shown) : null;
+    const html = `<span class="tipo">${it?.type ?? row.name}</span><span class="gotica nome">${it?.name ?? 'Vazio'}</span>${it ? `<span class="efeito">${it.effect}</span>` : ''}<span class="conto">${tale}</span><span class="resto">${rest.join('\n')}</span>${row.others ? `<span class="outros">${row.others()}</span>` : ''}`;
     if (this.card.innerHTML !== html) { this.card.innerHTML = html; }
   }
   /** Um clarão na linha escolhida, ou um tranco quando não dá. */

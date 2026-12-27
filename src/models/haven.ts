@@ -136,6 +136,23 @@ export function sockets(): Group {
   add(g, 'vidro-quente', gem(0.85, COUNTER + 0.18, 0.02, 0.075));
   return g;
 }
+/** Frascos de três cores, um pão e uma cesta de raízes, na bancada da boticária. */
+export function vials(): Group {
+  const g = new Group(), jar = (x: number, m: string, h = 0.16) => { add(g, m, tube(x, COUNTER + h / 2, 0.04, 0.062, 0.075, h)); add(g, 'travessa', tube(x, COUNTER + h + 0.03, 0.04, 0.03, 0.03, 0.07)); };
+  jar(-1.02, 'vidro-quente', 0.2); jar(-0.8, 'vidro-frio'); jar(-0.6, 'vitral-rosa', 0.22); jar(-0.4, 'vidro-frio', 0.13);
+  add(g, 'travessa', tube(0.12, COUNTER + 0.05, 0.02, 0.2, 0.15, 0.1), tube(0.78, COUNTER + 0.09, 0.02, 0.24, 0.17, 0.18));
+  add(g, 'gente-ouro', ball(0.12, COUNTER + 0.15, 0.02, 0.15));
+  add(g, 'lenha', ...[-0.1, 0.02, 0.13].map((x, i) => ball(0.78 + x, COUNTER + 0.22 + 0.03 * (i % 2), 0.02 + 0.06 * (i - 1), 0.085)));
+  return g;
+}
+/** O caldeirão, na trempe, com a sopa acesa por dentro. */
+export function cauldron(): Group {
+  const g = new Group();
+  add(g, 'ferro', ball(0, 0.5, 0, 0.34), tube(0, 0.72, 0, 0.32, 0.3, 0.1), ...[0, 1, 2].map((i) => tube(Math.sin(i * 2.1) * 0.24, 0.16, Math.cos(i * 2.1) * 0.24, 0.025, 0.025, 0.34)));
+  add(g, 'vidro-quente', tube(0, 0.775, 0, 0.27, 0.27, 0.02));
+  add(g, 'lenha', ...[0, 1, 2, 3].map((i) => bare(new CylinderGeometry(0.05, 0.05, 0.5, 6).rotateZ(Math.PI / 2).rotateY(i * 0.8).translate(0, 0.06, 0))));
+  return g;
+}
 /** Bigorna no cepo. */
 export function anvil(): Group {
   const g = new Group();

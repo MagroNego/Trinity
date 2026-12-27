@@ -1,6 +1,6 @@
 /** Teclado, mouse e controle. No jogo viram ações; num menu, passos. As teclas são as que o jogador escolheu. */
 import type { Orders } from '../rules';
-import { type Action, type Fighting, PAD, type Settings } from './settings';
+import { type Action, type Fighting, PAD, type Quick, type Settings } from './settings';
 
 export type Step = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'sim' | 'volta' | 'pausa';
 const PAD_MENU: Record<number, Step> = { 0: 'sim', 1: 'volta', 9: 'pausa', 12: 'cima', 13: 'baixo', 14: 'esquerda', 15: 'direita' };
@@ -134,6 +134,7 @@ export class Input {
       if (i === PAD.equipamento[0]) { this.onBag(); return; }
       if (i === PAD.mapa[0]) { this.onMap(); return; }
       if (i === PAD.lanterna[0]) { this.onLantern(); return; }
+      if ((step === 'esquerda' || step === 'direita') && now[PAD.combinar[0]]) { this.pressed.add(step === 'esquerda' ? 'rapida1' : 'rapida2' satisfies Quick); this.lean.spent = true; return; }
       if (step === 'esquerda' || step === 'direita') { this.onZoom(step === 'direita' ? 1.5 : -1.5); return; }
       for (const a of Object.keys(PAD) as Fighting[]) if (PAD[a][0] === i) { this.pressed.add(a); if (now[PAD.combinar[0]]) this.joined.add(a); else this.joined.delete(a); }
     });
@@ -173,6 +174,7 @@ export class Input {
     o.run = this.held.has('combinar') || this.held.has('investida') || !!this.buttons[PAD.combinar[0]] || !!this.buttons[PAD.investida[0]];
     if (p.has('aparar')) { if (both('aparar')) o.skill = 'vazante'; else o.parry = true; }
     if (p.has('frasco')) o.drink = true;
+    if (p.has('rapida1')) o.use = 0; else if (p.has('rapida2')) o.use = 1;
     if (p.has('falar')) o.talk = true;
     if (p.has('coletar')) o.gather = true;
     p.clear();

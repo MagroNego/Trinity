@@ -23,9 +23,15 @@ export const ICONS = {
   vazante: 'M2.500 15.500c.5-6 18.500-6 19 0+M21.500 15.500c-.6 5.500-13 6.500-18 1.500+!M1 11.500c.4 5.500 3.500 8.500 9 9.500c-6.500 1.500-11.500-3.500-9-9.500z+M12 1.500v7M9 5.500l3 3.500 3-3.500',
   preamar: 'M12 22.5V4M6.5 9.5L12 3l5.5 6.5+M2.5 22c2.6-1.4 3.6-4.6 3.8-8+M21.5 22c-2.6-1.4-3.6-4.6-3.8-8',
   frasco: 'M8.6 1.8h6.8M10 2v6.4L4.8 18.6a2.6 2.6 0 0 0 2.4 3.6h9.6a2.6 2.6 0 0 0 2.4-3.6L14 8.400V2+!M7.4 15.200h9.2l1.700 3.600c.4 1-.2 1.800-1.200 1.800H6.900c-1 0-1.600-.8-1.200-1.800z',
+  // O que está nas teclas rápidas: um frasco redondo, e uma tigela que solta vapor.
+  pocao: 'M9.5 1.8h5M10.400 2v5.600a7.200 7.200 0 1 0 3.200 0V2+!M5.300 15h13.400a6.700 6.700 0 0 1-13.400 0z',
+  comida: '!M2.500 12.500h19c0 5.200-4.200 9-9.500 9s-9.500-3.800-9.500-9z+M7.500 2.500c-1.600 2.200 1.600 3.600 0 6.500M12 1.500c-1.600 2.400 1.600 4 0 7M16.500 2.500c-1.600 2.200 1.600 3.600 0 6.500',
 } as const;
-export type Power = keyof typeof ICONS;
-export const POWERS = Object.keys(ICONS) as Power[];
+export type Sign = keyof typeof ICONS;
+export type Power = Exclude<Sign, 'pocao' | 'comida'>;
+export const POWERS = (Object.keys(ICONS) as Sign[]).filter((k): k is Power => k !== 'pocao' && k !== 'comida');
+/** As duas teclas rápidas ficam depois da última skill, uma em cima da outra. */
+export const QUICK_SEATS = [{ at: 6.25, above: true }, { at: 6.25, above: false }] as const;
 /** Em `rem`: onde começa a fila de sinais, a distância entre eles e o lado de cada um. */
 export const ROW = { x: 15.05, step: 6.4, size: 4.3, up: 15.6 };
 /** O lugar de cada sinal na fila. As skills da tecla de combinar ficam em cima da tecla de que são a outra metade, menores. */
@@ -49,7 +55,7 @@ export class Plate {
   /** Luz de cada célula nas vizinhas (três cores) e o quanto ela escurece a cena em volta. */
   private halo = new Float32Array(0);
   private readonly near = new Set<number>();
-  private readonly cut = new Map<Power, Engraving>();
+  private readonly cut = new Map<Sign, Engraving>();
 
   constructor() {
     this.atlas = Plate.grid(16);
@@ -97,7 +103,7 @@ export class Plate {
   }
 
   /** O sinal de um poder, gravado uma vez por tamanho de tela. */
-  icon(id: Power, side: number): Engraving {
+  icon(id: Sign, side: number): Engraving {
     let e = this.cut.get(id);
     if (!e) {
       const { cellWidth, cellHeight } = this.atlas;

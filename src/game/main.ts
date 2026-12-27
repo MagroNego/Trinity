@@ -4,7 +4,8 @@ import gothic from '../../assets/fonts/pirata-one-latin-400.woff2?inline';
 import type { NeighborId } from './folk';
 import { PROFILES, type Quality } from './graphics';
 import { createGame, type Game } from './game';
-import { CHESTS, GIFTS, loadJourney, might, openChest, saveJourney } from './journey';
+import { CHESTS, consume, digest, GIFTS, loadJourney, might, openChest, saveJourney } from './journey';
+import { type Good, LARDER, PANTRY } from './pantry';
 import { Sound } from './audio/sound';
 import { cardOf, type RealmId, REALMS } from './realms';
 import { floorOf, FLOORS } from './tower';
@@ -17,6 +18,7 @@ import { bosqueLand } from '../world/bosque';
 import { cisterna } from '../world/cisterna';
 import { Land } from '../world/land';
 import { density } from '../models/density';
+import { goodText } from './ui/trade';
 import { calm, isWolf, type Orders, PARRY, tallOf } from './rules';
 import { Cinema } from './ui/cinema';
 import { freshTally, Hud } from './ui/hud';
@@ -29,8 +31,6 @@ import { Spoils } from './ui/spoils';
 import css from './ui/ui.css?inline';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!, ui = document.querySelector<HTMLElement>('#ui')!, boot = document.querySelector<HTMLElement>('#boot')!;
-const style = document.createElement('style');
-style.textContent = `@font-face { font-family: "Pirata One"; src: url(${gothic}) format("woff2"); }\n@font-face { font-family: "Letra do mundo"; src: url(${mono}) format("woff2"); }\n${css}`;
 /** Os passos do carregamento: o que a tela diz em cada um, e a chama que cresce com eles. */
 const STEPS = ['acendendo a lanterna', 'afiando a foice', 'chamando quem caiu', 'soltando as folhas', 'pode ir'] as const;
 /** Mostra um passo e espera ele aparecer. Com a janela escondida não há quadro nenhum: aí segue sem esperar. */
@@ -42,6 +42,8 @@ const reached = async (step: 1 | 2 | 3 | 4) => {
 };
 /** Falhou: a tela inteira vira o recado. */
 const broke = (text: string) => { boot.classList.remove('on', 'fim'); boot.classList.add('erro'); boot.textContent = text; };
+const style = document.createElement('style');
+style.textContent = `@font-face { font-family: "Pirata One"; src: url(${gothic}) format("woff2"); }\n@font-face { font-family: "Letra do mundo"; src: url(${mono}) format("woff2"); }\n${css}`;
 document.head.append(style);
 
 const settings = load(), journey = loadJourney();
@@ -215,10 +217,26 @@ async function start(): Promise<Game> {
     after(2.3, () => { journey.gifts.push(gift); journey.goal = null; journey.sparks += 80; saveJourney(journey); fight.might = might(journey); sound.play('passagem'); game.effects.flash('#ffd9a0', h.x, 1.4, h.z, 30, 1.4); game.effects.ring('lua', h.x, h.z, 9, 1.6); explorer.say(`dom:${gift}`); hud.tell(`${GIFTS[gift]!.name}: ${GIFTS[gift]!.about}`); });
   };
   const pause = () => { if (map.open) shutMap(); if (!playing || cinema.busy || menu.now) return; input.menu = true; input.release(); setLens(1); menu.open('pausa'); };
+  /** O herói refeito pelo que veste, sabe e comeu. Vida a mais já vem cheia; vida a menos não o derruba. */
+  const remake = () => { const { hero } = fight, was = fight.might.life; fight.might = might(journey); hero.life = Math.min(fight.might.life, hero.life > 0 ? hero.life + Math.max(0, fight.might.life - was) : 0); };
+  /** Toma uma poção ou comida. Devolve por que não deu, ou nulo. */
+  const take = (id: Good): string | null => {
+    const { name, heal } = PANTRY[id];
+    if (journey.pantry[id] < 1) return `sem ${name.toLowerCase()}: Firmina faz no Refúgio`;
+    if (heal) { const why = fight.noHeal(); if (why) return why === 'cheia' ? 'a vida está inteira' : why === 'tempo' ? `a próxima só em ${Math.ceil(fight.sip)} s` : 'tarde demais'; fight.heal(heal, LARDER.sip); }
+    consume(journey, id);
+    saveJourney(journey);
+    remake();
+    sound.play('gole');
+    game.effects.ring('lua', fight.hero.x, fight.hero.z, 1.5, 0.4);
+    hud.tell(`${name}: ${goodText(id)}`, 2.6);
+    return null;
+  };
   const menu = new Menu(ui, settings, input, {
     look, apply: applied, sound: (name) => sound.play(name), tally: () => tally, journey, ending: () => (floorOf(game.worlds.id) ? 'O topo é seu' : 'A lua venceu'), resting: () => fight.stage === 'refugio',
     changed() { saveJourney(journey); fight.might = might(journey); fight.flasks = journey.flasks; if (fight.stage === 'refugio') fight.hero.life = fight.might.life; else fight.hero.life = Math.min(fight.hero.life, fight.might.life); },
     where() { const r = cardOf(game.worlds.id), { stage, wave: n, place } = fight; return `${r.name}  ·  ${fight.boss ? fight.boss.guard.name : stage === 'onda' || stage === 'pausa' ? `onda ${n + 1} de ${place.waves.length}` : stage === 'passagem' ? 'a passagem está aberta' : stage === 'refugio' ? 'ninguém luta aqui' : 'a caminho'}`; },
+    use: (id) => { const why = take(id); if (why) hud.tell(why); return why; }, mark: (k) => hud.markQuick(k),
     hero: () => game.spot(facing ?? undefined), body: () => game.body(), show: (item, x, y) => game.showcase(item, x, y),
     start(id) { void cinema.cross(LOOKS[id], () => { tally = freshTally(); enter(id); }); },
     resume: closeMenu,
@@ -241,9 +259,11 @@ async function start(): Promise<Game> {
   hud.emptied = game.worlds.opened = (id) => journey.chests.includes(id);
   input.onPause = pause;
   game.onSplash = (force) => sound.splash(force, 0);
+  // O som sai na hora em que o pé bate, e não por metro andado.
+  game.onStep = (foot, wet) => { if (playing) sound.step(fight.hero.speed, foot, wet, side(fight.hero)); };
   const step = input.onStep;
-  input.onRaw = (code) => map.open && map.raw(code);
-  input.onButton = (i) => map.open && map.button(i);
+  input.onRaw = (code) => (map.open ? map.raw(code) : menu.raw(code));
+  input.onButton = (i) => (map.open ? map.button(i) : menu.button(i));
   input.onStep = (s) => { if (map.open) map.key(s === 'sim' ? 'confirma' : s === 'volta' || s === 'pausa' ? 'volta' : s); else step(s); };
   /** Numa masmorra o mapa é o da terra de fora, com ele na porta por onde entrou. Nos vizinhos, com ele na estrada que leva até lá. */
   const whereOnMap = () => { const h = fight.hero, { land } = fight.place; return land instanceof Land ? { land, at: h } : { land: bosqueLand, at: { heading: 0, ...(game.worlds.id === 'bosque' ? journey.spot ?? bosqueLand.mark('lago') : bosqueLand.mark(game.worlds.id === 'refugio' || floorOf(game.worlds.id) ? 'saida-refugio' : 'saida-vila')) } }; };
@@ -259,8 +279,6 @@ async function start(): Promise<Game> {
   // A mesma tecla abre e fecha.
   input.onBag = () => { if (menu.now === 'equipamento') return closeMenu(); if (!playing || climbing || cinema.busy || menu.now) return; input.menu = true; input.release(); menu.open('equipamento'); };
   input.onLantern = () => { if (menu.now === 'lanterna') return closeMenu(); if (!playing || climbing || cinema.busy || menu.now) return; input.menu = true; input.release(); menu.open('lanterna'); };
-  // O som sai na hora em que o pé bate, e não por metro andado.
-  game.onStep = (foot, wet) => { if (playing) sound.step(fight.hero.speed, foot, wet, side(fight.hero)); };
   input.onZoom = (notches) => {
     settings.zoom = Math.min(ZOOM.near, Math.max(ZOOM.far, settings.zoom * ZOOM.step ** notches));
     if (Math.abs(settings.zoom - 1) < 0.035) settings.zoom = 1;
@@ -283,6 +301,10 @@ async function start(): Promise<Game> {
     if (walking) {
       const to = explorer.stroll(fight), mine = first.x || first.z || first.attack || first.skill || first.dash || first.parry || first.talk || first.gather;
       if (!to || mine || fight.fighting) { walking = false; if (!mine && fight.fighting) hud.tell('inimigos no caminho: é com você'); } else first = { ...first, ...to, run: true };
+    }
+    if (first.use !== undefined && !climbing) {
+      const id = journey.quick[first.use], why = id ? take(id) : 'tecla vazia: escolha o que vai nela pela bolsa';
+      if (why) { sound.play('nega', 0.7); hud.tell(why); }
     }
     // Passos curtos: numa máquina lenta, nem a investida nem a janela do golpe são puladas.
     do {
@@ -310,6 +332,9 @@ async function start(): Promise<Game> {
         else if (e.type === 'bebeu') { journey.flasks = fight.flasks; saveJourney(journey); }
         else if (e.type === 'coleta') { for (const d of e.drops) { journey.coins += d.coins; journey.sparks += d.sparks; if (d.loot) journey.bag[d.loot] += d.count; } saveJourney(journey); }
       }
+      // O que ele comeu e bebeu passa com o tempo de jogo, e não com o dos menus.
+      const spent = digest(journey, part);
+      if (spent.length) { remake(); saveJourney(journey); hud.tell(`acabou: ${spent.map((g) => PANTRY[g].name.toLowerCase()).join(' e ')}`, 2.4); }
       for (const l of later) l.t -= part;
       const due = later.filter((l) => l.t <= 0);
       later = later.filter((l) => l.t > 0);
@@ -393,6 +418,7 @@ async function start(): Promise<Game> {
   // O primeiro quadro monta todos os shaders: sai ainda por trás da chama.
   loop(performance.now());
   boot.classList.add('on');
+  setTimeout(() => boot.classList.add('fim'), 1500);
   return game;
 }
 

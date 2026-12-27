@@ -8,8 +8,10 @@ import { FLASK, MOVES } from '../skills';
 import { el } from './dom';
 import { BLOOD, type Cells, GOLD, ICE, mix, MOONLIGHT, NIGHT, PALE, type Rgb, rgb } from './cells';
 import { blade, flame, sign, spear } from './paint';
-import { Plate, type Power, POWERS, ROW, SEATS } from './plate';
-import { type Fighting, keyMark, PAD, type Settings } from './settings';
+import { Plate, type Power, POWERS, QUICK_SEATS, ROW, SEATS } from './plate';
+import { type Fighting, keyMark, PAD, PAD_QUICK, type Quick, type Settings } from './settings';
+import { clock } from './trade';
+import { LARDER, PANTRY } from '../pantry';
 import type { Skin } from './skin';
 
 /** Quanto tempo a sequência espera o próximo acerto. */
@@ -37,6 +39,9 @@ export class Hud {
   private readonly last = new Map<HTMLElement, string>();
   private readonly plate = new Plate();
   private readonly powers = POWERS.map((id: Power) => { const e = el('div', 'poder solta'); e.dataset.poder = id; return { e, id, ready: true, share: 1, /** O clarão de quando fica pronto, e o tranco de quando falta lua ou tempo. */ flash: 0, deny: 0 }; });
+  /** As duas teclas rápidas da bolsa, e o que ainda faz efeito. */
+  private readonly quicks = ([0, 1] as const).map((k) => ({ e: el('div', 'poder rapida solta'), key: `rapida${k + 1}` as Quick, sign: 'pocao' as 'pocao' | 'comida', full: false, ready: true, share: 1 }));
+  private readonly fed = el('div', 'efeitos solta');
   private readonly lady = el('div', 'dona solta', 'Valquíria do Inverno');
   private readonly chain = el('div', 'golpes solta', 'golpes');
   private readonly note = el('div', 'aviso solta');
@@ -64,7 +69,7 @@ export class Hud {
 
   constructor(private readonly settings: Settings) {
     this.root.id = 'hud';
-    this.root.append(this.plate.cells.canvas, ...this.powers.map((p) => p.e), this.lady, this.chain, this.note, this.stats, this.empty, this.purse, this.finds, this.way);
+    this.root.append(this.plate.cells.canvas, ...this.powers.map((p) => p.e), ...this.quicks.map((q) => q.e), this.fed, this.lady, this.chain, this.note, this.stats, this.empty, this.purse, this.finds, this.way);
   }
 
   /** Só mexe na página quando o texto muda. */
@@ -73,6 +78,7 @@ export class Hud {
   get cell(): readonly [number, number] { const { cols, rows } = this.plate.cells; return [1 / cols, 1 / rows]; }
   /** Como uma ação se marca na tela agora: a tecla, ou o botão do controle. */
   mark(a: Fighting): string { return this.pad ? PAD[a][1] : keyMark(this.settings.keys[a]); }
+  markQuick(k: 0 | 1): string { const a = `rapida${k + 1}` as Quick; return this.pad ? PAD_QUICK[a] : keyMark(this.settings.keys[a]); }
   /** Uma linha curta no lugar dos recados, por pouco mais de um segundo. */
   tell(text: string, left = 1.3): void { this.told = { text, left }; }
   /** O rumo do lugar marcado no mapa: uma seta, o nome e quantos metros faltam. `angle` 0 aponta para a direita da tela. */
@@ -94,8 +100,8 @@ export class Hud {
       else if (e.type === 'contra') this.shout('Contra ataque');
       // O relógio da rotação: quanto levou o grupo, e em quanto tempo ele está de pé outra vez.
       else if (e.type === 'limpou') this.tell(`grupo em ${e.time.toFixed(1).replace('.', ',')} s, volta em ${e.back} s`, 3.2);
-      else if (e.type === 'bebeu') { if (!e.left) this.tell('acabaram os frascos: Noa vende no Refúgio', 3.5); else if (e.left === FLASK.few) this.tell(`restam ${e.left} frascos`, 2.6); }
-      else if (e.type === 'naoBebeu') { const p = this.powers.find((o) => o.id === 'frasco'); if (p) p.deny = 1; if (e.why === 'vazio') this.tell('sem frascos: Noa vende no Refúgio', 2.4); else if (e.why === 'cheia') this.tell('a lua já está cheia'); }
+      else if (e.type === 'bebeu') { if (!e.left) this.tell('acabaram os frascos: Firmina vende no Refúgio', 3.5); else if (e.left === FLASK.few) this.tell(`restam ${e.left} frascos`, 2.6); }
+      else if (e.type === 'naoBebeu') { const p = this.powers.find((o) => o.id === 'frasco'); if (p) p.deny = 1; if (e.why === 'vazio') this.tell('sem frascos: Firmina vende no Refúgio', 2.4); else if (e.why === 'cheia') this.tell('a lua já está cheia'); }
       else if (e.type === 'gelou') this.shout('Passo preso');
       else if (e.type === 'interrompeu') this.shout('Interrompeu');
       else if (e.type === 'quebrou') this.shout('Guarda quebrada');
@@ -139,8 +145,15 @@ export class Hud {
   /** Um despojo novo: uma linha embaixo da bolsa, que some sozinha. */
   private found(text: string): void { const e = el('div', '', text); this.finds.append(e); while (this.finds.children.length > 4) this.finds.firstChild!.remove(); setTimeout(() => e.remove(), FOUND * 1000); }
 
-  update(fight: Fight, dt: number, stats: string, { coins, sparks }: Pick<Journey, 'coins' | 'sparks'>): void {
+  update(fight: Fight, dt: number, stats: string, { coins, sparks, pantry, quick, taken }: Pick<Journey, 'coins' | 'sparks' | 'pantry' | 'quick' | 'taken'>): void {
     const { sum } = this;
+    this.quicks.forEach((q, k) => {
+      const id = quick[k] ?? null, n = id ? pantry[id] : 0, sip = id && PANTRY[id].heal ? fight.sip / LARDER.sip : 0;
+      Object.assign(q, { sign: id ? PANTRY[id].dish : 'pocao', full: n > 0, ready: n > 0 && sip <= 0, share: n > 0 ? 1 - sip : 0 });
+      q.e.classList.toggle('pronto', q.ready);
+      this.write(q.e, `${this.markQuick(k as 0 | 1)} ${id ? `<b${n ? '' : ' class="pouco"'}>x${n}</b>` : ''}`);
+    });
+    this.write(this.fed, (['pocao', 'comida'] as const).flatMap((d) => { const t = taken[d]; return t ? [`<div>${PANTRY[t.id].name}<b>${clock(t.left)}</b></div>`] : []; }).join(''));
     if (sum.coins < 0) Object.assign(sum, { coins, sparks });
     sum.t = Math.round(sum.coins) === coins && Math.round(sum.sparks) === sparks ? sum.t + dt : 0;
     for (const [k, v] of [['coins', coins], ['sparks', sparks]] as const) sum[k] = Math.abs(v - sum[k]) < 0.6 ? v : sum[k] + (v - sum[k]) * (1 - Math.exp(-7 * dt));
@@ -199,6 +212,7 @@ export class Hud {
     const { w, h, cols, rows } = this.plate.cells, { u } = skin, r = devicePixelRatio || 1;
     Object.assign(this.size, { u, width: skin.width, height: skin.height });
     this.powers.forEach((p) => Object.assign(p.e.style, { left: `${(ROW.x + SEATS[p.id].at * ROW.step - 1) * u / r}px`, top: `${(skin.height - (SEATS[p.id].above ? ABOVE.up + 1.5 : ROW.up - ROW.size - 0.7) * u) / r}px`, width: `${((ROW.size + 2) * u) / r}px` }));
+    this.quicks.forEach((q, k) => { const { at, above } = QUICK_SEATS[k]!; Object.assign(q.e.style, { left: `${(ROW.x + at * ROW.step - 1) * u / r}px`, top: `${(skin.height - (above ? ABOVE.up + 1.5 : ROW.up - ROW.size - 0.7) * u) / r}px`, width: `${((ROW.size + 2) * u) / r}px` }); });
     Object.assign(this.chain.style, { left: `${((cols - 30) * w) / r}px`, top: `${((Math.round(rows * 0.36) + 5.8) * h) / r}px`, width: `${(23 * w) / r}px` });
   }
   /** A parte em células: a chama do luar, a luz da vida que sai dela, os sinais e a lança da valquíria. Anda no passo da interface, e não no da cena. */
@@ -214,6 +228,7 @@ export class Hud {
     blade(c, 13 * u, height - 5.6 * u, 34 * u, 2.7 * u, 1, mix(PALE, BLOOD, low ? 0.6 + 0.4 * throb : 0), low ? BLOOD : MOONLIGHT, time, 1, (s) => (s < life.now ? 'cheia' : s < life.ghost ? 'perdida' : 'vazia'));
     this.line(c, u, height, moon, time);
     if (!this.tuning) for (const p of this.powers) { const { at, above } = SEATS[p.id], side = above ? ABOVE.size : ROW.size, shake = p.deny ? 0.35 * p.deny * Math.sin(time * 60) : 0; sign(c, plate.icon(p.id, side * u), (ROW.x + at * ROW.step + (ROW.size - side) / 2 + shake) * u, height - (above ? ABOVE.up : ROW.up) * u, p.ready ? 1 : p.share * 0.98, Math.max(p.flash, 0.6 * p.deny)); }
+    if (!this.tuning) this.quicks.forEach((q, k) => { const { at, above } = QUICK_SEATS[k]!, side = above ? ABOVE.size : ROW.size * 0.86; if (q.full) sign(c, plate.icon(q.sign, side * u), (ROW.x + at * ROW.step + (ROW.size - side) / 2) * u, height - (above ? ABOVE.up : ROW.up) * u, q.ready ? 1 : q.share * 0.98, 0); });
     this.guards(c);
     if (this.seen > 0.5) spear(c, width / 2, 5.4 * u, 62 * u, foe.now, foe.ghost, this.tone, time);
     over(c);
