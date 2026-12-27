@@ -1,9 +1,12 @@
 /** O Bosque das Folhas: uma região inteira de outono parado. O que há nela está em `src/world/bosque.ts`; aqui se monta o que se vê. */
 import { boat, cart, Crows, haystack, scarecrow, shrine } from '../../models/life';
-import { rainVillage } from './chuva';
-import { DRY, FIELDS, FLOCKS, LEAVINGS, OLD_MILL, VILLAGE } from '../../world/bosque';
-import { REFUGIO_AIR } from './refugio';
-import { VILA_AIR } from './vila';
+import { rainVillage, VILA_AIR } from './chuva';
+import { DRY, FIELDS, FLOCKS, GRAVES, LEAVINGS, OLD_MILL, PASS, REFUGE, SOUTH, VILLAGE } from '../../world/bosque';
+import type { Model } from '../../models/cast';
+import { LAKE, pass } from './passo';
+import { GATEYARD, southGate } from './portao';
+import { haven, NEIGHBORS, REFUGIO_AIR } from './refugio';
+import { LAND_GUARDS } from '../guardians';
 import { CylinderGeometry, type Object3D, Shape, ShapeGeometry, Vector2 } from 'three';
 import { part } from '../../models/lamps';
 import type { AsciiEngine } from '../../engine';
@@ -15,7 +18,7 @@ import { bush, flowers, grass, lilies, natureLayer, pebbles, reeds, rocks, tree 
 import { BOSQUE, bosqueLand, FALL, TEMPLE } from '../../world/bosque';
 import { bare, column } from '../arena';
 import { createFall, FALL_LOOK, slopeWoods } from '../../demo/scene';
-import { snowfall } from '../../models/highland';
+import { snowfall, snowyPine } from '../../models/highland';
 import { type Bed, drift, foamLines, gravel, LEVEL, riverStones, stoneFoam } from '../../models/river';
 import { type Air, byName, dress, FACING, frame, HOUSE, type Layout, type Realm, Site, Tiles, wild } from './common';
 import { type Nursery, Terrain } from './terra';
@@ -28,11 +31,12 @@ export const LAYOUT: Layout = {
   ambush: { at: [2.4, 2.8], wake: 0, foes: [] },
   pillars: [[-16.4, 2.4, 0.5], [-9.2, -2.6, 0.5]],
   waves: [['guerreiro', 'guerreiro', 'guerreiro'], ['guerreiro', 'lanceiro', 'guerreiro', 'guerreiro', 'guerreiro']],
-  more: { land: bosqueLand, camps: bosqueLand.camps, rounds: bosqueLand.rounds, tier: { life: 1.9, harm: 1.6, gain: 1.5, nerve: 1.9 } },
+  more: { boss: LAND_GUARDS.espantalho, climb: true, land: bosqueLand, camps: bosqueLand.camps, rounds: bosqueLand.rounds, tier: { life: 1.9, harm: 1.6, gain: 1.5, nerve: 1.9 } },
   // O primeiro fica na beira do lago; os outros, ao longo das estradas.
   rests: BOSQUE.marks.filter((m) => m.kind === 'pouso').map((m, i) => [...m.at, i ? 0.45 - 0.2 * i : 0.35] as const),
-  doors: [['mina', 99, 62.6, 0], ['cisterna', 12, 187.6, 0], ['pomar', -116, 112, 0], ['vila', 94, 314, Math.PI], ['casa', 112.7, 263.5, 0], ['refugio', -128.4, 28.4, Math.PI / 2]],
-  folk: [['seco', ...DRY.at], ['arvore', ...spot('arvore')], ['moinho', 36, 107.6]],
+  doors: [['mina', 99, 62.6, 0], ['cisterna', 12, 187.6, 0], ['pomar', -116, 112, 0], ['casa', 112.7, 263.5, 0], ['capela', REFUGE.at[0] - 4.5, REFUGE.at[1] - 6.95, 0.3], ['lua', PASS.stairs[0], PASS.stairs[1] + 0.9, 0, 'lago-gelado']],
+  field: 'templo', fields: [GATEYARD, LAKE], haven: [REFUGE.at[0], REFUGE.at[1], REFUGE.r + 3],
+  folk: [...NEIGHBORS, ['degelo', ...PASS.thaw], ['seco', ...DRY.at], ['arvore', ...spot('arvore')], ['moinho', 36, 107.6]],
 };
 /** A laje do lago, a partir da queda. */
 const PERCH = [-0.55, 4.35] as const;
@@ -50,7 +54,7 @@ export function lake() {
   return { fall, bed, pond: at(...BOSQUE.pond!.at), way };
 }
 
-export function bosque(engine: AsciiEngine): Realm {
+export function bosque(engine: AsciiEngine, model: Model): Realm {
   const site = new Site(engine, LAYOUT), [au, av, r] = LAYOUT.arena;
   // O lago: a queda desce da montanha, enche o poço e sai pela direita, longe do caminho.
   const [fu, fv] = FALL, { fall, bed, pond, way } = lake();
@@ -78,7 +82,11 @@ export function bosque(engine: AsciiEngine): Realm {
     moita: [2, 3, 5, 8, 11].map((i) => dress(bush(i, 1), { arbusto: i % 2 ? 'folha-outono' : 'arbusto' })), pedra: [4, 7, 12, 19].map((i) => rocks(i, 1)),
     capim: [1, 2, 3, 4, 6, 8].map((i) => dress(grass(i, 1), { capim: 'capim-seco' })), flor: [1, 2, 3].map((i) => flowers(i, i % 2 ? 'amarela' : 'branca', 7, 1.6)), seixo: [7, 14].map((i) => pebbles(i, 7, 2)),
   };
-  const terrain = new Terrain(engine, bosqueLand, { ground: 'grama-outono', water: 'riacho', nursery, foam: fall.foam }, site.roots);
+  /** O que nasce na neve: pinheiro carregado, pedra coberta e pouca coisa mais. */
+  const frost = (o: Object3D) => dress(o, { pedra: 'pedra-neve', seixo: 'pedra-neve' }), winter: Nursery = {
+    arvore: [snowyPine(31, 4.4), snowyPine(43, 3.6), snowyPine(57, 5), snowyPine(63, 3.1), snowyPine(71, 4.7)], moita: [7, 9, 13].map((i) => frost(rocks(i, 0.8))), pedra: [5, 8, 15].map((i) => frost(rocks(i, 1))), capim: [], flor: [], seixo: [3, 9].map((i) => frost(pebbles(i, 5, 1.6))),
+  };
+  const terrain = new Terrain(engine, bosqueLand, { ground: 'grama-outono', water: 'riacho', nursery, foam: fall.foam, white: { ground: 'nevado', nursery: winter } }, site.roots);
   site.lay(part(disc(r + 0.3, 3), 'ruina'), au, av, 0, 'scenery', 0.006);
 
   // A clareira já foi um templo: colunas tombadas e um muro baixo, tudo no fundo.
@@ -131,8 +139,14 @@ export function bosque(engine: AsciiEngine): Realm {
   site.lay(part(disc(4.6, 4), 'terra'), -116, 110, 0, 'scenery', 0.005);
   site.build(skyRope(), -116, 110.6, FACING, 'detail');
   rainVillage(site, disc);
+  const square = haven(site, model, (r, seed) => part(disc(r, seed), 'praca-ouro'));
+  southGate(site, disc);
+  const cold = pass(site, disc, () => !!realm.place.freed?.('neve'));
+  // Os túmulos da Vigília: lajes de pé, tortas, cada uma com a sua altura.
+  { const stones = new Kit(); const mid = [-172, 234] as const; for (const [u, v, turn, tall] of GRAVES) stones.within(turn, u - mid[0], v - mid[1], (b) => { b.box(wild(u) < 0.5 ? 'muro' : 'muro-claro', -0.3, 0, -0.09, 0.3, tall, 0.09); b.box('muro', -0.38, 0, -0.16, 0.38, 0.12, 0.2); if (wild(u * 3 + v) < 0.3) b.box('muro-claro', -0.09, tall, -0.07, 0.09, tall + 0.34, 0.07); }); for (const m of stones.build()) site.build(m, mid[0], mid[1], FACING, 'scenery'); }
+  for (const [u, v] of [[-166.4, 226.6], [-176.4, 241]] as const) site.light(lamp(1.1, 'vidro-frio', '#7fc4ff', 4, 6), u, v, FACING);
   // Placas nas encruzilhadas, viradas para quem vem.
-  for (const [u, v, ...ways] of [[4, 21.6, 1, -1], [21.6, 92.6, 1, -1], [-59.6, 42, 1, -1], [108.4, 230.4, 1], [-124.4, 26.2, -1], [60.6, 124, -1]] as const) site.build(signpost(...ways), u, v);
+  for (const [u, v, ...ways] of [[4, 21.6, 1, -1], [21.6, 92.6, 1, -1], [-59.6, 42, 1, -1], [108.4, 230.4, 1], [-124.4, 26.2, -1], [60.6, 124, -1], [-158.6, 45.4, 1, -1], [98.4, 334, 1], [66.8, 393.4, -1], [-150.6, 258, -1], [60.4, 105.6, 1]] as const) site.build(signpost(...ways), u, v);
   // A árvore que se procura: a única sem folhas, num chão que as outras não tocam.
   const [tu, tv] = spot('arvore');
   site.lay(part(disc(6.6, 9), 'terra'), tu, tv - 1.4, 0, 'scenery', 0.005);
@@ -154,13 +168,16 @@ export function bosque(engine: AsciiEngine): Realm {
   return {
     // Mais longe que num corredor: numa terra aberta é preciso ver em volta.
     ...realm, terrain, heard, zoom: [138, 146],
+    scenes: { vila: { at: site.at(VILLAGE.at[0] - 1.4, VILLAGE.at[1] + 3.4), up: 1.2, zoom: 100 }, passo: { at: site.at(PASS.hut[0] - 2.2, PASS.hut[1] + 2.6), up: 1.4, zoom: 118 }, refugio: { at: site.at(REFUGE.at[0] + 1.4, REFUGE.at[1] + 3.4), up: 1.6, zoom: 88 } },
     // Perto das saídas o tempo já é o do vizinho: a chuva começa antes da Vila.
     // O temporal inteiro cobre também a Várzea Afogada, a cinquenta metros da praça.
-    near: [{ at: bosqueLand.mark('vila'), r: 98, core: 62, most: 1, get air() { return clearing; }, place: 'vila' }, { at: bosqueLand.mark('saida-refugio'), r: 30, most: 0.6, air: REFUGIO_AIR, place: 'refugio' }],
+    near: [{ at: bosqueLand.mark('vila'), r: 98, core: 62, most: 1, get air() { return clearing; }, place: 'vila' }, { at: bosqueLand.mark('refugio'), r: 46, core: 15, most: 1, air: REFUGIO_AIR, place: 'refugio' }, { at: bosqueLand.mark('passo'), r: 0, most: 1, get air() { return cold.air; }, place: 'passo', near: cold.near }],
     // Perto do que é grande, o quadro abre: a cachoeira, o moinho, a boca da mina e a árvore.
-    views: [{ at: site.at(20.2, 3), r: 4.6, zoom: 84, up: 3.6, lift: 1.4 }, { at: site.at(mu, mv + 5), r: 6, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(OLD_MILL[0], OLD_MILL[1] + 5.4), r: 5, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(...VILLAGE.at), r: 9, zoom: 100, up: 0.8, lift: 0.2 }, { at: site.at(99, 64), r: 4.2, zoom: 112, up: 1.6, lift: 0.4 }, { at: site.at(-116, 112.6), r: 5, zoom: 88, up: 3.4, lift: 1.2 }, { at: site.at(12, 188.4), r: 4.4, zoom: 112, up: 1.2, lift: 0.3 }, { at: site.at(tu, tv + 0.6), r: 6.4, zoom: 88, up: 2.6, lift: 0.8 }],
+    views: [{ at: site.at(20.2, 3), r: 4.6, zoom: 84, up: 3.6, lift: 1.4 }, { at: site.at(mu, mv + 5), r: 6, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(OLD_MILL[0], OLD_MILL[1] + 5.4), r: 5, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(...VILLAGE.at), r: 9, zoom: 100, up: 0.8, lift: 0.2 }, { at: site.at(REFUGE.at[0] + 3, REFUGE.at[1] - 5.4), r: 4.6, zoom: 78, up: 3.4, lift: 1.2 }, { at: site.at(...REFUGE.at), r: 9.4, zoom: 112, up: 0.6, lift: 0.2 }, { at: site.at(...SOUTH.at), r: 7, zoom: 104, up: 0.8, lift: 0.3 }, { at: site.at(PASS.stairs[0], PASS.stairs[1] + 2.4), r: 5, zoom: 84, up: 3, lift: 1.6 }, { at: site.at(...PASS.lake), r: 8, zoom: 98, up: 0.8, lift: 0.2 }, { at: site.at(99, 64), r: 4.2, zoom: 112, up: 1.6, lift: 0.4 }, { at: site.at(-116, 112.6), r: 5, zoom: 88, up: 3.4, lift: 1.2 }, { at: site.at(12, 188.4), r: 4.4, zoom: 112, up: 1.2, lift: 0.3 }, { at: site.at(tu, tv + 0.6), r: 6.4, zoom: 88, up: 2.6, lift: 0.8 }],
     update(time, dt, hero) {
       realm.update(time, dt, hero);
+      square(time, dt, hero);
+      cold.update(time, dt, hero);
       for (const f of flocks) if (f.update(time, dt, hero)) heard.push('corvo');
       const { target } = engine.camera;
       terrain.around(target.x, target.z, dt === 0);

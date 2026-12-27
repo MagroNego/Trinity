@@ -128,7 +128,7 @@ export function askedRows({ journey: j, done, deny }: Desk, who: NeighborId, onC
 export function diaryRows({ journey: j, done, deny }: Desk): Row[] {
   return leaves(j).map((p): Row => ({
     name: p.title, about: '', off: () => j.diary.done.includes(p.id),
-    go() { if (j.diary.done.includes(p.id)) return deny(); j.diary.follow = p.id; j.goal = ready(j, p) && p.by !== 'lua' ? 'saida-refugio' : whereOf(j, p); done(true); },
+    go() { if (j.diary.done.includes(p.id)) return deny(); j.diary.follow = p.id; j.goal = ready(j, p) && p.by !== 'lua' ? 'refugio' : whereOf(j, p); done(true); },
   }));
 }
 /** Tudo o que alguém vende, e a porta para vender. */
@@ -214,7 +214,7 @@ export function lootRows({ journey: j }: Desk): Row[] {
   }));
 }
 /** Quantos espaços há para o que está guardado: cabe tudo o que se pode ter. */
-export const STORED = 27;
+export const STORED = 36;
 /**
  * A bolsa inteira, numa tela: o que se come e bebe, o que está guardado, os despojos, e os seis lugares do corpo. Cada linha é um espaço, sempre o
  * mesmo: gastar, vestir ou tirar muda o que há nele, e nunca onde ele fica.

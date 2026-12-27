@@ -14,13 +14,13 @@ import { byName } from './common';
 
 /** Do que cada coisa que nasce é feita: um modelo é sorteado pela semente da planta. */
 export type Nursery = Readonly<Record<PlantKind, readonly Object3D[]>>;
-export interface TerrainOptions { ground: string; water: string; nursery: Nursery; foam?: (x: number, z: number) => number }
+export interface TerrainOptions { ground: string; water: string; nursery: Nursery; /** O chão e o que nasce onde é neve. */ white?: { ground: string; nursery: Nursery }; foam?: (x: number, z: number) => number }
 
 const plain = (name: string) => Object.assign(new MeshBasicMaterial(), { name });
 const smooth = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** Malha da água e do corte da margem, e o quadrado grande do chão seco, em metros. */
 const FINE = 0.25, TILE = 1;
-const LEAF = /folha/;
+const LEAF = /folha|pinheiro/;
 /** Quantas árvores perdem as folhas quando o outono termina. */
 const BARE = 0.64;
 /** Até onde se monta e a partir de onde se desmonta, do meio da tela, em metros. */
@@ -33,6 +33,29 @@ interface Cut { ground: BufferGeometry; water: BufferGeometry | null; bank: Buff
 function whole<T>(job: Generator<void, T>): T { for (;;) { const step = job.next(); if (step.done) return step.value; } }
 /** O chão, a água e o barranco de um pedaço. Longe da água é um quadrado só; perto dela, a margem é cortada na linha certa. */
 export const carve = (land: Land, i: number, j: number, foam?: (x: number, z: number) => number): Cut => whole(carving(land, i, j, foam));
+/** Parte o chão de um pedaço em dois, pela linha onde `field` passa de zero: o lado de cá e o de lá. Só recorta fino perto da linha. */
+export function* cleave(soil: Float32Array, field: (x: number, z: number) => number): Generator<void, [number[], number[]]> {
+  const near: number[] = [], far: number[] = [], stack: number[][] = [];
+  for (let i = 0; i < soil.length; i += 9) stack.push([soil[i]!, soil[i + 2]!, soil[i + 3]!, soil[i + 5]!, soil[i + 6]!, soil[i + 8]!]);
+  const put = (to: number[], ...p: readonly (readonly [number, number])[]) => { for (let k = 1; k + 1 < p.length; k++) for (const [x, z] of [p[0]!, p[k]!, p[k + 1]!]) to.push(x, 0, z); };
+  for (let done = 0; stack.length; done++) {
+    if (done % 90 === 89) yield;
+    const t = stack.pop()!, p = [[t[0]!, t[1]!], [t[2]!, t[3]!], [t[4]!, t[5]!]] as [number, number][], f = p.map(([x, z]) => field(x, z)), long = p.map(([x, z], k) => { const [a, b] = p[(k + 1) % 3]!; return Math.hypot(a - x, b - z); }), most = Math.max(...long), low = Math.min(...f), high = Math.max(...f);
+    // Longe da linha o triângulo é de um lado só. `4` é o quanto o campo muda por metro, no pior caso.
+    if (low > most * 4 || (most < 0.9 && low >= 0)) { put(far, ...p); continue; }
+    if (high < -most * 4 || (most < 0.9 && high <= 0)) { put(near, ...p); continue; }
+    if (most >= 0.9) { const k = long.indexOf(most), [a, b, c] = [p[k]!, p[(k + 1) % 3]!, p[(k + 2) % 3]!], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; stack.push([...a, ...m, ...c], [...m, ...b, ...c]); continue; }
+    const here: [number, number][] = [], there: [number, number][] = [];
+    for (let k = 0; k < 3; k++) {
+      const n = (k + 1) % 3;
+      (f[k]! < 0 ? here : there).push(p[k]!);
+      if (f[k]! < 0 !== f[n]! < 0) { const q = f[k]! / (f[k]! - f[n]!), cut: [number, number] = [p[k]![0] + (p[n]![0] - p[k]![0]) * q, p[k]![1] + (p[n]![1] - p[k]![1]) * q]; here.push(cut); there.push(cut); }
+    }
+    put(near, ...here);
+    put(far, ...there);
+  }
+  return [near, far];
+}
 /** O mesmo trabalho, com pausas: perto da água ele não cabe num quadro. */
 function* carving(land: Land, i: number, j: number, foam: (x: number, z: number) => number = () => 0): Generator<void, Cut> {
   const x0 = i * CHUNK, z0 = j * CHUNK, soil: number[] = [], wet: number[] = [], flow: number[] = [], shoal: number[] = [], index: number[] = [], side: number[] = [], ids = new Map<number, number>();
@@ -134,7 +157,15 @@ export class Terrain {
     const { land, look, engine } = this, piece: Piece = { objects: [], own: [], trees: [] }, { ground, water, bank } = yield* carving(land, i, j, look.foam);
     yield;
     const add = (g: BufferGeometry, material: string, options: Parameters<AsciiEngine['add']>[1]) => { piece.own.push(g); piece.objects.push(engine.add(new Mesh(g, plain(material)), options)); };
-    add(ground, look.ground, { material: byName, castShadow: false });
+    // Onde a neve começa, o chão do pedaço é de dois tipos, com a beira rasgada; no resto, de um só.
+    const { white } = look, mid = land.snow((i + 0.5) * CHUNK, (j + 0.5) * CHUNK);
+    if (!white || mid < -CHUNK * 1.4) add(ground, look.ground, { material: byName, castShadow: false });
+    else if (mid > CHUNK * 1.4) add(ground, white.ground, { material: byName, castShadow: false });
+    else {
+      const parts = yield* cleave(ground.getAttribute('position').array as Float32Array, (x, z) => land.snow(x, z)), flat = (all: number[]) => new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(all), 3)).setAttribute('normal', new BufferAttribute(new Float32Array(all.length).map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
+      ground.dispose();
+      parts.forEach((p, k) => { if (p.length) add(flat(p), k ? white.ground : look.ground, { material: byName, castShadow: false }); });
+    }
     if (water) add(water, look.water, { material: byName, castShadow: false, layer: 'detail' });
     if (bank) add(bank, 'margem', { material: byName, castShadow: false, layer: waterLayer });
     // A copa é um objeto só dela, porque some quando tapa o jogador. O resto vira uma malha por material.
@@ -145,9 +176,10 @@ export class Terrain {
     let n = 0;
     for (const p of plants) {
       if (++n % 6 === 0) yield;
-      const kinds = look.nursery[p.kind], model = kinds[p.seed % kinds.length]!;
+      const cold = !!white && land.snow(p.x, p.z) > (p.kind === 'arvore' ? -6 + (p.seed % 9) : 0), kinds = (cold ? white.nursery : look.nursery)[p.kind], model = kinds[p.seed % (kinds.length || 1)];
+      if (!model) continue;
       if (p.kind === 'arvore') {
-        const leaves = model.children.find((c) => LEAF.test(((c as Mesh).material as MeshBasicMaterial).name))!.clone() as Mesh, fall = hash(p.x, p.z, 9) / BARE;
+        const leaves = model.children.find((c) => LEAF.test(((c as Mesh).material as MeshBasicMaterial).name))!.clone() as Mesh, fall = cold ? 2 : hash(p.x, p.z, 9) / BARE;
         leaves.position.set(p.x, 0, p.z);
         leaves.rotation.y = p.turn;
         leaves.scale.setScalar(p.size);

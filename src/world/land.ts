@@ -7,7 +7,7 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
 
 /** Quem se enfrenta. Os números de cada um estão em `src/game/foes.ts`. */
-export type FoeKind = 'guerreiro' | 'lanceiro' | 'bruto' | 'lobo' | 'encharcado' | 'glacial' | 'cervo' | 'cervo-chuva' | 'cervo-neve' | 'urso' | 'urso-chuva' | 'urso-neve' | 'druida' | 'arvore' | 'lobo-veio' | 'urso-veio' | 'dragao';
+export type FoeKind = 'guerreiro' | 'lanceiro' | 'bruto' | 'lobo' | 'encharcado' | 'glacial' | 'cervo' | 'cervo-chuva' | 'cervo-neve' | 'urso' | 'urso-chuva' | 'urso-neve' | 'druida' | 'arvore' | 'andarilho' | 'anciao' | 'lobo-veio' | 'urso-veio' | 'dragao';
 export interface Point { readonly x: number; readonly z: number }
 type Uv = readonly [u: number, v: number];
 /** Do alto para a foz: lugar, meia largura e velocidade da água. */
@@ -41,11 +41,19 @@ export interface LandDef {
   readonly rounds?: readonly RoundDef[];
   /** Obstáculos redondos que não são árvore nem pedra sorteada: um poço, uma coluna. */
   readonly posts: readonly (readonly [u: number, v: number, r: number])[];
+  /** Mata fechada: contornos em que ninguém entra, tomados de árvore. Dão ao mundo a forma que não é um retângulo. */
+  readonly thickets?: readonly (readonly Uv[])[];
+  /** Onde é neve: positivo dentro dela, em metros até a beira. */
+  readonly snow?: (u: number, v: number) => number;
+  /** Quanto se aguenta, se fere e se ganha em cada parte da terra, quando não é o de sempre. */
+  readonly tier?: (u: number, v: number) => Tier | null;
   /** Quanto de mata há num ponto, de 0 (campo) a 1 (fechada). */
   readonly wood: (u: number, v: number) => number;
   /** Onde nada é sorteado. */
   readonly bare?: (u: number, v: number) => boolean;
 }
+
+export interface Tier { readonly life: number; readonly harm: number; readonly gain: number; /** Sangue frio: aguentam menos cortes calados antes de revidar, e descansam menos entre um golpe e outro. 1 é o da arena da lua. */ readonly nerve?: number }
 
 const HALF = Math.SQRT1_2;
 export const hash = (a: number, b = 0, k = 0): number => { const s = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -97,6 +105,29 @@ class Lines {
   }
 }
 
+/** Um contorno fechado, com a caixa em volta dele: longe dela nem se faz a conta. */
+interface Outline { readonly points: readonly Uv[]; readonly u0: number; readonly u1: number; readonly v0: number; readonly v1: number }
+const outline = (points: readonly Uv[]): Outline => { const u = points.map((p) => p[0]), v = points.map((p) => p[1]); return { points, u0: Math.min(...u), u1: Math.max(...u), v0: Math.min(...v), v1: Math.max(...v) }; };
+/** Além disto a distância até um contorno não importa a ninguém. */
+const HORIZON = 30;
+/** Distância até o contorno mais perto, negativa dentro dele, e o ponto da beira. */
+function nearest(all: readonly Outline[], u: number, v: number): { away: number; u: number; v: number } {
+  let best = { away: Infinity, u, v };
+  for (const { points, ...box } of all) {
+    if (u < box.u0 - HORIZON || u > box.u1 + HORIZON || v < box.v0 - HORIZON || v > box.v1 + HORIZON) continue;
+    let inside = false, low = Infinity, at: Uv = [u, v];
+    for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+      const [ax, ay] = points[j]!, [bx, by] = points[i]!;
+      if (ay > v !== by > v && u < ((bx - ax) * (v - ay)) / (by - ay) + ax) inside = !inside;
+      const dx = bx - ax, dy = by - ay, t = Math.min(1, Math.max(0, ((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy))), px = ax + dx * t, py = ay + dy * t, d = Math.hypot(u - px, v - py);
+      if (d < low) { low = d; at = [px, py]; }
+    }
+    const away = inside ? -low : low;
+    if (away < best.away) best = { away, u: at[0], v: at[1] };
+  }
+  return best;
+}
+
 export type PlantKind = 'arvore' | 'moita' | 'pedra' | 'capim' | 'flor' | 'seixo';
 export interface Plant { readonly kind: PlantKind; readonly x: number; readonly z: number; readonly turn: number; readonly size: number; readonly seed: number; /** Raio que ninguém atravessa; zero para o que se pisa. */ readonly solid: number }
 export interface Bridge extends Point { readonly id: string; readonly name: string; /** Direção de quem atravessa. */ readonly dx: number; readonly dz: number; readonly length: number; readonly width: number; readonly gap: number }
@@ -127,11 +158,15 @@ export class Land {
   readonly camps: readonly Camp[];
   readonly rounds: readonly Round[];
   private readonly blocks: readonly Block[];
+  private readonly cliffs: readonly Outline[];
+  private readonly thickets: readonly Outline[];
   private readonly posts: readonly (Point & { r: number })[];
   private readonly plants = new Map<string, readonly Plant[]>();
 
   constructor(readonly def: LandDef) {
     this.id = def.id;
+    this.cliffs = (def.cliffs ?? []).map(outline);
+    this.thickets = (def.thickets ?? []).map(outline);
     const flat = <T extends readonly (readonly [number, number, ...number[]])[]>(points: T) => points.map(([u, v, half = 1, speed = 1]) => { const p = this.at(u, v); return [p.x, p.z, half, speed] as const; });
     this.streams = new Lines(def.streams.map((s) => flat(s.bed)));
     this.roads = new Lines(def.roads.map((r) => flat(r.points)));
@@ -166,21 +201,12 @@ export class Land {
   }
 
   /** Distância até a rocha mais perto, negativa dentro dela, e o ponto da beira. */
-  rock(u: number, v: number): { away: number; u: number; v: number } {
-    let best = { away: Infinity, u, v };
-    for (const poly of this.def.cliffs ?? []) {
-      let inside = false, low = Infinity, at: Uv = [u, v];
-      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-        const [ax, ay] = poly[j]!, [bx, by] = poly[i]!;
-        if (ay > v !== by > v && u < ((bx - ax) * (v - ay)) / (by - ay) + ax) inside = !inside;
-        const dx = bx - ax, dy = by - ay, t = Math.min(1, Math.max(0, ((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy))), px = ax + dx * t, py = ay + dy * t, d = Math.hypot(u - px, v - py);
-        if (d < low) { low = d; at = [px, py]; }
-      }
-      const away = inside ? -low : low;
-      if (away < best.away) best = { away, u: at[0], v: at[1] };
-    }
-    return best;
-  }
+  rock(u: number, v: number): { away: number; u: number; v: number } { return nearest(this.cliffs, u, v); }
+  /** O mesmo, até a mata fechada. */
+  thicket(u: number, v: number): { away: number; u: number; v: number } { return nearest(this.thickets, u, v); }
+  /** Quanto já é neve num ponto do mundo: positivo dentro dela, em metros até a beira. */
+  snow(x: number, z: number): number { if (!this.def.snow) return -99; const { u, v } = this.from(x, z); return this.def.snow(u, v); }
+  tier(x: number, z: number): Tier | null { const { u, v } = this.from(x, z); return this.def.tier?.(u, v) ?? null; }
 
   // -------------------------------------------------------------------------------------------------------------- onde se pisa
 
@@ -201,10 +227,10 @@ export class Land {
     return this.def.fords.some((f) => { const p = this.at(...f.at), s = this.streams.near(p.x, p.z); return Math.hypot(x - p.x, z - p.z) < 5 && Math.abs((x - p.x) * s.dx + (z - p.z) * s.dz) < f.half; });
   }
   /** Do que é o chão ali, para quem pisa: tábua de ponte, calçada, terra batida da estrada ou folha caída. */
-  underfoot(x: number, z: number): 'madeira' | 'pedra' | 'relva' | 'folha' {
+  underfoot(x: number, z: number): 'madeira' | 'pedra' | 'relva' | 'folha' | 'neve' {
     if (this.onBridge(x, z)) return 'madeira';
     const road = this.roads.near(x, z);
-    return road.edge < 0 ? (this.def.roads[road.id]?.material === 'calcada' ? 'pedra' : 'relva') : 'folha';
+    return road.edge < 0 && /^(calcada|praca)/.test(this.def.roads[road.id]?.material ?? '') ? 'pedra' : this.snow(x, z) > 0 ? 'neve' : road.edge < 0 ? 'relva' : 'folha';
   }
   /** Altura do chão: no vau se afunda aos poucos, e em volta é tudo plano. */
   floor(x: number, z: number): number { return this.wading(x, z) ? -SINK * Math.min(1, -this.shore(x, z) / 0.5) : 0; }
@@ -236,8 +262,9 @@ export class Land {
         z += (gz / l) * (need - wet);
       }
     }
-    if (this.def.cliffs) {
-      const p = this.from(x, z), c = this.rock(p.u, p.v);
+    for (const wall of [this.cliffs, this.thickets]) {
+      if (!wall.length) continue;
+      const p = this.from(x, z), c = nearest(wall, p.u, p.v);
       if (c.away < r) {
         const du = (p.u - c.u) * Math.sign(c.away || 1), dv = (p.v - c.v) * Math.sign(c.away || 1), l = Math.hypot(du, dv);
         // Em cima da linha não há para que lado empurrar: para quem olha.
@@ -262,7 +289,6 @@ export class Land {
 
   /** Cabe aqui algo de altura `h`, sem cair na água, na estrada, num marco nem numa construção? */
   private room(x: number, z: number, h: number, margin: number): boolean {
-    if (!this.inside(x, z, 0.4)) return false;
     const { u, v } = this.from(x, z);
     if (this.def.bare?.(u, v) || (this.def.cliffs && this.rock(u, v).away < margin + 0.6)) return false;
     if (this.shore(x, z) < margin * 0.6 || this.roads.near(x, z).edge < margin) return false;
@@ -277,12 +303,14 @@ export class Land {
     if (h > 1.5) for (let k = 1; k <= h * 1.35; k += 0.9) if (this.roads.near(x - k * HALF, z - k * HALF).edge < 0.2) return false;
     return true;
   }
+  /** Quanto um ponto já está dentro da mata fechada, ou além da beira da terra: negativo onde se anda. */
+  shut(x: number, z: number): number { const { u, v } = this.from(x, z), b = this.def.bounds; return Math.max(b.u0 - u, u - b.u1, b.v0 - v, v - b.v1, this.thickets.length ? -nearest(this.thickets, u, v).away : -99); }
   /** Tudo o que nasce num pedaço. A mesma conta dá sempre a mesma mata. */
   flora(i: number, j: number): readonly Plant[] {
     const key = `${i},${j}`, known = this.plants.get(key);
     if (known) return known;
     const out: Plant[] = [], x0 = i * CHUNK, z0 = j * CHUNK, mid = this.from(x0 + CHUNK / 2, z0 + CHUNK / 2), { bounds: b } = this.def;
-    if (mid.u > b.u0 - CHUNK && mid.u < b.u1 + CHUNK && mid.v > b.v0 - CHUNK && mid.v < b.v1 + CHUNK) {
+    if (mid.u > b.u0 - CHUNK * 1.8 && mid.u < b.u1 + CHUNK * 1.8 && mid.v > b.v0 - CHUNK * 1.8 && mid.v < b.v1 + CHUNK * 1.8) {
       // Uma chance por quadrado de uma grade, deslocada ao acaso: espalha sem amontoar.
       const sow = (side: number, salt: number, put: (x: number, z: number, luck: (k: number) => number, wood: number) => void) => {
         const n = Math.round(CHUNK / side), s = CHUNK / n;
@@ -292,7 +320,7 @@ export class Land {
         }
       };
       const base = { turn: 0, size: 1, seed: 0, solid: 0 };
-      sow(3.4, 10, (x, z, q, wood) => { if (q(3) < 0.06 + 0.86 * wood && this.room(x, z, TREE, 1.25)) { const size = 0.86 + 0.42 * q(4); out.push({ ...base, kind: 'arvore', x, z, turn: q(5) * 6.28, size, seed: Math.floor(q(6) * 997), solid: 0.24 * size }); } });
+      sow(3.4, 10, (x, z, q, wood) => { const shut = this.shut(x, z) > 0.4; if (q(3) < (shut ? 0.94 : 0.06 + 0.86 * wood) && this.room(x, z, TREE, 1.25)) { const size = 0.86 + 0.42 * q(4); out.push({ ...base, kind: 'arvore', x, z, turn: q(5) * 6.28, size, seed: Math.floor(q(6) * 997), solid: 0.24 * size }); } });
       const clear = (x: number, z: number, d: number) => out.every((p) => p.kind !== 'arvore' || Math.hypot(p.x - x, p.z - z) > d);
       sow(4, 40, (x, z, q, wood) => { if (q(3) > 0.3 + 0.34 * wood || !this.room(x, z, 0.6, 0.55) || !clear(x, z, 0.9)) return; const rock = q(7) < 0.36, size = rock ? 0.36 + 0.34 * q(4) : 0.42 + 0.16 * q(4); out.push({ ...base, kind: rock ? 'pedra' : 'moita', x, z, turn: q(5) * 6.28, size, seed: Math.floor(q(6) * 997), solid: rock ? size * 0.95 : 0 }); });
       sow(2.5, 70, (x, z, q) => { if (q(3) > 0.46 || !this.room(x, z, 0.2, 0.15)) return; const k = q(7); out.push({ ...base, kind: k < 0.16 ? 'flor' : k < 0.3 ? 'seixo' : 'capim', x, z, turn: q(5) * 6.28, size: 0.26 + 0.14 * q(4), seed: Math.floor(q(6) * 997) }); });

@@ -12,7 +12,7 @@ import type { FoeKind } from './place';
 export type Goal =
   | { readonly fell: Clan; readonly n: number; /** Só os de um lugar de caça. */ readonly at?: string }
   | { readonly bring: Loot; readonly n: number }
-  | { readonly gift: string } | { readonly reach: string } | { readonly crown: true };
+  | { readonly gift: string } | { readonly reach: string } | { readonly crown: true } | { /** Calar uma arena. */ readonly quiet: string };
 export interface Page {
   readonly id: string;
   /** O que ele rabisca no canto. */
@@ -43,7 +43,7 @@ export const PAGES: readonly Page[] = [
   {
     id: 'sino', art: 'selo', title: 'O sino do Refúgio', by: 'lua', ask: 'Tem um sino a oeste. Toca quando alguém volta.', thanks: 'Tocou por você. Não se acostuma.',
     tale: 'Um sino, a oeste. A lanterna diz que ele toca quando alguém volta. Faz tempo que não volto para lugar nenhum, mas onde tem sino tem gente, e onde tem gente tem pão.', close: 'Tocou. Ninguém perguntou de quem eu sou filho. Fico por aqui.', task: 'Chegue ao Refúgio, no fim da estrada do oeste. Pelo mapa também dá.',
-    goal: { reach: 'refugio' }, where: 'saida-refugio', pay: { coins: 60, sparks: 60 },
+    goal: { reach: 'refugio' }, where: 'refugio', pay: { coins: 60, sparks: 60 },
   },
   {
     id: 'outono', art: 'ambar', title: 'A árvore pelada', by: 'lua', ask: 'Acha a árvore pelada.', thanks: 'Um.',
@@ -57,13 +57,13 @@ export const PAGES: readonly Page[] = [
   },
   {
     id: 'calor', art: 'brasa', title: 'O calor dos outros', by: 'lua', after: ['chuva'], ask: 'Agora sobe.', thanks: 'Três.',
-    tale: 'Cobravam calor de quem passava, um pouco de cada um. Morto o último, foi tudo com ele. Há um ponto, lá em cima, onde a neve derrete.', close: 'Três. Ninguém carrega três. Eu só queria devolver um.', task: 'Pela Praça do Portal se sobe ao Passo: ache o único ponto onde a neve derrete.',
-    goal: { gift: 'neve' }, where: 'saida-vila', pay: { coins: 600, sparks: 1200 },
+    tale: 'Cobravam calor de quem passava, um pouco de cada um. Morto o último, foi tudo com ele. Há um ponto, lá em cima, onde a neve derrete.', close: 'Três. Ninguém carrega três. Eu só queria devolver um.', task: 'Siga a calçada da vila até o Portão do Sul e suba ao Passo: ache o único ponto onde a neve derrete.',
+    goal: { gift: 'neve' }, where: 'passo', pay: { coins: 600, sparks: 1200 },
   },
   {
     id: 'babel', art: 'selo', title: 'Dez andares', by: 'lua', after: ['calor'], ask: 'Falta a parte difícil, e ela é para cima.', thanks: 'Chegou.',
     tale: 'O lugar de devolver fica no alto. São dez andares, e cada um que subo me deixa melhor justo naquilo de que quero me livrar. Ela deve achar graça.', close: 'Cheguei ao alto. Sobre isso escrevo outro dia.', task: 'Suba a Torre de Babel até o topo. Tobias guarda a porta, no Refúgio.',
-    goal: { crown: true }, where: 'saida-refugio', pay: { coins: 2500 },
+    goal: { crown: true }, where: 'refugio', pay: { coins: 2500 },
   },
   // Os moradores.
   {
@@ -129,7 +129,47 @@ export const PAGES: readonly Page[] = [
   {
     id: 'geada', art: 'geada', title: 'O couro que não congela', by: 'bastiao', after: ['couro', 'chuva'], ask: 'Lá em cima os ursos são brancos, e o couro deles não endurece. Duas lascas de geada, e eu descubro por quê.', thanks: 'Fica dentro do fio. Entendi. Você vai passar calor com isto.',
     tale: 'No Passo os ursos são brancos, e o couro deles não endurece. Bastião quer duas lascas de geada para entender por quê. Acho que é simples: de quem lhe tomam o calor, o bicho aprende a esconder.', close: 'Ele entendeu. Eu também, acho.', task: 'Traga duas lascas de geada a Bastião. São dos bichos brancos do Passo da Nevasca.',
-    goal: { bring: 'geada', n: 2 }, where: 'saida-vila', pay: { coins: 520, sparks: 1100, opens: ['inverno'] },
+    goal: { bring: 'geada', n: 2 }, where: 'branco', pay: { coins: 520, sparks: 1100, opens: ['inverno'] },
+  },
+  {
+    id: 'espantalho', art: 'botao', title: 'Quem ainda vigia o trigo', by: 'firmina', after: ['sino'], ask: 'A família do trigo tinha um espantalho que eu mesma vesti. Contam que ele anda. Está no templo caído, de forcado na mão. Alguém tem que dizer a ele que acabou.', thanks: 'Eu cosi aquele olho. Fica com ele.',
+    tale: 'Firmina vestiu um espantalho há vinte anos. A família que ele guardava morreu, e ninguém avisou. Está no templo caído, ao lado do lago, espantando o que chega perto.', close: 'Avisei. Ele demorou a cair, como quem procura as palavras.', task: 'Entre no Templo Caído, ao lado do Lago da Queda, e vença quem o guarda.',
+    goal: { quiet: 'templo' }, where: 'templo', pay: { coins: 180, sparks: 260, goods: [['seiva', 3]] },
+  },
+  {
+    id: 'covil', art: 'presa', title: 'Cachorros, um dia', by: 'tobias', after: ['clareira'], ask: 'Tem uma alcateia aqui embaixo, na estrada do sul. Uns eram nossos. Não vêm ao sino, e de noite levam ovelha. Quinze.', thanks: 'Quinze. Um deles tinha coleira, não tinha? Não responde.',
+    tale: 'Os lobos do sul do Refúgio foram cachorros de alguém. Tobias pediu quinze sem olhar para mim, e tocou o sino mais uma vez, para o caso de algum ainda atender.', close: 'Um deles tinha coleira. Não contei.', task: 'Derrube quinze lobos no Covil da Alcateia, ao sul do Refúgio.',
+    goal: { fell: 'lobo', n: 15, at: 'covil' }, where: 'covil', pay: { coins: 220, sparks: 360 },
+  },
+  {
+    id: 'eira', art: 'placa', title: 'A colheita que ninguém buscou', by: 'mirela', after: ['espantalho'], ask: 'Entre o trigal e a mina ficou uma eira inteira, ensacada, e os ceifeiros em volta. Pagos adiantado. Derruba vinte: contrato é contrato, e o deles venceu.', thanks: 'Vinte. Dou o trabalho por entregue.',
+    tale: 'Mirela pagou adiantado por uma colheita há vinte anos. Os homens ceifaram, bateram, ensacaram e ficaram esperando a carroça. Ela disse que o contrato venceu. Disse isso sem levantar os olhos do ouro.', close: 'Os sacos ainda estão lá. O trigo dentro virou pó, mas a costura é boa.', task: 'Derrube vinte caídos na Eira dos Caídos, entre o trigal e a mina.',
+    goal: { fell: 'gente', n: 20, at: 'eira' }, where: 'eira', pay: { coins: 420, sparks: 640 },
+  },
+  {
+    id: 'lavadeira', art: 'sabao', title: 'A mancha', by: 'firmina', after: ['espantalho', 'chuva'], ask: 'Quem lavava para a vila era a minha tia. O portão do sul é dela. Se a chuva parou e ela não parou de lavar, então não é roupa que ela está lavando.', thanks: 'Era isso, então. Deixa que eu conto para o resto da família.',
+    tale: 'A tia de Firmina lavava para a vila inteira, no portão do sul. Choveu quarenta anos e ela nunca deixou o tanque. Há uma mancha que não sai, e não é de lama.', close: 'Parou de bater quando viu que o pano estava limpo. Estava limpo fazia tempo.', task: 'Vença a Lavadeira, no Portão do Sul, no fim da calçada da vila.',
+    goal: { quiet: 'portao-sul' }, where: 'portao-sul', pay: { coins: 640, sparks: 1200 },
+  },
+  {
+    id: 'cobrador', art: 'alianca', title: 'O último pedágio', by: 'celeste', after: ['lavadeira'], ask: 'Meu pai subiu para pagar o pedágio e desceu sem calor nas mãos. Nunca mais esquentaram. Quem cobrava ainda está no lago. Eu não peço vingança. Peço que ele pare.', thanks: 'Obrigada. Hoje a vela não apagou nenhuma vez.',
+    tale: 'O pai de Celeste pagou o pedágio do Passo com o calor das mãos, para ela atravessar. Ela tinha quatro anos. Até hoje põe luvas em quem chega.', close: 'As brasas que ele guardava não eram dele. Soltei todas. Subiram.', task: 'Vença o Cobrador, no Lago do Pedágio, no Passo da Nevasca. Depois dele a escadaria se abre.',
+    goal: { quiet: 'lago-gelado' }, where: 'lago-gelado', pay: { coins: 1100, sparks: 2400 },
+  },
+  {
+    id: 'toca', art: 'couro', title: 'O de baixo é o maior', by: 'bastiao', after: ['geada'], ask: 'Naquela brancura tem um buraco onde os ursos dormem empilhados. O de baixo é sempre o maior. Dez, e eu tenho couro para o inverno que vem. Se vier.', thanks: 'Dez. Vou precisar de linha.',
+    tale: 'Bastião quer dez ursos brancos. Diz que é pelo couro. Mas perguntou três vezes se havia filhote, e só pegou a bigorna depois que eu disse que não.', close: 'Não havia filhote. Contei de novo na saída, por ele.', task: 'Derrube dez ursos na Toca do Urso Branco, a oeste do Campo Branco.',
+    goal: { fell: 'urso', n: 10, at: 'toca' }, where: 'toca', pay: { coins: 1000, sparks: 3200 },
+  },
+  {
+    id: 'vigilia', art: 'vigilia', title: 'Os que não ouviram o sino', by: 'tobias', after: ['covil', 'cobrador'], ask: 'O nome deste lugar é por causa deles. Juraram vigiar até o sino tocar. Toquei. Toco até hoje. Estão nos túmulos, a oeste da mata. Trinta. Eu era um deles.', thanks: 'Todos os trinta? Então posso parar de tocar. Vou tocar só mais hoje.',
+    tale: 'O Refúgio se chama da Vigília por causa de trinta homens que juraram vigiar até o sino tocar. Tobias era um deles, e é ele quem toca. Não o ouviram. Pediu os trinta pelo nome, e eu disse que não sabia nomes. Ele falou: melhor.', close: 'Naquela noite o sino tocou diferente. Ninguém perguntou.', task: 'Derrube trinta da Vigília nos Túmulos, a oeste da Mata do Coro.',
+    goal: { fell: 'gente', n: 30, at: 'vigilia' }, where: 'vigilia', pay: { coins: 1800, sparks: 6000 },
+  },
+  {
+    id: 'coracao', art: 'casca', title: 'A lenha que anda', by: 'bastiao', after: ['cerne', 'vigilia'], ask: 'Meu avô dizia que na mata fechada tem árvore de duas pernas, e que ele correu de uma até perder a bota. Nunca acreditei. Ontem achei a bota. Dez, se elas deixarem.', thanks: 'Então ele não era mentiroso. Vou pôr a bota na parede.',
+    tale: 'O avô de Bastião fugiu de uma árvore que andava. Ninguém acreditou, nem ele. Cinquenta anos depois a bota apareceu na beira da mata, com raiz saindo pelo cano.', close: 'As mais velhas não correm. Também não erram.', task: 'Derrube dez árvores que andam no Coração da Mata, a oeste da Mata do Coro.',
+    goal: { fell: 'arvore', n: 10, at: 'coracao' }, where: 'coracao', pay: { coins: 2200, sparks: 9000 },
   },
 ];
 export const pageOf = (id: string): Page | undefined => PAGES.find((p) => p.id === id);
@@ -139,7 +179,7 @@ const free = (j: Journey, p: Page) => !j.diary.open.includes(p.id) && !j.diary.d
 export function progress(j: Journey, { id, goal: g }: Page): readonly [have: number, need: number] {
   if ('fell' in g) return [Math.min(g.n, j.diary.tally[id] ?? 0), g.n];
   if ('bring' in g) return [Math.min(g.n, j.bag[g.bring]), g.n];
-  return ['gift' in g ? +j.gifts.includes(g.gift) : 'crown' in g ? +j.crowned : j.diary.tally[id] ?? 0, 1];
+  return ['gift' in g ? +j.gifts.includes(g.gift) : 'crown' in g ? +j.crowned : 'quiet' in g ? +j.found.includes(`arena:${g.quiet}`) : j.diary.tally[id] ?? 0, 1];
 }
 export const ready = (j: Journey, p: Page): boolean => { const [have, need] = progress(j, p); return have >= need; };
 export const openPages = (j: Journey): Page[] => PAGES.filter((p) => j.diary.open.includes(p.id));

@@ -62,6 +62,10 @@ const TREE = {
   reach: 3, arc: 1.35, from: 0.92, to: 1.08, end: 1.85, lunge: 0.35,
 } as const;
 const STOMP = { shape: 'baque', from: 1.2, to: 1.27, end: 2.3, reach: 0, arc: 0, lunge: 0, ahead: 1.6, radius: 2.9, near: 0, far: 4.2, often: 0.4 } as const;
+/** As que aprenderam a andar em duas pernas. O braço alcança longe, o pé esmaga, e o andarilho corre. Estas não esperam ninguém cantar por elas. */
+const STRIDER = { ...TREE, reach: 4.1, arc: 1.25, from: 0.9, to: 1.06, end: 1.7, lunge: 0.7, rest: 1, sight: 6.5 } as const;
+const TREAD = { shape: 'baque', from: 1.15, to: 1.22, end: 2.05, reach: 0, arc: 0, lunge: 0, ahead: 1.5, radius: 3.1, near: 0, far: 4.4, often: 0.45 } as const;
+const MARCH = { shape: 'carga', from: 0.85, to: 1.55, end: 2.3, reach: 0.4, arc: 0, lunge: 0, run: 9.4, near: 4.5, far: 11 } as const;
 /** O druida não quer chegar perto: canta, e chama a raiz para debaixo de quem vem. De perto só tem o cajado. */
 const DRUID = {
   clan: 'druida', tall: 2.4, chest: 1.2, tough: false, radius: 0.36, speed: 3.3, rest: 1.5, grit: 4, sight: 8.4,
@@ -110,6 +114,8 @@ export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
   },
   druida: { ...DRUID, name: 'Druida do coro', life: 330, damage: 12, more: [{ ...ROOTS, damage: 17 }, CHANT] },
   arvore: { ...TREE, name: 'Árvore desperta', life: 1500, damage: 32, more: [{ ...STOMP, damage: 42 }] },
+  andarilho: { ...STRIDER, name: 'Andarilho de casca', tall: 4.3, chest: 2.4, radius: 0.72, speed: 3.6, life: 1900, damage: 34, more: [{ ...TREAD, damage: 44 }, { ...MARCH, damage: 46 }] },
+  anciao: { ...STRIDER, name: 'Ancião da mata', tall: 5.6, chest: 3, radius: 1, speed: 2.6, reach: 5, rest: 1.15, life: 4200, damage: 42, more: [{ ...TREAD, radius: 4.1, ahead: 1.9, far: 5.4, damage: 56 }] },
 };
 export const FOE_KINDS = Object.keys(FOES) as readonly FoeKind[];
 /** O golpe que ele está dando: o de sempre, ou um dos outros. */

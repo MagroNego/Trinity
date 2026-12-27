@@ -2,7 +2,7 @@
  * A maquete do mapa: a mesma descrição de que a terra é feita, em miniatura. O chão tem relevo, água e estradas; a mata é de árvores de brinquedo; e cada
  * lugar é o modelo dele no jogo, encolhido menos do que o chão, para se reconhecer de longe. Nenhum material novo: só os que a terra já usa.
  */
-import { BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, Euler, Group, IcosahedronGeometry, Matrix4, Mesh, MeshBasicMaterial, type Object3D, Quaternion, SphereGeometry, Vector3 } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, Euler, Group, IcosahedronGeometry, Matrix4, Mesh, MeshBasicMaterial, type Object3D, Quaternion, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FIELDS } from '../world/bosque';
 import { haze, type Land, type Mark } from '../world/land';
@@ -68,7 +68,7 @@ export function diorama(land: Land): Diorama {
   for (let j = 0; j < tall; j++) for (let i = 0; i < wide; i++) {
     if (!full(i, j)) continue;
     const u = b.u0 + (i + 0.5) * STEP, v = b.v0 + (j + 0.5) * STEP, p = land.at(u, v), road = land.roads.near(p.x, p.z), shore = land.shore(p.x, p.z);
-    const name = land.rock(u, v).away < 0 || block(u, v) > 0.25 ? 'rocha' : shore < 0.15 ? 'agua-parada' : road.edge < 1.1 ? 'terra' : FIELDS.some(([a, c, w, d]) => Math.abs(u - a) < w / 2 && Math.abs(v - c) < d / 2) ? 'terra' : wet(u, v) ? 'grama-chuva' : 'grama-outono';
+    const name = land.rock(u, v).away < 0 || block(u, v) > 0.25 ? 'rocha' : shore < 0.15 ? 'agua-parada' : land.snow(p.x, p.z) > 0 ? (road.edge < 1.1 ? 'neve-pisada' : 'nevado') : road.edge < 1.1 ? 'terra' : FIELDS.some(([a, c, w, d]) => Math.abs(u - a) < w / 2 && Math.abs(v - c) < d / 2) ? 'terra' : wet(u, v) ? 'grama-chuva' : 'grama-outono';
     soil(name).quad(corner(i, j), corner(i, j + 1), corner(i + 1, j + 1), corner(i + 1, j));
     // A terra é um torrão arrancado: por baixo da grama, pedra, até uma ponta irregular.
     const drop = (a: readonly number[], c: readonly number[]) => { const low = (q: readonly number[]) => [q[0]!, -DEEP * (0.55 + 0.9 * haze(q[0]! * 1.7 + 40, q[2]! * 1.7 + 40, 31)), q[2]!]; soil('rocha').quad(a, low(a), low(c), c); };
@@ -87,9 +87,9 @@ export function diorama(land: Land): Diorama {
   const trunk = bare(new CylinderGeometry(0.016, 0.024, 0.13, 5)), put = (g: BufferGeometry, x: number, y: number, z: number, sx: number, sy = sx, turn = 0) => g.clone().applyMatrix4(m.compose(new Vector3(x, y, z), q.setFromEuler(new Euler(0, turn, 0)), new Vector3(sx, sy, sx)));
   const taken = land.marks.map((k) => { const p = land.from(k.x, k.z); return [p.u, p.v, k.kind === 'pouso' ? 6 : k.kind === 'saida' ? 9 : 14] as const; }), PITCH = 5;
   for (let v = b.v0 + 3; v < b.v1 - 3; v += PITCH) for (let u = b.u0 + 3; u < b.u1 - 3; u += PITCH) {
-    const n = wild(u, v, 1), a = u + PITCH * 0.7 * (wild(u, v, 2) - 0.5), c = v + PITCH * 0.7 * (wild(u, v, 3) - 0.5), wood = land.def.wood(a, c);
+    const n = wild(u, v, 1), a = u + PITCH * 0.7 * (wild(u, v, 2) - 0.5), c = v + PITCH * 0.7 * (wild(u, v, 3) - 0.5), p = land.at(a, c), shut = land.shut(p.x, p.z) > 0, white = land.snow(p.x, p.z) > 0, wood = shut ? 1 : land.def.wood(a, c);
     if (inside(a, c) < 1 || wood < 0.24 + 0.2 * n || hides(a, c) || land.rock(a, c).away < 1.5 || block(a, c) > 0.05 || taken.some(([x, y, r]) => Math.hypot(x - a, y - c) < r)) continue;
-    const [x, z] = at(a, c), y = rise(a, c), size = 0.078 + 0.05 * wild(u, v, 4), kind = wet(a, c) ? 'folha' : (['folha-outono', 'folha-rubra', 'folha-outono', 'folha'] as const)[Math.floor(wild(u, v, 5) * 4)]!;
+    const [x, z] = at(a, c), y = rise(a, c), size = 0.078 + 0.05 * wild(u, v, 4), kind = white ? 'pinheiro-nevado' : wet(a, c) ? 'folha' : (['folha-outono', 'folha-rubra', 'folha-outono', 'folha'] as const)[Math.floor(wild(u, v, 5) * 4)]!;
     leaf('tronco', put(trunk, x, y + 0.055, z, 1));
     leaf(kind, put(blob[0]!, x, y + 0.11 + size * 0.62, z, size, size * (0.95 + 0.4 * wild(u, v, 6)), n * 6));
     if (n > 0.35) leaf(kind, put(blob[1]!, x + size * 0.62 * Math.sin(n * 31), y + 0.09 + size * 0.34, z + size * 0.62 * Math.cos(n * 31), size * 0.68, size * 0.62, n * 9));
@@ -116,8 +116,8 @@ export function diorama(land: Land): Diorama {
   const build: Partial<Record<Mark['kind'], (k: Mark) => void>> = {
     moinho(k) { const w = windmill(); stand(k, 0.2, w.object); if (k.id === 'moinho') turning.push((t) => w.turn(t * 0.35)); else w.turn(0.95); },
     vila(k) { stand(k, 0.2, ...([[-6.6, -2.2, 0.15, 1], [-2.2, -4.6, 0, 1.1], [2.8, -4.2, -0.1, 1], [6.1, -0.6, -0.25, 1], [-4.4, 2.6, 0.2, 0.95], [4.2, 3, -0.15, 1]] as const).map(([x, z, turn, s], i) => move(house({ width: 3.4, length: 3.2, walls: 2.4 + 0.3 * (i % 3), roof: 1.7 }).object, x, z, turn, s))); },
-    // A torre fica fora do mapa, na beira: aqui ela entra um pouco, para ter chão.
-    torre(k) { stand({ id: k.id, ...land.at(-120, 27) }, 0.125, babel(5.4, 5).object); },
+    // O Refúgio inteiro cabe na torre dele: é ela que se vê de longe.
+    torre(k) { const p = land.from(k.x, k.z); stand({ id: k.id, ...land.at(p.u + 7.6, p.v - 10) }, 0.125, babel(5.4, 5).object); },
     templo(k) { stand(k, 0.2, ...Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * Math.PI * 2 + 0.3; return move(pillar([3.4, 2.1, 3.6, 1.2, 3.2, 2.6, 0.9, 3.5, 1.7][i]!, 0.42, i % 3 !== 0), Math.sin(a) * 3.1, Math.cos(a) * 3.1); })); },
     lago(k) {
       // A queda: uma lâmina d'água que desce do paredão até o lago.
@@ -143,9 +143,9 @@ export function diorama(land: Land): Diorama {
     arvore(k) { stand(k, 0.2, bareTree()); },
     dom(k) { stand(k, 0.24, new Mesh(bare(new ConeGeometry(0.7, 2.6, 5)).translate(0, 1.6, 0), plain('passagem-luz'))); },
     saida(k) {
-      // O arco de pedra da praça do portal.
-      const arch = Array.from({ length: 15 }, (_, i) => { const a = (i / 14) * Math.PI; return bare(new IcosahedronGeometry(0.42, 0)).translate(Math.cos(a) * 1.9, 0.3 + Math.sin(a) * 2.5, 0); });
-      stand(k, 0.2, new Mesh(mergeGeometries(arch), plain('passagem-pedra')), new Mesh(bare(new SphereGeometry(1.5, 14, 10)).scale(1, 1.25, 0.12).translate(0, 1.4, 0), plain('passagem-veu')));
+      // A escadaria: degraus que sobem até dois pilares, um inteiro e um quebrado.
+      const steps = Array.from({ length: 8 }, (_, i) => bare(new BoxGeometry(4.4 - 0.2 * i, 0.5 + 0.5 * i, 0.8)).translate(0, (0.5 + 0.5 * i) / 2, -0.8 * i));
+      stand(k, 0.2, new Mesh(mergeGeometries(steps), plain('muro-claro')), move(pillar(7.4, 0.42, false), 1.7, -6), move(pillar(5.2, 0.42, true), -1.7, -6));
     },
   };
   for (const k of land.marks) build[k.kind]?.(k);

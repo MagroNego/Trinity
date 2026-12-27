@@ -45,6 +45,8 @@ export const FOE_BODIES: Readonly<Record<FoeKind, Body>> = {
   dragao: { matter: 'escama', under: ['golpe-pedra', 0.5, 0.8], dies: ['dragao-ruge', 1.2, 0.72], roar: ['dragao-ruge', 1] },
   druida: { matter: 'carne', hurt: ['druida-canta', 0.3, 1.5], dies: ['druida-canta', 0.8, 0.72], roar: ['druida-canta', 1] },
   arvore: { matter: 'madeira', hurt: ['arvore-geme', 0.3, 1.3], dies: ['arvore-cai', 1], roar: ['arvore-geme', 0.95] },
+  andarilho: { matter: 'madeira', hurt: ['arvore-geme', 0.32, 1.12], dies: ['arvore-cai', 1.1, 0.92], roar: ['arvore-geme', 1.05, 0.86] },
+  anciao: { matter: 'madeira', under: ['golpe-pedra', 0.35, 0.7], hurt: ['arvore-geme', 0.36, 0.9], dies: ['arvore-cai', 1.3, 0.76], roar: ['arvore-geme', 1.25, 0.66] },
   urso: BEAR, 'urso-chuva': BEAR, 'urso-neve': { ...BEAR, under: ['golpe-gelo', 0.5] },
   glacial: { matter: 'pelo', under: ['golpe-gelo', 0.5], hurt: ['lobo-rosna', 0.5, 1.05], dies: ['lobo-morre', 1, 0.86], roar: ['lobo-rosna', 1, 0.86] },
 };
@@ -57,6 +59,7 @@ export const BOSS_BODIES: Readonly<Record<string, Body>> = {
   porteiro: { ...LORD, matter: 'pedra' }, tecela: { ...LORD, matter: 'carne', roar: ['druida-canta', 1.2, 1.15] }, forneiro: { ...LORD, roar: ['gigante-ruge', 1, 1.12] },
   cisterna: { matter: 'escama', under: ['golpe-carne', 0.5, 0.85], hurt: ['atlante-chia', 0.35, 1.2], roar: ['atlante-chia', 1.1, 0.8] }, escriba: { ...LORD, matter: 'madeira', roar: ['druida-canta', 1.2, 0.8] },
   jardineira: { ...LORD, matter: 'madeira', roar: ['arvore-geme', 1.2, 1.1] }, sineiro: { ...LORD, roar: ['gigante-ruge', 1, 0.9] }, astronoma: { ...LORD, matter: 'cristal', roar: ['druida-canta', 1.2, 1] },
+  espantalho: { ...LORD, matter: 'madeira', roar: ['arvore-geme', 1, 1.25] }, lavadeira: { ...LORD, matter: 'carne', under: ['golpe-carne', 0.5, 0.85], roar: ['druida-canta', 1.2, 0.7] }, cobrador: { ...LORD, matter: 'pelo', under: ['golpe-gelo', 0.5], roar: ['gigante-ruge', 1, 1] },
   rainha: { ...LORD, matter: 'carne', roar: ['valquiria-grita', 1, 0.78] }, arquiteto: { ...LORD, matter: 'pedra', roar: ['gigante-ruge', 1.2, 0.78] },
 };
 export const bossBody = (id: string): Body => BOSS_BODIES[id] ?? LORD;

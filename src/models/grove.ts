@@ -17,9 +17,9 @@ export const GROVE_MATERIALS: Record<string, AsciiMaterialDef> = {
   'desperta-olho': { glyphs: '#@', color: '#ffb14e', core: '#fff3cf', ink: [1, 1], variety: 0, contour: 0, crease: 0, glow: 2.1 },
 };
 
-const v = (x: number, y: number, z = 0) => new Vector3(x, y, z);
+export const v = (x: number, y: number, z = 0) => new Vector3(x, y, z);
 const bare = (g: BufferGeometry) => { const f = g.index ? g.toNonIndexed() : g; for (const n of Object.keys(f.attributes)) if (n !== 'position' && n !== 'normal') f.deleteAttribute(n); return f; };
-const skin = (name: string, g: readonly BufferGeometry[]) => part(mergeGeometries(g.map(bare)), name);
+export const skin = (name: string, g: readonly BufferGeometry[]) => part(mergeGeometries(g.map(bare)), name);
 /** Um galho que afina: a grossura vai de `a` a `b` ao longo da curva. */
 export function bough(points: readonly Vector3[], a: number, b: number, n = 12, around = 8): BufferGeometry {
   const curve = new CatmullRomCurve3([...points]), g = new TubeGeometry(curve, n, 1, around), at = g.attributes.position!, mid = new Vector3(), p = new Vector3();
@@ -27,9 +27,9 @@ export function bough(points: readonly Vector3[], a: number, b: number, n = 12, 
   g.computeVertexNormals();
   return g;
 }
-const wild = (n: number) => { const s = Math.sin(n * 71.3 + 5.7) * 43758.5453; return s - Math.floor(s); };
+export const wild = (n: number) => { const s = Math.sin(n * 71.3 + 5.7) * 43758.5453; return s - Math.floor(s); };
 /** Um punhado de folhas soltas em volta de um miolo pequeno: a beirada fica picada, e entre uma e outra se vê o céu. */
-const tuft = (x: number, y: number, z: number, r: number, k: number) => mergeGeometries(Array.from({ length: 15 }, (_, i) => {
+export const tuft = (x: number, y: number, z: number, r: number, k: number) => mergeGeometries(Array.from({ length: 15 }, (_, i) => {
   const n = k * 31 + i * 7.7, a = wild(n) * 6.28, up = wild(n + 1) * 1.7 - 0.7, far = r * (0.45 + 0.8 * wild(n + 2)), s = r * (0.3 + 0.28 * wild(n + 3));
   return bare(new OctahedronGeometry(s, 0).scale(1, 0.34, 0.62).rotateZ(wild(n + 4) * 2.6 - 1.3).rotateY(wild(n + 5) * 6.28).translate(x + Math.cos(a) * far * 1.15, y + up * r * 0.62, z + Math.sin(a) * far));
 }));

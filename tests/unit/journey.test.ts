@@ -7,9 +7,7 @@ import { ARENA, fromCenter, keepIn, keepNear, MOON, type Place } from '../../src
 import { LAYOUT as BOSQUE } from '../../src/game/realms/bosque';
 import { layPlace } from '../../src/game/realms/common';
 import { FLASK } from '../../src/game/skills';
-import { LAYOUT as PASSO } from '../../src/game/realms/passo';
-import { LAYOUT as HAVEN_LAYOUT } from '../../src/game/realms/refugio';
-import { LAYOUT as VILA } from '../../src/game/realms/vila';
+import { STREET } from '../street';
 import { GATHER, type Boss, DASH, Fight, FOES, type GameEvent, HERO, type Orders, PARRY, REST, SLASHES, SPELLS } from '../../src/game/rules';
 
 const STILL: Orders = { x: 0, z: 0 }, STEP = 1 / 60;
@@ -196,7 +194,7 @@ describe('colheita', () => {
 });
 
 describe('descanso', () => {
-  const REALM_PLACES = [layPlace(BOSQUE), layPlace(VILA), layPlace(PASSO), layPlace(HAVEN_LAYOUT), MOON];
+  const REALM_PLACES = [...layPlace(BOSQUE).fields!, layPlace(STREET), MOON];
   it('em todo lugar com pouso dá para chegar nele andando, e ele não fica dentro de nada', () => {
     for (const place of REALM_PLACES) {
       expect(place.rests?.length, place.id).toBeGreaterThan(0);

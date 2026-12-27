@@ -5,7 +5,9 @@ import { HUMANOID_LEGS, HUMANOID_TORSO } from '../models/humanoid';
 import { CAST_MATERIALS, clipOf, fallen, guardian, reaper, valkyrie } from '../models/cast';
 import { FOLK_IDS, FOLK_MATERIALS, type FolkId, person } from '../models/folk';
 import { GUARD_IDS, guardPaint } from '../models/guardians';
-import { ELEMENTS, TOWER_GUARDS } from '../game/guardians';
+import { ELEMENTS, LAND_GUARDS, TOWER_GUARDS } from '../game/guardians';
+
+const ALL_GUARDS = [...TOWER_GUARDS, ...Object.values(LAND_GUARDS)];
 import { LAMP_MATERIALS } from '../models/lamps';
 import type { Lantern } from '../models/lantern';
 import type { Tow } from '../models/moves';
@@ -32,7 +34,7 @@ const byName = (_mesh: Mesh, src: { name: string }) => src.name;
 function actor(who: CastName) {
   let a = actors.get(who);
   if (!a) {
-    const shape = who === 'ceifador' || who === 'esbelto' ? reaper(model, who === 'esbelto' ? 'esbelto' : 'atual') : who === 'valquiria' ? valkyrie(model) : GUARD_IDS.includes(who) ? guardian(model, who, TOWER_GUARDS.find((g) => g.id === who)!.size, ELEMENTS[TOWER_GUARDS.find((g) => g.id === who)!.element].color) : fallen(model, who as 'bruto')(), { root, moves, dressed } = shape;
+    const shape = who === 'ceifador' || who === 'esbelto' ? reaper(model, who === 'esbelto' ? 'esbelto' : 'atual') : who === 'valquiria' ? valkyrie(model) : GUARD_IDS.includes(who) ? guardian(model, who, ALL_GUARDS.find((g) => g.id === who)!.size, ELEMENTS[ALL_GUARDS.find((g) => g.id === who)!.element].color) : fallen(model, who as 'bruto')(), { root, moves, dressed } = shape;
     engine.add(root, { layer: 'character', material: byName });
     const from = 'model' in shape ? shape.model : model, animator = new WalkAnimator(root, { idle: clipOf(from, who === 'guerreiro' ? 'Sword_Idle' : 'Idle_Loop'), walk: clipOf(from, 'Walk_Loop'), run: clipOf(from, new URLSearchParams(location.search).get('corrida') ?? 'Sprint_Loop'), legs: HUMANOID_LEGS, torso: HUMANOID_TORSO });
     const clips = Object.values(moves).flat().flatMap((m) => (m instanceof AnimationClip ? [m] : m && 'clip' in m ? [m.clip] : [])).filter((c) => c !== moves.carry && !('bear' in moves && c === moves.bear));
@@ -47,7 +49,7 @@ function actor(who: CastName) {
   engine.characterAnchor = a.root;
   if (GUARD_IDS.includes(who)) {
     for (const [name, def] of Object.entries(guardPaint(who))) engine.materials.retune(name, def);
-    const { color, core } = ELEMENTS[TOWER_GUARDS.find((g) => g.id === who)!.element];
+    const { color, core } = ELEMENTS[ALL_GUARDS.find((g) => g.id === who)!.element];
     for (const name of ['gelo', 'fio-gelo']) engine.materials.retune(name, { ...CAST_MATERIALS[name]!, color, core });
   }
   return a;

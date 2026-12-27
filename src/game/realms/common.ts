@@ -20,11 +20,17 @@ export type Frame = ReturnType<typeof frame>;
 /** Giro que deixa a frente (+z) de um objeto virada para a câmera. */
 export const FACING = Math.PI / 4;
 
+/** Mais uma arena numa terra que já tem a dela. */
+export interface FieldDef { readonly id: string; readonly at: readonly [u: number, v: number, r: number]; readonly from: readonly [u: number, v: number]; readonly pillars?: Layout['pillars']; readonly waves: Layout['waves']; readonly tier?: Place['tier']; readonly boss?: Place['boss'] }
 export interface Layout {
   id: string;
   origin: Spot;
   /** Em que ponto do caminho ele começa, se não é no primeiro: antes dali fica a estrada de volta. */
   readonly from?: number;
+  /** O nome da arena, e as outras que há nesta terra. `from` é de que lado se entra nela. */
+  field?: string;
+  fields?: readonly FieldDef[];
+  haven?: readonly [u: number, v: number, r: number];
   path: readonly (readonly [u: number, v: number, half: number])[];
   arena: readonly [u: number, v: number, r: number];
   leash?: number;
@@ -36,7 +42,7 @@ export interface Layout {
   /** O que mais as regras precisam saber: chefe, dificuldade, descanso. */
   more?: Partial<Pick<Place, 'boss' | 'climb' | 'tier' | 'safe' | 'room' | 'ring' | 'start' | 'land' | 'camps' | 'rounds'>>;
   /** Portas; `turn` é para onde ele olha ao sair por ela. */
-  doors?: readonly (readonly [to: Door['to'], u: number, v: number, turn: number])[];
+  doors?: readonly (readonly [to: Door['to'], u: number, v: number, turn: number, after?: string])[];
   folk?: readonly (readonly [id: string, u: number, v: number])[];
   /** Pousos; `turn` 0 olha para quem vê a tela. */
   rests?: readonly (readonly [u: number, v: number, turn: number, bare?: boolean])[];
@@ -47,13 +53,22 @@ export function layPlace(l: Layout): Place {
   const [lx, lz] = points.at(-1)!, away = Math.hypot(lx - arena.x, lz - arena.z), dx = (lx - arena.x) / away, dz = (lz - arena.z) / away, on = (r: number) => ({ x: arena.x + dx * r, z: arena.z + dz * r });
   const gate = on(arena.r), inside = on(arena.r - 2.4), check = on(arena.r - 1.9), from = l.from ?? 0, [sx, sz] = points[from]!, [nx, nz] = points[from + 1]!;
   const back = at(l.arena[0], l.arena[1] - l.arena[2] * 0.76);
-  return {
+  const base: Place & { fields?: Place[] } = {
     id: l.id, start: { x: sx, z: sz, heading: Math.atan2(nx - sx, nz - sz) }, arena, gate: { ...gate, half: l.gate ?? 1.8 },
     path: [...points, [gate.x, gate.z, 1], [inside.x, inside.z, 1.1]], leash: l.leash ?? 2.6,
     ambush: { ...at(...l.ambush.at), wake: l.ambush.wake, foes: l.ambush.foes.map(([kind, du, dv]) => { const p = at(du, dv); return [kind, p.x - l.origin.x, p.z - l.origin.z] as const; }) },
     posts: (l.posts ?? []).map(([u, v, r]) => ({ ...at(u, v), r })), pillars: (l.pillars ?? []).map(([u, v, r]) => ({ ...at(u, v), r })),
-    throne: back, checkpoint: check, waves: l.waves, boss: null, ...l.more, ...(l.folk && { folk: l.folk.map(([id, u, v]) => ({ id, ...at(u, v) })) }), ...(l.doors && { doors: l.doors.map(([to, u, v, turn]) => ({ ...at(u, v), heading: FACING + turn, to })) }), rests: (l.rests ?? []).map(([u, v, turn, bare]) => ({ ...at(u, v), heading: FACING + turn, ...(bare && { bare }) })),
+    throne: back, checkpoint: check, waves: l.waves, boss: null, ...l.more, ...(l.folk && { folk: l.folk.map(([id, u, v]) => ({ id, ...at(u, v) })) }), ...(l.doors && { doors: l.doors.map(([to, u, v, turn, after]) => ({ ...at(u, v), heading: FACING + turn, to, ...(after && { after }) })) }), rests: (l.rests ?? []).map(([u, v, turn, bare]) => ({ ...at(u, v), heading: FACING + turn, ...(bare && { bare }) })),
+    ...(l.field && { field: l.field }), ...(l.haven && { haven: { ...at(l.haven[0], l.haven[1]), r: l.haven[2] } }),
   };
+  if (!l.fields) return base;
+  // Cada arena é a mesma terra com outro meio: o que não é dela, ela lê da primeira, inclusive o que muda depois.
+  const other = ({ id, at: [u, v, r], from: side, pillars = [], waves, tier, boss = null }: FieldDef): Place => {
+    const mid = { ...at(u, v), r }, p = at(...side), d = Math.hypot(p.x - mid.x, p.z - mid.z), way = (k: number) => ({ x: mid.x + ((p.x - mid.x) / d) * k, z: mid.z + ((p.z - mid.z) / d) * k });
+    return Object.assign(Object.create(base) as Place, { field: id, open: true, arena: mid, gate: { ...way(r), half: 1.8 }, checkpoint: way(r - 1.9), throne: at(u, v - r * 0.76), pillars: pillars.map(([a, b, k]) => ({ ...at(a, b), r: k })), waves, boss, climb: true, ...(tier && { tier }) });
+  };
+  base.fields = [base, ...l.fields.map(other)];
+  return base;
 }
 
 /** Luz, clima e cor de um lugar. */
@@ -78,7 +93,7 @@ export interface Realm {
   /** O que se ouviu desde a última vez. Quem toca é o jogo, e esvazia. */
   heard?: 'corvo'[];
   /** Divisas: perto delas o ar já é um pouco o do lugar de lá, até `most` de 0 a 1. */
-  near?: readonly { readonly at: Spot; readonly r: number; /** Até esta distância o ar é inteiro o de lá. */ readonly core?: number; readonly most: number; readonly air: Air; readonly place: string }[];
+  near?: readonly { readonly at: Spot; readonly r: number; /** Até esta distância o ar é inteiro o de lá. */ readonly core?: number; readonly most: number; readonly air: Air; readonly place: string; /** Quanto do ar dele já chegou num ponto, quando não é por distância. */ readonly near?: (at: Spot) => number }[];
   /** O terreno que se monta em volta do jogador, numa terra aberta. */
   terrain?: { readonly count: number };
   place: Place;
@@ -92,6 +107,8 @@ export interface Realm {
   zoom?: readonly [path: number, arena: number];
   /** Onde a câmera abre para mostrar alguma coisa: a menos de `r` metros de `at`, este zoom, olhando `up` metros para o fundo e `lift` para o alto. */
   views?: readonly { at: Spot; r: number; zoom: number; up: number; lift: number }[];
+  /** O mesmo, para cada parte de uma terra que tem mais de uma. */
+  scenes?: Readonly<Partial<Record<string, { at: Spot; up: number; zoom: number }>>>;
   /** Pontos bonitos para a câmera do menu: onde olhar, zoom e segundos. */
   shots: readonly { at: Spot; up: number; zoom: number }[];
 }

@@ -1,4 +1,5 @@
 /** Os menus: título, capítulos, opções, controles, pausa e fim. Cada tela é uma lista de linhas; teclado, mouse e controle andam nela do mesmo jeito. */
+import { dated, hours, saves, SLOTS } from '../saves';
 import { HERO } from '../rules';
 import type { Build } from '../../models/cast';
 import { BACK, BASIC, CRIT, FLASK, GUARD, type Move, MOVES } from '../skills';
@@ -23,10 +24,16 @@ import { PANTRY } from '../pantry';
 import { Altar } from './altar';
 import { type Art, bagRows, cardOf, churchRows, coins, type Desk, FIGURES, type Row, sellRows, shopRows, sparks, sums, towerRows, type Zone, askedRows, diaryRows } from './trade';
 
-export type ScreenName = 'titulo' | 'capitulos' | 'opcoes' | 'controles' | 'pausa' | 'combos' | 'derrota' | 'vitoria' | 'loja' | 'vender' | 'equipamento' | 'lanterna' | 'igreja' | 'torre' | 'diario';
+export type ScreenName = 'titulo' | 'novo' | 'carregar' | 'capitulos' | 'opcoes' | 'controles' | 'pausa' | 'combos' | 'derrota' | 'vitoria' | 'loja' | 'vender' | 'equipamento' | 'lanterna' | 'igreja' | 'torre' | 'diario';
 /** O que o menu pede ao jogo. */
 export interface MenuHost {
-  start(id: RealmId): void;
+  /** O nome do lugar em que uma jornada parou. */
+  place(j: Journey): string;
+  /** `fresh` é pelo começo do lugar; sem isto, na terra, é de onde ele parou. */
+  start(id: RealmId, fresh?: boolean): void;
+  /** Entra na jornada de um espaço, ou começa uma nova ali, por cima do que houver. */
+  load(slot: number): void;
+  begin(slot: number): void;
   resume(): void;
   retry(): void;
   /** Larga a partida e volta à tela de título. */
@@ -67,7 +74,7 @@ const LIST_X = [0, 2.6, 0.9, 3.4, 1.6, 0.4];
 /** Distância entre as linhas de uma lista de `n`, em `rem`. */
 const pitch = (n: number) => (n > 5 ? 4.9 : 5.7), HUNG_PITCH = 4.1;
 /** Telas em tabela; as da praça mostram também a bolsa e as contas do herói. */
-const TRADE: ReadonlySet<ScreenName> = new Set(['loja', 'vender', 'equipamento', 'igreja', 'torre'] as const), TABLES: ReadonlySet<ScreenName> = new Set(['opcoes', 'controles', 'combos', 'lanterna', 'diario', ...TRADE] as const);
+const TRADE: ReadonlySet<ScreenName> = new Set(['loja', 'vender', 'equipamento', 'igreja', 'torre'] as const), TABLES: ReadonlySet<ScreenName> = new Set(['novo', 'carregar', 'opcoes', 'controles', 'combos', 'lanterna', 'diario', ...TRADE] as const);
 /** As que têm vitrine: o item da vez aparece grande entre a lista e quem está à direita. Onde fica o meio dele, em `rem`. */
 const SHOWN: ReadonlySet<ScreenName> = new Set(['equipamento', 'loja'] as const), CASE = { x: 61, y: 22.4 } as const, BAG_CASE = { x: 65.4, y: 19.6 } as const;
 /** As que se abrem por cima do jogo parado, e fecham de volta para ele. */
@@ -296,17 +303,27 @@ export class Menu {
 
   // -------------------------------------------------------------------------------------------------------- as linhas
   private list(name: ScreenName): Row[] {
-    const { host, settings } = this, reached = REALMS.find((r) => r.id === settings.reached), desk: Desk = { journey: host.journey, done: (quiet) => { if (quiet) host.sound('passaItem'); else { host.changed(); this.mark('feito'); } this.refresh(); }, deny: () => this.mark('nega') }, haven = (about: string): Row => ({ name: 'Refúgio', about, go: () => host.start('refugio') }), options: Row[] = [{ name: 'Opções', about: 'imagem, efeitos e tamanho das letras', go: () => this.push('opcoes') }, { name: 'Controles', about: 'teclado, mouse e controle', go: () => this.push('controles') }];
+    const { host, settings } = this, desk: Desk = { journey: host.journey, done: (quiet) => { if (quiet) host.sound('passaItem'); else { host.changed(); this.mark('feito'); } this.refresh(); }, deny: () => this.mark('nega') }, haven = (about: string): Row => ({ name: 'Refúgio', about, go: () => host.start('refugio') }), options: Row[] = [{ name: 'Opções', about: 'imagem, efeitos e tamanho das letras', go: () => this.push('opcoes') }, { name: 'Controles', about: 'teclado, mouse e controle', go: () => this.push('controles') }];
     const asked = name === 'loja' || name === 'igreja' || name === 'torre' ? askedRows(desk, this.who, (p) => { this.host.sound('nivel'); const q = this.screen?.querySelector('.onde q'); if (q) q.textContent = p.thanks; }) : [];
     switch (name) {
       case 'titulo': return [
-        ...(reached && reached !== REALMS[0] ? [{ name: 'Continuar', about: `capítulo ${reached.numeral}, ${reached.name}`, go: () => host.start(reached.id) }] : []),
-        { name: 'Nova jornada', about: 'do bosque até a lua', go: () => host.start('bosque') },
-        haven('as lojas, a igreja e a Torre de Babel'), { name: 'Capítulos', about: 'quatro lugares, quatro céus', go: () => this.push('capitulos') }, ...options];
+        // Quem já andou volta de onde parou; quem nunca andou, começa.
+        ...(saves.peek(saves.now) ? [{ name: 'Continuar', about: () => this.told(host.journey), go: () => host.load(saves.now) }] : []),
+        { name: 'Novo jogo', about: 'uma jornada nova, num dos três espaços', go: () => this.push('novo') },
+        ...(SLOTS.some((_, i) => saves.peek(i)) ? [{ name: 'Carregar', about: 'escolher entre as jornadas guardadas', go: () => this.push('carregar') }] : []),
+        { name: 'Capítulos', about: 'quatro lugares, quatro céus', go: () => this.push('capitulos') }, ...options];
+      case 'novo': case 'carregar': return SLOTS.map((mark, i): Row => {
+        const j = saves.peek(i), fresh = name === 'novo';
+        return {
+          name: j ? `${mark} · Nível ${j.level}` : `${mark} · Vazio`, value: () => (this.sure === i ? '<b class="cuidado">apagar?</b>' : j ? hours(j.time) : ''), off: () => !fresh && !j,
+          about: () => (this.sure === i ? 'Confirme de novo para apagar esta jornada e começar outra no lugar dela.' : j ? `${this.told(j)}${i === saves.now ? '. É a que está em uso.' : '.'}` : fresh ? 'Começa aqui uma jornada nova.' : 'Ninguém começou nada aqui.'),
+          go: () => { if (!fresh) { if (j) host.load(i); else this.mark('nega'); } else if (j && this.sure !== i) { this.sure = i; this.mark('nega'); this.refresh(); } else host.begin(i); },
+        };
+      });
       case 'pausa': return [{ name: 'Voltar', about: host.resting() ? 'de volta à praça' : 'a luta continua de onde parou', go: () => host.resume() }, { name: 'Skills', about: 'os golpes da foice e as rotações', go: () => this.push('combos') }, { name: 'Diário', about: 'o que há para fazer, e por quê', go: () => this.push('diario') }, { name: 'Equipamento', about: 'amuletos, anéis, armadura e encaixes', go: () => this.push('equipamento') }, { name: 'Lanterna', about: 'quando ela bebe os frascos sozinha', go: () => this.push('lanterna') }, ...(host.resting() ? [] : [{ name: 'Refazer', about: 'volta à entrada da arena, com vida cheia', go: () => host.retry() }, haven('larga esta luta e volta à praça; o que você juntou vai junto')]), ...options, { name: 'Sair', about: 'volta ao título; o capítulo fica guardado', go: () => host.leave() }];
       case 'derrota': return [{ name: 'Levantar', about: 'volta à entrada da arena, na mesma onda', go: () => host.retry() }, haven('gastar o que juntou e voltar mais forte'), { name: 'Sair', about: 'volta ao título; o capítulo fica guardado', go: () => host.leave() }];
       case 'vitoria': return [haven(this.host.journey.crowned ? 'gastar o que ganhou; todos os andares continuam abertos' : 'gastar o que ganhou; a escada da torre espera'), { name: 'Enfrentar de novo', about: 'o mesmo inimigo, outra vez', go: () => host.retry() }, { name: 'Capítulos', about: 'escolher outro lugar', go: () => this.push('capitulos') }, { name: 'Sair', about: 'volta ao título', go: () => host.leave() }];
-      case 'capitulos': return REALMS.map((r) => ({ name: r.name, about: r.line, go: () => host.start(r.id) }));
+      case 'capitulos': return REALMS.map((r) => ({ name: r.name, about: r.line, go: () => host.start(r.id, true) }));
       case 'combos': return COMBOS.map(([keys, name, about]) => ({ name, about, value: () => [...keys].map((k) => { if (k === '+') return '<span class="junta">+</span>'; if (k in WAYS) return `<em class="segura">${WAYS[k as keyof typeof WAYS]}</em>`; const a = PRESS[k as keyof typeof PRESS]; return `<span class="golpe${a === 'combinar' ? ' forte' : ''}">${this.pad ? ACTIONS.find(([id]) => id === a)![2] : keyMark(settings.keys[a])}</span>`; }).join('') }));
       case 'loja': return [...asked, ...shopRows(desk, this.who, () => this.push('vender'))];
       case 'vender': return sellRows(desk);
@@ -397,7 +414,7 @@ export class Menu {
     this.at = Math.min(this.remembered.get(name) ?? (name === 'torre' ? (this.fresh ? 0 : this.rows.length - this.host.journey.floor) : 0), this.rows.length - 1);
     this.screen = s;
     this.born = performance.now();
-    const head = { opcoes: 'Opções', controles: 'Controles', combos: 'Skills', pausa: 'Pausa', capitulos: 'Capítulos', vender: 'Vender', equipamento: 'Bolsa', lanterna: 'Lanterna', loja: FOLK[this.who].name, igreja: FOLK.celeste.name, torre: 'Torre de Babel' }[name as string];
+    const head = { novo: 'Novo jogo', carregar: 'Carregar', opcoes: 'Opções', controles: 'Controles', combos: 'Skills', pausa: 'Pausa', capitulos: 'Capítulos', vender: 'Vender', equipamento: 'Bolsa', lanterna: 'Lanterna', loja: FOLK[this.who].name, igreja: FOLK.celeste.name, torre: 'Torre de Babel' }[name as string];
     if (head) s.append(el('h1', 'gotica', head));
     if (name === 'pausa') s.append(el('p', 'onde', this.host.where()));
     if (TRADE.has(name)) { s.classList.add('troca'); if (this.stack.length === 1 && name !== 'equipamento') { const { trade, says } = FOLK[this.who]; s.append(el('p', 'onde', `${trade}<q>${this.fresh ?? says[this.visits.get(this.who)! % says.length]}</q>`)); } s.append(el('div', 'bolsa'), el('div', 'soma')); }
@@ -548,6 +565,10 @@ export class Menu {
     s.append(...this.nodes);
   }
 
+  /** O espaço que ele já pediu uma vez para apagar. Sair da linha desdiz. */
+  private sure = -1;
+  /** Uma jornada em uma linha: onde parou, o que juntou, e quando. */
+  private told(j: Journey): string { return [this.host.place(j), `${j.gifts.length} de 3 dons`, ...(j.when ? [`guardada em ${dated(j.when)}`] : [])].join(' · '); }
   private refresh(): void {
     const write = (e: Element | null | undefined, html: string | undefined) => { if (e && html !== undefined && e.innerHTML !== html) e.innerHTML = html; }, { journey: j } = this.host;
     this.rows.forEach((r, i) => { const n = this.nodes[i]; write(n?.querySelector('.valor'), r.value?.()); write(n?.querySelector('.meio'), r.mid?.()); n?.classList.toggle('apagada', !!r.off?.()); });
@@ -601,6 +622,7 @@ export class Menu {
 
   private select(i: number): void {
     if (i === this.at) return;
+    this.sure = -1;
     if (this.at >= 0) this.host.sound('passaItem');
     this.nodes[this.at]?.classList.remove('on');
     this.at = i;

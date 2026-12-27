@@ -78,7 +78,7 @@ describe('terra aberta', () => {
     f.update(1 / 60, STILL);
     expect([f.stage, f.foes.length]).toEqual(['emboscada', camp.foes.length]);
     for (const foe of f.foes) expect(Math.hypot(foe.x - camp.x, foe.z - camp.z)).toBeLessThan(6);
-    const far = land.mark('saida-refugio');
+    const far = land.mark('refugio');
     Object.assign(f.hero, { x: far.x, z: far.z });
     f.update(1 / 60, STILL);
     expect([f.stage, f.foes.length, f.woken.has('velha')]).toEqual(['caminho', 0, false]);

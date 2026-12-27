@@ -6,7 +6,14 @@ import { lamp, part } from '../../models/lamps';
 import { DRY, HOUSES, VILLAGE } from '../../world/bosque';
 import { bare, column } from '../arena';
 import { LooseGlyphs } from '../../engine';
-import { FACING, HOUSE, type Site, wild } from './common';
+import { type Air, FACING, HOUSE, type Site, wild } from './common';
+
+/** Noite de chuva: é o ar que chega aos poucos em quem vem do Bosque. */
+export const VILA_AIR: Air = {
+  sun: { color: '#8fa8e6', intensity: 1.6, from: [-3.6, 4.2, 3.6] }, sky: { color: '#4f6cb0', ground: '#34364f', intensity: 0.44 }, fill: { color: '#4b67b8', intensity: 0.2 },
+  wet: 0.85, rain: 0.6, wind: [0.9, -0.5], fog: { density: 0.22, height: 0.9, patches: 0.6, color: '#7d92bd' },
+  grade: { saturation: 1.04, contrast: 1.08, light: [1.02, 1, 0.98], shadow: [0, 0.01, 0.035] }, shafts: 0.12, halos: 1, lamp: 0.8,
+};
 
 /** Monta a vila. `disc` é a mancha redonda de chão que o Bosque já sabe fazer. */
 export function rainVillage(site: Site, disc: (r: number, seed: number) => ReturnType<typeof bare>): void {

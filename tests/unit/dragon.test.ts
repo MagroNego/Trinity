@@ -11,7 +11,7 @@ import { blowOf, DRAGON_BLOWS, Fight, type Foe, FOES, type GameEvent, type Order
 import { bosqueLand as land } from '../../src/world/bosque';
 import { mina } from '../../src/world/mina';
 
-const STEP = 1 / 60, STILL: Orders = { x: 0, z: 0 }, G = FOES.dragao.gems!, place = { ...layPlace(LAYOUT), rounds: [] }, home = land.rounds.find((r) => r.id === 'coro')!.packs[0]!;
+const STEP = 1 / 60, STILL: Orders = { x: 0, z: 0 }, G = FOES.dragao.gems!, place = { ...layPlace(LAYOUT), rounds: [], fields: undefined }, home = land.rounds.find((r) => r.id === 'coro')!.packs[0]!;
 let f: Fight, dragon: Foe;
 beforeEach(() => {
   f = new Fight(place.start, 5, place);

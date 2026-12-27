@@ -55,6 +55,8 @@ export const SPOILS: Readonly<Record<FoeKind, Spoil>> = {
   dragao: { coins: 420, sparks: 1500, loot: 'adamantita', chance: 1, count: 3 },
   druida: { coins: 9, sparks: 48, loot: 'semente', chance: 0.32 },
   arvore: { coins: 6, sparks: 66, loot: 'casca', chance: 0.5 },
+  andarilho: { coins: 16, sparks: 130, loot: 'casca', chance: 0.7, rare: ['semente', 0.1] },
+  anciao: { coins: 44, sparks: 330, loot: 'casca', chance: 1, count: 2, rare: ['semente', 0.3] },
 };
 
 // ----------------------------------------------------------------------------------------------------- o que se compra
@@ -82,11 +84,13 @@ export const ITEMS = [
   { id: 'galho', kind: 'amuleto', name: 'Galho em brasa', about: 'Mirela não achou onde termina o osso e começa o fogo.', price: 2100, needs: { galhada: 14, brasa: 4 }, power: 0.3, crit: 0.04 },
   { id: 'estilhaco', kind: 'amuleto', name: 'Estilhaço do trono', about: 'Um pedaço do gelo onde ela desceu.', price: 3900, needs: { pluma: 2, ponta: 20 }, power: 0.38, magic: 0.1 },
   { id: 'lasca', kind: 'amuleto', name: 'Lasca que respira', about: 'Encostada no peito, ela acerta o passo do coração. Ou o contrário.', price: 6800, needs: { adamantita: 4, semente: 3 }, power: 0.44, crit: 0.05 },
+  { id: 'botao', kind: 'amuleto', name: 'Olho de botão', about: 'Um era dele. O outro ele nunca procurou.', price: 900, found: true, power: 0.2, crit: 0.06 },
   { id: 'cobre', kind: 'anel', name: 'Anel de cobre', about: 'Esquenta antes de um golpe chegar.', price: 190, guard: 0.07 },
   { id: 'sal', kind: 'anel', name: 'Anel de sal', about: 'Quem o usa sangra menos.', price: 900, needs: { ponta: 12 }, guard: 0.12 },
   { id: 'orvalho', kind: 'anel', name: 'Anel de orvalho', about: 'Uma gota que nunca escorreu, presa num aro.', price: 2300, needs: { gota: 6 }, guard: 0.14, moon: 0.2 },
   { id: 'vigilia', kind: 'anel', name: 'Anel da vigília', about: 'Forjado para quem fica de guarda a noite inteira.', price: 3400, needs: { placa: 12, selo: 2 }, guard: 0.18, life: 15 },
   { id: 'capataz', kind: 'anel', name: 'Anel do capataz', about: 'Por dentro está gravado: não contem a ninguém.', price: 3000, found: true, guard: 0.15, power: 0.08 },
+  { id: 'alianca', kind: 'anel', name: 'Aliança do Cobrador', about: 'Quente. São muitas, fundidas numa só.', price: 3600, found: true, guard: 0.2, power: 0.1 },
   { id: 'viagem', kind: 'armadura', name: 'Couro de viagem', about: 'Leve: não prende o ombro da foice.', price: 320, life: 25 },
   { id: 'lamelar', kind: 'armadura', name: 'Lamelar azulado', about: 'Placas pequenas, costuradas uma a uma.', price: 1400, needs: { placa: 10 }, life: 50, guard: 0.06 },
   { id: 'musgo', kind: 'armadura', name: 'Pele da barranca', about: 'Couro de urso, com o musgo ainda vivo.', price: 2600, needs: { couro: 8, placa: 6 }, life: 70, guard: 0.08 },
@@ -103,6 +107,7 @@ export const ITEMS = [
   { id: 'galope', kind: 'encaixe', name: 'Galope', about: 'O corte chega com o peso de quem vinha correndo.', price: 1900, needs: { galhada: 12, presa: 8 }, power: 0.08, heavy: 0.2 },
   { id: 'cantiga', kind: 'encaixe', name: 'Cantiga', about: 'A semente cantarola, e cada caído devolve vida e lua.', price: 3000, needs: { semente: 5 }, thirst: 5, moon: 0.25 },
   { id: 'picareta', kind: 'encaixe', name: 'Ponta de picareta', about: 'Gasta de um lado só, de tanto bater no mesmo lugar.', price: 3000, found: true, heavy: 0.35, crit: 0.06 },
+  { id: 'sabao', kind: 'encaixe', name: 'Sabão de cinza', about: 'Tira sangue. Não tira o resto.', price: 2400, found: true, thirst: 6, magic: 0.12 },
   { id: 'pressagio', kind: 'encaixe', name: 'Presságio', about: 'O corvo pousa antes do golpe.', price: 2000, needs: { presa: 18, ponta: 10 }, crit: 0.15 },
 ] as const satisfies readonly Item[];
 export type ItemId = (typeof ITEMS)[number]['id'];
@@ -142,7 +147,7 @@ export const PER_SKILL = {
   leech: 0.04, leechFrom: 3,
 } as const;
 /** Centelhas para sair do nível `level`. */
-export const toNext = (level: number): number => Math.round(82 * level ** 1.57);
+export const toNext = (level: number): number => Math.round(92 * level ** 1.66);
 
 export interface Journey {
   coins: number;
@@ -176,13 +181,16 @@ export interface Journey {
   pins: { x: number; z: number }[];
   /** O marco que o mapa aponta. */
   goal: string | null;
+  /** Quanto tempo já se jogou, em segundos, e quando foi guardada pela última vez. */
+  time: number;
+  when: number;
   /** As páginas abertas e fechadas. As regras estão em `diary.ts`. */
   diary: Diary;
   /** Onde parou, numa terra aberta. */
   spot: { id: string; x: number; z: number; heading: number } | null;
 }
 const each = <K extends string, V>(keys: readonly K[], v: V) => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, V>;
-export const freshJourney = (): Journey => ({ coins: 0, sparks: 0, level: 1, skills: each(ALL_SKILLS, 1), bag: each(LOOTS, 0), owned: [], worn: [], flasks: FLASK.start, pantry: { ...each(GOODS, 0), seiva: 3 }, quick: ['seiva', null], taken: { pocao: null, comida: null }, floor: 1, crowned: false, chests: [], gifts: [], heard: [], seen: [], found: [], pins: [], goal: null, diary: freshDiary(), spot: null });
+export const freshJourney = (): Journey => ({ time: 0, when: 0, coins: 0, sparks: 0, level: 1, skills: each(ALL_SKILLS, 1), bag: each(LOOTS, 0), owned: [], worn: [], flasks: FLASK.start, pantry: { ...each(GOODS, 0), seiva: 3 }, quick: ['seiva', null], taken: { pocao: null, comida: null }, floor: 1, crowned: false, chests: [], gifts: [], heard: [], seen: [], found: [], pins: [], goal: null, diary: freshDiary(), spot: null });
 /** O que cada dom dá a quem o carrega, além de fazer os caídos renderem mais. */
 export const GIFTS: Readonly<Record<string, { readonly name: string; readonly about: string; readonly life?: number; readonly moon?: number; readonly power?: number }>> = {
   bosque: { name: 'Outono', about: 'vida +20', life: 20 }, chuva: { name: 'Chuva', about: 'a lua enche 20% mais depressa', moon: 0.2 }, neve: { name: 'Calor', about: 'golpes 10% mais fortes', power: 0.1 },
@@ -198,6 +206,22 @@ export const CHESTS: Readonly<Record<string, Chest>> = {
   casa: { coins: 90, sparks: 12 }, mina: { coins: 360, sparks: 300 }, cisterna: { coins: 480, sparks: 450 }, pomar: { coins: 540, sparks: 550 } };
 /** Que arca é esta: a do lugar, ou uma das escondidas nele. */
 export const chestAt = (near: string, place: string): string => (near.startsWith('bau:') ? near.slice(4) : place);
+/** O que cada arena da terra entrega a quem a cala, uma vez só. */
+export const PRIZES: Readonly<Record<string, Chest>> = {
+  templo: { coins: 300, sparks: 600, item: 'botao' }, 'portao-sul': { coins: 700, sparks: 1600, item: 'sabao' }, 'lago-gelado': { coins: 1200, sparks: 3200, item: 'alianca' },
+};
+/** Uma arena vencida fica na jornada, e o prêmio dela entra na bolsa. Falso, se já era dele. */
+export function silence(j: Journey, field: string): boolean {
+  const inside = PRIZES[field], key = `arena:${field}`;
+  if (!inside || j.found.includes(key)) return false;
+  j.found.push(key);
+  j.coins += inside.coins;
+  j.sparks += inside.sparks;
+  if (inside.item && !j.owned.includes(inside.item)) j.owned.push(inside.item);
+  return true;
+}
+/** As arenas que ele já calou. */
+export const silenced = (j: Journey): string[] => j.found.filter((f) => f.startsWith('arena:')).map((f) => f.slice(6));
 export function openChest(j: Journey, id: string): boolean {
   const inside = CHESTS[id];
   if (!inside || j.chests.includes(id)) return false;
@@ -382,7 +406,6 @@ export function equip(j: Journey, kind: Kind, slot: number, id: ItemId | null): 
 
 /** Quantos pontos cabem no mapa. */
 export const PINS = 12;
-const PLACE = 'trinity.jornada.1';
 /** Junta o que foi guardado com uma jornada nova, campo a campo: um valor estragado não derruba o jogo nem dá o que não se ganhou. */
 export function restoreJourney(text: string | null): Journey {
   const j = freshJourney();
@@ -390,6 +413,8 @@ export function restoreJourney(text: string | null): Journey {
     const old = JSON.parse(text ?? '{}') as Partial<Journey>, whole = (v: unknown, low: number, high: number, or: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(high, Math.max(low, Math.floor(v))) : or);
     j.coins = whole(old.coins, 0, 1e7, 0);
     j.sparks = whole(old.sparks, 0, 1e7, 0);
+    j.time = whole(old.time, 0, 1e9, 0);
+    j.when = whole(old.when, 0, 9e15, 0);
     j.flasks = whole(old.flasks, 0, FLASK.most, FLASK.start);
     for (const g of GOODS) j.pantry[g] = whole(old.pantry?.[g], 0, LARDER.most, old.pantry ? 0 : j.pantry[g]);
     if (Array.isArray(old.quick)) j.quick = [0, 1].map((k) => (isGood(old.quick![k]) ? old.quick![k] : null)) as Journey['quick'];
@@ -418,5 +443,3 @@ export function restoreJourney(text: string | null): Journey {
   } catch { return freshJourney(); }
   return j;
 }
-export function loadJourney(): Journey { try { return restoreJourney(localStorage.getItem(PLACE)); } catch { return freshJourney(); } }
-export function saveJourney(j: Journey): void { try { localStorage.setItem(PLACE, JSON.stringify(j)); } catch { /* sem permissão: vale só agora */ } }

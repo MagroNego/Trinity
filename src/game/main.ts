@@ -6,17 +6,18 @@ import { FOLK, type NeighborId } from './folk';
 import { Pace } from './pace';
 import { PROFILES, type Quality } from './graphics';
 import { createGame, type Game } from './game';
-import { chestAt, CHESTS, consume, digest, GIFTS, itemOf, loadJourney, LOOT, might, openChest, saveJourney } from './journey';
+import { saves } from './saves';
+import { chestAt, CHESTS, consume, digest, GIFTS, itemOf, LOOT, might, openChest, PRIZES, silence, silenced } from './journey';
 import { type Good, LARDER, PANTRY } from './pantry';
 import { Sound } from './audio/sound';
-import { cardOf, type RealmId, REALMS } from './realms';
+import { cardOf, isRegion, type RealmId, REALMS } from './realms';
 import { floorOf, FLOORS } from './tower';
 import { Explorer } from './explore';
 import { Guide } from './guide';
 import { MapStage } from './mapstage';
 import { MapView } from './ui/map';
 import { Voice } from './ui/voice';
-import { bosqueLand } from '../world/bosque';
+import { arrival, bosqueLand, type Region, regionAt } from '../world/bosque';
 import { cisterna } from '../world/cisterna';
 import { mina } from '../world/mina';
 import { Land } from '../world/land';
@@ -50,7 +51,8 @@ const style = document.createElement('style');
 style.textContent = `@font-face { font-family: "Pirata One"; src: url(${gothic}) format("woff2"); }\n@font-face { font-family: "Fondamento"; src: url(${quill}) format("woff2"); }\n@font-face { font-family: "Letra do mundo"; src: url(${mono}) format("woff2"); }\n${css}`;
 document.head.append(style);
 
-const settings = load(), journey = loadJourney();
+const settings = load(), journey = saves.load();
+const NEXT = 'trinity.entra', again = (how: 'segue' | 'nova') => { try { sessionStorage.setItem(NEXT, how); } catch { /* fica no título */ } location.reload(); };
 /** O que o programa pede ao abrir: rodar fora do navegador e com que perfil de imagem. */
 const asked = new URLSearchParams(location.search), profile = asked.get('perfil');
 if (profile && profile in PROFILES && (settings.quality === 'sua' ? false : settings.quality !== profile)) { settings.quality = profile as Quality; settings.graphics = { ...PROFILES[profile as Quality] }; }
@@ -92,7 +94,7 @@ async function start(): Promise<Game> {
   const sound = new Sound(settings.sound);
   void sound.load();
   voice.onLetter = () => sound.play('passaItem', 0.5);
-  const explorer = new Explorer(journey, (lines) => voice.say(lines), () => saveJourney(journey));
+  const explorer = new Explorer(journey, (lines) => voice.say(lines), () => saves.save(journey));
   /** O que acontece daqui a pouco, no relógio do jogo. */
   let later: { t: number; run: () => void }[] = [];
   const after = (t: number, run: () => void) => { later.push({ t, run }); };
@@ -101,22 +103,21 @@ async function start(): Promise<Game> {
   let walking = false;
   const busy = () => fight.fighting || (!!fight.boss && fight.boss.state !== 'vencida') || fight.stage === 'onda' || fight.stage === 'pausa' || fight.stage === 'derrota';
   const map = new MapView(engine.layers.detail.atlas, {
-    journey, known: (m) => explorer.known(m), sound: (name) => sound.play(name), changed: () => saveJourney(journey), close: () => shutMap(), task: () => explorer.task(), asked: (m) => explorer.asked(m), gifts: () => explorer.gifts(),
+    journey, known: (m) => explorer.known(m), sound: (name) => sound.play(name), changed: () => saves.save(journey), close: () => shutMap(), task: () => explorer.task(), asked: (m) => explorer.asked(m), gifts: () => explorer.gifts(),
     sharp: () => settings.graphics.keen, lit: (m) => explorer.rested(m), path: (a, b) => explorer.path(bosqueLand, a, b),
-    // De onde quer que ele esteja, menos no meio de uma luta: até uma fogueira acesa, o Refúgio ou a praça onde já esteve.
+    // De onde quer que ele esteja, menos no meio de uma luta: até uma fogueira acesa ou o Refúgio.
     passage(m) {
-      if (m.kind !== 'pouso' && m.kind !== 'torre' && m.id !== 'saida-vila') return null;
+      if (m.kind !== 'pouso' && m.kind !== 'torre') return null;
       if (m.kind === 'pouso' && !explorer.rested(m)) return { ok: false, why: 'apagada: passe perto dela para acendê-la' };
-      if (m.id === 'saida-vila' && REALMS.findIndex((r) => r.id === settings.reached) < 1) return { ok: false, why: 'chegue lá a pé uma vez' };
       if (busy()) return { ok: false, why: 'não dá para se teleportar no meio de uma luta' };
-      if (m.kind === 'torre' ? game.worlds.id === 'refugio' : m.kind === 'pouso' && fight.place.land === bosqueLand && Math.hypot(m.x - fight.hero.x, m.z - fight.hero.z) < 5) return { ok: false, why: 'você já está aqui' };
+      if (fight.place.land === bosqueLand && Math.hypot(m.x - fight.hero.x, m.z - fight.hero.z) < (m.kind === 'torre' ? 10 : 5)) return { ok: false, why: 'você já está aqui' };
       return { ok: true, why: '' };
     },
     travel(m) {
       shutMap();
       sound.play('passagem');
-      const id: RealmId = m.kind === 'torre' ? 'refugio' : m.id === 'saida-vila' ? 'vila' : 'bosque';
-      void cinema.cross(LOOKS[id], () => { tally = freshTally(); enter(id, null, id === 'bosque' ? { x: m.x, z: m.z + 1.2, heading: Math.PI / 4 } : null); if (id === 'bosque') after(0.5, () => { game.effects.ring('lua', fight.hero.x, fight.hero.z, 2.4, 0.6); game.effects.burst('luar', fight.hero.x, 0.2, fight.hero.z); }); });
+      const at = m.kind === 'torre' ? arrival('refugio') : { x: m.x, z: m.z + 1.2, heading: Math.PI / 4 }, there = regionAt(at.x, at.z);
+      void cinema.cross(LOOKS[there], () => { tally = freshTally(); enter('bosque', at); after(0.5, () => { game.effects.ring('lua', fight.hero.x, fight.hero.z, 2.4, 0.6); game.effects.burst('luar', fight.hero.x, 0.2, fight.hero.z); }); });
     },
     walk() {
       if (fight.place.land !== bosqueLand) return 'só dá para ir andando na terra aberta';
@@ -152,7 +153,7 @@ async function start(): Promise<Game> {
   let backdrop: RealmId = 'vila', since = 0, waiting = 0;
   /** A interface toma as cores do lugar que está na tela. */
   const wear = (id: RealmId) => { sound.scene(id); skin.look = LOOKS[id]; document.documentElement.style.setProperty('--lugar', `rgb(${skin.look.accent.map((v) => Math.round(v * 255)).join(' ')})`); };
-  const pose = (id: RealmId) => { backdrop = id; game.travel(id); game.pose(); wear(id); since = 0; };
+  const pose = (id: RealmId) => { backdrop = id; game.travel(id); game.pose(id); wear(id); since = 0; };
   const look = (screen: ScreenName, at: number) => {
     if (playing) {
       // No equipamento a câmera chega perto dele, como chega de quem conversa.
@@ -172,31 +173,42 @@ async function start(): Promise<Game> {
   const closeMenu = () => { facing = null; menu.close(); input.menu = false; input.release(); setLens(0); };
   /** Depois de chegar numa terra aberta: se cair, acorda na fogueira acesa mais perto dali. */
   const settleIn = () => { const { land } = fight.place, m = land instanceof Land ? explorer.hearth(land, fight.hero.x, fight.hero.z) : null; if (m) fight.wakeAt({ x: m.x, z: m.z + 1.2, heading: Math.PI / 4 }); };
-  /** `from` é o lugar de onde ele vem a pé: numa terra aberta, chega pela estrada certa. */
-  const enter = (id: RealmId, from: string | null = null, at: { x: number; z: number; heading: number } | null = null) => {
-    const here = game.worlds.id === id && playing;
+  /** A parte da terra em que ele está, e as que já se apresentaram desde que o jogo abriu. */
+  let region: Region | null = null;
+  const met = new Set<Region>();
+  /** Ele entrou noutra parte da terra: mudam as cores da tela e a música, e na primeira vez o lugar diz o nome. */
+  const cross = (to: Region, quiet = false) => {
+    region = to;
+    skin.look = LOOKS[to];
+    document.documentElement.style.setProperty('--lugar', `rgb(${skin.look.accent.map((v) => Math.round(v * 255)).join(' ')})`);
+    sound.region(to);
+    if (to !== 'refugio' && settings.reached !== to) { settings.reached = to; save(settings); }
+    if (!met.has(to)) { met.add(to); if (!quiet) cinema.chapter(cardOf(to)); }
+    explorer.arrived(to);
+    if (to === 'passo' && !journey.gifts.includes('neve')) after(4.6, () => explorer.say('passo'));
+  };
+  /** Vai para um lugar. Sem `at`, uma parte da terra é onde se chega nela, e a terra inteira (`bosque`) é onde ele parou. */
+  const enter = (id: RealmId, at: { x: number; z: number; heading: number } | null = null, fresh = false) => {
+    const here = game.worlds.id === (isRegion(id) ? 'bosque' : id) && playing;
     climbing = null;
     walking = false;
     later = [];
     voice.hush();
-    // Numa terra aberta ele volta para onde parou, ou entra pela estrada por onde veio.
-    const road = id === 'bosque' ? bosqueLand.marks.find((m) => m.id === `saida-${from}`) : undefined, mid = bosqueLand.at(0, 100);
-    game.travel(id, at ? at : road ? { x: road.x, z: road.z, heading: Math.atan2(mid.x - road.x, mid.z - road.z) } : journey.spot?.id === id ? journey.spot : null);
+    const spot = at ?? (isRegion(id) ? (id === 'bosque' && !fresh && journey.spot?.id === 'bosque' ? bosqueLand.stand(journey.spot, 0.4) : id === 'bosque' ? null : arrival(id)) : null);
+    game.travel(id, spot && { heading: journey.spot?.heading ?? 0, ...spot });
     settleIn();
     // A maquete do mapa leva meio segundo para montar: aqui, com a cortina fechada, ninguém o sente.
-    if (id === 'bosque') stage.prepare();
+    if (isRegion(id)) stage.prepare();
     wear(id);
     const chapter = REALMS.find((r) => r.id === id);
-    if (chapter) { settings.reached = chapter.id; save(settings); }
+    if (chapter && !isRegion(id)) { settings.reached = chapter.id; save(settings); }
     playing = true;
     over = false;
     closeMenu();
     cinema.clear();
-    // De uma fogueira a outra da mesma terra não há capítulo novo.
-    if (!(at && here)) cinema.chapter(cardOf(id));
-    explorer.arrived(id);
-    if (id === 'passo' && !journey.gifts.includes('neve')) after(4.6, () => explorer.say('passo'));
-    if (id === 'bosque') after(4.6, () => { if (explorer.say('bosque')) explorer.say('mapa'); });
+    if (isRegion(id)) { const to = regionAt(fight.hero.x, fight.hero.z); met.add(to); cross(to, true); if (!(at && here)) cinema.chapter(cardOf(to)); }
+    else { region = null; cinema.chapter(cardOf(id)); explorer.arrived(id); }
+    if (isRegion(id)) after(4.6, () => { if (explorer.say('bosque')) explorer.say('mapa'); });
   };
   const toTitle = () => { playing = over = false; climbing = null; cinema.clear(); input.menu = true; lens = 1; pose('bosque'); applied(); menu.open('titulo'); };
   /** Com quem ele fala agora. */
@@ -207,7 +219,7 @@ async function start(): Promise<Game> {
       const at = chestAt(id, fight.place.id), inside = CHESTS[at]!;
       if (at === 'mina-ninho' && fight.foes.some((f) => f.kind === 'dragao' && f.state !== 'morto')) { hud.tell('não com ele aqui'); return; }
       if (!openChest(journey, at)) return;
-      saveJourney(journey);
+      saves.save(journey);
       sound.play('compra');
       hud.tell([`${inside.coins} moedas e ${inside.sparks} centelhas`, ...(inside.loot ?? []).map(([l, n]) => `${n} ${(n > 1 ? LOOT[l].many : LOOT[l].name).toLowerCase()}`), ...(inside.item ? [itemOf(inside.item).name] : [])].join('\n'), 4.5);
       return;
@@ -217,9 +229,8 @@ async function start(): Promise<Game> {
     if (id === 'arvore' || id === 'seco' || id === 'degelo') { reap(id); return; }
     if (id === 'mirante') { if (!voice.busy) explorer.say('mirante', true); explorer.survey(bosqueLand); sound.play('passagem'); return; }
     if (id === 'roda') { if (cisterna.level !== cisterna.want) return; cisterna.turn(); sound.play('porta'); sound.splash(2, 0); hud.tell(cisterna.want ? 'a água sobe' : 'a água desce'); if (!explorer.say('roda') && !cisterna.want) explorer.say('fundo'); return; }
-    if (id === 'portao') { if (cisterna.gate) return; cisterna.gate = true; journey.found.push('portao-cisterna'); saveJourney(journey); sound.play('porta'); hud.tell('o portão se abre'); return; }
+    if (id === 'portao') { if (cisterna.gate) return; cisterna.gate = true; journey.found.push('portao-cisterna'); saves.save(journey); sound.play('porta'); hud.tell('o portão se abre'); return; }
     if (id === 'trancado') { hud.tell(cisterna.gate ? 'o portão está aberto' : 'só abre do outro lado'); return; }
-    if (id === 'lua') { const to = settings.reached ?? 'bosque'; void cinema.cross(LOOKS[to], () => { tally = freshTally(); enter(to); }); return; }
     facing = fight.place.folk!.find((p) => p.id === id)!;
     input.menu = true;
     input.release();
@@ -236,7 +247,7 @@ async function start(): Promise<Game> {
     sound.play('colhe');
     spoils.proclaim(name, { x: tree.x, z: tree.z }, up, game.spot, hud.cell);
     for (const [k, word] of words.entries()) after(0.35 + 0.3 * k, () => { const a = k * 1.9; spoils.pull(word, { x: tree.x + 2.4 * Math.cos(a), z: tree.z + 2.4 * Math.sin(a) }, 1 + 0.8 * (k % 3), game.spot, hud.cell); sound.play('colhe', 0.6); });
-    after(2.3, () => { journey.gifts.push(gift); delve(); journey.goal = null; journey.sparks += 200; explorer.leaf(); saveJourney(journey); fight.might = might(journey); sound.play('passagem'); game.effects.flash('#ffd9a0', h.x, 1.4, h.z, 30, 1.4); game.effects.ring('lua', h.x, h.z, 9, 1.6); explorer.say(`dom:${gift}`); hud.tell(`${GIFTS[gift]!.name}: ${GIFTS[gift]!.about}`); });
+    after(2.3, () => { journey.gifts.push(gift); delve(); journey.goal = null; journey.sparks += 200; explorer.leaf(); saves.save(journey); fight.might = might(journey); sound.play('passagem'); game.effects.flash('#ffd9a0', h.x, 1.4, h.z, 30, 1.4); game.effects.ring('lua', h.x, h.z, 9, 1.6); explorer.say(`dom:${gift}`); hud.tell(`${GIFTS[gift]!.name}: ${GIFTS[gift]!.about}`); });
   };
   const pause = () => { if (map.open) shutMap(); if (!playing || cinema.busy || menu.now) return; input.menu = true; input.release(); setLens(1); menu.open('pausa'); };
   /** O herói refeito pelo que veste, sabe e comeu. Vida a mais já vem cheia; vida a menos não o derruba. */
@@ -247,31 +258,34 @@ async function start(): Promise<Game> {
     if (journey.pantry[id] < 1) return `sem ${name.toLowerCase()}: Firmina faz no Refúgio`;
     if (heal) { const why = fight.noHeal(); if (why) return why === 'cheia' ? 'a vida está inteira' : why === 'tempo' ? `a próxima só em ${Math.ceil(fight.sip)} s` : 'tarde demais'; fight.heal(heal, LARDER.sip); }
     consume(journey, id);
-    saveJourney(journey);
+    saves.save(journey);
     remake();
     sound.play('gole');
     game.sip(id);
     hud.tell(`${name}: ${goodText(id)}`, 2.6);
     return null;
   };
+  const start = (id: RealmId, fresh = false) => { void cinema.cross(LOOKS[id], () => { tally = freshTally(); enter(id, null, fresh); }); };
   const menu = new Menu(ui, settings, input, {
     look, apply: applied, sound: (name) => sound.play(name), tally: () => tally, journey, ending: () => (floorOf(game.worlds.id) ? 'O topo é seu' : 'A lua venceu'), resting: () => fight.stage === 'refugio',
-    changed() { saveJourney(journey); fight.might = might(journey); fight.flasks = journey.flasks; if (fight.stage === 'refugio') fight.hero.life = fight.might.life; else fight.hero.life = Math.min(fight.hero.life, fight.might.life); },
-    where() { const r = cardOf(game.worlds.id), { stage, wave: n, place } = fight; return `${r.name}  ·  ${fight.boss ? fight.boss.guard.name : stage === 'onda' || stage === 'pausa' ? `onda ${n + 1} de ${place.waves.length}` : stage === 'passagem' ? 'a passagem está aberta' : stage === 'refugio' ? 'ninguém luta aqui' : 'a caminho'}`; },
+    changed() { saves.save(journey); fight.might = might(journey); fight.flasks = journey.flasks; if (fight.stage === 'refugio') fight.hero.life = fight.might.life; else fight.hero.life = Math.min(fight.hero.life, fight.might.life); },
+    where() { const r = cardOf(region ?? game.worlds.id), { stage, wave: n, place } = fight; return `${r.name}  ·  ${fight.boss ? fight.boss.guard.name : stage === 'onda' || stage === 'pausa' ? `onda ${n + 1} de ${place.waves.length}` : stage === 'passagem' ? 'a passagem está aberta' : stage === 'refugio' ? 'ninguém luta aqui' : 'a caminho'}`; },
     use: (id) => { const why = take(id); if (why) hud.tell(why); return why; }, mark: (k) => hud.markQuick(k),
     meet: (id) => explorer.meet(id), leaf: () => sound.play('folha'),
     hero: () => game.spot(facing ?? undefined), body: () => game.body(), show: (item, x, y) => game.showcase(item, x, y),
-    start(id) { void cinema.cross(LOOKS[id], () => { tally = freshTally(); enter(id); }); },
+    start, place: (j) => cardOf(j.spot ? regionAt(j.spot.x, j.spot.z) : 'bosque').name,
     resume: closeMenu,
+    // Outra jornada é outro começo: a página recarrega e entra direto nela.
+    load(slot) { if (slot === saves.now) { start('bosque'); return; } saves.take(slot); again('segue'); },
+    begin(slot) { saves.begin(slot); settings.reached = null; save(settings); again('nova'); },
     retry() { void cinema.cross(skin.look, () => { if (over && fight.stage === 'vitoria') tally = freshTally(); over = false; cinema.clear(); game.retry(); closeMenu(); if (fight.place.land && fight.stage === 'caminho') { voice.hush(); after(1.2, () => explorer.say('queda')); } }); },
-    leave() { void cinema.cross(LOOKS[settings.reached ?? 'vila'], toTitle); },
+    leave() { void cinema.cross(LOOKS[settings.reached ?? 'bosque'], toTitle); },
   });
   game.onCross = (to) => {
-    // Vencido um capítulo, a passagem dá no refúgio; de lá se segue para o próximo.
-    const next = REALMS.find((r) => r.id === to), place = next ? 'refugio' : to, n = floorOf(to);
+    const n = floorOf(to);
     // De um andar ao outro se sobe pela escada de fora.
     if (n > 1 && floorOf(game.worlds.id)) { void cinema.cross(LOOKS[to], () => { cinema.clear(); wear(to); game.ascend(n); climbing = to; }); return; }
-    void cinema.cross(LOOKS[place], () => { if (next) { settings.reached = next.id; save(settings); } enter(place); });
+    void cinema.cross(LOOKS[to], () => enter(to));
   };
   /** O andar para onde ele está subindo. */
   let climbing: RealmId | null = null;
@@ -280,6 +294,7 @@ async function start(): Promise<Game> {
   /** A descida da mina se abre com o outono colhido, e as paredes que ele já derrubou continuam no chão. */
   const delve = () => mina.reset(journey.gifts.includes('bosque'), journey.found);
   delve();
+  for (const field of silenced(journey)) fight.won.add(field);
   game.worlds.onBorder = (place, k, rain) => sound.border(place, k, rain);
   game.worlds.freed = (id) => journey.gifts.includes(id);
   hud.emptied = game.worlds.opened = (id) => journey.chests.includes(id);
@@ -291,8 +306,8 @@ async function start(): Promise<Game> {
   input.onRaw = (code) => (map.open ? map.raw(code) : menu.raw(code));
   input.onButton = (i) => (map.open ? map.button(i) : menu.button(i));
   input.onStep = (s) => { if (map.open) map.key(s === 'sim' ? 'confirma' : s === 'volta' || s === 'pausa' ? 'volta' : s); else step(s); };
-  /** Numa masmorra o mapa é o da terra de fora, com ele na porta por onde entrou. Nos vizinhos, com ele na estrada que leva até lá. */
-  const whereOnMap = () => { const h = fight.hero, { land } = fight.place; return land instanceof Land ? { land, at: h } : { land: bosqueLand, at: { heading: 0, ...(game.worlds.id === 'bosque' ? journey.spot ?? bosqueLand.mark('lago') : bosqueLand.mark(game.worlds.id === 'refugio' || floorOf(game.worlds.id) ? 'saida-refugio' : 'saida-vila')) } }; };
+  /** Numa masmorra o mapa é o da terra de fora, com ele na porta por onde entrou. Na torre, com ele no Refúgio; na arena da lua, na escadaria. */
+  const whereOnMap = () => { const h = fight.hero, { land } = fight.place; return land instanceof Land ? { land, at: h } : { land: bosqueLand, at: { heading: 0, ...(game.worlds.id === 'bosque' ? journey.spot ?? bosqueLand.mark('lago') : bosqueLand.mark(floorOf(game.worlds.id) ? 'refugio' : 'escadaria')) } }; };
   input.onMap = () => {
     if (map.open) return shutMap();
     if (!playing || climbing || cinema.busy || menu.now) return;
@@ -319,12 +334,16 @@ async function start(): Promise<Game> {
   addEventListener('blur', pause);
   addEventListener('resize', () => { applied(); skin.resize(); hud.resize(skin); menu.fit(); map.resize(skin.width, skin.height, devicePixelRatio || 1); });
 
+  /** O que fazer depois de recarregar por ter trocado de jornada: entrar nela, sem passar pelo título. */
+  const next = (() => { try { const n = sessionStorage.getItem(NEXT); sessionStorage.removeItem(NEXT); return n; } catch { return null; } })();
   const query = new URLSearchParams(location.search), wave = query.get('onda'), chapter = (query.get('capitulo') ?? (wave === null ? '' : 'lua')) as RealmId;
-  if (chapter in LOOKS) { game.travel(chapter); wear(chapter); playing = true; explorer.arrived(chapter); closeMenu(); if (wave !== null) game.skipTo(Number(wave)); } else toTitle();
+  if (chapter in LOOKS) { game.travel(chapter); wear(chapter); playing = true; if (isRegion(chapter)) { met.add(chapter); cross(chapter, true); } else explorer.arrived(chapter); closeMenu(); if (wave !== null) game.skipTo(Number(wave)); } else toTitle();
+  if (next && !(chapter in LOOKS)) start('bosque', next === 'nova');
 
   // ------------------------------------------------------------------------------------------------------- o relógio
   let last = performance.now(), shown = 0, drawn = 1, stats = '';
   const play = (dt: number) => {
+    if (!menu.now) journey.time += dt;
     // Com o fim na tela, a cena segue viva, mas ninguém manda no herói.
     let first = menu.now ? (input.release(), STILL) : input.orders((x, y) => engine.camera.groundDirection(x, y), (x, y) => game.under(x, y));
     if (walking) {
@@ -347,18 +366,27 @@ async function start(): Promise<Game> {
         if (e.type === 'chefe') cinema.letterbox(true);
         else if (e.type === 'pouso') { if (fight.stage === 'descida') cinema.boss(fight.boss!.guard); }
         else if (e.type === 'queda') tally.falls++;
+        else if (e.type === 'dominio') {
+          const prize = PRIZES[e.field];
+          if (prize && silence(journey, e.field)) hud.tell([`${prize.coins} moedas e ${prize.sparks} centelhas`, ...(prize.item ? [itemOf(prize.item).name] : [])].join('\n'), 5);
+          explorer.leaf();
+          saves.save(journey);
+          explorer.say('arena');
+        }
         else if (e.type === 'conversa') talk(e.id);
         else if (e.type === 'volta') explorer.say('despenca');
         else if (e.type === 'porta' && !cinema.busy) {
           const { to } = e;
-          if (to === 'vila' || to === 'refugio' || to === 'bosque') { const from = game.worlds.id; void cinema.cross(LOOKS[to], () => { tally = freshTally(); enter(to, from); }); }
+          // A escadaria leva para fora desta terra, e de volta a ela, no pé dos degraus.
+          if (to === 'lua') { const { after: need } = fight.place.doors!.find((d) => d.to === 'lua')!; if (need && !fight.won.has(need)) { sound.play('nega'); continue; } void cinema.cross(LOOKS.lua, () => { tally = freshTally(); enter('lua'); }); }
+          else if (to === 'passo') { const foot = bosqueLand.mark('escadaria'), p = bosqueLand.from(foot.x, foot.z); void cinema.cross(LOOKS.passo, () => { tally = freshTally(); enter('passo', { ...bosqueLand.at(p.u, p.v + 2.4), heading: Math.PI / 4 }); }); }
           else { sound.play('porta'); void cinema.cross(skin.look, () => { voice.hush(); game.through(to); sound.scene(to === 'fora' ? game.worlds.id : to, game.worlds.id); if (to === 'mina' || to === 'cisterna' || to === 'pomar') after(1.2, () => explorer.say(to === 'mina' && mina.deep ? 'mina-funda' : to)); }); }
         }
         else if (e.type === 'avisa' && e.foe.kind === 'dragao') { explorer.say('ninho');
         }
         else if (e.type === 'senta' && fight.place.land) explorer.sit(fight);
         // Vencer um andar abre o seguinte, mesmo que ele não suba agora.
-        else if (e.type === 'vitoria') { const n = floorOf(game.worlds.id); if (n) { journey.floor = Math.min(FLOORS.length, Math.max(journey.floor, n + 1)); if (n === FLOORS.length) journey.crowned = true; explorer.leaf(); saveJourney(journey); } }
+        else if (e.type === 'vitoria') { const n = floorOf(game.worlds.id); if (n) { journey.floor = Math.min(FLOORS.length, Math.max(journey.floor, n + 1)); if (n === FLOORS.length) journey.crowned = true; explorer.leaf(); saves.save(journey); } }
         else if ((e.type === 'golpe' || (e.type === 'solta' && e.n === 0)) && fight.place.id === 'mina') {
           const wall = mina.knock(fight.hero, fight.hero.heading);
           if (!wall) continue;
@@ -368,22 +396,23 @@ async function start(): Promise<Game> {
           if (!wall.fell) continue;
           game.effects.burst('cristal', wall.at.x, 0.8, wall.at.z);
           journey.found.push(wall.zone);
-          saveJourney(journey);
+          saves.save(journey);
           explorer.say('parede');
         }
         else if (e.type === 'morte') explorer.slew(e.foe.kind, e.foe.post?.round.id);
         // Guardado a cada queda: fechar a página no meio da luta não perde nada.
-        else if (e.type === 'bebeu') { journey.flasks = fight.flasks; saveJourney(journey); }
-        else if (e.type === 'coleta') { for (const d of e.drops) { journey.coins += d.coins; journey.sparks += d.sparks; if (d.loot) journey.bag[d.loot] += d.count; } for (const l of new Set(e.drops.flatMap((d) => d.loot ?? []))) explorer.gathered(l); saveJourney(journey); }
+        else if (e.type === 'bebeu') { journey.flasks = fight.flasks; saves.save(journey); }
+        else if (e.type === 'coleta') { for (const d of e.drops) { journey.coins += d.coins; journey.sparks += d.sparks; if (d.loot) journey.bag[d.loot] += d.count; } for (const l of new Set(e.drops.flatMap((d) => d.loot ?? []))) explorer.gathered(l); saves.save(journey); }
       }
       // O que ele comeu e bebeu passa com o tempo de jogo, e não com o dos menus.
       const spent = digest(journey, part);
-      if (spent.length) { remake(); saveJourney(journey); hud.tell(`acabou: ${spent.map((g) => PANTRY[g].name.toLowerCase()).join(' e ')}`, 2.4); }
+      if (spent.length) { remake(); saves.save(journey); hud.tell(`acabou: ${spent.map((g) => PANTRY[g].name.toLowerCase()).join(' e ')}`, 2.4); }
       for (const l of later) l.t -= part;
       const due = later.filter((l) => l.t <= 0);
       later = later.filter((l) => l.t > 0);
       for (const l of due) l.run();
       explorer.update(part, fight);
+      if (region && fight.place.land === bosqueLand) { const to = regionAt(fight.hero.x, fight.hero.z); if (to !== region && !fight.fighting) cross(to); }
       for (const name of game.worlds.now.heard?.splice(0) ?? []) sound.play(name);
       first = { x: first.x, z: first.z, run: first.run, holding: first.holding, keep: first.keep, guard: first.guard, brace: first.brace, look: first.look };
       dt -= part;

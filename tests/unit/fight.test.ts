@@ -6,8 +6,8 @@ import { ARENA, CHECKPOINT, fromCenter, GATE, keepIn, keepNear, LEASH, offPath, 
 import { VALKYRIE_GUARD } from '../../src/game/guardians';
 import { layPlace } from '../../src/game/realms/common';
 import { LAYOUT as BOSQUE } from '../../src/game/realms/bosque';
-import { LAYOUT as PASSO } from '../../src/game/realms/passo';
-import { LAYOUT as VILA } from '../../src/game/realms/vila';
+import { STREET } from '../street';
+import { MOON as MOON_ROAD } from '../../src/game/place';
 import { AIR, BOSS, CHARGE, CUT, DASH, type Boss, EVADE, FERVOR, Fight, type Foe, FOES, type GameEvent, HASTE, HERO, HURL, lastCut, MARK, MOONLIT, type Orders, PARRY, RIFT, RIPOSTE, RIP, SLASHES, SPELLS, WAVES } from '../../src/game/rules';
 
 const START = { x: -2.4, z: 7, heading: 0 }, STILL: Orders = { x: 0, z: 0 }, STEP = 1 / 60;
@@ -629,9 +629,9 @@ describe('partida inteira', () => {
 });
 
 describe('capítulos', () => {
-  const places = [BOSQUE, VILA, PASSO].map((l) => layPlace(l));
-  it('em todos dá para ir do começo à passagem, lutando, em qualquer sorte', () => {
-    for (const place of places) for (const seed of [1, 5, 9]) {
+  const places = [layPlace(STREET), MOON_ROAD, ...layPlace(BOSQUE).fields!];
+  it('num corredor com arena dá para ir do começo à passagem, lutando, em qualquer sorte', () => {
+    for (const place of [places[0]!]) for (const seed of [1, 5, 9]) {
       const f = new Fight(place.start, seed, place), bot = createBot();
       let t = 0;
       for (; t < 150 && !['travessia', 'derrota'].includes(f.stage); t += STEP) f.update(STEP, bot(f));

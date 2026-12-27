@@ -18,10 +18,11 @@ import { VINE_MATERIAL, Vines } from './vines';
 import { Ghosts } from './ghosts';
 import { applyGraphics, fitLetters, type Graphics, PROFILES } from './graphics';
 import { ELEMENTS, type Guardian, VALKYRIE_GUARD } from './guardians';
-import { type Beyond, type Door, fromCenter, THRONE, toWall } from './place';
+import { arrival } from '../world/bosque';
+import { type Beyond, type Door, fromCenter, type Place, THRONE, toWall } from './place';
 import { Puppet } from './puppet';
 import { Sips } from './sip';
-import { createWorlds, type RealmId, REALMS, type Worlds } from './realms';
+import { createWorlds, isRegion, type RealmId, type Worlds } from './realms';
 import { FACING } from './realms/common';
 import { floorOf, FLOORS } from './tower';
 import { camp, CAMP_MATERIALS, HEARTH } from '../models/camp';
@@ -79,7 +80,7 @@ export interface Game {
   /** Um pé do herói bateu no chão, na hora em que a animação o põe lá. `wet`, se foi dentro d'água. */
   onStep: (foot: 0 | 1, wet: boolean) => void;
   /** Fundo de menu: põe o herói parado no melhor ponto do lugar atual, de frente para quem olha. */
-  pose(): void;
+  pose(region?: string): void;
   /** Fundo de menu: só o ar e o corpo, sem luta. */
   idle(dt: number): void;
   /** Ele toma uma poção ou come: o gesto e a cor dela. */
@@ -379,6 +380,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       case 'estouro': for (const m of e.stars.marks) { effects.burst('corte', m.target.x + m.dx, isFoe(m.target) ? 0.9 : 1.7, m.target.z + m.dz); } if (e.stars.marks[0]) { const { target } = e.stars.marks[0]; effects.flash('#a9c4ff', target.x, 1.6, target.z, 14, 0.35); } break;
       case 'lua': effects.moonfall(e.moon); break;
       case 'impacto-lua': effects.moonHit(e.moon); break;
+      case 'dominio': effects.ring('lua', e.x, e.z, 8, 1.2); effects.burst('luar', e.x, 0.4, e.z); effects.flash('#a9c4ff', e.x, 2, e.z, 18, 0.9); break;
       case 'passagem': effects.ring('lua', e.x, e.z, 5, 0.9); effects.burst('luar', e.x, 0.4, e.z); effects.flash('#a9c4ff', e.x, 2, e.z, 18, 0.9); break;
       case 'travessia': effects.burst('luar', h.x, 0.3, h.z); effects.flash('#a9c4ff', h.x, 1.6, h.z, 22, 0.6); if (game.next) game.onCross(game.next); break;
       case 'perigo': if (e.hazard.kind === 'chuva') effects.warnCircle(e.hazard.x, e.hazard.z, e.hazard.radius, e.hazard.fuse); break;
@@ -720,6 +722,10 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     effects.lay(fight.drops, pace);
     sparkle(pace);
     closing = MathUtils.clamp(closing + (fight.closed && fight.stage !== 'vitoria' && fight.stage !== 'refugio' ? pace : -pace) / 0.5, 0, 1);
+    // Mais perto de outra arena da terra: o portão e o chefe passam a ser os dela.
+    // Vale também para quem já cai dentro da arena, com o portão fechando no mesmo passo.
+    if (fight.place !== ground) { ground = fight.place; if (ground.fields) { gate.stand(ground); crown(ground.boss); } }
+    if (fight.boss && queen.guard !== fight.boss.guard) crown(fight.boss.guard);
     gate.grow(closing);
     crossing = MathUtils.clamp(crossing + (fight.passage !== 'fechada' || fight.stage === 'travessia' || fight.stage === 'refugio' ? pace : -pace) / 0.8, 0, 1);
     const { grade } = worlds.now.air;
@@ -792,6 +798,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       camera.target.add(camera.groundDirection(1, 0, side).multiplyScalar(Math.sin(t * 1.3) * effects.shake * graphics.shake)).add(side.set(0, Math.cos(t * 1.7) * effects.shake * graphics.shake, 0));
     }
   };
+  let ground: Place | null = null;
   let opened = 0, sight: { zoom: number } | null = null;
 
   const settle = () => {
@@ -868,7 +875,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     get hood() { return hood?.want ?? false; }, set hood(on) { if (hood) hood.want = on; },
     get closeness() { return near.want; }, set closeness(v) { if (v === near.want) return; near.want = v; applyGraphics(engine, graphics, worlds.now.air, lens, v); },
     get graphics() { return graphics; },
-    get next() { const i = REALMS.findIndex((r) => r.id === worlds.id), n = floorOf(worlds.id); return n ? FLOORS[n]?.id ?? null : i < 0 ? null : REALMS[i + 1]?.id ?? null; },
+    get next() { return FLOORS[floorOf(worlds.id)]?.id && floorOf(worlds.id) ? FLOORS[floorOf(worlds.id)]!.id : null; },
     onCross: (to) => game.travel(to),
     onSplash: () => {}, onStep: () => {},
     setGraphics(g, open = 0) { graphics = g; lens = open; demo.sun.castShadow = g.shadows; applyGraphics(engine, g, worlds.now.air, open, near.want); },
@@ -915,8 +922,13 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       engine.camera.yaw = FACING;
       const realm = worlds.enter(id);
       fight.travel(realm.place);
-      if (at) Object.assign(fight.hero, { x: at.x, z: at.z, heading: at.heading });
+      // Uma parte da terra não é outro lugar: é onde se chega nela.
+      const spot = at ?? (isRegion(id) && id !== 'bosque' ? arrival(id) : null);
+      if (spot) Object.assign(fight.hero, { x: spot.x, z: spot.z, heading: spot.heading });
+      // Os chefes da terra se montam agora, com a cortina fechada: montar um no meio da estrada seria um tranco.
+      for (const p of realm.place.fields ?? []) if (p.boss) chiefOf(p.boss);
       crown(realm.place.boss);
+      ground = realm.place;
       gate.stand(realm.place);
       closing = crossing = 0;
       gate.grow(0);
@@ -925,8 +937,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       settle();
       realm.update(engine.weather.time, 0, fight.hero);
     },
-    pose() {
-      const shot = worlds.now.shots[0]!;
+    pose(region) {
+      const shot = (region && worlds.now.scenes?.[region]) || worlds.now.shots[0]!;
       const at = { x: shot.at.x, z: shot.at.z, heading: 0.35 };
       Object.assign(fight.hero, { ...at, speed: 0, act: { kind: 'descanso', t: 0.6, from: at, at } });
       settle();

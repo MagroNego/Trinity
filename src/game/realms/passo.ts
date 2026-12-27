@@ -1,90 +1,105 @@
-/** Capítulo 3: o passo da montanha na nevasca. Trilha pisada, pinheiros carregados, uma cabana e o lago congelado. */
+/** O Passo da Nevasca, no mesmo chão do Bosque: a neve depois da vila, a cabana, o degelo, o lago gelado do pedágio e a escadaria que sobe até a arena da lua. */
 import { type Object3D, OctahedronGeometry, Shape, ShapeGeometry, Vector2 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { type AsciiEngine, LooseGlyphs } from '../../engine';
+import { LooseGlyphs } from '../../engine';
 import { barrel, house, woodpile } from '../../models/buildings';
 import { Kit } from '../../models/kit';
 import { brazier, lamp, part } from '../../models/lamps';
-import { snowyPine } from '../../models/highland';
-import { rocks, flowers, grass } from '../../models/nature';
+import { flowers, grass } from '../../models/nature';
+import { bosqueLand, PASS } from '../../world/bosque';
+import { LAND_GUARDS } from '../guardians';
+import type { Spot } from '../place';
 import { bare, column } from '../arena';
-import { type Air, annulus, dress, FACING, type Layout, type Realm, Site, Tiles, wild } from './common';
+import { type Air, annulus, dress, FACING, type FieldDef, type Site, Tiles, wild } from './common';
 
-/** O único ponto onde a neve derrete: todo o calor que cobraram de quem passava. */
-const THAW = [6.2, 6.5] as const;
-export const LAYOUT: Layout = {
-  id: 'passo', origin: { x: 320, z: 320 }, folk: [['degelo', ...THAW]], rests: [[12.6, 2.4, 0.2]], doors: [['vila', 19.8, 5.5, 0]], from: 1,
-  path: [[20.2, 5.6, 1], [15, 5, 1], [10.5, 3.6, 1.05], [6, 4.6, 1.05], [1.6, 3, 1.1], [-2.4, 2.8, 1.1]],
-  arena: [-13, 0, 9.2],
-  ambush: { at: [4.6, 4], wake: 4.6, foes: [['glacial', -1.4, -0.6], ['glacial', -2.6, 1], ['glacial', -3.8, -0.4]] },
-  pillars: [[-17.2, -1.8, 0.6], [-8.6, 3, 0.6]],
+const [LU, LV] = PASS.lake, R = PASS.r;
+/** O lago: quem cobrava calor de quem passava cobra ainda. */
+export const LAKE: FieldDef = {
+  id: 'lago-gelado', at: [LU, LV, R], from: [LU + R, LV + 2.4], pillars: [[LU - 4.2, LV - 1.8, 0.6], [LU + 4.4, LV + 3, 0.6]], tier: { life: 2.6, harm: 1.85, gain: 2, nerve: 2.4 }, boss: LAND_GUARDS.cobrador,
   waves: [['cervo-neve', 'glacial', 'lanceiro', 'glacial', 'cervo-neve'], ['urso-neve', 'lanceiro', 'guerreiro', 'cervo-neve', 'guerreiro']],
 };
 
+const COLD: Air = {
+  sun: { color: '#b9ccf5', intensity: 2.2, from: [-4.4, 4, 2.8] }, sky: { color: '#7c97d2', ground: '#5a6488', intensity: 0.58 }, fill: { color: '#7a7fd0', intensity: 0.22 },
+  wet: 0, rain: 0, wind: [1.8, -1.2], fog: { density: 0.13, height: 1.4, patches: 0.4, color: '#c6d6f0' },
+  grade: { saturation: 0.98, contrast: 1.05, light: [0.98, 1, 1.05], shadow: [0.008, 0.012, 0.045] }, shafts: 0.3, halos: 0.9, lamp: 0.25,
+};
+
 /** Feixe de pontas de gelo saindo do chão. */
-function shards(seed: number, size: number): Object3D {
+export function shards(seed: number, size: number): Object3D {
   return part(mergeGeometries(Array.from({ length: 6 }, (_, i) => {
     const h = size * (i ? 0.45 + 0.4 * wild(seed + i) : 1.15), a = i * 2.2 + seed;
     return bare(new OctahedronGeometry(1, 0).scale(size * 0.15, h, size * 0.15)).translate(0, h * 0.5, 0).rotateZ(i ? 0.42 : 0.06).rotateY(a).translate(i ? Math.cos(-a) * size * 0.32 : 0, 0, i ? Math.sin(-a) * size * 0.32 : 0);
   })), 'gelo');
 }
+/** A escadaria: degraus que sobem para o fundo e somem entre dois pilares quebrados. */
+function stairway(): Object3D[] {
+  const k = new Kit(), N = 15;
+  for (let i = 0; i < N; i++) { const w = 2.5 - 0.045 * i, y = i * 0.27, z = -i * 0.42; k.box(i % 3 === 1 ? 'muro' : 'muro-claro', -w, 0, z - 0.46, w, y + 0.24, z); }
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 5; i++) { const z = -i * 1.28, y = i * 0.82; k.box('muro', s * 2.75 - 0.34, 0, z - 1.26, s * 2.75 + 0.34, y + 0.95, z + 0.04); k.box('pedra-neve', s * 2.75 - 0.4, y + 0.95, z - 1.3, s * 2.75 + 0.4, y + 1.08, z + 0.08); }
+    column(k, s * 2.4, -6.7, s > 0 ? 8.2 : 6.6, 0.42, s < 0);
+  }
+  k.box('muro-claro', -1.2, 7.7, -7.1, 2.95, 8.25, -6.3);
+  return k.build();
+}
 
-export function passo(engine: AsciiEngine): Realm {
-  const site = new Site(engine, LAYOUT), [au, av, r] = LAYOUT.arena;
-  site.ground('nevado', [{ material: 'neve-pisada', seed: 9, points: [[26, 6, 0.95], ...LAYOUT.path, [au + r * 0.86, 1.4, 1.2]] }], [{ material: 'gelo-lago', u: au, v: av, r: r + 0.3, seed: 2 }]);
-  site.lay(annulus(r - 0.1, r + 0.9, 'neve-pisada'), au, av, 0, 'scenery', 0.004);
-  const kinds = [snowyPine(31, 4.4), snowyPine(43, 3.6), snowyPine(57, 5), snowyPine(63, 3.1)];
-  const taken: [number, number][] = [[8.4, -0.8], [8.4, -2.8], [THAW[0], THAW[1]], [THAW[0], THAW[1] + 2.4]];
-  site.scatter(58, 15, [-30, 24, -14, 22], 2.1, 4.4, (u, v, i) => { site.plant(kinds[i % 4]!.clone(), u, v, i * 1.9, 0.85 + 0.4 * wild(i)); }, taken);
-  site.scatter(20, 33, [-26, 20, -6, 12], 1.6, 0.7, (u, v, i) => { site.plant(dress(rocks(i + 7, 0.5 + 0.3 * wild(i)), { pedra: 'pedra-neve' }), u, v); }, taken);
-  site.scatter(11, 71, [-24, 18, -5, 9], 2.6, 0.9, (u, v, i) => { site.build(shards(i, 0.7 + 0.4 * wild(i)), u, v, 0, 'detail'); }, taken);
-
+/** Monta o Passo. `disc` é a mancha redonda de chão. Devolve o que nele se mexe, e quanto do ar frio já se sente num ponto. */
+export function pass(site: Site, disc: (r: number, seed: number) => ReturnType<typeof bare>, freed: () => boolean): { update(time: number, dt: number, hero: Spot): void; readonly air: Air; near(at: Spot): number } {
+  // O lago.
+  site.lay(part(disc(R + 0.3, 2), 'gelo-lago'), LU, LV, 0, 'scenery', 0.014);
+  site.lay(annulus(R - 0.1, R + 0.9, 'neve-pisada'), LU, LV, 0, 'scenery', 0.018);
   const hut = house({ width: 3.3, length: 3.2, walls: 2.2, roof: 1.9, skin: 'tabua-velha', shutters: false });
   dress(hut.object, { telha: 'telha-neve' });
-  site.home(hut, 8.4, 0);
-  site.build(woodpile(5), 6.4, -0.8);
-  site.build(barrel(), 10.4, 0.1);
+  site.screen(site.home(hut, PASS.hut[0], PASS.hut[1]).object, PASS.hut[0], PASS.hut[1], 3.3, 3.2, 5);
+  site.build(woodpile(5), PASS.hut[0] - 2.6, PASS.hut[1] - 0.8);
+  site.build(barrel(), PASS.hut[0] + 2.2, PASS.hut[1] + 0.1);
   // Um pórtico em ruínas na beira do gelo.
   const k = new Kit();
-  for (const [deg, h, broken] of [[-142, 3.8, false], [-116, 2.2, true], [-64, 4.4, false], [-40, 3, true], [-166, 1.5, true]] as const) { const a = (deg * Math.PI) / 180; column(k, Math.cos(a) * (r + 1.5), Math.sin(a) * (r + 1.5), h, 0.4, broken); }
-  for (const m of k.build()) site.build(m, au, av, FACING, 'scenery');
-  for (const [u, v] of LAYOUT.pillars!) site.build(shards(u, 1.25), u, v, 0, 'detail');
-  site.light(lamp(1.7, 'vidro-quente', '#ffab63', 6.5, 7), 11.6, 1.2);
-  site.light(lamp(1.7, 'vidro-frio', '#69c8ff', 5.5, 7), 3.4, 0.6);
-  for (const [i, [du, dv]] of ([[-6.6, 5.6], [6.4, 6], [-6.9, -5.9], [6.9, -5.7]] as const).entries()) site.light(brazier(i + 2, { height: 0.85, intensity: 7.5, distance: 8.5 }), au + du, av + dv);
+  for (const [deg, h, broken] of [[-142, 3.8, false], [-116, 2.2, true], [-64, 4.4, false], [-40, 3, true]] as const) { const a = (deg * Math.PI) / 180; column(k, Math.cos(a) * (R + 1.5), Math.sin(a) * (R + 1.5), h, 0.4, broken); }
+  // A cancela do pedágio, caída: a haste listrada ainda atravessa metade da estrada.
+  k.box('muro', R + 0.7, 0, -0.5, R + 1.3, 1.15, 0.1);
+  for (let i = 0; i < 6; i++) k.box(i % 2 ? 'muro-claro' : 'tabua-velha', R + 1 - 0.07, 0.86 - i * 0.12, 0.1 + i * 0.42, R + 1 + 0.07, 1 - i * 0.12, 0.52 + i * 0.42);
+  for (const m of k.build()) site.build(m, LU, LV, FACING, 'scenery');
+  for (const [u, v] of LAKE.pillars!) site.build(shards(u, 1.25), u, v, 0, 'detail');
+  site.light(lamp(1.7, 'vidro-quente', '#ffab63', 6.5, 7), PASS.hut[0] + 3.2, PASS.hut[1] + 1.2);
+  site.light(lamp(1.7, 'vidro-frio', '#69c8ff', 5.5, 7), PASS.hut[0] - 5, PASS.hut[1] + 0.6);
+  for (const [i, [du, dv]] of ([[-6.6, 5.6], [6.4, 6], [-6.9, -5.9], [6.9, -5.7]] as const).entries()) site.light(brazier(i + 2, { height: 0.85, intensity: 7.5, distance: 8.5 }), LU + du, LV + dv);
+  // Gelo que brota onde ninguém pisa, ao longo da subida e do campo branco.
+  for (let i = 0, n = 0; n < 34 && i < 400; i++) { const u = -52 + 176 * wild(i * 1.37 + 3), v = 354 + 58 * wild(i * 2.71 + 9), p = site.at(u, v); if (bosqueLand.snow(p.x, p.z) < 3 || bosqueLand.roads.near(p.x, p.z).edge < 1.6 || bosqueLand.shut(p.x, p.z) > -1 || Math.hypot(u - LU, v - LV) < R + 3 || bosqueLand.def.bare?.(u, v) || bosqueLand.rounds.some((r) => r.packs.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 4.4))) continue; site.build(shards(i, 0.55 + 0.45 * wild(i)), u, v, 0, 'detail'); n++; }
+
+  // A escadaria, com um fogo de cada lado: é a única coisa quente depois do lago.
+  const [su, sv] = PASS.stairs;
+  const steps = stairway();
+  for (const m of steps) site.build(m, su, sv, FACING, 'scenery');
+  for (const s of [-1, 1]) site.light(brazier(s + 6, { height: 0.95, intensity: 8, distance: 8.5 }), su + s * 3.7, sv + 0.9);
 
   // O degelo: terra escura e molhada, capim vivo e um calor que sobe, no meio do branco.
-  const spot = new Shape(Array.from({ length: 60 }, (_, i) => { const a = (i / 60) * Math.PI * 2, d = 1.55 * (1 + 0.09 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 7)); return new Vector2(Math.cos(a) * d, Math.sin(a) * d); }));
-  site.lay(part(bare(new ShapeGeometry(spot).rotateX(-Math.PI / 2)), 'terra'), THAW[0], THAW[1], 0, 'scenery', 0.008);
-  for (let i = 0; i < 9; i++) { const a = i * 0.7, d = 0.5 + 0.75 * wild(i + 3); site.plant(i % 4 === 1 ? flowers(i, 'amarela', 5, 0.25) : grass(i + 2, 0.34), THAW[0] + Math.cos(a) * d, THAW[1] + Math.sin(a) * d); }
-  const COUNT = 18, STEPS = 12, paths = new Float32Array(COUNT * STEPS * 4), mid = site.at(...THAW);
-  for (let n = 0; n < COUNT; n++) for (let q = 0; q < STEPS; q++) { const t = q / (STEPS - 1), a = wild(n * 3) * 6.28, far = 1.2 * Math.sqrt(wild(n * 5 + 1)); paths.set([mid.x + Math.cos(a) * far + 0.16 * Math.sin(t * 6 + n), 0.1 + 1.9 * t, mid.z + Math.sin(a) * far, Math.min(1, t * 5, (1 - t) * 2) * 0.8], (n * STEPS + q) * 4); }
+  const [tu, tv] = PASS.thaw, spot = new Shape(Array.from({ length: 60 }, (_, i) => { const a = (i / 60) * Math.PI * 2, d = 1.55 * (1 + 0.09 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 7)); return new Vector2(Math.cos(a) * d, Math.sin(a) * d); }));
+  site.lay(part(bare(new ShapeGeometry(spot).rotateX(-Math.PI / 2)), 'terra'), tu, tv, 0, 'scenery', 0.022);
+  for (let i = 0; i < 9; i++) { const a = i * 0.7, d = 0.5 + 0.75 * wild(i + 3); site.plant(i % 4 === 1 ? flowers(i, 'amarela', 5, 0.25) : grass(i + 2, 0.34), tu + Math.cos(a) * d, tv + Math.sin(a) * d); }
+  const COUNT = 18, STEPS = 12, paths = new Float32Array(COUNT * STEPS * 4), mid = site.at(tu, tv);
+  for (let n = 0; n < COUNT; n++) for (let q = 0; q < STEPS; q++) { const t = q / (STEPS - 1), a = wild(n * 3) * 6.28, far = 1.2 * Math.sqrt(wild(n * 5 + 1)); paths.set([mid.x + Math.cos(a) * far + 0.16 * Math.sin(t * 6 + n), 0.1 + 1.9 * t, mid.z + Math.sin(a) * far, Math.min(1, t * 5, (1 - t) * 3) * 0.8], (n * STEPS + q) * 4); }
   site.float(new LooseGlyphs({ count: COUNT, steps: STEPS, period: 3.6, paths, glyphs: "~':.", colors: ['#ffd9a8', '#ffb27a', '#f2e6d8'], size: [0.8, 1.4], glow: 0.8, tint: 0.5, plate: 0, full: 90 }));
-  site.light(lamp(0.42, 'vidro-quente', '#ffa25a', 5, 6), THAW[0] - 1.1, THAW[1] - 0.8);
+  site.light(lamp(0.42, 'vidro-quente', '#ffa25a', 5, 6), tu - 1.1, tv - 0.8);
 
-  // Duas camadas de neve: flocos lentos que se veem um a um, e a rajada miúda e rápida, que é a nevasca.
-  const flakes = new Tiles(16, { count: 130, period: 7, steps: 22, glyphs: "*+.'", colors: ['#ffffff', '#dcecff', '#b4cff2'], size: [1.1, 2], glow: 0.95, tint: 0.3, plate: 0, full: 80 },
-    (q, t) => [q(1) - 0.5 + 0.22 * t + 0.012 * Math.sin(t * 11 + q(3) * 6), 6 * (1 - t), q(2) - 0.5 - 0.12 * t, Math.min(1, t * 6, (1 - t) * 9) * 0.95], 400);
-  const gust = new Tiles(18, { count: 150, period: 2.3, steps: 14, glyphs: ".'", colors: ['#e8f2ff', '#a9c4ea'], size: [0.9, 1.5], stretch: 0.02, glow: 0.8, tint: 0.2, plate: 0, full: 90 },
+  // Três camadas: os primeiros flocos, que já caem antes da neve; os lentos, que se veem um a um; e a rajada miúda e rápida, que é a nevasca.
+  const flake = (count: number, seed: number) => new Tiles(16, { count, period: 7, steps: 22, glyphs: "*+.'", colors: ['#ffffff', '#dcecff', '#b4cff2'], size: [1.1, 2], glow: 0.95, tint: 0.3, plate: 0, full: 80 },
+    (q, t) => [q(1 + seed) - 0.5 + 0.22 * t + 0.012 * Math.sin(t * 11 + q(3) * 6), 6 * (1 - t), q(2 + seed) - 0.5 - 0.12 * t, Math.min(1, t * 6, (1 - t) * 9) * 0.95], 400 + seed);
+  const few = flake(34, 5), flakes = flake(100, 0), gust = new Tiles(18, { count: 150, period: 2.3, steps: 14, glyphs: ".'", colors: ['#e8f2ff', '#a9c4ea'], size: [0.9, 1.5], stretch: 0.02, glow: 0.8, tint: 0.2, plate: 0, full: 90 },
     (q, t) => [q(1) - 0.5 + 0.62 * t, (0.2 + 3.6 * q(3)) * (1 - 0.35 * t) + 0.16 * Math.sin(t * 6 + q(4) * 6), q(2) - 0.5 - 0.42 * t, Math.min(1, t * 5, (1 - t) * 5) * 0.7], 420);
-  site.swarm(flakes); site.swarm(gust);
-  const air: Air = {
-    sun: { color: '#b9ccf5', intensity: 2.2, from: [-4.4, 4, 2.8] }, sky: { color: '#7c97d2', ground: '#5a6488', intensity: 0.58 }, fill: { color: '#7a7fd0', intensity: 0.22 },
-    wet: 0, rain: 0, wind: [1.8, -1.2], fog: { density: 0.13, height: 1.4, patches: 0.4, color: '#c6d6f0' },
-    grade: { saturation: 0.98, contrast: 1.05, light: [0.98, 1, 1.05], shadow: [0.008, 0.012, 0.045] }, shafts: 0.3, halos: 0.9, lamp: 0.25,
-  }, realm = site.finish(air, [{ at: site.at(7, 2.2), up: 1.4, zoom: 118 }, { at: site.at(au, -1), up: 1.2, zoom: 88 }]);
-  let calm = 0, clearing = air;
+  for (const s of [few, flakes, gust]) site.swarm(s);
+  let calm = 0, clearing = COLD;
   return {
-    ...realm,
-    near: [{ at: site.at(0, 0), r: 400, core: 399, most: 1, get air() { return clearing; }, place: 'passo' }],
-    update(time, dt, hero) {
-      realm.update(time, dt, hero);
+    get air() { return clearing; },
+    // O frio chega antes da neve, e já é inteiro uns passos dentro dela.
+    near(at) { const t = Math.min(1, Math.max(0, (bosqueLand.snow(at.x, at.z) + 22) / 34)); return t * t * (3 - 2 * t); },
+    update(_time, dt, hero) {
       // Colhido o dom, a nevasca para: primeiro a rajada, depois os flocos, e o céu abre.
-      const over = realm.place.freed?.('neve') ? 1 : 0, was = calm;
+      const over = freed() ? 1 : 0, was = calm, deep = bosqueLand.snow(hero.x, hero.z);
       if (dt === 0) calm = over; else calm += Math.min(Math.abs(over - calm), dt / 9) * Math.sign(over - calm);
-      if (calm !== was) clearing = { ...air, sun: { ...air.sun, color: '#ffe0b8', intensity: air.sun.intensity * (1 + 0.35 * calm) }, sky: { ...air.sky, intensity: air.sky.intensity * (1 + 0.4 * calm) }, fog: { ...air.fog, density: air.fog.density * (1 - 0.8 * calm) } };
-      for (const t of gust.tiles) t.visible = calm < 0.35;
-      for (const t of flakes.tiles) t.visible = calm < 0.95;
+      if (calm !== was) clearing = { ...COLD, sun: { ...COLD.sun, color: '#ffe0b8', intensity: COLD.sun.intensity * (1 + 0.35 * calm) }, sky: { ...COLD.sky, intensity: COLD.sky.intensity * (1 + 0.4 * calm) }, fog: { ...COLD.fog, density: COLD.fog.density * (1 - 0.8 * calm) }, wind: [COLD.wind[0] * (1 - 0.8 * calm), COLD.wind[1] * (1 - 0.8 * calm)] };
+      for (const [s, from, until] of [[few, -14, 0.98], [flakes, -2, 0.8], [gust, 7, 0.35]] as const) { const on = deep > from && calm < until; for (const t of s.tiles) t.visible = on; }
     },
   };
 }

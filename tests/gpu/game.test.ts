@@ -209,11 +209,12 @@ describe('menus', () => {
 
   it('do título aos capítulos: a carta parada monta o lugar dela atrás', async () => {
     expect(await screen()).toBe('titulo');
-    await press('ArrowDown', 'ArrowDown', 'Enter'); // nova jornada, refúgio, capítulos
+    await press('ArrowDown', 'Enter'); // novo jogo, capítulos
     expect(await screen()).toBe('capitulos');
     expect((await place()).id).toBe('bosque');
     await press('ArrowRight', 'ArrowRight');
-    expect((await place()).id).toBe('passo');
+    // O Passo é na mesma terra: muda onde a câmera está, e não o lugar.
+    expect([(await place()).id, await page.evaluate("Promise.all([import('/src/game/main.ts'), import('/src/world/bosque.ts')]).then(([{ game }, { regionAt }]) => regionAt(game.engine.camera.target.x, game.engine.camera.target.z))")]).toEqual(['bosque', 'passo']);
     await press('Escape');
     expect(await screen()).toBe('titulo');
   }, 60_000);
@@ -235,7 +236,16 @@ describe('menus', () => {
   it('uma tecla trocada funciona no jogo, e Esc pausa e volta', async () => {
     await press('ArrowDown', 'Enter');
     expect(await screen()).toBe('controles');
-    await press(...Array<string>(6).fill('ArrowDown'), 'Enter', 'KeyL', 'Escape', 'ArrowDown', 'Enter');
+    await press(...Array<string>(6).fill('ArrowDown'), 'Enter', 'KeyL', 'Escape');
+    // Do título, novo jogo abre os três espaços; no segundo, vazio, a jornada começa sem tocar no primeiro.
+    await press('ArrowDown', 'Enter');
+    expect(await screen()).toBe('novo');
+    expect(await page.locator('.tela.novo .linha').allTextContents()).toEqual(['I · Vazio', 'II · Vazio', 'III · Vazio']);
+    await page.evaluate("localStorage.setItem('trinity.jornada.1', JSON.stringify({ level: 9 }))");
+    await page.keyboard.press('ArrowDown'); await play(page, 0.4);
+    await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+    await page.waitForFunction(() => document.querySelector('#boot')?.classList.contains('on'), null, { timeout: 45_000 });
+    expect(await page.evaluate("[localStorage.getItem('trinity.espaco'), JSON.parse(localStorage.getItem('trinity.jornada.1')).level]")).toEqual(['1', 9]);
     await play(page, 2);
     expect([(await place()).id, await screen()]).toEqual(['bosque', null]);
     await page.keyboard.press('KeyL');
@@ -417,7 +427,7 @@ describe('o refúgio', () => {
     const { page, errors } = await visit('index.html?capitulo=refugio', true, { coins: 70, level: 3 });
     const screen = () => page.evaluate("document.querySelector('.tela:not(#hud):not(.sai)')?.classList[1] ?? null"), game = (what: string) => page.evaluate(`import('/src/game/main.ts').then(({ game }) => { const f = game.fight; return ${what}; })`);
     await play(page, 6);
-    expect(await game('f.place.id')).toBe('refugio');
+    expect(await game('[f.place.id, f.stage]')).toEqual(['bosque', 'refugio']);
     // Entre a barraca e a fonte.
     await game("(() => { const n = f.place.folk.find((k) => k.id === 'firmina'), a = f.place.arena, d = Math.hypot(a.x - n.x, a.z - n.z); Object.assign(f.hero, { x: n.x + ((a.x - n.x) / d) * 1.4, z: n.z + ((a.z - n.z) / d) * 1.4, act: null }); })()");
     await play(page, 0.3);
@@ -477,7 +487,7 @@ describe('o refúgio', () => {
     // O diário abre e fecha na mesma tecla, e confirmar marca o caminho de volta.
     await page.keyboard.press('KeyN'); await play(page, 0.3);
     await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
-    expect([await game("screens.menu.now"), await game("screens.map.host.journey.goal")]).toEqual(['diario', 'saida-refugio']);
+    expect([await game("screens.menu.now"), await game("screens.map.host.journey.goal")]).toEqual(['diario', 'refugio']);
     await page.keyboard.press('KeyN'); await play(page, 0.3);
     expect(await game('screens.menu.now')).toBeNull();
     // Mirela pede três brasas; com duas não aceita, com três aprende a peça.
