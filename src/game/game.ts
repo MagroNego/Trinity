@@ -459,9 +459,9 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       else if (move === 'reversa') { const { from, hits, tick } = MOVES.reversa, on = act.t < from + hits * tick; if (on) body.show(moves.arts.redemoinho, REEL - (act.t % REEL)); else body.show(moves.arts.pouso, act.t - from - hits * tick); cutting = on; }
       else if (move === 'vazante') {
         // Duas poses do combo emendadas: o giro de corpo inteiro e a rasteira.
-        const { spin, from } = MOVES.vazante, low = act.t > spin + 0.12;
-        if (low) body.show(moves.slashes[8]!.clip, act.t < from ? ((act.t - spin - 0.12) / (from - spin - 0.12)) * 0.19 : 0.19 + (act.t - from)); else body.show(moves.slashes[1]!.clip, act.t < spin ? (act.t / spin) * 0.16 : 0.16 + (act.t - spin));
-        cutting = (act.t > spin - 0.05 && act.t < spin + 0.12) || (act.t > from - 0.1 && act.t < from + 0.1);
+        const { spin, from } = MOVES.vazante, sweep = spin + 0.09, low = act.t > sweep;
+        if (low) body.show(moves.slashes[8]!.clip, act.t < from ? ((act.t - sweep) / (from - sweep)) * 0.19 : 0.19 + (act.t - from) * 1.3); else body.show(moves.slashes[1]!.clip, act.t < spin ? (act.t / spin) * 0.16 : 0.16 + (act.t - spin) * 1.3);
+        cutting = (act.t > spin - 0.05 && act.t < sweep) || (act.t > from - 0.08 && act.t < from + 0.1);
       }
       else if (move === 'caca') { body.show(moves.hunt, act.t); cutting = act.t > MOVES.caca.wind - 0.06 && act.t < MOVES.caca.to + 0.06; }
       else body.show(moves.sling, act.t * (PLAYED.crescente / MOVES.marca.from));

@@ -23,7 +23,7 @@ O rumo decidido. **Só está no jogo o que diz que está.** Os números são pon
 | Shift + esquerdo | Encalço: avança até o alvo e corta | 0,4 | 3,5 | 8 |
 | F | Chute Ruptor: cancela e interrompe | 0,3 | 1,75 | devolve 3 |
 | Shift + F | Preamar: ergue do chão quem estiver perto | 0,55 | 3,5 | 14 |
-| Shift + direito | Vazante: uma volta da foice e outra rente ao chão, que derruba quem não é pesado por 1,5 s | 0,55 | 3,5 | 10 |
+| Shift + direito | Vazante: uma volta da foice e outra rente ao chão, que derruba quem não é pesado por 1,5 s | 0,41 | 3,5 | 10 |
 | E | Condensação: explode; em quem está no ar, esmaga | 0,45 | 3,5 | 16 |
 | Q | Colheita: gira avançando 4,4 m, empurrando os leves; o mouse conduz | 1,0 | 3,5 | 14 |
 | Direito durante Q | Colheita Reversa: o giro de volta | 0,65 | 3,5 | 10 |
