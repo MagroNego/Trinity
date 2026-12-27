@@ -300,7 +300,10 @@ describe('o refúgio', () => {
     await page.keyboard.press('KeyT');
     await play(page, 1);
     expect(await screen()).toBe('loja');
-    expect(await page.locator('.linha .gotica').first().textContent()).toBe('Seiva de bétula');
+    expect(await page.locator('.linha .gotica').first().textContent()).toBe('Frascos de luar');
+    await page.keyboard.press('ArrowDown');
+    await play(page, 0.2);
+    expect(await page.locator('.linha.on .gotica').textContent()).toBe('Seiva de bétula');
     // Setenta moedas dão para duas seivas, de vinte e quatro. A terceira não sai.
     const purse = () => page.evaluate("JSON.parse(localStorage.getItem('trinity.jornada.1')).coins");
     for (const left of [46, 22, 22]) { await page.keyboard.press('Enter'); await play(page, 0.3); expect(await purse()).toBe(left); }

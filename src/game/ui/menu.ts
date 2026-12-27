@@ -244,7 +244,7 @@ export class Menu {
 
   // -------------------------------------------------------------------------------------------------------- as linhas
   private list(name: ScreenName): Row[] {
-    const { host, settings } = this, reached = REALMS.find((r) => r.id === settings.reached), desk: Desk = { journey: host.journey, done: () => { host.changed(); this.mark('feito'); this.refresh(); }, deny: () => this.mark('nega') }, haven = (about: string): Row => ({ name: 'Refúgio', about, go: () => host.start('refugio') }), options: Row[] = [{ name: 'Opções', about: 'imagem, efeitos e tamanho das letras', go: () => this.push('opcoes') }, { name: 'Controles', about: 'teclado, mouse e controle', go: () => this.push('controles') }];
+    const { host, settings } = this, reached = REALMS.find((r) => r.id === settings.reached), desk: Desk = { journey: host.journey, done: (quiet) => { if (quiet) host.sound('passaItem'); else { host.changed(); this.mark('feito'); } this.refresh(); }, deny: () => this.mark('nega') }, haven = (about: string): Row => ({ name: 'Refúgio', about, go: () => host.start('refugio') }), options: Row[] = [{ name: 'Opções', about: 'imagem, efeitos e tamanho das letras', go: () => this.push('opcoes') }, { name: 'Controles', about: 'teclado, mouse e controle', go: () => this.push('controles') }];
     switch (name) {
       case 'titulo': return [
         ...(reached && reached !== REALMS[0] ? [{ name: 'Continuar', about: `capítulo ${reached.numeral}, ${reached.name}`, go: () => host.start(reached.id) }] : []),
@@ -327,7 +327,7 @@ export class Menu {
 
   // -------------------------------------------------------------------------------------------------------- o desenho
   private tips(): string {
-    const key = (k: string, what: string) => `<kbd>${k}</kbd>${what}`, turns = this.now === 'opcoes' || this.now === 'igreja' || this.now === 'equipamento' || this.now === 'lanterna', reads = this.now === 'combos', ok = this.pad ? 'A' : 'Enter', no = this.pad ? 'B' : 'Esc';
+    const key = (k: string, what: string) => `<kbd>${k}</kbd>${what}`, turns = this.now === 'opcoes' || this.now === 'igreja' || this.now === 'equipamento' || this.now === 'lanterna' || (this.now === 'loja' && !!FOLK[this.who].pantry), reads = this.now === 'combos', ok = this.pad ? 'A' : 'Enter', no = this.pad ? 'B' : 'Esc';
     return [key(this.now === 'capitulos' ? '← →' : '↑ ↓', 'escolhe'), ...(turns ? [key('← →', 'ajusta')] : reads ? [] : [key(ok, this.now === 'controles' ? 'troca a tecla' : 'confirma')]), ...(this.stack.length > 1 || this.hung ? [`<button class="volta">${key(no, 'volta')}</button>`] : [])].join('     ');
   }
 

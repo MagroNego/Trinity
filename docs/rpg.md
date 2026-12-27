@@ -40,8 +40,8 @@ O rumo decidido. **Só está no jogo o que diz que está.** Os números são pon
   volta inteira, com Marca e Caça, dura 5,1 s e emenda sem espera.
 - **A lua é o limite, e o frasco, o combustível.** Cheia, a lua paga umas duas voltas. Dali em diante a lanterna bebe sozinha, em luta, quando ela cai abaixo de
   um risco que se marca no painel (`L`) e aparece na chama; ligada na metade por padrão. Um frasco devolve 40 a cada 2,5 s, o que sustenta a rotação sem
-  parar. Quase apagada, a chama se reacende sozinha, devagar: sem frasco se luta a meia rotação. Firmina vende de dez em dez, de cinquenta ou de duzentos, a 3
-  moedas cada; cabem 999.
+  parar. Quase apagada, a chama se reacende sozinha, devagar: sem frasco se luta a meia rotação. Firmina vende quantos ele
+  quiser, a 4 moedas cada; cabem 999.
 - **O que se mediu**, com jogador simulado. Um herói de nível 13 com Maré e Zênite gasta uns 7 frascos por minuto de caça na Clareira, uns 22 das 86 moedas que
   ganha; um de nível 1 sem itens, uns 14. Sem frascos, a mina custa 32 de vida por luta em vez de 14, e o nono andar da torre cai de 8 vitórias em 8 para 3.
   Antes desta conta, aquele mesmo herói nunca ficava com menos de 40 de lua, e o frasco não servia para nada.
@@ -101,6 +101,7 @@ escolhe a tecla rápida dela, **2** ou **3** (no controle, RB com o direcional).
 | Guisado de caça | crítico +8%, +2 de vida por caído | 10 min | 75 |
 | Peixe defumado | dano recebido -10% | 10 min | 75 |
 
+Tomando ou comendo ele não para: só o braço da lanterna e a cabeça fazem o gesto (`src/game/sip.ts`). Os frascos de luar são da lanterna, e viram em cima da chama.
 Uma poção e uma comida ao mesmo tempo; outra do mesmo tipo toma o lugar. O tempo só corre jogando. Regras em `src/game/pantry.ts` e `journey.ts`.
 
 ## Ordem

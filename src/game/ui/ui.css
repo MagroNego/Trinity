@@ -119,6 +119,8 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 .controles .tabela { top: 12.4rem; } .controles .linha { height: 2.12rem; } .controles .linha .gotica { font-size: 1.5rem; } .opcoes h1.gotica, .controles h1.gotica { top: 2.6rem; font-size: 6.2rem; }
 /* A vitrine: a lista estreita, o item grande no meio e o que ele é embaixo. O item é desenhado na cena, e não aqui. */
 .vitrine .tabela { width: 35rem; } .vitrine .linha { grid-template-columns: 1fr auto; } .vitrine .linha .valor { grid-column: 2; }
+/* Quem vende por unidade: nome, quantos já tem, quantos leva e por quanto. */
+.loja .linha:has(.meio) { grid-template-columns: 15.5rem 1fr auto; } .loja .linha:has(.meio) .meio { font-size: .92rem; color: var(--apagado); } .loja .linha:has(.meio) .valor { grid-column: 3; } .loja .linha:has(.meio) .moedas { display: inline-block; min-width: 4.6rem; text-align: right; }
 .ficha { position: absolute; left: 47rem; top: 36.4rem; width: 28rem; display: flex; flex-direction: column; align-items: center; text-align: center; opacity: 0; transition: opacity .18s; text-shadow: 0 0 .35rem var(--noite), 0 0 .9rem var(--noite); } .ficha.on { opacity: 1; }
 .ficha .tipo { color: var(--apagado); letter-spacing: .22em; font-size: .9rem; } .ficha .nome { font-size: 3.2rem; color: #fff; margin: .3rem 0 .5rem; white-space: nowrap; }
 .ficha .efeito { color: var(--ouro); font-size: 1.15rem; } .ficha .conto { margin-top: .9rem; color: var(--tinta); } .ficha .resto { margin-top: .9rem; color: var(--lugar); white-space: pre-line; }
