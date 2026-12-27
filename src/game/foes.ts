@@ -74,7 +74,7 @@ const CHANT = { shape: 'canto', from: 1.7, to: 1.75, end: 2.2, reach: 0, arc: 0,
  * ou vem correndo; se bate na parede, um cristal se parte sozinho.
  */
 const DRAGON = {
-  clan: 'dragao', tall: 4.5, chest: 2.1, tough: true, radius: 1.45, speed: 3.1, rest: 1.05, grit: 99, sight: 7.5, warn: 1.9, turn: 1.75,
+  clan: 'dragao', tall: 4.4, chest: 2, tough: true, radius: 1.45, speed: 3.1, rest: 1.05, grit: 99, sight: 7.5, warn: 1.9, turn: 1.75,
   reach: 4.1, arc: 0.95, from: 0.72, to: 0.88, end: 1.5, lunge: 0.9,
 } as const;
 const DRAGON_MORE = [
@@ -105,7 +105,7 @@ export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
   dragao: {
     ...DRAGON, name: 'Dragão de Adamantita', chief: 'o veio que os mineiros cavaram respirava', life: 21000, damage: 30, more: DRAGON_MORE,
     // Dois nos ombros, dois nos quadris, um no peito e um na raiz da cauda.
-    gems: { at: [[0.95, 2.6, 0.95], [-0.95, 2.6, 0.95], [0.95, 2.25, -1.2], [-0.95, 2.25, -1.2], [0, 2, 1.75], [0, 2.35, -2.1]], life: 0.075, shell: 0.12, daze: 1.1, open: 5 },
+    gems: { at: [[0.86, 2.75, 0.7], [-0.86, 2.75, 0.7], [0.8, 2.15, -0.95], [-0.8, 2.15, -0.95], [0, 2.05, 1.45], [0, 2.3, -1.85]], life: 0.075, shell: 0.12, daze: 1.1, open: 5 },
   },
   druida: { ...DRUID, name: 'Druida do coro', life: 330, damage: 12, more: [{ ...ROOTS, damage: 17 }, CHANT] },
   arvore: { ...TREE, name: 'Árvore desperta', life: 1500, damage: 32, more: [{ ...STOMP, damage: 42 }] },
