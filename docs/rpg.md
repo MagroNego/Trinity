@@ -92,6 +92,8 @@ os números de cada bicho em `src/game/foes.ts`.
 | Barranca do Musgo | 7 a 10 | Ursos de musgo; um grupo com lobos | 40 s | Couro de urso |
 | Várzea Afogada | 10 a 14 | Lobos, cervos e um urso, molhados | 36 s | Gota parada |
 | Mata do Coro | 14 a 18 | Druidas e as árvores que eles não deixam dormir | 40 s | Casca que anda, semente cantada |
+| Veio Fundo, dentro da Mina das Raízes | 18 a 22 | Lobos e ursos que beberam da água do veio | 45 s | Lasca de adamantita, rara |
+| Ninho, no fim do veio | 20 a 24 | O Dragão de Adamantita | 10 min | Três lascas de adamantita |
 
 - **O cervo** pasta, e só briga se esbarram nele. Cava o chão, baixa a galhada e corre em linha reta: quem sai de lado o faz bater de cabeça no que houver atrás, e
   ele fica tonto. A brasa queima aos poucos; pisar na água a apaga.
@@ -102,10 +104,30 @@ os números de cada bicho em `src/game/foes.ts`.
 - **A árvore** anda devagar, bate largo e se deixa cair com o corpo inteiro. Fica no caminho entre o herói e o druida. **O elo:** enquanto um druida do grupo vive, ela
   leva metade do dano e fere 35% a mais, e se vê um fio de seiva entre os dois. Morto o druida, as folhas caem, ela fica 1,9 s de guarda aberta, e o que sobra é a força
   dela mesma: ainda a que mais bate no Bosque. Os números estão em `BOND`, `SONG` e `SNARE` (`src/game/foes.ts`), e as provas em `tests/unit/grove.test.ts`.
+- **O Dragão de Adamantita** tem seis cristais no corpo: um no peito, dois nos ombros, dois nos quadris e um na raiz da cauda. **Enquanto sobra um**, o corpo leva 12% do dano, e o
+  golpe vai para o cristal do lado em que se está. Partido um, ele cambaleia; partido o último, cai aberto por 5 s, e daí em diante leva o dano inteiro e descansa menos. Vira-se
+  devagar: quem dá a volta chega aos cristais de trás, e leva a cauda. De longe sopra ou vem correndo, e se bate de cabeça na parede perde um cristal. Os números estão em
+  `DRAGON` e `gems` (`src/game/foes.ts`), e as provas em `tests/unit/dragon.test.ts`. O **urso do veio** tem um cristal só, nas costas: é nele que se aprende.
+- **O que se mediu dele**, com o jogador que erra metade das esquivas e toma uma poção a cada 12 s: no nível 18 vence 4 vezes em 12; no 20, 8; no 23, 10. A luta dura de 87 a 101 s, e
+  os cristais acabam perto da metade dela.
 - **Molhados**, os três levam 22 de lua a cada golpe. No Passo há cervos e um urso brancos, que prendem o passo.
 - **O que se mediu**, com um jogador simulado que erra metade das esquivas, hesita e não usa poção, 15 minutos em cada lugar. No nível de entrada ele caiu 4 vezes na
   Clareira, 10 no Pasto, 7 na Barranca, 10 na Várzea e 11 na Mata do Coro; no de saída, 0, 0, 0, 1 e 4. Na Mata do Coro isso é indo no druida primeiro. `tests/unit/hunt.test.ts` cobra que cada grupo se vença no nível de entrada, e que não
   caia depressa demais.
+
+## A mina
+
+A parte de cima é a de sempre. **Colhido o outono**, a raiz que tapava a descida seca, e atrás da sala das raízes se abrem três galerias em volta de um anel, que são o Veio Fundo, e
+o ninho. Duas paredes não são parede: têm uma racha e um fio de cristal, e cedem no terceiro golpe. O jogo não avisa.
+
+| Arca | Onde | O que tem |
+|---|---|---|
+| A do nicho | No caminho | 360 moedas, 300 centelhas |
+| A da parede da galeria | Atrás da parede rachada do poço | 620 moedas, 900 centelhas, Anel do capataz |
+| A da parede do veio | Atrás da parede rachada da galeria dos ursos | 900 moedas, 1.800 centelhas, uma lasca, Ponta de picareta |
+| A do ninho | Com o dragão no chão | 1.500 moedas, 3.000 centelhas, três lascas |
+
+O Anel do capataz e a Ponta de picareta não se vendem em loja nenhuma. O mapa dela está em `src/world/mina.ts`, e o que se vê, em `src/models/mine.ts`.
 
 ## O diário
 

@@ -1,5 +1,5 @@
 /** O som do jogo: três canais (golpes, música e ambiente), a música que acompanha a luta e o que se ouve em cada lugar. */
-import { type Boss, type Foe, type GameEvent, isWolf } from '../rules';
+import { blowOf, type Boss, type Foe, type GameEvent, isWolf } from '../rules';
 import { Decks } from './decks';
 import { type Ground, SOUNDS, type SoundName, STEPS_ON } from './effects';
 import { noise, strike, tone } from './instruments';
@@ -343,6 +343,8 @@ export class Sound {
       case 'bote': { const cry = isWolf(e.foe.kind) ? null : cryOf(e.foe.kind, e.foe.blow); if (cry) this.tape(cry, 0.8, side(e.foe)); else this.play('rosna', 0.8, side(e.foe)); break; }
       // Quem se levanta para avisar tem de ser ouvido: é a chance de recuar.
       case 'avisa': { const cry = cryOf(e.foe.kind); if (cry) this.tape(cry, 1, side(e.foe)); break; }
+      case 'cristal': this.tape(['cristal-parte', e.left ? 1 : 1.3, e.left ? 1 : 0.8], 1, side(e)); if (!e.left) this.tape(['dragao-ruge', 0.9, 1.25], 1, side(e)); break;
+      case 'sopro': if (e.foe.t < blowOf(e.foe).from + 0.05) this.tape(['ar-pesado', 1, 0.7], 1, side(e.foe)); break;
       case 'trombou': this.play('baque', 0.8, side(e.foe)); break;
       case 'gelou': this.play('gela', 0.9, 0); break;
       case 'raizes': this.tape(['golpe-madeira', 1, 0.7], 1, side(e)); this.play('fenda', 0.5, side(e)); break;

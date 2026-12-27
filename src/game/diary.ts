@@ -117,6 +117,16 @@ export const PAGES: readonly Page[] = [
     goal: { bring: 'casca', n: 8 }, where: 'coro', pay: { coins: 520, sparks: 1400, opens: ['cerne'] },
   },
   {
+    id: 'veio', art: 'adamantita', title: 'Três anos no lugar errado', by: 'bastiao', after: ['couro', 'chuva'], ask: 'Os mineiros me vendiam ferro. No último mês, isto. Não é ferro, e cega a minha lima. A raiz que tapava a descida já deve ter secado. Traz três.', thanks: 'Três. Vou precisar de outra bigorna.',
+    tale: 'Bastião me mostrou uma lasca do tamanho de um dente. Os mineiros venderam como ferro. Cavaram três anos atrás do outono, seguindo a raiz, e passaram do lado disto sem saber o que era. Disseram que lá no fundo a parede era quente.', close: 'Ele quebrou duas limas e está feliz. A parede não era quente. Era alguém.', task: 'Desça pela raiz seca, no fim da Mina das Raízes, e traga três lascas de adamantita a Bastião.',
+    goal: { bring: 'adamantita', n: 3 }, where: 'mina', pay: { coins: 700, sparks: 2200, opens: ['veio'] },
+  },
+  {
+    id: 'dragao', art: 'adamantita', title: 'O que respirava', by: 'noa', after: ['veio'], ask: 'Encostei o ouvido na lasca de Bastião. Bate. Devagar, uma vez por minuto. Aquilo está em alguém, e alguém vai acordar com toda essa picareta.', thanks: 'Parou de bater. Fica com ela. Eu não consigo mais dormir perto.',
+    tale: 'Noa diz que a lasca bate, uma vez por minuto. Pedra não tem pressa, mas também não tem coração. O veio que os mineiros seguiram por três anos é o dorso de um bicho dormindo.', close: 'Acordou. Pelas pedras se chega nele: quando caiu a última, era só um bicho velho e cansado. Não me orgulhei.', task: 'Ache o ninho, no fundo do veio, e derrube o Dragão de Adamantita. Primeiro as pedras do corpo dele.',
+    goal: { fell: 'dragao', n: 1 }, where: 'mina', pay: { coins: 1200, sparks: 4000, opens: ['lasca'] },
+  },
+  {
     id: 'geada', art: 'geada', title: 'O couro que não congela', by: 'bastiao', after: ['couro', 'chuva'], ask: 'Lá em cima os ursos são brancos, e o couro deles não endurece. Duas lascas de geada, e eu descubro por quê.', thanks: 'Fica dentro do fio. Entendi. Você vai passar calor com isto.',
     tale: 'No Passo os ursos são brancos, e o couro deles não endurece. Bastião quer duas lascas de geada para entender por quê. Acho que é simples: de quem lhe tomam o calor, o bicho aprende a esconder.', close: 'Ele entendeu. Eu também, acho.', task: 'Traga duas lascas de geada a Bastião. São dos bichos brancos do Passo da Nevasca.',
     goal: { bring: 'geada', n: 2 }, where: 'saida-vila', pay: { coins: 520, sparks: 1100, opens: ['inverno'] },

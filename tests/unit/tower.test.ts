@@ -134,7 +134,7 @@ describe('telas de troca', () => {
       // Só Firmina tem o que se bebe e se come, e os frascos vêm primeiro, numa linha só.
       const flasks = FOLK[who].pantry ? ['Frascos de luar', ...GOODS.map((g) => PANTRY[g].name)] : [];
       expect(flasks.length > 0).toBe(who === 'firmina');
-      expect(names).toEqual([...flasks, ...ITEMS.filter((i) => (FOLK[who].sells as readonly string[]).includes(i.kind)).map((i) => i.name)]);
+      expect(names).toEqual([...flasks, ...ITEMS.filter((i) => (FOLK[who].sells as readonly string[]).includes(i.kind) && !('found' in i)).map((i) => i.name)]);
       expect(names.length).toBeGreaterThan(2);
     }
   });

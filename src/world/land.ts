@@ -7,7 +7,7 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
 
 /** Quem se enfrenta. Os números de cada um estão em `src/game/foes.ts`. */
-export type FoeKind = 'guerreiro' | 'lanceiro' | 'bruto' | 'lobo' | 'encharcado' | 'glacial' | 'cervo' | 'cervo-chuva' | 'cervo-neve' | 'urso' | 'urso-chuva' | 'urso-neve' | 'druida' | 'arvore';
+export type FoeKind = 'guerreiro' | 'lanceiro' | 'bruto' | 'lobo' | 'encharcado' | 'glacial' | 'cervo' | 'cervo-chuva' | 'cervo-neve' | 'urso' | 'urso-chuva' | 'urso-neve' | 'druida' | 'arvore' | 'lobo-veio' | 'urso-veio' | 'dragao';
 export interface Point { readonly x: number; readonly z: number }
 type Uv = readonly [u: number, v: number];
 /** Do alto para a foz: lugar, meia largura e velocidade da água. */
@@ -104,7 +104,7 @@ export interface Mark extends Point { readonly id: string; readonly kind: MarkKi
 interface Block extends Point { readonly hx: number; readonly hz: number; readonly cos: number; readonly sin: number }
 export interface Camp extends Point { /** Já pode acordar? Sem isto, sempre. */ ready?: () => boolean; readonly id: string; readonly wake: number; readonly foes: readonly (readonly [kind: FoeKind, dx: number, dz: number])[] }
 
-export interface Pack extends Point { readonly id: string; readonly foes: Camp['foes'] }
+export interface Pack extends Point { readonly id: string; /** Já pode haver alguém ali? Sem isto, sempre. */ readonly ready?: () => boolean; readonly foes: Camp['foes'] }
 export interface Round { readonly id: string; readonly level: readonly [from: number, to: number]; readonly every: number; readonly life: number; readonly harm: number; readonly gain: number; readonly packs: readonly Pack[] }
 
 /** Até onde o corpo afunda no vau, em metros: a barra da capa molha, e o joelho não. */
