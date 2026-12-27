@@ -1,29 +1,60 @@
 /** O som do jogo: três canais (golpes, música e ambiente), a música que acompanha a luta e o que se ouve em cada lugar. */
-import { type GameEvent, isWolf } from '../rules';
+import { type Boss, type Foe, type GameEvent, isWolf } from '../rules';
+import { Decks } from './decks';
 import { type Ground, SOUNDS, type SoundName, STEPS_ON } from './effects';
-import { noise, strike } from './instruments';
+import { noise, strike, tone } from './instruments';
+import { type Body, bossBody, FIGHT_SONGS, FOE_BODIES, type Layer, MIXES, songOf } from './layers';
+import { Pack } from './pack';
 import { notesAt, stepTime, type Tension, themeOf } from './score';
 
 export interface Volumes { efeitos: number; musica: number; ambiente: number }
-/** O que se ouve de fundo, de 0 a 1: chuva, vento, água, fogo e o vão de uma torre. */
-export interface Ambience { rain?: number; wind?: number; water?: number; fire?: number; hollow?: number; ground: Ground }
+/** Quanto as gravações sobem no canal dos golpes: saem do pacote com folga, para não estourar. */
+const TAPE = 0.85;
+/** O que se ouve de fundo, de 0 a 1: chuva, vento, água, fogo e o vão de uma torre. Os quatro últimos só existem gravados: folhas, vento de neve, vento de altura e água funda. */
+export interface Ambience { rain?: number; wind?: number; water?: number; fire?: number; hollow?: number; leaves?: number; snow?: number; sky?: number; deep?: number; ground: Ground }
+type Bed = Exclude<keyof Ambience, 'ground'>;
+/** A gravação de cada fundo, e o volume dela. O vento não tem uma: ele é de folha, de neve ou de altura, e o feito na hora fica baixo por trás. */
+export const TAPES: Readonly<Partial<Record<Bed, readonly [name: string, loud: number]>>> = {
+  rain: ['fundo-chuva', 1.1], water: ['fundo-agua', 0.9], fire: ['fundo-fogo', 1], hollow: ['fundo-caverna', 1.5], leaves: ['fundo-mata', 1.5], snow: ['fundo-neve', 1.2], sky: ['fundo-ceu', 1.3], deep: ['fundo-submerso', 1.3],
+};
+const BEDS = ['rain', 'wind', 'water', 'fire', 'hollow'] as const, HUM = 0.3;
 /** O volume de cada fundo, para nenhum tapar o outro. */
 const LOUD = { rain: 0.1, wind: 0.24, water: 0.13, fire: 0.3, hollow: 0.5 } as const;
 export const AMBIENCES: Readonly<Record<string, Ambience>> = {
-  vila: { rain: 0.8, wind: 0.2, fire: 0.2, ground: 'pedra' }, bosque: { wind: 0.4, water: 0.2, ground: 'folha' }, passo: { wind: 0.85, ground: 'neve' }, lua: { wind: 0.35, water: 0.35, ground: 'relva' },
-  pomar: { wind: 0.8, ground: 'folha' }, mina: { hollow: 0.55, ground: 'pedra' }, cisterna: { hollow: 0.5, water: 0.75, ground: 'pedra' }, capela: { hollow: 0.3, fire: 0.2, ground: 'pedra' }, casa: { fire: 0.6, ground: 'madeira' },
-  refugio: { wind: 0.12, fire: 0.5, water: 0.18, ground: 'pedra' }, andar1: { wind: 0.3, hollow: 0.5, fire: 0.3, ground: 'pedra' }, andar2: { hollow: 0.5, ground: 'pedra' }, andar3: { hollow: 0.5, fire: 1, ground: 'pedra' },
-  andar4: { water: 0.9, hollow: 0.6, ground: 'agua' }, andar5: { hollow: 0.35, fire: 0.2, ground: 'madeira' }, andar6: { wind: 0.4, water: 0.25, ground: 'relva' }, andar7: { wind: 0.5, hollow: 0.5, ground: 'pedra' },
-  andar8: { wind: 0.35, hollow: 0.7, ground: 'pedra' }, andar9: { hollow: 0.5, fire: 0.35, ground: 'pedra' }, andar10: { wind: 0.9, ground: 'pedra' },
+  vila: { rain: 0.8, wind: 0.2, leaves: 0.15, fire: 0.2, ground: 'pedra' }, bosque: { wind: 0.4, water: 0.2, leaves: 0.8, ground: 'folha' }, passo: { wind: 0.85, snow: 1, ground: 'neve' }, lua: { wind: 0.35, water: 0.35, sky: 0.4, ground: 'relva' },
+  pomar: { wind: 0.8, sky: 0.9, leaves: 0.3, ground: 'folha' }, mina: { hollow: 0.55, ground: 'pedra' }, cisterna: { hollow: 0.4, water: 0.4, deep: 0.9, ground: 'pedra' }, capela: { hollow: 0.3, fire: 0.2, ground: 'pedra' }, casa: { fire: 0.6, ground: 'madeira' },
+  refugio: { wind: 0.12, leaves: 0.3, fire: 0.5, water: 0.18, ground: 'pedra' }, andar1: { wind: 0.3, hollow: 0.5, fire: 0.3, ground: 'pedra' }, andar2: { hollow: 0.5, ground: 'pedra' }, andar3: { hollow: 0.5, fire: 1, ground: 'pedra' },
+  andar4: { water: 0.5, hollow: 0.4, deep: 0.9, ground: 'agua' }, andar5: { hollow: 0.35, fire: 0.2, ground: 'madeira' }, andar6: { wind: 0.4, water: 0.25, leaves: 0.6, ground: 'relva' }, andar7: { wind: 0.5, sky: 0.5, hollow: 0.5, ground: 'pedra' },
+  andar8: { wind: 0.35, sky: 0.4, hollow: 0.7, ground: 'pedra' }, andar9: { hollow: 0.5, fire: 0.35, ground: 'pedra' }, andar10: { wind: 0.9, sky: 1, ground: 'pedra' },
 };
 /** Quanto a música é escrita à frente do relógio, em segundos: sobra para um quadro atrasado. */
 const AHEAD = 0.28;
 /** Quantos sons do mesmo nome cabem em `GAP` segundos: dez acertos juntos soam como um só, forte. */
 const GAP = 0.035;
+/** Num giro no meio de muita gente, só os primeiros `most` impactos dentro de `within` segundos soam inteiros; o resto entraria como ruído. */
+const CROWD = { most: 3, within: 0.05 } as const;
+/** Quem apanha reclama no máximo a cada tantos segundos, todos juntos. */
+const MOAN = 0.42;
+/** Quanto a música da luta fica depois que o último cai, em segundos: entre um grupo e outro ela não vai e volta. */
+const LINGER = 6;
+/** O coração começa a bater abaixo desta fração da vida. */
+const HEART = 0.28;
+/** O que o som precisa saber da luta, além da tensão: se quem ataca é bicho, e quanta vida o herói tem, de 0 a 1. */
+export interface Fray { wild: boolean; life: number }
 
 export class Sound {
   private ctx: AudioContext | null = null;
-  private buses: { efeitos: GainNode; musica: GainNode; ambiente: GainNode; score: GainNode; muffle: BiquadFilterNode } | null = null;
+  private buses: { efeitos: GainNode; musica: GainNode; ambiente: GainNode; score: GainNode; duck: GainNode; muffle: BiquadFilterNode } | null = null;
+  private pack: Pack | null = null;
+  private decks: Decks | null = null;
+  private readonly tapes = new Map<Bed, GainNode | null>();
+  /** Quanto de cada fundo o lugar pede agora. */
+  private want: Partial<Record<Bed, number>> = {};
+  private readonly crowd = { t: -1, n: 0 };
+  private moaned = -1;
+  private beat = 0;
+  private fray = { song: '', calm: 0 };
+  private readonly turn = new Map<string, number>();
   private readonly beds = new Map<string, GainNode>();
   private place = 'vila';
   private tune = 'vila';
@@ -46,7 +77,7 @@ export class Sound {
   }
   private wire(ctx: AudioContext): void {
     this.ctx = ctx;
-    const g = (v: number) => { const n = ctx.createGain(); n.gain.value = v; return n; }, press = ctx.createDynamicsCompressor(), master = g(0.9), muffle = ctx.createBiquadFilter(), score = g(1);
+    const g = (v: number) => { const n = ctx.createGain(); n.gain.value = v; return n; }, press = ctx.createDynamicsCompressor(), master = g(0.9), muffle = ctx.createBiquadFilter(), score = g(1), duck = g(1);
     press.threshold.value = -12; press.knee.value = 10; press.ratio.value = 8; press.attack.value = 0.003; press.release.value = 0.16;
     master.connect(press).connect(ctx.destination);
     // A sala: um eco feito de ruído que morre em dois segundos e meio.
@@ -58,14 +89,27 @@ export class Sound {
     room.connect(wet).connect(master);
     const efeitos = g(0), musica = g(0), ambiente = g(0);
     muffle.type = 'lowpass'; muffle.frequency.value = 18000; muffle.Q.value = 0.3;
-    efeitos.connect(master); ambiente.connect(master); score.connect(muffle).connect(musica).connect(master);
+    efeitos.connect(master); ambiente.connect(master); score.connect(muffle); duck.connect(muffle); muffle.connect(musica).connect(master);
     const a = g(0.28), b = g(0.55);
     efeitos.connect(a).connect(room); musica.connect(b).connect(room);
-    this.buses = { efeitos, musica, ambiente, score, muffle };
+    this.buses = { efeitos, musica, ambiente, score, duck, muffle };
     this.lay();
+    this.fit();
     this.level(this.volumes);
     this.scene(this.place, this.tune);
   }
+  /** Busca as gravações por trás. Pode ser chamado antes do primeiro toque de quem joga. */
+  async load(): Promise<void> { this.pack = await Pack.load(); this.fit(); }
+  /** Com o áudio aberto e o pacote na mão, as gravações entram no lugar do que era feito na hora. */
+  private fit(): void {
+    if (!this.ctx || !this.buses || !this.pack || this.decks) return;
+    const { pack, buses } = this;
+    this.decks = new Decks(this.ctx, buses.duck, (name) => pack.loop(name));
+    buses.score.gain.setTargetAtTime(0, this.ctx.currentTime, 0.4);
+    this.air(1.2);
+  }
+  /** Se já toca pelas gravações. */
+  get recorded(): boolean { return !!this.decks; }
   get ready(): boolean { return this.ctx?.state === 'running'; }
 
   level(v: Volumes): void {
@@ -82,7 +126,52 @@ export class Sound {
     const t = ctx.currentTime, before = this.last.get(name) ?? -1;
     if (t - before < GAP) return;
     this.last.set(name, t);
-    SOUNDS[name](ctx, buses.efeitos, t + 0.002, v * (0.92 + 0.16 * Math.random()), Math.max(-0.8, Math.min(0.8, pan)));
+    const mix = this.pack ? MIXES[name] : undefined;
+    for (const l of mix?.layers ?? []) this.tape(l, v, pan);
+    const under = mix?.synth ?? 1;
+    if (under > 0) SOUNDS[name](ctx, buses.efeitos, t + 0.002, v * under * (0.92 + 0.16 * Math.random()), Math.max(-0.8, Math.min(0.8, pan)));
+  }
+  /** Uma gravação: a cada vez outra tomada, e cada uma um pouco mais aguda ou mais grave, para duas pancadas nunca serem a mesma. */
+  private tape([take, gain, rate = 1]: Layer, v: number, pan: number): void {
+    const { ctx, buses, pack } = this, all = pack?.of(take);
+    if (!ctx || !buses || !all?.length) return;
+    const i = all.length < 2 ? 0 : ((this.turn.get(take) ?? Math.floor(Math.random() * all.length)) + 1 + Math.floor(Math.random() * (all.length - 1))) % all.length, src = ctx.createBufferSource(), g = ctx.createGain(), side = ctx.createStereoPanner();
+    this.turn.set(take, i);
+    src.buffer = all[i]!;
+    src.playbackRate.value = rate * (0.94 + 0.12 * Math.random());
+    g.gain.value = v * gain * TAPE * (0.9 + 0.2 * Math.random());
+    side.pan.value = Math.max(-0.8, Math.min(0.8, pan));
+    src.connect(g).connect(side).connect(buses.efeitos);
+    src.start();
+  }
+  private bodyOf(who: Foe | Boss): Body { return 'kind' in who ? FOE_BODIES[who.kind] : bossBody(who.guard.id); }
+  /**
+   * O golpe que entrou, em camadas: a matéria de quem apanhou, um baque grave que se sente mais do que se ouve, o estalo do crítico e, às vezes, a
+   * voz dele. Nos pesados a música abaixa por um instante, e é esse vazio que faz o golpe parecer maior.
+   */
+  private hit(e: Extract<GameEvent, { type: 'acerto' }>, pan: number): void {
+    const { ctx, buses } = this;
+    if (!ctx || !buses || ctx.state !== 'running') return;
+    if (!this.pack) { this.play(e.magic ? 'acertoMagia' : e.heavy ? 'acertoForte' : 'acerto', e.heavy ? 0.95 : 0.8, pan); if (e.crit) this.play('critico', 0.9, pan); return; }
+    const t = ctx.currentTime, { crowd } = this, body = this.bodyOf(e.target), big = e.heavy || e.crit;
+    if (t - crowd.t > CROWD.within) Object.assign(crowd, { t, n: 0 });
+    const rank = crowd.n++, v = rank < CROWD.most ? 1 - 0.22 * rank : e.crit ? 0.4 : 0;
+    if (!v) return;
+    this.tape([`golpe-${body.matter}`, big ? 1.15 : 0.85, e.heavy ? 0.9 : 1.04], v, pan);
+    if (body.under) this.tape(body.under, big ? v : 0.7 * v, pan);
+    tone(ctx, buses.efeitos, { t: t + 0.002, f: big ? 118 : 150, to: big ? 36 : 58, fall: big ? 0.24 : 0.11, peak: (big ? 0.6 : 0.26) * v, pan: pan * 0.4 });
+    if (e.magic) this.play('acertoMagia', 0.5, pan);
+    if (e.crit) this.play('critico', 1, pan);
+    if (e.back && !e.crit) this.tape(['golpe-carne', 0.5, 0.72], v, pan);
+    if (big) this.dip(e.crit ? 0.42 : 0.6);
+    if (body.hurt && e.target.life > 0 && t - this.moaned > MOAN && Math.random() < (big ? 0.75 : 0.3)) { this.moaned = t; this.tape(body.hurt, 0.9, pan); }
+  }
+  /** A música se encolhe até `to` e volta. */
+  private dip(to: number): void {
+    const { ctx, buses } = this;
+    if (!ctx || !buses) return;
+    const t = ctx.currentTime, { gain } = buses.duck;
+    gain.cancelScheduledValues(t); gain.setTargetAtTime(to, t, 0.008); gain.setTargetAtTime(1, t + 0.09, 0.16);
   }
 
   // ------------------------------------------------------------------------------------------------------------ ambiente
@@ -108,15 +197,38 @@ export class Sound {
   scene(place: string, outside = place): void {
     this.place = place;
     this.tune = outside;
-    if (!this.ctx) return;
-    const a = AMBIENCES[place] ?? AMBIENCES['vila']!;
-    for (const k of ['rain', 'wind', 'water', 'fire', 'hollow'] as const) this.beds.get(k)!.gain.setTargetAtTime((a[k] ?? 0) * LOUD[k], this.ctx.currentTime, 0.7);
+    this.want = { ...(AMBIENCES[place] ?? AMBIENCES['vila']!) };
+    this.air(0.7);
   }
   /** Perto de uma divisa: o fundo do vizinho já se ouve um pouco. */
   border(place: string | null, k: number, rain = 1): void {
-    if (!this.ctx) return;
     const a = AMBIENCES[this.place] ?? AMBIENCES['vila']!, b = place ? AMBIENCES[place] ?? a : a;
-    for (const s of ['rain', 'wind', 'water', 'fire', 'hollow'] as const) this.beds.get(s)!.gain.setTargetAtTime(((a[s] ?? 0) * (1 - k) + (b[s] ?? 0) * k * (s === 'rain' ? Math.min(1, rain * 1.4) : 1)) * LOUD[s], this.ctx.currentTime, 0.4);
+    for (const s of [...BEDS, 'leaves', 'snow', 'sky', 'deep'] as const) this.want[s] = (a[s] ?? 0) * (1 - k) + (b[s] ?? 0) * k * (s === 'rain' ? Math.min(1, rain * 1.4) : 1);
+    this.air(0.4);
+  }
+  /** Leva cada fundo ao que o lugar pede. Os gravados abrem na primeira vez que são precisos. */
+  private air(ease: number): void {
+    const { ctx, want, pack } = this;
+    if (!ctx || !this.buses) return;
+    for (const k of BEDS) this.beds.get(k)!.gain.setTargetAtTime((want[k] ?? 0) * LOUD[k] * (!this.decks ? 1 : k === 'wind' ? HUM : 0), ctx.currentTime, ease);
+    if (!this.decks || !pack) return;
+    for (const [k, [name, loud]] of Object.entries(TAPES) as [Bed, readonly [string, number]][]) {
+      const level = (want[k] ?? 0) * loud, on = this.tapes.get(k);
+      if (on) on.gain.setTargetAtTime(level, ctx.currentTime, ease);
+      else if (level > 0.01 && on === undefined) {
+        this.tapes.set(k, null);
+        void pack.loop(name).then((l) => {
+          if (!l || !this.buses) return;
+          const src = ctx.createBufferSource(), g = ctx.createGain();
+          Object.assign(src, { buffer: l.buffer, loop: true, loopStart: l.from, loopEnd: l.to });
+          g.gain.value = 0;
+          src.connect(g).connect(this.buses.ambiente);
+          src.start(0, Math.random() * l.to);
+          this.tapes.set(k, g);
+          g.gain.setTargetAtTime((this.want[k] ?? 0) * loud, ctx.currentTime, 0.8);
+        });
+      }
+    }
   }
   /** O pé batendo na água: um passo é 1, uma investida é 2. */
   splash(force: number, pan: number): void {
@@ -134,11 +246,16 @@ export class Sound {
   // -------------------------------------------------------------------------------------------------------------- música
 
   /** Uma vez por quadro. `menu` abafa a música, como quem fecha uma porta. */
-  update(dt: number, tension: Tension, menu: boolean): void {
+  update(dt: number, tension: Tension, menu: boolean, { wild, life }: Fray = { wild: false, life: 1 }): void {
     const { ctx, buses, song } = this;
     if (!ctx || !buses || ctx.state !== 'running') return;
     const now = ctx.currentTime;
     if (menu !== this.hushed) { this.hushed = menu; buses.muffle.frequency.setTargetAtTime(menu ? 620 : 18000, now, 0.18); }
+    if (life > 0 && life < HEART && !menu && (this.beat -= dt) <= 0) {
+      this.beat = 0.62 + 1.1 * (life / HEART);
+      for (const [d, k] of [[0, 1], [0.17, 0.7]] as const) tone(ctx, buses.efeitos, { t: now + 0.01 + d, f: 62, to: 38, attack: 0.012, fall: 0.16, peak: 0.5 * k * (1.15 - life / HEART) });
+    }
+    if (this.decks) return this.sing(dt, tension, wild);
     if (song.place !== this.tune) {
       // A que tocava some por baixo da outra.
       buses.score.gain.setTargetAtTime(0, now, 0.25);
@@ -156,17 +273,31 @@ export class Sound {
       song.step++;
     }
     const fire = (AMBIENCES[this.place] ?? {} as Ambience).fire ?? 0;
-    if (fire && (this.crackle -= dt) <= 0) { this.crackle = 0.05 + Math.random() * 0.4 / fire; const t = now + 0.01; strike(ctx, buses.ambiente, 'chocalho', t, 0, 0, 1.6 * fire * Math.random(), Math.random() * 1.4 - 0.7); }
+    if (fire && !this.decks && (this.crackle -= dt) <= 0) { this.crackle = 0.05 + Math.random() * 0.4 / fire; const t = now + 0.01; strike(ctx, buses.ambiente, 'chocalho', t, 0, 0, 1.6 * fire * Math.random(), Math.random() * 1.4 - 0.7); }
   }
 
-  /** O que aconteceu na luta. `side` diz de que lado da tela está um ponto. */
-  react(events: readonly GameEvent[], side: (at: { x: number; z: number }) => number): void {
+  /** A música gravada: a do lugar, e por cima dela a da luta, que entra na hora e sai devagar. */
+  private sing(dt: number, tension: Tension, wild: boolean): void {
+    const { fray, decks } = this;
+    if (tension > 0) {
+      fray.calm = 0;
+      const want = tension === 3 ? FIGHT_SONGS.furia : tension === 2 ? FIGHT_SONGS.chefe : fray.song === FIGHT_SONGS.gente || fray.song === FIGHT_SONGS.bicho ? fray.song : wild ? FIGHT_SONGS.bicho : FIGHT_SONGS.gente;
+      if (want !== fray.song) { fray.song = want; decks!.want(want, { in: 0.35, out: 0.7 }); }
+    } else if (fray.song) {
+      const boss = fray.song === FIGHT_SONGS.chefe || fray.song === FIGHT_SONGS.furia;
+      if ((fray.calm += dt) > (boss ? 0.4 : LINGER)) { fray.song = ''; decks!.want(songOf(this.tune), { in: 3.5, out: boss ? 2.2 : 3.5 }); }
+    } else decks!.want(songOf(this.tune), { in: 2.4, out: 2 });
+  }
+
+  /** O que aconteceu na luta. `side` diz de que lado da tela está um ponto; `boss`, o chefe de agora. */
+  react(events: readonly GameEvent[], side: (at: { x: number; z: number }) => number, boss: Boss | null = null): void {
     if (!this.ready) return;
+    const roar = (v: number) => { const l = boss && this.bodyOf(boss).roar; if (l) this.tape(l, v, side(boss) * 0.6); };
     for (const e of events) switch (e.type) {
       case 'golpe': this.play([2, 3, 5].includes(e.index) ? 'corteForte' : 'corte', 0.8, 0); break;
       case 'contra': this.play('corteForte'); break;
-      case 'skill': { const cry = ({ encalco: 'investida', condensacao: 'silencio', colheita: 'giro', reversa: 'giro', caca: 'enche', vazante: 'giro' } as const)[e.move as 'encalco']; if (cry) this.play(cry, 0.85, side(e)); break; }
-      case 'solta': if (e.n === 0) { const hit = ({ encalco: 'corteForte', chute: 'corte', preamar: 'arrebenta', condensacao: 'colapso', caca: 'noite', marca: 'crescente' } as const)[e.move as 'encalco']; if (hit) this.play(hit, 0.95, side(e)); if (e.move === 'caca') this.play('impactoLua', 0.7); } break;
+      case 'skill': { const cry = ({ encalco: 'investida', condensacao: 'silencio', colheita: 'giro', reversa: 'giro', caca: 'enche', vazante: 'corteForte' } as const)[e.move as 'encalco']; if (cry) this.play(cry, 0.85, side(e)); break; }
+      case 'solta': if (e.move === 'vazante' && e.n === 1) this.play('rasteira', 1); if (e.n === 0) { const hit = ({ encalco: 'corteForte', chute: 'corte', preamar: 'arrebenta', condensacao: 'colapso', caca: 'noite', marca: 'crescente' } as const)[e.move as 'encalco']; if (hit) this.play(hit, 0.95, side(e)); if (e.move === 'caca') this.play('impactoLua', 0.7); } break;
       case 'lumen': this.play('investida', 0.7); this.play('encanto', 0.35); break;
       case 'derrubou': this.play('baque', 0.6, side(e.foe)); break;
       case 'cacado': this.play('uniao', 0.5, side(e.target)); break;
@@ -181,11 +312,12 @@ export class Sound {
       case 'noite': this.play('noite', 1); break;
       case 'rasgo': this.play('corte', 1); break;
       case 'investida': this.play('investida', 0.8); break;
-      case 'acerto': this.play(e.magic ? 'acertoMagia' : e.heavy ? 'acertoForte' : 'acerto', e.heavy ? 0.95 : 0.8, side(e)); if (e.crit) this.play('critico', 0.9, side(e)); break;
+      case 'acerto': this.hit(e, side(e)); break;
       case 'guarda': this.play('guarda'); break;
       case 'aparou': this.play('aparo', 1, side(e)); break;
       case 'esquiva': this.play('esquiva'); break;
-      case 'ferido': this.play('ferido'); break;
+      // Apanhar também se ouve de dentro: a música abafa por um instante.
+      case 'ferido': this.play('ferido'); this.dip(0.45); break;
       case 'queda': this.play('queda'); break;
       case 'crescente': this.play('crescente', 0.8, side(e.shot)); break;
       case 'constelacao': this.play('constelacao'); break;
@@ -202,7 +334,7 @@ export class Sound {
       case 'sobe': this.play('sobe', 0.9, side(e.foe)); break;
       case 'baque': this.play('baque', 0.9, side(e)); break;
       case 'fenda': this.play('fenda', 0.8, side(e)); break;
-      case 'morte': this.play('morte', 0.9, side(e.foe)); break;
+      case 'morte': { const { dies } = FOE_BODIES[e.foe.kind]; this.play('morte', 0.9, side(e.foe)); if (dies) this.tape(dies, 1, side(e.foe)); break; }
       case 'nasce':
         if (!isWolf(e.foe.kind)) this.play('nasce', 0.7, side(e.foe));
         else if (performance.now() - this.howled > 4000) { this.howled = performance.now(); this.play('uivo', 0.9, side(e.foe)); }
@@ -211,18 +343,18 @@ export class Sound {
       case 'gelou': this.play('gela', 0.9, 0); break;
       case 'bebeu': this.play('gole', e.alone ? 0.35 : 0.9, 0); break;
       case 'naoBebeu': this.play('nega', 0.8); break;
-      case 'revida': this.play('revida', 1, side(e.foe)); break;
-      case 'aviso': this.play('chefeArma', 0.9, side(e)); break;
+      case 'revida': { const { roar } = FOE_BODIES[e.foe.kind]; this.play('revida', 1, side(e.foe)); if (roar) this.tape(roar, 0.9, side(e.foe)); break; }
+      case 'aviso': this.play('chefeArma', 0.9, side(e)); if (Math.random() < 0.3) roar(0.55); break;
       case 'pancada': this.play('chefeBate', 0.9, side(e)); break;
-      case 'pouso': this.play('chefePousa'); break;
-      case 'furia': this.play('furia'); break;
+      case 'pouso': this.play('chefePousa'); roar(1); break;
+      case 'furia': this.play('furia'); roar(1.2); this.dip(0.3); break;
       case 'joelhos': this.play('joelhos'); break;
       case 'gelo': this.play('chao', 0.55, side(e.hazard)); break;
       case 'fervor': this.play('fervor', 0.6 + 0.15 * e.level); break;
       case 'senta': this.play('descansa'); this.play('acende', 0.6); break;
       case 'colhe': this.play('colhe'); break;
       case 'coleta': this.play('coleta'); break;
-      case 'vitoria': this.play('vitoria'); break;
+      case 'vitoria': this.play('vitoria'); { const l = boss && this.bodyOf(boss).dies; if (l) this.tape(l, 1, 0); } break;
       case 'passagem': this.play('passagem'); break;
       case 'travessia': this.play('passagem', 0.8); break;
       case 'portao': this.play('portao', 0.8); break;

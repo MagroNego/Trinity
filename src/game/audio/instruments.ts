@@ -1,5 +1,5 @@
 /**
- * Os sons, feitos na hora com osciladores e ruído: não há gravação nenhuma no jogo. Cada função toca uma vez, a partir do segundo `t`
+ * Os sons feitos na hora, com osciladores e ruído. As gravações (`pack.ts`) tocam por cima deles, e eles ficam no lugar delas se faltarem. Cada função toca uma vez, a partir do segundo `t`
  * do relógio do áudio, e se desfaz sozinha.
  */
 export type Audio = BaseAudioContext;

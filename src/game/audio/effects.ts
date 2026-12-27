@@ -51,6 +51,7 @@ export const SOUNDS = {
   eco(c, o, t, v, p) { gust(c, o, { t, f: 2800, to: 480, q: 1.1, attack: 0.02, fall: 0.24, peak: 0.34 * v, pan: p }); shimmer(c, o, t, [90, 86, 81], 0.045, 0.045 * v, -p, 0.5); },
   /** O fôlego preso antes do fio da noite; e os cortes, que chegam todos juntos. */
   silencio(c, o, t, v) { gust(c, o, { t, f: 2400, to: 260, q: 2.4, attack: 0.04, fall: 0.3, peak: 0.2 * v }); ring(c, o, { t: t + 0.02, f: 2093, fall: 0.6, peak: 0.05 * v, parts: [1, 2.01] }); },
+  rasteira: (c, o, t, v, p) => { swish(c, o, t, v, p, 0.7); gust(c, o, { t: t + 0.03, f: 1400, to: 380, q: 0.9, fall: 0.22, peak: 0.3 * v, pan: p }); },
   noite(c, o, t, v) { for (let i = 0; i < 9; i++) gust(c, o, { t: t + i * 0.026, f: 2300 + 480 * (i % 4), to: 5200 - 260 * i, q: 2.6, attack: 0.008, fall: 0.055, peak: 0.3 * v, pan: ((i * 5) % 9) / 4.5 - 1 }); ring(c, o, { t: t + 0.05, f: 1480, fall: 1.2, peak: 0.11 * v }); tone(c, o, { t: t + 0.2, f: 98, to: 30, fall: 0.6, peak: 0.6 * v }); },
   arremesso(c, o, t, v, p) { for (let i = 0; i < 4; i++) gust(c, o, { t: t + i * 0.085, f: 1200, to: 2600, q: 2, attack: 0.03, fall: 0.06, peak: 0.24 * v * (1 - i * 0.16), pan: p * (1 - i * 0.2) }); },
   volta(c, o, t, v, p) { ring(c, o, { t, f: 880, fall: 0.25, peak: 0.08 * v, pan: p }); gust(c, o, { t, f: 1600, to: 500, fall: 0.08, peak: 0.24 * v, pan: p }); },

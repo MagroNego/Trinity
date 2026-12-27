@@ -25,8 +25,8 @@ O estado do jogo na versão 0.3.1. O que veio antes está em [mundo-e-menus.md](
 - **Espólios.** Cada caído larga o que tinha, com o nome por cima. **G** colhe com a lanterna: as letras do nome são sugadas pela chama.
 - **Equipamento.** **I** ou Tab: o corpo com os seis lugares, e cada item modelado, girando, em letras. As lojas mostram o mesmo.
 - **Câmera.** Segurar **Z** e rolar o mouse; também em Opções.
-- **Som e música.** Tudo sintetizado na hora, sem arquivo: efeitos, ambiente por lugar e música que aperta com a luta. Os dez andares da torre
-  são dez variações sobre o mesmo baixo.
+- **Som e música.** Gravações por cima do que é feito na hora: golpes que soam conforme quem apanha, voz de cada criatura, ambiente e música por
+  lugar. Veja [o som](som.md).
 - **Descanso.** Perto de um tronco com pedras, no caminho, **T** senta: a lanterna vira a fogueira e a vida volta. No Bosque há um na beira do
   lago, de frente para a cachoeira. A tela de título é esse lugar.
 - **A torre por fora.** Entre um andar e outro, o jogador sobe a escada que dá a volta na torre, até a porta acesa. São 58 m, pouco mais de uma volta,
