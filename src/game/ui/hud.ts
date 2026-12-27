@@ -41,6 +41,7 @@ export class Hud {
   private readonly chain = el('div', 'golpes solta', 'golpes');
   private readonly note = el('div', 'aviso solta');
   private readonly stats = el('div', 'quadro solta');
+  private readonly empty = el('div', 'seca solta', 'sem frascos');
   private readonly purse = el('div', 'bolsa solta');
   private readonly finds = el('div', 'achados solta');
   private readonly way = el('div', 'rumo solta');
@@ -63,7 +64,7 @@ export class Hud {
 
   constructor(private readonly settings: Settings) {
     this.root.id = 'hud';
-    this.root.append(this.plate.cells.canvas, ...this.powers.map((p) => p.e), this.lady, this.chain, this.note, this.stats, this.purse, this.finds, this.way);
+    this.root.append(this.plate.cells.canvas, ...this.powers.map((p) => p.e), this.lady, this.chain, this.note, this.stats, this.empty, this.purse, this.finds, this.way);
   }
 
   /** Só mexe na página quando o texto muda. */
@@ -148,6 +149,7 @@ export class Hud {
     const h = fight.hero, b = fight.boss, fade = 1 - Math.exp(-4 * dt);
     for (const [bar, v] of [[this.life, h.life / fight.might.life], [this.foe, b ? b.life / b.guard.life : 1]] as const) { bar.now = Math.max(0, v); bar.ghost = v > bar.ghost ? v : bar.ghost + (v - bar.ghost) * fade; }
     this.dry = !fight.flasks;
+    this.empty.classList.toggle('on', this.dry);
     this.moon += (h.moon / HERO.moon - this.moon) * (1 - Math.exp(-12 * dt));
     if (h.moon >= HERO.moon && this.moon > 0.985) this.moon = 1;
     for (const p of this.powers) {
@@ -218,14 +220,17 @@ export class Hud {
     c.flush();
   }
 
-  /** O risco na chama: abaixo dele, a lanterna bebe. Pulsa quando a lua passa dele, e fica vermelho sem frasco. */
+  /** O painel da lanterna está aberto: a régua aparece inteira, com o número. Em jogo, só uma marca colada na chama. */
+  tuning = false;
+  /** Onde a lanterna bebe. Pulsa quando a lua passa da marca; sem frasco ela não serve para nada, e some: quem fala então é o aviso embaixo da chama. */
   private line(c: Cells, u: number, height: number, moon: number, time: number): void {
     const { on, at } = this.settings.lantern;
-    if (!on) return;
-    const y = Math.round((height - 3.2 * u - 13.6 * u * (0.24 + 0.76 * at)) / c.h), low = moon < at, color = this.dry ? BLOOD : low ? mix(GOLD, PALE, 0.5 + 0.5 * Math.sin(time * 9)) : GOLD, text = String(Math.round(at * 100));
-    for (const [from, to] of [[8 * u - 5 * u, 8 * u - 2.9 * u], [8 * u + 2.9 * u, 8 * u + 4.4 * u]] as const) for (let x = Math.round(from / c.w); x < to / c.w; x++) { c.tone(x, y, NIGHT, 0.75); c.ink(x, y, '-', color); }
-    const x0 = Math.round((8 * u - 5 * u) / c.w) - text.length - 1;
-    [...text].forEach((ch, i) => { c.tone(x0 + i, y, NIGHT, 0.75); c.ink(x0 + i, y, ch, color); });
+    if (!on || (this.dry && !this.tuning)) return;
+    const y = Math.round((height - 3.2 * u - 13.6 * u * (0.24 + 0.76 * at)) / c.h), low = moon < at, color = low ? mix(GOLD, PALE, 0.5 + 0.5 * Math.sin(time * 9)) : GOLD, put = (x: number, ch: string) => { c.tone(x, y, NIGHT, 0.75); c.ink(x, y, ch, color); };
+    if (!this.tuning) { const x = Math.round((8 * u + 2.9 * u) / c.w); put(x, '<'); put(x + 1, '-'); return; }
+    for (const [from, to] of [[3 * u, 5.1 * u], [10.9 * u, 12.4 * u]] as const) for (let x = Math.round(from / c.w); x < to / c.w; x++) put(x, '-');
+    const text = String(Math.round(at * 100)), x0 = Math.round((3 * u) / c.w) - text.length - 1;
+    [...text].forEach((ch, i) => put(x0 + i, ch));
   }
   private dry = false;
   /** Quem está na briga: onde está a cabeça dele, quanto resta de vida, quanto da postura já se foi, se a guarda está aberta e se está marcado. */
