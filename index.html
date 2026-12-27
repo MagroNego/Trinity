@@ -7,13 +7,1708 @@
 <title>Trinity</title>
 <style>
   html, body { margin: 0; height: 100%; background: #060915; overflow: hidden; }
-  #boot { position: fixed; inset: 0; display: grid; place-items: center; color: #7ea6ff; font: 16px ui-monospace, "JetBrains Mono", monospace; }
+  /* A tela de carregamento. Tudo aqui anda só por opacidade e deslocamento: não para enquanto o jogo é montado. */
+  #boot { position: fixed; inset: 0; z-index: 10; overflow: hidden; background: radial-gradient(46vh 44vh at 50% 48%, #16308c73, #0b174352 45%, #06091500 78%), #060915; color: #7ea6ff; font: clamp(13px, 1.55vh, 26px)/.96 ui-monospace, "Cascadia Mono", Consolas, "JetBrains Mono", monospace; transition: opacity .8s .1s; }
+  #boot.on { opacity: 0; pointer-events: none; } #boot.fim { display: none; }
+  #boot.erro { display: grid; place-items: center; padding: 2rem; white-space: pre-wrap; text-align: center; line-height: 1.5; }
+  #boot pre { margin: 0; font: inherit; } #boot b { font-weight: 700; }
+  .chama { position: absolute; left: 50%; top: 66vh; width: 63ch; height: 45.12em; translate: -50% -93%; font-size: clamp(9px, 1.22vh, 24px); }
+  .fogo { position: absolute; inset: 0; opacity: 0; transition: opacity .7s; }
+  .fogo pre { position: absolute; inset: 0; opacity: 0; animation: quadro 1.14s step-end infinite; animation-delay: calc((var(--k) - 12) * .095s); will-change: opacity; }
+  @keyframes quadro { 0% { opacity: 1; } 8.3333% { opacity: 0; } }
+  #boot[data-passo="0"] .f1, #boot[data-passo="1"] .f2, #boot[data-passo="2"] .f3, #boot[data-passo="3"] .f3, #boot[data-passo="4"] .f3 { opacity: 1; }
+  .t0 { color: #2445c9; } .t1 { color: #3a68ec; } .t2 { color: #5590ff; } .t3 { color: #9cc0ff; } .t4 { color: #f0f5ff; }
+  /* As fagulhas: sobem, abrem para o lado e somem. */
+  .fagulha { position: absolute; left: calc(50% + var(--x) * 1ch); bottom: 10em; color: #9cc0ff; opacity: 0; animation: sobe var(--t) linear infinite; animation-delay: var(--d); }
+  @keyframes sobe { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: .95; } 70% { opacity: .5; } 100% { transform: translate(calc(var(--x) * .8ch), -36em); opacity: 0; } }
+  /* O fio: a parte acesa aparece sem que nenhuma letra saia do lugar. */
+  .fio { position: absolute; left: 50%; top: 71vh; width: 64ch; translate: -50% 0; color: #26356e; white-space: pre; }
+  .fio div { position: absolute; inset: 0; overflow: hidden; transform: translateX(-100%); transition: transform var(--dura, 1.2s) cubic-bezier(.2, .7, .3, 1); } .fio div span { display: block; color: #8fb8ff; transform: translateX(100%); transition: inherit; }
+  #boot[data-passo="1"] .fio { --falta: 60%; --dura: 2.6s; } #boot[data-passo="2"] .fio { --falta: 46%; } #boot[data-passo="3"] .fio { --falta: 14%; --dura: 2.6s; } #boot[data-passo="4"] .fio { --falta: 0%; --dura: .3s; }
+  .fio div { transform: translateX(calc(-1 * var(--falta, 96%))); } .fio div span { transform: translateX(var(--falta, 96%)); }
+  .feito, .conselho { position: absolute; left: 0; right: 0; text-align: center; line-height: 1.5; } .feito { top: calc(71vh + 2.2em); color: #cfe0ff; } .conselho { bottom: 7vh; color: #7884ac; }
+  @media (prefers-reduced-motion: reduce) { .fagulha { display: none; } .fogo pre { animation: none; } .fogo pre:first-child { opacity: 1; } }
 </style>
 </head>
 <body>
 <canvas id="view"></canvas>
 <div id="ui"></div>
-<div id="boot">. * o ( a lua está nascendo ) o * .</div>
+<div id="boot" data-passo="0">
+<div class="chama" aria-hidden="true">
+<!-- chama -->
+<div class="fogo f1"><pre style="--k:0">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                 <b class="t2">^</b>
+                                <b class="t2">/</b><b class="t1">+\</b>
+                               <b class="t2">/</b><b class="t1">*+\</b> <b class="t4">+</b>
+                          <b class="t2">^</b>  <b class="t2">/xxx</b><b class="t1">*</b><b class="t0">:.</b><b class="t2">/|</b>
+                         <b class="t2">|x\</b><b class="t1">+</b><b class="t2">xo</b><b class="t3">o</b><b class="t2">ox</b><b class="t1">+</b><b class="t2">/</b><b class="t1">+/</b>
+                         <b class="t2">|</b><b class="t1">**+</b><b class="t3">\%%%/</b><b class="t2">x</b><b class="t1">*+</b><b class="t2">/</b>
+                         <b class="t2">(</b><b class="t0">:</b><b class="t1">+*</b><b class="t2">xxo</b><b class="t3">%</b><b class="t4">@</b><b class="t3">%</b><b class="t2">//</b>
+                          <b class="t2">\</b><b class="t1">+</b><b class="t2">x*</b><b class="t3">o%</b><b class="t4">8@</b><b class="t3">/</b><b class="t2">x/</b>
+                          <b class="t2">\</b><b class="t1">+</b><b class="t2">/ooo</b><b class="t4">88</b><b class="t3">/</b><b class="t2">/</b>
+                            <b class="t1">\</b><b class="t2">oo</b><b class="t1">+</b><b class="t2">xx/</b>
+
+
+</pre><pre style="--k:1">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                 <b class="t2">^</b>
+                                <b class="t2">/</b><b class="t1">+\</b>
+                              <b class="t2">/*x</b><b class="t1">+\</b> <b class="t3">+</b>
+                          <b class="t2">^</b> <b class="t1">/*</b><b class="t2">xxx</b><b class="t1">*\</b> <b class="t1">//</b>
+                          <b class="t2">|</b><b class="t1">+</b><b class="t2">\*xxox/</b><b class="t1">++/</b>
+                          <b class="t2">|</b><b class="t1">++</b><b class="t2">\oo</b><b class="t3">%/</b><b class="t2">x*/</b>
+                          <b class="t1">(+*</b><b class="t2">xxo</b><b class="t3">%</b><b class="t4">@</b><b class="t3">%'</b><b class="t2">)</b>
+                          <b class="t2">\</b><b class="t1">+</b><b class="t2">xx</b><b class="t3">%</b><b class="t2">o</b><b class="t4">88</b><b class="t3">/</b><b class="t2">x/</b>
+                          <b class="t2">\</b><b class="t1">+</b><b class="t2">/</b><b class="t3">%%</b><b class="t2">o</b><b class="t4">8</b><b class="t3">%)/</b>
+                            <b class="t1">\</b><b class="t3">oo</b><b class="t1">+</b><b class="t2">xx/</b>
+
+
+</pre><pre style="--k:2">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                 <b class="t2">^</b>
+                               <b class="t2">/</b><b class="t1">*</b><b class="t2">|</b>
+                              <b class="t2">/x</b><b class="t1">*</b><b class="t2">\</b>  <b class="t3">+</b>
+                          <b class="t2">^</b> <b class="t4">*</b><b class="t1">*</b><b class="t2">**x</b><b class="t1">*</b><b class="t2">\</b> <b class="t2">/</b><b class="t1">/</b>
+                          <b class="t1">|:</b><b class="t2">\</b><b class="t1">*</b><b class="t2">**oo</b><b class="t3">/</b><b class="t1">*</b><b class="t2">/</b>
+                          <b class="t1">|++</b><b class="t2">\xx</b><b class="t3">o%</b><b class="t2">ox|</b>
+                          <b class="t1">(+</b><b class="t2">*oxo</b><b class="t3">%</b><b class="t4">8</b><b class="t3">/</b><b class="t2">/)</b>
+                          <b class="t2">\</b><b class="t1">+</b><b class="t2">x</b><b class="t3">%%o</b><b class="t4">8</b><b class="t3">%</b><b class="t4">8</b><b class="t2">o/</b>
+                          <b class="t2">\</b><b class="t1">+</b><b class="t2">/</b><b class="t4">8</b><b class="t3">%</b><b class="t2">o</b><b class="t4">8</b><b class="t3">%\/</b>
+                            <b class="t2">\</b><b class="t3">o</b><b class="t2">o</b><b class="t1">+</b><b class="t2">xx/</b>
+
+
+</pre><pre style="--k:3">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                 <b class="t1">^</b>
+                               <b class="t2">/|</b>   <b class="t3">+</b>
+                            <b class="t4">+</b><b class="t2">/</b><b class="t1">+**</b><b class="t4">*</b>
+                          <b class="t2">^</b> <b class="t1">/+++</b><b class="t2">*\</b>  <b class="t2">'</b>
+                          <b class="t1">|</b><b class="t0">:</b><b class="t2">\</b><b class="t1">+**</b><b class="t2">oo</b><b class="t3">/</b><b class="t2">*|</b>
+                          <b class="t1">|:+</b><b class="t2">\ox</b><b class="t3">%/</b><b class="t2">ox|</b>
+                          <b class="t1">(+</b><b class="t2">*</b><b class="t3">%</b><b class="t2">oo</b><b class="t3">%%|</b><b class="t2">o)</b>
+                          <b class="t2">\</b><b class="t1">+</b><b class="t2">x</b><b class="t4">88</b><b class="t3">%%o</b><b class="t4">8</b><b class="t3">o</b><b class="t2">/</b>
+                          <b class="t2">\</b><b class="t1">+</b><b class="t3">/</b><b class="t4">8</b><b class="t3">%</b><b class="t2">o</b><b class="t3">%%\/</b>
+                            <b class="t2">\xx</b><b class="t1">+*</b><b class="t2">*/</b>
+
+
+</pre><pre style="--k:4">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                               <b class="t2">/|</b>  <b class="t3">+</b>
+                            <b class="t3">+</b><b class="t1">/:+</b><b class="t2">\</b><b class="t3">+</b>
+                          <b class="t1">^</b> <b class="t1">/</b><b class="t0">:</b><b class="t1">+</b><b class="t0">:</b><b class="t1">*</b><b class="t2">\</b>  <b class="t2">^</b>
+                          <b class="t1">|</b><b class="t2">\</b><b class="t0">:</b><b class="t1">+*+</b><b class="t2">xo</b><b class="t3">/</b><b class="t2">*</b><b class="t1">|</b>
+                          <b class="t1">/:+</b><b class="t3">\%</b><b class="t2">x</b><b class="t3">%/o</b><b class="t2">x|</b>
+                          <b class="t1">|+</b><b class="t2">x</b><b class="t4">8</b><b class="t3">%</b><b class="t2">o</b><b class="t3">o</b><b class="t2">x</b><b class="t4">8</b><b class="t2">o)</b>
+                          <b class="t2">\</b><b class="t1">+</b><b class="t2">x</b><b class="t4">88</b><b class="t3">%%</b><b class="t2">o</b><b class="t4">8</b><b class="t3">o</b><b class="t2">/</b>
+                          <b class="t2">\/x</b><b class="t4">88</b><b class="t2">o</b><b class="t3">%o\/</b>
+                            <b class="t2">\*x</b><b class="t1">+**</b><b class="t2">/</b>
+
+
+</pre><pre style="--k:5">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                               <b class="t1">^</b>   <b class="t3">+</b>
+                            <b class="t3">+</b><b class="t1">/</b><b class="t0">:</b><b class="t1">\</b> <b class="t3">+</b>
+                            <b class="t1">/</b><b class="t0">:</b><b class="t1">+</b><b class="t0">:</b><b class="t2">\</b>   <b class="t2">^</b>
+                           <b class="t1">^</b><b class="t0">:</b><b class="t2">*x</b><b class="t1">+</b><b class="t2">xx</b><b class="t3">/</b><b class="t2">x</b><b class="t1">|</b>
+                          <b class="t1">/:</b><b class="t2">\</b><b class="t3">%%</b><b class="t2">xo</b><b class="t3">/o</b><b class="t2">o|</b>
+                          <b class="t1">|+</b><b class="t2">x</b><b class="t4">8</b><b class="t3">8</b><b class="t2">xo</b><b class="t3">%</b><b class="t4">8</b><b class="t2">o)</b>
+                          <b class="t2">(</b><b class="t1">*</b><b class="t2">/</b><b class="t4">8</b><b class="t3">%%%</b><b class="t2">o</b><b class="t4">8</b><b class="t3">o</b><b class="t2">/</b>
+                          <b class="t2">\</b><b class="t3">/</b><b class="t2">o</b><b class="t3">%%</b><b class="t2">o</b><b class="t3">o</b><b class="t2">o</b><b class="t3">o</b><b class="t2">\</b>
+                            <b class="t2">\</b><b class="t1">**+*+</b><b class="t2">/</b>
+
+
+</pre><pre style="--k:6">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                   <b class="t3">+</b>
+                              <b class="t2">'</b>  <b class="t3">+</b>
+                            <b class="t3">+</b> <b class="t1">/\</b>
+                            <b class="t1">/++</b><b class="t0">:</b><b class="t2">\</b>   <b class="t2">^</b>
+                           <b class="t1">/</b><b class="t0">:</b><b class="t2">oo</b><b class="t1">+*</b><b class="t2">*</b><b class="t3">/</b><b class="t2">|</b>
+                          <b class="t1">/</b><b class="t0">:</b><b class="t2">\</b><b class="t4">88</b><b class="t2">xo</b><b class="t3">/%</b><b class="t2">o|</b>
+                          <b class="t2">|</b><b class="t1">+</b><b class="t2">x</b><b class="t3">8%oo%%</b><b class="t2">o)</b>
+                          <b class="t2">(x</b><b class="t3">/%</b><b class="t4">8</b><b class="t3">%%</b><b class="t2">x</b><b class="t3">%</b><b class="t2">o)</b>
+                          <b class="t2">\</b><b class="t3">(%</b><b class="t2">o</b><b class="t3">o</b><b class="t2">ooo</b><b class="t3">o</b><b class="t2">\</b>
+                            <b class="t2">\</b><b class="t1">**+*+</b><b class="t2">/</b>
+
+
+</pre><pre style="--k:7">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                            <b class="t3">+</b>    <b class="t3">+</b>
+                             <b class="t1">/</b><b class="t2">\</b>
+                            <b class="t1">/*</b><b class="t2">*</b><b class="t0">:</b><b class="t2">\</b>
+                           <b class="t1">/</b><b class="t0">:</b><b class="t3">o</b><b class="t2">o</b><b class="t1">+*</b><b class="t2">\</b> <b class="t2">'</b>
+                           <b class="t2">/\</b><b class="t3">%%</b><b class="t2">xo</b><b class="t3">/%</b><b class="t2">|</b>
+                          <b class="t2">|</b><b class="t1">*</b><b class="t2">o</b><b class="t3">o%</b><b class="t2">o</b><b class="t3">o</b><b class="t2">o</b><b class="t3">%|</b>
+                          <b class="t2">(</b><b class="t3">/oo%oo</b><b class="t2">x</b><b class="t3">\)</b><b class="t2">)</b>
+                          <b class="t2">\</b><b class="t3">\%</b><b class="t2">oooox</b><b class="t3">o</b><b class="t2">)</b>
+                            <b class="t2">\xx</b><b class="t1">+*+</b><b class="t2">/</b>
+
+
+</pre><pre style="--k:8">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                 <b class="t3">+</b>
+                             <b class="t3">+</b>
+                             <b class="t2">/\</b>
+                            <b class="t1">/</b><b class="t2">xx</b><b class="t0">:</b><b class="t1">\</b>
+                           <b class="t1">^</b><b class="t0">:</b><b class="t2">oo</b><b class="t1">***</b><b class="t3">/</b><b class="t2">|</b>
+                           <b class="t2">/</b><b class="t3">\</b><b class="t2">o</b><b class="t3">%</b><b class="t2">ox</b><b class="t3">/o</b><b class="t2">|</b>
+                          <b class="t2">/</b><b class="t3">/%</b><b class="t2">*</b><b class="t3">o%</b><b class="t2">oo</b><b class="t3">%</b><b class="t2">|</b>
+                          <b class="t2">/</b><b class="t3">/%</b><b class="t2">oo</b><b class="t3">%</b><b class="t2">ox</b><b class="t3">\</b><b class="t2">o)</b>
+                          <b class="t2">\</b><b class="t3">\%%%</b><b class="t2">ooo</b><b class="t3">%</b><b class="t2">)</b>
+                            <b class="t2">\oo</b><b class="t1">+**</b><b class="t2">/</b>
+
+
+</pre><pre style="--k:9">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                             <b class="t3">+</b>
+                            <b class="t4">*</b><b class="t3">/</b><b class="t1">*\</b>
+                            <b class="t1">/</b><b class="t2">xx</b><b class="t0">:</b><b class="t2">\</b>  <b class="t2">^</b>
+                           <b class="t2">^</b><b class="t1">+</b><b class="t2">xx</b><b class="t1">**</b><b class="t2">/o|</b>
+                           <b class="t2">|o</b><b class="t3">\</b><b class="t2">o</b><b class="t3">o</b><b class="t1">*</b><b class="t2">*o\</b>
+                          <b class="t2">/</b><b class="t3">/%</b><b class="t2">xx</b><b class="t3">o</b><b class="t2">ox</b><b class="t3">%</b><b class="t2">\</b>
+                          <b class="t2">/</b><b class="t3">/%</b><b class="t2">oo</b><b class="t3">%</b><b class="t2">ox</b><b class="t3">o\</b><b class="t2">)</b>
+                          <b class="t3">\\%</b><b class="t4">88</b><b class="t2">ooo</b><b class="t3">%</b><b class="t2">/</b>
+                            <b class="t2">\</b><b class="t3">%o</b><b class="t1">+**</b><b class="t2">/</b>
+
+
+</pre><pre style="--k:10">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                             <b class="t3">+</b><b class="t2">^</b>
+                            <b class="t3">+</b><b class="t2">/*</b><b class="t1">\</b>
+                            <b class="t2">/**</b><b class="t1">+:</b><b class="t0">:</b><b class="t2">^</b>
+                           <b class="t2">/</b><b class="t3">^</b><b class="t1">*</b><b class="t2">x*</b><b class="t1">*</b><b class="t2">/|</b>
+                           <b class="t2">/o</b><b class="t1">**</b><b class="t3">o</b><b class="t2">**o\</b>
+                          <b class="t2">(</b><b class="t3">//</b><b class="t2">x</b><b class="t3">oo</b><b class="t2">*x</b><b class="t3">%\</b>
+                          <b class="t2">/o</b><b class="t3">%%</b><b class="t4">8</b><b class="t3">%</b><b class="t2">ox</b><b class="t3">%\</b><b class="t2">)</b>
+                          <b class="t3">\\%</b><b class="t4">@8</b><b class="t2">o</b><b class="t3">oo%</b><b class="t2">/</b>
+                            <b class="t2">\</b><b class="t3">%o</b><b class="t1">+</b><b class="t2">*</b><b class="t1">*</b><b class="t2">/</b>
+
+
+</pre><pre style="--k:11">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                             <b class="t3">+</b>
+                              <b class="t2">^</b>
+                            <b class="t3">+</b><b class="t2">/</b><b class="t1">*</b><b class="t0">:</b><b class="t1">\</b>
+                            <b class="t2">/</b><b class="t1">+*+</b><b class="t0">:</b><b class="t2">/|</b>
+                           <b class="t2">/</b><b class="t3">|</b><b class="t2">\</b><b class="t1">*</b><b class="t2">x/</b><b class="t1">+</b><b class="t2">\</b>
+                          <b class="t2">/</b><b class="t3">/</b><b class="t2">oxx</b><b class="t3">o</b><b class="t1">+</b><b class="t2">xo\</b>
+                          <b class="t2">(</b><b class="t3">/^8%oo</b><b class="t1">*</b><b class="t3">\</b><b class="t2">o\</b>
+                          <b class="t2">/o</b><b class="t3">%</b><b class="t4">8@</b><b class="t3">%</b><b class="t2">oo</b><b class="t3">%|</b><b class="t2">)</b>
+                          <b class="t3">\\%</b><b class="t4">@@</b><b class="t2">o</b><b class="t3">%o%</b><b class="t2">/</b>
+                            <b class="t2">\xo</b><b class="t1">+</b><b class="t2">xx/</b>
+
+
+</pre></div>
+<div class="fogo f2"><pre style="--k:0">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                          <b class="t3">.</b>
+                                 <b class="t2">'</b>
+                              <b class="t2">^</b> <b class="t2">/</b><b class="t3">+</b>
+                              <b class="t2">/\</b><b class="t3">/</b>
+                             <b class="t1">/</b><b class="t3">+</b><b class="t2">x\</b>
+                             <b class="t1">/+</b><b class="t2">ox\</b>
+                            <b class="t2">/</b><b class="t1">+</b><b class="t2">*ox</b><b class="t1">*</b><b class="t2">\</b>
+                         <b class="t1">^</b>  <b class="t2">/xo</b><b class="t3">o</b><b class="t2">x</b><b class="t1">**</b><b class="t2">\</b>   <b class="t2">^</b>
+                          <b class="t1">\</b><b class="t3">\</b><b class="t2">o</b><b class="t3">o%%</b><b class="t2">x</b><b class="t1">**+\</b>  <b class="t2">/\</b>
+                          <b class="t1">\</b><b class="t2">x</b><b class="t4">*</b><b class="t3">%%%</b><b class="t2">x</b><b class="t1">*</b><b class="t2">x</b><b class="t1">*</b><b class="t0">::</b><b class="t2">/x\</b>
+                          <b class="t1">|+</b><b class="t2">xo</b><b class="t3">\</b><b class="t2">oxxox</b><b class="t1">+</b><b class="t2">/</b><b class="t1">*</b><b class="t2">o|</b>
+                         <b class="t1">/</b><b class="t2">/</b><b class="t1">+*</b><b class="t3">%</b><b class="t2">o</b><b class="t1">*</b><b class="t2">xx</b><b class="t3">%</b><b class="t2">o^</b><b class="t1">*</b><b class="t2">xo|</b>
+                         <b class="t2">///</b><b class="t1">+</b><b class="t3">%%</b><b class="t2">x</b><b class="t3">o</b><b class="t2">o</b><b class="t3">%/</b><b class="t1">+</b><b class="t2">\xx|</b>
+                        <b class="t2">//</b><b class="t3">/</b><b class="t2">x*</b><b class="t4">88</b><b class="t3">%%o%/</b><b class="t1">*+</b><b class="t2">\</b><b class="t1">*</b><b class="t2">)</b>
+                        <b class="t2">/</b><b class="t3">/</b><b class="t2">xoo</b><b class="t4">8@@8</b><b class="t2">x</b><b class="t3">o</b><b class="t2">o*</b><b class="t1">+</b><b class="t2">|</b><b class="t0">:</b><b class="t1">/</b>
+                        <b class="t2">/*o</b><b class="t3">%%%</b><b class="t4">@@@</b><b class="t2">o</b><b class="t3">%o</b><b class="t2">*</b><b class="t1">+</b><b class="t2">|</b><b class="t0">:</b><b class="t1">/</b>
+                        <b class="t2">|</b><b class="t1">*</b><b class="t2">x</b><b class="t3">%%</b><b class="t4">888</b><b class="t3">%%%%</b><b class="t2">x</b><b class="t1">+</b><b class="t2">//</b>
+                        <b class="t1">\+</b><b class="t2">xo</b><b class="t3">%8%o</b><b class="t4">88</b><b class="t3">%%%</b><b class="t1">*/</b>
+                        <b class="t1">\</b><b class="t2">\</b><b class="t1">*</b><b class="t2">o</b><b class="t3">%%%</b><b class="t2">x</b><b class="t4">8@</b><b class="t3">%o%</b><b class="t2">/</b>
+                         <b class="t2">\\xoox</b><b class="t1">*</b><b class="t2">o</b><b class="t3">%</b><b class="t2">ox</b><b class="t3">/</b>
+                           <b class="t2">\</b><b class="t1">+**+</b><b class="t2">\</b><b class="t1">**</b><b class="t2">/</b>
+
+
+</pre><pre style="--k:1">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                         <b class="t3">.</b>
+                                  <b class="t1">^</b>
+                                 <b class="t3">+</b><b class="t2">|</b>
+                              <b class="t2">^</b> <b class="t3">(/</b>
+                              <b class="t2">/\</b>
+                              <b class="t3">+</b><b class="t2">x\</b>
+                             <b class="t2">/*o</b><b class="t1">*</b><b class="t2">\</b>
+                             <b class="t2">/oo*</b><b class="t1">+</b><b class="t2">\</b>     <b class="t2">^</b>
+                          <b class="t1">^</b> <b class="t2">/xoo*</b><b class="t1">+*</b><b class="t2">\</b>   <b class="t2">/\</b>
+                           <b class="t2">\</b><b class="t4">*</b><b class="t2">xxx</b><b class="t1">*+</b><b class="t2">x</b><b class="t1">*\</b>  <b class="t2">/|</b>
+                           <b class="t1">|+</b><b class="t3">\</b><b class="t2">x</b><b class="t1">***</b><b class="t2">ox</b><b class="t0">::</b><b class="t2">/o|</b>
+                          <b class="t2">//</b><b class="t1">+</b><b class="t2">o</b><b class="t3">\</b><b class="t2">**</b><b class="t1">*</b><b class="t3">o</b><b class="t2">x^</b><b class="t1">+*</b><b class="t2">x|</b>
+                         <b class="t2">//</b><b class="t1">+</b><b class="t2">x</b><b class="t3">%</b><b class="t2">oxox</b><b class="t3">%</b><b class="t2">x/\</b><b class="t1">**</b><b class="t2">|</b>
+                         <b class="t2">/</b><b class="t3">/^o%%%%</b><b class="t2">o</b><b class="t3">%/</b><b class="t2">/\</b><b class="t1">++|</b>
+                        <b class="t2">//x</b><b class="t3">\</b><b class="t4">88888</b><b class="t3">o</b><b class="t2">o</b><b class="t3">/</b><b class="t1">*+</b><b class="t2">\</b><b class="t0">:</b><b class="t1">)</b>
+                        <b class="t2">//xoo</b><b class="t4">888@</b><b class="t3">%</b><b class="t2">oox</b><b class="t1">+</b><b class="t2">|</b><b class="t1">:/</b>
+                        <b class="t1">|+</b><b class="t2">x</b><b class="t3">o%%</b><b class="t4">8</b><b class="t3">%</b><b class="t4">@</b><b class="t3">%%o%</b><b class="t1">*</b><b class="t2">|</b><b class="t1">+</b><b class="t2">/</b>
+                        <b class="t1">|+</b><b class="t2">*o</b><b class="t3">%%%o</b><b class="t4">8@</b><b class="t3">%%</b><b class="t4">8</b><b class="t2">*//</b>
+                        <b class="t1">\+</b><b class="t2">xo</b><b class="t3">%%%</b><b class="t2">o</b><b class="t4">8@</b><b class="t3">%%</b><b class="t4">8</b><b class="t2">*</b><b class="t1">/</b>
+                        <b class="t2">\</b><b class="t3">\</b><b class="t2">oo</b><b class="t3">%o%o%%%o%</b><b class="t2">/</b>
+                         <b class="t2">\</b><b class="t3">\</b><b class="t2">xxxxoxxxx/</b>
+                           <b class="t2">\</b><b class="t1">+++</b><b class="t2">x\</b><b class="t1">++</b><b class="t2">/</b>
+
+
+</pre><pre style="--k:2">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                         <b class="t3">.</b>
+                                  <b class="t2">^</b>
+                                 <b class="t3">./</b>
+                                <b class="t3">(/</b>
+                              <b class="t3">+</b><b class="t2">^</b>
+                               <b class="t2">/\</b>
+                            <b class="t3">'</b> <b class="t2">/x</b><b class="t1">*\</b>
+                             <b class="t2">/</b><b class="t1">**+</b><b class="t0">:</b><b class="t2">\</b>     <b class="t2">^</b>
+                            <b class="t4">*</b><b class="t2">/</b><b class="t1">*+++</b><b class="t2">*\</b>   <b class="t2">/|</b>
+                            <b class="t1">^**+++</b><b class="t2">x</b><b class="t1">*\</b> <b class="t2">/x|</b>
+                           <b class="t1">/</b><b class="t2">|</b><b class="t3">\</b><b class="t2">x*</b><b class="t1">*+</b><b class="t2">x*</b><b class="t0">:</b><b class="t2">/</b><b class="t1">+</b><b class="t2">x|</b>
+                          <b class="t2">/</b><b class="t1">*</b><b class="t3">/</b><b class="t2">o</b><b class="t3">\o</b><b class="t2">x</b><b class="t1">*</b><b class="t2">ox/</b><b class="t1">+++</b><b class="t2">|</b>
+                         <b class="t2">/x</b><b class="t3">/</b><b class="t2">o</b><b class="t3">%ooo</b><b class="t2">xox/^</b><b class="t1">+</b><b class="t0">:</b><b class="t1">|</b>
+                         <b class="t2">/</b><b class="t3">^</b><b class="t2">x</b><b class="t3">%%%%%</b><b class="t2">o</b><b class="t3">o/</b><b class="t2">/</b><b class="t1">+</b><b class="t2">\</b><b class="t0">:</b><b class="t1">|</b>
+                        <b class="t2">//x</b><b class="t3">\%</b><b class="t4">8</b><b class="t3">%%</b><b class="t4">@8</b><b class="t2">o</b><b class="t3">/</b><b class="t2">x</b><b class="t1">*</b><b class="t2">|</b><b class="t1">+</b><b class="t2">)</b>
+                        <b class="t1">/</b><b class="t2">/*xx</b><b class="t4">88</b><b class="t3">o</b><b class="t4">@8</b><b class="t2">xo</b><b class="t3">%</b><b class="t1">*</b><b class="t2">|</b><b class="t1">*</b><b class="t2">/</b>
+                        <b class="t1">/:</b><b class="t2">*o</b><b class="t3">o%</b><b class="t4">8</b><b class="t3">o</b><b class="t4">@8</b><b class="t3">oo</b><b class="t4">8</b><b class="t2">*|*/</b>
+                        <b class="t2">|</b><b class="t1">*</b><b class="t2">x</b><b class="t3">o%%%%%%%%%</b><b class="t2">x//</b>
+                        <b class="t2">\o</b><b class="t3">%%%</b><b class="t2">o</b><b class="t3">o%%</b><b class="t2">o</b><b class="t3">%%%</b><b class="t2">x/</b>
+                        <b class="t3">\\%o%</b><b class="t2">x</b><b class="t3">o</b><b class="t4">8</b><b class="t2">ox</b><b class="t3">%o%</b><b class="t2">/</b>
+                         <b class="t2">\</b><b class="t3">\</b><b class="t2">xoxx</b><b class="t3">%</b><b class="t2">x*ox/</b>
+                           <b class="t2">\x</b><b class="t1">+*</b><b class="t2">x</b><b class="t3">\</b><b class="t1">*</b><b class="t2">*/</b>
+
+
+</pre><pre style="--k:3">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                  <b class="t3">.</b>
+                                 <b class="t2">(/</b>
+
+                               <b class="t3">+</b>
+                               <b class="t2">/\</b>
+                            <b class="t2">'</b>  <b class="t1">/</b><b class="t0">:</b><b class="t1">\</b>      <b class="t2">^</b>
+                              <b class="t2">/</b><b class="t0">.::</b><b class="t2">\</b>     <b class="t2">^</b>
+                            <b class="t4">*</b><b class="t2">/</b><b class="t1">+++</b><b class="t0">:</b><b class="t2">*\</b>   <b class="t2">/|</b>
+                            <b class="t2">/</b><b class="t1">*</b><b class="t2">**</b><b class="t1">*+</b><b class="t2">*\</b>  <b class="t2">/</b><b class="t1">*</b><b class="t2">|</b>
+                           <b class="t2">/</b><b class="t1">*</b><b class="t3">^</b><b class="t2">x</b><b class="t3">o</b><b class="t2">x</b><b class="t1">+</b><b class="t2">x</b><b class="t1">*</b><b class="t0">:</b><b class="t2">/</b><b class="t0">::</b><b class="t1">|</b>
+                          <b class="t2">/*</b><b class="t3">/</b><b class="t2">o</b><b class="t3">\%</b><b class="t2">o*x*/</b><b class="t1">++</b><b class="t0">:</b><b class="t1">|</b>
+                         <b class="t2">/</b><b class="t1">*</b><b class="t3">/</b><b class="t2">x</b><b class="t3">o</b><b class="t2">o</b><b class="t3">%%</b><b class="t2">oo</b><b class="t3">/</b><b class="t2">*</b><b class="t1">*++</b><b class="t0">:</b><b class="t1">|</b>
+                         <b class="t2">/^x</b><b class="t3">o%o</b><b class="t2">x</b><b class="t4">88</b><b class="t2">o</b><b class="t3">/%</b><b class="t2">/\</b><b class="t1">*</b><b class="t2">|</b>
+                        <b class="t1">/</b><b class="t2">/\x</b><b class="t3">%%%</b><b class="t2">x</b><b class="t4">@@</b><b class="t2">oo</b><b class="t3">/</b><b class="t2">*|*/</b>
+                        <b class="t1">/</b><b class="t2">/x</b><b class="t3">\%%%%</b><b class="t4">@8</b><b class="t3">o/%</b><b class="t2">x|x/</b>
+                        <b class="t2">/x</b><b class="t3">o</b><b class="t2">oox</b><b class="t3">%</b><b class="t4">8@</b><b class="t2">oo</b><b class="t3">o%</b><b class="t2">x|x/</b>
+                        <b class="t2">|</b><b class="t3">o%%o</b><b class="t2">xo</b><b class="t4">@8</b><b class="t2">x</b><b class="t3">o%%</b><b class="t2">x//</b>
+                        <b class="t2">\o</b><b class="t3">%%%</b><b class="t2">x</b><b class="t3">o</b><b class="t4">8</b><b class="t3">o</b><b class="t2">x</b><b class="t3">%%%</b><b class="t2">x/</b>
+                        <b class="t2">\</b><b class="t3">\</b><b class="t2">x</b><b class="t3">%</b><b class="t4">8</b><b class="t2">o</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%</b><b class="t2">o</b><b class="t3">%%</b><b class="t2">o/</b>
+                         <b class="t2">\</b><b class="t0">:</b><b class="t2">o</b><b class="t3">%</b><b class="t2">xo</b><b class="t3">8</b><b class="t2">ox</b><b class="t3">%</b><b class="t2">o/</b>
+                           <b class="t2">\x</b><b class="t1">*</b><b class="t2">*o</b><b class="t3">\</b><b class="t1">*</b><b class="t2">x/</b>
+
+
+</pre><pre style="--k:4">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                  <b class="t3">.</b>
+                                  <b class="t2">'</b>
+                                 <b class="t2">(/</b>
+                               <b class="t3">+</b>
+                           <b class="t1">^</b>
+                           <b class="t1">\</b><b class="t2">\</b>   <b class="t1">^</b>
+                               <b class="t1">/</b><b class="t0">:</b><b class="t1">\</b>      <b class="t2">^</b>
+                            <b class="t4">*</b>  <b class="t2">/</b><b class="t1">+\</b>     <b class="t2">/|</b>
+                              <b class="t2">/*</b><b class="t1">+</b><b class="t0">:</b><b class="t2">\</b>   <b class="t1">/</b><b class="t0">:</b><b class="t1">|</b>
+                            <b class="t2">/</b><b class="t1">*</b><b class="t2">xo</b><b class="t1">*+*</b><b class="t2">\</b> <b class="t1">/</b><b class="t0">::</b><b class="t1">|</b>
+                           <b class="t2">/</b><b class="t1">*</b><b class="t2">xxox</b><b class="t1">**</b><b class="t2">\</b> <b class="t2">/</b><b class="t0">:</b><b class="t1">+</b><b class="t0">:</b><b class="t1">|</b>
+                          <b class="t2">/</b><b class="t1">*</b><b class="t2">x</b><b class="t3">/\</b><b class="t2">xoox</b><b class="t1">*</b><b class="t3">/</b><b class="t1">*+*+|</b>
+                          <b class="t2">/</b><b class="t1">*</b><b class="t3">/</b><b class="t2">oxx</b><b class="t3">%</b><b class="t4">8</b><b class="t2">x</b><b class="t3">/%</b><b class="t2">*^*</b><b class="t1">*|</b>
+                         <b class="t2">//*o</b><b class="t3">o</b><b class="t2">o</b><b class="t3">%</b><b class="t4">88</b><b class="t2">xx</b><b class="t3">%</b><b class="t2">/|*</b><b class="t1">*)</b>
+                        <b class="t2">//</b><b class="t3">\</b><b class="t2">o</b><b class="t3">%oo%</b><b class="t4">8</b><b class="t3">%</b><b class="t2">oo</b><b class="t3">/</b><b class="t2">x|x/</b>
+                        <b class="t2">/</b><b class="t3">/%\%</b><b class="t2">o</b><b class="t3">%</b><b class="t4">88</b><b class="t2">x</b><b class="t3">o/o</b><b class="t2">x|x/</b>
+                        <b class="t2">/o</b><b class="t3">%</b><b class="t2">oxo</b><b class="t3">%</b><b class="t4">@8</b><b class="t2">ooo</b><b class="t3">%</b><b class="t2">x|/</b>
+                        <b class="t2">|xo</b><b class="t3">%%</b><b class="t2">x</b><b class="t4">8@@</b><b class="t2">x</b><b class="t3">%%o</b><b class="t2">x//</b>
+                        <b class="t2">\</b><b class="t1">**</b><b class="t3">%</b><b class="t4">8</b><b class="t2">o</b><b class="t3">%</b><b class="t4">@</b><b class="t3">%o</b><b class="t4">8</b><b class="t3">%</b><b class="t2">o</b><b class="t1">*</b><b class="t2">/</b>
+                        <b class="t2">\\</b><b class="t1">+</b><b class="t3">%</b><b class="t4">@</b><b class="t3">o%</b><b class="t4">@</b><b class="t3">%%</b><b class="t4">8</b><b class="t3">%</b><b class="t2">x/</b>
+                         <b class="t2">\\o</b><b class="t3">%</b><b class="t2">xo</b><b class="t3">%o</b><b class="t2">o</b><b class="t3">%</b><b class="t2">o/</b>
+                           <b class="t2">\*</b><b class="t1">**</b><b class="t2">x</b><b class="t3">\</b><b class="t2">x</b><b class="t1">*</b><b class="t2">/</b>
+
+
+</pre><pre style="--k:5">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                  <b class="t2">'</b>
+                                 <b class="t2">(/</b>
+                               <b class="t3">+</b>
+                           <b class="t2">'</b>
+                           <b class="t2">\)</b>           <b class="t2">^</b>
+                            <b class="t3">+</b>   <b class="t2">^</b>       <b class="t2">^</b>
+                               <b class="t2">/</b><b class="t1">+\</b>     <b class="t1">/|</b>
+                              <b class="t2">/*</b><b class="t1">*+</b><b class="t2">\</b>   <b class="t1">/</b><b class="t0">::</b><b class="t1">|</b>
+                             <b class="t2">/</b><b class="t1">**</b><b class="t2">x*\</b>  <b class="t4">**</b><b class="t1">*+|</b>
+                           <b class="t2">/</b><b class="t1">*</b><b class="t2">**</b><b class="t1">*</b><b class="t2">oo</b><b class="t1">*</b><b class="t2">\</b> <b class="t2">/</b><b class="t0">:</b><b class="t2">*</b><b class="t1">*|</b>
+                          <b class="t2">/</b><b class="t1">+</b><b class="t2">*</b><b class="t3">/</b><b class="t2">\x</b><b class="t3">o%</b><b class="t2">*</b><b class="t1">*</b><b class="t3">/</b><b class="t1">*+</b><b class="t2">*</b><b class="t1">*|</b>
+                          <b class="t2">/*</b><b class="t3">/</b><b class="t2">x*</b><b class="t3">%%</b><b class="t2">ox</b><b class="t3">/o</b><b class="t2">x</b><b class="t1">*</b><b class="t2">x*|</b>
+                         <b class="t2">/o</b><b class="t3">/</b><b class="t2">oxx</b><b class="t4">8</b><b class="t3">%</b><b class="t2">xxx</b><b class="t3">%</b><b class="t2">o^xx/</b>
+                        <b class="t2">/</b><b class="t3">^o</b><b class="t2">o</b><b class="t3">o</b><b class="t2">xo</b><b class="t4">@</b><b class="t3">%</b><b class="t2">ooo</b><b class="t3">/</b><b class="t2">x|x/</b>
+                        <b class="t2">/</b><b class="t3">/</b><b class="t2">o</b><b class="t3">\%</b><b class="t2">o</b><b class="t3">%</b><b class="t4">@8</b><b class="t2">x</b><b class="t3">%/</b><b class="t2">ox|x/</b>
+                        <b class="t2">/</b><b class="t1">*</b><b class="t2">x</b><b class="t3">o%%</b><b class="t4">8@@</b><b class="t3">%oo</b><b class="t2">o</b><b class="t1">*</b><b class="t2">|/</b>
+                        <b class="t2">|</b><b class="t1">++</b><b class="t3">%</b><b class="t4">8</b><b class="t2">o</b><b class="t4">8@8</b><b class="t3">o</b><b class="t4">8</b><b class="t3">%</b><b class="t2">o</b><b class="t1">*</b><b class="t2">//</b>
+                        <b class="t2">\</b><b class="t1">++</b><b class="t3">%</b><b class="t4">8</b><b class="t2">o</b><b class="t3">%</b><b class="t4">@8</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%</b><b class="t2">o</b><b class="t1">*</b><b class="t2">/</b>
+                        <b class="t2">\</b><b class="t3">\</b><b class="t1">*</b><b class="t3">%</b><b class="t4">8</b><b class="t2">o</b><b class="t3">%</b><b class="t4">88</b><b class="t3">%%%</b><b class="t2">o/</b>
+                         <b class="t2">\</b><b class="t3">\</b><b class="t2">xoxo</b><b class="t3">o%%</b><b class="t2">ox</b><b class="t3">/</b>
+                           <b class="t2">\</b><b class="t1">*+*</b><b class="t2">x</b><b class="t3">\</b><b class="t2">o</b><b class="t1">*</b><b class="t2">/</b>
+
+
+</pre><pre style="--k:6">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                  <b class="t2">'</b>
+                               <b class="t3">+</b>
+
+                           <b class="t2">\\</b>
+                            <b class="t3">'</b>           <b class="t1">^</b>
+                            <b class="t3">+</b>   <b class="t2">^</b>       <b class="t1">^</b>
+                               <b class="t2">/</b><b class="t1">*</b><b class="t2">\</b>     <b class="t1">/+|</b>
+                             <b class="t2">/</b><b class="t1">++*</b><b class="t2">\</b>    <b class="t1">/*+|</b>
+                            <b class="t2">/</b><b class="t1">+++</b><b class="t2">xx\</b>  <b class="t4">**</b><b class="t2">*</b><b class="t1">*|</b>
+                           <b class="t2">/</b><b class="t1">**</b><b class="t2">*xxx</b><b class="t1">+</b><b class="t2">\</b> <b class="t2">/</b><b class="t1">+</b><b class="t2">x</b><b class="t1">*|</b>
+                          <b class="t2">/</b><b class="t1">**</b><b class="t2">^x</b><b class="t3">o</b><b class="t2">x</b><b class="t1">***</b><b class="t3">/</b><b class="t2">*</b><b class="t1">*</b><b class="t2">xx|</b>
+                         <b class="t2">/ox</b><b class="t3">/</b><b class="t1">**</b><b class="t4">8</b><b class="t2">o</b><b class="t1">*</b><b class="t2">x</b><b class="t3">/</b><b class="t2">oxxxx|</b>
+                         <b class="t2">/</b><b class="t3">/</b><b class="t2">xoxx</b><b class="t4">@</b><b class="t3">%</b><b class="t2">xxx</b><b class="t3">o</b><b class="t2">x^xx/</b>
+                        <b class="t2">/</b><b class="t3">^</b><b class="t1">*</b><b class="t3">o</b><b class="t4">8</b><b class="t2">o</b><b class="t3">%</b><b class="t4">@8</b><b class="t3">ooo/</b><b class="t1">*</b><b class="t2">|</b><b class="t1">*</b><b class="t2">/</b>
+                        <b class="t2">//</b><b class="t1">+</b><b class="t3">\</b><b class="t4">@</b><b class="t3">%</b><b class="t4">8@@</b><b class="t3">o</b><b class="t4">8</b><b class="t3">/</b><b class="t2">x</b><b class="t1">*</b><b class="t2">|</b><b class="t1">+</b><b class="t2">/</b>
+                        <b class="t2">/</b><b class="t1">++</b><b class="t3">o%%</b><b class="t4">8@@</b><b class="t3">%%%</b><b class="t2">o</b><b class="t1">*</b><b class="t2">|/</b>
+                        <b class="t2">|</b><b class="t1">*</b><b class="t2">*</b><b class="t3">%%</b><b class="t2">o</b><b class="t4">8@8</b><b class="t3">%%%o</b><b class="t2">x//</b>
+                        <b class="t2">\xx</b><b class="t3">%%</b><b class="t2">o</b><b class="t3">%</b><b class="t4">@88</b><b class="t3">%%%</b><b class="t2">x/</b>
+                        <b class="t2">\</b><b class="t3">\</b><b class="t2">xo</b><b class="t3">%</b><b class="t2">o</b><b class="t3">%</b><b class="t4">888</b><b class="t3">%o%/</b>
+                         <b class="t2">\\*xxo</b><b class="t3">%%%</b><b class="t2">ox</b><b class="t3">/</b>
+                           <b class="t1">\++*</b><b class="t2">x</b><b class="t3">\</b><b class="t2">o*/</b>
+
+
+</pre><pre style="--k:7">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                  <b class="t3">'</b>
+                               <b class="t3">.</b>
+                          <b class="t2">/\</b>
+                           <b class="t2">\)</b>
+                            <b class="t3">+</b>   <b class="t2">^</b>
+                               <b class="t1">/</b><b class="t2">\</b>       <b class="t2">/</b><b class="t1">|</b>
+                              <b class="t1">/</b><b class="t0">:</b><b class="t1">*</b><b class="t2">\</b>     <b class="t2">/</b><b class="t1">*|</b>
+                             <b class="t2">/</b><b class="t1">++*</b><b class="t2">\</b>   <b class="t4">**</b><b class="t1">**|</b>
+                            <b class="t2">/</b><b class="t1">+*</b><b class="t2">x</b><b class="t1">*+</b><b class="t2">\</b>   <b class="t2">/xx|</b>
+                           <b class="t2">/</b><b class="t1">+</b><b class="t2">^</b><b class="t1">*</b><b class="t2">o</b><b class="t1">*:+</b><b class="t2">\</b> <b class="t2">/</b><b class="t1">*</b><b class="t2">xx|</b>
+                          <b class="t2">/*/|x</b><b class="t3">%</b><b class="t2">x</b><b class="t1">+**</b><b class="t3">/</b><b class="t2">**xx|</b>
+                         <b class="t2">/</b><b class="t1">*</b><b class="t3">/</b><b class="t2">o</b><b class="t1">*</b><b class="t3">o</b><b class="t4">@</b><b class="t3">o</b><b class="t2">xx</b><b class="t3">/</b><b class="t2">xx</b><b class="t1">*</b><b class="t2">*</b><b class="t1">*</b><b class="t2">|</b>
+                         <b class="t2">//o</b><b class="t4">8</b><b class="t2">xo</b><b class="t4">@8</b><b class="t2">ooox/|</b><b class="t1">**</b><b class="t2">/</b>
+                        <b class="t2">/^</b><b class="t1">+</b><b class="t3">%</b><b class="t4">@</b><b class="t2">o</b><b class="t3">%</b><b class="t4">@@</b><b class="t3">%%%</b><b class="t2">/</b><b class="t1">+</b><b class="t2">|</b><b class="t1">+</b><b class="t2">/</b>
+                        <b class="t2">/</b><b class="t1">*</b><b class="t2">\</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%</b><b class="t4">8@@</b><b class="t3">%%/</b><b class="t2">x*|</b><b class="t1">*</b><b class="t2">/</b>
+                        <b class="t2">|*xoo</b><b class="t3">%</b><b class="t4">8@@8</b><b class="t2">oo</b><b class="t3">%</b><b class="t2">x</b><b class="t3">|</b><b class="t2">/</b>
+                        <b class="t2">\xo</b><b class="t3">oo</b><b class="t2">x</b><b class="t3">%</b><b class="t4">@@8</b><b class="t3">o%%</b><b class="t2">o</b><b class="t3">//</b>
+                       <b class="t2">\</b><b class="t3">\</b><b class="t2">xxo</b><b class="t3">%</b><b class="t2">o</b><b class="t3">%</b><b class="t4">888</b><b class="t3">%%%</b><b class="t2">o/</b>
+                        <b class="t2">\</b><b class="t3">\</b><b class="t1">*</b><b class="t2">xoo</b><b class="t3">%</b><b class="t4">8888</b><b class="t3">%%</b><b class="t2">/</b>
+                         <b class="t2">\\</b><b class="t1">+*</b><b class="t2">xo</b><b class="t3">%%%%</b><b class="t2">o/</b>
+                           <b class="t1">\</b><b class="t0">:</b><b class="t1">+</b><b class="t2">*o</b><b class="t3">\</b><b class="t2">ox/</b>
+
+
+</pre><pre style="--k:8">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                <b class="t3">.</b> <b class="t2">'</b>
+
+                          <b class="t2">|\</b>
+                           <b class="t2">\)</b>
+                           <b class="t3">+</b>   <b class="t1">^</b>         <b class="t1">^</b>
+                              <b class="t1">/</b><b class="t0">:</b><b class="t2">\</b>       <b class="t2">/</b><b class="t1">|</b>
+                             <b class="t1">/:*+\</b>   <b class="t4">*</b> <b class="t2">/*|</b>
+                            <b class="t2">/</b><b class="t0">:</b><b class="t1">+</b><b class="t2">x</b><b class="t1">+\</b>   <b class="t4">*</b> <b class="t2">/x|</b>
+                           <b class="t2">/</b><b class="t1">+</b><b class="t2">^</b><b class="t1">*</b><b class="t2">o</b><b class="t1">+</b><b class="t0">:</b><b class="t2">\</b>   <b class="t2">/xx|</b>
+                          <b class="t2">/</b><b class="t1">*</b><b class="t2">/|x</b><b class="t3">%</b><b class="t2">*</b><b class="t1">+*</b><b class="t2">\</b> <b class="t2">/</b><b class="t1">+</b><b class="t2">x*|</b>
+                          <b class="t2">/</b><b class="t3">/o</b><b class="t2">\o</b><b class="t4">8</b><b class="t2">o*xx</b><b class="t3">/</b><b class="t1">++**</b><b class="t2">|</b>
+                         <b class="t1">/</b><b class="t2">/o</b><b class="t3">%</b><b class="t2">*x</b><b class="t4">@</b><b class="t3">%</b><b class="t2">o</b><b class="t3">o/</b><b class="t2">*</b><b class="t1">*</b><b class="t2">^</b><b class="t1">++</b><b class="t2">|</b>
+                        <b class="t2">//</b><b class="t1">+</b><b class="t3">o</b><b class="t4">8</b><b class="t2">xo</b><b class="t4">@8</b><b class="t3">%</b><b class="t2">oox/|</b><b class="t1">*</b><b class="t2">/</b>
+                        <b class="t2">/</b><b class="t3">\</b><b class="t1">*</b><b class="t3">o%</b><b class="t2">o</b><b class="t3">%</b><b class="t4">@@8</b><b class="t3">oo/</b><b class="t2">x|x/</b>
+                        <b class="t2">/xx</b><b class="t3">\%o%</b><b class="t4">8@8</b><b class="t3">o/%</b><b class="t2">o</b><b class="t3">|</b><b class="t2">o/</b>
+                        <b class="t2">|xooo</b><b class="t3">o%</b><b class="t4">@@</b><b class="t3">8</b><b class="t2">o</b><b class="t3">o%</b><b class="t2">o</b><b class="t3">//</b>
+                       <b class="t2">(</b><b class="t3">\</b><b class="t1">*</b><b class="t2">*ooo</b><b class="t3">%</b><b class="t4">@88</b><b class="t3">%%%</b><b class="t2">x</b><b class="t3">/</b><b class="t2">/</b>
+                       <b class="t2">\x\</b><b class="t1">+</b><b class="t2">xoo</b><b class="t3">%</b><b class="t4">@@@8</b><b class="t3">%%/</b><b class="t2">/</b>
+                        <b class="t2">\\</b><b class="t1">+*</b><b class="t2">xo</b><b class="t3">%</b><b class="t4">@@@8</b><b class="t3">%%</b><b class="t2">/</b>
+                         <b class="t2">\\</b><b class="t1">*</b><b class="t2">xo</b><b class="t3">%%%8o</b><b class="t2">x/</b>
+                           <b class="t2">\*ox*</b><b class="t3">\</b><b class="t2">o</b><b class="t1">+</b><b class="t2">/</b>
+
+
+</pre><pre style="--k:9">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                <b class="t3">.</b>
+                          <b class="t2">'</b>
+                          <b class="t2">\\</b>
+                           <b class="t3">+</b><b class="t2">/</b>  <b class="t1">^</b>
+                               <b class="t2">^</b>         <b class="t2">^</b>
+                              <b class="t1">/*\</b>    <b class="t3">+</b>   <b class="t2">^</b>
+                             <b class="t1">/+</b><b class="t2">x</b><b class="t0">:</b><b class="t1">\</b>   <b class="t4">*</b>  <b class="t2">/|</b>
+                            <b class="t2">/^</b><b class="t1">+</b><b class="t2">x</b><b class="t1">+\</b>     <b class="t2">/x|</b>
+                           <b class="t2">/</b><b class="t3">/</b><b class="t2">|*</b><b class="t3">%</b><b class="t2">*</b><b class="t1">+</b><b class="t2">\</b>   <b class="t1">/**</b><b class="t2">|</b>
+                          <b class="t1">/</b><b class="t3">/o</b><b class="t2">\x</b><b class="t4">8</b><b class="t2">x</b><b class="t1">*</b><b class="t2">x\</b> <b class="t2">/</b><b class="t0">:</b><b class="t1">*+</b><b class="t2">|</b>
+                         <b class="t1">/</b><b class="t0">:</b><b class="t3">/%</b><b class="t2">\o</b><b class="t4">8</b><b class="t3">o</b><b class="t2">xxx</b><b class="t3">/</b><b class="t1">++**</b><b class="t2">|</b>
+                         <b class="t2">//x</b><b class="t3">%</b><b class="t2">*x</b><b class="t4">@</b><b class="t3">%o</b><b class="t2">o</b><b class="t3">/</b><b class="t2">xx^x</b><b class="t1">*</b><b class="t2">|</b>
+                        <b class="t2">/</b><b class="t3">/</b><b class="t2">*o</b><b class="t3">o</b><b class="t2">xo</b><b class="t4">@@8</b><b class="t2">xx</b><b class="t3">%/|</b><b class="t2">o/</b>
+                        <b class="t2">/</b><b class="t3">\</b><b class="t2">x</b><b class="t3">o%</b><b class="t2">o</b><b class="t3">o</b><b class="t4">@@@</b><b class="t2">oo</b><b class="t3">/</b><b class="t2">o</b><b class="t3">|</b><b class="t2">o/</b>
+                        <b class="t2">|*</b><b class="t1">*</b><b class="t3">\%</b><b class="t2">o</b><b class="t3">%</b><b class="t4">@@8</b><b class="t2">oo</b><b class="t3">%</b><b class="t2">o</b><b class="t3">/</b><b class="t2">x/</b>
+                       <b class="t2">(\</b><b class="t1">**</b><b class="t2">xxx</b><b class="t4">8@@8</b><b class="t3">%%%</b><b class="t2">x//</b>
+                       <b class="t2">(*\</b><b class="t1">+</b><b class="t2">xoo</b><b class="t3">%</b><b class="t4">@@@88</b><b class="t3">%</b><b class="t2">x//</b>
+                       <b class="t2">\*\</b><b class="t1">+</b><b class="t2">xo</b><b class="t3">%</b><b class="t4">8@@@8</b><b class="t3">%%/</b><b class="t2">/</b>
+                        <b class="t2">\</b><b class="t1">*</b><b class="t2">\x</b><b class="t3">%</b><b class="t4">888@@</b><b class="t3">%</b><b class="t2">o</b><b class="t3">o</b><b class="t2">/</b>
+                         <b class="t2">\\x</b><b class="t3">%</b><b class="t4">88</b><b class="t2">o</b><b class="t3">%</b><b class="t4">8</b><b class="t2">x</b><b class="t1">*</b><b class="t2">/</b>
+                           <b class="t2">\x</b><b class="t3">%</b><b class="t2">o</b><b class="t1">*</b><b class="t3">\</b><b class="t2">o</b><b class="t1">+/</b>
+
+
+</pre><pre style="--k:10">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                <b class="t3">.</b>
+
+                          <b class="t2">/\</b>
+                          <b class="t2">\</b><b class="t3">+</b>
+                               <b class="t2">^</b>
+                              <b class="t1">/</b><b class="t2">\</b>
+                             <b class="t1">/+</b><b class="t2">*</b><b class="t1">\</b>    <b class="t3">+</b>   <b class="t2">^</b>
+                            <b class="t2">/</b><b class="t0">:</b><b class="t1">+</b><b class="t2">x</b><b class="t1">+\</b>      <b class="t2">/|</b>
+                           <b class="t2">/</b><b class="t3">^</b><b class="t1">+</b><b class="t2">*</b><b class="t3">o</b><b class="t1">*+</b><b class="t2">\</b>    <b class="t2">/</b><b class="t1">*</b><b class="t2">|</b>
+                           <b class="t2">/</b><b class="t3">/</b><b class="t2">\x</b><b class="t3">%</b><b class="t2">x</b><b class="t4">*</b><b class="t2">\</b>   <b class="t1">/+*</b><b class="t2">|</b>
+                          <b class="t1">/</b><b class="t3">/</b><b class="t2">o\x</b><b class="t3">%</b><b class="t2">ox*\</b> <b class="t2">/</b><b class="t1">+</b><b class="t2">x</b><b class="t1">*</b><b class="t2">|</b>
+                         <b class="t2">//xx\o</b><b class="t3">%%</b><b class="t2">ox</b><b class="t1">*</b><b class="t3">/</b><b class="t2">xxox</b><b class="t1">|</b>
+                         <b class="t2">/*xo</b><b class="t1">*</b><b class="t2">x</b><b class="t4">88</b><b class="t3">%</b><b class="t2">x</b><b class="t3">/o</b><b class="t2">o</b><b class="t3">^o</b><b class="t2">x</b><b class="t1">|</b>
+                        <b class="t2">^</b><b class="t1">*</b><b class="t2">*ooxo</b><b class="t4">@@8</b><b class="t2">xx</b><b class="t3">/</b><b class="t2">x</b><b class="t3">|</b><b class="t2">o/</b>
+                        <b class="t2">|</b><b class="t1">*</b><b class="t2">\xoo</b><b class="t3">%</b><b class="t4">@@@</b><b class="t3">%/o</b><b class="t2">x|x/</b>
+                       <b class="t2">/\</b><b class="t1">++</b><b class="t2">\oo</b><b class="t3">%</b><b class="t4">@@8</b><b class="t3">%%%</b><b class="t2">x/</b><b class="t1">*</b><b class="t2">/</b>
+                       <b class="t2">(</b><b class="t1">*</b><b class="t2">\</b><b class="t1">+</b><b class="t2">xoo</b><b class="t4">8@@88</b><b class="t3">%%</b><b class="t2">x//</b>
+                       <b class="t2">(</b><b class="t1">*</b><b class="t2">\</b><b class="t1">+</b><b class="t2">x</b><b class="t3">%</b><b class="t4">88@@@</b><b class="t3">%%o/</b><b class="t2">x/</b>
+                        <b class="t2">\*</b><b class="t3">\o</b><b class="t4">8@@8@@</b><b class="t3">o</b><b class="t2">o</b><b class="t3">o//</b>
+                        <b class="t2">\</b><b class="t1">*</b><b class="t3">\o</b><b class="t4">8@@</b><b class="t3">%</b><b class="t4">8@</b><b class="t2">oxo</b><b class="t3">/</b>
+                         <b class="t2">\</b><b class="t3">\</b><b class="t2">x</b><b class="t3">o%%</b><b class="t2">x</b><b class="t3">%%</b><b class="t2">xx/</b>
+                           <b class="t2">\</b><b class="t1">+**+</b><b class="t3">\</b><b class="t2">xx/</b>
+
+
+</pre><pre style="--k:11">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                          <b class="t2">/\</b>
+                          <b class="t3">\+</b>
+                              <b class="t1">/</b><b class="t2">\</b>
+                              <b class="t2">/\</b>     <b class="t3">+</b>
+                             <b class="t1">/+</b><b class="t2">o\</b>    <b class="t3">+</b>   <b class="t2">^</b>
+                            <b class="t2">/</b><b class="t0">:</b><b class="t1">*</b><b class="t2">o</b><b class="t1">*\</b>      <b class="t2">/|</b>
+                           <b class="t2">/</b><b class="t3">^</b><b class="t1">+*</b><b class="t2">o*</b><b class="t4">*</b><b class="t2">\</b>    <b class="t2">/*|</b>
+                          <b class="t2">//x\*ox*\</b>   <b class="t2">/xx</b><b class="t1">|</b>
+                          <b class="t2">/</b><b class="t1">*</b><b class="t2">*\x</b><b class="t3">o</b><b class="t2">ox</b><b class="t1">*</b><b class="t2">\</b> <b class="t2">/x</b><b class="t3">o</b><b class="t2">x</b><b class="t1">|</b>
+                         <b class="t2">//xx\o</b><b class="t3">%%o</b><b class="t2">*</b><b class="t1">*</b><b class="t3">/</b><b class="t2">xxox</b><b class="t1">|</b>
+                        <b class="t2">//</b><b class="t1">+</b><b class="t2">xx</b><b class="t1">*</b><b class="t3">%</b><b class="t4">@8</b><b class="t3">%</b><b class="t2">o</b><b class="t3">/</b><b class="t2">o/</b><b class="t3">|</b><b class="t2">x</b><b class="t1">*|</b>
+                        <b class="t2">^</b><b class="t1">++</b><b class="t2">*xxo</b><b class="t4">@@8</b><b class="t2">oo</b><b class="t3">/</b><b class="t2">x|</b><b class="t1">*</b><b class="t2">/</b>
+                       <b class="t2">/\</b><b class="t1">+</b><b class="t2">\xxo</b><b class="t3">%</b><b class="t4">@@@</b><b class="t3">%/%</b><b class="t2">x/</b><b class="t1">*</b><b class="t2">/</b>
+                       <b class="t2">(</b><b class="t1">*</b><b class="t2">\</b><b class="t1">*</b><b class="t2">xx</b><b class="t3">%</b><b class="t4">8@@8</b><b class="t3">oo%</b><b class="t2">x/</b><b class="t1">*</b><b class="t2">/</b>
+                       <b class="t2">(</b><b class="t1">+</b><b class="t2">\</b><b class="t1">*</b><b class="t3">o</b><b class="t4">8@8@@@</b><b class="t3">o</b><b class="t2">o</b><b class="t3">o|</b><b class="t2">o/</b>
+                       <b class="t2">(</b><b class="t1">+</b><b class="t2">*</b><b class="t3">|%</b><b class="t4">8@@8@@</b><b class="t2">oxo</b><b class="t3">)%</b><b class="t2">/</b>
+                       <b class="t2">\</b><b class="t1">+</b><b class="t2">*</b><b class="t3">(o</b><b class="t4">8@@</b><b class="t3">%</b><b class="t4">8@</b><b class="t3">%</b><b class="t2">oo</b><b class="t3">//</b>
+                        <b class="t2">\x</b><b class="t3">(</b><b class="t2">o</b><b class="t3">o%%o%</b><b class="t4">88</b><b class="t3">%</b><b class="t2">x/</b>
+                         <b class="t2">\</b><b class="t3">\</b><b class="t2">*xxx*o</b><b class="t3">o%o</b><b class="t2">/</b>
+                           <b class="t2">\</b><b class="t1">++++</b><b class="t2">\xx/</b>
+
+
+</pre></div>
+<div class="fogo f3"><pre style="--k:0">
+
+
+
+
+
+
+
+
+                                 <b class="t1">/</b><b class="t2">\</b>
+                                 <b class="t2">\</b><b class="t1">*</b><b class="t2">\</b>
+                                  <b class="t2">\*</b><b class="t3">/</b><b class="t2">\</b>
+                                     <b class="t2">/\</b>
+                                     <b class="t2">/x\</b>
+                                    <b class="t2">/*xx\</b>
+                                    <b class="t2">(</b><b class="t1">*</b><b class="t2">x</b><b class="t1">*</b><b class="t2">)</b>
+                               <b class="t2">^</b>    <b class="t1">\*</b><b class="t2">o</b><b class="t1">*</b><b class="t2">/</b><b class="t3">+</b>
+                               <b class="t2">^</b>     <b class="t2">\</b><b class="t3">/</b>
+                               <b class="t2">/\</b>
+                              <b class="t2">/ox\</b>
+                            <b class="t3">+</b><b class="t2">/xxox\</b>      <b class="t2">^</b>
+                             <b class="t2">/x</b><b class="t1">*</b><b class="t2">xx</b><b class="t1">+</b><b class="t2">\</b>     <b class="t2">^</b>
+                         <b class="t4">*</b>  <b class="t2">/x</b><b class="t1">*+</b><b class="t2">*x</b><b class="t1">*</b><b class="t2">\</b>    <b class="t2">/x\</b>
+                          <b class="t2">^</b><b class="t1">*</b><b class="t2">*x</b><b class="t1">*+</b><b class="t2">xxx</b><b class="t1">*</b><b class="t2">\</b>  <b class="t1">/*</b><b class="t2">o\</b>
+                         <b class="t2">/</b><b class="t1">+</b><b class="t2">\</b><b class="t1">*</b><b class="t2">xx</b><b class="t1">*</b><b class="t2">xx</b><b class="t1">***</b><b class="t2">\</b> <b class="t2">/</b><b class="t1">*</b><b class="t2">x\</b>
+                         <b class="t2">/</b><b class="t1">*+</b><b class="t2">\xoxox</b><b class="t1">+*</b><b class="t2">x</b><b class="t1">+</b><b class="t2">/</b><b class="t1">+</b><b class="t4">*</b><b class="t2">x\</b>
+                        <b class="t2">/*</b><b class="t1">**</b><b class="t2">\o</b><b class="t3">oo</b><b class="t2">oo</b><b class="t1">+*</b><b class="t2">o/</b><b class="t0">:</b><b class="t1">+*</b><b class="t2">x*\</b>
+                        <b class="t2">/xx*</b><b class="t1">*</b><b class="t3">\o%%^</b><b class="t1">**</b><b class="t3">%/</b><b class="t1">++*</b><b class="t2">xx\</b>
+                       <b class="t2">/xo</b><b class="t3">o</b><b class="t2">oxx</b><b class="t3">o%%</b><b class="t2">xxx</b><b class="t3">/</b><b class="t2">xx</b><b class="t1">**</b><b class="t2">ox|</b>
+                       <b class="t2">/x</b><b class="t3">o</b><b class="t4">8</b><b class="t3">%o</b><b class="t2">x</b><b class="t3">o%</b><b class="t2">ooxx</b><b class="t3">/%o</b><b class="t2">**ox|</b>
+                      <b class="t2">/xo</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%%</b><b class="t2">xxx</b><b class="t3">%%</b><b class="t1">*</b><b class="t2">x</b><b class="t3">%%%</b><b class="t2">xxoo|</b>
+                      <b class="t2">/xxo</b><b class="t3">%ooo</b><b class="t2">oo</b><b class="t4">88</b><b class="t2">ox</b><b class="t3">%%%</b><b class="t2">oxoo)</b>
+                     <b class="t2">/</b><b class="t1">*</b><b class="t2">*xxxxoo</b><b class="t3">%</b><b class="t2">o</b><b class="t4">8@</b><b class="t3">%</b><b class="t2">o</b><b class="t3">ooo%</b><b class="t2">ooo</b><b class="t3">)</b>
+                     <b class="t2">/</b><b class="t1">**</b><b class="t2">xxxx</b><b class="t1">*</b><b class="t3">%</b><b class="t2">oo</b><b class="t4">@@8</b><b class="t3">%</b><b class="t2">x</b><b class="t3">oo%o</b><b class="t2">xo</b><b class="t3">/</b>
+                     <b class="t2">(</b><b class="t1">*</b><b class="t2">*xxx</b><b class="t1">*</b><b class="t2">x</b><b class="t3">%%%</b><b class="t4">@@8</b><b class="t3">%</b><b class="t2">o</b><b class="t3">\o%o</b><b class="t2">ox/</b>
+                     <b class="t2">(</b><b class="t1">+</b><b class="t2">*</b><b class="t3">oo</b><b class="t2">ox</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%</b><b class="t4">888</b><b class="t3">%o%\o</b><b class="t2">ooo/</b>
+                     <b class="t2">(</b><b class="t1">+</b><b class="t2">*</b><b class="t3">%%</b><b class="t1">*</b><b class="t3">o</b><b class="t4">88</b><b class="t3">%</b><b class="t4">88</b><b class="t3">%oo</b><b class="t4">8</b><b class="t2">o</b><b class="t3">\</b><b class="t2">oxo/</b>
+                     <b class="t2">(</b><b class="t1">+</b><b class="t2">*</b><b class="t3">%%/%</b><b class="t4">88</b><b class="t3">%</b><b class="t4">88</b><b class="t3">%oo</b><b class="t4">8</b><b class="t2">o</b><b class="t3">)</b><b class="t2">xx</b><b class="t3">/</b><b class="t2">/</b>
+                     <b class="t2">\</b><b class="t1">*</b><b class="t2">*</b><b class="t3">%/</b><b class="t1">*</b><b class="t3">o</b><b class="t4">88</b><b class="t3">%</b><b class="t4">@8</b><b class="t3">%%o%</b><b class="t2">o</b><b class="t3">)</b><b class="t2">*</b><b class="t1">*</b><b class="t2">/</b>
+                     <b class="t2">\</b><b class="t1">*</b><b class="t2">*</b><b class="t3">%/</b><b class="t1">*</b><b class="t3">o</b><b class="t4">8</b><b class="t3">8%</b><b class="t4">@8</b><b class="t3">%%%%</b><b class="t2">x</b><b class="t3">)</b><b class="t1">*</b><b class="t2">//</b>
+                      <b class="t2">\</b><b class="t1">*</b><b class="t3">%(</b><b class="t1">*</b><b class="t2">o</b><b class="t3">%%%</b><b class="t4">@8</b><b class="t3">%%o</b><b class="t2">ox</b><b class="t3">/</b><b class="t2">//</b>
+                       <b class="t2">\o</b><b class="t3">(</b><b class="t1">*</b><b class="t2">xo</b><b class="t3">o</b><b class="t2">o</b><b class="t4">8</b><b class="t3">%</b><b class="t2">o</b><b class="t3">o</b><b class="t2">ox</b><b class="t1">*</b><b class="t2">//</b>
+                         <b class="t2">\x</b><b class="t1">**</b><b class="t2">xo</b><b class="t3">o</b><b class="t2">x*ox</b><b class="t1">+</b><b class="t2">//</b>
+                          <b class="t2">\</b><b class="t0">::</b><b class="t2">*xx\</b><b class="t1">+</b><b class="t2">x</b><b class="t1">*/</b>
+
+
+</pre><pre style="--k:1">
+
+
+
+
+
+
+
+
+                                 <b class="t2">/</b><b class="t1">\</b>
+                                 <b class="t2">\</b><b class="t1">+</b><b class="t2">\</b> <b class="t2">^</b>
+                                  <b class="t2">\)</b> <b class="t2">/\</b>
+                                    <b class="t1">/+*</b><b class="t2">\</b>
+                                    <b class="t1">/+</b><b class="t2">x</b><b class="t1">+</b><b class="t2">\</b>
+                                    <b class="t1">(*</b><b class="t2">x</b><b class="t1">*</b><b class="t2">)</b>
+                                    <b class="t2">\*</b><b class="t3">o</b><b class="t2">x/</b> <b class="t3">+</b>
+                                    <b class="t2">\x</b><b class="t3">%/</b>
+                                <b class="t2">^</b>
+                               <b class="t2">/\</b>
+                            <b class="t3">+</b> <b class="t2">/</b><b class="t0">:</b><b class="t1">*</b><b class="t2">\</b>
+                              <b class="t2">/</b><b class="t0">.</b><b class="t1">**</b><b class="t2">\</b>      <b class="t2">^</b>
+                         <b class="t4">*</b>   <b class="t2">/</b><b class="t1">+</b><b class="t0">:</b><b class="t1">**+</b><b class="t2">\</b>     <b class="t2">/|</b>
+                          <b class="t1">^</b>  <b class="t2">/</b><b class="t1">**</b><b class="t2">*</b><b class="t1">*::</b><b class="t2">\</b>   <b class="t2">/x\</b>
+                          <b class="t2">/\</b><b class="t0">:</b><b class="t1">*</b><b class="t2">xxx*</b><b class="t0">:</b><b class="t1">+</b><b class="t2">x\</b>  <b class="t2">/x\</b>
+                          <b class="t2">/\</b><b class="t1">+</b><b class="t2">*xxxx</b><b class="t1">++</b><b class="t2">x</b><b class="t1">+</b><b class="t0">.</b><b class="t4">*</b><b class="t1">+</b><b class="t2">x\</b>
+                         <b class="t2">/x</b><b class="t1">*</b><b class="t2">\</b><b class="t1">*</b><b class="t2">xxxx</b><b class="t1">+*</b><b class="t2">ox/</b><b class="t1">++</b><b class="t2">xx\</b>
+                        <b class="t2">/x</b><b class="t3">o</b><b class="t2">x</b><b class="t3">\</b><b class="t4">*</b><b class="t2">xxoo</b><b class="t1">**</b><b class="t3">o</b><b class="t2">o</b><b class="t3">/</b><b class="t1">+*</b><b class="t2">ox\</b>
+                        <b class="t2">/o</b><b class="t3">%</b><b class="t2">o</b><b class="t3">\</b><b class="t2">*xo</b><b class="t3">oo</b><b class="t2">*x</b><b class="t3">%/</b><b class="t2">o</b><b class="t1">**</b><b class="t2">ox\</b>
+                       <b class="t2">/*xoxx</b><b class="t1">*</b><b class="t2">xox</b><b class="t3">%</b><b class="t2">ox</b><b class="t3">%/</b><b class="t2">oxxox|</b>
+                       <b class="t2">/</b><b class="t1">*</b><b class="t2">*x**xoo</b><b class="t3">o%%o/</b><b class="t2">xxoooxx|</b>
+                      <b class="t2">/</b><b class="t1">+****</b><b class="t2">*ooo</b><b class="t3">%</b><b class="t4">@</b><b class="t2">o</b><b class="t3">%/</b><b class="t2">xx</b><b class="t3">oo</b><b class="t2">xxo|</b>
+                      <b class="t2">/</b><b class="t1">*</b><b class="t2">xx*xx</b><b class="t3">o%</b><b class="t2">x</b><b class="t4">8@</b><b class="t3">%</b><b class="t2">xooo</b><b class="t3">oo</b><b class="t2">oxx)</b>
+                     <b class="t2">/</b><b class="t1">+*</b><b class="t2">oox</b><b class="t3">o%</b><b class="t2">o</b><b class="t3">%o%</b><b class="t4">8</b><b class="t3">o</b><b class="t2">xo</b><b class="t3">o</b><b class="t2">oooox)</b>
+                     <b class="t2">/</b><b class="t1">+*</b><b class="t3">%o</b><b class="t2">o</b><b class="t3">8%%</b><b class="t4">8</b><b class="t3">%%%</b><b class="t2">oo</b><b class="t3">%%</b><b class="t2">ooxox/</b>
+                     <b class="t2">(</b><b class="t1">+*</b><b class="t3">%%</b><b class="t2">o</b><b class="t4">8</b><b class="t3">%%%</b><b class="t4">88</b><b class="t3">%</b><b class="t2">oo</b><b class="t3">%\o</b><b class="t2">xxox/</b>
+                     <b class="t2">(</b><b class="t1">+*</b><b class="t3">%%</b><b class="t2">oo</b><b class="t4">888@88</b><b class="t3">%o%\</b><b class="t2">ox*x/</b>
+                     <b class="t2">(</b><b class="t1">*</b><b class="t2">*</b><b class="t3">%o</b><b class="t1">+</b><b class="t2">o</b><b class="t4">888@@8</b><b class="t3">%%%</b><b class="t2">x</b><b class="t3">\</b><b class="t1">**</b><b class="t2">x/</b>
+                     <b class="t2">(</b><b class="t1">*</b><b class="t2">*</b><b class="t3">%o</b><b class="t2">/o</b><b class="t4">888@@88</b><b class="t3">%o</b><b class="t2">x</b><b class="t3">)</b><b class="t1">*+</b><b class="t3">/</b><b class="t2">/</b>
+                     <b class="t2">\</b><b class="t1">*</b><b class="t2">x</b><b class="t3">%/</b><b class="t2">*o</b><b class="t3">%</b><b class="t4">88@@88</b><b class="t3">%</b><b class="t2">ox</b><b class="t3">)</b><b class="t1">*</b><b class="t2">//</b>
+                     <b class="t3">\</b><b class="t2">*x</b><b class="t3">%/o</b><b class="t2">oo</b><b class="t4">88@8</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%</b><b class="t2">xx</b><b class="t3">)</b><b class="t2">*//</b>
+                      <b class="t2">\x</b><b class="t3">(o%</b><b class="t2">xx</b><b class="t4">8</b><b class="t3">%</b><b class="t4">@</b><b class="t3">%%</b><b class="t4">8</b><b class="t3">%</b><b class="t2">*</b><b class="t1">*</b><b class="t3">//</b><b class="t2">/</b>
+                       <b class="t2">\o</b><b class="t3">(%</b><b class="t2">**</b><b class="t3">%</b><b class="t2">o</b><b class="t3">%</b><b class="t2">oo</b><b class="t3">%</b><b class="t2">o</b><b class="t1">++</b><b class="t2">//</b>
+                        <b class="t2">\</b><b class="t3">\</b><b class="t2">x</b><b class="t1">**</b><b class="t2">oox*</b><b class="t1">*</b><b class="t2">x</b><b class="t1">*</b><b class="t0">:</b><b class="t2">//</b>
+                          <b class="t2">\</b><b class="t1">++</b><b class="t2">xx</b><b class="t1">*</b><b class="t2">\</b><b class="t1">:*:/</b>
+
+
+</pre><pre style="--k:2">
+
+
+
+
+
+
+
+
+
+                                  <b class="t2">'</b>  <b class="t2">^</b>
+                                    <b class="t1">/+</b><b class="t2">\</b>
+                                    <b class="t1">/*</b><b class="t2">x\</b>
+                                    <b class="t1">(</b><b class="t2">*</b><b class="t3">o</b><b class="t2">o\</b>
+                                    <b class="t2">(x</b><b class="t3">%o</b><b class="t2">)</b> <b class="t3">+</b>
+                                    <b class="t2">\x</b><b class="t3">o</b><b class="t2">o/</b>
+
+                                <b class="t1">^</b>
+                            <b class="t3">+</b>   <b class="t2">^</b>
+                               <b class="t1">/*</b><b class="t2">\</b>
+                         <b class="t4">*</b>     <b class="t2">/</b><b class="t1">*+\</b>
+                              <b class="t2">/</b><b class="t1">***</b><b class="t0">.</b><b class="t1">\</b>     <b class="t2">/\</b>
+                              <b class="t2">/</b><b class="t1">***</b><b class="t0">::</b><b class="t2">\</b>    <b class="t2">/\</b>
+                          <b class="t2">/\</b> <b class="t2">/</b><b class="t1">+*</b><b class="t2">*x</b><b class="t1">++</b><b class="t2">x\</b>  <b class="t2">/x\</b>
+                          <b class="t3">/</b><b class="t2">\</b> <b class="t2">/</b><b class="t1">+*</b><b class="t2">xx</b><b class="t1">++</b><b class="t2">oxx</b><b class="t4">*</b><b class="t1">+</b><b class="t2">ox\</b>
+                         <b class="t2">/x</b><b class="t3">\</b><b class="t1">+</b><b class="t4">*</b><b class="t1">**</b><b class="t2">x</b><b class="t4">*</b><b class="t1">**</b><b class="t2">oxx/</b><b class="t1">*</b><b class="t2">ox\</b>
+                        <b class="t2">/</b><b class="t1">+*+</b><b class="t2">\</b><b class="t1">***</b><b class="t2">o</b><b class="t3">%</b><b class="t2">oxxx</b><b class="t3">/</b><b class="t2">*xox\</b>
+                        <b class="t2">/</b><b class="t1">+++</b><b class="t2">\xx</b><b class="t1">*</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%</b><b class="t2">oxx</b><b class="t3">/</b><b class="t2">xoxxx|</b>
+                       <b class="t2">/</b><b class="t1">*+++*</b><b class="t2">*xxxo</b><b class="t3">%o</b><b class="t2">o</b><b class="t3">/</b><b class="t2">*xoxxx|</b>
+                       <b class="t2">/x*</b><b class="t1">*</b><b class="t2">xxx</b><b class="t3">oo</b><b class="t2">o</b><b class="t3">oo</b><b class="t2">o</b><b class="t3">/</b><b class="t2">xxxooxx|</b>
+                      <b class="t1">/+</b><b class="t2">oxx</b><b class="t3">o%</b><b class="t2">oo</b><b class="t3">%</b><b class="t2">o</b><b class="t3">o</b><b class="t1">*</b><b class="t2">o</b><b class="t3">/</b><b class="t2">oxxxox</b><b class="t1">*</b><b class="t2">|</b>
+                      <b class="t2">/</b><b class="t1">+</b><b class="t3">o</b><b class="t2">ox</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%%ooo</b><b class="t2">x</b><b class="t1">*</b><b class="t3">%o</b><b class="t2">xxxox</b><b class="t1">*</b><b class="t2">)</b>
+                     <b class="t2">/</b><b class="t1">+*</b><b class="t3">%</b><b class="t2">ox</b><b class="t3">%</b><b class="t4">8</b><b class="t2">o</b><b class="t4">88</b><b class="t3">%%</b><b class="t2">oxo</b><b class="t3">o</b><b class="t2">oxxo*/</b>
+                     <b class="t2">/</b><b class="t1">+*</b><b class="t3">%o</b><b class="t2">x</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%</b><b class="t4">@@8</b><b class="t3">8%</b><b class="t2">oo</b><b class="t3">o</b><b class="t2">o*</b><b class="t1">*</b><b class="t2">x</b><b class="t1">*</b><b class="t2">/</b>
+                     <b class="t2">(</b><b class="t1">+*</b><b class="t3">%o</b><b class="t2">x</b><b class="t3">%%%</b><b class="t4">@@@8</b><b class="t3">%o</b><b class="t2">o</b><b class="t3">\</b><b class="t2">o</b><b class="t1">*+</b><b class="t2">*</b><b class="t1">+/</b>
+                     <b class="t2">(</b><b class="t1">*</b><b class="t2">*</b><b class="t3">%%</b><b class="t2">ox</b><b class="t3">%%</b><b class="t4">8@@88</b><b class="t3">%</b><b class="t2">ox\</b><b class="t1">*+*</b><b class="t2">/</b>
+                     <b class="t2">(</b><b class="t1">*</b><b class="t2">x</b><b class="t3">%%</b><b class="t2">xxo</b><b class="t4">88@@88</b><b class="t3">%</b><b class="t2">x*\x</b><b class="t1">*</b><b class="t2">//</b>
+                     <b class="t3">(</b><b class="t2">xx</b><b class="t3">%</b><b class="t4">8</b><b class="t3">/</b><b class="t2">xx</b><b class="t4">88@8</b><b class="t3">%</b><b class="t4">@</b><b class="t3">%</b><b class="t2">x</b><b class="t1">*</b><b class="t3">)</b><b class="t2">x</b><b class="t1">*</b><b class="t2">//</b>
+                     <b class="t3">\</b><b class="t2">xx</b><b class="t3">%/%</b><b class="t2">xx</b><b class="t4">88@8</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%</b><b class="t2">x</b><b class="t1">*</b><b class="t3">)</b><b class="t2">x</b><b class="t3">/</b><b class="t1">/</b>
+                     <b class="t2">\*x</b><b class="t3">%/%</b><b class="t2">xo</b><b class="t4">88@</b><b class="t3">%%</b><b class="t4">8</b><b class="t3">%</b><b class="t2">*</b><b class="t1">*</b><b class="t3">)</b><b class="t1">*</b><b class="t2">//</b>
+                      <b class="t2">\x</b><b class="t3">(</b><b class="t2">o</b><b class="t3">o</b><b class="t2">oo</b><b class="t4">8</b><b class="t3">%%o</b><b class="t2">o</b><b class="t3">%</b><b class="t2">o</b><b class="t1">**</b><b class="t3">/</b><b class="t2">//</b>
+                       <b class="t2">\</b><b class="t3">\</b><b class="t2">xxxx</b><b class="t3">%</b><b class="t2">ooxxox</b><b class="t1">++</b><b class="t2">/</b><b class="t1">/</b>
+                        <b class="t2">\</b><b class="t3">\</b><b class="t2">x*xox</b><b class="t1">**</b><b class="t2">*x</b><b class="t1">*</b><b class="t0">:</b><b class="t2">//</b>
+                          <b class="t2">\xx</b><b class="t1">*++</b><b class="t2">\xx</b><b class="t1">*/</b>
+
+
+</pre><pre style="--k:3">
+
+
+
+
+
+
+
+
+                                    <b class="t1">^</b>
+                                    <b class="t1">/</b><b class="t2">\</b>
+                                    <b class="t1">/</b><b class="t2">*\</b>
+                                   <b class="t2">|</b><b class="t1">:</b><b class="t2">*x\</b>
+                                   <b class="t2">(</b><b class="t1">*</b><b class="t2">*x*\</b> <b class="t3">+</b>
+                                    <b class="t2">\**</b><b class="t1">*</b><b class="t2">/</b>
+                                     <b class="t2">\x/</b>
+
+                            <b class="t3">+</b>
+                                <b class="t2">/</b><b class="t1">\</b>
+                                <b class="t2">/\</b>        <b class="t2">^</b>
+                         <b class="t3">+</b>      <b class="t2">/</b><b class="t1">*</b><b class="t0">.</b><b class="t1">\</b>      <b class="t2">^</b>
+                               <b class="t2">/</b><b class="t1">+*</b><b class="t0">::</b><b class="t2">\</b>     <b class="t2">^</b>
+                               <b class="t2">/</b><b class="t1">*</b><b class="t2">*</b><b class="t1">++</b><b class="t2">x\</b>   <b class="t2">/\</b>
+                          <b class="t2">^</b>   <b class="t2">/</b><b class="t0">:</b><b class="t2">*</b><b class="t4">*</b><b class="t2">*</b><b class="t1">*</b><b class="t2">*</b><b class="t1">*</b><b class="t2">\</b><b class="t4">*</b><b class="t2">/xx\</b>
+                          <b class="t1">/\</b> <b class="t4">*</b><b class="t2">/</b><b class="t0">:</b><b class="t2">x</b><b class="t3">o</b><b class="t2">xx</b><b class="t1">**+*</b><b class="t3">/</b><b class="t2">xx\</b>
+                         <b class="t1">/</b><b class="t0">:</b><b class="t1">\</b> <b class="t2">/</b><b class="t1">++</b><b class="t2">x</b><b class="t3">%</b><b class="t2">ox*</b><b class="t1">**</b><b class="t3">/</b><b class="t2">xxx\</b>
+                        <b class="t2">/</b><b class="t1">+++</b><b class="t2">\</b><b class="t1">***</b><b class="t2">x</b><b class="t3">o</b><b class="t2">xxxx</b><b class="t1">*</b><b class="t3">/</b><b class="t2">xoxx</b><b class="t1">|</b>
+                        <b class="t2">/</b><b class="t1">**</b><b class="t2">x</b><b class="t3">\</b><b class="t2">xxxoxxx</b><b class="t3">%</b><b class="t2">x/</b><b class="t1">*</b><b class="t2">xox</b><b class="t1">*|</b>
+                       <b class="t2">/xx</b><b class="t1">*</b><b class="t2">ooxo</b><b class="t3">o</b><b class="t1">**</b><b class="t2">xx</b><b class="t3">%/</b><b class="t1">**</b><b class="t2">xox</b><b class="t1">+|</b>
+                       <b class="t2">/ox*o</b><b class="t3">%</b><b class="t2">x</b><b class="t3">%8</b><b class="t2">xx</b><b class="t1">+</b><b class="t2">o</b><b class="t3">%/</b><b class="t2">*</b><b class="t1">*</b><b class="t2">xo*</b><b class="t1">+</b><b class="t2">|</b>
+                      <b class="t2">/</b><b class="t1">+</b><b class="t2">ox*</b><b class="t3">o%</b><b class="t2">o</b><b class="t3">o</b><b class="t4">@</b><b class="t3">oo</b><b class="t2">xo</b><b class="t3">/</b><b class="t2">xx</b><b class="t1">**</b><b class="t2">x</b><b class="t1">*</b><b class="t0">:</b><b class="t2">|</b>
+                      <b class="t2">/</b><b class="t1">+</b><b class="t3">o</b><b class="t2">ox</b><b class="t3">o%o%</b><b class="t4">@</b><b class="t3">%%</b><b class="t2">oxoxx</b><b class="t1">*+</b><b class="t2">x</b><b class="t1">+/</b>
+                     <b class="t2">/</b><b class="t1">+*</b><b class="t3">%</b><b class="t2">ox</b><b class="t3">%%</b><b class="t2">o</b><b class="t4">8@8</b><b class="t3">%%</b><b class="t2">oxox</b><b class="t1">*+*+/</b>
+                     <b class="t2">(</b><b class="t1">**</b><b class="t3">%%%%%%</b><b class="t4">@@8</b><b class="t3">%</b><b class="t4">8</b><b class="t3">o</b><b class="t2">x\o*</b><b class="t1">*++/</b>
+                     <b class="t2">(</b><b class="t1">*</b><b class="t2">x</b><b class="t3">%</b><b class="t4">8@</b><b class="t3">%</b><b class="t2">x</b><b class="t3">%</b><b class="t4">@@8</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%</b><b class="t2">*\xx</b><b class="t1">*</b><b class="t0">:</b><b class="t2">/</b>
+                     <b class="t3">(</b><b class="t2">*x</b><b class="t3">%</b><b class="t4">8@</b><b class="t2">*x</b><b class="t4">88@8</b><b class="t3">%</b><b class="t4">@</b><b class="t3">%</b><b class="t2">*</b><b class="t1">*</b><b class="t2">\x</b><b class="t1">*</b><b class="t0">:</b><b class="t1">/</b>
+                     <b class="t2">(*x</b><b class="t3">%</b><b class="t4">8@</b><b class="t2">xx</b><b class="t4">88@8</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%</b><b class="t2">*</b><b class="t1">*</b><b class="t2">\x</b><b class="t1">*</b><b class="t2">/</b><b class="t1">/</b>
+                     <b class="t2">(</b><b class="t1">*</b><b class="t2">x</b><b class="t3">%%/</b><b class="t2">xo</b><b class="t4">@8@</b><b class="t3">%%8o</b><b class="t1">**</b><b class="t3">)</b><b class="t1">*+</b><b class="t2">/</b><b class="t1">/</b>
+                     <b class="t2">\</b><b class="t1">*</b><b class="t2">x</b><b class="t3">%/</b><b class="t2">oo</b><b class="t3">%</b><b class="t4">@88</b><b class="t3">%o%</b><b class="t2">o</b><b class="t1">**</b><b class="t3">)</b><b class="t1">+</b><b class="t2">//</b>
+                      <b class="t2">\x</b><b class="t3">%/oo%</b><b class="t4">8</b><b class="t3">%%%%%</b><b class="t2">o*</b><b class="t1">*</b><b class="t3">)</b><b class="t2">/</b><b class="t1">+</b><b class="t2">/</b>
+                      <b class="t2">\x</b><b class="t3">(o%%</b><b class="t4">8</b><b class="t3">%</b><b class="t2">o</b><b class="t3">o%</b><b class="t4">88</b><b class="t3">%</b><b class="t2">x*</b><b class="t3">//</b><b class="t2">/</b>
+                       <b class="t2">\</b><b class="t3">\o%%</b><b class="t4">8</b><b class="t2">o</b><b class="t1">*</b><b class="t2">x</b><b class="t3">%</b><b class="t4">88</b><b class="t3">o</b><b class="t2">x</b><b class="t1">*</b><b class="t2">//</b>
+                        <b class="t2">\</b><b class="t3">\</b><b class="t2">o</b><b class="t3">o%</b><b class="t2">*</b><b class="t1">*+</b><b class="t2">x</b><b class="t3">%%</b><b class="t2">x</b><b class="t1">*</b><b class="t2">/</b><b class="t1">/</b>
+                          <b class="t2">\xo*</b><b class="t1">*+</b><b class="t2">\*o</b><b class="t1">*/</b>
+
+
+</pre><pre style="--k:4">
+
+
+
+
+
+
+
+                                    <b class="t1">^</b>
+                                    <b class="t1">/\</b>
+                                   <b class="t2">/</b><b class="t1">++</b><b class="t2">\</b>
+                                   <b class="t2">|</b><b class="t1">**+</b><b class="t2">\</b>
+                                   <b class="t2">(**</b><b class="t1">+</b><b class="t2">\</b>  <b class="t3">.</b>
+                                   <b class="t2">\xx</b><b class="t1">**</b><b class="t2">)</b>
+                                    <b class="t3">\</b><b class="t2">x</b><b class="t1">**</b><b class="t2">/</b>
+
+                            <b class="t3">+</b>
+                                 <b class="t1">^</b>
+                              <b class="t1">^</b>  <b class="t2">^</b>
+                         <b class="t3">+</b>   <b class="t2">/|</b>  <b class="t2">/</b><b class="t1">\</b>
+                              <b class="t2">'</b>  <b class="t2">/</b><b class="t1">+</b><b class="t2">\</b>      <b class="t2">^</b>
+                                <b class="t2">/x*</b><b class="t1">*</b><b class="t2">\</b>     <b class="t2">/\</b>
+                                <b class="t2">/</b><b class="t4">*</b><b class="t2">x*</b><b class="t1">*</b><b class="t2">\</b> <b class="t4">*</b>  <b class="t2">/\</b>
+                          <b class="t1">^</b>  <b class="t4">*</b> <b class="t1">/*</b><b class="t2">x***</b><b class="t1">*</b><b class="t2">\</b>  <b class="t2">/x\</b>
+                         <b class="t2">/</b><b class="t1">:</b><b class="t2">\</b>  <b class="t2">/</b><b class="t1">+**+*</b><b class="t2">o*</b><b class="t1">++</b><b class="t2">/xx\</b>
+                         <b class="t2">/</b><b class="t1">+</b><b class="t2">\</b>  <b class="t2">/</b><b class="t1">***+*</b><b class="t3">o</b><b class="t2">x</b><b class="t1">*+</b><b class="t2">/xx</b><b class="t1">+|</b>
+                        <b class="t2">/</b><b class="t1">*+</b><b class="t2">x</b><b class="t3">\</b><b class="t1">*</b><b class="t2">*xx*</b><b class="t1">*</b><b class="t2">*</b><b class="t3">o</b><b class="t2">x</b><b class="t1">*</b><b class="t2">/</b><b class="t1">*</b><b class="t2">ox</b><b class="t1">+|</b>
+                        <b class="t2">/*</b><b class="t1">+</b><b class="t2">x</b><b class="t3">\</b><b class="t2">xx</b><b class="t3">%</b><b class="t2">oxxxox/</b><b class="t1">++</b><b class="t2">x</b><b class="t1">*</b><b class="t0">:</b><b class="t2">|</b>
+                       <b class="t2">/xx</b><b class="t1">*</b><b class="t2">xo*</b><b class="t3">o</b><b class="t4">8</b><b class="t3">%</b><b class="t2">xooo/</b><b class="t1">*++</b><b class="t2">x</b><b class="t1">+</b><b class="t0">:</b><b class="t2">|</b>
+                       <b class="t2">/ox</b><b class="t1">*</b><b class="t2">oox</b><b class="t3">%</b><b class="t4">@8</b><b class="t2">o*o</b><b class="t3">/</b><b class="t2">*</b><b class="t1">*++</b><b class="t2">*</b><b class="t1">+</b><b class="t0">:</b><b class="t2">/</b>
+                      <b class="t2">/</b><b class="t1">+</b><b class="t2">oooooo</b><b class="t3">%</b><b class="t4">@</b><b class="t3">o</b><b class="t2">oo*xxx</b><b class="t1">***+/</b>
+                      <b class="t2">/</b><b class="t1">*</b><b class="t2">o</b><b class="t3">%</b><b class="t4">8</b><b class="t2">ox</b><b class="t3">%%</b><b class="t4">@</b><b class="t3">%o%</b><b class="t2">x*xxx</b><b class="t1">*+</b><b class="t0">:</b><b class="t2">/</b>
+                     <b class="t2">/</b><b class="t1">*</b><b class="t2">*o</b><b class="t3">%</b><b class="t4">@</b><b class="t2">ox</b><b class="t3">%</b><b class="t4">88</b><b class="t3">%%</b><b class="t4">8</b><b class="t3">o</b><b class="t1">+</b><b class="t2">xxx</b><b class="t1">*</b><b class="t0">:</b><b class="t1">/</b>
+                     <b class="t2">(</b><b class="t1">*</b><b class="t2">x</b><b class="t3">o%</b><b class="t4">@</b><b class="t3">o</b><b class="t2">o</b><b class="t3">%</b><b class="t4">8@</b><b class="t3">%%</b><b class="t4">8</b><b class="t3">o</b><b class="t1">*</b><b class="t2">\xx</b><b class="t1">*</b><b class="t0">:</b><b class="t1">/</b>
+                     <b class="t2">(</b><b class="t1">*</b><b class="t2">x</b><b class="t3">o%</b><b class="t4">8</b><b class="t3">%</b><b class="t2">x</b><b class="t4">8@8</b><b class="t3">%%8</b><b class="t2">o</b><b class="t1">*</b><b class="t2">\x</b><b class="t1">*+</b><b class="t2">/</b><b class="t1">)</b>
+                     <b class="t2">(</b><b class="t1">*</b><b class="t2">x</b><b class="t3">%%</b><b class="t4">8</b><b class="t2">xo</b><b class="t4">888</b><b class="t3">%%%</b><b class="t2">o</b><b class="t1">**</b><b class="t2">\</b><b class="t1">*+</b><b class="t2">/</b><b class="t1">)</b>
+                     <b class="t2">(</b><b class="t1">*</b><b class="t2">x</b><b class="t3">%%</b><b class="t2">oo</b><b class="t3">%</b><b class="t4">888</b><b class="t3">%%%</b><b class="t2">o</b><b class="t1">**</b><b class="t3">\</b><b class="t1">*+</b><b class="t2">/</b><b class="t1">/</b>
+                     <b class="t2">(</b><b class="t1">*</b><b class="t2">x</b><b class="t3">%</b><b class="t4">8</b><b class="t3">/%</b><b class="t4">88</b><b class="t3">%%</b><b class="t4">888</b><b class="t3">%</b><b class="t2">x*</b><b class="t3">)</b><b class="t1">*</b><b class="t2">/</b><b class="t1">+</b><b class="t2">/</b>
+                     <b class="t2">\</b><b class="t1">*</b><b class="t2">x</b><b class="t4">8</b><b class="t3">/%</b><b class="t4">8@</b><b class="t3">%</b><b class="t2">o</b><b class="t3">%</b><b class="t4">8@@8</b><b class="t2">ox)x</b><b class="t3">/</b><b class="t2">/</b>
+                      <b class="t2">\x</b><b class="t4">8</b><b class="t3">/</b><b class="t4">88@</b><b class="t3">%</b><b class="t2">oo</b><b class="t4">8@@8</b><b class="t2">ox)</b><b class="t3">/</b><b class="t1">*</b><b class="t2">/</b>
+                      <b class="t2">\x</b><b class="t3">(%%</b><b class="t4">8@</b><b class="t3">%</b><b class="t2">o</b><b class="t3">o%</b><b class="t4">8@</b><b class="t3">%</b><b class="t2">xx</b><b class="t3">//</b><b class="t2">/</b>
+                       <b class="t2">\</b><b class="t3">\</b><b class="t2">xo</b><b class="t3">%</b><b class="t4">88</b><b class="t2">o</b><b class="t3">o</b><b class="t2">oo</b><b class="t4">8</b><b class="t3">o</b><b class="t1">*</b><b class="t2">*</b><b class="t3">/</b><b class="t2">/</b>
+                        <b class="t2">\</b><b class="t3">\</b><b class="t1">*</b><b class="t2">o</b><b class="t3">%%%</b><b class="t2">x</b><b class="t1">**</b><b class="t3">o</b><b class="t2">x</b><b class="t0">:</b><b class="t2">//</b>
+                          <b class="t2">\xooxx\</b><b class="t1">+</b><b class="t2">x</b><b class="t1">*/</b>
+
+
+</pre><pre style="--k:5">
+
+
+
+
+
+
+
+                                    <b class="t1">^</b>
+                                   <b class="t2">/</b><b class="t1">*\</b>
+                                   <b class="t2">/x</b><b class="t1">+\</b>
+                                   <b class="t2">|o*\</b>   <b class="t3">.</b>
+                                   <b class="t2">\</b><b class="t3">o</b><b class="t2">x</b><b class="t1">+</b><b class="t2">\</b>
+                                   <b class="t2">\</b><b class="t3">o</b><b class="t2">x</b><b class="t1">*</b><b class="t2">)</b>
+                                    <b class="t3">\o</b><b class="t2">o/</b>
+                            <b class="t3">+</b>
+
+                              <b class="t2">'</b>   <b class="t2">^</b>
+                         <b class="t3">+</b>   <b class="t2">/)</b>   <b class="t2">/\</b>
+                             <b class="t2">\/</b>   <b class="t2">/</b><b class="t1">*</b><b class="t2">\</b>      <b class="t2">^</b>
+                                 <b class="t2">/</b><b class="t1">+**</b><b class="t2">\</b>     <b class="t2">^</b>
+                                 <b class="t2">/</b><b class="t4">*</b><b class="t1">*</b><b class="t2">x\</b> <b class="t4">*</b>  <b class="t2">/\</b>
+                              <b class="t4">*</b> <b class="t2">/</b><b class="t0">::</b><b class="t1">+</b><b class="t2">o</b><b class="t1">*</b><b class="t2">\</b>   <b class="t2">/\</b>
+                          <b class="t1">^</b>    <b class="t2">/</b><b class="t1">++</b><b class="t0">:</b><b class="t1">*</b><b class="t2">o*</b><b class="t1">+</b><b class="t2">\</b> <b class="t2">/*</b><b class="t1">+\</b>
+                          <b class="t2">/\</b>   <b class="t2">/</b><b class="t1">*++*</b><b class="t2">x*</b><b class="t1">+</b><b class="t0">::</b><b class="t3">/</b><b class="t1">*+</b><b class="t2">|</b>
+                         <b class="t2">/</b><b class="t1">+</b><b class="t2">\</b>  <b class="t2">/</b><b class="t3">o</b><b class="t2">x*</b><b class="t1">*</b><b class="t2">xx</b><b class="t1">*+</b><b class="t0">:</b><b class="t2">/</b><b class="t1">**</b><b class="t0">:</b><b class="t2">|</b>
+                        <b class="t2">/</b><b class="t1">*+*</b><b class="t3">\</b><b class="t1">*</b><b class="t2">x</b><b class="t3">%</b><b class="t2">oxxxx*</b><b class="t1">+</b><b class="t2">/</b><b class="t0">:</b><b class="t1">*+</b><b class="t0">:</b><b class="t2">|</b>
+                        <b class="t2">/x*</b><b class="t1">*</b><b class="t3">\</b><b class="t2">xo</b><b class="t4">8</b><b class="t3">o</b><b class="t2">^oxx</b><b class="t1">*</b><b class="t2">/</b><b class="t1">++*+</b><b class="t0">:</b><b class="t2">/</b>
+                       <b class="t2">/xo</b><b class="t3">o</b><b class="t2">*</b><b class="t1">*</b><b class="t2">x</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%</b><b class="t2">x</b><b class="t3">%</b><b class="t2">o</b><b class="t1">*</b><b class="t2">/</b><b class="t1">***+</b><b class="t0">::</b><b class="t2">/</b>
+                       <b class="t2">/x</b><b class="t3">%</b><b class="t4">8</b><b class="t2">x</b><b class="t1">*</b><b class="t2">x</b><b class="t3">8</b><b class="t4">@</b><b class="t3">%</b><b class="t2">xo</b><b class="t3">o</b><b class="t2">/</b><b class="t1">**</b><b class="t2">x</b><b class="t1">*</b><b class="t0">::</b><b class="t2">/</b>
+                      <b class="t2">/</b><b class="t1">*</b><b class="t2">o</b><b class="t3">%</b><b class="t4">8</b><b class="t2">xx</b><b class="t3">o%</b><b class="t4">8</b><b class="t2">xx</b><b class="t3">%</b><b class="t2">x</b><b class="t1">**</b><b class="t2">xx</b><b class="t1">*</b><b class="t0">::</b><b class="t1">/</b>
+                      <b class="t2">/</b><b class="t1">*</b><b class="t2">o</b><b class="t3">%</b><b class="t4">8</b><b class="t2">oo</b><b class="t3">%%</b><b class="t4">8</b><b class="t2">oo</b><b class="t3">%</b><b class="t2">x\xx</b><b class="t1">*+</b><b class="t0">:</b><b class="t1">/</b>
+                      <b class="t2">/</b><b class="t1">*</b><b class="t2">o</b><b class="t3">%%oo</b><b class="t4">8</b><b class="t3">%%o</b><b class="t2">o</b><b class="t3">%</b><b class="t2">x</b><b class="t1">+</b><b class="t2">xx</b><b class="t1">++</b><b class="t0">:</b><b class="t1">/</b>
+                     <b class="t1">(+</b><b class="t2">*</b><b class="t3">o%%%%%</b><b class="t4">8</b><b class="t3">%%o%</b><b class="t2">x</b><b class="t1">+</b><b class="t2">\x</b><b class="t1">++</b><b class="t2">/</b><b class="t1">)</b>
+                     <b class="t2">(</b><b class="t1">+</b><b class="t2">x</b><b class="t3">%%</b><b class="t4">88</b><b class="t3">o%</b><b class="t4">8</b><b class="t3">%</b><b class="t4">888</b><b class="t3">o</b><b class="t2">*\x</b><b class="t1">*+</b><b class="t2">/</b><b class="t1">)</b>
+                     <b class="t2">(</b><b class="t1">*</b><b class="t2">x</b><b class="t3">%</b><b class="t4">8@</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%o%</b><b class="t4">@@@</b><b class="t3">%</b><b class="t2">o</b><b class="t3">\</b><b class="t2">x*</b><b class="t1">*</b><b class="t2">/)</b>
+                     <b class="t2">(</b><b class="t1">*</b><b class="t2">x</b><b class="t4">88</b><b class="t3">%</b><b class="t4">8@</b><b class="t3">%</b><b class="t2">o</b><b class="t3">%</b><b class="t4">@@@8</b><b class="t2">ox\x</b><b class="t3">/</b><b class="t1">+</b><b class="t2">)</b>
+                     <b class="t2">(</b><b class="t1">*</b><b class="t2">x</b><b class="t3">8</b><b class="t4">8</b><b class="t3">/</b><b class="t4">8@</b><b class="t3">8%%</b><b class="t4">@@@8</b><b class="t2">ox</b><b class="t3">)</b><b class="t2">x</b><b class="t3">/</b><b class="t2">/</b>
+                     <b class="t2">(</b><b class="t1">*</b><b class="t2">x</b><b class="t3">%/o</b><b class="t4">8@@8888@8</b><b class="t2">xx</b><b class="t3">)</b><b class="t2">x</b><b class="t3">/</b><b class="t2">/</b>
+                      <b class="t2">\x</b><b class="t3">/</b><b class="t2">oo</b><b class="t4">8@@88</b><b class="t3">%o</b><b class="t4">@</b><b class="t3">8</b><b class="t2">*x</b><b class="t3">)/</b><b class="t1">*</b><b class="t2">/</b>
+                      <b class="t2">\x</b><b class="t3">(</b><b class="t2">oo</b><b class="t4">8@@88</b><b class="t3">%</b><b class="t2">o</b><b class="t4">8</b><b class="t3">%</b><b class="t2">*x</b><b class="t3">//</b><b class="t2">/</b>
+                       <b class="t2">\\*o</b><b class="t3">%%%o8</b><b class="t2">ox</b><b class="t3">%o</b><b class="t2">xx</b><b class="t3">/</b><b class="t2">/</b>
+                        <b class="t1">\</b><b class="t2">\xxoxo</b><b class="t3">%</b><b class="t2">x</b><b class="t1">*</b><b class="t2">oxx//</b>
+                          <b class="t2">\</b><b class="t1">*</b><b class="t2">*</b><b class="t1">*</b><b class="t2">*o\</b><b class="t1">+</b><b class="t2">x</b><b class="t1">*</b><b class="t2">/</b>
+
+
+</pre><pre style="--k:6">
+
+
+
+
+
+
+
+                                   <b class="t1">^</b>
+                                   <b class="t1">/</b><b class="t2">\</b>     <b class="t3">.</b>
+                                   <b class="t2">|</b><b class="t3">o</b><b class="t2">\</b>
+                                   <b class="t2">(</b><b class="t3">%</b><b class="t2">x\</b>
+                                   <b class="t2">\</b><b class="t3">%%</b><b class="t2">o\</b>
+                            <b class="t3">+</b>       <b class="t3">\</b><b class="t4">8</b><b class="t3">%</b><b class="t2">/</b>
+
+                               <b class="t1">^</b>
+                              <b class="t2">/</b><b class="t1">|</b>
+                        <b class="t3">+</b>    <b class="t2">/</b><b class="t1">*)</b>   <b class="t2">^</b>
+                            <b class="t2">\**/</b>   <b class="t2">/\</b>
+                             <b class="t2">\/</b>   <b class="t3">+</b><b class="t0">:</b><b class="t2">x\</b>
+                                  <b class="t1">/+</b><b class="t2">o</b><b class="t1">*</b><b class="t3">+</b>    <b class="t2">^</b>
+                                 <b class="t1">/</b><b class="t0">:</b><b class="t1">+</b><b class="t2">x</b><b class="t1">*</b><b class="t2">\</b>    <b class="t2">/</b><b class="t1">|</b>
+                              <b class="t4">*</b> <b class="t2">/</b><b class="t1">++*</b><b class="t2">x</b><b class="t1">*+\</b>  <b class="t2">/</b><b class="t0">:</b><b class="t2">|</b>
+                          <b class="t1">^</b>    <b class="t2">/</b><b class="t1">*+**</b><b class="t2">*</b><b class="t1">*+</b><b class="t0">..</b><b class="t2">/</b><b class="t1">+</b><b class="t0">:</b><b class="t2">|</b>
+                          <b class="t2">^</b>   <b class="t2">/ox</b><b class="t1">**</b><b class="t2">*</b><b class="t1">**+</b><b class="t0">:</b><b class="t2">/</b><b class="t1">++</b><b class="t0">:</b><b class="t2">|</b>
+                         <b class="t2">/x\</b> <b class="t2">/x</b><b class="t3">o</b><b class="t2">x</b><b class="t1">*</b><b class="t2">xx</b><b class="t1">*++</b><b class="t2">/</b><b class="t0">:</b><b class="t1">++</b><b class="t0">:</b><b class="t2">/</b>
+                         <b class="t2">/</b><b class="t3">o</b><b class="t2">\</b><b class="t0">:</b><b class="t2">*o</b><b class="t3">%</b><b class="t2">xxox</b><b class="t1">++</b><b class="t2">/</b><b class="t1">++</b><b class="t0">::</b><b class="t1">/</b>
+                        <b class="t2">/o</b><b class="t3">%</b><b class="t1">+</b><b class="t2">\x</b><b class="t3">o%</b><b class="t2">o^</b><b class="t3">o</b><b class="t2">o</b><b class="t1">+</b><b class="t2">/</b><b class="t1">+**</b><b class="t0">::</b><b class="t1">/</b>
+                       <b class="t2">/xo</b><b class="t3">%</b><b class="t2">*</b><b class="t1">+</b><b class="t2">o</b><b class="t3">%%</b><b class="t2">o</b><b class="t1">+*</b><b class="t2">x/</b><b class="t1">+**+</b><b class="t0">::</b><b class="t1">/</b>
+                       <b class="t2">/xo</b><b class="t3">o</b><b class="t2">xxo</b><b class="t3">%8o</b><b class="t1">*</b><b class="t2">x</b><b class="t1">*+*</b><b class="t2">x</b><b class="t1">++</b><b class="t0">:</b><b class="t1">/</b>
+                       <b class="t2">/xo</b><b class="t3">%</b><b class="t2">oo</b><b class="t3">%%</b><b class="t4">8</b><b class="t2">xxx</b><b class="t1">**</b><b class="t2">xx</b><b class="t1">+</b><b class="t0">::</b><b class="t1">/</b>
+                      <b class="t2">/</b><b class="t1">*</b><b class="t2">o</b><b class="t3">%%%%%%o</b><b class="t2">o</b><b class="t3">o%</b><b class="t2">x\xx</b><b class="t1">++</b><b class="t2">/</b><b class="t1">|</b>
+                      <b class="t2">/</b><b class="t1">*</b><b class="t3">%%</b><b class="t4">888</b><b class="t3">%</b><b class="t2">oo</b><b class="t3">%</b><b class="t4">88</b><b class="t3">o</b><b class="t2">*xx</b><b class="t1">*+</b><b class="t2">/</b><b class="t1">)</b>
+                      <b class="t2">(x</b><b class="t3">%</b><b class="t4">8@@@</b><b class="t2">xoo</b><b class="t4">8@@</b><b class="t3">%</b><b class="t2">x</b><b class="t3">\</b><b class="t2">x*</b><b class="t1">*</b><b class="t2">))</b>
+                      <b class="t2">(x</b><b class="t3">%</b><b class="t4">8@@8</b><b class="t3">o</b><b class="t2">o</b><b class="t3">%</b><b class="t4">@@@8</b><b class="t2">o</b><b class="t3">\</b><b class="t2">xx</b><b class="t3">)</b><b class="t1">+</b><b class="t2">)</b>
+                     <b class="t2">(</b><b class="t1">*</b><b class="t2">x</b><b class="t3">%</b><b class="t4">88</b><b class="t3">%</b><b class="t4">@88888@8</b><b class="t2">x</b><b class="t3">\</b><b class="t2">ox</b><b class="t3">)</b><b class="t1">+</b><b class="t2">)</b>
+                     <b class="t1">(*</b><b class="t2">x</b><b class="t3">%%</b><b class="t2">x</b><b class="t4">8@@@@8</b><b class="t3">%</b><b class="t4">@8</b><b class="t2">*x</b><b class="t3">\</b><b class="t2">x</b><b class="t3">)</b><b class="t1">+</b><b class="t2">)</b>
+                     <b class="t1">(*</b><b class="t2">x</b><b class="t3">%/</b><b class="t2">o</b><b class="t4">8@@@@</b><b class="t3">8%</b><b class="t4">@8</b><b class="t2">xx</b><b class="t3">)</b><b class="t2">x</b><b class="t3">)</b><b class="t2">/</b>
+                     <b class="t1">(*</b><b class="t2">xo</b><b class="t3">/o</b><b class="t4">8@@8@8</b><b class="t3">%</b><b class="t4">@8</b><b class="t2">xx</b><b class="t3">)</b><b class="t2">x</b><b class="t3">/</b><b class="t2">/</b>
+                      <b class="t2">\</b><b class="t1">*</b><b class="t2">/x</b><b class="t3">%%</b><b class="t4">888@8</b><b class="t3">%</b><b class="t4">88</b><b class="t3">%</b><b class="t2">x</b><b class="t3">)/</b><b class="t2">/</b>
+                      <b class="t2">\</b><b class="t1">+</b><b class="t2">(*</b><b class="t3">%%%%%</b><b class="t4">@</b><b class="t3">%o</b><b class="t4">8</b><b class="t3">%%</b><b class="t2">x</b><b class="t3">//</b><b class="t2">/</b>
+                       <b class="t2">\\</b><b class="t1">*</b><b class="t3">oo%%</b><b class="t2">o</b><b class="t4">8</b><b class="t3">o</b><b class="t2">x</b><b class="t3">o</b><b class="t2">ox</b><b class="t1">*</b><b class="t2">//</b>
+                        <b class="t1">\</b><b class="t2">\xoo</b><b class="t3">o%o</b><b class="t2">x</b><b class="t1">***+</b><b class="t2">/</b><b class="t1">/</b>
+                          <b class="t2">\xx</b><b class="t3">o</b><b class="t2">ox\</b><b class="t0">:</b><b class="t1">+</b><b class="t0">:</b><b class="t1">/</b>
+
+
+</pre><pre style="--k:7">
+
+
+
+
+
+
+
+                                   <b class="t1">^</b>      <b class="t3">.</b>
+                                   <b class="t2">/</b><b class="t3">\</b>
+                                  <b class="t1">|+</b><b class="t3">%\</b>
+                                  <b class="t2">\</b><b class="t1">*</b><b class="t3">%</b><b class="t2">o\</b>
+                            <b class="t3">+</b>      <b class="t2">\oo)</b>
+                                    <b class="t2">\o/</b>
+                               <b class="t1">^</b>
+                              <b class="t2">/|</b>
+                        <b class="t3">+</b>    <b class="t2">/*|</b>    <b class="t2">^</b>
+                            <b class="t2">(*x/</b>    <b class="t2">/\</b>
+                             <b class="t2">\x/</b>  <b class="t3">+</b><b class="t1">/</b><b class="t2">x\</b>
+                                  <b class="t1">/</b><b class="t0">:</b><b class="t2">*</b><b class="t1">+</b><b class="t3">+</b>     <b class="t2">^</b>
+                                  <b class="t2">/</b><b class="t1">+</b><b class="t2">*</b><b class="t1">+</b><b class="t2">\</b>    <b class="t1">/</b><b class="t2">|</b>
+                              <b class="t4">*</b>  <b class="t2">/</b><b class="t1">+**++\</b>   <b class="t1">/</b><b class="t2">|</b>
+                               <b class="t2">/</b><b class="t1">++**+++\</b>  <b class="t1">/:</b><b class="t2">|</b>
+                              <b class="t2">/x</b><b class="t1">*+</b><b class="t2">xx</b><b class="t1">++++</b><b class="t0">:</b><b class="t2">/</b><b class="t0">::</b><b class="t2">/</b>
+                          <b class="t3">^</b>  <b class="t2">/*o*</b><b class="t1">*</b><b class="t2">xx</b><b class="t1">++++</b><b class="t2">/</b><b class="t0">::</b><b class="t1">/</b>
+                          <b class="t3">^</b> <b class="t1">/*</b><b class="t2">xox</b><b class="t1">*</b><b class="t2">xx</b><b class="t1">++</b><b class="t2">/</b><b class="t1">++</b><b class="t0">::</b><b class="t1">/</b>
+                         <b class="t2">/x\</b><b class="t1">+</b><b class="t2">xoox</b><b class="t1">*</b><b class="t2">x</b><b class="t1">*+</b><b class="t2">/</b><b class="t1">+++</b><b class="t0">:</b><b class="t1">/</b>
+                        <b class="t2">/xx</b><b class="t1">*</b><b class="t2">\o</b><b class="t3">o</b><b class="t2">oxxx/</b><b class="t0">:</b><b class="t1">+</b><b class="t2">*</b><b class="t1">+</b><b class="t0">::</b><b class="t1">/</b>
+                        <b class="t2">/xox*</b><b class="t3">o%o</b><b class="t2">o</b><b class="t1">+**+*</b><b class="t2">x</b><b class="t1">+</b><b class="t0">:</b><b class="t1">/</b>
+                       <b class="t2">/x</b><b class="t3">o%%o</b><b class="t2">x</b><b class="t3">oo%</b><b class="t2">oooxx*</b><b class="t1">*+/</b>
+                       <b class="t2">/o</b><b class="t3">%</b><b class="t4">888</b><b class="t2">xx</b><b class="t3">%</b><b class="t2">o</b><b class="t4">8</b><b class="t3">%</b><b class="t2">o</b><b class="t3">o</b><b class="t2">x</b><b class="t1">**+</b><b class="t2">/</b>
+                       <b class="t2">/</b><b class="t3">o%</b><b class="t4">8@8</b><b class="t2">oox</b><b class="t3">%</b><b class="t4">88</b><b class="t3">o\</b><b class="t2">x*</b><b class="t1">*</b><b class="t2">))</b>
+                      <b class="t2">/</b><b class="t1">*</b><b class="t3">o%</b><b class="t4">8@@</b><b class="t3">8oo%</b><b class="t4">88</b><b class="t3">%</b><b class="t1">*</b><b class="t2">ox*)</b><b class="t1">+</b><b class="t2">)</b>
+                      <b class="t2">/x</b><b class="t3">o%%</b><b class="t4">@@8@8</b><b class="t3">%%</b><b class="t4">@</b><b class="t3">%</b><b class="t1">*</b><b class="t3">\%</b><b class="t2">x)</b><b class="t1">+</b><b class="t2">)</b>
+                      <b class="t2">/x</b><b class="t3">o%%</b><b class="t4">@8@@@</b><b class="t3">%%</b><b class="t4">@</b><b class="t3">%</b><b class="t1">*</b><b class="t3">\%</b><b class="t2">x)</b><b class="t1">+</b><b class="t2">)</b>
+                      <b class="t2">(*o</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%</b><b class="t4">@@@@8</b><b class="t3">%</b><b class="t4">@8</b><b class="t2">x</b><b class="t3">\%</b><b class="t2">x</b><b class="t3">)</b><b class="t1">+</b><b class="t2">)</b>
+                     <b class="t1">(+*</b><b class="t2">*oo</b><b class="t3">%</b><b class="t4">888@8</b><b class="t3">%</b><b class="t4">@8</b><b class="t3">o</b><b class="t2">x</b><b class="t3">\</b><b class="t2">x</b><b class="t3">)</b><b class="t2">)</b>
+                     <b class="t1">(++*</b><b class="t3">/%%</b><b class="t4">888@8</b><b class="t3">%</b><b class="t4">88</b><b class="t3">%</b><b class="t2">x</b><b class="t3">)</b><b class="t2">x</b><b class="t3">)</b><b class="t2">/</b>
+                     <b class="t1">(++*</b><b class="t3">/%%</b><b class="t4">888@8</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%%</b><b class="t2">x</b><b class="t3">)</b><b class="t2">x</b><b class="t3">/</b><b class="t2">/</b>
+                      <b class="t2">\</b><b class="t1">+</b><b class="t2">/x</b><b class="t3">%</b><b class="t4">88@8@8</b><b class="t3">o%</b><b class="t2">oo*)</b><b class="t3">/</b><b class="t2">/</b>
+                      <b class="t2">\</b><b class="t1">+</b><b class="t2">(x</b><b class="t4">888@8@</b><b class="t3">%</b><b class="t2">oox*</b><b class="t1">+</b><b class="t2">///</b>
+                       <b class="t2">\\x</b><b class="t3">%%%</b><b class="t4">@</b><b class="t3">%</b><b class="t4">8</b><b class="t2">oxx</b><b class="t1">*+:</b><b class="t2">/</b><b class="t1">/</b>
+                        <b class="t1">\</b><b class="t2">\oxo</b><b class="t3">%%</b><b class="t2">o*</b><b class="t1">**++</b><b class="t2">/</b><b class="t1">/</b>
+                          <b class="t2">\</b><b class="t1">+*</b><b class="t3">o</b><b class="t2">o</b><b class="t1">*</b><b class="t2">\</b><b class="t1">+*+</b><b class="t2">/</b>
+
+
+</pre><pre style="--k:8">
+
+
+
+
+
+
+
+                                   <b class="t2">^</b>
+                                   <b class="t2">/\</b>
+                                  <b class="t2">|*x\</b>
+                           <b class="t3">.</b>      <b class="t2">\xx\</b>
+                                   <b class="t2">\oo/</b>
+                               <b class="t2">/</b><b class="t1">\</b>
+                              <b class="t2">/</b><b class="t1">*</b><b class="t2">|</b>
+                             <b class="t2">/</b><b class="t1">*</b><b class="t2">x|</b>    <b class="t2">^</b>
+                        <b class="t3">+</b>   <b class="t2">/</b><b class="t1">*</b><b class="t2">xo/</b>    <b class="t2">^</b>
+                            <b class="t2">\*o</b><b class="t3">/</b>  <b class="t3">+</b> <b class="t2">/\</b>
+                                   <b class="t2">/</b><b class="t1">*+</b><b class="t3">+</b>
+                                  <b class="t2">/</b><b class="t1">+++\</b>     <b class="t2">^</b>
+                              <b class="t4">*</b>  <b class="t1">/**:</b><b class="t0">:</b><b class="t1">\</b>    <b class="t1">/</b><b class="t2">|</b>
+                                <b class="t2">/</b><b class="t0">:</b><b class="t2">*</b><b class="t1">*</b><b class="t0">:::</b><b class="t2">\</b>  <b class="t1">/+</b><b class="t2">/</b>
+                               <b class="t2">/</b><b class="t1">++</b><b class="t2">*</b><b class="t1">*</b><b class="t0">::</b><b class="t1">:\</b> <b class="t1">/</b><b class="t0">:</b><b class="t1">/</b>
+                             <b class="t2">/</b><b class="t1">*</b><b class="t2">*</b><b class="t1">++**</b><b class="t0">:</b><b class="t1">:+</b><b class="t2">/</b><b class="t0">:::</b><b class="t1">/</b>
+                          <b class="t2">^</b> <b class="t2">/*x*</b><b class="t1">++*+</b><b class="t0">:</b><b class="t1">+</b><b class="t2">/</b><b class="t0">:</b><b class="t1">:</b><b class="t0">:</b><b class="t1">/</b>
+                          <b class="t2">^</b><b class="t1">++</b><b class="t2">xxx*</b><b class="t1">*</b><b class="t2">*</b><b class="t1">*:</b><b class="t2">/</b><b class="t1">*+</b><b class="t0">:</b><b class="t1">/</b>
+                         <b class="t2">/o</b><b class="t3">\</b><b class="t2">xxxxxoo/</b><b class="t1">+**+:/</b>
+                         <b class="t3">/%\o</b><b class="t2">*xx</b><b class="t3">%</b><b class="t4">8</b><b class="t3">/</b><b class="t2">xxx</b><b class="t1">**</b><b class="t2">/</b>
+                        <b class="t2">/o</b><b class="t3">%%o</b><b class="t2">xxx</b><b class="t3">%</b><b class="t2">oo</b><b class="t3">o</b><b class="t2">ox</b><b class="t1">**</b><b class="t2">/</b><b class="t1">\</b>
+                        <b class="t2">/o</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%</b><b class="t2">x</b><b class="t3">%%</b><b class="t2">oo</b><b class="t3">%%</b><b class="t2">oxx</b><b class="t1">*</b><b class="t2">|\</b>
+                       <b class="t2">/</b><b class="t3">/</b><b class="t2">o</b><b class="t3">o</b><b class="t4">88</b><b class="t3">%%%</b><b class="t2">xo</b><b class="t3">%</b><b class="t2">oxxo</b><b class="t1">*</b><b class="t2">||</b>
+                       <b class="t2">/xo</b><b class="t3">o</b><b class="t4">8@@8</b><b class="t3">%</b><b class="t2">ox</b><b class="t4">8</b><b class="t2">o\o</b><b class="t3">%</b><b class="t2">*))</b>
+                      <b class="t2">//xo</b><b class="t3">%</b><b class="t4">@@@88</b><b class="t3">%</b><b class="t2">o</b><b class="t4">8</b><b class="t3">%</b><b class="t1">*</b><b class="t2">o</b><b class="t3">o</b><b class="t2">x))</b>
+                      <b class="t2">/</b><b class="t1">+*</b><b class="t2">o</b><b class="t3">%</b><b class="t4">@@</b><b class="t3">%</b><b class="t4">@@8</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%</b><b class="t2">x</b><b class="t3">\</b><b class="t2">ox</b><b class="t3">)</b><b class="t1">+</b><b class="t2">)</b>
+                      <b class="t2">/</b><b class="t1">++</b><b class="t2">x</b><b class="t4">88</b><b class="t3">%%</b><b class="t4">8@8</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%%\</b><b class="t2">xx</b><b class="t3">)</b><b class="t1">*</b><b class="t2">)</b>
+                      <b class="t2">/</b><b class="t1">++</b><b class="t2">o</b><b class="t4">8</b><b class="t3">%%</b><b class="t4">88@8</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%%\</b><b class="t2">xx</b><b class="t3">)</b><b class="t1">*</b><b class="t2">)</b>
+                     <b class="t1">/:+*</b><b class="t2">o</b><b class="t3">%%</b><b class="t4">8@@@8</b><b class="t3">%%%</b><b class="t2">o*\*</b><b class="t3">)</b><b class="t2">)</b>
+                     <b class="t2">(</b><b class="t1">:+</b><b class="t2">*</b><b class="t3">/%</b><b class="t4">8@@@@8</b><b class="t3">%o</b><b class="t2">ox</b><b class="t1">*</b><b class="t2">)</b><b class="t1">+</b><b class="t2">)/</b>
+                     <b class="t2">(</b><b class="t1">++</b><b class="t2">x</b><b class="t3">/</b><b class="t4">88@@@@8</b><b class="t3">o</b><b class="t2">ox*</b><b class="t1">+</b><b class="t2">)</b><b class="t1">+</b><b class="t2">//</b>
+                      <b class="t2">\</b><b class="t1">+</b><b class="t2">(x</b><b class="t4">8</b><b class="t3">%</b><b class="t4">8@@@</b><b class="t3">%oo</b><b class="t2">ox</b><b class="t1">*</b><b class="t2">)</b><b class="t1">*</b><b class="t2">/</b>
+                      <b class="t2">\</b><b class="t1">*</b><b class="t2">(x</b><b class="t4">8</b><b class="t3">o%</b><b class="t4">@88</b><b class="t3">%o%oo</b><b class="t2">*/</b><b class="t3">/</b><b class="t2">/</b>
+                       <b class="t2">\\x</b><b class="t3">%</b><b class="t2">xx</b><b class="t4">@</b><b class="t3">%</b><b class="t2">ooo</b><b class="t3">o</b><b class="t2">o</b><b class="t3">%</b><b class="t1">*</b><b class="t2">//</b>
+                        <b class="t1">\</b><b class="t2">\o</b><b class="t1">**</b><b class="t3">%%</b><b class="t2">xxxxxx/</b><b class="t1">/</b>
+                          <b class="t2">\</b><b class="t1">+*</b><b class="t2">xx</b><b class="t1">*</b><b class="t2">\</b><b class="t1">*++</b><b class="t2">/</b>
+
+
+</pre><pre style="--k:9">
+
+
+
+
+
+
+
+                                   <b class="t2">^</b>
+                                   <b class="t2">/\</b>
+                           <b class="t3">.</b>      <b class="t2">(</b><b class="t1">*</b><b class="t2">o\</b>
+                                <b class="t2">^</b>  <b class="t2">\</b><b class="t3">%</b><b class="t2">)</b>
+                               <b class="t2">/\</b>   <b class="t3">\/</b>
+                              <b class="t2">/x\</b>
+                             <b class="t2">/</b><b class="t1">*</b><b class="t3">%</b><b class="t2">|</b>
+                        <b class="t3">+</b>    <b class="t2">/x</b><b class="t3">%</b><b class="t2">/</b>  <b class="t3">+</b> <b class="t2">^</b>
+                            <b class="t2">(</b><b class="t1">*</b><b class="t2">o</b><b class="t3">%</b><b class="t2">/</b>   <b class="t1">/</b><b class="t2">|</b>
+                             <b class="t2">\</b><b class="t3">o/</b>   <b class="t2">/</b><b class="t0">:</b><b class="t1">\</b><b class="t3">+</b>
+                                  <b class="t2">/</b><b class="t1">+</b><b class="t0">:</b><b class="t1">\</b>
+                              <b class="t3">+</b>  <b class="t1">/+*</b><b class="t0">::</b><b class="t1">\</b>     <b class="t2">^</b>
+                                <b class="t1">/</b><b class="t0">:</b><b class="t1">++</b><b class="t0">::</b><b class="t1">\</b>   <b class="t1">//</b>
+                               <b class="t2">/</b><b class="t0">::</b><b class="t1">++</b><b class="t0">.:</b><b class="t2">\</b>  <b class="t1">//</b>
+                              <b class="t2">/</b><b class="t1">+++*+</b><b class="t0">::</b><b class="t1">:</b><b class="t2">/</b><b class="t0">::</b><b class="t1">/</b>
+                             <b class="t2">/</b><b class="t1">++*</b><b class="t2">*x</b><b class="t1">*++</b><b class="t2">/</b><b class="t1">+:/</b>
+                          <b class="t2">^</b> <b class="t2">/</b><b class="t1">+++</b><b class="t2">xoox/</b><b class="t1">+++</b><b class="t2">/</b>
+                          <b class="t3">^</b><b class="t2">oo</b><b class="t1">++*</b><b class="t2">o</b><b class="t3">%o/</b><b class="t1">**++</b><b class="t2">/</b>
+                          <b class="t3">/\o</b><b class="t2">xxxo</b><b class="t3">%/</b><b class="t2">x**</b><b class="t1">*</b><b class="t2">/\</b>
+                         <b class="t2">/x</b><b class="t3">\%oo%</b><b class="t2">o</b><b class="t3">/o</b><b class="t2">o*xx|\</b>
+                        <b class="t2">/</b><b class="t3">/</b><b class="t2">x</b><b class="t3">%%</b><b class="t4">888</b><b class="t2">x</b><b class="t1">+</b><b class="t2">o</b><b class="t3">%</b><b class="t1">*</b><b class="t2">xo|\</b>
+                        <b class="t2">/</b><b class="t3">/</b><b class="t2">x</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%</b><b class="t2">o</b><b class="t1">*</b><b class="t3">%%</b><b class="t2">*xo</b><b class="t3">|</b><b class="t1">+</b><b class="t2">\</b>
+                       <b class="t2">//x</b><b class="t3">o</b><b class="t4">88</b><b class="t3">%%</b><b class="t4">8</b><b class="t2">xx</b><b class="t3">%</b><b class="t2">xoxx</b><b class="t3">\</b><b class="t1">*</b><b class="t2">\</b>
+                       <b class="t2">//*</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%%%</b><b class="t4">@</b><b class="t3">%</b><b class="t2">o</b><b class="t3">%o\</b><b class="t2">ox*</b><b class="t3">\</b><b class="t2">)</b>
+                      <b class="t1">/</b><b class="t2">/</b><b class="t0">:</b><b class="t2">x</b><b class="t3">%</b><b class="t4">88</b><b class="t3">%%</b><b class="t4">@</b><b class="t3">8%8%</b><b class="t2">oox*</b><b class="t3">\</b><b class="t2">)</b>
+                      <b class="t1">/</b><b class="t2">/</b><b class="t1">+</b><b class="t2">x</b><b class="t4">888</b><b class="t3">%</b><b class="t4">@@8</b><b class="t3">%%o</b><b class="t2">x\*</b><b class="t1">*</b><b class="t2">\)</b>
+                      <b class="t1">/:*</b><b class="t2">o</b><b class="t4">@@8@@@8</b><b class="t3">%o</b><b class="t2">x*\</b><b class="t1">*++</b><b class="t2">\</b>
+                      <b class="t1">/+*</b><b class="t3">o%%</b><b class="t4">8@@@8</b><b class="t3">%</b><b class="t2">ox</b><b class="t1">*</b><b class="t2">\</b><b class="t1">*++</b><b class="t2">)</b>
+                     <b class="t1">/</b><b class="t0">:</b><b class="t1">+</b><b class="t2">*</b><b class="t3">%%%</b><b class="t4">8@@@8</b><b class="t3">%o</b><b class="t2">ox</b><b class="t1">+</b><b class="t2">\</b><b class="t1">*+</b><b class="t2">)</b>
+                     <b class="t1">(++</b><b class="t2">x</b><b class="t3">/8%%</b><b class="t4">@@@8</b><b class="t3">%%oo</b><b class="t2">*\x</b><b class="t1">*</b><b class="t2">/</b>
+                     <b class="t1">(+*</b><b class="t2">x</b><b class="t3">/</b><b class="t4">8</b><b class="t2">o</b><b class="t3">o</b><b class="t4">@@88</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%</b><b class="t4">8</b><b class="t2">x)x</b><b class="t3">/</b><b class="t2">/</b>
+                     <b class="t1">\+*</b><b class="t2">/x</b><b class="t4">8</b><b class="t2">o</b><b class="t3">o</b><b class="t4">@88</b><b class="t3">%%%%</b><b class="t4">8</b><b class="t2">x)x/</b>
+                      <b class="t2">\*(x</b><b class="t3">%o%</b><b class="t4">@</b><b class="t3">%%%%%o%</b><b class="t2">x//</b>
+                       <b class="t2">\\</b><b class="t1">*</b><b class="t3">%</b><b class="t2">oo</b><b class="t3">%</b><b class="t2">o</b><b class="t3">oo</b><b class="t2">oxxx</b><b class="t1">+</b><b class="t2">//</b>
+                        <b class="t1">\</b><b class="t2">\xxxxxxxx</b><b class="t1">*++</b><b class="t2">/</b><b class="t1">/</b>
+                          <b class="t2">\</b><b class="t1">**</b><b class="t2">***\</b><b class="t1">*+</b><b class="t0">:</b><b class="t2">/</b>
+
+
+</pre><pre style="--k:10">
+
+
+
+
+
+
+
+
+                           <b class="t3">.</b>       <b class="t2">/\</b>
+                                  <b class="t1">(*</b><b class="t2">\</b>
+                                <b class="t2">^</b>  <b class="t2">\</b><b class="t3">/</b>
+                               <b class="t2">/*</b><b class="t1">\</b>
+                              <b class="t2">/</b><b class="t3">o</b><b class="t2">*|</b>
+                        <b class="t3">+</b>    <b class="t2">/x</b><b class="t3">%</b><b class="t2">*)</b> <b class="t3">+</b> <b class="t1">^</b>
+                             <b class="t2">/o</b><b class="t3">%</b><b class="t2">*/</b>   <b class="t1">^</b>
+                             <b class="t2">\o</b><b class="t3">%</b><b class="t2">/</b>   <b class="t1">/|</b><b class="t3">+</b>
+                                   <b class="t2">/</b><b class="t0">:</b><b class="t1">|</b>
+                               <b class="t3">+</b>  <b class="t1">/+</b><b class="t0">.</b><b class="t1">|</b>
+                                <b class="t1">/</b><b class="t0">.</b><b class="t1">:+</b><b class="t0">.</b><b class="t1">\</b>
+                               <b class="t1">/</b><b class="t0">:</b><b class="t1">+*+</b><b class="t0">:</b><b class="t1">\</b>   <b class="t1">//</b>
+                              <b class="t1">/</b><b class="t0">:</b><b class="t1">*</b><b class="t2">xx</b><b class="t1">*+</b><b class="t0">::</b><b class="t2">/</b><b class="t1">+/</b>
+                             <b class="t1">/</b><b class="t0">::</b><b class="t2">*oxx</b><b class="t1">*+</b><b class="t2">/</b><b class="t1">*</b><b class="t2">/</b>
+                            <b class="t2">/</b><b class="t1">+++</b><b class="t2">xoox/</b><b class="t1">+*</b><b class="t2">/</b>
+                           <b class="t2">/o*xxxxo</b><b class="t3">/</b><b class="t1">+</b><b class="t2">*</b><b class="t1">*</b><b class="t2">/</b>
+                          <b class="t2">^x</b><b class="t3">o</b><b class="t2">ooox</b><b class="t1">*</b><b class="t3">/</b><b class="t2">x</b><b class="t1">+</b><b class="t2">*</b><b class="t3">/</b><b class="t2">\</b>
+                         <b class="t2">//</b><b class="t3">\%%%%</b><b class="t2">x/oo</b><b class="t1">+</b><b class="t2">*</b><b class="t3">|</b><b class="t1">+</b><b class="t2">\</b>
+                         <b class="t2">/</b><b class="t3">/o\o%</b><b class="t4">8</b><b class="t2">x</b><b class="t1">*</b><b class="t3">oo</b><b class="t2">**</b><b class="t3">|</b><b class="t1">*</b><b class="t2">\</b>
+                        <b class="t1">/</b><b class="t2">/x</b><b class="t3">o</b><b class="t2">o*</b><b class="t3">%%</b><b class="t2">o</b><b class="t1">*</b><b class="t2">x</b><b class="t3">%</b><b class="t2">ox</b><b class="t1">*</b><b class="t2">\\</b>
+                        <b class="t1">/</b><b class="t2">/o</b><b class="t3">%o</b><b class="t2">xo</b><b class="t4">8</b><b class="t3">o</b><b class="t2">xo</b><b class="t3">%%</b><b class="t2">x</b><b class="t1">*</b><b class="t2">\</b><b class="t1">*</b><b class="t2">\</b>
+                       <b class="t1">/</b><b class="t2">/</b><b class="t1">*</b><b class="t3">%%%o%</b><b class="t4">@</b><b class="t2">oxox</b><b class="t3">o</b><b class="t2">x</b><b class="t1">*</b><b class="t2">\</b><b class="t1">+</b><b class="t2">\</b>
+                       <b class="t2">//x</b><b class="t3">%</b><b class="t4">8888@</b><b class="t3">%</b><b class="t2">oo*\*</b><b class="t1">++</b><b class="t2">\)</b>
+                      <b class="t1">/</b><b class="t2">/</b><b class="t1">+</b><b class="t2">x</b><b class="t4">88@@@@</b><b class="t3">%</b><b class="t2">ox</b><b class="t1">*+*++</b><b class="t2">\)</b>
+                      <b class="t1">/</b><b class="t2">/</b><b class="t1">*</b><b class="t2">o</b><b class="t4">8@</b><b class="t3">%</b><b class="t4">@@@8</b><b class="t3">o</b><b class="t2">ox</b><b class="t1">*</b><b class="t2">\</b><b class="t1">+++</b><b class="t2">\</b>
+                      <b class="t1">/+*</b><b class="t3">o</b><b class="t4">@</b><b class="t2">o</b><b class="t3">%</b><b class="t4">@@@8</b><b class="t3">%%</b><b class="t2">oo\</b><b class="t1">*</b><b class="t2">*</b><b class="t1">*</b><b class="t2">)</b>
+                     <b class="t1">(</b><b class="t2">/</b><b class="t1">+</b><b class="t2">*</b><b class="t3">%%</b><b class="t2">o</b><b class="t3">o</b><b class="t4">@@@888</b><b class="t3">%%\</b><b class="t1">*</b><b class="t2">xx)</b>
+                     <b class="t1">/+*</b><b class="t2">x</b><b class="t3">%%</b><b class="t2">o</b><b class="t3">o</b><b class="t4">@@8888</b><b class="t3">%</b><b class="t4">8</b><b class="t2">x\ox)</b>
+                     <b class="t1">(+*</b><b class="t2">*</b><b class="t3">/%o%</b><b class="t4">@@888</b><b class="t3">%%%</b><b class="t2">x\ox/</b>
+                     <b class="t2">(*x/x</b><b class="t3">%%%</b><b class="t4">@8888</b><b class="t3">%</b><b class="t2">o</b><b class="t3">o</b><b class="t2">*)x</b><b class="t3">/</b><b class="t2">/</b>
+                     <b class="t2">\xx/*</b><b class="t3">%%%</b><b class="t4">8</b><b class="t3">%</b><b class="t4">88</b><b class="t3">%</b><b class="t2">ooo</b><b class="t1">*</b><b class="t2">)x/</b>
+                      <b class="t2">\x(x</b><b class="t3">%%%</b><b class="t4">8</b><b class="t3">%</b><b class="t4">8</b><b class="t3">%%</b><b class="t2">oxo</b><b class="t1">*</b><b class="t2">//</b>
+                       <b class="t2">\</b><b class="t3">\</b><b class="t2">x</b><b class="t3">o</b><b class="t2">xx</b><b class="t3">o%%o</b><b class="t2">oxxx</b><b class="t1">*</b><b class="t2">//</b>
+                        <b class="t2">\</b><b class="t3">\</b><b class="t2">x</b><b class="t1">**</b><b class="t2">xxxxxx</b><b class="t1">**</b><b class="t2">//</b>
+                          <b class="t2">\</b><b class="t1">++*</b><b class="t2">**</b><b class="t3">\</b><b class="t1">**+</b><b class="t2">/</b>
+
+
+</pre><pre style="--k:11">
+
+
+
+
+
+
+
+                          <b class="t3">.</b>
+
+                                <b class="t2">^</b>  <b class="t2">()</b>
+                               <b class="t2">/</b><b class="t1">*\</b>  <b class="t2">'</b>
+                              <b class="t2">/x</b><b class="t1">*</b><b class="t2">\</b> <b class="t3">+</b>
+                         <b class="t3">+</b>    <b class="t2">/o*|</b>
+                             <b class="t2">/xo</b><b class="t1">*</b><b class="t2">/</b>
+                             <b class="t2">(xo</b><b class="t1">*</b><b class="t2">/</b>  <b class="t1">^</b> <b class="t3">+</b>
+                             <b class="t2">\ox/</b>  <b class="t1">/|</b>
+                                  <b class="t1">/+|</b>
+                               <b class="t3">+</b> <b class="t2">/</b><b class="t1">**\</b>
+                                <b class="t2">/xx</b><b class="t1">*+\</b>
+                               <b class="t1">/*</b><b class="t2">xx</b><b class="t1">*+\</b>  <b class="t2">^</b>
+                              <b class="t2">/</b><b class="t1">+**</b><b class="t2">x*</b><b class="t0">:</b><b class="t1">+</b><b class="t2">//</b>
+                             <b class="t2">/*x</b><b class="t1">++</b><b class="t2">x*</b><b class="t0">:</b><b class="t2">//</b>
+                            <b class="t2">/xxx</b><b class="t1">*+</b><b class="t2">x/</b><b class="t0">:</b><b class="t1">*</b><b class="t2">/</b>
+                           <b class="t2">/xxo</b><b class="t3">o</b><b class="t2">*</b><b class="t1">*</b><b class="t3">/</b><b class="t2">x</b><b class="t1">+*</b><b class="t2">/\</b>
+                          <b class="t2">/</b><b class="t3">^</b><b class="t2">xxo</b><b class="t3">%</b><b class="t2">x/xox|</b><b class="t1">+</b><b class="t2">\</b>
+                         <b class="t2">/x</b><b class="t3">/\</b><b class="t2">*o</b><b class="t4">8</b><b class="t3">/</b><b class="t1">*</b><b class="t2">xox</b><b class="t3">|</b><b class="t1">++</b><b class="t2">\</b>
+                         <b class="t2">/</b><b class="t3">/</b><b class="t2">ox</b><b class="t3">\%</b><b class="t4">@</b><b class="t2">x</b><b class="t1">*</b><b class="t2">oox</b><b class="t1">*</b><b class="t2">\</b><b class="t1">+</b><b class="t2">\</b>
+                        <b class="t2">/</b><b class="t1">*</b><b class="t3">/o%</b><b class="t2">o</b><b class="t4">8</b><b class="t3">%</b><b class="t2">o</b><b class="t1">+*</b><b class="t2">xx</b><b class="t1">+</b><b class="t2">\</b><b class="t1">+</b><b class="t2">\</b>
+                       <b class="t1">/+</b><b class="t3">/%%%</b><b class="t4">8</b><b class="t3">8</b><b class="t4">8</b><b class="t2">o</b><b class="t1">**</b><b class="t2">x</b><b class="t1">*+</b><b class="t0">:</b><b class="t2">\</b><b class="t0">:</b><b class="t1">\</b>
+                       <b class="t1">/+</b><b class="t3">/%%</b><b class="t4">8@8</b><b class="t3">%</b><b class="t2">ox*</b><b class="t1">+</b><b class="t2">x</b><b class="t1">*+</b><b class="t0">:</b><b class="t2">\</b><b class="t1">|</b>
+                      <b class="t1">/:</b><b class="t2">/x</b><b class="t4">8</b><b class="t3">%8</b><b class="t4">@8@</b><b class="t3">o</b><b class="t2">ox*</b><b class="t3">\</b><b class="t2">x</b><b class="t1">++</b><b class="t2">\)</b>
+                      <b class="t1">/</b><b class="t2">/</b><b class="t1">*</b><b class="t2">o</b><b class="t4">8</b><b class="t3">%%</b><b class="t4">8@8</b><b class="t3">%%%</b><b class="t2">ooo</b><b class="t1">*</b><b class="t2">x</b><b class="t1">*</b><b class="t2">\</b>
+                      <b class="t2">//</b><b class="t1">*</b><b class="t2">o</b><b class="t4">8</b><b class="t3">%</b><b class="t2">x</b><b class="t4">@@88</b><b class="t3">%%%%\</b><b class="t1">*</b><b class="t2">xx\</b>
+                     <b class="t1">(</b><b class="t2">/</b><b class="t1">+*</b><b class="t2">o</b><b class="t4">@</b><b class="t2">xo</b><b class="t4">@@888</b><b class="t3">%%%\</b><b class="t1">*</b><b class="t2">xx)</b>
+                     <b class="t2">(</b><b class="t3">/</b><b class="t2">*</b><b class="t1">*</b><b class="t2">o</b><b class="t3">%o%</b><b class="t4">@8@88</b><b class="t3">%</b><b class="t2">o</b><b class="t3">o</b><b class="t1">*</b><b class="t2">\xx)</b>
+                     <b class="t2">/xx</b><b class="t1">+</b><b class="t3">/%%%</b><b class="t4">88@88</b><b class="t3">o</b><b class="t2">oo</b><b class="t1">*</b><b class="t2">\xx</b><b class="t1">)</b>
+                     <b class="t2">(xx</b><b class="t1">*</b><b class="t3">/%%%</b><b class="t4">88@88</b><b class="t3">o</b><b class="t2">oo</b><b class="t1">*</b><b class="t2">\xx/</b>
+                     <b class="t2">(xo</b><b class="t3">/</b><b class="t2">x</b><b class="t3">%o%</b><b class="t4">8</b><b class="t3">%</b><b class="t4">@88</b><b class="t3">%o</b><b class="t2">ox</b><b class="t1">*</b><b class="t3">)</b><b class="t2">x/</b>
+                      <b class="t3">\%(o%</b><b class="t2">oo</b><b class="t4">8</b><b class="t3">%</b><b class="t4">88</b><b class="t3">%%o</b><b class="t2">oox</b><b class="t3">)/</b>
+                      <b class="t3">\%(%%</b><b class="t2">xo</b><b class="t3">%%</b><b class="t4">8</b><b class="t3">%%%o</b><b class="t2">oo</b><b class="t3">//</b>
+                       <b class="t3">\\</b><b class="t2">ooxxo</b><b class="t3">o</b><b class="t2">o</b><b class="t3">ooo</b><b class="t2">x**</b><b class="t3">/</b><b class="t2">/</b>
+                        <b class="t2">\</b><b class="t3">\</b><b class="t1">**</b><b class="t2">**</b><b class="t1">*+</b><b class="t2">xxox</b><b class="t1">+</b><b class="t2">//</b>
+                          <b class="t2">\</b><b class="t1">+*++</b><b class="t0">:</b><b class="t2">\*x</b><b class="t1">+/</b>
+
+
+</pre></div>
+<!-- /chama -->
+<i class="fagulha" style="--x:-6;--t:3.1s;--d:-0.4s">.</i><i class="fagulha" style="--x:4;--t:2.6s;--d:-1.7s">*</i><i class="fagulha" style="--x:9;--t:3.6s;--d:-2.9s">.</i><i class="fagulha" style="--x:-11;--t:4s;--d:-1.2s">+</i><i class="fagulha" style="--x:0;--t:3.3s;--d:-2.2s">.</i><i class="fagulha" style="--x:-3;--t:2.9s;--d:-1.1s">*</i><i class="fagulha" style="--x:12;--t:4.2s;--d:-3.4s">.</i><i class="fagulha" style="--x:6;--t:3.8s;--d:-0.8s">+</i>
+</div>
+<div class="fio" aria-hidden="true">................................................................<div><span>8888888888888888888888888888888888888888888888888888888888888888</span></div></div>
+<div class="feito" role="status">acendendo a lanterna</div>
+<div class="conselho"></div>
+</div>
+<script>
+  // Um conselho por vez, sorteado antes de o jogo carregar.
+  document.querySelector('.conselho').textContent = ((all) => all[Math.floor(Math.random() * all.length)])([
+    'Pelas costas, a foice entra mais fundo.', 'Quem vai bater acende. É a hora de aparar.', 'Shift segurado corre.', 'Uma comida e uma poção ao mesmo tempo. Firmina faz as duas, no Refúgio.',
+    'No mapa, um ponto marcado vira caminho, e ele anda sozinho.', 'Fogueira por onde você passou leva você de volta.', 'No painel da lanterna se escolhe com quanto de lua ela bebe.', 'Quem cai pela Vazante apanha mais no chão.', 'Quem está no ar é esmagado pela Condensação.',
+  ]);
+</script>
 <script type="module" src="/src/game/main.ts"></script>
 </body>
 </html>
