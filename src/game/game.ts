@@ -18,6 +18,7 @@ import { applyGraphics, type Graphics, PROFILES } from './graphics';
 import { ELEMENTS, type Guardian, VALKYRIE_GUARD } from './guardians';
 import { type Beyond, type Door, fromCenter, THRONE, toWall } from './place';
 import { Puppet } from './puppet';
+import { Sips } from './sip';
 import { createWorlds, type RealmId, REALMS, type Worlds } from './realms';
 import { FACING } from './realms/common';
 import { floorOf, FLOORS } from './tower';
@@ -75,6 +76,8 @@ export interface Game {
   pose(): void;
   /** Fundo de menu: só o ar e o corpo, sem luta. */
   idle(dt: number): void;
+  /** Ele toma uma poção ou come: o gesto e a cor dela. */
+  sip(id: Good): void;
   /** O painel da lanterna: o mundo parado, ele com ela diante do rosto e a câmera perto. `x` é onde ele fica na tela, de 0 a 1. */
   muse(dt: number, x: number): void;
   /** Enquadra o herói numa fração da tela: 0,5 e 0,5 é o meio. O passeio da câmera até lá leva uns décimos. */
@@ -84,7 +87,7 @@ export interface Game {
   /** Onde o herói, ou outro ponto do chão, está na tela, de 0 a 1 a partir do alto, à esquerda. */
   spot(who?: { x: number; z: number }, up?: number): readonly [x: number, y: number];
   /** Mostra um item girando num ponto da tela, com `size` metros de raio; `null` o guarda. Só num menu: quem o anima é `idle`. */
-  showcase(item: ItemId | Good | Loot | null, x: number, y: number, size?: number): void;
+  showcase(item: ItemId | Good | Loot | 'luar' | null, x: number, y: number, size?: number): void;
   /** Onde ficam na tela o pescoço, o peito, as duas mãos, a lâmina e o cabo dele: os lugares do equipamento. */
   body(): readonly (readonly [x: number, y: number])[];
   /** Onde a chama da lanterna está na tela, de 0 a 1. */
@@ -157,13 +160,15 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   worlds.onAir = (air) => { hero.lantern.reach = air.lamp; applyGraphics(engine, graphics, air, lens, near.want); };
   worlds.enter('lua');
   await reached(3);
-  const effects = new Effects(engine);
+  const effects = new Effects(engine), sips = new Sips(engine, effects), mouth = new Vector3(), belt = new Vector3(), skull = hero.root.getObjectByName('DEF-head')!;
   const hit = clipOf(model, 'Hit_Chest'), fall = clipOf(model, 'Death01'), { moves } = hero, his = { hit: clipOf(hero.model, 'Hit_Chest'), fall: clipOf(hero.model, 'Death01') };
   const { lantern } = hero;
   lantern.object.visible = true;
   lantern.light.castShadow = false;
   // O braço da lanterna acompanha um pouco a passada: preso de todo, ele pareceria de outro corpo.
   demo.animator.addOverlay(moves.bear, 'DEF-shoulderL', 0.84);
+  // Beber e comer: só o braço da lanterna e a cabeça, por cima de qualquer passada.
+  const sipping = [demo.animator.addOverlay(moves.sip, 'DEF-shoulderL', 0), demo.animator.addOverlay(moves.sip, 'DEF-neck', 0)];
   const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.hurl, moves.sling, moves.cast, moves.hook, moves.temper, moves.call, moves.guard, moves.deflect, moves.gather, moves.muse, moves.kick, moves.hunt, ...Object.values(moves.arts), moves.sit, ...moves.pastimes, his.hit, his.fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
   let haunt = 0, chip = 0, gaze = 0;
   demo.animator.onStep = (foot) => { const h = fight.hero; if (!h.act) game.onStep(foot, !!fight.place.land?.wading?.(h.x, h.z)); };
@@ -310,9 +315,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         break;
       }
       case 'bebeu':
-        // Sozinha, ela bebe a toda hora: só um fio de luz entra na lanterna.
-        if (e.alone) { effects.burst('sorve', lantern.heart.x, lantern.heart.y, lantern.heart.z, 0, 0.4); break; }
-        effects.burst('sorve', lantern.heart.x, lantern.heart.y, lantern.heart.z, 0, 0.7); effects.ring('lua', h.x, h.z, 1.8, 0.45); effects.flash('#c6d8ff', h.x, 1.6, h.z, 16, 0.4); break;
+        // O frasco vira em cima da chama. Sozinha, ela bebe a toda hora: aí o gesto é mais apagado.
+        sips.take('luar', e.alone); if (!e.alone) effects.ring('lua', h.x, h.z, 1.8, 0.45); break;
       case 'gelou': effects.burst('luar', h.x, 0.2, h.z, 0, 0.5); effects.ring('lua', h.x, h.z, 1.3, 0.4); break;
       case 'morte': effects.burst('alma', e.foe.x, 0.1, e.foe.z); break;
       case 'ferido': effects.burst('ferida', h.x, 1.1, h.z, e.heading); effects.shake = Math.max(effects.shake, 0.09); break;
@@ -498,8 +502,10 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     chase(yaw, yawSpeed, yawGoal, TURN, dt);
     walker.place(h.x, h.z, yaw.x);
     walker.speed = h.speed;
+    for (const o of sipping) o.weight = sips.reach;
     body.blend(dt);
     demo.advance(dt);
+    sips.update(dt, { mouth: mouth.set(0.02, 0.07, 0.2).applyMatrix4(skull.matrixWorld), belt: belt.set(0.24, 1, 0.1).applyMatrix4(hero.root.matrixWorld), flame: lantern.heart }, engine.camera.groundDirection(1, 0, beside));
     // Desce depressa; ao parar, espera baixa um instante e só então volta ao ombro, sem pressa. Uma parada curta não a balança.
     const running = !act && h.speed > HERO.speed * 0.6;
     still = running ? 0 : still + dt;
@@ -540,7 +546,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     const slipping = act?.kind === 'arte' && act.art === 'eco' ? Math.min(1, act.t / ARTS.eco.time) % 1 : rushing ? Math.min(0.999, act.t / act.run) : 0;
     const leaving = fight.stage === 'travessia' ? Math.min(1, fight.since / 0.5) : 0;
     if (act?.kind === 'despenca') engine.look(hero.root, { color: '#a9c4ff', flash: act.t / PLUNGE.time, vanish: Math.min(1, act.t / PLUNGE.time) });
-    else engine.look(hero.root, leaving ? { color: '#a9c4ff', flash: leaving, vanish: leaving } : { color: act?.kind === 'ferido' ? '#ff8a74' : '#8fb6ff', flash: act?.kind === 'investida' ? 0.55 * (1 - act.t / DASH.time) + 0.2 : slipping ? 0.5 * (1 - slipping) + 0.2 : act?.kind === 'ferido' ? 0.6 * Math.max(0, 1 - act.t / 0.15) : h.chill > 0 ? 0.26 * Math.min(1, h.chill * 2) : (0.34 + 0.07 * Math.sin(engine.weather.time * 9)) * eased, vanish: slipping ? 0.86 * Math.sin(Math.PI * slipping) : act?.kind === 'investida' ? 0.78 * Math.sin((Math.PI * act.t) / DASH.time) ** 0.8 : 0 });
+    else engine.look(hero.root, leaving ? { color: '#a9c4ff', flash: leaving, vanish: leaving } : { color: act?.kind === 'ferido' ? '#ff8a74' : sips.glow.k > 0 && !act ? sips.glow.color : '#8fb6ff', flash: act?.kind === 'investida' ? 0.55 * (1 - act.t / DASH.time) + 0.2 : slipping ? 0.5 * (1 - slipping) + 0.2 : act?.kind === 'ferido' ? 0.6 * Math.max(0, 1 - act.t / 0.15) : h.chill > 0 ? 0.26 * Math.min(1, h.chill * 2) : sips.glow.k > 0 && !act ? 0.42 * sips.glow.k : (0.34 + 0.07 * Math.sin(engine.weather.time * 9)) * eased, vanish: slipping ? 0.86 * Math.sin(Math.PI * slipping) : act?.kind === 'investida' ? 0.78 * Math.sin((Math.PI * act.t) / DASH.time) ** 0.8 : 0 });
   };
 
   /** Quem está marcado solta uma faísca de lua por cima da cabeça, de tempo em tempo. */
@@ -739,6 +745,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     Object.assign(lit, { k: 0, grow: 0 });
     kindle(0);
     effects.clear();
+    sips.hide();
     ghosts.clear();
     haunt = 0;
     for (const b of everyone()) { b.foe = null; b.root.visible = false; }
@@ -769,7 +776,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   };
   // A vitrine: o item da vez, virado para a câmera, à frente de tudo e com luz própria.
   for (const [name, def] of Object.entries(GEAR_MATERIALS)) engine.materials.define(name, def);
-  const gears = new Map<ItemId | Good | Loot, Object3D>(), vitrine = { item: null as ItemId | Good | Loot | null, o: null as Object3D | null, x: 0.5, y: 0.4, size: 1, t: 0, night: backdrop(), light: new PointLight('#e8eeff', 16, 9, 1.2) };
+  const gears = new Map<ItemId | Good | Loot | 'luar', Object3D>(), vitrine = { item: null as ItemId | Good | Loot | 'luar' | null, o: null as Object3D | null, x: 0.5, y: 0.4, size: 1, t: 0, night: backdrop(), light: new PointLight('#e8eeff', 16, 9, 1.2) };
   vitrine.light.visible = false;
   vitrine.night.forEach((m, i) => { m.visible = false; engine.add(m, { layer: 'character', material: byName, castShadow: false }); engine.look(m, { vanish: i / 6 }); });
   engine.scene.add(vitrine.light);
@@ -880,6 +887,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       for (const m of vitrine.night) m.visible = !!item;
     },
     idle(dt) { present(dt); if (fight.hero.act?.kind === 'descanso') fight.hero.act.t += dt; moveHero(dt); effects.update(dt, [], lantern.heart); sparkle(dt); worlds.update(engine.weather.time, dt, fight.hero); },
+    sip(id) { sips.take(id); },
     muse(dt, x) {
       const { camera } = engine, k = 1 - Math.exp(-4.5 * dt);
       musing.on = true;

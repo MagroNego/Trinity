@@ -228,7 +228,7 @@ async function start(): Promise<Game> {
     saveJourney(journey);
     remake();
     sound.play('gole');
-    game.effects.ring('lua', fight.hero.x, fight.hero.z, 1.5, 0.4);
+    game.sip(id);
     hud.tell(`${name}: ${goodText(id)}`, 2.6);
     return null;
   };
