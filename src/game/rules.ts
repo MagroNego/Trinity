@@ -31,6 +31,11 @@ export const HERO = { radius: 0.36, life: 100, speed: 5.1, gain: 28, turn: 15, m
 /** Quanto se anda com a água na canela. */
 export const WADE = 0.6;
 export const DASH = { time: 0.23, distance: 3.9, safe: 0.2, links: 3, link: 0.27, /** Parou antes da última: passado isto, as três voltam. */ lull: 1, /** Gastou a última. */ rest: 2 } as const;
+/**
+ * A corrida Lúmen: a lua da lanterna desce para as pernas, e ele atravessa a terra a `speed` metros por segundo. Não começa no meio de uma luta; quem já
+ * vem correndo passa por ela. Para quando ele para por mais de `pause` segundos, bate, apanha ou senta. `glow` é quanto leva para acender e apagar.
+ */
+export const LUMEN = { speed: 10.4, gain: 15, wade: 0.72, pause: 0.22, glow: 0.35 } as const;
 /** Atacar durante a investida: a lâmina vai aberta e corta quem estiver a menos de `reach` do caminho. */
 export const RIP = { reach: 1.15, damage: 65 } as const;
 /** Sair na hora exata de um golpe: o mundo inteiro anda a `pace` por `time` segundos, e a investida volta na hora. */
@@ -235,6 +240,8 @@ export type GameEvent =
   | { type: 'golpe'; index: number; moonlit: boolean } | { type: 'investida'; from: Spot; to: Spot } | { type: 'rasgo'; x: number; z: number; heading: number } | { type: 'esquiva' } | { type: 'magia'; spell: Spell }
   | { type: 'eclipse'; well: Well } | { type: 'colapso'; well: Well } | { type: 'encanto' } | { type: 'apaga' } | { type: 'arremesso'; thrown: Thrown } | { type: 'volta' } | { type: 'fenda'; x: number; z: number; heading: number }
   | { type: 'gelou' }
+  /** A corrida Lúmen acendeu. */
+  | { type: 'lumen' }
   /** A vazante levou as pernas dele. */
   | { type: 'derrubou'; foe: Foe }
   | { type: 'bebeu'; /** Foi a lanterna, e não a mão dele. */ alone: boolean; left: number } | { type: 'naoBebeu'; why: 'vazio' | 'tempo' | 'cheia' }
@@ -267,6 +274,8 @@ export interface Orders { x: number; z: number; attack?: boolean; hard?: boolean
   brace?: boolean;
   /** Beber um frasco de luar. */
   drink?: boolean;
+  /** A tecla de correr continua apertada. */
+  run?: boolean;
   /** O botão de aparar continua apertado: guarda. */
   guard?: boolean;
   /** Falar com quem está perto, num lugar de descanso. */
@@ -335,6 +344,10 @@ export class Fight {
   /** O golpe que passou, e há quanto tempo: por um instante o combo ainda continua dele. */
   private combo = { next: START as { readonly light: number; readonly hard: number }, since: 9 };
   private dashed = 9;
+  /** Correndo: há quanto tempo nada o empurra para a frente, e quanto o corpo dele já brilha, de 0 a 1. */
+  private readonly rush = { on: false, idle: 0 };
+  lumen = 0;
+  get running(): boolean { return this.rush.on; }
   /** Acertos seguidos, e quanto falta para esfriar. */
   readonly streak = { n: 0, left: 0 };
   /** Quantas investidas já saíram emendadas, e há quanto tempo saiu a última. */
@@ -614,11 +627,16 @@ export class Fight {
     let dx = 0, dz = 0;
     const ride = act?.kind === 'investida' ? null : land?.carry?.(h.x, h.z);
     if (ride) { h.x += ride.x; h.z += ride.z; before.x += ride.x; before.z += ride.z; }
+    const { rush } = this, moves = orders.x || orders.z;
+    rush.idle = moves ? 0 : rush.idle + dt;
+    if ((act && act.kind !== 'investida') || rush.idle > LUMEN.pause || h.life <= 0) rush.on = false;
+    else if (!rush.on && !act && moves && orders.run && !this.fighting) { rush.on = true; this.events.push({ type: 'lumen' }); }
+    this.lumen = clamp(this.lumen + (rush.on ? dt : -dt) / LUMEN.glow, 0, 1);
     if (!act) {
-      const wants = orders.x || orders.z, goal = wants ? HERO.speed * (this.place.land?.wading?.(h.x, h.z) ? WADE : 1) * (h.chill > 0 ? CHILL.walk : 1) : 0;
+      const wants = moves, wet = this.place.land?.wading?.(h.x, h.z), goal = wants ? (rush.on ? LUMEN.speed * (wet ? LUMEN.wade : 1) : HERO.speed * (wet ? WADE : 1)) * (h.chill > 0 ? CHILL.walk : 1) : 0;
       // Parado, ele fica como o jogador o deixou. A mira só vira o corpo na hora do golpe.
       if (wants) h.heading = turnTo(h.heading, Math.atan2(orders.x, orders.z), HERO.turn * dt);
-      h.speed = goal > h.speed ? Math.min(goal, h.speed + HERO.gain * dt) : Math.max(goal, h.speed - HERO.gain * 1.3 * dt);
+      h.speed = goal > h.speed ? Math.min(goal, h.speed + (h.speed >= HERO.speed ? LUMEN.gain : HERO.gain) * dt) : Math.max(goal, h.speed - HERO.gain * 1.3 * dt);
       dx = Math.sin(h.heading) * h.speed * dt;
       dz = Math.cos(h.heading) * h.speed * dt;
     } else {

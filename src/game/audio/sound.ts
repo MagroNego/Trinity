@@ -126,7 +126,7 @@ export class Sound {
   /** O passo do herói: um som a cada quase um metro. */
   walk(metres: number, speed: number, pan: number): void {
     this.walked += metres;
-    if (!this.ctx || !this.buses || this.walked < (speed > 3.4 ? 1.25 : 0.78)) return;
+    if (!this.ctx || !this.buses || this.walked < (speed > 7 ? 2.1 : speed > 3.4 ? 1.25 : 0.78)) return;
     this.walked = 0;
     if (this.ready) STEPS_ON[(AMBIENCES[this.place] ?? AMBIENCES['vila']!).ground](this.ctx, this.buses.efeitos, this.ctx.currentTime, 0.7 + 0.3 * Math.random(), pan);
   }
@@ -167,6 +167,7 @@ export class Sound {
       case 'contra': this.play('corteForte'); break;
       case 'skill': { const cry = ({ encalco: 'investida', condensacao: 'silencio', colheita: 'giro', reversa: 'giro', caca: 'enche', vazante: 'giro' } as const)[e.move as 'encalco']; if (cry) this.play(cry, 0.85, side(e)); break; }
       case 'solta': if (e.n === 0) { const hit = ({ encalco: 'corteForte', chute: 'corte', preamar: 'arrebenta', condensacao: 'colapso', caca: 'noite', marca: 'crescente' } as const)[e.move as 'encalco']; if (hit) this.play(hit, 0.95, side(e)); if (e.move === 'caca') this.play('impactoLua', 0.7); } break;
+      case 'lumen': this.play('investida', 0.7); this.play('encanto', 0.35); break;
       case 'derrubou': this.play('baque', 0.6, side(e.foe)); break;
       case 'cacado': this.play('uniao', 0.5, side(e.target)); break;
       case 'interrompeu': this.play('chute', 1, side(e.foe)); break;

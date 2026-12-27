@@ -80,6 +80,7 @@ const COMBOS: readonly (readonly [keys: string, name: string, about: string])[] 
   ['QdA', 'Colheita Reversa', `Só de dentro da Colheita: volta girando e traz os inimigos junto. ${price('reversa')}`],
   ['s+Q', 'Caça às Bruxas', `Encolhe-se com a mão na lâmina, juntando luz por um segundo e meio, sem que nada o interrompa; e solta um corte deitado em tudo o que houver à frente. Apanhando, a vida desce igual. ${price('caca')}`],
   ['R', 'Marca da Caçada', `Um tiro que enfraquece por ${MOVES.marca.time} segundos: o alvo leva um quarto a mais de dano, e a postura dele quebra mais depressa. ${price('marca')}`],
+  ['gs', 'Corrida Lúmen', 'Andando, segure: a luz da lanterna desce para as pernas e ele corre com o dobro da velocidade. Depois de acesa pode soltar: só acaba quando ele para, bate ou apanha. Não começa no meio de uma luta, mas atravessa uma.'],
   ['A', 'Aparar', 'Na hora em que o inimigo acende: desvia o golpe e abre a guarda dele. O corte seguinte é o contra-ataque.'],
   ['gA', 'Guarda', `O que vem da frente fere igual, mas não o interrompe. Cada golpe custa ${GUARD.cost} de lua. Dos lados e das costas, não vale.`],
   ['c', 'Pelas costas', `Quem apanha por trás leva ${Math.round((BACK.times - 1) * 100)}% a mais. Atravesse o golpe com a investida, ou quebre a guarda e dê a volta. O crítico fere ${String(CRIT.times).replace('.', ',')} vezes, com chance de ${Math.round(CRIT.chance * 100)}% sem item nenhum.`],
@@ -90,7 +91,7 @@ const COMBOS: readonly (readonly [keys: string, name: string, about: string])[] 
 const ABOUT: Partial<Record<Action, string>> = {
   ataque: `Cinco cortes em sequência. Cada um que acerta devolve ${BASIC.moon} de lua. Com a tecla de combinar, é o Encalço.`,
   investida: 'Também sai com a tecla de combinar, sozinha. Três seguidas; depois da terceira, uma espera de dois segundos. Sair na hora exata de um golpe deixa o mundo lento, devolve a investida e enche a lua.',
-  combinar: 'Sozinha, é a investida: um toque, ou segurada andando. Junto com outra, troca quatro teclas: o ataque vira Encalço, o aparo vira Vazante, o Chute vira Preamar e a Colheita vira Caça às Bruxas.',
+  combinar: 'Sozinha, é a investida: um toque, ou segurada andando. Fora de luta, continue segurando e ele corre, até você parar. Junto com outra, troca quatro teclas: o ataque vira Encalço, o aparo vira Vazante, o Chute vira Preamar e a Colheita vira Caça às Bruxas.',
   aparar: 'Um toque na hora em que o inimigo acende desvia o golpe e abre a guarda dele. Segurado, é a guarda: o que vem da frente não interrompe. No meio da Colheita, é o giro de volta. Com a tecla de combinar, é a Vazante.',
   colheita: `Gira avançando, com cinco cortes. ${price('colheita')} Com a tecla de combinar, é a Caça às Bruxas.`, condensacao: `Encolhe e explode; quem está no ar é esmagado. ${price('condensacao')}`,
   chute: `Corta a volta dos golpes e interrompe quem ia bater. ${price('chute')} Com a tecla de combinar, é a Preamar.`, marca: `Enfraquece um inimigo por ${MOVES.marca.time} segundos. ${price('marca')}`,

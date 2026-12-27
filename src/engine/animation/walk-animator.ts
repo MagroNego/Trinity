@@ -127,6 +127,8 @@ export class WalkAnimator {
    * com menos, o pé escorrega um pouco e o movimento flui. Andando, o pé está sempre preso.
    */
   grip = 1;
+  /** Quanto a passada de corrida se estica: 1 é a do clipe; 1,8, um corpo que cobre quase o dobro do chão no mesmo passo. Combine com `grip` baixo, ou o pé escorrega. */
+  stride = 1;
 
   /** @internal */
   readonly feet: readonly [Foot, Foot];
@@ -293,7 +295,7 @@ export class WalkAnimator {
     this.weight = approach(this.weight, this.moving ? Math.min(1, Math.sqrt(ratio)) : 0, dt * 5);
     // Na curva os pés também precisam vencer o giro, então a cadência sobe.
     const path = travelled + Math.abs(turned) * TURN_RADIUS * this.size;
-    const strides = [this.naturalSpeed * this.walk.getClip().duration, this.runSpeed * (this.run ?? this.walk).getClip().duration] as const;
+    const strides = [this.naturalSpeed * this.walk.getClip().duration, this.runSpeed * (this.run ?? this.walk).getClip().duration * this.stride] as const;
     const advance = this.weight > 0.02 ? path / Math.max(0.35, this.weight) / (strides[0] + (strides[1] - strides[0]) * this.running) : 0;
     this.phase = wrap(this.phase + advance);
     this.pose(this.idle.time + dt, this.weight);

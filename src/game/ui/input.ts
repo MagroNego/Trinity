@@ -165,6 +165,8 @@ export class Input {
     if (p.has('investida') || lean.tap) o.dash = true;
     lean.tap = false;
     o.brace = !lean.spent && lean.t < LEAN.tap;
+    // Segurada, a tecla da investida corre: a de combinar também, porque é a que já está sob o dedo.
+    o.run = this.held.has('combinar') || this.held.has('investida') || !!this.buttons[PAD.combinar[0]] || !!this.buttons[PAD.investida[0]];
     if (p.has('aparar')) { if (both('aparar')) o.skill = 'vazante'; else o.parry = true; }
     if (p.has('frasco')) o.drink = true;
     if (p.has('falar')) o.talk = true;

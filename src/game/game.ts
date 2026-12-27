@@ -161,6 +161,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   const flow = { head: 0, tail: 0 }, lit = { k: 0, grow: 0 };
   // Correndo, ele se joga para a frente, e a foice desce do ombro e vai arrastada atrás.
   Object.assign(demo.animator, { lean: 0.12, sway: 1, grip: 0.25 });
+  /** Onde o último risco da corrida começou. */
+  const shine = { x: 0, z: 0 };
   let gliding = false, towed = 0, still = 0;
   // As regras viram o herói num instante; o corpo chega lá como uma mola, sem tranco no começo nem no fim.
   const yaw = new Vector3(start.heading), yawSpeed = new Vector3(), yawGoal = new Vector3();
@@ -283,6 +285,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       }
       case 'colhe': effects.spark('derrama', lantern.heart.x, lantern.heart.y, lantern.heart.z); effects.ring('lua', h.x, h.z, GATHER.reach * 0.7, 0.45); break;
       case 'coleta': for (const d of e.drops) { effects.lift(d); const big = d.sparks > 100; effects.loot(d.x, 0.7, d.z, big ? 9 : Math.min(3, 1 + Math.floor(d.coins / 6)), big ? 9 : 2); } effects.flash('#c6d8ff', h.x, 1.6, h.z, 12, 0.4); break;
+      case 'lumen': effects.ink.ring(h.x, h.z, 1.7, 0.34, 7); effects.burst('luar', h.x, 0.1, h.z, 0, 0.8); effects.flash('#7ea6ff', h.x, 1.3, h.z, 16, 0.4); break;
       case 'derrubou': effects.burst('poeira', e.foe.x, 0, e.foe.z, 0, 1.1); break;
       case 'sobe': effects.burst('luar', e.foe.x, 0.1, e.foe.z, 0, 0.45); effects.ring('lua', e.foe.x, e.foe.z, 1.5, 0.3); break;
       case 'baque': effects.ring('lua', e.x, e.z, AIR.radius + 0.6, 0.35); effects.burst('poeira', e.x, 0, e.z, 0, 1.4); effects.burst('forte', e.x, 0.3, e.z); effects.shake = Math.max(effects.shake, 0.1); break;
@@ -501,6 +504,15 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     if (act?.kind === 'skill' && act.move === 'caca' && act.t < MOVES.caca.wind - 0.2) {
       if (Math.floor(act.t / 0.3) !== Math.floor((act.t - dt) / 0.3)) { const w = hero.weapon; w.object.localToWorld(at.lerpVectors(w.heel, w.crown, 0.5)); effects.burst('sorve', at.x, at.y, at.z, 0, 0.42); }
     }
+    // A corrida Lúmen: a luz desce para as pernas, a passada se estica, e o caminho fica riscado atrás dele.
+    const glow = fight.lumen, eased = glow * glow * (3 - 2 * glow);
+    Object.assign(demo.animator, { stride: 1 + 0.75 * eased, lean: 0.12 + 0.2 * eased });
+    hero.lantern.light.intensity *= 1 + 1.4 * eased;
+    if (fight.running) {
+      const far = Math.hypot(h.x - shine.x, h.z - shine.z);
+      if (far > 6) Object.assign(shine, { x: h.x, z: h.z });
+      else if (far > 1.7) { effects.ink.trail(shine, Math.atan2(h.x - shine.x, h.z - shine.z), far + 0.5); effects.spark('investida', h.x, demo.ground.y, h.z, h.heading); Object.assign(shine, { x: h.x, z: h.z }); }
+    } else Object.assign(shine, { x: h.x, z: h.z });
     // Um vulto na saída e mais um a cada trecho igual do caminho.
     const rushing = act?.kind === 'skill' && act.move === 'encalco' && act.t < act.run;
     if ((act?.kind === 'investida' || rushing) && act.t >= haunt) { ghosts.leave(); haunt += DASH.time / 3; }
@@ -512,7 +524,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     const slipping = act?.kind === 'arte' && act.art === 'eco' ? Math.min(1, act.t / ARTS.eco.time) % 1 : rushing ? Math.min(0.999, act.t / act.run) : 0;
     const leaving = fight.stage === 'travessia' ? Math.min(1, fight.since / 0.5) : 0;
     if (act?.kind === 'despenca') engine.look(hero.root, { color: '#a9c4ff', flash: act.t / PLUNGE.time, vanish: Math.min(1, act.t / PLUNGE.time) });
-    else engine.look(hero.root, leaving ? { color: '#a9c4ff', flash: leaving, vanish: leaving } : { color: act?.kind === 'ferido' ? '#ff8a74' : '#8fb6ff', flash: act?.kind === 'investida' ? 0.55 * (1 - act.t / DASH.time) + 0.2 : slipping ? 0.5 * (1 - slipping) + 0.2 : act?.kind === 'ferido' ? 0.6 * Math.max(0, 1 - act.t / 0.15) : h.chill > 0 ? 0.26 * Math.min(1, h.chill * 2) : 0, vanish: slipping ? 0.86 * Math.sin(Math.PI * slipping) : act?.kind === 'investida' ? 0.78 * Math.sin((Math.PI * act.t) / DASH.time) ** 0.8 : 0 });
+    else engine.look(hero.root, leaving ? { color: '#a9c4ff', flash: leaving, vanish: leaving } : { color: act?.kind === 'ferido' ? '#ff8a74' : '#8fb6ff', flash: act?.kind === 'investida' ? 0.55 * (1 - act.t / DASH.time) + 0.2 : slipping ? 0.5 * (1 - slipping) + 0.2 : act?.kind === 'ferido' ? 0.6 * Math.max(0, 1 - act.t / 0.15) : h.chill > 0 ? 0.26 * Math.min(1, h.chill * 2) : (0.34 + 0.07 * Math.sin(engine.weather.time * 9)) * eased, vanish: slipping ? 0.86 * Math.sin(Math.PI * slipping) : act?.kind === 'investida' ? 0.78 * Math.sin((Math.PI * act.t) / DASH.time) ** 0.8 : 0 });
   };
 
   /** Quem está marcado solta uma faísca de lua por cima da cabeça, de tempo em tempo. */
@@ -666,7 +678,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     else {
       const near = fight.foes.filter((f) => f.state !== 'morto' && !calm(f));
       if (near.length) { aim.set(0, 1, 0); for (const f of near) { aim.x += f.x / near.length; aim.z += f.z / near.length; } goal.lerp(aim, Math.min(0.32, 2.6 / Math.max(0.1, goal.distanceTo(aim)))); }
-      else goal.add(aim.set(Math.sin(h.heading), 0, Math.cos(h.heading)).multiplyScalar(0.8));
+      else goal.add(aim.set(Math.sin(h.heading), 0, Math.cos(h.heading)).multiplyScalar(0.8 + 3 * fight.lumen));
     }
     // Perto de algo que vale ver, o quadro abre e sobe até lá. A folga na saída evita ir e vir na divisa.
     const quiet = !b && !fight.fighting, view = quiet ? worlds.now.views?.find((w) => Math.hypot(h.x - w.at.x, h.z - w.at.z) < w.r + (w === sight ? 0.9 : 0)) ?? null : null;
@@ -687,7 +699,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     }
     opened = wide;
     const zoom = b ? Math.round((SHOTS.chefe / (0.5 + 0.5 * b.guard.size)) * WIDER[wide]!) : view ? view.zoom : fromCenter(h.x, h.z, fight.place) < fight.place.arena.r + 1.5 ? worlds.now.zoom?.[1] ?? SHOTS.arena : worlds.now.zoom?.[0] ?? SHOTS.caminho;
-    glide(zoom, dt);
+    // Correndo, o quadro abre e olha mais à frente: há menos tempo para ver o que vem.
+    glide(fight.running ? Math.round(zoom * 0.84) : zoom, dt);
     if (effects.shake > 0.004) {
       const t = engine.weather.time * 60;
       camera.target.add(camera.groundDirection(1, 0, side).multiplyScalar(Math.sin(t * 1.3) * effects.shake * graphics.shake)).add(side.set(0, Math.cos(t * 1.7) * effects.shake * graphics.shake, 0));
