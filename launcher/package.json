@@ -1,1 +1,1 @@
-{ "name": "trinity", "productName": "Trinity", "version": "0.7.4", "private": true, "main": "main.cjs" }
+{ "name": "trinity", "productName": "Trinity", "version": "0.8.0", "private": true, "main": "main.cjs" }
