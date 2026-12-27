@@ -35,7 +35,7 @@ export interface LooseGlyphsOptions {
    * que ninguém se atropela. De longe só aparecem os primeiros: ponha antes os que bastam para a fila continuar inteira.
    */
   own?: Float32Array;
-  /** Menor e maior tamanho; 1 é a célula do personagem. */
+  /** Menor e maior tamanho; 1 é a célula fina do mundo, metade da do cenário. */
   size?: readonly [number, number];
   /** Giro máximo para cada lado, em radianos. */
   turn?: number;
@@ -111,7 +111,7 @@ export class LooseGlyphs extends Object3D {
 
 const vertexShader = /* glsl */ `
 uniform float uTime, uPeriod, uTurn, uStretch, uGlow, uTint, uClimb, uFogDensity;
-uniform vec2 uView, uCells, uSpan, uSize, uCellPx, uFogShape;
+uniform vec2 uView, uCells, uSpan, uSize, uCellPx, uFrom, uFogShape;
 uniform sampler2D tPaths, tScenery, tDetail, tActor;
 uniform vec4 uSceneryGrid, uDetailGrid, uActorGrid; // amostras por pixel, e a sobra da grade em pixels
 uniform bool uDetailed, uOwnPath;
@@ -177,7 +177,7 @@ void main() {
   px += vec2(q.x * cos(tilt) - q.y * sin(tilt), q.x * sin(tilt) + q.y * cos(tilt));
 #ifdef VEIL
   // Um ponto por célula, e não por pixel.
-  gl_Position = vec4((px + uActorGrid.zw) / uCellPx / uCells * 2.0 - 1.0, 0.0, 1.0);
+  gl_Position = vec4((px + uFrom) / uCellPx / uCells * 2.0 - 1.0, 0.0, 1.0);
 #else
   gl_Position = vec4(px / uView * 2.0 - 1.0, 0.0, 1.0);
 #endif
@@ -207,7 +207,7 @@ flat in vec4 vColor, vSpot;
 flat in vec2 vDeep;
 uniform sampler2D tScenery, tDetail, tActor;
 uniform vec4 uSceneryGrid, uDetailGrid, uActorGrid;
-uniform vec2 uCellPx, uVeil;
+uniform vec2 uCellPx, uFrom, uVeil;
 uniform float uRagged;
 uniform bool uDetailed;
 float dice(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -224,7 +224,7 @@ float open(sampler2D depth, vec4 grid, vec2 px, float give) {
   return front > 0.0 ? 1.0 - smoothstep(0.1, 0.1 + give, vDeep.x - front) : 1.0;
 }
 void main() {
-  vec2 px = gl_FragCoord.xy * uCellPx - uActorGrid.zw, d = (px - vSpot.xy) / vSpot.zw;
+  vec2 px = gl_FragCoord.xy * uCellPx - uFrom, d = (px - vSpot.xy) / vSpot.zw;
   float r = dot(d, d), give = uVeil.x * 0.32;
   if (r >= 1.0 || vColor.a <= 0.0) discard;
   float seen = min(open(tScenery, uSceneryGrid, px, give), open(tActor, uActorGrid, px, 0.05));
@@ -238,9 +238,8 @@ const spreadShader = /* glsl */ `
 precision highp float;
 layout(location = 0) out vec4 oColor;
 uniform sampler2D tVeils;
-uniform vec4 uActorGrid;
-uniform vec2 uCellPx;
-void main() { oColor = texelFetch(tVeils, ivec2((gl_FragCoord.xy + uActorGrid.zw) / uCellPx), 0); }`;
+uniform vec2 uCellPx, uFrom;
+void main() { oColor = texelFetch(tVeils, ivec2((gl_FragCoord.xy + uFrom) / uCellPx), 0); }`;
 
 /** O que a engine sabe do quadro e o enxame precisa. */
 export interface LooseFrame {
@@ -275,13 +274,13 @@ export class LoosePass {
     this.bitmap.generateMipmaps = true;
     const { uTime, uFogDensity, uFogShape } = weather.uniforms, tex = () => ({ value: null as Texture | null });
     this.shared = {
-      uTime, uFogDensity, uFogShape, uClimb: { value: 1 }, tGlyphs: { value: this.bitmap }, uView: { value: new Vector2() }, uSpan: { value: new Vector2() }, uCellPx: { value: new Vector2() }, uCells: { value: new Vector2() }, uPpu: { value: 1 },
+      uTime, uFogDensity, uFogShape, uClimb: { value: 1 }, tGlyphs: { value: this.bitmap }, uView: { value: new Vector2() }, uSpan: { value: new Vector2() }, uCellPx: { value: new Vector2() }, uFrom: { value: new Vector2() }, uCells: { value: new Vector2() }, uPpu: { value: 1 },
       tScenery: tex(), tDetail: tex(), tActor: tex(), uSceneryGrid: { value: new Vector4() }, uDetailGrid: { value: new Vector4() }, uActorGrid: { value: new Vector4() }, uDetailed: { value: false }, ...lights,
     };
     this.scene.matrixWorldAutoUpdate = false;
     this.sheet = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
       name: 'ascii:veils', glslVersion: GLSL3, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: spreadShader, ...OVER,
-      uniforms: { tVeils: { value: this.veils.texture }, uActorGrid: this.shared.uActorGrid, uCellPx: this.shared.uCellPx },
+      uniforms: { tVeils: { value: this.veils.texture }, uFrom: this.shared.uFrom, uCellPx: this.shared.uCellPx },
     }));
     this.sheet.frustumCulled = false;
   }
@@ -309,7 +308,8 @@ export class LoosePass {
     };
     u.uSpan.value.set(x.count, y.count);
     u.uView.value.set(width, height);
-    u.uCellPx.value.set(character.options.cellWidth, character.options.cellHeight);
+    // A medida deles é a letra fina do mundo, e não a do corpo, que pode ser bem menor.
+    const cell = u.uCellPx.value.set(scenery.options.cellWidth / 2, scenery.options.cellHeight / 2), from = u.uFrom.value.set(frames.detail.x.offset % cell.x, frames.detail.y.offset % cell.y);
     u.uClimb.value = Math.sin(camera.pitch);
     u.tScenery.value = scenery.gbuffer.normalDepth;
     u.tActor.value = character.gbuffer.normalDepth;
@@ -320,7 +320,7 @@ export class LoosePass {
     if (detail) grid(u.uDetailGrid.value, detail, frames.detail);
     this.drawn = meshes.length;
     camera.object.layers.set(0);
-    const cols = Math.ceil((width + frames.character.x.offset) / u.uCellPx.value.x), rows = Math.ceil((height + frames.character.y.offset) / u.uCellPx.value.y);
+    const cols = Math.ceil((width + from.x) / cell.x), rows = Math.ceil((height + from.y) / cell.y);
     // Na ordem da cena. Véus seguidos vão juntos para a folha de células, e dela para a imagem.
     for (let i = 0; i < meshes.length;) {
       const veiled = (m: Mesh) => 'VEIL' in (m.material as ShaderMaterial).defines, first = i, kind = veiled(meshes[i]!);

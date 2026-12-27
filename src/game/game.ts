@@ -396,6 +396,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   // ----------------------------------------------------------------------------------------------------------- os corpos
   /** A lanterna, a luz que sai dela e a lâmina que a recebe. */
   const beside = new Vector3();
+  /** Quando a chama solta a próxima fagulha e o próximo brilho. */
+  const ember = { next: 0, shine: 0, turn: 0 };
   const kindle = (dt: number) => {
     const h = fight.hero, { act } = h, cast = act?.kind === 'magia' ? SPELLS[act.spell].cast : act?.kind === 'golpe' && act.index === COMET ? SLASHES[COMET].from : 0, t = cast ? (act as { t: number }).t : 0;
     // Carregando, a luz corre sem parar enquanto ele segura; solto o golpe, o que sobrou do fio entra na lâmina.
@@ -413,6 +415,10 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     hero.weapon.light.visible = lit.k > 0.05;
     lantern.update(dt, engine.weather.time, MathUtils.lerp(h.moon / HERO.moon, fight.lantern.on ? fight.lantern.at : 0, musing.k), (cast && t < cast) || ((act?.kind === 'golpe' || act?.kind === 'arte') && act.held && act.charge) || act?.kind === 'coleta' ? 1 : act?.kind === 'descanso' ? 0.35 : 0, engine.camera.groundDirection(1, 0, beside));
     effects.pour(lantern, hero.weapon, flow.head, flow.tail);
+    // Quanto mais lua ele tem, mais fagulhas; derramando, elas jorram.
+    const { heart } = lantern, moon = h.moon / HERO.moon, spill = flow.head > 0 && flow.tail < 1;
+    if ((ember.next -= dt * (spill ? 4 : 1)) <= 0 && dt > 0) { ember.next = 0.26 - 0.14 * moon; effects.spark('fagulha', heart.x, heart.y + 0.04, heart.z, ember.turn += 2.4, 0.75 + 0.35 * moon + (spill ? 0.3 : 0)); }
+    if ((ember.shine -= dt) <= 0 && dt > 0) { ember.shine = 0.5 + 0.9 * Math.random(); effects.spark('cintila', heart.x, heart.y, heart.z, ember.turn); }
   };
 
   /** Parado e em paz, de tempo em tempo ele se distrai com alguma coisa; nunca a mesma duas vezes seguidas. */
