@@ -29,8 +29,10 @@ import type { Good } from './pantry';
 import { backdrop, gear, GEAR_MATERIALS } from '../models/gear';
 import { ARTS } from './arts';
 import { MOVES } from './skills';
-import { type Coat, type Wolf, wolf, wolfPaint } from '../models/wolf';
-import { AIR, type Boss, BOSS, calm, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, isWolf, LANES, lastCut, tallOf, PLUNGE, type Orders, PARRY, GATHER, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
+import { BEAST_MATERIALS, beastOf } from '../models/beasts';
+import type { Beast } from '../models/quadruped';
+import { FOE_KINDS } from './foes';
+import { AIR, blowOf, type Boss, BOSS, calm, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, LANES, lastCut, tallOf, PLUNGE, type Orders, PARRY, GATHER, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
 
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
 /** A câmera da subida: em que ângulo, a partir do meio da tela, ela vira; quanto e em quantos segundos; e o zoom no caminho e na porta. */
@@ -145,7 +147,7 @@ const HEAD = 'DEF-head', crownOf = (root: Object3D): number => {
   });
   return top;
 };
-interface FoeBody { /** Quanto o corpo está tombado, no ar. */ tip: number; puppet: Puppet | null; actor: Actor<FallenMoves> | null; /** Quem não é gente tem corpo próprio. */ beast: Wolf | null; root: Object3D; foe: Foe | null; flash: number }
+interface FoeBody { /** Quanto o corpo está tombado, no ar. */ tip: number; puppet: Puppet | null; actor: Actor<FallenMoves> | null; /** Quem não é gente tem corpo próprio. */ beast: Beast | null; root: Object3D; foe: Foe | null; flash: number }
 
 export async function createGame(canvas: HTMLCanvasElement, width: number, height: number, build: Build = 'nobre', reached: (step: 2 | 3) => Promise<void> = async () => {}): Promise<Game> {
   const demo = await createDemoScene(canvas, width, height, undefined, build), { engine, model, hero, walker, arena } = demo;
@@ -221,11 +223,10 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   };
 
   // --------------------------------------------------------------------------------------------------------- os caídos
-  const makers = { guerreiro: fallen(model, 'guerreiro'), lanceiro: fallen(model, 'lanceiro'), bruto: fallen(model, 'bruto') }, bodies: Record<FoeKind, FoeBody[]> = { guerreiro: [], lanceiro: [], bruto: [], lobo: [], glacial: [] };
-  for (const [name, def] of Object.entries(wolfPaint('lobo'))) engine.materials.define(name, def);
-  let coat: Coat = 'lobo';
+  const makers = { guerreiro: fallen(model, 'guerreiro'), lanceiro: fallen(model, 'lanceiro'), bruto: fallen(model, 'bruto') }, bodies = Object.fromEntries(FOE_KINDS.map((k) => [k, [] as FoeBody[]])) as Record<FoeKind, FoeBody[]>;
+  for (const [name, def] of Object.entries(BEAST_MATERIALS)) engine.materials.define(name, def);
   const grow = (kind: FoeKind): FoeBody => {
-    const beast = isWolf(kind) ? wolf() : null, actor = beast ? null : makers[kind as keyof typeof makers](), root = beast?.root ?? actor!.root;
+    const beast = beastOf(kind), actor = beast ? null : makers[kind as keyof typeof makers](), root = beast?.root ?? actor!.root;
     engine.add(root, { layer: 'character', material: byName });
     engine.contact(root, FOES[kind].radius * 1.15, 0.45);
     const b: FoeBody = { actor, beast, root, puppet: actor && new Puppet(model, root, [actor.moves.blow.clip, hit, fall], actor.moves.carry), foe: null, flash: 0, tip: 0 };
@@ -294,13 +295,11 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         break;
       }
       case 'nasce': {
-        if (isWolf(e.foe.kind) && e.foe.kind !== coat) { coat = e.foe.kind as Coat; for (const [name, def] of Object.entries(wolfPaint(coat))) engine.materials.retune(name, def); }
         const b = bodies[e.foe.kind].find((o) => !o.foe) ?? grow(e.foe.kind);
         Object.assign(b, { foe: e.foe, flash: 0, tip: 0 });
         b.root.position.set(e.foe.x, 0, e.foe.z);
         b.root.rotation.y = e.foe.heading;
         b.puppet?.reset();
-        b.beast?.wear(coat);
         b.beast?.reset(e.foe);
         effects.burst('poeira', e.foe.x, 0, e.foe.z);
         break;
@@ -594,7 +593,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       puppet.animator.update(dt);
       }
       // Acende em claro quente na hora de aparar, e pulsa em azul enquanto está de guarda aberta.
-      const k = FOES[f.kind], now = f.state === 'golpe' && !f.struck && f.t > k.from - PARRY.window && f.t < k.from, open = f.state === 'aparado';
+      const k = blowOf(f), now = f.state === 'golpe' && !f.struck && k.shape !== 'baque' && f.t > k.from - PARRY.window && f.t < k.from, open = f.state === 'aparado';
       engine.look(root, { color: f.state === 'nasce' ? effects.tone : now ? TELL : open || ((f.mark > 0 || f.hunt > 0) && b.flash < 0.1) ? '#8fb6ff' : '#dce8ff', flash: Math.max(b.flash * 0.85, now ? 0.55 : 0, open ? 0.2 + 0.14 * Math.sin(f.t * 16) : 0, f.mark > 0 || f.hunt > 0 ? 0.3 : 0), vanish: f.state === 'nasce' ? 1 - rise : gone });
       if ((f.mark > 0 || f.hunt > 0) && f.state !== 'morto') moonmark(f, f.y + tallOf(f.kind), dt);
     }

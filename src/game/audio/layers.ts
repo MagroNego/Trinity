@@ -32,10 +32,15 @@ export interface Body {
   hurt?: Layer; dies?: Layer; roar?: Layer;
 }
 const SOLDIER: Body = { matter: 'carne', hurt: ['armadura-ataca', 0.4, 1.25], dies: ['armadura-cai', 0.9], roar: ['armadura-ataca', 0.8] };
+const DEER: Body = { matter: 'pelo', hurt: ['cervo-brama', 0.35, 1.3], dies: ['cervo-brama', 0.8, 0.82], roar: ['cervo-brama', 0.85] };
+const BEAR: Body = { matter: 'pelo', under: ['golpe-carne', 0.5, 0.75], hurt: ['urso-ruge', 0.4, 1.25], dies: ['urso-ruge', 1, 0.78], roar: ['urso-ruge', 1] };
 export const FOE_BODIES: Readonly<Record<FoeKind, Body>> = {
   guerreiro: SOLDIER, lanceiro: { ...SOLDIER, hurt: ['armadura-ataca', 0.4, 1.4] },
   bruto: { matter: 'metal', under: ['golpe-carne', 0.5, 0.75], hurt: ['armadura-ataca', 0.55, 0.8], dies: ['armadura-cai', 1.1, 0.8], roar: ['armadura-ataca', 1, 0.72] },
   lobo: { matter: 'pelo', hurt: ['lobo-rosna', 0.45, 1.25], dies: ['lobo-morre', 0.9], roar: ['lobo-rosna', 0.9] },
+  encharcado: { matter: 'pelo', hurt: ['lobo-rosna', 0.45, 1.15], dies: ['lobo-morre', 0.95, 0.93], roar: ['lobo-rosna', 0.95, 0.95] },
+  cervo: DEER, 'cervo-chuva': DEER, 'cervo-neve': { ...DEER, under: ['golpe-gelo', 0.45] },
+  urso: BEAR, 'urso-chuva': BEAR, 'urso-neve': { ...BEAR, under: ['golpe-gelo', 0.5] },
   glacial: { matter: 'pelo', under: ['golpe-gelo', 0.5], hurt: ['lobo-rosna', 0.5, 1.05], dies: ['lobo-morre', 1, 0.86], roar: ['lobo-rosna', 1, 0.86] },
 };
 const LORD: Body = { matter: 'metal', under: ['golpe-carne', 0.5, 0.8], roar: ['armadura-ataca', 1.2, 0.6] };

@@ -2,7 +2,8 @@ import { type Mesh, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { Fight, isWolf, PACK } from '../../src/game/rules';
 import { MOON } from '../../src/game/place';
-import { type Prey, wolf } from '../../src/models/wolf';
+import type { Prey } from '../../src/models/quadruped';
+import { wolf } from '../../src/models/wolf';
 
 const STEP = 1 / 60;
 const meshes = (w: ReturnType<typeof wolf>) => { const out: Mesh[] = []; w.root.traverse((o) => { if ('isMesh' in o) out.push(o as Mesh); }); return out; };

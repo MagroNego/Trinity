@@ -2,7 +2,7 @@
 import { ARTS } from './arts';
 import { type Move, MOVES } from './skills';
 import { fromCenter, type Spot } from './place';
-import { BOSS, DASH, type Fight, FOES, GATHER, isFoe, lastCut, type Orders, radiusOf, SLASHES, SPELLS } from './rules';
+import { blowOf, BOSS, DASH, type Fight, GATHER, isFoe, lastCut, type Orders, radiusOf, SLASHES, SPELLS } from './rules';
 
 const distance = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -29,8 +29,15 @@ export function createBot(): (fight: Fight) => Orders {
       // Uma parte dos golpes ele apara, em vez de sair da frente; e quem abriu a guarda leva o troco.
       if (h.opening) return press({ ...go(h.opening.target), attack: true });
       const lone = fight.foes.filter((f) => f.state === 'golpe').length === 1 && !fight.hazards.length;
-      for (const f of fight.foes) { const k = FOES[f.kind]; if (lone && f.id % 2 && h.act?.kind !== 'aparo' && f.state === 'golpe' && !f.struck && f.t > k.from - 0.07 && f.t < k.from && distance(h, f) < k.reach + 0.4) return press({ x: 0, z: 0, parry: true }); }
-      for (const f of fight.foes) { const k = FOES[f.kind]; if (f.state === 'golpe' && !f.struck && h.act?.kind !== 'aparo' && f.t > k.from - (lone && f.id % 2 ? 0.02 : 0.13) && f.t < k.to && distance(h, f) < k.reach + 0.7 && h.dash <= 0) return flee(f); }
+      for (const f of fight.foes) { const k = blowOf(f); if (lone && f.id % 2 && h.act?.kind !== 'aparo' && f.state === 'golpe' && !f.struck && f.t > k.from - 0.07 && f.t < k.from && distance(h, f) < k.reach + 0.4) return press({ x: 0, z: 0, parry: true }); }
+      for (const f of fight.foes) { const k = blowOf(f); if (f.state === 'golpe' && !f.struck && h.act?.kind !== 'aparo' && f.t > k.from - (lone && f.id % 2 ? 0.02 : 0.13) && f.t < k.to && distance(h, f) < k.reach + 0.7 && h.dash <= 0) return flee(f); }
+      for (const f of fight.foes) {
+        const k = blowOf(f);
+        if (f.state !== 'golpe' || !k.shape || h.dash > 0 || f.t < k.from - 0.17 || f.t > k.to) continue;
+        // Do corpo que vem correndo se sai de lado; do que cai no chão, para longe.
+        if (k.shape === 'carga' && !f.struck && distance(h, f) < k.run! + 1 && Math.abs(Math.atan2(Math.sin(Math.atan2(h.x - f.x, h.z - f.z) - f.heading), Math.cos(Math.atan2(h.x - f.x, h.z - f.z) - f.heading))) < 0.5) return press({ x: Math.cos(f.heading), z: -Math.sin(f.heading), dash: true });
+        if (k.shape === 'baque' && f.spot && f.t < k.from && distance(h, f.spot) < k.radius! + 0.5) return flee(f.spot);
+      }
       const b = fight.boss;
       if (b && h.act?.kind !== 'aparo' && b.state === 'varrida' && Math.floor(b.life) % 2 && !b.struck && b.t > BOSS.varrida.from - 0.08 && b.t < BOSS.varrida.from && distance(h, b) < BOSS.varrida.reach + 1) return press({ x: 0, z: 0, parry: true });
       if (b && h.dash <= 0 && h.act?.kind !== 'aparo') {
@@ -48,7 +55,7 @@ export function createBot(): (fight: Fight) => Orders {
           if (act.move === 'colheita' && act.t > 0.88 && h.moon >= MOVES.reversa.cost) return press({ x: 0, z: 0, look, parry: true });
           if (act.move !== 'preamar') return { ...to, look };
         }
-        const arming = fight.foes.find((f) => f.state === 'golpe' && !f.struck && f.t < FOES[f.kind].from - 0.1 && distance(h, f) < 2);
+        const arming = fight.foes.find((f) => f.state === 'golpe' && !f.struck && f.t < blowOf(f).from - 0.1 && distance(h, f) < 2);
         if (arming && can('chute')) return press({ x: 0, z: 0, look: { x: arming.x - h.x, z: arming.z - h.z }, skill: 'chute' });
         // Com o chefe armando um golpe, nada que prenda: só cortes, e a perna pronta.
         const calm = !b || b.state === 'anda' || b.state === 'joelhos' || b.state === 'aparada';

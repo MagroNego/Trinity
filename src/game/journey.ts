@@ -9,23 +9,46 @@ import type { Spell } from './rules';
 
 // ------------------------------------------------------------------------------------------------------------ despojos
 
-export type Loot = 'retalho' | 'ponta' | 'placa' | 'presa' | 'pluma' | 'selo';
-export const LOOT: Readonly<Record<Loot, { name: string; many: string; price: number; about: string }>> = {
-  retalho: { name: 'Retalho de estandarte', many: 'Retalhos de estandarte', price: 6, about: 'Pano dos guerreiros caídos. Mirela desfia o cobre da borda.' },
-  ponta: { name: 'Ponta de lança', many: 'Pontas de lança', price: 9, about: 'Ainda gelada. Bastião a derrete.' },
-  placa: { name: 'Placa rachada', many: 'Placas rachadas', price: 22, about: 'Ferro grosso de um bruto.' },
-  presa: { name: 'Presa de lobo', many: 'Presas de lobo', price: 8, about: 'Quente por muito tempo depois. As do Passo, nunca estiveram.' },
-  pluma: { name: 'Pluma de prata', many: 'Plumas de prata', price: 160, about: 'Caiu das asas da valquíria.' },
-  selo: { name: 'Selo da torre', many: 'Selos da torre', price: 70, about: 'Cada guardião da Torre de Babel guarda o seu.' },
+/** A raridade, do que se acha em todo canto ao que quase ninguém viu. */
+export const RANKS = ['comum', 'incomum', 'rara', 'epica', 'lendaria'] as const;
+export type Rank = (typeof RANKS)[number];
+export const RANK_NAMES: Readonly<Record<Rank, string>> = { comum: 'Comum', incomum: 'Incomum', rara: 'Rara', epica: 'Épica', lendaria: 'Lendária' };
+
+export type Loot = 'retalho' | 'ponta' | 'placa' | 'presa' | 'galhada' | 'couro' | 'brasa' | 'gota' | 'geada' | 'casca' | 'semente' | 'escama' | 'medula' | 'adamantita' | 'pluma' | 'selo';
+export const LOOT: Readonly<Record<Loot, { name: string; many: string; price: number; rank: Rank; about: string }>> = {
+  retalho: { name: 'Retalho de estandarte', many: 'Retalhos de estandarte', price: 6, rank: 'comum', about: 'Pano dos guerreiros caídos. Mirela desfia o cobre da borda.' },
+  ponta: { name: 'Ponta de lança', many: 'Pontas de lança', price: 9, rank: 'comum', about: 'Ainda gelada. Bastião a derrete.' },
+  placa: { name: 'Placa rachada', many: 'Placas rachadas', price: 22, rank: 'incomum', about: 'Ferro grosso de um bruto.' },
+  presa: { name: 'Presa de lobo', many: 'Presas de lobo', price: 8, rank: 'comum', about: 'Quente por muito tempo depois. As do Passo, nunca estiveram.' },
+  galhada: { name: 'Ponta de galhada', many: 'Pontas de galhada', price: 12, rank: 'comum', about: 'O cervo troca de galhada todo ano. Aqui faz tempo que não passa ano nenhum, e elas não param de crescer.' },
+  couro: { name: 'Couro de urso', many: 'Couros de urso', price: 30, rank: 'incomum', about: 'Pesa como uma porta. Bastião só costura com agulha de ferreiro.' },
+  brasa: { name: 'Brasa mansa', many: 'Brasas mansas', price: 26, rank: 'incomum', about: 'Queima dentro da galhada e não queima a mão. Só de quem é do Bosque.' },
+  gota: { name: 'Gota parada', many: 'Gotas paradas', price: 34, rank: 'incomum', about: 'Chuva que parou no meio do pelo e nunca chegou ao chão.' },
+  geada: { name: 'Lasca de geada', many: 'Lascas de geada', price: 40, rank: 'incomum', about: 'Não derrete na bolsa. Nem perto do fogo.' },
+  casca: { name: 'Casca que anda', many: 'Cascas que andam', price: 24, rank: 'incomum', about: 'Se deixar no chão, de manhã está em outro lugar.' },
+  semente: { name: 'Semente cantada', many: 'Sementes cantadas', price: 60, rank: 'rara', about: 'O druida a guardava na boca. Ainda treme no tom dele.' },
+  escama: { name: 'Escama de atlante', many: 'Escamas de atlante', price: 36, rank: 'incomum', about: 'Seca por fora. Por dentro se ouve água.' },
+  medula: { name: 'Medula de gigante', many: 'Medulas de gigante', price: 140, rank: 'rara', about: 'O chão puxa menos quem a carrega.' },
+  adamantita: { name: 'Lasca de adamantita', many: 'Lascas de adamantita', price: 260, rank: 'epica', about: 'Os mineiros cavaram três anos e nunca souberam o que tinham achado.' },
+  pluma: { name: 'Pluma de prata', many: 'Plumas de prata', price: 160, rank: 'epica', about: 'Caiu das asas da valquíria.' },
+  selo: { name: 'Selo da torre', many: 'Selos da torre', price: 70, rank: 'rara', about: 'Cada guardião da Torre de Babel guarda o seu.' },
 };
 export const LOOTS = Object.keys(LOOT) as readonly Loot[];
-/** O que cada caído deixa: moedas, centelhas e a chance de um despojo. */
-export const SPOILS: Readonly<Record<FoeKind, { coins: number; sparks: number; loot: Loot; chance: number }>> = {
+/** O que cada um deixa: moedas, centelhas, a chance de um despojo e, às vezes, algo mais raro no lugar dele. */
+export interface Spoil { readonly coins: number; readonly sparks: number; readonly loot: Loot; readonly chance: number; readonly rare?: readonly [loot: Loot, chance: number] }
+export const SPOILS: Readonly<Record<FoeKind, Spoil>> = {
   guerreiro: { coins: 4, sparks: 10, loot: 'retalho', chance: 0.45 },
   lanceiro: { coins: 5, sparks: 12, loot: 'ponta', chance: 0.45 },
   bruto: { coins: 14, sparks: 34, loot: 'placa', chance: 0.8 },
   lobo: { coins: 1, sparks: 9, loot: 'presa', chance: 0.4 },
-  glacial: { coins: 2, sparks: 14, loot: 'presa', chance: 0.55 },
+  encharcado: { coins: 2, sparks: 12, loot: 'presa', chance: 0.45, rare: ['gota', 0.08] },
+  glacial: { coins: 2, sparks: 14, loot: 'presa', chance: 0.55, rare: ['geada', 0.08] },
+  cervo: { coins: 2, sparks: 17, loot: 'galhada', chance: 0.55, rare: ['brasa', 0.16] },
+  'cervo-chuva': { coins: 3, sparks: 21, loot: 'galhada', chance: 0.6, rare: ['gota', 0.18] },
+  'cervo-neve': { coins: 3, sparks: 25, loot: 'galhada', chance: 0.65, rare: ['geada', 0.2] },
+  urso: { coins: 5, sparks: 52, loot: 'couro', chance: 0.8, rare: ['brasa', 0.12] },
+  'urso-chuva': { coins: 6, sparks: 62, loot: 'couro', chance: 0.85, rare: ['gota', 0.25] },
+  'urso-neve': { coins: 7, sparks: 74, loot: 'couro', chance: 0.9, rare: ['geada', 0.28] },
 };
 
 // ----------------------------------------------------------------------------------------------------- o que se compra
