@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type AsciiEngine, type AsciiMaterialDef, LooseGlyphs, type LooseGlyphsOptions } from '../engine';
 import type { Weapon } from '../models/cast';
 import type { Lantern } from '../models/lantern';
+import { rootBurst } from '../models/grove';
 import { part } from '../models/lamps';
 import { BLUE_MOON, crescent, MOONLIGHT, type Scythe } from '../models/scythe';
 import { VALKYRIE } from '../models/valkyrie';
@@ -85,6 +86,11 @@ const BURSTS = {
   chegada: { pool: 3, make: once({ count: 18, period: 0.3, glyphs: "*+x'.", colors: BLUE, size: [0.6, 1], at: (q, t) => { const a = q(1) * 6.28, r = 0.25 + (0.35 + 0.6 * q(2)) * (1 - out(t, 2)); return [Math.cos(a) * r, 0.25 + 1.4 * q(3), Math.sin(a) * r, Math.min(1, t * 6) * (1 - t ** 3) * 0.9]; } }) },
   // Sopro de estrelas da barra da capa, do penacho e da lâmina.
   brilho: { pool: 16, make: once({ count: 3, period: 0.95, glyphs: "*+.'", colors: ['#d6e6ff', '#7fb0ff', '#4a86ff'], size: [0.55, 0.9], full: 60, at: (q, t) => [(q(1) - 0.5) * 0.32 + 0.1 * Math.sin(t * 5 + q(2) * 6), (q(3) - 0.4) * 0.2 + 0.42 * t, (q(4) - 0.5) * 0.32, Math.min(1, t * 8) * (1 - t) * 0.95] }) },
+  // O canto do druida: uma roda de folhas claras que se abre pelo chão e sobe; a mesma folha, em pouca quantidade, sobe de quem ouviu.
+  canto: { pool: 2, make: once({ count: 120, period: 1.5, steps: 20, glyphs: "*%o+'.", colors: ['#f2ffd6', '#c6f08f', '#8fdc6a', '#5f9a48'], size: [0.8, 1.5], turn: 0.6, at: (q, t) => { const a = q(1) * 6.28 + 1.5 * t, far = 0.6 + (2.5 + 6.5 * q(2)) * out(t, 2.4); return [Math.cos(a) * far, 0.12 + 1.5 * q(3) * t * (2 - t), Math.sin(a) * far, Math.min(1, t * 9) * (1 - t ** 2)]; } }) },
+  viceja: { pool: 6, make: once({ count: 22, period: 1.1, steps: 14, glyphs: "*%+'", colors: ['#f2ffd6', '#b9ee84', '#8fdc6a'], size: [0.8, 1.4], turn: 0.5, at: (q, t) => { const late = (t - q(4) * 0.4) / 0.6, k = Math.min(1, Math.max(0, late)), a = q(1) * 6.28 + 2.2 * k, r = 0.55 + 0.35 * q(2); return [Math.cos(a) * r, 0.2 + (1.2 + 1.6 * q(3)) * k, Math.sin(a) * r, late <= 0 || late >= 1 ? 0 : 1 - k ** 2]; } }) },
+  // A árvore murcha: as folhas que o canto segurava caem todas de uma vez.
+  desfolha: { pool: 5, make: once({ count: 70, period: 2.1, steps: 22, glyphs: "*%o'.", colors: ['#ffc27a', '#c4622e', '#8a5a3a', '#5e4636'], size: [0.8, 1.5], turn: 0.9, at: (q, t) => { const a = q(1) * 6.28, r = (0.3 + 1.1 * q(2)) * (0.6 + 0.8 * out(t)); return [Math.cos(a) * r + 0.25 * Math.sin(t * 7 + q(5) * 6), 3.9 - 0.8 * q(3) - 3.8 * Math.max(0, t - 0.25 * q(4)) ** 1.2, Math.sin(a) * r + 0.2 * Math.cos(t * 6 + q(4) * 6), Math.min(1, t * 10) * (1 - Math.max(0, t - 0.75) * 4)]; } }) },
   // O que a chama da lanterna solta o tempo todo: fagulhas que sobem em caracol, e um clarão de estrela que abre e fecha ao lado dela.
   fagulha: { pool: 18, make: once({ count: 4, period: 1.7, steps: 20, glyphs: "*+x'.", colors: ['#f3f8ff', '#a9ccff', '#6f9bff', '#3f7dff'], size: [0.7, 1.25], full: 60, at: (q, t) => { const late = (t - q(4) * 0.3) / 0.7, k = Math.min(1, Math.max(0, late)), a = q(1) * 6.28 + (q(5) > 0.5 ? 5 : -5) * k, r = 0.05 + 0.17 * q(2) * Math.sin(k * 2.6); return [Math.cos(a) * r, 0.12 + (0.55 + 0.95 * q(3)) * k ** 0.85, Math.sin(a) * r, k <= 0 || k >= 1 ? 0 : Math.min(1, k * 9) * (1 - k ** 2)]; } }) },
   cintila: { pool: 5, make: once({ count: 1, period: 0.5, steps: 12, glyphs: '*+', colors: ['#ffffff', '#dbe8ff'], size: [1.7, 2.5], turn: 0.4, full: 40, plate: 0, at: (q, t) => { const a = q(1) * 6.28; return [Math.cos(a) * (0.1 + 0.12 * q(2)), 0.02 + 0.34 * q(3), Math.sin(a) * (0.1 + 0.12 * q(2)), Math.sin(Math.PI * t) ** 1.5]; } }) },
@@ -541,6 +547,15 @@ export class Effects {
     this.run(1, (k) => { o.scale.set(size, size * Math.max(0.02, 1 - (1 - Math.min(1, k * 14)) ** 2), size); this.engine.look(o, { vanish: Math.max(0, k - 0.6) / 0.4, color: this.tone }); }, () => { o.visible = false; });
   }
 
+  /** As raízes que o druida chamou: rompem o chão de uma vez, seguram e voltam para baixo. */
+  roots(x: number, z: number, radius: number): void {
+    const o = this.take('raizes', rootBurst), size = radius / 1.05;
+    o.position.set(x, this.floor(x, z), z);
+    o.rotation.y = x * 3.1 + z;
+    this.burst('poeira', x, 0, z, 0, 1.4);
+    this.shake = Math.max(this.shake, 0.08);
+    this.run(1.5, (k) => { o.scale.set(size, size * Math.max(0.02, (1 - (1 - Math.min(1, k * 16)) ** 2) * (1 - Math.max(0, k - 0.72) / 0.28)), size); this.engine.look(o, { vanish: Math.max(0, k - 0.8) / 0.2, color: '#a8e07a', flash: 0.75 * Math.max(0, 1 - k / 0.35) + 0.12 }); }, () => { o.visible = false; });
+  }
   constellation(s: Stars): void {
     const stars = s.marks.map((m, i) => {
       const o = this.star(), top = new Vector3();

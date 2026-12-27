@@ -9,7 +9,8 @@ const distance = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
 /** As sequências que ele repete, uma atrás da outra: `L` leve, `P` pesado. Passam por todos os golpes, e pelo ar. */
 const SCORE = 'LLLLLPLLPLPPLLLPLLP';
 
-export function createBot(): (fight: Fight) => Orders {
+/** `wise` é saber quem segura quem: vai no druida antes das árvores, mesmo com elas mais perto. */
+export function createBot(wise = true): (fight: Fight) => Orders {
   let leg = 0, hold = false, here = '', blow = 0, played: object | null = null;
   return (fight) => {
     const { arena: ARENA, path: PATH, throne, id } = fight.place;
@@ -19,7 +20,7 @@ export function createBot(): (fight: Fight) => Orders {
     // Uma tecla de ação por vez, solta no passo seguinte.
     const press = (o: Orders): Orders => { if (hold) { hold = false; return { x: o.x, z: o.z }; } hold = true; return o; };
     if (fight.fighting && fight.target.length) {
-      const near = [...fight.target].sort((a, b) => distance(h, a) - radiusOf(a) - distance(h, b) + radiusOf(b))[0]!, away = distance(h, near) - radiusOf(near);
+      const far = (t: (typeof fight.target)[number]) => distance(h, t) - radiusOf(t) - (wise && isFoe(t) && t.kind === 'druida' ? 9 : 0), near = [...fight.target].sort((a, b) => far(a) - far(b))[0]!, away = distance(h, near) - radiusOf(near);
       const flee = (from: Spot): Orders => {
         // Para longe do golpe, sem encostar no muro.
         const d = distance(h, from) || 1, side = Math.sin(h.x * 3 + h.z) > 0 ? 1 : -1; let x = (h.x - from.x) / d, z = (h.z - from.z) / d;
@@ -36,7 +37,7 @@ export function createBot(): (fight: Fight) => Orders {
         if (f.state !== 'golpe' || !k.shape || h.dash > 0 || f.t < k.from - 0.17 || f.t > k.to) continue;
         // Do corpo que vem correndo se sai de lado; do que cai no chão, para longe.
         if (k.shape === 'carga' && !f.struck && distance(h, f) < k.run! + 1 && Math.abs(Math.atan2(Math.sin(Math.atan2(h.x - f.x, h.z - f.z) - f.heading), Math.cos(Math.atan2(h.x - f.x, h.z - f.z) - f.heading))) < 0.5) return press({ x: Math.cos(f.heading), z: -Math.sin(f.heading), dash: true });
-        if (k.shape === 'baque' && f.spot && f.t < k.from && distance(h, f.spot) < k.radius! + 0.5) return flee(f.spot);
+        if ((k.shape === 'baque' || k.shape === 'raiz') && f.spot && f.t < k.from && distance(h, f.spot) < k.radius! + 0.5) return flee(f.spot);
       }
       const b = fight.boss;
       if (b && h.act?.kind !== 'aparo' && b.state === 'varrida' && Math.floor(b.life) % 2 && !b.struck && b.t > BOSS.varrida.from - 0.08 && b.t < BOSS.varrida.from && distance(h, b) < BOSS.varrida.reach + 1) return press({ x: 0, z: 0, parry: true });

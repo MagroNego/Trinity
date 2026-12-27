@@ -14,6 +14,7 @@ import { regalia } from '../models/noble/regalia';
 import type { ValkyrieMoves } from '../models/valkyrie';
 import { iceGate } from './arena';
 import { Effects } from './effects';
+import { VINE_MATERIAL, Vines } from './vines';
 import { Ghosts } from './ghosts';
 import { applyGraphics, fitLetters, type Graphics, PROFILES } from './graphics';
 import { ELEMENTS, type Guardian, VALKYRIE_GUARD } from './guardians';
@@ -223,13 +224,13 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   };
 
   // --------------------------------------------------------------------------------------------------------- os caídos
-  const makers = { guerreiro: fallen(model, 'guerreiro'), lanceiro: fallen(model, 'lanceiro'), bruto: fallen(model, 'bruto') }, bodies = Object.fromEntries(FOE_KINDS.map((k) => [k, [] as FoeBody[]])) as Record<FoeKind, FoeBody[]>;
+  const makers = { guerreiro: fallen(model, 'guerreiro'), lanceiro: fallen(model, 'lanceiro'), bruto: fallen(model, 'bruto'), druida: fallen(model, 'druida') }, bodies = Object.fromEntries(FOE_KINDS.map((k) => [k, [] as FoeBody[]])) as Record<FoeKind, FoeBody[]>;
   for (const [name, def] of Object.entries(BEAST_MATERIALS)) engine.materials.define(name, def);
   const grow = (kind: FoeKind): FoeBody => {
     const beast = beastOf(kind), actor = beast ? null : makers[kind as keyof typeof makers](), root = beast?.root ?? actor!.root;
     engine.add(root, { layer: 'character', material: byName });
     engine.contact(root, FOES[kind].radius * 1.15, 0.45);
-    const b: FoeBody = { actor, beast, root, puppet: actor && new Puppet(model, root, [actor.moves.blow.clip, hit, fall], actor.moves.carry), foe: null, flash: 0, tip: 0 };
+    const b: FoeBody = { actor, beast, root, puppet: actor && new Puppet(model, root, [actor.moves.blow.clip, ...(actor.moves.more ?? []).map((m) => m.clip), hit, fall], actor.moves.carry), foe: null, flash: 0, tip: 0 };
     if (b.puppet) Object.assign(b.puppet.animator, { sway: 0.8, grip: 0.4 });
     root.visible = false;
     bodies[kind].push(b);
@@ -386,6 +387,15 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         break;
       }
       case 'alvo': effects.warnCircle(e.x, e.z, e.radius, e.time); break;
+      case 'raizes': effects.roots(e.x, e.z, e.radius); break;
+      case 'enraizou': effects.burst('viceja', h.x, 0, h.z, 0, 0.8); break;
+      case 'cantou': {
+        effects.burst('canto', e.foe.x, 0, e.foe.z);
+        effects.flash('#a8e07a', e.foe.x, 2, e.foe.z, 12, 0.6);
+        for (const o of fight.foes) if (o.sung > 0 && o.kind !== 'druida' && o.state !== 'morto') effects.burst('viceja', o.x, 0, o.z, 0, tallOf(o.kind) / 2.4);
+        break;
+      }
+      case 'murchou': effects.burst('desfolha', e.foe.x, 0, e.foe.z); break;
       case 'pancada': effects.ring('gelo', e.x, e.z, e.radius); effects.burst('estilhaco', e.x, 0.1, e.z, 0, 1.3); effects.burst('poeira', e.x, 0, e.z, 0, 1.5); effects.flash(effects.tone, e.x, 1.2, e.z, 12, 0.35); effects.shake = Math.max(effects.shake, 0.13); break;
       case 'pouso': effects.ring('gelo', e.x, e.z, 5, 0.7); effects.burst('nevasca', e.x, 0, e.z, 0, 1.4); effects.flash(effects.tone, e.x, 2, e.z, 24, 0.9); effects.shake = Math.max(effects.shake, 0.22); break;
       case 'furia': { const b = fight.boss!; effects.ring('gelo', b.x, b.z, 6, 0.8); effects.burst('nevasca', b.x, 0, b.z, 1, 1.5); effects.flash(effects.tone, b.x, 3, b.z, 22, 0.9); break; }
@@ -571,6 +581,20 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     marks.set(who, left > 0 ? left : 0.16);
     if (left <= 0) effects.burst('brilho', who.x, y, who.z);
   };
+  /** Um elo por árvore: da semente do cajado ao peito dela. */
+  const vines = new Vines(), seed = new Vector3(0.02, 1.42, 0);
+  engine.materials.define('elo-seiva', VINE_MATERIAL);
+  engine.add(vines.object, { layer: 'detail', material: byName, castShadow: false });
+  const tieVines = (dt: number) => {
+    const ties = fight.foes.flatMap((f) => {
+      const by = f.bond && f.state !== 'morto' ? fight.foes.find((o) => o.id === f.bond) : null, body = by && bodyOf(by);
+      if (!by || !body) return [];
+      const at = seed.clone(), staff = body.root.getObjectByName('arma');
+      if (staff) { staff.updateWorldMatrix(true, false); staff.localToWorld(at); } else at.set(by.x, 2, by.z);
+      return [{ owner: f, from: at, to: { x: f.x + Math.sin(f.heading) * 0.35, y: demo.ground.y + 1.75, z: f.z + Math.cos(f.heading) * 0.35 } }];
+    });
+    vines.update(ties, effects.toViewer(), dt, engine.weather.time);
+  };
   const moveFoes = (dt: number) => {
     for (const b of everyone()) {
       const { foe: f, root, puppet, actor, beast } = b;
@@ -586,14 +610,14 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       // No ar ele tomba para trás, e gira um pouco a cada corte que o segura.
       b.tip += ((f.y > 0.05 ? -1.15 : 0) - b.tip) * (1 - Math.exp(-dt * (f.y > 0.05 ? 9 : 16)));
       root.rotation.x = b.tip;
-      const clip: AnimationClip | null = f.state === 'golpe' ? actor.moves.blow.clip : f.state === 'ferido' || f.state === 'aparado' || f.state === 'ar' ? hit : f.state === 'morto' || f.state === 'derrubado' ? fall : null;
+      const clip: AnimationClip | null = f.state === 'golpe' ? (f.blow ? actor.moves.more?.[f.blow - 1] ?? actor.moves.blow : actor.moves.blow).clip : f.state === 'ferido' || f.state === 'aparado' || f.state === 'ar' ? hit : f.state === 'morto' || f.state === 'derrubado' ? fall : null;
       // Derrubado, ele cai depressa e, no fim, faz o caminho de volta: levanta.
       puppet.show(clip, f.state === 'derrubado' ? Math.min(DOWN.lie, 0.12 + f.t * 2.4) * Math.min(1, (f.down - f.t) / DOWN.rise) : f.state === 'morto' ? 0.12 + f.t * 1.5 : f.state === 'aparado' ? Math.min(0.3, f.t * 1.4) : f.state === 'ar' ? 0.16 : f.t);
       puppet.blend(dt);
       puppet.animator.update(dt);
       }
       // Acende em claro quente na hora de aparar, e pulsa em azul enquanto está de guarda aberta.
-      const k = blowOf(f), now = f.state === 'golpe' && !f.struck && k.shape !== 'baque' && f.t > k.from - PARRY.window && f.t < k.from, open = f.state === 'aparado';
+      const k = blowOf(f), now = f.state === 'golpe' && !f.struck && (k.shape === undefined || k.shape === 'carga') && f.t > k.from - PARRY.window && f.t < k.from, open = f.state === 'aparado';
       engine.look(root, { color: f.state === 'nasce' ? effects.tone : now ? TELL : open || ((f.mark > 0 || f.hunt > 0) && b.flash < 0.1) ? '#8fb6ff' : '#dce8ff', flash: Math.max(b.flash * 0.85, now ? 0.55 : 0, open ? 0.2 + 0.14 * Math.sin(f.t * 16) : 0, f.mark > 0 || f.hunt > 0 ? 0.3 : 0), vanish: f.state === 'nasce' ? 1 - rise : gone });
       if ((f.mark > 0 || f.hunt > 0) && f.state !== 'morto') moonmark(f, f.y + tallOf(f.kind), dt);
     }
@@ -671,6 +695,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     for (const e of fight.events) react(e);
     moveHero(pace);
     moveFoes(pace);
+    tieVines(pace);
     moveQueen(pace);
     effects.hurled(fight.thrown, pace);
     effects.update(pace, fight.bolts.length ? [...fight.shots, ...(fight.bolts as unknown as typeof fight.shots)] : fight.shots, lantern.heart);
