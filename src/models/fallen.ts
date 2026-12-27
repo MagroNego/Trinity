@@ -1,5 +1,5 @@
 /** Os caídos: a horda da valquíria. Três tipos feitos do mesmo corpo, com ferro velho, osso e olhos de gelo. Do mesmo corpo saem ainda o druida, os dois atlantes e o gigante. */
-import { type AnimationClip, type BufferGeometry, ConeGeometry, CylinderGeometry, Group, type Object3D, TorusGeometry, Vector3 } from 'three';
+import { type AnimationClip, type BufferGeometry, ConeGeometry, CylinderGeometry, DodecahedronGeometry, Group, type Object3D, Quaternion, TorusGeometry, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { AsciiMaterialDef } from 'glifo3d';
 import { part } from './lamps';
@@ -9,9 +9,9 @@ import { chop, type Strike } from './scythe';
 import { ball, box, dome, type Outfit, rim, type Tailor } from './tailor';
 import { ICE } from './valkyrie';
 
-export type FallenKind = 'guerreiro' | 'lanceiro' | 'bruto' | 'druida' | 'atlante' | 'mareante' | 'gigante';
+export type FallenKind = 'guerreiro' | 'lanceiro' | 'bruto' | 'druida' | 'atlante' | 'mareante' | 'gigante' | 'pomareiro';
 /** Quanto cada um é maior que o corpo de que todos são feitos. */
-export const SIZES: Readonly<Partial<Record<FallenKind, number>>> = { bruto: 1.42, atlante: 1.08, mareante: 1.12, gigante: 2.35 };
+export const SIZES: Readonly<Partial<Record<FallenKind, number>>> = { bruto: 1.42, atlante: 1.08, mareante: 1.12, gigante: 2.35, pomareiro: 3.6 };
 const up = new Vector3(0, 1, 0);
 
 // Quentes e apagados: o herói é azul e lilás, a chefe é prata e vermelha, e no meio da briga a cor é o que os separa.
@@ -40,6 +40,10 @@ export const FALLEN_MATERIALS: Record<string, AsciiMaterialDef> = {
   'gigante-barro': { glyphs: ':=o8', color: '#b08a6c', ink: [0.36, 1], gamma: 1.05, variety: 0, contour: 0.9, crease: 0.4 },
   'gigante-laje': { glyphs: '=x#', color: '#8f94a0', ink: [0.45, 1], variety: 0.15, contour: 1, crease: 0.6 },
   'gigante-relva': { glyphs: '"vY%', color: '#8fa04a', ink: [0.45, 1], variety: 0.5, contour: 0.8, crease: 0 },
+  // O mais velho: folha de outono e maçã nas costas.
+  'pomareiro-folha': { glyphs: '~*%', color: '#d8803c', ink: [0.4, 1], variety: 0.6, contour: 0.7, crease: 0 },
+  'pomareiro-sombra': { glyphs: '"~*', color: '#8f4630', ink: [0.36, 0.9], variety: 0.6, contour: 0, crease: 0 },
+  'pomareiro-fruta': { glyphs: '8@', color: '#e0433a', core: '#ffc2a0', ink: [0.8, 1], variety: 0, contour: 0, crease: 0, glow: 0.7 },
   'olho-morto': { glyphs: '#@', color: ICE, core: '#ffffff', ink: [1, 1], variety: 0, contour: 0, crease: 0, glow: 2 },
 };
 
@@ -120,7 +124,40 @@ function colossus(t: Tailor): void {
     t.rigid(`DEF-shin${side}`, 'gigante-laje', box(shin.x, shin.y - 0.02, shin.z + 0.05, 0.13, 0.16, 0.09));
   }
 }
+/** O Pomareiro: o mesmo povo, e muito mais velho. A laje fechou em volta dele, e uma macieira inteira pegou nas costas. */
+function keeper(t: Tailor): void {
+  colossus(t);
+  const p = (x: number, y: number, z: number) => new Vector3(x, y, z), slab = (x: number, y: number, z: number, w: number, h: number, d: number, tilt: number) => box(0, 0, 0, w, h, d).rotateZ(tilt).translate(x, y, z);
+  // O peito e a barriga, em lajes que se cobrem como escama; e a coroa partida, de pedra de pé.
+  t.rigid('DEF-spine003', 'gigante-laje', slab(-0.1, 1.4, 0.15, 0.21, 0.19, 0.07, 0.09), slab(0.11, 1.38, 0.15, 0.2, 0.2, 0.07, -0.07));
+  t.rigid('DEF-spine001', 'gigante-laje', slab(0.02, 1.2, 0.14, 0.27, 0.13, 0.06, 0.05), slab(-0.03, 1.09, 0.13, 0.22, 0.11, 0.05, -0.06));
+  t.rigid('DEF-head', 'gigante-laje', ...[-2, -1, 0, 1, 2].map((i) => box(0, 0, 0, 0.05, 0.15 - 0.03 * Math.abs(i), 0.045).rotateZ(-i * 0.2).translate(i * 0.052, 1.85 - 0.018 * i * i, -0.01)));
+  // A barba de raiz vai até o cinto.
+  t.rigid('DEF-head', 'gigante-relva', ...Array.from({ length: 7 }, (_, i) => { const x = -0.075 + i * 0.025, long = 0.52 - 2.2 * Math.abs(x); return twig([p(x * 0.6, 1.62, 0.12), p(x * 1.2, 1.62 - long * 0.5, 0.235), p(x * 1.3, 1.62 - long, 0.21)], 0.022, 0.006); }));
+  // O tronco sai do ombro esquerdo para trás, e se abre em três galhos carregados.
+  const trunk = [p(0.1, 1.3, -0.18), p(0.16, 1.62, -0.3), p(0.1, 1.92, -0.36), p(0.16, 2.12, -0.34)], tops = [p(-0.18, 2.24, -0.4), p(0.24, 2.4, -0.34), p(0.52, 2.12, -0.3)];
+  t.rigid('DEF-spine003', 'coro-galho', twig(trunk, 0.085, 0.055), ...tops.map((q, i) => twig([trunk[2 + (i > 0 ? 1 : 0)]!, trunk[3]!.clone().lerp(q, 0.55).add(p(0, 0.05, 0)), q], 0.045, 0.018)));
+  // Folha por folha, para fora do ramo: o que se vê é a ponta delas, e o céu no meio.
+  const hash = (n: number) => { const h = Math.sin(n * 57.3 + 4.1) * 43758.5453; return h - Math.floor(h); }, leaves: BufferGeometry[][] = [[], []];
+  tops.forEach((q, i) => {
+    for (let k = 0; k < 30; k++) {
+      const a = k * 2.4, up = 1 - (2 * (k + 0.5)) / 30, flat = Math.sqrt(1 - up * up), r = 0.15 + 0.1 * hash(k + i * 40), way = p(Math.cos(a) * flat, up * 0.8, Math.sin(a) * flat), long = 0.11 + 0.07 * hash(k * 3 + i);
+      const leaf = new ConeGeometry(0.042, long, 4).deleteAttribute('uv').scale(1, 1, 0.45).translate(0, long / 2, 0).applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), way.clone().normalize())) as BufferGeometry;
+      leaves[k % 3 ? 0 : 1]!.push(leaf.translate(q.x + way.x * r, q.y + way.y * r, q.z + way.z * r));
+    }
+  });
+  t.rigid('DEF-spine003', 'pomareiro-folha', ...leaves[0]!);
+  t.rigid('DEF-spine003', 'pomareiro-sombra', ...leaves[1]!);
+  t.rigid('DEF-spine003', 'pomareiro-fruta', ...tops.flatMap((q, i) => [0, 1, 2, 3].map((k) => ball(q.x + 0.22 * Math.cos(k * 1.7 + i * 1.3), q.y - 0.12 + 0.05 * (k % 2), q.z + 0.18 * Math.sin(k * 1.7 + i * 1.3), 0.042, 0.044, 0.042))));
+  for (const side of ['L', 'R'] as const) {
+    const s = side === 'L' ? 1 : -1, arm = t.joint(`DEF-forearm${side}`), hand = t.joint(`DEF-hand${side}`), thigh = t.joint(`DEF-thigh${side}`), foot = t.joint(`DEF-foot${side}`), low = arm.clone().lerp(hand, 0.24), far = arm.clone().lerp(hand, 0.82);
+    t.rigid(`DEF-forearm${side}`, 'gigante-laje', box(low.x, low.y + 0.01, low.z, 0.13, 0.17, 0.17), box(far.x, far.y + 0.02, far.z, 0.1, 0.13, 0.15));
+    t.rigid(`DEF-thigh${side}`, 'gigante-laje', box(thigh.x + s * 0.05, thigh.y - 0.14, thigh.z + 0.05, 0.16, 0.24, 0.13));
+    t.rigid(`DEF-foot${side}`, 'gigante-laje', box(foot.x, foot.y - 0.02, foot.z + 0.07, 0.14, 0.1, 0.24));
+  }
+}
 function wear(kind: FallenKind) {
+  if (kind === 'pomareiro') return keeper;
   if (kind === 'druida') return robe;
   if (kind === 'atlante') return scales;
   if (kind === 'mareante') return jelly;
@@ -168,7 +205,7 @@ export const fallenOutfit = (kind: FallenKind): Outfit => ({
     const a = Math.abs(x);
     if (kind === 'druida') return /head|neck/.test(bone) ? 'pele-morta' : /hand|f_|thumb/.test(bone) ? 'osso' : 'coro-manto';
     if (kind === 'atlante' || kind === 'mareante') return /spine/.test(bone) && a < 0.1 ? 'atlante-ventre' : /hips|thigh/.test(bone) ? (kind === 'mareante' ? 'atlante-medusa' : 'atlante-coral') : 'atlante-escama';
-    if (kind === 'gigante') return /hips|thigh/.test(bone) ? 'trapo' : 'gigante-barro';
+    if (kind === 'gigante' || kind === 'pomareiro') return /hips|thigh/.test(bone) ? 'trapo' : 'gigante-barro';
     if (/head/.test(bone)) return 'osso';
     if (/neck/.test(bone)) return 'pele-morta';
     if (/shoulder|upper_arm|forearm/.test(bone)) return a < 0.17 ? (kind === 'lanceiro' ? 'trapo' : 'ferro-velho') : a < 0.3 ? 'trapo' : a > 0.52 ? 'pelego' : 'pele-morta';
@@ -182,6 +219,7 @@ export const fallenOutfit = (kind: FallenKind): Outfit => ({
     if (kind === 'bruto' && /spine/.test(bone)) at.z *= 1.18;
     // Largo de peito e de braço: gigante não é gente aumentada.
     if (kind === 'gigante' && /spine|shoulder/.test(bone)) { at.z *= 1.3; at.x *= 1.12; }
+    if (kind === 'pomareiro' && /spine|shoulder/.test(bone)) { at.z *= 1.42; at.x *= 1.2; }
   },
   wear: wear(kind),
 });
@@ -206,6 +244,13 @@ export function fallenWeapon(kind: FallenKind): Group {
     return new Group().add(part(mergeGeometries([tine(0, 0.42), tine(0.13, 0.3), tine(-0.13, 0.3)]), 'atlante-luz'), part(mergeGeometries([bare(box(0, 1.23, 0, 0.32, 0.05, 0.05)), stick(0.022, -0.85, 1.24), bare(ball(0, 0.3, 0, 0.034, 0.05, 0.034))]), 'atlante-coral'));
   }
   if (kind === 'mareante') return new Group().add(part(mergeGeometries([stick(0.024, -1, 1.2), bare(new TorusGeometry(0.17, 0.03, 6, 18).translate(0, 1.38, 0))]), 'atlante-coral'), part(bare(ball(0, 1.38, 0, 0.1, 0.1, 0.1)), 'atlante-luz'));
+  if (kind === 'pomareiro') {
+    // Um tronco inteiro, com a pedra que as raízes abraçavam ainda presa nelas: é ela que parte o chão.
+    const q = (x: number, y: number, z = 0) => new Vector3(x, y, z), root = (a: number, r: number, y: number) => q(Math.cos(a) * r, y, Math.sin(a) * r);
+    return new Group().add(
+      part(mergeGeometries([bare(twig([q(0, -0.42), q(0.02, 0.2), q(-0.015, 0.78)], 0.042, 0.085)), ...[0, 1, 2, 3, 4, 5].map((i) => { const a = i * 1.05; return bare(twig([q(0, 0.7), root(a, 0.2, 0.84), root(a + 0.2, 0.235, 1.02), root(a + 0.35, 0.1, 1.2)], 0.036, 0.016)); }), ...[0, 1, 2].map((i) => bare(twig([q(0, -0.36), root(i * 2.1, 0.08, -0.5), root(i * 2.1 + 0.4, 0.16, -0.6)], 0.022, 0.008)))]), 'coro-galho'),
+      part(mergeGeometries([bare(new DodecahedronGeometry(0.21, 0).scale(1, 0.92, 0.95).translate(0, 1, 0)), bare(new DodecahedronGeometry(0.1, 0).translate(0.13, 0.86, 0.05))]), 'gigante-laje'));
+  }
   if (kind === 'gigante') {
     // Uma árvore do pomar, arrancada com raiz e tudo.
     const q = (x: number, y: number, z = 0) => new Vector3(x, y, z);
@@ -243,6 +288,27 @@ export function fallenMoves(kind: FallenKind, humanoid: Object3D, idle: Animatio
     const back: Stance = { ...aim, grip: [-0.34, 1.16, -0.36], hips: [0, -0.14, -0.18], turn: [0, -0.6, 0] };
     const thrust: Stance = { ...aim, grip: [-0.12, 1.12, 0.42], way: [0.03, -0.06, 1], low: 0.42, hips: [0, -0.24, 0.2], turn: [0.12, 0.1, 0], bend: [0.16, 0.3, 0], left: [0.14, 0, 0.58, 0.05], right: [-0.2, 0.08, -0.42, -0.4] };
     return { carry: clip('Lança em pé', [[0, carry]]), blow: { clip: clip('Estocada', [[0, aim], [0.45, back], [0.6, back], [0.68, thrust], [0.85, thrust], [1.3, aim]], 30), from: 0.62, to: 0.74 } };
+  }
+  if (kind === 'pomareiro') {
+    const carry: Stance = { grip: [-0.3, 1.02, 0.18], way: [-0.24, 0.8, -0.5], edge: [1, 0, 0], free: [0.36, 0.9, 0.1], bend: [0.1, 0, 0] };
+    // Varre de lado a lado, com o corpo inteiro atrás.
+    const cock: Stance = { grip: [-0.42, 1.18, -0.02], way: [-0.8, 0.35, -0.42], edge: [0, 0, 1], low: 0.32, hips: [-0.06, -0.06, -0.06], turn: [0, -0.75, 0], bend: [0, -0.5, 0], left: [0.24, 0, 0.26, 0.1], right: [-0.26, 0, -0.24, -0.7] };
+    const across: Stance = { ...cock, grip: [0.02, 1.0, 0.5], way: [0.2, -0.12, 1], hips: [0, -0.14, 0.08], turn: [0.12, 0.1, 0], bend: [0.16, 0.1, 0] }, past: Stance = { ...cock, grip: [0.36, 1.04, 0.24], way: [0.95, 0.06, 0.2], hips: [0.06, -0.12, 0.06], turn: [0.08, 0.7, 0], bend: [0.08, 0.5, 0] };
+    // Ergue a árvore até não poder mais, e desce com ela. Quem erra fica curvado em cima do cabo, puxando.
+    const lift: Stance = { grip: [-0.12, 1.72, 0.0], ...chop(-0.95, -0.06), low: 0.32, hips: [0, 0.02, -0.14], turn: [-0.16, -0.08, 0], bend: [-0.4, -0.08, 0], left: [0.24, 0, 0.26, 0.1], right: [-0.26, 0, -0.26, -0.6] };
+    const slam: Stance = { grip: [-0.05, 0.66, 0.56], ...chop(2.05), low: 0.36, hips: [0, -0.4, 0.2], turn: [0.5, 0, 0], bend: [0.5, 0, 0], left: [0.24, 0, 0.54, 0.1], right: [-0.26, 0.06, -0.42, -0.3] }, tug: Stance = { ...slam, grip: [-0.05, 0.72, 0.5], hips: [0, -0.32, 0.06], bend: [0.3, 0.06, 0] };
+    const crouch: Stance = { ...lift, grip: [-0.2, 1.2, 0.2], ...chop(-0.4, -0.06), hips: [0, -0.42, 0.02], turn: [0.3, 0, 0], bend: [0.3, 0, 0] }, air: Stance = { ...lift, hips: [0, 0.06, 0], left: [0.26, 0.24, 0.1, 0.1], right: [-0.26, 0.3, -0.2, -0.4] };
+    // Crava a arma em pé, e a raiz responde longe.
+    const high: Stance = { grip: [-0.16, 1.66, 0.3], way: [0, -1, 0.05], edge: [1, 0, 0], free: [0.14, 1.5, 0.32], hips: [0, 0.02, 0], bend: [-0.2, 0, 0], left: [0.24, 0, 0.2, 0.1], right: [-0.26, 0, -0.16, -0.5] }, sunk: Stance = { ...high, grip: [-0.12, 1.0, 0.42], free: [0.14, 0.86, 0.44], hips: [0, -0.3, 0.08], bend: [0.34, 0, 0], turn: [0.16, 0, 0] };
+    return {
+      carry: clip('Árvore no ombro', [[0, carry]]),
+      blow: { clip: clip('Varrida da árvore', [[0, { ...cock, turn: [0, -0.3, 0], bend: [0, -0.2, 0] }], [0.7, cock], [0.98, cock], [1.13, across], [1.26, past], [1.6, past], [2.1, { ...carry, low: 0.32 }]], 30), from: 1.05, to: 1.2 },
+      more: [
+        { clip: clip('Marreta', [[0, crouch], [0.75, lift], [1.25, { ...lift, bend: [-0.46, -0.08, 0] }], [1.38, slam], [1.75, slam], [2.05, tug], [2.3, slam], [2.6, tug]], 30), from: 1.35, to: 1.42 },
+        { clip: clip('Salto', [[0, crouch], [0.75, { ...crouch, hips: [0, -0.5, -0.02] }], [0.98, air], [1.35, air], [1.53, slam], [1.95, slam], [2.4, { ...carry, low: 0.32 }]], 30), from: 1.5, to: 1.57 },
+        { clip: clip('Raiz funda', [[0, { ...high, grip: [-0.2, 1.3, 0.3] }], [0.7, high], [1.08, high], [1.2, sunk], [1.5, sunk], [1.8, { ...carry, free: [0.2, 1.0, 0.3] }]], 30), from: 1.2, to: 1.27 },
+      ],
+    };
   }
   const carry: Stance = { grip: [-0.3, 1.04, 0.16], way: [-0.2, 0.82, -0.5], edge: [1, 0, 0], free: [0.34, 0.92, 0.08] };
   const lift: Stance = { grip: [-0.16, 1.62, 0.02], ...chop(-0.9, -0.08), low: 0.32, hips: [0, 0, -0.1], turn: [-0.14, -0.1, 0], bend: [-0.28, -0.1, 0], left: [0.2, 0.06, 0.22, 0.1], right: [-0.24, 0, -0.24, -0.6] };

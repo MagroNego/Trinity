@@ -1,5 +1,5 @@
 /** O som do jogo: três canais (golpes, música e ambiente), a música que acompanha a luta e o que se ouve em cada lugar. */
-import { blowOf, type Boss, type Foe, type GameEvent, isWolf } from '../rules';
+import { blowOf, type Boss, type Foe, FOES, type GameEvent, isWolf } from '../rules';
 import { Decks } from './decks';
 import { type Ground, SOUNDS, type SoundName, STEPS_ON } from './effects';
 import { noise, strike, tone } from './instruments';
@@ -350,7 +350,10 @@ export class Sound {
       case 'trombou': this.play('baque', 0.8, side(e.foe)); break;
       case 'gelou': case 'marulhou': this.play('gela', 0.9, 0); break;
       case 'raizes': if (e.water) { this.splash(2.4, side(e)); this.play('baque', 0.6, side(e)); } else { this.tape(['golpe-madeira', 1, 0.7], 1, side(e)); this.play('fenda', 0.5, side(e)); } break;
-      case 'abafou': this.splash(0.8, side(e.foe)); break;
+      case 'abafou': if (FOES[e.foe.kind].hide) this.tape(['golpe-pedra', 0.4, 1.3], 1, side(e.foe)); else this.splash(0.8, side(e.foe)); break;
+      case 'racha': this.tape(['golpe-pedra', 0.9, 0.7], 1, side(e)); break;
+      case 'desaba': this.play('quebra', 0.8, side(e)); break;
+      case 'prendeu': this.tape(['gigante-ruge', 0.7, 0.9], 1, side(e.foe)); break;
       case 'encalhou': this.splash(2.6, side(e.foe)); this.tape(['dragao-ruge', 0.9, 0.7], 1, side(e.foe)); this.play('baque', 1, side(e.foe)); break;
       case 'mergulhou': this.splash(3, side(e.foe)); this.tape(['dragao-ruge', 0.7, 0.86], 1, side(e.foe)); break;
       case 'enraizou': if (e.water) this.splash(1.4, 0); else this.play('folha', 0.9, 0); break;

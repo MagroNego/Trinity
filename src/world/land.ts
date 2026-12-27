@@ -7,7 +7,7 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
 
 /** Quem se enfrenta. Os números de cada um estão em `src/game/foes.ts`. */
-export type FoeKind = 'guerreiro' | 'lanceiro' | 'bruto' | 'lobo' | 'encharcado' | 'glacial' | 'cervo' | 'cervo-chuva' | 'cervo-neve' | 'urso' | 'urso-chuva' | 'urso-neve' | 'druida' | 'atlante' | 'mareante' | 'gigante' | 'arvore' | 'andarilho' | 'anciao' | 'lobo-veio' | 'urso-veio' | 'dragao' | 'leviata';
+export type FoeKind = 'guerreiro' | 'lanceiro' | 'bruto' | 'lobo' | 'encharcado' | 'glacial' | 'cervo' | 'cervo-chuva' | 'cervo-neve' | 'urso' | 'urso-chuva' | 'urso-neve' | 'druida' | 'atlante' | 'mareante' | 'gigante' | 'pomareiro' | 'arvore' | 'andarilho' | 'anciao' | 'lobo-veio' | 'urso-veio' | 'dragao' | 'leviata';
 export interface Point { readonly x: number; readonly z: number }
 type Uv = readonly [u: number, v: number];
 /** Do alto para a foz: lugar, meia largura e velocidade da água. */

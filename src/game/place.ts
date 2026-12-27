@@ -98,6 +98,10 @@ export interface Ground {
   readonly dry?: boolean;
   readonly left?: number;
   carry?(x: number, z: number): Spot;
+  /** Chão que se parte: racha as `n` lajes mais perto de `at`, menos a de quem bateu, e diz onde; as que caíram desde a última pergunta; e o chão firme mais perto. */
+  crack?(at: Spot, by: Spot, n: number): readonly Spot[];
+  drops?(): readonly Spot[];
+  steady?(to: Spot): Spot;
   hollow?(x: number, z: number): boolean;
   firm?(x: number, z: number): boolean;
 }

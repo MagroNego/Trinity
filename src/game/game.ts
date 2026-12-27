@@ -19,6 +19,7 @@ import { Ghosts } from './ghosts';
 import { applyGraphics, fitLetters, type Graphics, PROFILES } from './graphics';
 import { ELEMENTS, type Guardian, VALKYRIE_GUARD } from './guardians';
 import { arrival } from '../world/bosque';
+import { SLAB } from '../world/pomar';
 import { type Beyond, type Door, fromCenter, type Place, THRONE, toWall } from './place';
 import { Puppet } from './puppet';
 import { Sips } from './sip';
@@ -37,7 +38,7 @@ import { sculptLeviathan } from '../models/leviathan';
 import { loadDragon, loadLeviathan } from '../demo/model';
 import type { Beast } from '../models/quadruped';
 import { FOE_KINDS } from './foes';
-import { AIR, blowOf, type Boss, BOSS, calm, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, LANES, lastCut, tallOf, PLUNGE, type Orders, PARRY, GATHER, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
+import { AIR, aloft, blowOf, type Boss, BOSS, calm, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, LANES, lastCut, tallOf, PLUNGE, type Orders, PARRY, GATHER, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
 
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
 /** A câmera da subida: em que ângulo, a partir do meio da tela, ela vira; quanto e em quantos segundos; e o zoom no caminho e na porta. */
@@ -231,7 +232,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   };
 
   // --------------------------------------------------------------------------------------------------------- os caídos
-  const makers = { guerreiro: fallen(model, 'guerreiro'), lanceiro: fallen(model, 'lanceiro'), bruto: fallen(model, 'bruto'), druida: fallen(model, 'druida'), atlante: fallen(model, 'atlante'), mareante: fallen(model, 'mareante'), gigante: fallen(model, 'gigante') }, bodies = Object.fromEntries(FOE_KINDS.map((k) => [k, [] as FoeBody[]])) as Record<FoeKind, FoeBody[]>;
+  const makers = { guerreiro: fallen(model, 'guerreiro'), lanceiro: fallen(model, 'lanceiro'), bruto: fallen(model, 'bruto'), druida: fallen(model, 'druida'), atlante: fallen(model, 'atlante'), mareante: fallen(model, 'mareante'), gigante: fallen(model, 'gigante'), pomareiro: fallen(model, 'pomareiro') }, bodies = Object.fromEntries(FOE_KINDS.map((k) => [k, [] as FoeBody[]])) as Record<FoeKind, FoeBody[]>;
   for (const [name, def] of Object.entries(BEAST_MATERIALS)) engine.materials.define(name, def);
   const grow = (kind: FoeKind): FoeBody => {
     const beast = beastOf(kind), actor = beast ? null : makers[kind as keyof typeof makers](), root = beast?.root ?? actor!.root;
@@ -400,7 +401,11 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       case 'raizes': if (e.water) effects.geyser(e.x, e.z, e.radius); else effects.roots(e.x, e.z, e.radius); break;
       case 'enraizou': effects.burst(e.water ? 'respingo' : 'viceja', h.x, 0, h.z, 0, e.water ? 3 : 0.8); break;
       // Na água o golpe se perde; fora dela, o bicho inteiro na pedra. E quando ela volta, volta toda.
-      case 'abafou': effects.burst('respingo', e.foe.x + (h.x - e.foe.x) * 0.5, 0.2, e.foe.z + (h.z - e.foe.z) * 0.5, 0, 2.4); break;
+      case 'abafou': if (FOES[e.foe.kind].hide) { effects.burst('estilhaco', e.foe.x + (h.x - e.foe.x) * 0.4, 1.6, e.foe.z + (h.z - e.foe.z) * 0.4, 0, 0.6); break; } effects.burst('respingo', e.foe.x + (h.x - e.foe.x) * 0.5, 0.2, e.foe.z + (h.z - e.foe.z) * 0.5, 0, 2.4); break;
+      // O chão racha, cai, e às vezes leva a arma junto.
+      case 'racha': effects.warnCircle(e.x, e.z, 2.1, SLAB.crack); effects.burst('poeira', e.x, 0, e.z, 0, 1.6); break;
+      case 'desaba': effects.burst('poeira', e.x, 0, e.z, 0, 2.4); effects.shake = Math.max(effects.shake, 0.16); break;
+      case 'prendeu': effects.burst('estilhaco', e.foe.x + Math.sin(e.foe.heading) * 3.6, 0.2, e.foe.z + Math.cos(e.foe.heading) * 3.6, 0, 1.6); break;
       case 'encalhou': effects.burst('poeira', e.foe.x, 0, e.foe.z, 0, 2.4); effects.geyser(e.foe.x, e.foe.z, 1.6); effects.shake = Math.max(effects.shake, 0.2); break;
       case 'mergulhou': effects.geyser(e.foe.x, e.foe.z, 2.6); effects.ring('gelo', e.foe.x, e.foe.z, 4.4, 0.6); effects.shake = Math.max(effects.shake, 0.22); break;
       case 'cantou': {
@@ -632,16 +637,18 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       if (!f || !b.foe) continue;
       b.flash = Math.max(0, b.flash - dt / 0.13);
       const rise = f.state === 'nasce' ? Math.min(1, f.t / 0.75) : 1, late = FOES[f.kind].swims ? 2.5 : 0.55, gone = f.state === 'morto' ? Math.max(0, f.t - late) / 0.9 : 0;
-      root.position.set(f.x, f.y - (beast ? 0 : 1.7 * (1 - rise) ** 2), f.z);
+      root.position.set(f.x, f.y + aloft(f) - (beast ? 0 : 1.7 * (1 - rise) ** 2), f.z);
       if (beast) beast.update(f, dt, fight.hero);
       else if (puppet && actor) {
       root.rotation.y = f.heading;
       // No ar ele tomba para trás, e gira um pouco a cada corte que o segura.
       b.tip += ((f.y > 0.05 ? -1.15 : 0) - b.tip) * (1 - Math.exp(-dt * (f.y > 0.05 ? 9 : 16)));
       root.rotation.x = b.tip;
-      const clip: AnimationClip | null = f.state === 'golpe' ? (f.blow ? actor.moves.more?.[f.blow - 1] ?? actor.moves.blow : actor.moves.blow).clip : f.state === 'ferido' || f.state === 'aparado' || f.state === 'ar' ? hit : f.state === 'morto' || f.state === 'derrubado' ? fall : null;
+      // De arma presa no chão, ele fica curvado em cima dela, puxando.
+      const stuck = f.state === 'aparado' && f.blow > 0 && !!blowOf(f).stuck, held = blowOf(f).from + 0.35;
+      const clip: AnimationClip | null = f.state === 'golpe' ? (f.blow ? actor.moves.more?.[f.blow - 1] ?? actor.moves.blow : actor.moves.blow).clip : stuck ? actor.moves.more![f.blow - 1]!.clip : f.state === 'ferido' || f.state === 'aparado' || f.state === 'ar' ? hit : f.state === 'morto' || f.state === 'derrubado' ? fall : null;
       // Derrubado, ele cai depressa e, no fim, faz o caminho de volta: levanta.
-      puppet.show(clip, f.state === 'derrubado' ? Math.min(DOWN.lie, 0.12 + f.t * 2.4) * Math.min(1, (f.down - f.t) / DOWN.rise) : f.state === 'morto' ? 0.12 + f.t * 1.5 : f.state === 'aparado' ? Math.min(0.3, f.t * 1.4) : f.state === 'ar' ? 0.16 : f.t);
+      puppet.show(clip, f.state === 'derrubado' ? Math.min(DOWN.lie, 0.12 + f.t * 2.4) * Math.min(1, (f.down - f.t) / DOWN.rise) : f.state === 'morto' ? 0.12 + f.t * 1.5 : stuck ? held + (f.t % 0.9) : f.state === 'aparado' ? Math.min(0.3, f.t * 1.4) : f.state === 'ar' ? 0.16 : f.t);
       puppet.blend(dt);
       puppet.animator.update(dt);
       }
@@ -775,17 +782,21 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     if (titan && fight.foes.includes(titan) && up(titan) && away(titan) < 13) return titan;
     return (titan = fight.foes.filter((f) => up(f) && away(f) < 11).sort((p, q) => away(p) - away(q))[0]);
   };
+  /** O chefe que se levantou e avisa: o quadro já é dele. */
+  const rising = (): Foe | undefined => fight.foes.find((f) => f.state === 'avisa' && FOES[f.kind].chief);
   const follow = (dt: number) => {
-    const h = fight.hero, { camera } = engine, b = fight.boss, lord = b ? undefined : fight.lord ?? loom();
+    const h = fight.hero, { camera } = engine, b = fight.boss, lord = b ? undefined : fight.lord ?? rising() ?? loom();
     shade((lord && bodyOf(lord)?.root) ?? null);
-    goal.set(h.x, 1 + 0.6 * demo.ground.y, h.z);
+    // Barranco não balança o quadro; ilha alta, ou fundo de poço, ele acompanha inteiro.
+    const rise = demo.ground.y, level = rise - 0.4 * MathUtils.clamp(rise, -2.2, 2.2), under = lord ? (fight.place.land?.floor?.(lord.x, lord.z) ?? 0) + aloft(lord) : 0;
+    goal.set(h.x, 1 + level, h.z);
     // O quadro abre para onde a luta está, sem nunca perder o herói.
     if (b) { goal.lerp(aim.set(b.x, 3.6 * b.guard.size + b.y * (b.state === 'desce' ? 0 : 0.5), b.z), b.state === 'desce' ? 0.62 : 0.45); }
     // O chefe solto é grande: o quadro é dele e do herói, e não da média de quem está em volta.
-    else if (lord) goal.lerp(aim.set(lord.x, 0.5 * tallOf(lord.kind), lord.z), 0.42);
+    else if (lord) goal.lerp(aim.set(lord.x, under + 0.5 * tallOf(lord.kind), lord.z), 0.42);
     else {
       const near = fight.foes.filter((f) => f.state !== 'morto' && !calm(f));
-      if (near.length) { aim.set(0, 1, 0); for (const f of near) { aim.x += f.x / near.length; aim.z += f.z / near.length; } goal.lerp(aim, Math.min(0.32, 2.6 / Math.max(0.1, goal.distanceTo(aim)))); }
+      if (near.length) { aim.set(0, 1 + level, 0); for (const f of near) { aim.x += f.x / near.length; aim.z += f.z / near.length; } goal.lerp(aim, Math.min(0.32, 2.6 / Math.max(0.1, goal.distanceTo(aim)))); }
       else goal.add(aim.set(Math.sin(h.heading), 0, Math.cos(h.heading)).multiplyScalar(0.8 + 3 * fight.lumen));
     }
     // Perto de algo que vale ver, o quadro abre e sobe até lá. A folga na saída evita ir e vir na divisa.
@@ -797,7 +808,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     if (giant) {
       // Quanto os dois ocupam de alto a baixo da tela, em metros: a cabeça de quem estiver mais em cima e os pés de quem estiver mais embaixo.
       const sin = Math.sin(camera.pitch), cos = Math.cos(camera.pitch), away = (p: { x: number; z: number }) => -(p.x * Math.sin(FACING) + p.z * Math.cos(FACING)) * sin;
-      const top = Math.max(away(giant) + giant.tall * cos, away(h) + 2 * cos), foot = Math.min(away(giant), away(h)) - 0.3, fits = (1080 - ROOM.top - ROOM.foot) / (top - foot);
+      const top = Math.max(away(giant) + (under + giant.tall) * cos, away(h) + (rise + 2) * cos), foot = Math.min(away(giant) + under * cos, away(h) + rise * cos) - 0.3, fits = (1080 - ROOM.top - ROOM.foot) / (top - foot);
       wide = WIDER.findIndex((k) => base * k <= fits);
       if (wide < 0) wide = WIDER.length - 1;
       // Só fecha de novo com folga, para não ficar indo e vindo na divisa.

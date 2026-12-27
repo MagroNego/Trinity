@@ -21,6 +21,7 @@ import { Voice } from './ui/voice';
 import { arrival, bosqueLand, type Region, regionAt } from '../world/bosque';
 import { Delved } from '../world/burrow';
 import { cisterna } from '../world/cisterna';
+import { Isles, ORCHARD, pomar } from '../world/pomar';
 import { mina } from '../world/mina';
 import { Land } from '../world/land';
 import { density } from '../models/density';
@@ -297,6 +298,7 @@ async function start(): Promise<Game> {
   let climbing: RealmId | null = null;
   const arrive = () => { const to = climbing; if (!to || cinema.busy) return; void cinema.cross(LOOKS[to], () => enter(to)); };
   cisterna.reset(journey.found.includes('portao-cisterna'), journey.found);
+  pomar.reset(journey.found);
   /** A descida da mina se abre com o outono colhido, e as paredes que ele já derrubou continuam no chão. */
   const delve = () => mina.reset(journey.gifts.includes('bosque'), journey.found);
   delve();
@@ -369,6 +371,7 @@ async function start(): Promise<Game> {
       hud.react(fight.events, tally);
       lessons.update(fight, part);
       if (fight.place.land === cisterna && cisterna.below(fight.hero)) explorer.say('ralo');
+      if (fight.place.land === pomar && pomar.from(fight.hero).v < ORCHARD.isles[8]!.at[1] + 6) explorer.say('terracos');
       sound.react(fight.events, side, fight.boss);
       for (const e of fight.events) if (e.type === 'colhe') spoils.gather(e.drops, game.spot, hud.cell);
       for (const e of fight.events) {
@@ -392,12 +395,14 @@ async function start(): Promise<Game> {
           else { sound.play('porta'); void cinema.cross(skin.look, () => { voice.hush(); game.through(to); sound.scene(to === 'fora' ? game.worlds.id : to, game.worlds.id); if (to === 'mina' || to === 'cisterna' || to === 'pomar') after(1.2, () => explorer.say(to === 'mina' && mina.deep ? 'mina-funda' : to)); }); }
         }
         else if (e.type === 'avisa' && e.foe.kind === 'leviata') explorer.say('nascente');
+        else if (e.type === 'avisa' && e.foe.kind === 'pomareiro') explorer.say('copa');
+        else if (e.type === 'desaba') explorer.say('desaba');
         else if (e.type === 'avisa' && e.foe.kind === 'dragao') { explorer.say('ninho');
         }
         else if (e.type === 'senta' && fight.place.land) explorer.sit(fight);
         // Vencer um andar abre o seguinte, mesmo que ele não suba agora.
         else if (e.type === 'vitoria') { const n = floorOf(game.worlds.id); if (n) { journey.floor = Math.min(FLOORS.length, Math.max(journey.floor, n + 1)); if (n === FLOORS.length) journey.crowned = true; explorer.leaf(); saves.save(journey); } }
-        else if ((e.type === 'golpe' || (e.type === 'solta' && e.n === 0)) && fight.place.land instanceof Delved) {
+        else if ((e.type === 'golpe' || (e.type === 'solta' && e.n === 0)) && (fight.place.land instanceof Delved || fight.place.land instanceof Isles)) {
           const wall = fight.place.land.knock(fight.hero, fight.hero.heading);
           if (!wall) continue;
           game.effects.burst('poeira', wall.at.x, 0.2, wall.at.z, 0, wall.fell ? 2.4 : 1);
@@ -407,12 +412,12 @@ async function start(): Promise<Game> {
           game.effects.burst('cristal', wall.at.x, 0.8, wall.at.z);
           journey.found.push(wall.zone);
           saves.save(journey);
-          explorer.say('parede');
+          explorer.say(fight.place.land instanceof Isles ? 'no' : 'parede');
         }
         else if (e.type === 'morte') explorer.slew(e.foe.kind, e.foe.post?.round.id);
         // Guardado a cada queda: fechar a página no meio da luta não perde nada.
         else if (e.type === 'marulhou') explorer.say('mare');
-        else if (e.type === 'abafou') explorer.say('abafou');
+        else if (e.type === 'abafou') explorer.say(e.foe.kind === 'pomareiro' ? 'casca' : 'abafou');
         else if (e.type === 'bebeu') { journey.flasks = fight.flasks; saves.save(journey); }
         else if (e.type === 'coleta') { for (const d of e.drops) { journey.coins += d.coins; journey.sparks += d.sparks; if (d.loot) journey.bag[d.loot] += d.count; } for (const l of new Set(e.drops.flatMap((d) => d.loot ?? []))) explorer.gathered(l); saves.save(journey); }
       }

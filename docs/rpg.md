@@ -102,6 +102,8 @@ os números de cada bicho em `src/game/foes.ts`.
 | Vigília | 24 a 28 | Os que juraram vigiar: brutos e lanceiros em ordem, e druidas atrás | 42 s | |
 | Coração da Mata | 26 a 30 | As árvores que andam em duas pernas: andarilhos e anciões | 40 s | O lugar que mais rende centelhas no jogo |
 | Nascente, no fundo da Cisterna | 17 a 20 | O leviatã | 10 min | Oito escamas de atlante |
+| Terraços, acima do mirante do Pomar | 21 a 25 | Gigantes, com caídos no primeiro e no último | 60 s | Medula de gigante |
+| Copa, no alto do Pomar | 23 a 27 | O Pomareiro | 10 min | Seis medulas de gigante |
 | Ninho, no fim do veio | 20 a 24 | O Dragão de Adamantita | 10 min | Três lascas de adamantita |
 
 - **O cervo** pasta, e só briga se esbarram nele. Cava o chão, baixa a galhada e corre em linha reta: quem sai de lado o faz bater de cabeça no que houver atrás, e
@@ -162,6 +164,30 @@ morde e cai de peito; de longe varre com um jato, que atrasa as recargas, ou cha
 Com o jogador simulado que perde metade das esquivas, bebe uma poção a cada 12 s e sabe girar as comportas: no nível 15 vence 1 vez em 8; no 17, 6; do 18 ao 22, 7. A luta dura de 76 a 104 s, com 4 ou 5 giros. Os
 números estão em `LEVIATHAN` (`src/game/foes.ts`) e `BASIN` (`src/world/cisterna.ts`), e as provas em `tests/unit/cisterna.test.ts`. O mapa dela está em `src/world/cisterna.ts`; o que se vê embaixo, em
 `src/models/depths.ts`, e o corpo dele, em `src/models/leviathan.ts`.
+
+## O pomar
+
+Do mirante sai uma ponte para cima: um patamar, **três terraços** com gigantes, uma pedra que anda, a soleira e, no alto, **a copa**. Duas ilhas ficam fora do caminho.
+
+| Arca | Onde | O que tem |
+|---|---|---|
+| A da sobra | Na ilha da pedra que anda, embaixo | 540 moedas, 550 centelhas |
+| A da raiz | No segundo terraço há uma raiz enrolada na beira: no terceiro golpe ela cede e vira ponte | 680 moedas, 1.200 centelhas, Tesoura de poda |
+| A da pedra | Encostada no primeiro terraço, uma pedra que só anda com alguém em cima. Ela volta para buscar quem ficou | 960 moedas, 1.900 centelhas, três medulas, Anel de enxerto |
+| A do altar | Atrás da copa, com o Pomareiro no chão | 1.700 moedas, 3.600 centelhas, seis medulas, duas brasas |
+
+**A copa** são dezenove lajes soltas. A marreta do Pomareiro racha a laje em que cai, ou duas, abaixo de metade da vida dele: ela avisa por 0,85 s, despenca, e volta 9 s depois. Nunca faltam mais de sete, e a da
+entrada fica sempre. Cair ali leva 16% da vida e devolve o herói a uma laje inteira.
+
+**O Pomareiro** tem casca de laje: de guarda fechada, só 30% do dano passa. **Se a marreta erra, a arma fica presa por 2,6 s** e ele leva tudo. De perto ele varre ou desce a marreta; de longe, ou com um buraco no meio,
+salta até o herói ou chama a raiz.
+
+Com o jogador simulado que perde metade das esquivas, bebe uma poção a cada 12 s e olha onde pisa, em oito lutas por nível: no 21 vence 4; no 23, 6; no 24 e no 26, 7; no
+28, 5. As vitórias duram de 76 a 116 s, com 3 a 4,5 marretadas presas por luta. Nos terraços o mesmo jogador faz 1.346 centelhas por minuto no nível 21, 2.044 no 23 e 2.198 no 25. Do 27 em diante o Coração da
+Mata rende mais: 2.535 contra 2.266 no 27, e 2.914 contra 2.268 no 29.
+
+Os números estão em `KEEPER` (`src/game/foes.ts`) e em `SLAB` e `ORCHARD` (`src/world/pomar.ts`), e as provas em `tests/unit/pomar-alto.test.ts`. O que se vê está em `src/models/orchard.ts`, e o corpo dele, em
+`src/models/fallen.ts`.
 
 ## A torre e a Valquíria
 
