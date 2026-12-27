@@ -180,7 +180,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   // Pôr e tirar o capuz: a mão vai à nuca e o traz até a testa.
   const { hood } = hero, hooding = hero.pull.map((c) => [demo.animator.addOverlay(c, 'DEF-shoulderL', 0), demo.animator.addOverlay(c, 'DEF-neck', 0)]);
   const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.hurl, moves.sling, moves.cast, moves.hook, moves.temper, moves.call, moves.guard, moves.deflect, moves.gather, moves.muse, moves.kick, moves.hunt, ...Object.values(moves.arts), moves.sit, ...moves.pastimes, his.hit, his.fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
-  let haunt = 0, chip = 0, gaze = 0;
+  let haunt = 0, chip = 0, glint = 0, gaze = 0;
   demo.animator.onStep = (foot) => { const h = fight.hero; if (!h.act) game.onStep(foot, !!fight.place.land?.wading?.(h.x, h.z)); };
   /** A luz no caminho da lanterna à foice, quanto dela já está na lâmina, e quanto a lâmina cresceu. */
   const flow = { head: 0, tail: 0 }, lit = { k: 0, grow: 0 };
@@ -359,6 +359,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       }
       case 'cacado': effects.ring('lua', e.target.x, e.target.z, 1.7, 0.35); effects.burst('corte', e.target.x, 1.2, e.target.z); break;
       case 'quebrou': effects.ink.ring(e.target.x, e.target.z, 1.9, 0.45, 8); effects.ring('lua', e.target.x, e.target.z, 2.3, 0.4); effects.burst('faisca', e.target.x, 1.4, e.target.z, 0, 1.4); effects.flash('#ffe9c4', e.target.x, 1.8, e.target.z, 18, 0.35); effects.shake = Math.max(effects.shake, 0.11); break;
+      case 'afiou': { const w = hero.weapon; w.object.localToWorld(at.copy(w.crown)); effects.spark('firme', at.x, at.y, at.z, 0, 1.6); effects.flash('#ffdf9a', at.x, at.y, at.z, 9, 0.3); break; }
       case 'interrompeu': effects.burst('faisca', e.foe.x, 1.35, e.foe.z, 0, 1.1); effects.flash('#ffe9c4', e.foe.x, 1.5, e.foe.z, 14, 0.25); break;
       case 'segurou': effects.burst('faisca', h.x + Math.sin(h.heading) * 0.6, 1.2, h.z + Math.cos(h.heading) * 0.6, h.heading, 0.9); effects.shake = Math.max(effects.shake, 0.07); break;
       case 'arte':
@@ -545,6 +546,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       hero.weapon.object.localToWorld(at.copy(hero.weapon.tip));
       effects.spark('lasca', at.x, at.y, at.z, Math.atan2(at.x - h.x, at.z - h.z) + 0.9);
     }
+    // De mão firme, o fio brilha em ouro, aqui e ali.
+    if (h.keen > 0 && (glint -= dt) <= 0) { glint = 0.26; hero.weapon.object.localToWorld(at.lerpVectors(hero.weapon.crown, hero.weapon.tip, Math.random())); effects.spark('firme', at.x, at.y, at.z); }
     const reaping = act?.kind === 'skill' && (act.move === 'colheita' || act.move === 'reversa') && act.t < MOVES[act.move].from + MOVES[act.move].hits * MOVES[act.move].tick ? act.move : null;
     effects.ink.storming(!!reaping || (act?.kind === 'arte' && act.art === 'redemoinho' && !act.out), h.x, h.z, dt, reaping ? 0.8 : 1, reaping === 'reversa' ? -1.3 : 1);
     // Enchendo a lâmina, a luz vem de volta dele e entra pela mão.

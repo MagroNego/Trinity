@@ -61,6 +61,8 @@ export function createBot(wise = true): (fight: Fight) => Orders {
         // Com o chefe armando um golpe, nada que prenda: só cortes, e a perna pronta.
         const calm = !b || b.state === 'anda' || b.state === 'joelhos' || b.state === 'aparada';
         if (!calm) return away < 2.1 ? press({ ...to, look, attack: true }) : { ...to, look };
+        // A mão firme do chute não deixa cair: um chute a cada seis segundos, sem se meter entre a preamar e o esmagamento.
+        if (wise && away < 1.6 && h.keen < 0.4 && h.moves.preamar < 2 && can('chute')) return use('chute');
         if (away < 13 && near.life > 150 && can('marca')) return use('marca');
         if (away > 2.2 && away < MOVES.encalco.reach && can('encalco')) return use('encalco');
         const flying = fight.foes.some((f) => f.y > 0.4 && distance(h, f) < 3.4);

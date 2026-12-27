@@ -90,7 +90,7 @@ const price = (m: Move): string => { const { cost, rest } = MOVES[m]; return [co
 const COMBOS: readonly (readonly [keys: string, name: string, about: string])[] = [
   ['LLLLL', 'Ceifa', `Os cinco cortes da foice. Cada um que acerta devolve ${BASIC.moon} de lua: pouco, mas de graça. O grosso vem dos frascos.`],
   ['s+L', 'Encalço', `Corre até quem está sob a mira e corta. Enquanto corre, nada o interrompe. ${price('encalco')}`],
-  ['F', 'Chute Ruptor', `Corta a volta de quase todo golpe e interrompe quem ia bater. Acertando, devolve ${MOVES.chute.moon} de lua. ${price('chute')}`],
+  ['F', 'Chute Ruptor', `Corta a volta de quase todo golpe e interrompe quem ia bater. Acertando, devolve ${MOVES.chute.moon} de lua e deixa a mão firme: por ${MOVES.chute.keen} segundos, ${Math.round(MOVES.chute.crit * 100)}% a mais de chance de crítico em tudo. ${price('chute')}`],
   ['s+F', 'Preamar', `O golpe sobe do chão e ergue quem não é pesado, por um segundo e meio. ${price('preamar')}`],
   ['s+A', 'Vazante', `Uma volta inteira da foice e outra rente ao chão, que derruba quem não é pesado por um segundo e meio. No chão, eles levam mais dano. ${price('vazante')}`],
   ['E', 'Condensação', `Encolhe e explode. Quem está no ar é esmagado no chão, com o dobro do dano. Do quinto inimigo em diante, fere metade. ${price('condensacao')}`],
@@ -112,7 +112,7 @@ const ABOUT: Partial<Record<Action, string>> = {
   combinar: 'Sozinha, é a investida: um toque, ou segurada andando. Fora de luta, continue segurando e ele corre, até você parar. Junto com outra, troca quatro teclas: o ataque vira Encalço, o aparo vira Vazante, o Chute vira Preamar e a Colheita vira Caça às Bruxas.',
   aparar: 'Um toque na hora em que o inimigo acende desvia o golpe e abre a guarda dele. Segurado, é a guarda: o que vem da frente não interrompe. No meio da Colheita, é o giro de volta. Com a tecla de combinar, é a Vazante.',
   colheita: `Gira avançando, com cinco cortes. ${price('colheita')} Com a tecla de combinar, é a Caça às Bruxas.`, condensacao: `Encolhe e explode; quem está no ar é esmagado. ${price('condensacao')}`,
-  chute: `Corta a volta dos golpes e interrompe quem ia bater. ${price('chute')} Com a tecla de combinar, é a Preamar.`, marca: `Enfraquece um inimigo por ${MOVES.marca.time} segundos. ${price('marca')}`,
+  chute: `Corta a volta dos golpes, interrompe quem ia bater e, acertando, dá mais crítico por ${MOVES.chute.keen} segundos. ${price('chute')} Com a tecla de combinar, é a Preamar.`, marca: `Enfraquece um inimigo por ${MOVES.marca.time} segundos. ${price('marca')}`,
   frasco: `Devolve ${FLASK.moon} de lua na hora, no meio de qualquer golpe. A lanterna também bebe sozinha: veja o painel dela.`,
   lanterna: 'Liga e desliga os frascos automáticos, e marca com quanto de lua ela bebe.',
   coletar: 'O que os caídos deixam fica no chão, com o nome em cima. Perto deles, a lanterna puxa tudo de uma vez.',

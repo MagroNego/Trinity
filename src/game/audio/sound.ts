@@ -301,6 +301,7 @@ export class Sound {
       case 'lumen': this.play('investida', 0.7); this.play('encanto', 0.35); break;
       case 'derrubou': this.play('baque', 0.6, side(e.foe)); break;
       case 'cacado': this.play('uniao', 0.5, side(e.target)); break;
+      case 'afiou': this.tape(['aparo', 0.35, 1.4], 1, 0); break;
       case 'interrompeu': this.play('chute', 1, side(e.foe)); break;
       case 'quebrou': this.play('quebra', 1, side(e.target)); break;
       case 'segurou': this.play('guarda', 1); this.play('baque', 0.4); break;

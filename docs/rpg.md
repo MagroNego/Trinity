@@ -21,7 +21,7 @@ O rumo decidido. **Só está no jogo o que diz que está.** Os números são pon
 |---|---|---|---|---|
 | Esquerdo | Ceifa, a sequência básica | 0,24 cada | 0 | devolve 2 por corte |
 | Shift + esquerdo | Encalço: avança até o alvo e corta | 0,4 | 3,5 | 8 |
-| F | Chute Ruptor: cancela e interrompe | 0,3 | 1,75 | devolve 3 |
+| F | Chute Ruptor: cancela, interrompe e, acertando, dá 15% de crítico por 6 s | 0,3 | 1,75 | devolve 3 |
 | Shift + F | Preamar: ergue do chão quem estiver perto | 0,55 | 3,5 | 14 |
 | Shift + direito | Vazante: uma volta da foice e outra rente ao chão, que derruba quem não é pesado por 1,5 s | 0,41 | 3,5 | 10 |
 | E | Condensação: explode; em quem está no ar, esmaga | 0,45 | 3,5 | 16 |
@@ -103,8 +103,8 @@ os números de cada bicho em `src/game/foes.ts`.
   leva metade do dano e fere 35% a mais, e se vê um fio de seiva entre os dois. Morto o druida, as folhas caem, ela fica 1,9 s de guarda aberta, e o que sobra é a força
   dela mesma: ainda a que mais bate no Bosque. Os números estão em `BOND`, `SONG` e `SNARE` (`src/game/foes.ts`), e as provas em `tests/unit/grove.test.ts`.
 - **Molhados**, os três levam 22 de lua a cada golpe. No Passo há cervos e um urso brancos, que prendem o passo.
-- **O que se mediu**, com um jogador simulado que erra metade das esquivas, hesita e não usa poção, 15 minutos em cada lugar. No nível de entrada ele caiu 2 vezes na
-  Clareira, 9 no Pasto, 7 na Barranca, 10 na Várzea e 9 na Mata do Coro; no de saída, 0, 0, 0, 1 e 3. Na Mata do Coro isso é indo no druida primeiro. `tests/unit/hunt.test.ts` cobra que cada grupo se vença no nível de entrada, e que não
+- **O que se mediu**, com um jogador simulado que erra metade das esquivas, hesita e não usa poção, 15 minutos em cada lugar. No nível de entrada ele caiu 4 vezes na
+  Clareira, 10 no Pasto, 7 na Barranca, 10 na Várzea e 11 na Mata do Coro; no de saída, 0, 0, 0, 1 e 4. Na Mata do Coro isso é indo no druida primeiro. `tests/unit/hunt.test.ts` cobra que cada grupo se vença no nível de entrada, e que não
   caia depressa demais.
 
 ## O diário
@@ -121,9 +121,29 @@ de *O que falta* para *O que já foi*. **Enter** marca o lugar no mapa.
 
 ## Níveis, preços e dificuldade
 
-Um nível custa `82 x nível^1,57` centelhas: 82 no primeiro, 723 no quarto, 3.047 no décimo. Pela caça medida com o jogador que erra, são de 5 a 7 minutos por nível no
-lugar certo. Antes, com o que não erra, eram menos de 2. As peças custam de 22% a 63% mais, e poções e comidas, de 33% a 42%. Os grupos das estradas têm 27% mais vida e
-ferem 14% mais; os das masmorras, 29% e 18%.
+**Na igreja.** Um nível custa `82 x nível^1,57` centelhas: 82 no primeiro, 723 no quarto, 3.047 no décimo. Dá 6 de vida, 5% de dano e um ponto de poder. Tirar um ponto o
+devolve, sem custo. Pela caça medida com o jogador que erra, no lugar certo para cada nível: 0,7 minuto no primeiro, 2,5 no quarto, 6 no oitavo, 5 no décimo, 6,3 no
+décimo terceiro, 5,1 no décimo quarto e 6,8 no décimo oitavo. Do 18 ao 30 só há a Mata do Coro para caçar, e um nível vai de 7 a mais de 10 minutos.
+
+| Poder | O que cada ponto dá |
+|---|---|
+| Ceifa | 3,5% de dano em tudo o que a foice faz |
+| Aparar e guardar | 20 ms de janela, 18% de contra-ataque, 0,75 de lua a menos por golpe na guarda |
+| Encalço | 30% de dano, e devolve 2 de lua ao acertar |
+| Chute Ruptor | 7% de chance de crítico em tudo, por 6 s depois de acertar. Sem ponto nenhum já são 15% |
+| Preamar | 22% de dano, e quem está no ar leva 5% a mais |
+| Condensação | 13% de dano |
+| Colheita | 8% de dano na ida e na volta; do quarto nível em diante, a volta devolve 4% em vida |
+| Caça às Bruxas | 14% de dano, e enche 10% mais depressa |
+| Marca da Caçada | O alvo sofre mais 8% de dano, e dura 10% a mais |
+| Vazante | 22% de dano, e derruba por 0,15 s a mais |
+
+A régua é o tempo que um jogador simulado leva para limpar os grupos da Várzea e da Mata do Coro no nível 13, em 24 repetições. Até a 0.8.1 todo ponto dava 16% de dano à skill
+dele e a Ceifa dava 9% a tudo: doze pontos em Ceifa, Colheita e Condensação deixavam a luta 55% mais rápida, e os mesmos doze em Chute, Marca e Encalço, 1% mais lenta.
+Agora são 28% e 20%. `tests/unit/church.test.ts` não deixa os jeitos de gastar se separarem de novo. Os números estão em `PER_SKILL` (`src/game/journey.ts`).
+
+**Nas lojas.** As peças custam de 22% a 63% mais que na 0.7, e poções e comidas, de 33% a 42%. Os grupos das estradas têm 27% mais vida e ferem 14% mais; os das masmorras,
+29% e 18%.
 
 ## A câmera
 

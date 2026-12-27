@@ -1,5 +1,5 @@
 /** As linhas das telas de compra, venda, equipamento, igreja e torre: o que cada uma diz e o que faz. Só contas e texto, sem página. */
-import { FLASK } from '../skills';
+import { FLASK, type Move, MOVES } from '../skills';
 import { FOLK, type NeighborId } from '../folk';
 import { leaves } from './notebook';
 import { closePage, locked, openPages, type Page, progress, ready, taskOf, teacher, whereOf } from '../diary';
@@ -259,8 +259,8 @@ const wanted = (j: Journey, l: Loot) => ITEMS.filter((i: Item) => i.needs?.[l] &
 const awaited = (j: Journey, l: Loot): string => { const p = openPages(j).find((o) => 'bring' in o.goal && o.goal.bring === l); return p && 'bring' in p.goal ? `${FOLK[p.by].name} pediu ${p.goal.n}. ` : ''; };
 
 const SKILL_WORDS: Readonly<Record<Skill, readonly [name: string, about: string]>> = {
-  foice: ['Ceifa', 'Os cortes da foice, que devolvem a lua.'], aparo: ['Aparar e guardar', 'A janela para desviar e a força do contra-ataque.'],
-  encalco: ['Encalço', 'Corre até o alvo e corta.'], chute: ['Chute Ruptor', 'Corta a volta de um golpe e interrompe o dos outros.'], preamar: ['Preamar', 'O golpe que sobe do chão e ergue quem não é pesado.'],
+  foice: ['Ceifa', 'O fio da lâmina: vale para os cortes e para todas as skills.'], aparo: ['Aparar e guardar', 'A janela para desviar e a força do contra-ataque.'],
+  encalco: ['Encalço', 'Corre até o alvo e corta.'], chute: ['Chute Ruptor', `Interrompe quem ia bater. Acertando, a mão fica firme por ${MOVES.chute.keen} segundos: crítico +${pct(MOVES.chute.crit)} em tudo.`], preamar: ['Preamar', 'O golpe que sobe do chão e ergue quem não é pesado.'],
   condensacao: ['Condensação', 'A explosão que esmaga quem está no ar.'], colheita: ['Colheita', 'Os giros para a frente, e os de volta.'], caca: ['Caça às Bruxas', 'O golpe que se enche por um segundo e meio.'], marca: ['Marca da Caçada', 'O tiro que enfraquece.'], vazante: ['Vazante', 'O giro e a rasteira que derruba.'], crescente: ['Crescente', 'A lua fina que atravessa a linha.'],
   constelacao: ['Constelação', 'As marcas que estouram juntas.'], eclipse: ['Eclipse', 'O sol negro que puxa todos.'], encanto: ['Lâmina acesa', 'A foice acesa pela lanterna.'], lua: ['Lua cheia', 'A lua inteira, de uma vez.'],
 };
@@ -268,9 +268,14 @@ const OLD = { crescente: 1, constelacao: 1, eclipse: 1, encanto: 1, lua: 1 };
 /** O que um poder faz no nível `n`. */
 export function skillText(s: Skill, n: number): string {
   const up = n - 1;
-  if (s === 'foice') return `dano +${pct(up * PER_SKILL.blade)}`;
-  if (s === 'aparo') return `janela +${Math.round(up * PER_SKILL.window * 1000)} ms, contra-ataque +${pct(up * PER_SKILL.riposte)}`;
-  if (!(s in OLD)) return `dano +${pct(up * PER_SKILL.move)}, recarga -${pct(up * PER_SKILL.quick)}${s === 'marca' ? `, dura +${pct(up * PER_SKILL.long)}` : ''}${s === 'colheita' && up >= PER_SKILL.leechFrom ? `, e a de volta devolve ${pct(PER_SKILL.leech)} do dano em vida` : ''}`;
+  if (s === 'foice') return `dano de tudo +${pct(up * PER_SKILL.blade)}`;
+  if (s === 'aparo') return `janela +${Math.round(up * PER_SKILL.window * 1000)} ms, contra-ataque +${pct(up * PER_SKILL.riposte)}, guarda -${num(up * PER_SKILL.guard)} de lua`;
+  if (s === 'chute') return `crítico +${pct(MOVES.chute.crit + up * PER_SKILL.keen)} depois de acertar`;
+  if (s === 'marca') return `o alvo sofre +${pct(MOVES.marca.weak - 1 + up * PER_SKILL.weak)} de dano, dura +${pct(up * PER_SKILL.long)}`;
+  if (!(s in OLD)) {
+    const own = ({ encalco: `, devolve ${num(up * PER_SKILL.refund)} de lua ao acertar`, preamar: `, quem está no ar leva +${pct(up * PER_SKILL.air)}`, vazante: `, derruba por +${num(up * PER_SKILL.fall)} s`, caca: `, enche ${pct(up * PER_SKILL.brisk)} mais depressa`, colheita: up >= PER_SKILL.leechFrom ? `, e a de volta devolve ${pct(PER_SKILL.leech)} do dano em vida` : '' } as Partial<Record<Skill, string>>)[s] ?? '';
+    return `dano +${pct(up * PER_SKILL.move[s as Move])}${own}`;
+  }
   return `${s === 'encanto' ? 'força' : 'dano'} +${pct(up * PER_SKILL.spell)}, descanso -${pct(up * PER_SKILL.rest)}`;
 }
 /** Subir de nível e repartir os pontos. */

@@ -159,7 +159,7 @@ describe('o que cada uma faz', () => {
     expect(rear.dano / front.dano).toBeCloseTo(BACK.times, 1);
   });
   it('crítico: sai na chance que o herói tem, e fere mais; o combate de antes não tem', () => {
-    const swing = (crit: number, kit: Fight['kit'] = 'nove') => { const f = field([0, 1.6]); f.kit = kit; f.might = { ...f.might, crit }; const seen: GameEvent[] = []; for (let i = 0; i < 300; i++) { f.hero.moves.chute = 0; f.hero.moon = 100; Object.assign(f.foes[0]!, { x: f.hero.x, z: f.hero.z + 1.6, posture: 0 }); seen.push(...play(f, kit === 'nove' ? { skill: 'chute' } : { attack: true }, 0.4)); } const all = seen.flatMap((e) => (e.type === 'acerto' ? [e] : [])); return { part: all.filter((e) => e.crit).length / all.length, all }; };
+    const swing = (crit: number, kit: Fight['kit'] = 'nove') => { const f = field([0, 1.6]); f.kit = kit; f.might = { ...f.might, crit }; const seen: GameEvent[] = []; for (let i = 0; i < 300; i++) { f.hero.moves.chute = 0; f.hero.keen = 0; f.hero.moon = 100; Object.assign(f.foes[0]!, { x: f.hero.x, z: f.hero.z + 1.6, posture: 0 }); seen.push(...play(f, kit === 'nove' ? { skill: 'chute' } : { attack: true }, 0.4)); } const all = seen.flatMap((e) => (e.type === 'acerto' ? [e] : [])); return { part: all.filter((e) => e.crit).length / all.length, all }; };
     expect(swing(0).part).toBe(0);
     expect(swing(1).part).toBe(1);
     const some = swing(CRIT.chance);

@@ -113,8 +113,27 @@ export const SKILLS = ['foice', 'aparo', 'encalco', 'chute', 'preamar', 'condens
 const OLD_SKILLS = ['crescente', 'constelacao', 'eclipse', 'encanto', 'lua'] as const satisfies readonly Skill[];
 const ALL_SKILLS: readonly Skill[] = [...SKILLS, ...OLD_SKILLS];
 /** Quanto cada nível acima do primeiro acrescenta. */
-export const PER_LEVEL = { life: 6, power: 0.04 } as const;
-export const PER_SKILL = { /** Dano de uma magia. */ spell: 0.22, /** Descanso a menos. */ rest: 0.07, /** Dano dos golpes da foice. */ blade: 0.09, /** Segundos a mais na janela de aparar. */ window: 0.02, /** Dano do contra-ataque. */ riposte: 0.18, /** Dano de cada uma das nove skills. */ move: 0.16, /** Recarga a menos: pouca, para a rotação continuar fechando. */ quick: 0.025, /** Tempo da marca. */ long: 0.1, /** Do quarto nível em diante a colheita de volta devolve vida. */ leech: 0.04, leechFrom: 3 } as const;
+export const PER_LEVEL = { life: 6, power: 0.05 } as const;
+/**
+ * O que cada ponto da igreja dá. A régua é uma só: um ponto rende uns 3% na luta, em qualquer lugar em que se ponha. Por isso a skill que mais fere sobe menos por
+ * ponto e a que menos fere sobe mais, e as que não vivem de dano recebem outra coisa. `tests/unit/church.test.ts` cobra isso.
+ */
+export const PER_SKILL = {
+  /** Dano e descanso das magias de antes das nove skills. */
+  spell: 0.22, rest: 0.07,
+  /** Ceifa: o fio, que vale para tudo o que a foice faz. */
+  blade: 0.035,
+  /** Dano de cada skill. A colheita e a volta dela sobem juntas. O chute e a marca não sobem por aqui. */
+  move: { encalco: 0.3, chute: 0, preamar: 0.22, condensacao: 0.13, colheita: 0.08, reversa: 0.08, caca: 0.14, marca: 0, vazante: 0.22 } as Readonly<Record<Move, number>>,
+  /** Aparar: segundos a mais na janela, contra-ataque, e a lua que a guarda deixa de custar. */
+  window: 0.02, riposte: 0.18, guard: 0.75,
+  /** Encalço: a lua que volta quando ele acerta. Chute: chance de crítico a mais enquanto a mão está firme. Preamar: o que quem está no ar leva a mais. */
+  refund: 2, keen: 0.07, air: 0.05,
+  /** Marca: quanto mais ela enfraquece, e quanto dura a mais. Vazante: segundos a mais no chão. Caça: quanto mais depressa ela enche. */
+  weak: 0.08, long: 0.1, fall: 0.15, brisk: 0.1,
+  /** Do quarto nível em diante a colheita de volta devolve vida. */
+  leech: 0.04, leechFrom: 3,
+} as const;
 /** Centelhas para sair do nível `level`. */
 export const toNext = (level: number): number => Math.round(82 * level ** 1.57);
 
@@ -298,6 +317,15 @@ export interface Might {
   /** Fração do dano da colheita reversa que volta como vida, e quanto a marca da caçada dura a mais. */
   leech: number;
   long: number;
+  /** O que a igreja ensina às que não vivem de dano: crítico a mais depois do chute, lua que volta no encalço, quanto a marca enfraquece a mais, dano a mais em quem está no ar, segundos a mais no chão, e lua a menos por golpe na guarda. */
+  keen: number;
+  refund: number;
+  weak: number;
+  air: number;
+  fall: number;
+  guard: number;
+  /** Quanto mais depressa a caça enche. */
+  brisk: number;
 }
 export const SPELL_NAMES = ['crescente', 'constelacao', 'eclipse', 'encanto', 'lua'] as const satisfies readonly Spell[];
 /** Nem com tudo vestido alguém fica quase imune. */
@@ -314,9 +342,10 @@ export function might(j: Journey): Might {
     riposte: 1 + sum('riposte') + up('aparo') * PER_SKILL.riposte, blade: 1 + up('foice') * PER_SKILL.blade, window: up('aparo') * PER_SKILL.window,
     spell: Object.fromEntries(SPELL_NAMES.map((s) => [s, 1 + up(s) * PER_SKILL.spell])) as Record<Spell, number>,
     rest: Object.fromEntries(SPELL_NAMES.map((s) => [s, 1 - up(s) * PER_SKILL.rest])) as Record<Spell, number>,
-    move: Object.fromEntries(MOVE_NAMES.map((m) => [m, 1 + own(m) * PER_SKILL.move])) as Record<Move, number>,
-    quick: Object.fromEntries(MOVE_NAMES.map((m) => [m, Math.min(MOST_QUICK, own(m) * PER_SKILL.quick + haste)])) as Record<Move, number>,
+    move: Object.fromEntries(MOVE_NAMES.map((m) => [m, 1 + own(m) * PER_SKILL.move[m]])) as Record<Move, number>,
+    quick: Object.fromEntries(MOVE_NAMES.map((m) => [m, Math.min(MOST_QUICK, haste)])) as Record<Move, number>,
     warm: now.some((b) => b.warm), leech: up('colheita') >= PER_SKILL.leechFrom ? PER_SKILL.leech : 0, long: up('marca') * PER_SKILL.long,
+    keen: up('chute') * PER_SKILL.keen, refund: up('encalco') * PER_SKILL.refund, weak: up('marca') * PER_SKILL.weak, air: up('preamar') * PER_SKILL.air, fall: up('vazante') * PER_SKILL.fall, brisk: up('caca') * PER_SKILL.brisk, guard: up('aparo') * PER_SKILL.guard,
   };
 }
 

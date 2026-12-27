@@ -204,7 +204,7 @@ export class Hud {
       const twin = SHIFTED[p.id], shift = this.pad ? `${this.mark('combinar')} ` : UP;
       // A tecla de combinar, sozinha, também esquiva; e é ela que fica à mão.
       const key = p.id === 'investida' ? (this.pad ? this.mark('investida') : this.mark('combinar')) : twin ? shift + this.mark(twin) : this.mark(p.id as Fighting);
-      const count = p.id === 'investida' ? `<b class="vezes">${'·'.repeat(fight.dashes)}</b>` : p.id === 'frasco' ? `<b${fight.flasks <= FLASK.few ? ' class="pouco"' : ''}>x${fight.flasks}</b>` : '';
+      const count = p.id === 'investida' ? `<b class="vezes">${'·'.repeat(fight.dashes)}</b>` : p.id === 'chute' && h.keen > 0 ? `<b class="vezes">${'·'.repeat(Math.ceil(h.keen / 2))}</b>` : p.id === 'frasco' ? `<b${fight.flasks <= FLASK.few ? ' class="pouco"' : ''}>x${fight.flasks}</b>` : '';
       this.write(p.e, `${rest > 0 && left > 0.35 ? `<em>${Math.ceil(left)}</em>` : ''}${count}<span class="tecla-de">${this.brief(key)}</span>`);
     }
     const most = fight.might.life, low = h.life > 0 && h.life / most < 0.3;
