@@ -22,7 +22,7 @@ export const MOVES = {
   /** Só sai de dentro da colheita: volta girando e traz junto quem estiver perto. */
   reversa: { cost: 10, rest: 0, from: 0.06, tick: 0.15, hits: 4, next: 0.62, end: 0.82, back: 1.6, span: 2.8, damage: 48, posture: 10, drag: 3.4 },
   /** Uma volta inteira da foice, em `spin`, e outra rente ao chão, em `from`, que leva as pernas: quem não é pesado fica `down` segundos caído. */
-  vazante: { cost: 10, rest: BEAT, spin: 0.1, from: 0.36, next: 0.56, end: 0.78, step: 0.8, span: 2.8, damage: 50, low: 75, posture: 10, trip: 32, down: 1.5, /** Quem caiu, ou subiu, há menos disso já espera por ela: fica metade. */ weary: 7 },
+  vazante: { cost: 10, rest: BEAT, spin: 0.07, from: 0.26, next: 0.41, end: 0.6, step: 0.8, span: 2.8, damage: 50, low: 75, posture: 10, trip: 32, down: 1.5, /** Quem caiu, ou subiu, há menos disso já espera por ela: fica metade. */ weary: 7 },
   /** `wind` segundos encolhido, com a mão na lâmina, apanhando sem ser interrompido; e um corte deitado, que pega tudo o que estiver no leque à frente. */
   caca: { cost: 26, rest: LONG, wind: 1.5, to: 1.62, next: 1.8, end: 2.05, span: 5.6, arc: 1.3, step: 1.4, damage: 420, posture: 110 },
   /** Um tiro que se curva para o alvo. Quem leva fica `time` segundos recebendo `weak` vezes o dano e `crack` vezes na postura. */
