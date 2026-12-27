@@ -54,3 +54,39 @@ export class Burrow {
     return { x: x + this.def.origin.x, z: z + this.def.origin.z };
   }
 }
+
+/** Uma parte que só se abre depois. Com `face`, é uma sala atrás de parede falsa: `face` é o pé da parede que cede. */
+export interface HiddenPart { readonly rects: BurrowDef['rects']; readonly face?: readonly [i: number, j: number] }
+/** Quantos golpes a parede falsa aguenta, e de que distância eles pegam. */
+export const FALSE_WALL = { blows: 3, reach: 2.6 } as const;
+/** Uma masmorra com partes escondidas: elas já estão cavadas, e quem não as abriu esbarra em pedra. */
+export class Delved<Z extends string = string> extends Burrow {
+  /** As paredes que já cederam. */
+  readonly broken = new Set<string>();
+  private readonly blows = new Map<string, number>();
+  private readonly parts = new Map<number, Z>();
+  constructor(def: BurrowDef, readonly hidden: Readonly<Record<Z, HiddenPart>>) {
+    super({ ...def, rects: [...def.rects, ...(Object.values(hidden) as HiddenPart[]).flatMap((z) => z.rects)] });
+    for (const [name, { rects }] of Object.entries(hidden) as [Z, HiddenPart][]) for (const [i, j, w, d] of rects) for (let a = i; a < i + w; a++) for (let b = j; b < j + d; b++) this.parts.set(key(a + 1000, b + 1000), name);
+  }
+  /** De que parte escondida é esta célula; `null` é a que todo mundo conhece. */
+  zone(i: number, j: number): Z | null { return this.parts.get(key(i + 1000, j + 1000)) ?? null; }
+  /** Esta parte já se abriu? */
+  known(zone: Z | null): boolean { return !zone || this.broken.has(zone); }
+  override open(i: number, j: number): boolean { return this.has(i, j) && this.known(this.zone(i, j)); }
+  /** Volta às paredes que a jornada lembra. */
+  recall(broken: readonly string[]): void { this.broken.clear(); this.blows.clear(); for (const z of broken) if (z in this.hidden) this.broken.add(z); }
+  /** Um golpe dado em `at`, olhando para `heading`: se há uma parede falsa ali, ela racha, e na terceira vez cede. */
+  knock(at: Point, heading: number): { zone: Z; at: Point; fell: boolean } | null {
+    for (const [name, { face }] of Object.entries(this.hidden) as [Z, HiddenPart][]) {
+      if (!face || this.broken.has(name)) continue;
+      const wall = this.at(...face), dx = wall.x - at.x, dz = wall.z - at.z, away = Math.hypot(dx, dz);
+      if (away > FALSE_WALL.reach || (away > 0.9 && (dx * Math.sin(heading) + dz * Math.cos(heading)) / away < 0.35)) continue;
+      const n = (this.blows.get(name) ?? 0) + 1;
+      this.blows.set(name, n);
+      if (n >= FALSE_WALL.blows) this.broken.add(name);
+      return { zone: name, at: wall, fell: n >= FALSE_WALL.blows };
+    }
+    return null;
+  }
+}

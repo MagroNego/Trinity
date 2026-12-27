@@ -5,7 +5,7 @@
 import { type Element, type Guardian, hard, type Pattern } from './guardians';
 import { freshJourney, type Loot, type Might, might, SPOILS } from './journey';
 import type { Camp } from '../world/land';
-import { blowOf, BOND, DRAGON_BLOWS, EBB, FOES, isWolf, SNARE, SONG, TOUCH, type Touch } from './foes';
+import { blowOf, BOND, DRAGON_BLOWS, EBB, FOES, isWolf, LEVIATHAN_BLOWS, SNARE, SONG, TIDE_CALL, TOUCH, type Touch } from './foes';
 import { type Art, ART_NAMES, artFor, ARTS, CHORD, idle } from './arts';
 import { BACK, BASIC, CRIT, EMBER, FELLED, FLASK, GUARD, HARSH, MOVES, MOVE_NAMES, type Move, POSTURE, REAPED, TIDE, YIELD, restedMoves } from './skills';
 import type { Round } from '../world/land';
@@ -205,7 +205,7 @@ export type HeroAct =
   | { kind: 'despenca'; t: number }
   | { kind: 'caido'; t: number };
 export interface Hero extends Spot { x: number; z: number; heading: number; speed: number; life: number; moon: number; act: HeroAct | null; /** Ninguém o acerta por mais este tempo. */ safe: number; /** Por mais quanto tempo o frio prende o passo dele, e a brasa queima. */ chill: number; /** E por quanto tempo a raiz o segura. */ snare: number; /** Por quanto tempo o chute ainda lhe deixa a mão firme: mais crítico em tudo. */ keen: number; burn: number; /** Quanto falta para poder beber outro frasco. */ flask: number; dash: number; rest: Record<Spell, number>; /** Quanto falta para cada comando voltar. */ arts: Record<Art, number>; /** E cada uma das nove skills. */ moves: Record<Move, number>; /** Por quanto tempo a lâmina ainda fica acesa. */ lit: number; /** Para onde a mira aponta, em radianos; `null` sem mira. */ look: number | null; /** Quem ele acabou de aparar, e por quanto tempo ainda dá para revidar. */ opening: { target: Foe | Boss; left: number } | null }
-export interface Foe extends Spot { id: number; kind: FoeKind; x: number; z: number; heading: number; speed: number; life: number; /** A vida inteira dele. */ most: number; /** Qual dos golpes dele está saindo (veja `blowOf`), e onde cai o que cai no chão. */ blow: number; spot: Spot | null; state: 'nasce' | 'vigia' | 'avisa' | 'retorna' | 'anda' | 'golpe' | 'ferido' | 'ar' | 'derrubado' | 'aparado' | 'morto'; /** Subiu na preamar, ou caiu na vazante, há pouco: por mais este tempo, sobe menos e levanta antes. */ weary: number; /** Quanto ele fica no chão, caído. */ down: number; /** O posto de quem é de um lugar de caça. */ post?: Post; t: number; rest: number; struck: boolean; push: { x: number; z: number }; side: number; /** Altura e velocidade, no ar. */ y: number; vy: number; /** Foi cravado: ao cair, fere em volta. */ slam: boolean; /** Segundos que a marca da lua ainda dura. */ mark: number; /** Cortes seguidos que levou, e por quanto tempo nada o interrompe. */ fed: number; hard: number; /** Quanto ele ainda segura a arma no alto antes de bater, e quantos metros a mais salta depois disso. */ feint: number; leap: number; /** Quanto da postura já se foi, e há quanto tempo ninguém bate nela. */ posture: number; calm: number; /** Segundos em que a marca da caçada ainda o enfraquece. */ hunt: number; /** Quanto a queda dele é lenta: 1 é a de sempre. */ drift: number; /** Por quanto tempo ele fica de guarda aberta. */ open: number; /** A árvore: o druida que a fortalece agora, ou zero. */ bond: number; /** Por quanto tempo o canto ainda o fortalece; no druida, quanto falta para cantar de novo. */ sung: number; /** Quanto aguenta ainda cada cristal do corpo dele; zero, partiu. */ gems: number[] }
+export interface Foe extends Spot { id: number; kind: FoeKind; x: number; z: number; heading: number; speed: number; life: number; /** A vida inteira dele. */ most: number; /** Qual dos golpes dele está saindo (veja `blowOf`), e onde cai o que cai no chão. */ blow: number; /** Vive na água, e está fora dela. */ dry?: boolean; spot: Spot | null; state: 'nasce' | 'vigia' | 'avisa' | 'retorna' | 'anda' | 'golpe' | 'ferido' | 'ar' | 'derrubado' | 'aparado' | 'morto'; /** Subiu na preamar, ou caiu na vazante, há pouco: por mais este tempo, sobe menos e levanta antes. */ weary: number; /** Quanto ele fica no chão, caído. */ down: number; /** O posto de quem é de um lugar de caça. */ post?: Post; t: number; rest: number; struck: boolean; push: { x: number; z: number }; side: number; /** Altura e velocidade, no ar. */ y: number; vy: number; /** Foi cravado: ao cair, fere em volta. */ slam: boolean; /** Segundos que a marca da lua ainda dura. */ mark: number; /** Cortes seguidos que levou, e por quanto tempo nada o interrompe. */ fed: number; hard: number; /** Quanto ele ainda segura a arma no alto antes de bater, e quantos metros a mais salta depois disso. */ feint: number; leap: number; /** Quanto da postura já se foi, e há quanto tempo ninguém bate nela. */ posture: number; calm: number; /** Segundos em que a marca da caçada ainda o enfraquece. */ hunt: number; /** Quanto a queda dele é lenta: 1 é a de sempre. */ drift: number; /** Por quanto tempo ele fica de guarda aberta. */ open: number; /** A árvore: o druida que a fortalece agora, ou zero. */ bond: number; /** Por quanto tempo o canto ainda o fortalece; no druida, quanto falta para cantar de novo. */ sung: number; /** Quanto aguenta ainda cada cristal do corpo dele; zero, partiu. */ gems: number[] }
 export interface Post extends Spot { readonly pack: string; readonly round: Round; /** Para onde ele olha enquanto espera. */ readonly look: number }
 /** Ainda não está na briga: espera no posto, volta para ele, ou acabou de se levantar nele. */
 export const calm = (f: Foe): boolean => f.state === 'vigia' || f.state === 'avisa' || f.state === 'retorna' || (f.state === 'nasce' && !!f.post);
@@ -238,9 +238,13 @@ export type GameEvent =
   /** O chute acertou e a mão dele ficou firme. */
   | { type: 'afiou' }
   /** As raízes saem do chão, e o prenderam; o druida cantou; e, morto ele, a árvore murchou. */
-  | { type: 'raizes'; x: number; z: number; radius: number } | { type: 'enraizou' } | { type: 'cantou'; foe: Foe; radius: number } | { type: 'murchou'; foe: Foe }
+  | { type: 'raizes'; x: number; z: number; radius: number; /** Quem as chamou é da água: o que sai do chão é ela. */ water: boolean } | { type: 'enraizou'; water: boolean } | { type: 'cantou'; foe: Foe; radius: number } | { type: 'murchou'; foe: Foe }
   /** Um cristal do corpo dele se partiu: qual, onde, e quantos sobram. E o sopro, um instante dele. */
   | { type: 'cristal'; foe: Foe; gem: number; left: number; x: number; y: number; z: number } | { type: 'sopro'; foe: Foe }
+  /** Quem vive na bacia ficou sem água, e sobe na pedra; e a água voltou. */
+  | { type: 'encalhou'; foe: Foe } | { type: 'mergulhou'; foe: Foe }
+  /** O golpe caiu na água em volta dele, e não nele. */
+  | { type: 'abafou'; foe: Foe }
   /** A corrida Lúmen acendeu. */
   | { type: 'lumen' }
   /** A vazante levou as pernas dele. */
@@ -443,7 +447,7 @@ export class Fight {
     this.tie(dt);
     for (const f of this.foes) this.moveFoe(f, dt);
     this.separate();
-    this.foes = this.foes.filter((f) => f.state !== 'morto' || f.t < FALL);
+    this.foes = this.foes.filter((f) => f.state !== 'morto' || f.t < (FOES[f.kind].swims ? 3.5 : FALL));
     if (this.boss) this.moveBoss(this.boss, dt);
     this.danger(dt);
     this.story(dt);
@@ -1420,7 +1424,8 @@ export class Fight {
 
   /** Quem tem cristais no corpo: o golpe vai para o mais perto de quem bate, e o corpo só leva a casca dele. Devolve quanto o corpo leva. */
   private chip(t: Foe, damage: number): number {
-    const { gems } = FOES[t.kind];
+    const { gems, swims } = FOES[t.kind];
+    if (swims && !t.dry) { this.events.push({ type: 'abafou', foe: t }); return Math.max(1, Math.round(damage * swims)); }
     if (!gems || !t.gems.some((v) => v > 0)) return damage;
     const dx = this.hero.x - t.x, dz = this.hero.z - t.z, side = dx * Math.cos(t.heading) - dz * Math.sin(t.heading), front = dx * Math.sin(t.heading) + dz * Math.cos(t.heading), far = (i: number) => Math.hypot(gems.at[i]![0] - side, gems.at[i]![2] - front);
     const near = t.gems.map((_, i) => i).filter((i) => t.gems[i]! > 0).sort((a, b) => far(a) - far(b))[0]!;
@@ -1721,10 +1726,10 @@ export class Fight {
         const lock = b.from * 0.4;
         if (f.t >= lock && was < lock) { f.spot = { x: h.x, z: h.z }; this.events.push({ type: 'alvo', ...f.spot, radius: b.radius!, time: b.from - lock }); }
         if (f.t >= b.from && was < b.from && f.spot) {
-          this.events.push({ type: 'raizes', ...f.spot, radius: b.radius! });
+          this.events.push({ type: 'raizes', ...f.spot, radius: b.radius!, water: k.touch === 'mare' });
           const before = h.life;
           if (distance(f.spot, h) < b.radius! + HERO.radius * 0.5) this.strike(this.force(f), toward(f, h), f, true);
-          if (h.life > 0 && h.life < before) { h.snare = SNARE.time; this.events.push({ type: 'enraizou' }); }
+          if (h.life > 0 && h.life < before) { h.snare = SNARE.time; this.events.push({ type: 'enraizou', water: k.touch === 'mare' }); }
         }
       } else if (b.shape === 'cauda') {
         // Pega em volta, menos à frente dele: lá está a cabeça.
@@ -1780,9 +1785,41 @@ export class Fight {
       }
     }
     f.speed = speed;
+    if (k.swims) { this.swim(f, dt); return; }
     const to = this.settle(before, { x: before.x + dx, z: before.z + dz }, k.radius);
     f.x = to.x;
     f.z = to.z;
+  }
+
+  /** Quem vive na bacia não anda: segue a beira por dentro, de frente para o herói. Sem água, sobe na pedra onde estava, e só desce quando ela volta. */
+  private swim(f: Foe, dt: number): void {
+    const h = this.hero, { land } = this.place, awake = f.state !== 'morto' && f.state !== 'nasce';
+    if (awake && land?.dry && !f.dry) {
+      if (calm(f)) this.rouse(f.post!.pack);
+      Object.assign(f, { dry: true, spot: land.berth!(h), open: land.left!, posture: 0, blow: 0 });
+      this.shift(f, 'aparado');
+      this.events.push({ type: 'encalhou', foe: f });
+    } else if (f.dry && !land?.dry) {
+      f.dry = false;
+      f.spot = null;
+      if (awake) {
+        f.rest = 0.8;
+        this.shift(f, 'anda');
+        this.events.push({ type: 'mergulhou', foe: f });
+        // A água volta de uma vez, e empurra quem ficou colado nele.
+        if (distance(f, h) < FOES[f.kind].radius + 2.6) this.strike(FOES[f.kind].damage * 0.6, toward(f, h), f, true);
+        const post = f.post, mates = this.foes.filter((o) => o !== f && o.state !== 'morto' && o.post?.pack === post?.pack).length;
+        if (post && f.life < f.most * TIDE_CALL.below) for (let i = mates; i < Math.min(TIDE_CALL.most, mates + 2); i++) {
+          const a = toward(f, h) + (i % 2 ? 1.9 : -1.9), at = land!.stand({ x: h.x + Math.sin(a) * 4, z: h.z + Math.cos(a) * 4 }, FOES.atlante.radius), o = this.spawn('atlante', at);
+          Object.assign(o, { life: this.full('atlante', post.round.life), most: this.full('atlante', post.round.life), post: { ...post, ...at }, hunt: 0 });
+        }
+      }
+    }
+    if (f.state === 'morto') return;
+    const home = f.state === 'vigia' || f.state === 'retorna' || f.state === 'nasce', to = f.dry ? f.spot! : home && f.post ? f.post : land?.berth?.(h) ?? f, left = distance(f, to), hold = !f.dry && f.state !== 'anda' && f.state !== 'retorna' && f.state !== 'avisa';
+    const go = hold ? 0 : Math.min(left, (f.dry ? 10 : FOES[f.kind].speed) * dt);
+    if (left > 1e-3) { f.x += ((to.x - f.x) / left) * go; f.z += ((to.z - f.z) / left) * go; }
+    f.speed = go / dt;
   }
 
   /**
@@ -1805,6 +1842,8 @@ export class Fight {
       if (away > 6) return away < 9 && roll < (bare ? 0.35 : 0.6) ? DRAGON_BLOWS.sopro : DRAGON_BLOWS.carga;
       return close ? (roll < 0.52 ? DRAGON_BLOWS.garra : roll < 0.8 ? DRAGON_BLOWS.baque : DRAGON_BLOWS.sopro) : 0;
     }
+    // Na bacia: perto, morde ou cai de peito; longe, o jato, ou a água debaixo de quem foge.
+    if (f.kind === 'leviata') { const roll = this.roll(); return close ? (roll < 0.45 ? LEVIATHAN_BLOWS.mordida : roll < 0.8 ? LEVIATHAN_BLOWS.queda : LEVIATHAN_BLOWS.jato) : away < 9 && roll < 0.6 ? LEVIATHAN_BLOWS.jato : LEVIATHAN_BLOWS.jorro; }
     // Quem canta escolhe pela falta: canta quando há quem ouvir, chama a raiz de longe, e de perto usa o cajado.
     if (f.kind === 'druida') return f.sung <= 0 && this.choir(f, CHOIR).length ? 2 : away > FOES.druida.more![0]!.near! && away < FOES.druida.more![0]!.far! ? 1 : 0;
     return (FOES[f.kind].more ?? []).findIndex((b) => away > (b.near ?? 0) && away < (b.far ?? 99) && (b.often === undefined || (close && this.roll() < b.often))) + 1;
@@ -1847,12 +1886,13 @@ export class Fight {
       for (let j = i + 1; j < alive.length; j++) {
         const b = alive[j]!, d = distance(a, b), { clan } = FOES[a.kind], need = ra + FOES[b.kind].radius + (clan === FOES[b.kind].clan ? LONG[clan] ?? 0.28 : 0.28);
         if (d >= need || d === 0) continue;
+        if (FOES[a.kind].swims || FOES[b.kind].swims) continue;
         const half = (need - d) / 2, x = ((b.x - a.x) / d) * half, z = ((b.z - a.z) / d) * half;
         a.x -= x; a.z -= z; b.x += x; b.z += z;
       }
       const d = distance(a, this.hero), need = ra + HERO.radius;
       // O dragão correndo não para em ninguém: quem sai do lugar é ele.
-      if (d < need && d > 0 && FOES[a.kind].chief && a.state === 'golpe' && blowOf(a).shape === 'carga') { Object.assign(this.hero, this.settle(this.hero, { x: a.x - ((a.x - this.hero.x) / d) * need, z: a.z - ((a.z - this.hero.z) / d) * need }, HERO.radius)); continue; }
+      if (d < need && d > 0 && (FOES[a.kind].swims || (FOES[a.kind].chief && a.state === 'golpe' && blowOf(a).shape === 'carga'))) { Object.assign(this.hero, this.settle(this.hero, { x: a.x - ((a.x - this.hero.x) / d) * need, z: a.z - ((a.z - this.hero.z) / d) * need }, HERO.radius)); continue; }
       if (d < need && d > 0 && this.hero.act?.kind !== 'investida') { a.x += ((a.x - this.hero.x) / d) * (need - d); a.z += ((a.z - this.hero.z) / d) * (need - d); }
     }
   }
@@ -2039,7 +2079,7 @@ export class Fight {
       if (mine.length) { if (away > ROUND.hide && mine.every(calm)) this.foes = this.foes.filter((f) => !mine.includes(f)); continue; }
       if (away > ROUND.show || this.clock < (this.fallen.get(p.id) ?? 0)) continue;
       for (const [kind, dx, dz] of p.foes) {
-        const at = land?.stand({ x: p.x + dx, z: p.z + dz }, FOES[kind].radius) ?? { x: p.x + dx, z: p.z + dz }, look = Math.hypot(dx, dz) > 0.2 ? Math.atan2(dx, dz) : Math.PI / 4;
+        const at = (FOES[kind].swims ? null : land?.stand({ x: p.x + dx, z: p.z + dz }, FOES[kind].radius)) ?? { x: p.x + dx, z: p.z + dz }, look = Math.hypot(dx, dz) > 0.2 ? Math.atan2(dx, dz) : Math.PI / 4;
         const f = this.spawn(kind, at);
         Object.assign(f, { life: this.full(kind, r.life), most: this.full(kind, r.life), gems: f.gems.map(() => FOES[kind].gems!.life * this.full(kind, r.life)), heading: look, post: { ...at, pack: p.id, round: r, look } });
       }

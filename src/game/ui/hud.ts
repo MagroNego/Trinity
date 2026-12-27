@@ -126,6 +126,7 @@ export class Hud {
       else if (e.type === 'limpou') this.tell(`grupo em ${e.time.toFixed(1).replace('.', ',')} s, volta em ${e.back} s`, 3.2);
       else if (e.type === 'bebeu') { if (!e.left) this.tell('acabaram os frascos: Firmina vende no Refúgio', 3.5); else if (e.left === FLASK.few) this.tell(`restam ${e.left} frascos`, 2.6); }
       else if (e.type === 'naoBebeu') { const p = this.powers.find((o) => o.id === 'frasco'); if (p) p.deny = 1; if (e.why === 'vazio') this.tell('sem frascos: Firmina vende no Refúgio', 2.4); else if (e.why === 'cheia') this.tell('a lua já está cheia'); }
+      else if (e.type === 'encalhou') this.shout('Encalhado');
       else if (e.type === 'gelou' || e.type === 'enraizou') this.shout('Passo preso');
       else if (e.type === 'cristal') { if (FOES[e.foe.kind].chief) this.shout(e.left ? 'Cristal partido' : 'Sem proteção'); }
       else if (e.type === 'murchou') this.shout('O canto parou');
@@ -356,6 +357,7 @@ export class Hud {
     if (f.place.ring) return f.since < 6 ? `suba até a porta acesa\n${key('falar')} pular a subida` : '';
     if (f.door && !f.near) return f.door.after && !f.won.has(f.door.after) ? 'o gelo tapa os degraus\nquem o segura está no lago' : `${key('falar')} ${ENTER[f.door.to]}`;
     if (f.near === 'arca' || f.near?.startsWith('bau')) return this.emptied(chestAt(f.near, f.place.id)) ? 'a arca está vazia' : `${key('falar')} abrir a arca`;
+    if (f.near?.startsWith('comporta')) return `${key('falar')} girar a comporta`;
     if (f.near && TOUCH[f.near]) return f.hero.act?.kind === 'coleta' || (f.near === 'arvore' && f.place.freed?.()) || (f.near === 'seco' && f.place.freed?.('chuva')) || (f.near === 'degelo' && f.place.freed?.('neve')) ? '' : `${key('falar')} ${TOUCH[f.near]}`;
     if (f.seat && !(f.stage === 'refugio' && f.near)) return `${key('falar')} sentar e descansar`;
     if (f.stage === 'refugio') { const p = f.near ? FOLK[f.near as NeighborId] : null; return p ? `<span class="gotica quem">${p.name}</span>\n${key('falar')} ${p.ask}` : f.since > 3 && f.since < 11 && f.place.haven ? 'chegue perto de alguém para falar' : ''; }

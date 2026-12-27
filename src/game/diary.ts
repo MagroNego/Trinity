@@ -171,6 +171,16 @@ export const PAGES: readonly Page[] = [
     tale: 'O avô de Bastião fugiu de uma árvore que andava. Ninguém acreditou, nem ele. Cinquenta anos depois a bota apareceu na beira da mata, com raiz saindo pelo cano.', close: 'As mais velhas não correm. Também não erram.', task: 'Derrube dez árvores que andam no Coração da Mata, a oeste da Mata do Coro.',
     goal: { fell: 'arvore', n: 10, at: 'coracao' }, where: 'coracao', pay: { coins: 2200, sparks: 9000 },
   },
+  {
+    id: 'escamas', art: 'escama', title: 'Quem morava no riacho', by: 'bastiao', after: ['couro', 'gota'], ask: 'Tem gente de escama na cisterna. Escama não enferruja, e eu tenho uma ideia. Doze. Se eles pedirem para conversar, conversa.', thanks: 'Leve, não é? Experimenta molhar. Isso. Agora fica ouvindo.',
+    tale: 'Bastião ouviu falar de gente com escama na cisterna. Perguntou se eram perigosos. Eu disse que tinham enterrado o riacho com eles dentro. Ele ficou calado, e depois disse doze.', close: 'Nenhum pediu para conversar. Eu também não puxei assunto.', task: 'Traga doze escamas de atlante a Bastião. Eles moram na Cisterna Afogada, e mais embaixo dela, atrás do ralo do tanque.',
+    goal: { bring: 'escama', n: 12 }, where: 'cisterna', pay: { coins: 520, sparks: 1500, opens: ['escamada'] },
+  },
+  {
+    id: 'nascente', art: 'concha', title: 'A sede da água', by: 'firmina', after: ['escamas'], ask: 'A água do poço anda com gosto de ferro, e hoje veio um dente no balde. Um dente, do tamanho da minha mão. Vai ver de onde ela vem.', thanks: 'Bebe. Viu? Só água. Guarda o dente, dá sorte.',
+    tale: 'A água do Refúgio vem de baixo, e embaixo alguma coisa aprendeu a ter fome. Firmina achou um dente no balde. Lavou, secou e pôs na janela.', close: 'Sem água ele é só um bicho grande numa pedra. Demorei a entender isso.', task: 'Vença o leviatã na nascente, no fundo da Cisterna. A água o protege: as duas comportas a mandam embora.',
+    goal: { fell: 'leviata', n: 1 }, where: 'cisterna', pay: { coins: 1000, sparks: 3000 },
+  },
 ];
 export const pageOf = (id: string): Page | undefined => PAGES.find((p) => p.id === id);
 const free = (j: Journey, p: Page) => !j.diary.open.includes(p.id) && !j.diary.done.includes(p.id) && (p.after ?? []).every((a) => j.diary.done.includes(a));

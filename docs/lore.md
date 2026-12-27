@@ -49,6 +49,7 @@ Os **caídos** são soldados de outras dinastias que vieram buscar esses dons. N
 - **Árvores despertas.** De tanto ouvir cantiga sem poder dormir, aprenderam a andar. A única que dorme é a pelada, e é em volta dela que o coro canta.
 - **As que andam.** Cansaram de esperar o coro acabar e foram embora a pé. As mais novas correm; as mais velhas não correm, e também não erram.
 - **Os atlantes.** Moravam no riacho que a família enterrou para a colheita nunca ter sede. Ninguém os avisou da obra. O que levam na lança é a pressa dos outros.
+- **O leviatã.** A água da nascente alimentava uma terra inteira. Enterrada, ela aprendeu a ter fome.
 - **Os gigantes.** Cuidavam do pomar. Quando o chão subiu, subiram junto, e continuam podando.
 - **O Dragão de Adamantita.** Dormiu tanto encostado na pedra que a pedra cresceu nele. Os mineiros cavaram três anos atrás do outono, seguindo a raiz, e o veio que
   achavam ser ferro era o dorso dele. Venderam lascas a Bastião e foram embora sem saber. **Os bichos do veio** beberam da água que passa por ali.

@@ -33,7 +33,8 @@ import { ARTS } from './arts';
 import { MOVES } from './skills';
 import { BEAST_MATERIALS, beastOf } from '../models/beasts';
 import { sculpt } from '../models/dragon';
-import { loadDragon } from '../demo/model';
+import { sculptLeviathan } from '../models/leviathan';
+import { loadDragon, loadLeviathan } from '../demo/model';
 import type { Beast } from '../models/quadruped';
 import { FOE_KINDS } from './foes';
 import { AIR, blowOf, type Boss, BOSS, calm, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, LANES, lastCut, tallOf, PLUNGE, type Orders, PARRY, GATHER, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
@@ -154,7 +155,7 @@ const HEAD = 'DEF-head', crownOf = (root: Object3D): number => {
 interface FoeBody { /** Quanto o corpo está tombado, no ar. */ tip: number; puppet: Puppet | null; actor: Actor<FallenMoves> | null; /** Quem não é gente tem corpo próprio. */ beast: Beast | null; root: Object3D; foe: Foe | null; flash: number }
 
 export async function createGame(canvas: HTMLCanvasElement, width: number, height: number, build: Build = 'nobre', reached: (step: 2 | 3) => Promise<void> = async () => {}): Promise<Game> {
-  const [demo] = await Promise.all([createDemoScene(canvas, width, height, undefined, build), loadDragon().then(({ scene }) => sculpt(scene))]), { engine, model, hero, walker, arena } = demo;
+  const [demo] = await Promise.all([createDemoScene(canvas, width, height, undefined, build), loadDragon().then(({ scene }) => sculpt(scene)), loadLeviathan().then(({ scene }) => sculptLeviathan(scene))]), { engine, model, hero, walker, arena } = demo;
   // Tudo que a cena pôs no mundo, menos quem vai junto na viagem: o herói e as três luzes do céu.
   const traveling = new Set<Object3D>([hero.root, demo.sun, demo.sun.target, demo.fill, demo.fill.target, demo.sky]), home = engine.scene.children.filter((o) => !traveling.has(o));
   demo.setMood({ night: true, lamps: true, moon: true, shadows: true, torch: false, fog: false, rain: false });
@@ -213,7 +214,10 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   };
   let queen = chiefOf(VALKYRIE_GUARD), ladyFlash = 0, veiled = false;
   // Ela é grande e fica entre ele e a câmera; justo nos golpes dela, sem o vulto, não se vê para onde desviar.
-  const veil = (on: boolean) => { if (on !== veiled) engine.through(hero.root, (veiled = on) ? [queen.root] : [], 'vulto'); };
+  let behind: Object3D | null = null;
+  const veil = (on: boolean) => { if (on === veiled) return; behind = null; engine.through(hero.root, (veiled = on) ? [queen.root] : [], 'vulto'); };
+  /** O mesmo com quem é grande e anda solto: dragão, leviatã, gigante. */
+  const shade = (root: Object3D | null) => { if (root === behind || veiled) return; behind = root; engine.through(hero.root, root ? [root] : [], 'vulto'); };
   /** Põe em cena o chefe do lugar, com as cores e o elemento dele. Sem chefe, o frio do portão é o de sempre. */
   const crown = (guard: Guardian | null) => {
     veil(false);
@@ -393,8 +397,12 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         break;
       }
       case 'alvo': effects.warnCircle(e.x, e.z, e.radius, e.time); break;
-      case 'raizes': effects.roots(e.x, e.z, e.radius); break;
-      case 'enraizou': effects.burst('viceja', h.x, 0, h.z, 0, 0.8); break;
+      case 'raizes': if (e.water) effects.geyser(e.x, e.z, e.radius); else effects.roots(e.x, e.z, e.radius); break;
+      case 'enraizou': effects.burst(e.water ? 'respingo' : 'viceja', h.x, 0, h.z, 0, e.water ? 3 : 0.8); break;
+      // Na água o golpe se perde; fora dela, o bicho inteiro na pedra. E quando ela volta, volta toda.
+      case 'abafou': effects.burst('respingo', e.foe.x + (h.x - e.foe.x) * 0.5, 0.2, e.foe.z + (h.z - e.foe.z) * 0.5, 0, 2.4); break;
+      case 'encalhou': effects.burst('poeira', e.foe.x, 0, e.foe.z, 0, 2.4); effects.geyser(e.foe.x, e.foe.z, 1.6); effects.shake = Math.max(effects.shake, 0.2); break;
+      case 'mergulhou': effects.geyser(e.foe.x, e.foe.z, 2.6); effects.ring('gelo', e.foe.x, e.foe.z, 4.4, 0.6); effects.shake = Math.max(effects.shake, 0.22); break;
       case 'cantou': {
         effects.burst('canto', e.foe.x, 0, e.foe.z);
         effects.flash('#a8e07a', e.foe.x, 2, e.foe.z, 12, 0.6);
@@ -405,13 +413,13 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       // O dragão avisa no chão por onde vem: em volta, na cauda; em faixa, no sopro e na corrida.
       case 'bote': {
         const f = e.foe, b = blowOf(f), alive = () => f.state === 'golpe' && f.t < b.from;
-        if (f.kind !== 'dragao') break;
+        if (!FOES[f.kind].chief) break;
         if (b.shape === 'cauda') effects.warnCircle(f.x, f.z, b.reach, b.from);
         else if (b.shape === 'sopro') effects.warnLane(f, 1.6, () => b.reach, b.from, alive);
         else if (b.shape === 'carga') effects.warnLane(f, FOES[f.kind].radius + 0.2, () => b.run!, b.from, alive);
         break;
       }
-      case 'sopro': effects.spark('sopro', e.foe.x + Math.sin(e.foe.heading) * 4.3, demo.ground.y + 1.9, e.foe.z + Math.cos(e.foe.heading) * 4.3, e.foe.heading); effects.shake = Math.max(effects.shake, 0.03); break;
+      case 'sopro': { const jet = e.foe.kind === 'leviata', far = jet ? 3.2 : 4.3; effects.spark(jet ? 'jato' : 'sopro', e.foe.x + Math.sin(e.foe.heading) * far, demo.ground.y + (jet ? 2.1 : 1.9), e.foe.z + Math.cos(e.foe.heading) * far, e.foe.heading); effects.shake = Math.max(effects.shake, 0.03); break; }
       case 'cristal': effects.spark('cristal', e.x, demo.ground.y + e.y, e.z); effects.flash('#7ff5d8', e.x, e.y, e.z, e.left ? 18 : 34, e.left ? 0.35 : 0.8); effects.shake = Math.max(effects.shake, e.left ? 0.11 : 0.2); if (!e.left) effects.ring('lua', e.foe.x, e.foe.z, 6, 0.8); break;
       case 'trombou': effects.burst('poeira', e.foe.x + Math.sin(e.foe.heading) * 1.5, 0, e.foe.z + Math.cos(e.foe.heading) * 1.5, 0, 1.6); effects.shake = Math.max(effects.shake, FOES[e.foe.kind].chief ? 0.2 : 0.07); break;
       case 'pancada': effects.ring('gelo', e.x, e.z, e.radius); effects.burst('estilhaco', e.x, 0.1, e.z, 0, 1.3); effects.burst('poeira', e.x, 0, e.z, 0, 1.5); effects.flash(effects.tone, e.x, 1.2, e.z, 12, 0.35); effects.shake = Math.max(effects.shake, 0.13); break;
@@ -623,7 +631,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       root.visible = !!b.foe;
       if (!f || !b.foe) continue;
       b.flash = Math.max(0, b.flash - dt / 0.13);
-      const rise = f.state === 'nasce' ? Math.min(1, f.t / 0.75) : 1, gone = f.state === 'morto' ? Math.max(0, f.t - 0.55) / 0.9 : 0;
+      const rise = f.state === 'nasce' ? Math.min(1, f.t / 0.75) : 1, late = FOES[f.kind].swims ? 2.5 : 0.55, gone = f.state === 'morto' ? Math.max(0, f.t - late) / 0.9 : 0;
       root.position.set(f.x, f.y - (beast ? 0 : 1.7 * (1 - rise) ** 2), f.z);
       if (beast) beast.update(f, dt, fight.hero);
       else if (puppet && actor) {
@@ -769,6 +777,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   };
   const follow = (dt: number) => {
     const h = fight.hero, { camera } = engine, b = fight.boss, lord = b ? undefined : fight.lord ?? loom();
+    shade((lord && bodyOf(lord)?.root) ?? null);
     goal.set(h.x, 1 + 0.6 * demo.ground.y, h.z);
     // O quadro abre para onde a luta está, sem nunca perder o herói.
     if (b) { goal.lerp(aim.set(b.x, 3.6 * b.guard.size + b.y * (b.state === 'desce' ? 0 : 0.5), b.z), b.state === 'desce' ? 0.62 : 0.45); }

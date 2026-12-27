@@ -349,8 +349,11 @@ export class Sound {
       case 'sopro': if (e.foe.t < blowOf(e.foe).from + 0.05) this.tape(['ar-pesado', 1, 0.7], 1, side(e.foe)); break;
       case 'trombou': this.play('baque', 0.8, side(e.foe)); break;
       case 'gelou': case 'marulhou': this.play('gela', 0.9, 0); break;
-      case 'raizes': this.tape(['golpe-madeira', 1, 0.7], 1, side(e)); this.play('fenda', 0.5, side(e)); break;
-      case 'enraizou': this.play('folha', 0.9, 0); break;
+      case 'raizes': if (e.water) { this.splash(2.4, side(e)); this.play('baque', 0.6, side(e)); } else { this.tape(['golpe-madeira', 1, 0.7], 1, side(e)); this.play('fenda', 0.5, side(e)); } break;
+      case 'abafou': this.splash(0.8, side(e.foe)); break;
+      case 'encalhou': this.splash(2.6, side(e.foe)); this.tape(['dragao-ruge', 0.9, 0.7], 1, side(e.foe)); this.play('baque', 1, side(e.foe)); break;
+      case 'mergulhou': this.splash(3, side(e.foe)); this.tape(['dragao-ruge', 0.7, 0.86], 1, side(e.foe)); break;
+      case 'enraizou': if (e.water) this.splash(1.4, 0); else this.play('folha', 0.9, 0); break;
       case 'cantou': this.play('folha', 0.9, side(e.foe)); break;
       case 'murchou': this.tape(['arvore-geme', 1.1, 0.72], 1, side(e.foe)); this.play('folha', 0.8, side(e.foe)); break;
       case 'bebeu': this.play('gole', e.alone ? 0.35 : 0.9, 0); break;

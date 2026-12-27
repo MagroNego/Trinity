@@ -78,6 +78,10 @@ const BURSTS = {
   alma: { pool: 8, make: once({ count: 20, period: 1.5, steps: 16, glyphs: "*+.'", colors: BLUE, size: [0.7, 1.1], at: (q, t) => { const a = q(1) * 6.28, r = 0.15 + 0.5 * q(2), late = Math.max(0, (t - q(4) * 0.4) / 0.6); return [Math.cos(a) * r + 0.12 * Math.sin(t * 7 + q(3) * 6), 0.15 + q(3) * 0.4 + 2.2 * late, Math.sin(a) * r, late <= 0 ? 0 : Math.min(1, late * 5) * (1 - late ** 2) * 0.95]; } }) },
   // Água que salta do pé e cai de volta.
   respingo: { pool: 12, make: once({ count: 11, period: 0.52, glyphs: ".:o'*", colors: ['#f0fffb', '#b9e9de', '#86cfc4'], glow: 0.5, tint: 0.5, size: [0.6, 1], at: (q, t) => { const a = q(1) * 6.28, far = 0.16 + (0.14 + 0.36 * q(2)) * t, up = (0.55 + 0.75 * q(3)) * t - 1.5 * t * t; return [Math.cos(a) * far, Math.max(0, up), Math.sin(a) * far, up < 0 ? 0 : 0.95]; } }) },
+  // A água que o mareante e o leviatã chamam: uma coluna que rompe o chão, abre em cima e cai em volta.
+  jorro: { pool: 4, make: once({ count: 150, period: 1.25, steps: 20, glyphs: ".:oO*'", colors: ['#f0fffb', '#b9e9de', '#6fc7cf', '#3f8fa8'], glow: 0.65, tint: 0.4, size: [0.9, 1.7], at: (q, t) => { const a = q(1) * 6.28, late = Math.max(0, t - 0.16 * q(4)), up = 3.4 * (0.35 + 0.65 * q(3)) * Math.sin(Math.min(1, late * 1.5) * Math.PI) ** 0.8, far = (0.12 + 0.85 * q(2) ** 0.7) * (0.45 + 1.1 * late * late * 2.2); return [Math.cos(a) * far, Math.max(0, up), Math.sin(a) * far, late <= 0 ? 0 : Math.min(1, late * 12) * (1 - t ** 3)]; } }) },
+  // O jato do leviatã: água sob pressão, num fio que se abre no fim. Um punhado a cada décimo de segundo.
+  jato: { pool: 9, make: once({ count: 120, period: 0.6, steps: 12, glyphs: "oO*:.'", colors: ['#ffffff', '#cdf3ee', '#7fd0d6', '#3f8fa8'], size: [0.9, 1.9], full: 80, glow: 0.8, at: (q, t) => { const far = 0.1 + (2.2 + 8.2 * q(2)) * out(t, 1.8), a = (q(1) - 0.5) * (0.12 + 0.02 * far); return [Math.sin(a) * far, (q(3) - 0.5) * (0.12 + 0.05 * far) - 0.16 * far + 0.02 * far * far * 0.4, Math.cos(a) * far, Math.min(1, t * 9) * (1 - t ** 3)]; } }) },
   poeira: { pool: 8, make: once({ count: 22, period: 0.7, glyphs: ".,:o'", colors: ['#8f93a6', '#6f7488', '#b3b7c6'], glow: 0.55, tint: 0.4, size: [0.8, 1.2], at: (q, t) => { const a = q(1) * 6.28, far = 0.3 + (0.5 + 0.9 * q(2)) * out(t); return [Math.cos(a) * far, 0.08 + 0.45 * q(3) * out(t, 2), Math.sin(a) * far, (1 - t) * 0.8]; } }) },
   estilhaco: { pool: 14, make: once({ count: 18, period: 0.6, glyphs: "*+x'.", colors: COLD, size: [0.8, 1.3], turn: 0.9, at: (q, t) => { const a = q(1) * 6.28, far = 0.2 + (0.4 + 1.1 * q(2)) * out(t, 2); return [Math.cos(a) * far, 0.3 + (1.3 + 1.6 * q(3)) * t * 1.6 - 3.4 * t * t, Math.sin(a) * far, 1 - t ** 3]; } }) },
   // Fica no caminho da investida, soltando-se conforme ele passa.
@@ -553,6 +557,8 @@ export class Effects {
     this.run(1, (k) => { o.scale.set(size, size * Math.max(0.02, 1 - (1 - Math.min(1, k * 14)) ** 2), size); this.engine.look(o, { vanish: Math.max(0, k - 0.6) / 0.4, color: this.tone }); }, () => { o.visible = false; });
   }
 
+  /** A água que rompe o chão, para quem não é da mata. */
+  geyser(x: number, z: number, radius: number): void { this.burst('jorro', x, 0, z, 0, radius); this.ring('lua', x, z, radius, 0.5); for (let k = 0; k < 6; k++) this.burst('respingo', x + Math.cos(k) * radius * 0.7, 0.05, z + Math.sin(k) * radius * 0.7, 0, 2.6); this.shake = Math.max(this.shake, 0.09); }
   /** As raízes que o druida chamou: rompem o chão de uma vez, seguram e voltam para baixo. */
   roots(x: number, z: number, radius: number): void {
     const o = this.take('raizes', rootBurst), size = radius / 1.05;

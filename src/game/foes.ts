@@ -4,7 +4,7 @@
 import type { FoeKind } from './place';
 
 /** A família: é dela que vem o jeito de lutar. */
-export type Clan = 'gente' | 'lobo' | 'cervo' | 'urso' | 'druida' | 'arvore' | 'atlante' | 'gigante' | 'dragao';
+export type Clan = 'gente' | 'lobo' | 'cervo' | 'urso' | 'druida' | 'arvore' | 'atlante' | 'gigante' | 'dragao' | 'leviata';
 /** O que um golpe deixa nele, conforme a terra: o gelo prende o passo, a brasa segue queimando, a chuva leva lua. */
 export type Touch = 'gelo' | 'brasa' | 'chuva' | 'mare';
 /**
@@ -33,6 +33,7 @@ export interface FoeDef extends Blow {
   /** Quão depressa ele se vira, em radianos por segundo. Sem isto, 5. */ readonly turn?: number;
   /** Chefe solto pelo mundo: tem a barra grande, a música de chefe, e não se dobra a golpe nenhum. */ readonly chief?: string;
   readonly gems?: Gems;
+  /** Vive numa bacia: não anda pelo chão. O número é quanto do dano passa enquanto há água em volta dele. */ readonly swims?: number;
 }
 /**
  * Cristais de adamantita no corpo. Enquanto sobra um, o corpo só leva `shell` do dano; o golpe vai inteiro para o cristal mais perto de quem bate, que
@@ -91,6 +92,24 @@ const DRAGON_MORE = [
 /** Os golpes dele pelo nome, na ordem de `more`; zero é a garra. */
 export const DRAGON_BLOWS = { garra: 0, baque: 1, cauda: 2, sopro: 3, carga: 4 } as const;
 
+/**
+ * O leviatã da nascente. Nada rente à beira, de frente para o herói, e a água leva quase todo golpe embora. Girar uma comporta o deixa sem ela: sobe na pedra e fica ali, aberto, até a
+ * bacia encher. De perto morde e cai de peito; de longe varre com o jato, ou chama a água para debaixo de quem foge.
+ */
+const LEVIATHAN = {
+  clan: 'leviata', tall: 5, chest: 2.4, tough: true, radius: 1.5, speed: 7.5, rest: 1.2, grit: 99, leash: 26, sight: 11.5, warn: 1.9, turn: 2.6, swims: 0.14,
+  reach: 4.8, arc: 0.5, from: 0.74, to: 0.9, end: 1.5, lunge: 0,
+} as const;
+const LEVIATHAN_MORE = [
+  { shape: 'baque', from: 1.2, to: 1.27, end: 2.2, reach: 0, arc: 0, lunge: 0, ahead: 3.4, radius: 3.2, near: 0, far: 6, damage: 62 },
+  { shape: 'sopro', from: 1.05, to: 2.5, end: 3.1, reach: 10.5, arc: 0.2, lunge: 0, near: 3, far: 10, damage: 20 },
+  { shape: 'raiz', from: 1.1, to: 1.15, end: 1.8, reach: 0, arc: 0, lunge: 0, radius: 2, near: 5, far: 24, damage: 40 },
+] as const satisfies readonly Blow[];
+/** Os golpes dele pelo nome; zero é a mordida. */
+export const LEVIATHAN_BLOWS = { mordida: 0, queda: 1, jato: 2, jorro: 3 } as const;
+/** Abaixo desta fração da vida, cada volta da água traz dois atlantes, até haver `most` de pé. */
+export const TIDE_CALL = { below: 0.55, most: 3 } as const;
+
 /** `lunge` é quanto ele avança no golpe. Depois de `grit` cortes seguidos ele para de recuar e revida: é hora de sair, aparar ou jogá-lo para cima. */
 export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
   guerreiro: { ...MAN, name: 'Guerreiro caído', life: 260, radius: 0.38, speed: 3.5, reach: 1.75, arc: 0.85, from: 0.4, to: 0.52, end: 1, damage: 15, rest: 0.8, lunge: 0.9, grit: 6 },
@@ -118,6 +137,7 @@ export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
   mareante: { ...DRUID, clan: 'atlante', name: 'Mareante', touch: 'mare', tall: 2.45, life: 420, damage: 12, speed: 3, more: [{ ...ROOTS, radius: 1.7, damage: 18 }] },
   // O das ilhas: poucos, e cada um é uma luta.
   gigante: { clan: 'gigante', name: 'Gigante do pomar', tall: 4.5, chest: 2.4, tough: true, life: 3600, radius: 0.95, speed: 2.5, reach: 3.9, arc: 0.75, from: 0.92, to: 1.04, end: 1.85, damage: 40, rest: 1.15, lunge: 0.8, grit: 99, turn: 3, more: [{ shape: 'baque', from: 1.2, to: 1.27, end: 2.3, reach: 0, arc: 0, lunge: 0, ahead: 2.3, radius: 3.2, near: 0, far: 4.8, often: 0.42, damage: 54 }] },
+  leviata: { ...LEVIATHAN, name: 'Leviatã da nascente', touch: 'mare', chief: 'a água aprendeu a ter fome', life: 19500, damage: 46, more: LEVIATHAN_MORE },
   arvore: { ...TREE, name: 'Árvore desperta', life: 1500, damage: 32, more: [{ ...STOMP, damage: 42 }] },
   andarilho: { ...STRIDER, name: 'Andarilho de casca', tall: 4.3, chest: 2.4, radius: 0.72, speed: 3.6, life: 1900, damage: 34, more: [{ ...TREAD, damage: 44 }, { ...MARCH, damage: 46 }] },
   anciao: { ...STRIDER, name: 'Ancião da mata', tall: 5.6, chest: 3, radius: 1, speed: 2.6, reach: 5, rest: 1.15, life: 4200, damage: 42, more: [{ ...TREAD, radius: 4.1, ahead: 1.9, far: 5.4, damage: 56 }] },
