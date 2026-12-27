@@ -22,14 +22,14 @@ button b { font: 400 4.2rem/1.15 "Pirata One", serif; } button:focus { color: #f
 const style = document.createElement('style');
 style.textContent = CSS;
 document.head.append(style);
-const NAMES: Readonly<Record<string, string>> = { cinema: 'cinema', equilibrado: 'equilibrado', leve: 'leve', cheia: 'tela cheia', janela: 'janela' };
-const SETS = { quality: ['cinema', 'equilibrado', 'leve'], screen: ['cheia', 'janela'] } as const;
+const NAMES: Readonly<Record<string, string>> = { cinema: 'cinema', fluido: '144 Hz', equilibrado: 'equilibrado', leve: 'leve', cheia: 'tela cheia', janela: 'janela' };
+const SETS = { quality: ['cinema', 'fluido', 'equilibrado', 'leve'], screen: ['cheia', 'janela'] } as const;
 
 void Promise.all([bridge.estado(), document.fonts.load(`40px ${FACE}`), document.fonts.load('16px "Letra do mundo"')]).then(([state]) => {
   const chosen: Choice = { quality: state.quality, screen: state.screen }, nav = document.querySelector('nav')!, card = document.querySelector('.placa')!;
   const atlas = (w: number, h: number) => new GlyphAtlas({ cellWidth: w, cellHeight: h, samplesX: 5, samplesY: 8, weight: 'heavy' });
   // A folha só pede à engine o tamanho das letras.
-  const skin = new Skin({ layers: { scenery: { atlas: atlas(8, 13) }, character: { atlas: atlas(4, 7) } } } as unknown as AsciiEngine, document.querySelector<HTMLElement>('#ui')!), look = LOOKS.lua;
+  const skin = new Skin({ layers: { scenery: { atlas: atlas(8, 13) }, detail: { atlas: atlas(4, 7) } } } as unknown as AsciiEngine, document.querySelector<HTMLElement>('#ui')!), look = LOOKS.lua;
   const row = (name: string, value: () => string, go: (d: 1 | -1) => void) => {
     const b = document.createElement('button'), write = () => { b.innerHTML = `<b>${name}</b><span>${value()}</span>`; };
     b.onclick = () => { go(1); write(); };

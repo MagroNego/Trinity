@@ -243,6 +243,46 @@ function pan(size: string, moves: [number, number][], mood = 'limpo') {
   return worst;
 }
 
+/** A mesma sequência de câmera com e sem revezamento: a maior fração de pixels diferentes num quadro, no miolo da tela e perto da beira. */
+function relay(moves: [number, number][], mood = 'limpo') {
+  const { engine } = stage, { camera } = engine, before = { ...engine.optics }, start = camera.target.clone();
+  stage.setMood(parseMood(mood));
+  engine.weather.time = 4.2;
+  engine.setCell(CELL_OPTIONS.find((o) => o.key === 'm')!.cell);
+  stage.hideBehindRock(false);
+  camera.pixelsPerUnit = 205;
+  Object.assign(engine.optics, { glow: 0.8, reflections: 1, shafts: 1, halos: 0.6, blur: 0.2, motion: 0, mix: 0 });
+  const yaw = camera.yaw, pitch = camera.pitch, s = 1 / camera.pixelsPerUnit, run = (on: boolean) => {
+    engine.relay = on;
+    engine.layers.scenery.invalidateHistory(); engine.layers.detail.invalidateHistory(); engine.layers.character.invalidateHistory();
+    stage.walkCamera(0);
+    engine.render();
+    return moves.map(([dx, dy]) => {
+      camera.target.x += (Math.cos(yaw) * dx - Math.sin(yaw) * Math.sin(pitch) * dy) * s;
+      camera.target.y += Math.cos(pitch) * dy * s;
+      camera.target.z += (-Math.sin(yaw) * dx - Math.cos(yaw) * Math.sin(pitch) * dy) * s;
+      const calls = { world: 0, light: 0 }, { scenery } = engine.layers, old = scenery.render;
+      scenery.render = (...a) => { calls.world++; return old.apply(scenery, a); };
+      engine.render();
+      delete (scenery as { render?: unknown }).render;
+      return { ...readCanvas(engine), world: calls.world };
+    });
+  };
+  const whole = run(false), half = run(true), band = 90;
+  engine.relay = false;
+  Object.assign(engine.optics, before);
+  camera.target.copy(start);
+  return half.map((h, n) => {
+    const w = whole[n]!, off = [0, 0], total = [0, 0];
+    for (let y = 0; y < h.h; y++) for (let x = 0; x < h.w; x++) {
+      const a = (y * h.w + x) * 4, edge = Math.min(x, y, h.w - 1 - x, h.h - 1 - y) < band ? 1 : 0;
+      total[edge]!++;
+      if (Math.abs(h.px[a]! - w.px[a]!) + Math.abs(h.px[a + 1]! - w.px[a + 1]!) + Math.abs(h.px[a + 2]! - w.px[a + 2]!) > 9) off[edge]!++;
+    }
+    return { world: h.world, inside: off[0]! / total[0]!, border: off[1]! / total[1]! };
+  });
+}
+
 /**
  * As duas defesas da oclusão, separadas: amostras do personagem atrás do cenário (passe de
  * cena) e células dele por cima de uma célula de cenário que está na frente (passe ASCII).
@@ -368,5 +408,5 @@ function glide(anchored: boolean, followed: boolean) {
 }
 
 declare global { interface Window { gpuTests: Record<string, (...a: never[]) => unknown>; gpuReady: boolean } }
-window.gpuTests = { parity, reconstruct, pan, occlusion, glide, rain, fog, pointLight, shadow, water, current, loose, shade, waterHue, bareMirror, ...depth };
+window.gpuTests = { parity, reconstruct, pan, relay, occlusion, glide, rain, fog, pointLight, shadow, water, current, loose, shade, waterHue, bareMirror, ...depth };
 window.gpuReady = true;

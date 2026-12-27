@@ -5,7 +5,7 @@ import { MAX_OBJECT } from './ascii/ids';
 import { AsciiLayer, type DepthCues, type Occluder } from './ascii/layer';
 import { createMaskPass } from './ascii/mask-pass';
 import { type Grade, NO_OPTICS, type Optics, OpticsPass } from './ascii/optics';
-import { GridCamera, type GridFrame } from './camera/grid-camera';
+import { DEPTH_STEP, GridCamera, type GridFrame } from './camera/grid-camera';
 import { MaterialLibrary } from './materials/library';
 import { createSilhouetteMaterial, createSurfaceMaterial, type LayerUniforms } from './materials/surface-material';
 import { FrameStats } from './metrics/frame-stats';
@@ -60,7 +60,11 @@ const CASTERS = 2;
 /** Células finas (de personagem e de detalhe) por lado da célula do cenário. */
 export const CHARACTER_RATIO = 2;
 /** Amostras da cena por célula, em cada camada. */
-const SAMPLES = { scenery: { x: 5, y: 8 }, fine: { x: 4, y: 6 } } as const;
+/** Revezando, quantas células do cenário são desenhadas além da tela, de cada lado: é o quanto a câmera pode andar num quadro. */
+const SPARE = 3;
+interface Held { x: number; y: number; step: number; key: string; of: Record<LayerName, AsciiLayer>; frame: GridFrame; small: GridFrame; raining: AsciiLayer | null; detailed: boolean; /** O trabalho do último quadro. */ turn: 'tudo' | 'mundo' | 'luz' }
+
+const SAMPLES = { scenery: { x: 5, y: 8 }, /** O mundo na letra fina toma a tela toda: com 24 amostras por letra a imagem era a mesma, e o quadro, um quarto mais caro. */ detail: { x: 3, y: 5 }, character: { x: 4, y: 6 } } as const;
 
 /** Alcance da sombra de canto, em unidades de mundo. */
 const REACH = { scenery: 0.34, detail: 0.13, character: 0.13 } as const;
@@ -132,6 +136,12 @@ export class AsciiEngine {
   /** @internal */
   layers!: Record<LayerName, AsciiLayer>;
 
+  /**
+   * Revezamento, para telas rápidas: num quadro o mundo é redesenhado; no outro, as sombras, os reflexos e o brilho. Os personagens, os efeitos
+   * soltos e a câmera andam em todos. Como a câmera é ortográfica e as letras são presas ao mundo, a parte que esperou só desliza, sem borrar e sem
+   * trocar de letra. O que se mexe no mundo, como água e folha, passa a andar na metade da taxa: ligue acima de uns 100 quadros por segundo.
+   */
+  relay = false;
   /** @internal Onde cada grade caiu no último quadro. */
   frames!: Record<LayerName, GridFrame>;
 
@@ -176,6 +186,8 @@ export class AsciiEngine {
   private height: number;
   private nextObjectId = 1;
   private viewKey = '';
+  /** O último desenho do mundo: onde a câmera estava, em pixels, e em que grades ele caiu. É o que o revezamento reaproveita. */
+  private held: Held | null = null;
   private lastAnchor: Object3D | null = null;
 
   constructor(options: AsciiEngineOptions) {
@@ -222,7 +234,7 @@ export class AsciiEngine {
     const kept = (name: LayerName, size: CellSize) => { const l = this.layers?.[name], same = l?.options.cellWidth === size.width && l.options.cellHeight === size.height; if (!same) l?.dispose(); return same ? l : null; };
     if (this.layers?.scenery.options.cellWidth !== w || this.layers.scenery.options.cellHeight !== h) { this.rainLayer?.dispose(); this.rainLayer = null; }
     const half = { width: w / CHARACTER_RATIO, height: h / CHARACTER_RATIO }, fine = (name: 'detail' | 'character', size: CellSize) => kept(name, size) ?? new AsciiLayer({
-      cellWidth: size.width, cellHeight: size.height, samplesX: SAMPLES.fine.x, samplesY: SAMPLES.fine.y,
+      cellWidth: size.width, cellHeight: size.height, samplesX: SAMPLES[name].x, samplesY: SAMPLES[name].y,
       weight: this.weight.character, threeLayer: THREE_LAYER[name], depthThreshold: 0.06,
     });
     this.layers = {
@@ -352,7 +364,7 @@ export class AsciiEngine {
     const { scenery, detail, character } = this.layers;
     const { cellWidth, cellHeight } = scenery.options, { cellWidth: fineWidth, cellHeight: fineHeight } = detail.options, { cellWidth: actorWidth, cellHeight: actorHeight } = character.options;
     const ppu = this.camera.pixelsPerUnit;
-    const frame = this.camera.align(this.width, this.height, cellWidth, cellHeight);
+    const view = this.camera.view(this.width, this.height);
     // Zoom ou giro mudam o que cada célula de mundo significa: o histórico não vale mais.
     const viewKey = `${ppu}|${this.camera.yaw}|${this.camera.pitch}`;
     if (viewKey !== this.viewKey) {
@@ -371,19 +383,25 @@ export class AsciiEngine {
     this.scene.matrixWorldAutoUpdate = false; // já está em dia; são várias passadas por quadro
     this.casters.length = this.swarms.length = 0;
     this.detailed = false;
-    const view = this.camera.view(this.width, this.height);
-    this.lights.collect(this.scene, view, this.inspect);
+    // De quem é a vez. Sem um desenho anterior que sirva, os dois trabalhos caem no mesmo quadro.
+    const now = { x: Math.round(view.center.dot(view.right) * ppu), y: Math.round(view.center.dot(view.up) * ppu), step: Math.round(view.center.dot(view.back) / DEPTH_STEP) };
+    const relay = this.relay && this.optics.mix === 0, old = relay ? this.slide(now) : null, world = !old || old.turn === 'luz', light = !old || !world;
+    // As luzes e o mapa de sombra delas andam juntos: a ordem delas na lista é a do mapa.
+    if (light) this.lights.collect(this.scene, view, this.inspect);
+    else this.scene.traverseVisible((o) => { if ((o as Mesh).material || (o as LooseGlyphs).isLooseGlyphs) this.inspect(o); });
+    if (!world) this.detailed = old!.detailed;
     this.lights.collectContacts(this.contacts, view);
     this.weather.update(this.materials);
-    this.castShadows();
+    if (light) this.castShadows();
 
     this.occlusion.character.uRim.value = this.depth.rim;
     this.occlusion.scenery.uCellWorld.value.set(cellWidth / ppu, cellHeight / ppu);
     this.occlusion.detail.uCellWorld.value.set(fineWidth / ppu, fineHeight / ppu);
     this.occlusion.character.uCellWorld.value.set(actorWidth / ppu, actorHeight / ppu);
     const pass = { renderer: this.renderer, scene: this.scene, camera: this.camera.object, pixelsPerUnit: ppu, library: this.materials };
-    scenery.render({ ...pass, frame, cues: this.cues('scenery'), occluder: null });
-    const raining = this.renderRain(frame); // antes de a câmera ir para as grades finas
+    const spare = relay ? SPARE : 0, frame = world ? this.camera.align(this.width, this.height, cellWidth, cellHeight, null, spare) : old!.frame;
+    if (world) scenery.render({ ...pass, frame, cues: this.cues('scenery'), occluder: null });
+    const raining = world ? this.renderRain(frame) : old!.raining; // antes de a câmera ir para as grades finas
     const behind = (name: 'detail' | 'character', own: GridFrame, layer = scenery, grid = frame): Occluder => {
       const occluder = { layer, shift: { x: grid.x.offset - own.x.offset, y: grid.y.offset - own.y.offset } };
       if (layer !== scenery) return occluder;
@@ -392,8 +410,8 @@ export class AsciiEngine {
       this.layers[name].samplesTo(occluder, o.uOccluderScale.value as Vector2, o.uOccluderShift.value as Vector2);
       return occluder;
     };
-    const small = this.camera.align(this.width, this.height, fineWidth, fineHeight);
-    if (this.detailed) detail.render({ ...pass, frame: small, cues: this.cues('detail'), occluder: behind('detail', small) });
+    const small = world ? this.camera.align(this.width, this.height, fineWidth, fineHeight, null, spare * CHARACTER_RATIO) : old!.small;
+    if (!world) { /* o do quadro anterior serve */ } else if (this.detailed) detail.render({ ...pass, frame: small, cues: this.cues('detail'), occluder: behind('detail', small) });
     else detail.skip();
     const anchor = this.characterAnchor && ANCHOR.setFromMatrixPosition(this.characterAnchor.matrixWorld);
     const actor = this.camera.align(this.width, this.height, actorWidth, actorHeight, anchor);
@@ -403,6 +421,7 @@ export class AsciiEngine {
     });
     this.scene.matrixWorldAutoUpdate = true;
     this.frames = { scenery: frame, detail: small, character: actor };
+    if (world) this.held = { ...now, key: this.heldKey(), of: this.layers, frame, small, raining, detailed: this.detailed, turn: old ? 'mundo' : 'tudo' }; else this.held!.turn = 'luz';
 
     this.mask ??= new WebGLRenderTarget(1, 1, { count: 2, type: UnsignedByteType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false });
     this.mask.textures[1]!.type = HalfFloatType;
@@ -444,7 +463,9 @@ export class AsciiEngine {
     u.uActorCell.value.set(actorWidth, actorHeight);
     u.uDetailOffset.value.set(small.x.offset, small.y.offset);
     u.uActorOffset.value.set(actor.x.offset, actor.y.offset);
-    const wide = this.lookThrough(view, this.mask.texture);
+    const wide = light ? this.lookThrough(view, this.mask.texture) : this.tint();
+    if (light) this.lit = { x: frame.x.cell, y: frame.y.cell };
+    u.uLate.value.set(frame.x.cell - this.lit.x, frame.y.cell - this.lit.y);
     // Os glifos das grades cabem numa textura só; ela é refeita quando a célula muda ou a grade grande entra.
     if (this.sheet?.of !== scenery || this.sheet.actor !== character || this.sheet.wide !== wide) {
       this.sheet?.texture.dispose();
@@ -460,12 +481,31 @@ export class AsciiEngine {
     this.stats.end();
   }
 
-  /** Luz e lente deste quadro, e a cor geral, para a composição. Devolve o atlas da grade grande, se ela entrou. */
-  private lookThrough(view: ReturnType<GridCamera['view']>, mask: Texture): GlyphAtlas | null {
-    const { optics: o, grade, frames, passed } = this, { scenery, detail, character } = this.layers, u = this.compose.uniforms, ppu = this.camera.pixelsPerUnit;
+  /** O último desenho do mundo, já no lugar em que a câmera está agora; `null` se ele não cobre mais a tela. */
+  private slide(now: { x: number; y: number; step: number }): Held | null {
+    const h = this.held;
+    if (!h || h.of !== this.layers || h.key !== this.heldKey() || h.step !== now.step) return null;
+    const { scenery, detail } = this.layers, moved = (f: GridFrame): GridFrame => ({ x: { ...f.x, offset: f.x.offset + now.x - h.x }, y: { ...f.y, offset: f.y.offset + now.y - h.y } });
+    const frame = moved(h.frame), small = moved(h.small), fits = (f: GridFrame, l: AsciiLayer) => f.x.offset >= 0 && f.y.offset >= 0 && f.x.offset + this.width <= f.x.count * l.options.cellWidth && f.y.offset + this.height <= f.y.count * l.options.cellHeight;
+    return fits(frame, scenery) && fits(small, detail) ? { ...h, frame, small } : null;
+  }
+  private heldKey(): string { return `${this.viewKey}|${this.width}x${this.height}`; }
+  /** A grade do cenário em que a luz e os reflexos foram feitos. */
+  private lit = { x: 0, y: 0 };
+
+  /** A cor geral do quadro. */
+  private tint(): null {
+    const { grade } = this, u = this.compose.uniforms;
     u.uTone.value.set(grade.saturation, grade.contrast);
     u.uLight.value.copy(grade.light);
     u.uShadow.value.copy(grade.shadow);
+    return null;
+  }
+
+  /** Luz e lente deste quadro, e a cor geral, para a composição. Devolve o atlas da grade grande, se ela entrou. */
+  private lookThrough(view: ReturnType<GridCamera['view']>, mask: Texture): GlyphAtlas | null {
+    const { optics: o, frames, passed } = this, { scenery, detail, character } = this.layers, u = this.compose.uniforms, ppu = this.camera.pixelsPerUnit;
+    this.tint();
     const x = view.center.dot(view.right) * ppu, y = view.center.dot(view.up) * ppu, dt = this.weather.time - passed.time;
     // Um salto da câmera (outro lugar) não é velocidade.
     const steps = dt > 0 && dt < 0.2 ? dt * 60 : 1, jump = Math.hypot(x - passed.x, y - passed.y) / steps > 160, still = !passed.valid || jump;

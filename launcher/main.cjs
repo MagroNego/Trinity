@@ -11,7 +11,7 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 for (const s of ['disable-component-update', 'disable-background-networking', 'disable-domain-reliability', 'no-pings']) app.commandLine.appendSwitch(s);
 if (!app.requestSingleInstanceLock()) app.quit();
 
-const CHOICES = { quality: ['leve', 'equilibrado', 'cinema'], screen: ['cheia', 'janela'] };
+const CHOICES = { quality: ['leve', 'equilibrado', 'cinema', 'fluido'], screen: ['cheia', 'janela'] };
 const place = () => join(app.getPath('userData'), 'launcher.json');
 const fresh = { quality: 'cinema', screen: 'cheia' };
 function load() {

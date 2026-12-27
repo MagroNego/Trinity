@@ -59,6 +59,15 @@ describe('imagem final', () => {
   }, 60_000);
 });
 
+it('revezando, o mundo é desenhado em metade dos quadros, e a imagem é a mesma', async () => {
+  const moves = [[3, 0], [7, -3], [-9, 5], [0, 0], [11, 11], [-14, 2], [6, -12], [400, 0], [2, 1], [5, 0]];
+  const r = await call<{ world: number; inside: number; border: number }[]>('relay', moves);
+  // O salto de 400 pixels passa da folga: ali os dois trabalhos caem no mesmo quadro, e a conta recomeça.
+  expect(r.map((f) => f.world)).toEqual([0, 1, 0, 1, 0, 1, 0, 1, 0, 1]);
+  expect(Math.max(...r.map((f) => f.inside)), JSON.stringify(r)).toBeLessThan(0.002);
+  expect(Math.max(...r.map((f) => f.border)), JSON.stringify(r)).toBeLessThan(0.02);
+}, 60_000);
+
 it('personagem respeita a oclusão do cenário', async () => {
   const r = await call<Record<'alone' | 'behindWall' | 'inFrontOfWall' | 'half' | 'hidden' | 'leakedSamples' | 'leakedCells' | 'shifts' | 'partly', number>>('occlusion');
   expect(r.alone).toBeGreaterThan(50);

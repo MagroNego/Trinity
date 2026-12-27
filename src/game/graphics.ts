@@ -1,4 +1,4 @@
-/** Opções gráficas do jogador: três perfis prontos e cada efeito em separado. Quem multiplica pelo clima é o jogo. */
+/** Opções gráficas do jogador: quatro perfis prontos e cada efeito em separado. Quem multiplica pelo clima é o jogo. */
 import { type AsciiEngine, type CellSize, DEFAULT_CELL } from '../engine';
 import { EMBROIDERY, embroidery } from '../models/noble/noble';
 import type { Air } from './realms/common';
@@ -23,12 +23,18 @@ export interface Graphics {
   keen: boolean;
   shadows: boolean;
   shake: number;
+  /** Meta de quadros por segundo: 0 não segura nada. Acima de 100, o mundo e a luz se revezam (`engine.relay`), e o que não couber sai (`Pace`). */
+  pace: number;
 }
-export type Quality = 'leve' | 'equilibrado' | 'cinema';
+export type Quality = 'leve' | 'equilibrado' | 'cinema' | 'fluido';
+/** As metas que se pode escolher. */
+export const PACES = [0, 60, 120, 144] as const;
 export const PROFILES: Readonly<Record<Quality, Graphics>> = {
-  leve: { scale: 0.75, fine: false, dense: false, body: 0, glow: 0.7, reflections: 0, focus: 0, motion: 0, shafts: 0, mix: 0, keen: false, shadows: true, shake: 1 },
-  equilibrado: { scale: 1, fine: false, dense: false, body: 1, glow: 0.8, reflections: 1, focus: 0.15, motion: 0.7, shafts: 0, mix: 0, keen: true, shadows: true, shake: 1 },
-  cinema: { scale: 1, fine: true, dense: true, body: 2, glow: 0.8, reflections: 1, focus: 0.2, motion: 1, shafts: 1, mix: 0, keen: true, shadows: true, shake: 1 },
+  leve: { scale: 0.75, fine: false, dense: false, body: 0, glow: 0.7, reflections: 0, focus: 0, motion: 0, shafts: 0, mix: 0, keen: false, shadows: true, shake: 1, pace: 0 },
+  equilibrado: { scale: 1, fine: false, dense: false, body: 1, glow: 0.8, reflections: 1, focus: 0.15, motion: 0.7, shafts: 0, mix: 0, keen: true, shadows: true, shake: 1, pace: 0 },
+  cinema: { scale: 1, fine: true, dense: true, body: 2, glow: 0.8, reflections: 1, focus: 0.2, motion: 1, shafts: 1, mix: 0, keen: true, shadows: true, shake: 1, pace: 0 },
+  /** O cinema para tela de 144 Hz: as mesmas letras, sem o rastro de movimento, que a essa taxa o olho já faz sozinho. */
+  fluido: { scale: 1, fine: true, dense: true, body: 1, glow: 0.8, reflections: 1, focus: 0.2, motion: 0, shafts: 1, mix: 0, keen: true, shadows: true, shake: 1, pace: 144 },
 };
 
 /** Do maior para o menor. O último põe 4 x 6 pixels na letra do personagem: menos que isso ela deixa de se ler e vira textura. */
@@ -65,6 +71,7 @@ const stitched = new WeakMap<AsciiEngine, number>();
 /** `lens` abre mais o foco raso: é o do menu. */
 export function applyGraphics(engine: AsciiEngine, g: Graphics, air: Pick<Air, 'shafts' | 'halos'>, lens = 0, zoom = 1): void {
   fitLetters(engine, g, zoom);
+  engine.relay = g.pace > 100;
   Object.assign(engine.optics, {
     glow: g.glow, reflections: g.reflections, blur: Math.min(1, g.focus * (g.keen ? Math.min(1, zoom) ** 2 : 1) + lens * (g.focus > 0 ? 0.3 : 0)), sharp: 0.35 - 0.15 * lens, motion: g.motion,
     shafts: g.shafts * air.shafts, halos: Math.min(1, g.glow) * air.halos, mix: g.mix,

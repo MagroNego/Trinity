@@ -36,6 +36,8 @@ export class GpuTimer {
   private pending: WebGLQuery[] = [];
   private active: WebGLQuery | null = null;
   readonly samples = new SampleRing();
+  /** Chamado a cada medida que chega, alguns quadros depois do quadro dela. */
+  onSample: (ms: number) => void = () => {};
 
   constructor(private readonly gl: WebGL2RenderingContext) {
     this.ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
@@ -63,7 +65,7 @@ export class GpuTimer {
     const disjoint = this.gl.getParameter(this.ext.GPU_DISJOINT_EXT) as boolean;
     while (this.pending.length && this.gl.getQueryParameter(this.pending[0]!, this.gl.QUERY_RESULT_AVAILABLE)) {
       const q = this.pending.shift()!;
-      if (!disjoint) this.samples.push((this.gl.getQueryParameter(q, this.gl.QUERY_RESULT) as number) / 1e6);
+      if (!disjoint) { const ms = (this.gl.getQueryParameter(q, this.gl.QUERY_RESULT) as number) / 1e6; this.samples.push(ms); this.onSample(ms); }
       this.gl.deleteQuery(q);
     }
   }

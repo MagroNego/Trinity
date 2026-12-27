@@ -3,7 +3,7 @@ import { HERO } from '../rules';
 import type { Build } from '../../models/cast';
 import { BACK, BASIC, CRIT, FLASK, GUARD, type Move, MOVES } from '../skills';
 import { FOLK, type NeighborId } from '../folk';
-import { type Graphics, PROFILES, type Quality } from '../graphics';
+import { type Graphics, PACES, PROFILES, type Quality } from '../graphics';
 import type { Journey } from '../journey';
 import { REALMS, type RealmId } from '../realms';
 import { FLOORS } from '../tower';
@@ -65,7 +65,9 @@ const SHOWN: ReadonlySet<ScreenName> = new Set(['equipamento', 'loja'] as const)
 /** As que se abrem por cima do jogo parado, e fecham de volta para ele. */
 const OVER: ReadonlySet<ScreenName> = new Set(['pausa', 'equipamento', 'lanterna', 'loja', 'igreja', 'torre'] as const);
 const BODIES: readonly (readonly [Build, string])[] = [['nobre', 'casaco bordado'], ['esbelto', 'capa'], ['atual', 'encorpado']];
-const QUALITIES: readonly Quality[] = ['leve', 'equilibrado', 'cinema'];
+const QUALITIES: readonly Quality[] = ['leve', 'equilibrado', 'cinema', 'fluido'];
+/** Como cada uma se chama na tela. */
+const QUALITY = { leve: 'leve', equilibrado: 'equilibrado', cinema: 'cinema', fluido: '144 Hz', sua: 'sua' } as const;
 const LETTERS: readonly (readonly [name: string, scale: number, fine: boolean])[] = [['finas', 1, true], ['pequenas', 1, false], ['médias', 0.75, false], ['grandes', 0.6, false]];
 const ACTIONS: readonly (readonly [Action, string, string])[] = [
   ['cima', 'Andar para cima', 'Alavanca esquerda'], ['baixo', 'Andar para baixo', 'Alavanca esquerda'], ['esquerda', 'Andar para a esquerda', 'Alavanca esquerda'], ['direita', 'Andar para a direita', 'Alavanca esquerda'],
@@ -306,6 +308,7 @@ export class Menu {
       settings.quality = q; settings.graphics = { ...(PROFILES[q] as Graphics) }; done();
     };
     const letter = () => Math.max(0, LETTERS.findIndex(([, scale, fine]) => scale === settings.graphics.scale && fine === settings.graphics.fine)), size = (d: 1 | -1) => { const [, scale, fine] = LETTERS[(letter() + d + LETTERS.length) % LETTERS.length]!; Object.assign(settings.graphics, { scale, fine }); mine(); };
+    const pace = (d: 1 | -1) => { const { graphics } = settings; graphics.pace = PACES[(PACES.indexOf(graphics.pace as (typeof PACES)[number]) + d + PACES.length) % PACES.length]!; mine(); };
     const loud = (name: string, key: 'efeitos' | 'musica' | 'ambiente', about: string): Row => ({
       name, about, value: () => gauge(settings.sound[key]),
       turn: (d) => { const v = Math.round(Math.min(1, Math.max(0, settings.sound[key] + d * 0.1)) * 10) / 10; if (v !== settings.sound[key]) { settings.sound[key] = v; done(); } },
@@ -313,8 +316,9 @@ export class Menu {
     const another = (d: 1 | -1) => { settings.wears = BODIES[(BODIES.findIndex(([b]) => b === settings.wears) + d + BODIES.length) % BODIES.length]![0]; save(settings); location.reload(); };
     return [
       loud('Efeitos', 'efeitos', 'Golpes, skills, passos e tudo o que acontece na luta.'), loud('Música', 'musica', 'Cada lugar tem a sua, e ela aperta quando a luta começa.'), loud('Ambiente', 'ambiente', 'A chuva, o vento, a água e o fogo de cada lugar.'),
-      { name: 'Qualidade', about: 'Leve tira os efeitos de lente e de luz. Cinema liga todos.\nMexer em qualquer linha abaixo faz a sua própria.', value: () => arrows(settings.quality), turn: quality, go: () => quality(1) },
+      { name: 'Qualidade', about: 'Leve tira os efeitos de lente e de luz. Cinema liga todos. 144 Hz é o cinema feito para tela rápida.\nMexer em qualquer linha abaixo faz a sua própria.', value: () => arrows(QUALITY[settings.quality]), turn: quality, go: () => quality(1) },
       { name: 'Tamanho das letras', about: 'Letras maiores desenham menos caracteres por quadro: a imagem fica mais simples, e o jogo, mais leve.', value: () => arrows(LETTERS[letter()]![0]), turn: size, go: () => size(1) },
+      { name: 'Meta de quadros', about: 'O jogo mede a placa e, se o quadro não couber no tempo, tira um efeito por vez, nunca as letras do mundo. Sobrando tempo, devolve. De 120 para cima, água e folhas andam na metade da taxa; personagens, golpes e câmera, em toda ela.', value: () => arrows(settings.graphics.pace ? `${settings.graphics.pace} por segundo` : 'livre'), turn: pace, go: () => pace(1) },
       flip('Detalhe ao longe', 'Com a câmera afastada, a letra encolhe junto, e a cena não perde a forma. A placa trabalha mais.', () => settings.graphics.keen, (on) => { settings.graphics.keen = on; mine(); }),
       slide('Letras misturadas', 'mix', 'Ao longe, quatro células viram uma letra só, maior. Perto do herói a grade continua fina.'),
       slide('Brilho', 'glow', 'A luz que magia, fogo e gelo derramam nas células em volta.'),

@@ -13,16 +13,16 @@ import { Matrix4, OrthographicCamera, Vector3 } from 'three';
 export interface AxisAlignment {
   /** Coordenada, na grade fixa no mundo, da primeira célula da tela. */
   cell: number;
-  /** Sobra em pixels, 0 <= offset < cellPx. */
+  /** Sobra em pixels: 0 <= offset < cellPx, mais as células de folga. */
   offset: number;
-  /** Células a desenhar; uma a mais que o visível, para cobrir a sobra. */
+  /** Células a desenhar; uma a mais que o visível, para cobrir a sobra, e a folga dos dois lados. */
   count: number;
 }
 
-export function alignAxis(centerPx: number, viewportPx: number, cellPx: number, anchorPx = 0): AxisAlignment {
+export function alignAxis(centerPx: number, viewportPx: number, cellPx: number, anchorPx = 0, spare = 0): AxisAlignment {
   const origin = Math.round(centerPx) - Math.floor(viewportPx / 2) - anchorPx;
-  const cell = Math.floor(origin / cellPx);
-  return { cell, offset: origin - cell * cellPx, count: Math.ceil(viewportPx / cellPx) + 1 };
+  const cell = Math.floor(origin / cellPx) - spare;
+  return { cell, offset: origin - cell * cellPx, count: Math.ceil(viewportPx / cellPx) + 1 + 2 * spare };
 }
 
 export interface GridFrame {
@@ -35,7 +35,7 @@ export const ISOMETRIC_PITCH = Math.atan(Math.SQRT1_2);
 
 const DISTANCE = 200;
 /** A posição ao longo do olhar também anda em passos, só para manter a profundidade pequena. */
-const DEPTH_STEP = 16;
+export const DEPTH_STEP = 16;
 
 export class GridCamera {
   /** Ponto do mundo no centro da tela. */
@@ -73,16 +73,16 @@ export class GridCamera {
     return { center: target, right, up, back, width: viewportW / ppu, height: viewportH / ppu };
   }
 
-  /** @internal Calcula a grade e posiciona `object` nela. `anchor`: ponto do mundo que carrega a grade. */
-  align(viewportW: number, viewportH: number, cellW: number, cellH: number, anchor: Vector3 | null = null): GridFrame {
+  /** @internal Calcula a grade e posiciona `object` nela. `anchor`: ponto do mundo que carrega a grade; `spare`: células além da tela, de cada lado. */
+  align(viewportW: number, viewportH: number, cellW: number, cellH: number, anchor: Vector3 | null = null, spare = 0): GridFrame {
     const { target, object, pixelsPerUnit: ppu } = this, { right, up, back } = this.view(viewportW, viewportH);
 
     const cx = target.dot(right) * ppu, cy = target.dot(up) * ppu;
     const ax = anchor ? anchor.dot(right) * ppu : 0, ay = anchor ? anchor.dot(up) * ppu : 0;
     // Arredondar a distância até a câmera, e não a posição, evita que o personagem trema 1 px
     // quando os dois andam juntos.
-    const x = alignAxis(cx, viewportW, cellW, anchor ? Math.round(cx) + Math.round(ax - cx) : 0);
-    const y = alignAxis(cy, viewportH, cellH, anchor ? Math.round(cy) + Math.round(ay - cy) : 0);
+    const x = alignAxis(cx, viewportW, cellW, anchor ? Math.round(cx) + Math.round(ax - cx) : 0, spare);
+    const y = alignAxis(cy, viewportH, cellH, anchor ? Math.round(cy) + Math.round(ay - cy) : 0, spare);
 
     const width = (x.count * cellW) / ppu, height = (y.count * cellH) / ppu;
     const depth = Math.round(target.dot(back) / DEPTH_STEP) * DEPTH_STEP + DISTANCE;
