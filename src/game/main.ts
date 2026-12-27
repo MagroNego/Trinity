@@ -2,6 +2,7 @@
 import mono from '../../assets/fonts/jetbrains-mono-latin-500.woff2?inline';
 import gothic from '../../assets/fonts/pirata-one-latin-400.woff2?inline';
 import type { NeighborId } from './folk';
+import { Pace } from './pace';
 import { PROFILES, type Quality } from './graphics';
 import { createGame, type Game } from './game';
 import { CHESTS, consume, digest, GIFTS, loadJourney, might, openChest, saveJourney } from './journey';
@@ -50,8 +51,10 @@ const settings = load(), journey = loadJourney();
 /** O que o programa pede ao abrir: rodar fora do navegador e com que perfil de imagem. */
 const asked = new URLSearchParams(location.search), profile = asked.get('perfil');
 if (profile && profile in PROFILES && (settings.quality === 'sua' ? false : settings.quality !== profile)) { settings.quality = profile as Quality; settings.graphics = { ...PROFILES[profile as Quality] }; }
+/** As opções dele, já sem o que não coube no tempo do quadro. */
+let fitted = settings.graphics;
 const size = () => {
-  const r = (devicePixelRatio || 1) * settings.graphics.scale;
+  const r = (devicePixelRatio || 1) * fitted.scale;
   canvas.style.width = `${innerWidth}px`;
   canvas.style.height = `${innerHeight}px`;
   return [Math.max(2, Math.round(innerWidth * r)), Math.max(2, Math.round(innerHeight * r))] as const;
@@ -131,7 +134,9 @@ async function start(): Promise<Game> {
   // No programa não há essa regra: a música já entra com o título.
   if (asked.has('programa')) sound.wake();
   const side = (at: { x: number; z: number }) => (game.spot(at)[0] - 0.5) * 1.6;
-  const applied = () => { sound.level(settings.sound); game.closeness = settings.zoom; game.setGraphics(settings.graphics, lens); const s = size(); if (s.join() !== shape) { shape = s.join(); game.resize(...s); } };
+  const pace = new Pace();
+  engine.stats.gpu.onSample = (ms) => pace.feed(ms);
+  const applied = () => { pace.rate = settings.graphics.pace; fitted = pace.fit(settings.graphics); sound.level(settings.sound); game.closeness = settings.zoom; game.setGraphics(fitted, lens); const s = size(); if (s.join() !== shape) { shape = s.join(); game.resize(...s); } };
   const setLens = (v: number) => { lens = v; applied(); };
 
   // ----------------------------------------------------------------------------------------------- o fundo dos menus
@@ -369,6 +374,8 @@ async function start(): Promise<Game> {
     last = now;
     sound.update(dt, tension(), !!menu.now && playing, { wild: wild(), life: playing ? Math.max(0, fight.hero.life / fight.might.life) : 1 });
     input.poll(dt);
+    if (!engine.stats.gpu.supported && dt < 0.1) pace.guess(dt * 1000);
+    if (pace.update(dt)) applied();
     // Com a cortina fechada, a luta espera.
     if (playing && !map.open && (!menu.now || over)) play(cinema.busy && fight.stage !== 'travessia' ? 0.001 : dt);
     // Na conversa a praça continua viva atrás da lista.
@@ -411,7 +418,7 @@ async function start(): Promise<Game> {
     if (now - shown > 500) {
       shown = now;
       const f = engine.stats.interval.summary(), g = engine.stats.gpu.samples.summary();
-      stats = settings.stats ? `quadro p50 ${f.p50.toFixed(1)}  p95 ${f.p95.toFixed(1)}  p99 ${f.p99.toFixed(1)} ms${g.count ? `\nGPU p50 ${g.p50.toFixed(1)}  p95 ${g.p95.toFixed(1)}  p99 ${g.p99.toFixed(1)} ms` : ''}` : '';
+      stats = settings.stats ? `quadro p50 ${f.p50.toFixed(1)}  p95 ${f.p95.toFixed(1)}  p99 ${f.p99.toFixed(1)} ms${g.count ? `\nGPU p50 ${g.p50.toFixed(1)}  p95 ${g.p95.toFixed(1)}  p99 ${g.p99.toFixed(1)} ms` : ''}${pace.rate ? `\nmeta ${pace.rate}: ${pace.cut || 'tudo ligado'}` : ''}` : '';
     }
     if (playing) { hud.update(fight, dt, stats, journey); spoils.update(fight, game.spot, hud.mark('coletar'), dt); }
   };

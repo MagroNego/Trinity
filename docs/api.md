@@ -113,6 +113,7 @@ const engine = new AsciiEngine({ canvas, width: 1920, height: 1080 });
 | `depth`, `wash` | [Profundidade](#profundidade) |
 | `optics`, `grade`, `focusOn` | [Luz e lente](#luz-e-lente) |
 | `characterAnchor` | Objeto que carrega a grade `character`. É o primeiro adicionado com `layer: 'character'`, então adicione o personagem antes do que ele segura. O jogo pode trocar. Com `null`, a grade fica presa ao mundo |
+| `relay` | Para telas rápidas, acima de uns 100 quadros por segundo: num quadro o mundo é redesenhado, no outro as sombras, os reflexos e o brilho. Personagens, efeitos soltos e câmera andam em todos. A imagem é a mesma; só o que se mexe no mundo, como água e folha, passa a andar na metade da taxa. Com `optics.mix` ligado, não vale |
 | `stats` | [Medição](#medição) |
 
 | Método | O que faz |
