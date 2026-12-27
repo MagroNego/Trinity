@@ -1,5 +1,10 @@
 /** O Dragão de Adamantita, como está no bestiário: protegido enquanto tem cristais no corpo, vulnerável quando perde o último. */
+import { readFileSync } from 'node:fs';
+import { type Material, type Mesh, type SkinnedMesh, Vector3 } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { beastOf } from '../../src/models/beasts';
+import { sculpt } from '../../src/models/dragon';
 import { LAYOUT } from '../../src/game/realms/bosque';
 import { layPlace } from '../../src/game/realms/common';
 import { blowOf, DRAGON_BLOWS, Fight, type Foe, FOES, type GameEvent, type Orders } from '../../src/game/rules';
@@ -103,5 +108,24 @@ describe('a toca', () => {
     for (let i = -70; i < 0; i++) for (let j = 40; j < 90; j++) if (mina.open(i, j)) { cells++; const p = mina.at(i + 0.5, j + 0.5); far = Math.max(far, Math.hypot(p.x - bed.x, p.z - bed.z)); }
     expect(cells).toBeGreaterThan(1400);
     expect(far).toBeLessThan(leash);
+  });
+});
+
+describe('a escultura', () => {
+  it('vem inteira, com cada ponto preso a juntas que existem, e ele a veste parado, no rugido e morto sem se desmanchar', async () => {
+    const file = readFileSync(new URL('../../assets/models/dragao.glb', import.meta.url)), { scene } = await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer, '');
+    sculpt(scene);
+    const names: string[] = [];
+    scene.traverse((o) => { const m = o as Mesh; if (!m.isMesh) return; names.push((m.material as Material).name); const w = m.geometry.getAttribute('skinWeight'), j = m.geometry.getAttribute('skinIndex'); for (let i = 0; i < w.count; i++) { expect(Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1)).toBeLessThan(0.01); expect(Math.max(j.getX(i), j.getY(i), j.getZ(i), j.getW(i))).toBeLessThan(22); } });
+    expect(names.sort()).toEqual(['dragao-asa', 'dragao-braco', 'dragao-chifre', 'dragao-escama', 'dragao-ventre']);
+    const beast = beastOf('dragao')!, prey = { state: 'anda', t: 0, x: 0, z: 0, heading: 0, side: 1, down: 0, blow: 0, gems: [1, 1, 1, 1, 1, 1] }, skins: SkinnedMesh[] = [], p = new Vector3();
+    beast.reset(prey);
+    beast.root.traverse((o) => { if ((o as SkinnedMesh).isSkinnedMesh) skins.push(o as SkinnedMesh); });
+    expect(skins.length).toBe(5);
+    for (const [state, blow, time] of [['anda', 0, 1], ['avisa', 0, 1.4], ['golpe', 1, 1], ['golpe', 3, 1.8], ['vigia', 0, 2], ['morto', 0, 2]] as const) {
+      for (let t = 0; t < time; t += 1 / 60) beast.update({ ...prey, state, blow, t }, 1 / 60, { x: 0, z: 9 });
+      beast.root.updateMatrixWorld(true);
+      for (const m of skins) { m.skeleton.update(); for (let i = 0; i < m.geometry.getAttribute('position').count; i += 7) { m.getVertexPosition(i, p).applyMatrix4(m.matrixWorld); expect(Math.hypot(p.x, p.z), state).toBeLessThan(11); expect(p.y, state).toBeGreaterThan(-1.1); expect(p.y, state).toBeLessThan(11); } }
+    }
   });
 });

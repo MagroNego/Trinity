@@ -54,7 +54,7 @@ export interface Plan {
   readonly shoulder: readonly [number, number, number]; readonly hip: readonly [number, number, number]; readonly rest: { readonly x: number; readonly fore: number; readonly hind: number; /** Se as de trás pisam noutra largura. */ readonly back?: number };
   /** Onde ficam o peito e os quadris, ao longo do corpo. */
   readonly chest: number; readonly hips: number;
-  readonly foreLimb: readonly [Size, Size]; readonly hindLimb: readonly [Size, Size, Size]; readonly paw: () => BufferGeometry; /** As garras, de osso, se ele as tem à mostra. */ readonly claw?: () => BufferGeometry;
+  readonly foreLimb: readonly [Size, Size]; readonly hindLimb: readonly [Size, Size, Size]; readonly paw: () => BufferGeometry;
   readonly thigh: string; readonly shin: string; readonly foot: string;
   /** Metros por passada parado e quanto ela cresce com a velocidade; de que velocidade em diante ele corre. */
   readonly stride: readonly [number, number]; readonly gallop: readonly [number, number];
@@ -64,10 +64,8 @@ export interface Plan {
   /** Para que lado o cotovelo da frente dobra, se não é só para trás: para fora, para cima e para a frente. E onde a mão vai quando o braço é asa e se abre. */
   readonly elbow?: readonly [number, number, number];
   readonly soar?: readonly [number, number, number];
-  /** Peças presas num osso, que vai de `y = 0` até `-long`: espinhos, por exemplo. */
-  trim?(hind: boolean, bone: number, side: number, long: number): Object3D[];
-  /** O braço da frente, a cada quadro: ombro, cotovelo e mão, nas medidas do corpo; e quanto a asa está aberta. */
-  arm?(side: number, shoulder: Vector3, elbow: Vector3, hand: Vector3, open: number): void;
+  /** Um corpo esculpido, de uma pele só: as pernas daqui não se desenham, e o esqueleto, já na pose parada, é entregue a quem o veste. */
+  flesh?(bones: Readonly<Record<string, Object3D>>, root: Group): void;
   /** Escreve em `goal` a pose deste instante, por cima da parada, e devolve com que pressa ele chega nela. */
   pose(f: Prey, goal: Pose, clock: number): number;
   /** O que mais mexe nele a cada quadro, além da pose. */
@@ -89,9 +87,8 @@ export function quadruped(plan: Plan): Beast {
   plan.dress({ root, chest, hips, neck, head, jaw, tails });
   const legs: Leg[] = [[1, false, 0, 0], [-1, false, 0.5, 0.13], [1, true, 0.5, 0.52], [-1, true, 0, 0.64]].map(([side, hind, trot, run]) => {
     const s = side as number, back = hind as boolean, at = back ? plan.hip : plan.shoulder, hip = new Vector3(s * at[0], at[1], at[2]), paw = new Group(), sizes = back ? [[HIND[0], ...plan.hindLimb[0]], [HIND[1], ...plan.hindLimb[1]], [Math.hypot(HOCK.up, HOCK.back), ...plan.hindLimb[2]]] : [[FORE[0], ...plan.foreLimb[0]], [FORE[1], ...plan.foreLimb[1]]];
-    const bones = sizes.map(([long, top, low], i) => { const b = new Group(); b.add(skin([limb(long!, top!, low!)], !back && plan.arms ? plan.arms : i ? plan.shin : plan.thigh)); const extra = plan.trim?.(back, i, s, long!); if (extra?.length) b.add(...extra); root.add(b); return b; });
-    paw.add(skin([plan.paw()], plan.foot));
-    if (plan.claw) paw.add(skin([plan.claw()], 'osso'));
+    const bones = sizes.map(([long, top, low], i) => { const b = new Group(); if (!plan.flesh) b.add(skin([limb(long!, top!, low!)], !back && plan.arms ? plan.arms : i ? plan.shin : plan.thigh)); root.add(b); return b; });
+    if (!plan.flesh) paw.add(skin([plan.paw()], plan.foot));
     root.add(paw);
     return { side: s, hind: back, hip, bones, paw, rest: new Vector3(s * (back ? plan.rest.back ?? plan.rest.x : plan.rest.x), 0, back ? plan.rest.hind : plan.rest.fore), trot: trot as number, run: run as number, foot: new Vector3() };
   });
@@ -150,12 +147,19 @@ export function quadruped(plan: Plan): Beast {
         hung.set(C.x, C.y + HOCK.up, C.z - HOCK.back);
         knee(A, hung, ...HIND, FRONT, B);
         lay(leg.bones[0]!, A, B); lay(leg.bones[1]!, B, hung); lay(leg.bones[2]!, hung, C);
-      } else { if (plan.elbow) elbow.set(plan.elbow[0] * leg.side, plan.elbow[1], plan.elbow[2]); knee(A, C, ...FORE, plan.elbow ? elbow : BACK, B); plan.arm?.(leg.side, A, B, C, at.wings); lay(leg.bones[0]!, A, B); lay(leg.bones[1]!, B, C); }
+      } else { if (plan.elbow) elbow.set(plan.elbow[0] * leg.side, plan.elbow[1], plan.elbow[2]); knee(A, C, ...FORE, plan.elbow ? elbow : BACK, B); lay(leg.bones[0]!, A, B); lay(leg.bones[1]!, B, C); }
       leg.paw.position.copy(C);
       leg.paw.rotation.set(down ? 0 : 0.7 * move * Math.sin(((k - duty) / (1 - duty)) * Math.PI), 0, 0);
     }
   };
 
+  if (plan.flesh) {
+    place(0);
+    root.updateMatrixWorld(true);
+    const bones: Record<string, Object3D> = { chest, hips, neck, head, jaw, tail0: tails[0]!, tail1: tails[1]!, tail2: tails[2]! };
+    for (const { side, hind, bones: b, paw } of legs) (hind ? ['thigh', 'shin', 'hock'] : ['upper', 'fore']).forEach((name, i) => { bones[`${name}${side}`] = b[i]!; bones[`${hind ? 'foot' : 'hand'}${side}`] = paw; });
+    plan.flesh(bones, root);
+  }
   return {
     root,
     reset(f) { Object.assign(was, { x: f.x, z: f.z }); yaw = f.heading; speed = turn = 0; Object.assign(at, idle); root.rotation.set(0, yaw, 0); place(0); },
