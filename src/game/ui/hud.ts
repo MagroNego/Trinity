@@ -3,18 +3,20 @@ import { FOLK, type NeighborId } from '../folk';
 import type { Door } from '../place';
 import { ELEMENTS } from '../guardians';
 import { type Journey, type Loot, LOOT } from '../journey';
-import { DASH, type Fight, type GameEvent, HERO } from '../rules';
+import { DASH, FERVOR, type Fight, type GameEvent, HERO } from '../rules';
 import { FLASK, MOVES } from '../skills';
 import { el } from './dom';
-import { BLOOD, type Cells, GOLD, ICE, mix, MOONLIGHT, NIGHT, PALE, type Rgb, rgb } from './cells';
-import { blade, flame, sign, spear } from './paint';
-import { Plate, type Power, POWERS, QUICK_SEATS, ROW, SEATS } from './plate';
+import { type Cells, GOLD, ICE, mix, MOONLIGHT, NIGHT, PALE, type Rgb, rgb } from './cells';
+import { ARC, bossBar, coldBlade, emberBlade, foeBar } from './gauge';
+import { Icons } from './icons';
+import { flame } from './paint';
+import { FINE, PANEL, Plate, type Power, POWERS, quickSeat, seat } from './plate';
+import { Signs, stamp } from './signs';
 import { type Fighting, keyMark, PAD, PAD_QUICK, type Quick, type Settings } from './settings';
 import { clock } from './trade';
-import { LARDER, PANTRY } from '../pantry';
+import { type Good, LARDER, PANTRY } from '../pantry';
 import type { Skin } from './skin';
 
-/** Quanto tempo a sequência espera o próximo acerto. */
 /** Como a tela chama cada encontro de magias, e cada grau do fervor. */
 const UNIONS = { estouro: 'Estouro lunar', conjuncao: 'Conjunção', mare: 'Maré', serra: 'Serra', total: 'Eclipse total' } as const, FERVORS = ['', 'acesa', 'viva', 'em chamas'] as const;
 /** Quanto tempo a bolsa e um despojo ficam à vista depois de ganhos. */
@@ -29,7 +31,10 @@ const ENTER: Readonly<Record<Door['to'], string>> = { capela: 'entrar na igreja'
 const SHIFTED: Readonly<Partial<Record<Power, Fighting>>> = { encalco: 'ataque', caca: 'colheita', preamar: 'chute', vazante: 'aparar' };
 /** Quanto um número de crítico fica na tela. */
 const WOUND = 0.9;
-const ABOVE = { size: 3.2, up: 21 } as const;
+/** A seta da tecla Shift, como está escrita nela. */
+const UP = '<svg class="maiuscula" viewBox="0 0 16 16"><path d="M8 1.5L14.6 8.6H11V14.5H5V8.6H1.4z"/></svg>';
+/** Quantos segundos sem luta nenhuma até a fila recuar, e quanto dela continua à vista. */
+const QUIET = { after: 4, left: 0.42 } as const;
 /** O que dá para fazer numa terra aberta, fora conversar. */
 const TOUCH: Readonly<Record<string, string>> = { arvore: 'colher o outono', seco: 'colher a chuva', degelo: 'colher o calor', moinho: 'examinar o moinho', raiz: 'examinar as raízes', roda: 'girar a roda', mirante: 'olhar a terra de cima', portao: 'abrir o portão', trancado: 'examinar o portão' };
 export class Hud {
@@ -38,15 +43,29 @@ export class Hud {
   pad = false;
   private readonly last = new Map<HTMLElement, string>();
   private readonly plate = new Plate();
-  private readonly powers = POWERS.map((id: Power) => { const e = el('div', 'poder solta'); e.dataset.poder = id; return { e, id, ready: true, share: 1, /** O clarão de quando fica pronto, e o tranco de quando falta lua ou tempo. */ flash: 0, deny: 0 }; });
+  /** A folha miúda, de tudo o que é barra, chama e sinal, e dos avisos no meio da luta. */
+  private readonly small = new Plate(FINE);
+  private readonly sheet = this.small.cells;
+  private signs = new Signs(this.small.atlas);
+  private cold = coldBlade(this.small.atlas, 16);
+  /** O sopro na chama quando ele gasta luar, e o clarão quando o luar volta. */
+  private readonly breath = { last: 0, gust: 0, flare: 0 };
+  private readonly icons = new Icons();
+  /** Há quanto tempo nada acontece, e quanto a fila já recuou. */
+  private readonly quiet = { t: 0, k: 0 };
+  private readonly powers = POWERS.map((id: Power) => { const e = el('div', 'poder solta'); e.dataset.poder = id; return { e, id, ready: true, share: 1, /** Falta luar, e não tempo. */ poor: false, /** O clarão de quando sai e de quando volta, e o tranco de quando não dá. */ flash: 0, deny: 0 }; });
   /** As duas teclas rápidas da bolsa, e o que ainda faz efeito. */
-  private readonly quicks = ([0, 1] as const).map((k) => ({ e: el('div', 'poder rapida solta'), key: `rapida${k + 1}` as Quick, sign: 'pocao' as 'pocao' | 'comida', /** Tem algo nela, mesmo que tenha acabado: a poção não some do painel. */ full: false, ready: true, share: 1 }));
+  private readonly quicks = ([0, 1] as const).map((k) => ({ e: el('div', 'poder rapida solta'), key: `rapida${k + 1}` as Quick, /** O que está nela, mesmo que tenha acabado: a poção não some do painel. */ id: null as Good | null, ready: true, share: 1 }));
   private readonly fed = el('div', 'efeitos solta');
   private readonly lady = el('div', 'dona solta', 'Valquíria do Inverno');
   private readonly chain = el('div', 'golpes solta', 'golpes');
   private readonly note = el('div', 'aviso solta');
   private readonly stats = el('div', 'quadro solta');
-  private readonly empty = el('div', 'seca solta', 'sem frascos');
+  /** Os números da vida e do luar. */
+  private readonly vita = el('div', 'vida solta');
+  private readonly lunar = el('div', 'luar solta');
+  /** A beira da tela que sangra quando resta pouca vida. */
+  private readonly peril = el('div', 'perigo');
   private readonly purse = el('div', 'bolsa solta');
   private readonly finds = el('div', 'achados solta');
   private readonly way = el('div', 'rumo solta');
@@ -69,7 +88,7 @@ export class Hud {
 
   constructor(private readonly settings: Settings) {
     this.root.id = 'hud';
-    this.root.append(this.plate.cells.canvas, ...this.powers.map((p) => p.e), ...this.quicks.map((q) => q.e), this.fed, this.lady, this.chain, this.note, this.stats, this.empty, this.purse, this.finds, this.way);
+    this.root.append(this.peril, this.sheet.canvas, this.plate.cells.canvas, ...this.powers.map((p) => p.e), ...this.quicks.map((q) => q.e), this.vita, this.lunar, this.fed, this.lady, this.chain, this.note, this.stats, this.purse, this.finds, this.way);
   }
 
   /** Só mexe na página quando o texto muda. */
@@ -79,6 +98,8 @@ export class Hud {
   /** Como uma ação se marca na tela agora: a tecla, ou o botão do controle. */
   mark(a: Fighting): string { return this.pad ? PAD[a][1] : keyMark(this.settings.keys[a]); }
   markQuick(k: 0 | 1): string { const a = `rapida${k + 1}` as Quick; return this.pad ? PAD_QUICK[a] : keyMark(this.settings.keys[a]); }
+  /** Embaixo do sinal cabe pouco: do direcional basta a seta, e a combinação dispensa o sinal de mais. */
+  private brief(key: string): string { return key.replace('Direcional ', '').replace(' + ', ' '); }
   /** Uma linha curta no lugar dos recados, por pouco mais de um segundo. */
   tell(text: string, left = 1.3): void { this.told = { text, left }; }
   /** O rumo do lugar marcado no mapa: uma seta, o nome e quantos metros faltam. `angle` 0 aponta para a direita da tela. */
@@ -149,11 +170,11 @@ export class Hud {
     const { sum } = this;
     this.quicks.forEach((q, k) => {
       const id = quick[k] ?? null, n = id ? pantry[id] : 0, sip = id && PANTRY[id].heal ? fight.sip / LARDER.sip : 0;
-      Object.assign(q, { sign: id ? PANTRY[id].dish : 'pocao', full: !!id, ready: n > 0 && sip <= 0, share: n > 0 ? 1 - sip : 0 });
+      Object.assign(q, { id, ready: n > 0 && sip <= 0, share: n > 0 ? 1 - sip : 0 });
       q.e.classList.toggle('pronto', q.ready);
-      this.write(q.e, `${this.markQuick(k as 0 | 1)} ${id ? `<b${n ? '' : ' class="pouco"'}>x${n}</b>` : '<i>vazia</i>'}`);
+      this.write(q.e, `${sip > 0 && n ? `<em>${Math.ceil(fight.sip)}</em>` : ''}${id ? `<b${n ? '' : ' class="pouco"'}>x${n}</b>` : ''}<span class="tecla-de">${this.brief(this.markQuick(k as 0 | 1))}</span>`);
     });
-    this.write(this.fed, (['pocao', 'comida'] as const).flatMap((d) => { const t = taken[d]; return t ? [`<div>${PANTRY[t.id].name}<b>${clock(t.left)}</b></div>`] : []; }).join(''));
+    this.feast(taken);
     if (sum.coins < 0) Object.assign(sum, { coins, sparks });
     sum.t = Math.round(sum.coins) === coins && Math.round(sum.sparks) === sparks ? sum.t + dt : 0;
     for (const [k, v] of [['coins', coins], ['sparks', sparks]] as const) sum[k] = Math.abs(v - sum[k]) < 0.6 ? v : sum[k] + (v - sum[k]) * (1 - Math.exp(-7 * dt));
@@ -162,25 +183,42 @@ export class Hud {
     const h = fight.hero, b = fight.boss, fade = 1 - Math.exp(-4 * dt);
     for (const [bar, v] of [[this.life, h.life / fight.might.life], [this.foe, b ? b.life / b.guard.life : 1]] as const) { bar.now = Math.max(0, v); bar.ghost = v > bar.ghost ? v : bar.ghost + (v - bar.ghost) * fade; }
     this.dry = !fight.flasks;
-    this.empty.classList.toggle('on', this.dry);
+    // Gastou de uma vez, a chama se deita; voltou de uma vez, ela clareia. O que pinga aos poucos não conta.
+    const { breath } = this, jump = h.moon - breath.last;
+    breath.last = h.moon;
+    breath.gust = jump < -5 ? 1 : Math.max(0, breath.gust - dt / 0.45);
+    breath.flare = jump > 9 ? 1 : Math.max(0, breath.flare - dt / 0.7);
     this.moon += (h.moon / HERO.moon - this.moon) * (1 - Math.exp(-12 * dt));
     if (h.moon >= HERO.moon && this.moon > 0.985) this.moon = 1;
     for (const p of this.powers) {
-      const [rest, poor] = p.id === 'investida' ? [fight.dashes ? 0 : h.dash / DASH.rest, 0] : p.id === 'frasco' ? [h.flask / FLASK.rest, fight.flasks ? 0 : 1] : [h.moves[p.id] / MOVES[p.id].rest, MOVES[p.id].cost ? Math.max(0, 1 - h.moon / MOVES[p.id].cost) : 0];
+      // Quantos segundos faltam, de quantos, e quanto falta de luar.
+      const [left, whole, poor] = p.id === 'investida' ? [fight.dashes ? 0 : h.dash, DASH.rest, 0] : p.id === 'frasco' ? [h.flask, FLASK.rest, fight.flasks ? 0 : 1] : [h.moves[p.id], MOVES[p.id].rest, MOVES[p.id].cost ? Math.max(0, 1 - h.moon / MOVES[p.id].cost) : 0], rest = left / whole;
       // Falta tempo ou falta lua: acende até o que estiver mais longe.
-      const ready = rest <= 0 && poor <= 0;
-      p.share = 1 - Math.min(1, Math.max(0, rest, poor));
+      const ready = rest <= 0 && poor <= 0, share = 1 - Math.min(1, Math.max(0, rest, poor));
       p.deny = Math.max(0, p.deny - dt / 0.3);
-      if (ready && !p.ready) p.flash = 1;
+      if ((ready && !p.ready) || (p.ready && !ready && rest > 0.5)) p.flash = 1;
       p.flash = Math.max(0, p.flash - dt / 0.4);
-      p.ready = ready;
+      Object.assign(p, { ready, share, poor: poor > 0 && rest <= 0 });
       p.e.classList.toggle('pronto', ready);
-      const twin = SHIFTED[p.id];
+      const twin = SHIFTED[p.id], shift = this.pad ? `${this.mark('combinar')} ` : UP;
       // A tecla de combinar, sozinha, também esquiva; e é ela que fica à mão.
-      this.write(p.e, p.id === 'investida' ? `${this.pad ? this.mark('investida') : this.mark('combinar')} <b>${'·'.repeat(fight.dashes)}</b>` : p.id === 'frasco' ? `${this.mark('frasco')} <b${fight.flasks <= FLASK.few ? ' class="pouco"' : ''}>x${fight.flasks}</b>` : twin ? `${this.mark('combinar')} ${p.id === 'encalco' || p.id === 'vazante' ? this.mark(twin) : ''}` : this.mark(p.id as Fighting));
+      const key = p.id === 'investida' ? (this.pad ? this.mark('investida') : this.mark('combinar')) : twin ? shift + this.mark(twin) : this.mark(p.id as Fighting);
+      const count = p.id === 'investida' ? `<b class="vezes">${'·'.repeat(fight.dashes)}</b>` : p.id === 'frasco' ? `<b${fight.flasks <= FLASK.few ? ' class="pouco"' : ''}>x${fight.flasks}</b>` : '';
+      this.write(p.e, `${rest > 0 && left > 0.35 ? `<em>${Math.ceil(left)}</em>` : ''}${count}<span class="tecla-de">${this.brief(key)}</span>`);
     }
+    const most = fight.might.life, low = h.life > 0 && h.life / most < 0.3;
+    this.write(this.vita, `<b>${Math.ceil(Math.max(0, h.life))}</b><i>/ ${most}</i>`);
+    this.vita.classList.toggle('pouco', low);
+    this.peril.classList.toggle('on', low);
+    this.write(this.lunar, this.dry ? '<em>sem frascos</em>' : String(Math.round(h.moon)));
+    // Em paz a fila recua; na primeira coisa que acontece ela volta inteira.
+    const busy = fight.fighting || !!b || low || h.moon < HERO.moon * 0.6 || this.powers.some((p) => !p.ready && p.id !== 'frasco') || (!!h.act && h.act.kind !== 'descanso' && h.act.kind !== 'coleta'), { quiet } = this;
+    quiet.t = busy ? 0 : quiet.t + dt;
+    quiet.k = Math.min(1, Math.max(0, quiet.k + (quiet.t > QUIET.after ? dt / 0.8 : -dt / 0.15)));
+    this.root.style.setProperty('--fila', String(Math.round((1 - (1 - QUIET.left) * quiet.k) * 50) / 50));
     // Quem conta são as regras: um golpe levado ou três segundos sem acertar zeram.
     if (!fight.streak.n) this.combo = 0;
+    this.streak = Math.min(1, fight.streak.left / FERVOR.left);
     this.write(this.chain, fight.fervor ? `golpes  ·  lanterna ${FERVORS[fight.fervor]}` : 'golpes');
     this.chain.classList.toggle('on', this.combo > 1);
     const { tale, big } = this, here = this.boss(fight), ease = (v: number, on: boolean, time: number) => Math.min(1, Math.max(0, v + (on ? dt : -dt) / time));
@@ -205,14 +243,28 @@ export class Hud {
     this.cry.t += dt;
     this.write(this.stats, stats);
   }
+  /** O que ele comeu e bebeu: o desenho, e quanto ainda vale. */
+  private feast(taken: Journey['taken']): void {
+    const on = (['pocao', 'comida'] as const).flatMap((d) => (taken[d] ? [taken[d]!] : [])), key = on.map((o) => o.id).join();
+    if (this.fed.dataset['tem'] !== key) { this.fed.dataset['tem'] = key; const rem = parseFloat(getComputedStyle(document.documentElement).fontSize); this.fed.replaceChildren(...on.map((o) => { const e = el('div', '', '<b></b>'); e.prepend(this.icons.of(o.id, 3.5, rem, devicePixelRatio || 1)); return e; })); }
+    on.forEach((o, i) => this.write(this.fed.children[i]!.lastElementChild as HTMLElement, clock(o.left)));
+  }
   private boss({ boss: b }: Fight): boolean { return !!b && b.state !== 'vencida' && b.state !== 'desce'; }
 
   resize(skin: Skin): void {
     this.plate.resize(skin);
     const { w, h, cols, rows } = this.plate.cells, { u } = skin, r = devicePixelRatio || 1;
     Object.assign(this.size, { u, width: skin.width, height: skin.height });
-    this.powers.forEach((p) => Object.assign(p.e.style, { left: `${(ROW.x + SEATS[p.id].at * ROW.step - 1) * u / r}px`, top: `${(skin.height - (SEATS[p.id].above ? ABOVE.up + 1.5 : ROW.up - ROW.size - 0.7) * u) / r}px`, width: `${((ROW.size + 2) * u) / r}px` }));
-    this.quicks.forEach((q, k) => { const { at, above } = QUICK_SEATS[k]!; Object.assign(q.e.style, { left: `${(ROW.x + at * ROW.step - 1) * u / r}px`, top: `${(skin.height - (above ? ABOVE.up + 1.5 : ROW.up - ROW.size - 0.7) * u) / r}px`, width: `${((ROW.size + 2) * u) / r}px` }); });
+    this.small.resize(skin);
+    this.signs = new Signs(this.small.atlas);
+    this.cold = coldBlade(this.small.atlas, u);
+    delete this.fed.dataset['tem'];
+    const { row, flame: f, blade } = PANEL, put = (e: HTMLElement, x: number, up: number) => Object.assign(e.style, { left: `${(x * u) / r}px`, top: `${(skin.height - up * u) / r}px` });
+    this.powers.forEach((p) => put(p.e, seat(p.id), row.up));
+    this.quicks.forEach((q, k) => put(q.e, quickSeat(k as 0 | 1), row.up));
+    // No vão do arco, entre a lâmina e a fila.
+    put(this.vita, blade.x + ARC.from + ARC.long * 0.4, row.up + 1.95);
+    put(this.lunar, f.x, f.foot - 0.1);
     Object.assign(this.chain.style, { left: `${((cols - 30) * w) / r}px`, top: `${((Math.round(rows * 0.36) + 5.8) * h) / r}px`, width: `${(23 * w) / r}px` });
   }
   /** A parte em células: a chama do luar, a luz da vida que sai dela, os sinais e a lança da valquíria. Anda no passo da interface, e não no da cena. */
@@ -221,51 +273,61 @@ export class Hud {
     c.clear();
     if (tale.seen > 0) plate.words(String(tale.n), cols - 9, Math.round(rows * 0.36), 1, tale.beat, tale.seen);
     if (big.alpha > 0) plate.words(big.text, cols / 2, Math.round(rows * 0.17), 0.5, 0, big.alpha, big.t / 0.5);
-    if (cry.t < 1) plate.words(cry.text, cols / 2, Math.round(rows * 0.26), 0.5, Math.exp(-cry.t * 6), Math.min(1, (1 - cry.t) * 4), cry.t / 0.18);
     plate.spread();
-    const low = life.now < 0.3 && life.now > 0, throb = low ? 0.5 + 0.5 * Math.sin(time * 9) : 0;
-    flame(c, 8 * u, height - 3.2 * u, 13.6 * u, 3.3 * u, moon, time);
-    blade(c, 13 * u, height - 5.6 * u, 34 * u, 2.7 * u, 1, mix(PALE, BLOOD, low ? 0.6 + 0.4 * throb : 0), low ? BLOOD : MOONLIGHT, time, 1, (s) => (s < life.now ? 'cheia' : s < life.ghost ? 'perdida' : 'vazia'));
-    this.line(c, u, height, moon, time);
-    if (!this.tuning) for (const p of this.powers) { const { at, above } = SEATS[p.id], side = above ? ABOVE.size : ROW.size, shake = p.deny ? 0.35 * p.deny * Math.sin(time * 60) : 0; sign(c, plate.icon(p.id, side * u), (ROW.x + at * ROW.step + (ROW.size - side) / 2 + shake) * u, height - (above ? ABOVE.up : ROW.up) * u, p.ready ? 1 : p.share * 0.98, Math.max(p.flash, 0.6 * p.deny)); }
-    if (!this.tuning) this.quicks.forEach((q, k) => { const { at, above } = QUICK_SEATS[k]!, side = above ? ABOVE.size : ROW.size * 0.86; if (q.full) sign(c, plate.icon(q.sign, side * u), (ROW.x + at * ROW.step + (ROW.size - side) / 2) * u, height - (above ? ABOVE.up : ROW.up) * u, q.ready ? 1 : q.share * 0.98, 0); });
-    this.guards(c);
-    if (this.seen > 0.5) spear(c, width / 2, 5.4 * u, 62 * u, foe.now, foe.ghost, this.tone, time);
+    const { sheet: m, signs, quiet } = this, { flame: f, guard, blade, row } = PANEL, low = life.now < 0.3 && life.now > 0 ? 0.5 + 0.5 * Math.sin(time * 8) : 0, dim = 1 - (1 - QUIET.left) * quiet.k;
+    m.clear();
+    if (this.tuning) { flame(m, 8 * u, height - 3.2 * u, 13.6 * u, 3.3 * u, moon, time); this.ruler(m, u, height, moon, time); }
+    else {
+      flame(m, f.x * u, height - f.foot * u, f.tall * u, f.wide * u, moon, time, this.breath);
+      this.notch(m, u, height, moon, time);
+      emberBlade(m, this.cold, blade.x * u, height - blade.up * u, u, life.now, life.ghost, low, time);
+      stamp(m, signs.guard(guard.wide * u, guard.tall * u), guard.x * u, height - guard.up * u, { night: 0 });
+      for (const p of this.powers) stamp(m, p.id === 'frasco' ? signs.thing('luar', row.side * u) : signs.power(p.id, row.side * u), (seat(p.id) + 0.35 * p.deny * Math.sin(time * 60)) * u, height - row.up * u, { share: p.share, poor: p.poor, flash: p.flash, alpha: dim });
+      this.quicks.forEach((q, k) => { if (q.id) stamp(m, signs.thing(q.id, row.side * u), quickSeat(k as 0 | 1) * u, height - row.up * u, { share: q.ready ? 1 : q.share * 0.98, alpha: dim }); });
+      if (tale.seen > 0) this.fuse(m, u, tale.seen);
+    }
+    this.guards(m, time);
+    // O aviso do meio da luta é miúdo e fica acima dela: diz o que houve sem tapar quem luta.
+    if (cry.t < 1) { this.small.words(cry.text, m.cols / 2, Math.round(m.rows * 0.235), 0.5, Math.exp(-cry.t * 6), Math.min(1, (1 - cry.t) * 4), cry.t / 0.18); this.small.spread(); }
+    // Abre do meio para as pontas.
+    if (this.seen > 0) bossBar(m, width / 2, 6.3 * u, 64 * u * (1 - (1 - this.seen) ** 3), 1.9 * u, foe.now, foe.ghost, this.tone, time);
     over(c);
     c.flush();
+    m.flush();
+  }
+  /** O pavio da sequência: quanto ainda se pode esperar até o próximo acerto. */
+  private streak = 0;
+  private fuse(c: Cells, u: number, alpha: number): void {
+    const { cells } = this.plate, x1 = Math.round(((cells.cols - 9) * cells.w) / c.w), y = Math.round(((Math.round(cells.rows * 0.36) + 8.7) * cells.h) / c.h), n = Math.round((8.4 * u) / c.w), left = Math.round(n * this.streak);
+    for (let i = 0; i < n; i++) { const on = i >= n - left; c.tone(x1 - n + i, y, on ? mix(NIGHT, MOONLIGHT, 0.4) : NIGHT, 0.8 * alpha); c.ink(x1 - n + i, y, on ? '=' : '.', on ? (i === n - left ? PALE : MOONLIGHT) : MOONLIGHT, (on ? 1 : 0.35) * alpha); }
   }
 
-  /** O painel da lanterna está aberto: a régua aparece inteira, com o número. Em jogo, só uma marca colada na chama. */
+  /** O painel da lanterna está aberto: a chama fica embaixo dele, com a régua inteira; o número está no próprio painel. */
   tuning = false;
-  /** Onde a lanterna bebe. Pulsa quando a lua passa da marca; sem frasco ela não serve para nada, e some: quem fala então é o aviso embaixo da chama. */
-  private line(c: Cells, u: number, height: number, moon: number, time: number): void {
+  private ruler(c: Cells, u: number, height: number, moon: number, time: number): void {
     const { on, at } = this.settings.lantern;
-    if (!on || (this.dry && !this.tuning)) return;
-    const y = Math.round((height - 3.2 * u - 13.6 * u * (0.24 + 0.76 * at)) / c.h), low = moon < at, color = low ? mix(GOLD, PALE, 0.5 + 0.5 * Math.sin(time * 9)) : GOLD, put = (x: number, ch: string) => { c.tone(x, y, NIGHT, 0.75); c.ink(x, y, ch, color); };
-    if (!this.tuning) { const x = Math.round((8 * u + 2.9 * u) / c.w); put(x, '<'); put(x + 1, '-'); return; }
+    if (!on) return;
+    const y = Math.round((height - 3.2 * u - 13.6 * u * (0.24 + 0.76 * at)) / c.h), color = moon < at ? mix(GOLD, PALE, 0.5 + 0.5 * Math.sin(time * 9)) : GOLD, put = (x: number, ch: string) => { c.tone(x, y, NIGHT, 0.75); c.ink(x, y, ch, color); };
     for (const [from, to] of [[3 * u, 5.1 * u], [10.9 * u, 12.4 * u]] as const) for (let x = Math.round(from / c.w); x < to / c.w; x++) put(x, '-');
-    const text = String(Math.round(at * 100)), x0 = Math.round((3 * u) / c.w) - text.length - 1;
-    [...text].forEach((ch, i) => put(x0 + i, ch));
+  }
+  /** Em jogo, onde a lanterna bebe são dois entalhes de ouro, um de cada lado da chama. Pulsam quando a lua passa deles; sem frasco não servem, e somem. */
+  private notch(c: Cells, u: number, height: number, moon: number, time: number): void {
+    const { on, at } = this.settings.lantern, { flame: f } = PANEL;
+    if (!on || this.dry) return;
+    const y = Math.round((height - (f.foot + f.tall * (0.24 + 0.76 * at)) * u) / c.h), color = moon < at ? mix(GOLD, PALE, 0.5 + 0.5 * Math.sin(time * 9)) : mix(NIGHT, GOLD, 0.8);
+    for (const side of [-1, 1]) for (const [k, ch] of [side < 0 ? '>' : '<', '=', '-'].entries()) { const x = Math.round((f.x + side * 0.72 * f.wide) * u / c.w) + side * k; c.tone(x, y, NIGHT, 0.72 - 0.16 * k); c.ink(x, y, ch, color, 1 - 0.2 * k); }
   }
   private dry = false;
   /** Quem está na briga: onde está a cabeça dele, quanto resta de vida, quanto da postura já se foi, se a guarda está aberta e se está marcado. */
   foes: readonly { id: number; x: number; y: number; life: number; k: number; open: boolean; hunt: boolean; big: boolean }[] = [];
   /** O rastro do que cada um acabou de perder. */
   private readonly lost = new Map<number, number>();
-  /** Em cima de cada um, duas linhas: a vida, que esvazia da direita para a esquerda, e embaixo a postura, que enche em ouro e pisca inteira quando a guarda abre. */
-  private guards(c: Cells): void {
+  private guards(c: Cells, time: number): void {
     for (const id of this.lost.keys()) if (!this.foes.some((f) => f.id === id)) this.lost.delete(id);
     for (const f of this.foes) {
-      const wide = f.big ? 15 : 11, x0 = Math.round(f.x * c.cols - wide / 2), y = Math.round(f.y * c.rows), full = Math.round(f.k * wide), left = Math.max(1, Math.ceil(f.life * wide)), was = this.lost.get(f.id) ?? f.life, ghost = Math.max(f.life, was - 0.018);
+      const ghost = Math.max(f.life, (this.lost.get(f.id) ?? f.life) - 0.018);
       this.lost.set(f.id, ghost);
-      for (let i = 0; i < wide; i++) {
-        const alive = i < left, fell = !alive && i < Math.ceil(ghost * wide), on = f.open || i < full;
-        c.tone(x0 + i, y - 1, NIGHT, 0.8);
-        c.ink(x0 + i, y - 1, alive ? '8' : fell ? '=' : '.', alive ? mix(BLOOD, PALE, f.hunt ? 0.45 : 0.12) : fell ? PALE : BLOOD, alive || fell ? 1 : 0.4);
-        c.tone(x0 + i, y, NIGHT, 0.8);
-        c.ink(x0 + i, y, on ? '=' : '.', f.open ? PALE : on ? GOLD : MOONLIGHT, on ? 1 : 0.4);
-      }
-      if (f.hunt) for (const x of [x0 - 1, x0 + wide]) { c.tone(x, y - 1, NIGHT, 0.8); c.ink(x, y - 1, x < x0 ? '<' : '>', PALE); }
+      foeBar(c, { ...f, ghost, posture: f.k }, time);
     }
   }
   /** A arca da casa já foi aberta? */

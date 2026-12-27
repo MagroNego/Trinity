@@ -1,46 +1,28 @@
 /**
- * A folha do painel da luta: só caracteres, na grade dos personagens, com o brilho espalhado de célula em célula. Aqui moram os sinais dos
- * poderes e as letras de luz dos avisos; a barra, a chama e a lança dela são desenhadas em `paint.ts`.
+ * A folha das letras de luz dos avisos, com o brilho espalhado de célula em célula, e o lugar de cada coisa do painel da luta. As barras estão em
+ * `gauge.ts`, os sinais das skills em `signs.ts`, e a chama em `paint.ts`.
  */
 import { GlyphAtlas } from '../../engine/atlas/glyph-atlas';
-import { Cells, clamp, type Engraving, engrave, mix, MOONLIGHT, NIGHT, PALE, type Rgb, rgb, smooth, wild } from './cells';
+import { Cells, clamp, mix, MOONLIGHT, NIGHT, PALE, type Rgb, rgb, smooth, wild } from './cells';
 import type { Skin } from './skin';
 
 /** Célula em `rem`: 6 x 10 pixels em 1080p, e cresce com a tela, para o desenho ter sempre o mesmo tamanho aparente. */
 const CELL = { w: 0.375, h: 0.625 };
+/** A letra miúda, das barras e dos sinais: 4 x 6 pixels em 1080p, a mesma dos desenhos da bolsa. */
+export const FINE = { w: 0.25, h: 0.375 };
+/** As skills do painel, na ordem em que se emendam: a volta acende da esquerda para a direita. `gap` é o respiro antes de um grupo novo. */
+export const ROW = [['investida', 0], ['encalco', 0.8], ['chute', 0], ['preamar', 0], ['condensacao', 0], ['colheita', 0], ['vazante', 0], ['marca', 0.8], ['caca', 0], ['frasco', 1.8]] as const;
+export type Power = (typeof ROW)[number][0];
+export const POWERS = ROW.map(([id]) => id) as readonly Power[];
 /**
- * Os poderes, em traços de 24 x 24 que viram células. Partes separadas por `+`; as que começam com `!` são cheias, e as que começam com `~`
- * são cheias com o miolo vazado.
+ * O painel, em `rem`, com as alturas contadas do pé da tela: a chama à esquerda, a lâmina em brasa da foice, e a fila das skills
+ * aninhada embaixo do arco. O conjunto fica no meio da tela, perto de quem ele acompanha.
  */
-export const ICONS = {
-  investida: 'M3 4l7 8-7 8+M12 4l7 8-7 8',
-  encalco: 'M1.5 12h11M8 7l5 5-5 5+!M14 1.5c10 3 11 17 1 21c4-7 4-14-1-21z',
-  colheita: 'M12 2.5a9.5 9.5 0 1 1-9 6.5+M12 8a4.4 4.4 0 1 1-4.2 3',
-  condensacao: '!M12 7.4a4.6 4.6 0 1 0 .1 0z+M12 1v2.6M12 20.4V23M1 12h2.6M20.4 12H23M4.2 4.2l1.9 1.9M17.9 17.9l1.9 1.9M19.8 4.2l-1.9 1.9M6.1 17.9l-1.9 1.9',
-  chute: '!M5 1.5h7v11l8.5 3.2c2.6 1.2 2.6 6.3 0 6.8H5z',
-  marca: 'M12 4a8 8 0 1 0 .1 0z+!M12 9.4a2.7 2.7 0 1 0 .1 0z+M12 .8V5M12 19v4.2M.8 12H5M19 12h4.2',
-  caca: '!M8 1c13 2 15 17 2 22c6-7 5-15-2-22z+M3.5 5v14',
-  vazante: 'M2.500 15.500c.5-6 18.500-6 19 0+M21.500 15.500c-.6 5.500-13 6.500-18 1.500+!M1 11.500c.4 5.500 3.500 8.500 9 9.500c-6.500 1.500-11.500-3.500-9-9.500z+M12 1.500v7M9 5.500l3 3.500 3-3.500',
-  preamar: 'M12 22.5V4M6.5 9.5L12 3l5.5 6.5+M2.5 22c2.6-1.4 3.6-4.6 3.8-8+M21.5 22c-2.6-1.4-3.6-4.6-3.8-8',
-  frasco: 'M8.6 1.8h6.8M10 2v6.4L4.8 18.6a2.6 2.6 0 0 0 2.4 3.6h9.6a2.6 2.6 0 0 0 2.4-3.6L14 8.400V2+!M7.4 15.200h9.2l1.700 3.600c.4 1-.2 1.800-1.200 1.800H6.900c-1 0-1.600-.8-1.200-1.800z',
-  // O que está nas teclas rápidas: um frasco redondo, e uma tigela que solta vapor.
-  pocao: 'M9.5 1.8h5M10.400 2v5.600a7.200 7.200 0 1 0 3.200 0V2+!M5.300 15h13.400a6.700 6.700 0 0 1-13.400 0z',
-  comida: '!M2.500 12.500h19c0 5.200-4.200 9-9.500 9s-9.500-3.800-9.500-9z+M7.500 2.500c-1.600 2.200 1.600 3.600 0 6.500M12 1.500c-1.600 2.400 1.600 4 0 7M16.500 2.500c-1.600 2.200 1.600 3.600 0 6.500',
-} as const;
-export type Sign = keyof typeof ICONS;
-export type Power = Exclude<Sign, 'pocao' | 'comida'>;
-export const POWERS = (Object.keys(ICONS) as Sign[]).filter((k): k is Power => k !== 'pocao' && k !== 'comida');
-/** As duas teclas rápidas ficam depois da última skill, uma em cima da outra. */
-export const QUICK_SEATS = [{ at: 6.25, above: true }, { at: 6.25, above: false }] as const;
-/** Em `rem`: onde começa a fila de sinais, a distância entre eles e o lado de cada um. */
-export const ROW = { x: 15.05, step: 6.4, size: 4.3, up: 15.6 };
-/** O lugar de cada sinal na fila. As skills da tecla de combinar ficam em cima da tecla de que são a outra metade, menores. */
-export const SEATS: Readonly<Record<Power, { readonly at: number; readonly above?: boolean }>> = {
-  // Na ordem em que se emendam: a volta acende da esquerda para a direita.
-  investida: { at: 0 }, encalco: { at: 1 }, chute: { at: 2 }, condensacao: { at: 3 }, colheita: { at: 4 }, marca: { at: 5 }, frasco: { at: 5, above: true }, caca: { at: 4, above: true }, preamar: { at: 2, above: true },
-  // As duas do mouse, uma em cima da outra.
-  vazante: { at: 1, above: true },
-};
+export const PANEL = { flame: { x: 22.6, foot: 2.5, tall: 12.6, wide: 3.3 }, guard: { x: 25, up: 14.1, wide: 8, tall: 7.2 }, blade: { x: 29.6, up: 14 }, row: { x: 32.2, up: 7.9, side: 4.55, step: 5.35 } } as const;
+const lefts = ROW.reduce<number[]>((all, [, gap]) => [...all, (all.at(-1) ?? PANEL.row.x - PANEL.row.step) + PANEL.row.step + gap], []);
+/** O canto esquerdo de cada sinal; as duas teclas rápidas vêm depois do frasco. */
+export const seat = (id: Power): number => lefts[POWERS.indexOf(id)]!;
+export const quickSeat = (k: 0 | 1): number => lefts.at(-1)! + PANEL.row.step * (k + 1);
 /** Letras e algarismos em pontos de luz, 5 de altura; cada ponto são duas células, para ficar quadrado. Só o que os avisos usam. */
 export const DOTS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(Object.entries({
   0: '### # # # # # # ###', 1: ' #  ##   #   #  ###', 2: '###   # ### #   ###', 3: '###   #  ##   # ###', 4: '# # # # ###   #   #', 5: '### #   ###   # ###', 6: '### #   ### # # ###', 7: '###   #   #  #   # ', 8: '### # # ### # # ###', 9: '### # # ###   # ###',
@@ -51,23 +33,21 @@ const GLOW = rgb('#4468e0');
 
 export class Plate {
   readonly cells: Cells;
-  private atlas: GlyphAtlas;
+  atlas: GlyphAtlas;
   /** Luz de cada célula nas vizinhas (três cores) e o quanto ela escurece a cena em volta. */
   private halo = new Float32Array(0);
   private readonly near = new Set<number>();
-  private readonly cut = new Map<Sign, Engraving>();
 
-  constructor() {
-    this.atlas = Plate.grid(16);
+  constructor(private readonly cell = CELL) {
+    this.atlas = this.grid(16);
     this.cells = new Cells(this.atlas, 'folha');
   }
-  private static grid(u: number): GlyphAtlas { return new GlyphAtlas({ cellWidth: Math.max(4, Math.round(CELL.w * u)), cellHeight: Math.max(7, Math.round(CELL.h * u)), samplesX: 5, samplesY: 8, weight: 'heavy' }); }
+  private grid(u: number): GlyphAtlas { return new GlyphAtlas({ cellWidth: Math.max(3, Math.round(this.cell.w * u)), cellHeight: Math.max(5, Math.round(this.cell.h * u)), samplesX: 4, samplesY: 6, weight: 'heavy' }); }
 
   resize({ u, width, height }: Skin): void {
-    const atlas = Plate.grid(u);
+    const atlas = this.grid(u);
     if (atlas.cellWidth !== this.atlas.cellWidth || atlas.cellHeight !== this.atlas.cellHeight) { this.atlas = atlas; this.cells.use(atlas); }
     this.cells.resize(width, height, devicePixelRatio || 1);
-    this.cut.clear();
     this.halo = new Float32Array(this.cells.cols * this.cells.rows * 4);
   }
 
@@ -100,22 +80,6 @@ export class Plate {
     }
     near.clear();
     own.clear();
-  }
-
-  /** O sinal de um poder, gravado uma vez por tamanho de tela. */
-  icon(id: Sign, side: number): Engraving {
-    let e = this.cut.get(id);
-    if (!e) {
-      const { cellWidth, cellHeight } = this.atlas;
-      e = engrave(this.atlas, Math.round(side / cellWidth), Math.round(side / cellHeight), (g, w, h) => {
-        g.scale(w / 24, h / 24);
-        g.lineWidth = 3;
-        g.lineCap = g.lineJoin = 'round';
-        for (const p of ICONS[id].split('+')) if (p[0] === '!' || p[0] === '~') g.fill(new Path2D(p.slice(1)), p[0] === '~' ? 'evenodd' : 'nonzero'); else g.stroke(new Path2D(p));
-      });
-      this.cut.set(id, e);
-    }
-    return e;
   }
 
   /**
