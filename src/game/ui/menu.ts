@@ -148,7 +148,8 @@ export class Menu {
   paint(skin: Skin, now: number, dt: number): void {
     const { veil, fine, u, height, time } = skin, { disc, now: name } = this, look = name === 'derrota' ? LOOKS.queda : skin.look, cards = name === 'capitulos', table = !!name && TABLES.has(name), near = 1 - Math.exp(-9 * dt);
     const [x, r] = table ? DISC.tabela : DISC.lista, t = (now - this.born) / 1000, s = (now - this.chosen) / 1000;
-    disc.k += ((name && !cards && !this.hung ? 1 : 0) - disc.k) * near;
+    // No título não há disco: quem ocupa a tela é o retrato, e a noite dele já é o fundo das letras.
+    disc.k += ((name && name !== 'titulo' && !cards && !this.hung ? 1 : 0) - disc.k) * near;
     this.wallK += ((cards ? 1 : 0) - this.wallK) * (1 - Math.exp(-12 * dt));
     if (disc.k < 0.05) Object.assign(disc, { x, r }); else { disc.x += (x - disc.x) * near; disc.r += (r - disc.r) * near; }
     if (disc.k > 0.02) moon(veil, look, disc.x * u, height / 2, disc.r * u, smooth(0, 1, disc.k), time);

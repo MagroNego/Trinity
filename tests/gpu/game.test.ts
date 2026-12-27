@@ -134,8 +134,11 @@ describe('menus', () => {
 
   it('do título aos capítulos: a carta parada monta o lugar dela atrás', async () => {
     expect(await screen()).toBe('titulo');
+    // O retrato cobre o título, e sai para dar lugar à cena.
+    expect(await page.locator('canvas.retrato.on').count()).toBe(1);
     await press('ArrowDown', 'ArrowDown', 'Enter'); // nova jornada, refúgio, capítulos
     expect(await screen()).toBe('capitulos');
+    expect(await page.locator('canvas.retrato.on').count()).toBe(0);
     expect((await place()).id).toBe('bosque');
     await press('ArrowRight', 'ArrowRight');
     expect((await place()).id).toBe('passo');

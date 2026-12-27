@@ -21,6 +21,7 @@ import { freshTally, Hud } from './ui/hud';
 import { Input } from './ui/input';
 import { archCenter, Menu, type ScreenName } from './ui/menu';
 import { LOOKS } from './ui/paint';
+import { Portrait } from './ui/portrait';
 import { load, save, ZOOM } from './ui/settings';
 import { FACE, Skin } from './ui/skin';
 import { Spoils } from './ui/spoils';
@@ -47,7 +48,9 @@ const TITLE = { x: 0.745, y: 0.6, zoom: 204 } as const;
 
 async function start(): Promise<Game> {
   density.dense = settings.graphics.dense;
-  const [game] = await Promise.all([createGame(canvas, ...size(), settings.figure), document.fonts.load(`40px ${FACE}`), document.fonts.load('16px "Letra do mundo"')]), { engine, fight } = game;
+  const portrait = new Portrait();
+  canvas.after(portrait.canvas);
+  const [game] = await Promise.all([createGame(canvas, ...size(), settings.figure), document.fonts.load(`40px ${FACE}`), document.fonts.load('16px "Letra do mundo"'), portrait.load()]), { engine, fight } = game;
   // Placa que recusa um shader deixa a tela vazia, sem erro nenhum à vista. Melhor parar e dizer qual foi.
   engine.renderer.debug.onShaderError = (gl, program, _, fragment) => {
     const name = /#define SHADER_NAME (.*)/.exec(gl.getShaderSource(fragment) ?? '')?.[1] ?? '?', log = (gl.getProgramInfoLog(program) || gl.getShaderInfoLog(fragment) || 'sem detalhe').trim().slice(0, 300);
@@ -311,7 +314,10 @@ async function start(): Promise<Game> {
     hud.toward(way?.name ?? null, way?.angle, way?.away);
     hud.root.classList.toggle('calmo', fight.stage === 'refugio');
     document.body.classList.toggle('mira', playing && !menu.now);
-    engine.render();
+    // No título quem está na tela é o retrato: a cena atrás dele nem é desenhada.
+    portrait.show(!playing && menu.now === 'titulo');
+    portrait.paint(dt);
+    if (!portrait.covers) engine.render();
     if (now - shown > 500) {
       shown = now;
       const f = engine.stats.interval.summary(), g = engine.stats.gpu.samples.summary();
