@@ -10,36 +10,36 @@
 export const BEAT = 3.5, LONG = 5;
 export const MOVES = {
   /** Corre até o alvo da mira, a até `reach`, e corta. Correndo, nada o interrompe. Sem alvo, avança `blind`. */
-  encalco: { cost: 5, rest: BEAT, reach: 9.5, blind: 4.2, stop: 1.3, speed: 27, least: 0.09, most: 0.34, cut: 0.1, next: 0.17, end: 0.38, span: 2.6, arc: 1.2, damage: 80, posture: 20 },
+  encalco: { cost: 8, rest: BEAT, reach: 9.5, blind: 4.2, stop: 1.3, speed: 27, least: 0.09, most: 0.34, cut: 0.1, next: 0.17, end: 0.38, span: 2.6, arc: 1.2, damage: 80, posture: 20 },
   /** Curto e seco. Corta a volta de quase tudo, interrompe quem ia bater e devolve lua se pegar em alguém. */
-  chute: { cost: 0, rest: BEAT / 2, from: 0.07, to: 0.15, next: 0.24, end: 0.38, span: 1.9, arc: 0.95, damage: 35, posture: 40, moon: 6 },
+  chute: { cost: 0, rest: BEAT / 2, from: 0.07, to: 0.15, next: 0.24, end: 0.38, span: 1.9, arc: 0.95, damage: 35, posture: 40, moon: 3 },
   /** Um golpe que sobe do chão, `ahead` à frente. Quem não é pesado fica no ar um segundo e meio. */
-  preamar: { cost: 9, rest: BEAT, from: 0.22, next: 0.52, end: 0.72, ahead: 1.5, radius: 2.7, damage: 70, posture: 30, up: 6.2, drift: 0.45, /** Quem subiu há menos disso já sabe cair: sobe metade. */ weary: 7 },
+  preamar: { cost: 14, rest: BEAT, from: 0.22, next: 0.52, end: 0.72, ahead: 1.5, radius: 2.7, damage: 70, posture: 30, up: 6.2, drift: 0.45, /** Quem subiu há menos disso já sabe cair: sobe metade. */ weary: 7 },
   /** Encolhe e explode. Quem está no ar é cravado no chão e leva `slam` vezes. Passando de `most`, cada um a mais leva `spare`. */
-  condensacao: { cost: 10, rest: BEAT, from: 0.26, next: 0.44, end: 0.62, ahead: 1.6, radius: 3, damage: 130, posture: 30, most: 4, spare: 0.5, slam: 2 },
+  condensacao: { cost: 16, rest: BEAT, from: 0.26, next: 0.44, end: 0.62, ahead: 1.6, radius: 3, damage: 130, posture: 30, most: 4, spare: 0.5, slam: 2 },
   /** Gira avançando `step`, com `hits` cortes, e a mira o conduz a `turn` radianos por segundo. Os leves ele empurra; só quem é pesado o segura. O giro de volta entra entre `open` e `shut`. */
-  colheita: { cost: 9, rest: BEAT, from: 0.1, tick: 0.17, hits: 5, next: 0.95, end: 1.12, step: 4.4, turn: 2.6, span: 2.5, arc: 1.75, damage: 52, posture: 9, open: 0.3, shut: 1.25 },
+  colheita: { cost: 14, rest: BEAT, from: 0.1, tick: 0.17, hits: 5, next: 0.95, end: 1.12, step: 4.4, turn: 2.6, span: 2.5, arc: 1.75, damage: 52, posture: 9, open: 0.3, shut: 1.25 },
   /** Só sai de dentro da colheita: volta girando e traz junto quem estiver perto. */
-  reversa: { cost: 7, rest: 0, from: 0.06, tick: 0.15, hits: 4, next: 0.62, end: 0.82, back: 1.6, span: 2.8, damage: 48, posture: 10, drag: 3.4 },
+  reversa: { cost: 10, rest: 0, from: 0.06, tick: 0.15, hits: 4, next: 0.62, end: 0.82, back: 1.6, span: 2.8, damage: 48, posture: 10, drag: 3.4 },
   /** `wind` segundos encolhido, com a mão na lâmina, apanhando sem ser interrompido; e um corte deitado, que pega tudo o que estiver no leque à frente. */
-  caca: { cost: 16, rest: LONG, wind: 1.5, to: 1.62, next: 1.8, end: 2.05, span: 5.6, arc: 1.3, step: 1.4, damage: 420, posture: 110 },
+  caca: { cost: 26, rest: LONG, wind: 1.5, to: 1.62, next: 1.8, end: 2.05, span: 5.6, arc: 1.3, step: 1.4, damage: 420, posture: 110 },
   /** Um tiro que se curva para o alvo. Quem leva fica `time` segundos recebendo `weak` vezes o dano e `crack` vezes na postura. */
-  marca: { cost: 5, rest: LONG, from: 0.12, next: 0.32, end: 0.46, speed: 24, life: 0.65, half: 0.55, bend: 5, damage: 20, posture: 10, time: 8, weak: 1.25, crack: 1.5 },
+  marca: { cost: 8, rest: LONG, from: 0.12, next: 0.32, end: 0.46, speed: 24, life: 0.65, half: 0.55, bend: 5, damage: 20, posture: 10, time: 8, weak: 1.25, crack: 1.5 },
 } as const;
 export type Move = keyof typeof MOVES;
 export const MOVE_NAMES = Object.keys(MOVES) as readonly Move[];
 export const restedMoves = (): Record<Move, number> => Object.fromEntries(MOVE_NAMES.map((m) => [m, 0])) as Record<Move, number>;
 
 /** O que os cortes comuns valem aqui: metade do dano, e a lua de volta. `extra` por inimigo a mais no mesmo corte, até `most`. */
-export const BASIC = { damage: 0.5, moon: 5, extra: 1, most: 3, posture: 8, closing: 18 } as const;
-/** Lua por segundo, sempre. */
-export const TIDE = 2;
+export const BASIC = { damage: 0.5, moon: 2, extra: 0.5, most: 3, posture: 8, closing: 18 } as const;
+/** Lua por segundo, sempre; quase apagada (abaixo de `low`), a chama se reacende sozinha, a `ember`: sem frasco ainda se luta, só que a meia rotação. E quanto devolve cada caído. */
+export const TIDE = 1, EMBER = { low: 18, tide: 2.5 } as const, REAPED = 1;
 /**
- * O tempo não segura mais a rotação: quem a segura é a lua. Cheia, ela paga uns vinte segundos das cinco sem parar contra um inimigo só, e mais do
- * que isso no meio de muitos. Depois é cortar para enchê-la, ou beber: um frasco devolve `moon` na hora, sem interromper nada, e o próximo só em
- * `rest` segundos. `most` é quantos cabem com ele.
+ * O tempo não segura mais a rotação: quem a segura é a lua. Cheia, ela paga umas duas voltas; dali em diante é a lanterna que bebe. Um frasco devolve
+ * `moon` na hora, sem interromper nada, e o próximo sai em `rest` segundos: juntos, dão conta da rotação inteira sem parar. São feitos para se gastar às
+ * centenas. `most` é quantos cabem, e `few`, com quantos o painel avisa.
  */
-export const FLASK = { moon: 60, rest: 8, most: 30, price: 12, start: 3 } as const;
+export const FLASK = { moon: 40, rest: 2.5, most: 999, price: 3, start: 30, few: 20 } as const;
 /** A guarda: segurado o botão, golpe que venha da frente (`arc` é a meia abertura) fere igual, mas não o interrompe. Cada um custa lua. */
 export const GUARD = { arc: 1.25, cost: 6, walk: 0.34 } as const;
 

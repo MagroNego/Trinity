@@ -130,7 +130,7 @@ describe('telas de troca', () => {
     for (const who of ['mirela', 'bastiao', 'noa'] as const) {
       const names = shopRows(desk(), who, () => {}).slice(0, -1).map((r) => r.name);
       // Só Noa tem frascos, e eles vêm primeiro.
-      const flasks = FOLK[who].flasks ? ['Frasco de luar', 'Cinco frascos'] : [];
+      const flasks = FOLK[who].flasks ? ['Dez frascos de luar', 'Cinquenta frascos', 'Duzentos frascos'] : [];
       expect(flasks.length > 0).toBe(who === 'noa');
       expect(names).toEqual([...flasks, ...ITEMS.filter((i) => (FOLK[who].sells as readonly string[]).includes(i.kind)).map((i) => i.name)]);
       expect(names.length).toBeGreaterThan(2);

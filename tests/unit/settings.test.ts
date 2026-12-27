@@ -26,6 +26,12 @@ it('de uma versão com outras teclas volta tudo, menos elas', () => {
   expect(restore(withoutKeys('{')).quality).toBe('cinema');
 });
 
+it('o risco da lanterna: vem ligado na metade, guarda o que se escolheu e recusa o impossível', () => {
+  expect(restore(null).lantern).toEqual({ on: true, at: 0.5 });
+  expect(restore(JSON.stringify({ lantern: { on: false, at: 0.35 } })).lantern).toEqual({ on: false, at: 0.35 });
+  for (const at of [0, 5, 'x', null]) expect(restore(JSON.stringify({ lantern: { on: true, at } })).lantern).toEqual({ on: true, at: 0.5 });
+});
+
 describe('troca de teclas', () => {
   it('a tecla sai de quem a tinha, e ninguém fica sem tecla', () => {
     const { keys } = restore(null);

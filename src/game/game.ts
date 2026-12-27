@@ -291,7 +291,10 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         effects.shake = Math.max(effects.shake, 0.06 * big);
         break;
       }
-      case 'bebeu': effects.burst('sorve', lantern.heart.x, lantern.heart.y, lantern.heart.z, 0, 0.7); effects.ring('lua', h.x, h.z, 1.8, 0.45); effects.flash('#c6d8ff', h.x, 1.6, h.z, 16, 0.4); break;
+      case 'bebeu':
+        // Sozinha, ela bebe a toda hora: só um fio de luz entra na lanterna.
+        if (e.alone) { effects.burst('sorve', lantern.heart.x, lantern.heart.y, lantern.heart.z, 0, 0.4); break; }
+        effects.burst('sorve', lantern.heart.x, lantern.heart.y, lantern.heart.z, 0, 0.7); effects.ring('lua', h.x, h.z, 1.8, 0.45); effects.flash('#c6d8ff', h.x, 1.6, h.z, 16, 0.4); break;
       case 'gelou': effects.burst('luar', h.x, 0.2, h.z, 0, 0.5); effects.ring('lua', h.x, h.z, 1.3, 0.4); break;
       case 'morte': effects.burst('alma', e.foe.x, 0.1, e.foe.z); break;
       case 'ferido': effects.burst('ferida', h.x, 1.1, h.z, e.heading); effects.shake = Math.max(effects.shake, 0.09); break;

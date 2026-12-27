@@ -19,24 +19,30 @@ O rumo decidido. **Só está no jogo o que diz que está.** Os números são pon
 
 | Comando | Golpe | Dura (s) | Recarga (s) | Lua |
 |---|---|---|---|---|
-| Esquerdo | Ceifa, a sequência básica | 0,24 cada | 0 | devolve 5 por corte |
-| Shift + esquerdo | Encalço: avança até o alvo e corta | 0,4 | 3,5 | 5 |
-| F | Chute Ruptor: cancela e interrompe | 0,3 | 1,75 | devolve 6 |
-| Shift + F | Preamar: ergue do chão quem estiver perto | 0,55 | 3,5 | 9 |
-| E | Condensação: explode; em quem está no ar, esmaga | 0,45 | 3,5 | 10 |
-| Q | Colheita: gira avançando 4,4 m, empurrando os leves; o mouse conduz | 1,0 | 3,5 | 9 |
-| Direito durante Q | Colheita Reversa: o giro de volta | 0,65 | 3,5 | 7 |
-| Shift + Q | Caça às Bruxas: encolhe com a mão na lâmina 1,5 s, sem ser interrompido, e corta deitado, em leque | 1,8 | 5 | 16 |
-| R | Marca da Caçada: projétil que baixa a resistência | 0,35 | 5 | 5 |
+| Esquerdo | Ceifa, a sequência básica | 0,24 cada | 0 | devolve 2 por corte |
+| Shift + esquerdo | Encalço: avança até o alvo e corta | 0,4 | 3,5 | 8 |
+| F | Chute Ruptor: cancela e interrompe | 0,3 | 1,75 | devolve 3 |
+| Shift + F | Preamar: ergue do chão quem estiver perto | 0,55 | 3,5 | 14 |
+| E | Condensação: explode; em quem está no ar, esmaga | 0,45 | 3,5 | 16 |
+| Q | Colheita: gira avançando 4,4 m, empurrando os leves; o mouse conduz | 1,0 | 3,5 | 14 |
+| Direito durante Q | Colheita Reversa: o giro de volta | 0,65 | 3,5 | 10 |
+| Shift + Q | Caça às Bruxas: encolhe com a mão na lâmina 1,5 s, sem ser interrompido, e corta deitado, em leque | 1,8 | 5 | 26 |
+| R | Marca da Caçada: projétil que baixa a resistência | 0,35 | 5 | 8 |
 | Shift sozinho, ou Espaço | Investida | 0,23 | três seguidas, 1 s | 0 |
-| 1 | Frasco de luar: +60 de lua, no meio de qualquer golpe | 0 | 8 | |
+| 1 | Frasco de luar: +40 de lua, no meio de qualquer golpe | 0 | 2,5 | |
+| L | Painel da lanterna | | | |
 
 - **A volta.** As cinco da volta curta têm a mesma recarga. Assim cada uma volta na ordem e no espaço em que saiu, seja qual for a ordem de quem joga. Antes
   as recargas eram 6, 3, 10, 6 e 8 s, e numa gravação de jogo real as cinco saíam em 2,5 s para depois faltar de 8 a 10 s. Medido com jogador simulado
-  nas 120 ordens: a volta caiu de 9,2 para 3,6 s, e o tempo parado à espera de recarga, de 71% para 26%, que são os dois ou três cortes que devolvem lua. A
+  nas 120 ordens: a volta caiu de 9,2 para 3,6 s, e o tempo parado à espera de recarga, de 71% para 26%, que são dois ou três cortes. A
   volta inteira, com Marca e Caça, dura 5,1 s e emenda sem espera.
-- **A lua é o limite.** Cheia, paga a volta curta por uns vinte segundos contra um inimigo só, e mais no meio de muitos. Depois é cortar ou beber. Frascos custam
-  12 moedas, com Noa, no Refúgio; quem começa leva três, e cabem trinta.
+- **A lua é o limite, e o frasco, o combustível.** Cheia, a lua paga umas duas voltas. Dali em diante a lanterna bebe sozinha, em luta, quando ela cai abaixo de
+  um risco que se marca no painel (`L`) e aparece na chama; ligada na metade por padrão. Um frasco devolve 40 a cada 2,5 s, o que sustenta a rotação sem
+  parar. Quase apagada, a chama se reacende sozinha, devagar: sem frasco se luta a meia rotação. Noa vende de dez em dez, de cinquenta ou de duzentos, a 3
+  moedas cada; cabem 999.
+- **O que se mediu**, com jogador simulado. Um herói de nível 13 com Maré e Zênite gasta uns 7 frascos por minuto de caça na Clareira, uns 22 das 86 moedas que
+  ganha; um de nível 1 sem itens, uns 14. Sem frascos, a mina custa 32 de vida por luta em vez de 14, e o nono andar da torre cai de 8 vitórias em 8 para 3.
+  Antes desta conta, aquele mesmo herói nunca ficava com menos de 40 de lua, e o frasco não servia para nada.
 - **Shift faz duas coisas.** Um toque é a investida; segurado enquanto se anda, também, depois de 0,12 s; com outra tecla, é a skill. Se um golpe chega nesse
   instante de dúvida, a investida sai sozinha, na hora exata.
 - **Cancelamentos.** Cada skill diz quando solta (`next`) e quem pode cortá-la antes (`YIELD`). O chute corta a volta de quase todas; a Condensação entra

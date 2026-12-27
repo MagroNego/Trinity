@@ -47,7 +47,7 @@ describe('custo e recarga', () => {
     expect(seen.find((e) => e.type === 'falta')).toEqual({ type: 'falta', move: 'caca', why: 'lua' });
   });
   it('os cortes devolvem lua: por golpe, com pouco a mais por inimigo', () => {
-    const gain = (n: number) => { const f = field(...Array.from({ length: n }, (_, i) => [(i - n / 2) * 0.5, 1.7] as const)); f.hero.moon = 10; play(f, { attack: true }, 0.3); return f.hero.moon - 10 - TIDE * 0.3; };
+    const gain = (n: number) => { const f = field(...Array.from({ length: n }, (_, i) => [(i - n / 2) * 0.5, 1.7] as const)); f.hero.moon = 40; play(f, { attack: true }, 0.3); return f.hero.moon - 40 - TIDE * 0.3; };
     expect(gain(1)).toBeCloseTo(BASIC.moon, 5);
     expect(gain(6) - gain(1)).toBeCloseTo(BASIC.extra * BASIC.most, 5);
   });
@@ -250,12 +250,11 @@ describe('a volta', () => {
     expect(human([...SHORT, 'reversa'], 40).dps).toBeGreaterThan(cuts * 1.7);
     expect(human(WHOLE, 60).dps).toBeGreaterThan(cuts * 2);
   });
-  it('quem a segura é a lua: cheia, paga a volta curta por uns vinte segundos, e a inteira por uns doze', () => {
+  it('quem a segura é a lua: cheia, paga umas duas voltas, e com frascos à mão a rotação não para', () => {
     const short = human([...SHORT, 'reversa'], 60, 0.16, true).dry, whole = human(WHOLE, 60, 0.16, true).dry;
-    expect(short).toBeGreaterThan(14);
-    expect(short).toBeLessThan(28);
-    expect(whole).toBeGreaterThan(9);
-    expect(whole).toBeLessThan(short);
+    for (const t of [short, whole]) { expect(t).toBeGreaterThan(4); expect(t).toBeLessThan(11); }
+    // O frasco e a espera dele dão conta do que a volta curta gasta por segundo.
+    expect(FLASK.moon / FLASK.rest).toBeGreaterThan([...SHORT, 'reversa' as const].reduce((n, m) => n + MOVES[m].cost, 0) / BEAT - 2);
   });
 });
 describe('o que os itens dão às skills', () => {
@@ -278,6 +277,25 @@ describe('o frasco de luar', () => {
     expect(has(seen, 'bebeu')).toBe(true);
     expect([f.hero.act === act, f.flasks]).toEqual([true, 1]);
     expect(f.hero.moon - moon).toBeGreaterThan(FLASK.moon - 1);
+  });
+  it('a lanterna bebe sozinha, em luta, quando a lua passa do risco; e só aí', () => {
+    const fight = (moon: number, on: boolean) => { const f = awake(field([0, 5])); f.foes[0]!.rest = 99; Object.assign(f, { flasks: 5, lantern: { on, at: 0.5 } }); f.hero.moon = moon; return f; };
+    const sips = (f: Fight, time: number) => play(f, {}, time).flatMap((e) => (e.type === 'bebeu' ? [e] : []));
+    expect(sips(fight(49, true), STEP)).toMatchObject([{ alone: true, left: 4 }]);
+    expect(sips(fight(52, true), STEP)).toEqual([]);
+    expect(sips(fight(10, false), 0.5)).toEqual([]);
+    // Fora de luta a chama espera.
+    const calm = fight(10, true);
+    calm.foes = [];
+    expect(sips(calm, 0.5)).toEqual([]);
+    // Sem frasco não reclama a cada quadro.
+    const empty = fight(10, true);
+    empty.flasks = 0;
+    expect(play(empty, {}, 0.5).some((e) => e.type === 'naoBebeu' || e.type === 'bebeu')).toBe(false);
+  });
+  it('sem frasco nenhum a chama não morre: quase apagada, ela se reacende mais depressa', () => {
+    const rise = (moon: number) => { const f = field(); f.hero.moon = moon; play(f, {}, 1); return f.hero.moon - moon; };
+    expect(rise(5)).toBeGreaterThan(rise(60) * 2);
   });
   it('não sai outro antes da hora, nem sem ter, nem de lua cheia: e nenhum se perde', () => {
     const f = thirsty(3), why = (g: Fight) => play(g, { drink: true }, STEP).flatMap((e) => (e.type === 'naoBebeu' ? [e.why] : []));

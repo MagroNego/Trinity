@@ -6,7 +6,7 @@ import type { Element, Guardian, Pattern } from './guardians';
 import { freshJourney, type Loot, type Might, might, SPOILS } from './journey';
 import type { Camp } from '../world/land';
 import { type Art, ART_NAMES, artFor, ARTS, CHORD, idle } from './arts';
-import { BASIC, FLASK, GUARD, HARSH, type Move, MOVE_NAMES, MOVES, POSTURE, restedMoves, TIDE, YIELD } from './skills';
+import { BASIC, EMBER, FLASK, GUARD, HARSH, type Move, MOVE_NAMES, MOVES, POSTURE, restedMoves, REAPED, TIDE, YIELD } from './skills';
 import type { Round } from '../world/land';
 import { type Door, type FoeKind, fromCenter, keepIn, keepNear, MOON, type Place, type Spot, toWall } from './place';
 
@@ -235,7 +235,7 @@ export type GameEvent =
   | { type: 'golpe'; index: number; moonlit: boolean } | { type: 'investida'; from: Spot; to: Spot } | { type: 'rasgo'; x: number; z: number; heading: number } | { type: 'esquiva' } | { type: 'magia'; spell: Spell }
   | { type: 'eclipse'; well: Well } | { type: 'colapso'; well: Well } | { type: 'encanto' } | { type: 'apaga' } | { type: 'arremesso'; thrown: Thrown } | { type: 'volta' } | { type: 'fenda'; x: number; z: number; heading: number }
   | { type: 'gelou' }
-  | { type: 'bebeu' } | { type: 'naoBebeu'; why: 'vazio' | 'tempo' | 'cheia' }
+  | { type: 'bebeu'; /** Foi a lanterna, e não a mão dele. */ alone: boolean; left: number } | { type: 'naoBebeu'; why: 'vazio' | 'tempo' | 'cheia' }
   | { type: 'limpou'; pack: string; /** Quanto levou, do primeiro golpe ao último. */ time: number; /** Em quanto tempo voltam. */ back: number }
   | { type: 'bote'; foe: Foe }
   | { type: 'acerto'; x: number; z: number; y: number; heading: number; damage: number; heavy: boolean; magic: boolean; target: Foe | Boss }
@@ -345,8 +345,9 @@ export class Fight {
   private ids = 0;
   ambushed = false;
   /** Os grupos que já acordaram, e o que está de pé agora. Quem foge longe os faz voltar ao lugar. */
-  /** Frascos de luar que ele leva. */
+  /** Frascos de luar que ele leva, e a partir de que fração de lua a lanterna os bebe sozinha. */
   flasks = 0;
+  lantern = { on: false, at: 0.5 };
   readonly woken = new Set<string>();
   /** Relógio de verdade, que não para no impacto: é por ele que os lugares de caça se enchem de novo. */
   private clock = 0;
@@ -381,8 +382,10 @@ export class Fight {
     this.clock += dt;
     this.hero.flask = Math.max(0, this.hero.flask - dt);
     if (orders.drink) this.drink();
+    // Sozinha, a lanterna só bebe em luta: fora dela a chama pode esperar.
+    else if (this.nine && this.lantern.on && this.flasks > 0 && this.hero.flask <= 0 && this.hero.life > 0 && this.hero.moon < this.lantern.at * HERO.moon && (this.fighting || this.hero.act?.kind === 'skill')) this.drink(true);
     // As recargas e a maré andam no relógio de quem joga: o tranco dos acertos não as atrasa.
-    if (this.nine) { const { moves, life } = this.hero; for (const m of MOVE_NAMES) moves[m] = Math.max(0, moves[m] - dt); if (life > 0) this.fill(TIDE * dt); }
+    if (this.nine) { const { moves, life } = this.hero; for (const m of MOVE_NAMES) moves[m] = Math.max(0, moves[m] - dt); if (life > 0) this.fill((this.hero.moon < EMBER.low ? EMBER.tide : TIDE) * dt); }
     if (this.frozen > 0) {
       const held = Math.min(this.frozen, dt);
       this.frozen -= held;
@@ -800,14 +803,14 @@ export class Fight {
   /** O que falta para uma skill sair, ou nulo se nada. */
   lacking(move: Move): 'tempo' | 'lua' | null { const h = this.hero; return h.moves[move] > 0 ? 'tempo' : h.moon < MOVES[move].cost ? 'lua' : null; }
   /** Bebe um frasco, no meio de qualquer coisa. Quantos restam é assunto de quem os guarda: aqui só se desconta. */
-  private drink(): void {
+  private drink(alone = false): void {
     const h = this.hero, why = this.flasks <= 0 ? 'vazio' : h.flask > 0 ? 'tempo' : h.moon >= HERO.moon - 1 ? 'cheia' : null;
     if (h.life <= 0 || this.stage === 'refugio') return;
     if (why) { this.events.push({ type: 'naoBebeu', why }); return; }
     this.flasks--;
     h.flask = FLASK.rest;
     h.moon = Math.min(HERO.moon, h.moon + FLASK.moon);
-    this.events.push({ type: 'bebeu' });
+    this.events.push({ type: 'bebeu', alone, left: this.flasks });
   }
   /** Guarda um pedido. Se ainda falta muito, avisa na hora em vez de guardar. */
   private ask(move: Move): void {
@@ -1283,7 +1286,7 @@ export class Fight {
       if (t.life <= 0) {
         t.state = 'morto';
         t.t = 0;
-        this.gain(6);
+        this.gain(this.nine ? REAPED : 6);
         if (this.hero.life > 0) this.hero.life = Math.min(this.might.life, this.hero.life + this.might.thirst);
         this.events.push({ type: 'morte', foe: t });
         const { coins, sparks, loot, chance } = SPOILS[t.kind], gain = this.tier.gain * (t.post?.round.gain ?? 1);
