@@ -148,7 +148,7 @@ export const PACK = { ring: 4.2, spread: 0.55, spring: 3.3, leap: 2.3, flee: 0.7
  * O lugar de caça: de onde os grupos aparecem e somem, de que distância notam o herói, até onde o seguem longe do posto, e quantos espólios de lá
  * ficam no chão. Limpar um grupo devolve `heal` da vida, como limpar uma onda na arena. Quando um nota, ou apanha, o grupo inteiro vem.
  */
-export const ROUND = { show: 27, hide: 40, sight: 5.6, leash: 17, drops: 18, heal: 0.25 } as const;
+export const ROUND = { show: 32, hide: 44, sight: 5.6, leash: 17, drops: 18, heal: 0.25 } as const;
 /** As ondas da arena da lua. */
 export const WAVES = MOON.waves;
 /** Quantos atacam ao mesmo tempo, por onda. Os outros rodeiam. */
@@ -1661,7 +1661,7 @@ export class Fight {
       dz += Math.cos(f.heading) * Math.min(left, speed * dt);
       // Em casa, inteiro de novo. Quem insiste perto dele antes disso acorda o grupo outra vez.
       if (left < 0.4 || f.t > 12) { f.life = f.most; f.posture = 0; f.gems = f.gems.map(() => k.gems!.life * f.most); this.shift(f, 'vigia'); }
-      else if (h.life > 0 && distance(h, f) < (k.sight ?? ROUND.sight) * 0.6 && distance(h, post) < ROUND.leash * 0.8) this.rouse(post.pack);
+      else if (h.life > 0 && distance(h, f) < (k.sight ?? ROUND.sight) * 0.6 && distance(h, post) < (k.leash ?? ROUND.leash) * 0.8) this.rouse(post.pack);
     }
     else if (f.state === 'ferido') { if (f.t >= HURT) this.shift(f, 'anda'); }
     else if (f.state === 'derrubado') { if (f.t >= f.down) { f.rest = Math.max(f.rest, k.rest * 0.5); this.shift(f, f.open > PARRY.daze ? 'aparado' : 'anda'); } }
@@ -1716,7 +1716,7 @@ export class Fight {
       } else if (b.shape === 'canto') { if (f.t >= b.from && was < b.from) this.sing(f, b.radius!); }
       else if (!b.shape && !f.struck && f.t > b.from && was < b.to && this.reaches(f, b.reach, b.arc)) { f.struck = true; this.strike(this.force(f), f.heading, f); }
       if (f.t >= b.end && f.state === 'golpe') { f.rest = ((k.rest * (0.7 + this.roll() * 0.7)) / this.nerve) * (k.chief && !f.gems.some((v) => v > 0) ? 0.55 : 1); this.shift(f, 'anda'); }
-    } else if (f.state === 'anda' && f.post && distance(h, f.post) > ROUND.leash) this.shift(f, 'retorna');
+    } else if (f.state === 'anda' && f.post && distance(h, f.post) > (k.leash ?? ROUND.leash)) this.shift(f, 'retorna');
     else if (f.state === 'anda') {
       f.rest = Math.max(0, f.rest - dt);
       if (f.t > 1.2) f.fed = 0;

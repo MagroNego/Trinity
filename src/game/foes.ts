@@ -26,6 +26,7 @@ export interface FoeDef extends Blow {
   /** Pesado: golpe leve não o para, nem sobe na preamar. */ readonly tough: boolean;
   /** Quantos cortes seguidos aguenta antes de revidar. */ readonly grit: number;
   /** A que altura fica a cabeça, e a do peito, onde sai o número do dano. */ readonly tall: number; readonly chest: number;
+  /** Até onde ele segue quem foge, a partir do posto, se não for o de sempre. */ readonly leash?: number;
   /** De que distância nota quem chega, num lugar de caça. Quem não é agressivo só se mexe quando se esbarra nele, ou quando apanha. */ readonly sight?: number;
   /** Antes de atacar ele avisa, por este tempo. Quem recua a tempo é deixado em paz. */ readonly warn?: number;
   readonly more?: readonly Blow[];
@@ -74,7 +75,7 @@ const CHANT = { shape: 'canto', from: 1.7, to: 1.75, end: 2.2, reach: 0, arc: 0,
  * ou vem correndo; se bate na parede, um cristal se parte sozinho.
  */
 const DRAGON = {
-  clan: 'dragao', tall: 6, chest: 2.7, tough: true, radius: 1.7, speed: 3.3, rest: 1.05, grit: 99, sight: 7.5, warn: 1.9, turn: 1.75,
+  clan: 'dragao', tall: 6, chest: 2.7, tough: true, radius: 1.7, speed: 3.3, rest: 1.05, grit: 99, leash: 31, sight: 7.5, warn: 1.9, turn: 1.75,
   reach: 4.9, arc: 0.95, from: 0.72, to: 0.88, end: 1.5, lunge: 0.9,
 } as const;
 const DRAGON_MORE = [

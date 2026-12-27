@@ -15,13 +15,15 @@ export const MINE = {
   /** Onde a raiz tapava a descida. */
   plug: [-5, 9.5],
   /** Os cristais do veio, rente às paredes de lá: lugar e tamanho. Os que têm luz vêm primeiro. */
-  veins: [[-21, 4.7, 1.3], [-45.3, 5, 1.2], [-40, 2.6, 1.1], [-41.4, 28, 1.3], [-33, 25.6, 1.2], [-45.2, 50, 1.6], [-30, 42.8, 1.5], [-28.6, 57.8, 1.2], [-13.4, 8.6, 0.7], [-27.4, 8.4, 0.9], [-24.6, 4.6, 0.8], [-36.4, 2.6, 0.8], [-41.5, 33.6, 0.9], [-29, 25.6, 0.7], [-45.3, 55, 1], [-40, 42.7, 0.9], [-45.2, 46, 0.8]],
+  veins: [[-21, 4.7, 1.3], [-45.3, 5, 1.2], [-40, 2.6, 1.1], [-41.4, 28, 1.3], [-33, 25.6, 1.2], [-57.2, 53, 1.8], [-27, 42.8, 1.6], [-57.2, 66, 1.5], [-43, 42.8, 1.4], [-14, 47.8, 1.3], [-51.2, 74, 1.2], [-13.4, 8.6, 0.7], [-27.4, 8.4, 0.9], [-24.6, 4.6, 0.8], [-36.4, 2.6, 0.8], [-41.5, 33.6, 0.9], [-29, 25.6, 0.7], [-57.3, 59, 1.1], [-47, 42.7, 1], [-20, 42.7, 1], [-49.6, 45.4, 0.8], [-57.3, 49.4, 0.9], [-57.2, 69.6, 0.8]],
+  /** Os pilares do ninho: é neles que ele bate a cabeça. */
+  pillars: [[-49, 52.6, 1.5], [-19.4, 53, 1.5], [-48, 69, 1.5], [-20, 68.6, 1.5]],
   /** As arcas de baixo: a da parede da galeria, a da parede do veio, e a do ninho. */
-  chests: { 'mina-parede': [15, 21.5], 'mina-veio': [-52, 6.5], 'mina-ninho': [-34, 43.5] },
+  chests: { 'mina-parede': [15, 21.5], 'mina-veio': [-52, 6.5], 'mina-ninho': [-54.6, 60.4] },
 } as const;
 /** O que se abre depois: a parte funda, e as duas salas atrás de parede falsa. `face` é o pé da parede que cede. */
 export const ZONES: Readonly<Record<'fundo' | 'mina-parede' | 'mina-veio', { readonly rects: readonly Rect[]; readonly face?: readonly [i: number, j: number] }>> = {
-  fundo: { rects: [[-14, 8, 10, 3], [-28, 4, 14, 11], [-34, 7, 6, 3], [-46, 2, 12, 12], [-42, 14, 3, 11], [-42, 25, 16, 11], [-26, 27, 9, 3], [-20, 15, 3, 12], [-36, 36, 4, 6], [-46, 42, 24, 20]] },
+  fundo: { rects: [[-14, 8, 10, 3], [-28, 4, 14, 11], [-34, 7, 6, 3], [-46, 2, 12, 12], [-42, 14, 3, 11], [-42, 25, 16, 11], [-26, 27, 9, 3], [-20, 15, 3, 12], [-36, 36, 4, 6], [-50, 42, 34, 5], [-58, 47, 48, 24], [-52, 71, 36, 7]] },
   'mina-parede': { rects: [[18, 22, 3, 2], [12, 20, 6, 6]], face: [21.3, 23] },
   'mina-veio': { rects: [[-48, 7, 2, 2], [-56, 5, 8, 6]], face: [-45.7, 8] },
 };
@@ -41,7 +43,7 @@ export class Mine extends Burrow {
     super({
       id: 'mina', origin: { x: 1600, z: -760 },
       rects: [[40, 30, 8, 7], [28, 32, 12, 3], [18, 27, 11, 10], [21, 18, 3, 9], [18, 11, 9, 8], [8, 31, 10, 3], [0, 25, 9, 13], [2, 15, 3, 10], [-4, 0, 18, 15], [13, 12, 6, 3], ...Object.values(ZONES).flatMap((z) => z.rects)],
-      posts: [[MINE.root[0], MINE.root[1] - 1.6, 2.5], [20, 12.2, 0.6], [6, 35.4, 0.75], [25.4, 34.8, 0.7], [9.6, 2.4, 1], [-1.6, 9.6, 0.9], ...Object.values(MINE.chests).map(([i, j]) => [i, j - 0.8, 0.6] as const), [-41, 48, 1.15], [-27.4, 47.4, 1.15], [-40, 57, 1.15], [-27, 56.6, 1.15]],
+      posts: [[MINE.root[0], MINE.root[1] - 1.6, 2.5], [20, 12.2, 0.6], [6, 35.4, 0.75], [25.4, 34.8, 0.7], [9.6, 2.4, 1], [-1.6, 9.6, 0.9], ...Object.values(MINE.chests).map(([i, j]) => [i, j - 0.8, 0.6] as const), ...MINE.pillars],
       camps: [
         { id: 'mina-galeria', at: [23, 32], foes: [['guerreiro', -2, -1], ['guerreiro', 1, 2], ['lanceiro', -3.4, 2]] },
         { id: 'mina-poco', at: [3.6, 31], foes: [['bruto', 0, 0], ['guerreiro', 1.6, -3], ['guerreiro', 0.6, 3.4]] },
@@ -59,7 +61,7 @@ export class Mine extends Burrow {
         pack('veio-2', [-34, 30.5], [['urso-veio', -2, 0], ['urso-veio', 2.2, 0.6], ['lobo-veio', 0, -2.8], ['lobo-veio', 0, 3]]),
       ] },
       // Ele dorme encostado no veio. Quem o deita tem dez minutos antes de o veio o refazer.
-      { id: 'ninho', level: [20, 24], every: 600, life: 1, harm: 1, gain: 1, packs: [pack('ninho-0', [-34, 51], [['dragao', 0, 0]])] },
+      { id: 'ninho', level: [20, 24], every: 600, life: 1, harm: 1, gain: 1, packs: [pack('ninho-0', [-34, 60], [['dragao', 0, 0]])] },
     ];
   }
   /** De que parte é esta célula; `null` é a mina que todo mundo conhece. */
