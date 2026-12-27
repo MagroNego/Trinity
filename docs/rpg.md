@@ -8,8 +8,8 @@ O rumo decidido. **Só está no jogo o que diz que está.** Os números são pon
 - **Áreas progressivas, sem tranca:** o jogador pode entrar em qualquer uma. Fora do nível, apanha mais e ganha menos XP e drop.
 - Os grupos de inimigos voltam por tempo fixo, e cada área pede uma volta entre eles. Áreas diferentes rendem XP, dinheiro e drops diferentes, com chances baixas.
 - Várias builds, conforme a atividade.
-- Um mapa só, do mundo até a área. Teleporte em pontos descobertos. Hoje as fogueiras já levam de uma a outra.
-- Corrida Lúmen: ele brilha azul e corre depressa pelo mapa.
+- Um mapa só, do mundo até a área. Teleporte em pontos descobertos. **No jogo** para o Bosque e a Vila: veja [o mapa](#o-mapa).
+- Corrida Lúmen: ele brilha azul e corre depressa pelo mapa. **No jogo.**
 - Inimigos mais espertos e que ferem mais, para cobrar constância na rotação.
 - A cidade no alto da torre e a lança mecânica. Veja [a lore](lore.md).
 
@@ -23,12 +23,14 @@ O rumo decidido. **Só está no jogo o que diz que está.** Os números são pon
 | Shift + esquerdo | Encalço: avança até o alvo e corta | 0,4 | 3,5 | 8 |
 | F | Chute Ruptor: cancela e interrompe | 0,3 | 1,75 | devolve 3 |
 | Shift + F | Preamar: ergue do chão quem estiver perto | 0,55 | 3,5 | 14 |
+| Shift + direito | Vazante: uma volta da foice e outra rente ao chão, que derruba quem não é pesado por 1,5 s | 0,55 | 3,5 | 10 |
 | E | Condensação: explode; em quem está no ar, esmaga | 0,45 | 3,5 | 16 |
 | Q | Colheita: gira avançando 4,4 m, empurrando os leves; o mouse conduz | 1,0 | 3,5 | 14 |
 | Direito durante Q | Colheita Reversa: o giro de volta | 0,65 | 3,5 | 10 |
 | Shift + Q | Caça às Bruxas: encolhe com a mão na lâmina 1,5 s, sem ser interrompido, e corta deitado, em leque | 1,8 | 5 | 26 |
 | R | Marca da Caçada: projétil que baixa a resistência | 0,35 | 5 | 8 |
-| Shift sozinho, ou Espaço | Investida | 0,23 | três seguidas, 1 s | 0 |
+| Shift sozinho, ou Espaço | Investida | 0,23 | três seguidas, 2 s depois da terceira | 0 |
+| Shift segurado andando, fora de luta | Corrida Lúmen, a 10,4 m/s em vez de 5,1 | | | 0 |
 | 1 | Frasco de luar: +40 de lua, no meio de qualquer golpe | 0 | 2,5 | |
 | L | Painel da lanterna | | | |
 
@@ -49,10 +51,33 @@ O rumo decidido. **Só está no jogo o que diz que está.** Os números são pon
   mais cedo na Preamar. Ninguém corta a preparação. O pedido espera meio segundo pela vez.
 - **Postura.** Cada inimigo tem uma, que enche com os golpes e esvazia se ele ficar 2,4 s sem apanhar. Quebrada, ele fica aberto por 2,3 s e leva 35% a mais.
   Corte comum não para um golpe que já vai no meio: para isso há o chute, o aparo ou sair da frente.
+- **Investida.** Quem para antes da terceira tem as três de volta em 1 s, como sempre; quem gasta as três espera 2 s. Medido com jogador simulado: contar as
+  esquivas espaçadas como sequência tornava o sexto, o nono e o décimo andares impossíveis, 0 em 8. O painel mostra um ponto para cada uma que resta.
+- **Vazante.** Cabe em qualquer lugar da volta curta, que continua em 3,6 s: a espera por recarga cai de 17% para nenhuma. Quem caiu, ou subiu numa Preamar, há
+  menos de 7 s levanta na metade do tempo. No chão se leva 15% a mais, e os golpes não o põem de pé.
+- **Crítico e costas.** O crítico fere 1,6 vezes, com 10% de chance; o encaixe Presságio soma 15%. Pelas costas são 25% a mais, contados a partir de 112 graus da
+  frente de quem apanha; no ar e no chão não há costas. Os dois aparecem em número em cima do alvo. Com tudo isto a torre ficou como estava: do primeiro ao
+  quinto andar, 8 vitórias em 8 e uns 10% mais depressa; do sexto ao décimo, 2, 6, 6, 5 e 3 em 8.
 - **Guarda.** O mesmo botão de aparar, segurado. O que vem da frente fere igual e não interrompe; custa 6 de lua por golpe. Dos lados, não vale.
 - **Inimigos.** Cada um tem um lugar em volta do herói, e só um fica na frente. O lanceiro recua de quem encosta. Quem é pesado larga o descanso para
   punir a Caça às Bruxas, e não sobe com a Preamar. Têm 25% mais vida e ferem 75%
   mais que antes das nove skills. Quem acabou de cair de uma Preamar sobe menos na seguinte, por sete segundos.
+
+## O mapa
+
+**No jogo.** `M` abre a terra em miniatura, em relevo, desenhada pela mesma engine com os modelos do jogo (`src/models/diorama.ts`) e nenhum material novo.
+
+- **Andar por ele.** Arrastar move, a roda aproxima de onde está o cursor, as setas pulam de lugar em lugar. O que não se explorou fica sob uma névoa.
+- **Pontos.** Um clique põe um, até doze; o botão direito tira. A rota sai pelas estradas, pontes e vaus (`src/world/route.ts`), com distância e tempo. `F` manda ir
+  andando: ele corre até o fim, e qualquer tecla ou inimigo devolve o controle. No chão, marcas de luz levam ao próximo ponto.
+- **Teleporte.** De qualquer lugar fora de luta, até uma fogueira acesa, o Refúgio ou a Praça do Portal, se já esteve lá. A fogueira acende ao passar a 8 m dela,
+  e as de onde se andou antes disso contam. Até a 0.5.3 só valia sentado, e só entre fogueiras em que se tivesse sentado.
+- **Ainda não:** o Passo, a Arena da Lua e a cidade do alto não estão no mapa; o mundo é uma terra só.
+
+## A câmera
+
+A letra encolhe quando a câmera se afasta: de 10x16 para 8x12 pixels abaixo de 88% da distância. Um tamanho a menos, 6x10, foi testado e descartado: a letra vira
+textura. Desenhando em software custa 23% a mais por quadro; na placa de vídeo ainda não foi medido. Em Opções, *Detalhe ao longe* desliga.
 
 ### O combate de antes
 

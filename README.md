@@ -41,15 +41,19 @@ npm run bench        # tempo de quadro em 1080p, quintal limpo, quintal completo
 | Condensação | E | B |
 | Chute Ruptor | F | RT |
 | Preamar | Shift + F | RB + RT |
+| Vazante: gira e derruba com uma rasteira | Shift + botão direito | RB + LB |
 | Marca da Caçada | R | LT |
 | Aparar, na hora em que o inimigo acende; segurado, guarda | Botão direito, V ou botão do meio | LB |
 | Investida | Shift sozinho, ou Espaço | A |
+| Corrida Lúmen, fora de luta | Shift segurado enquanto anda; depois de acesa, pode soltar | RB ou A segurado |
 | Beber um frasco de luar | 1 ou C | Direcional ↑ |
 | Painel da lanterna: com quanto de lua ela bebe sozinha | L | Alavanca dir. |
 | Falar, entrar numa porta, sentar para descansar | T ou Enter | X |
 | Colher espólios com a lanterna | G | Direcional para baixo |
 | Equipamento | I ou Tab | Exibir |
 | Mapa | M | Apertar a alavanca esquerda |
+| No mapa: pôr e tirar um ponto; mover; aproximar | Clique e botão direito; arrastar; roda | Direcional escolhe um lugar; LT e RT |
+| No mapa: teleportar ou marcar; ir andando; limpar | Enter; F; X | A; X; Y |
 | Aproximar ou afastar a câmera | Z e a roda do mouse | Direcional para os lados |
 | Pausa, com a página de skills | Esc ou P | Menu |
 
