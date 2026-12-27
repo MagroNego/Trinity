@@ -262,7 +262,7 @@ describe('o que se lê', () => {
     const { page, errors } = await visit('index.html', true), bad: string[] = [];
     for (const [width, height] of [[1920, 1080], [1652, 1079], [1280, 720], [1024, 768]] as const) {
       await page.setViewportSize({ width, height });
-      for (const name of ['opcoes', 'controles', 'combos', 'equipamento', 'igreja', 'vender']) {
+      for (const name of ['opcoes', 'controles', 'combos', 'igreja', 'vender']) {
         const found = await page.evaluate(`(async () => {
           const { screens: { menu } } = await import('/src/game/main.ts'), out = [];
           menu.open('${name}');
@@ -280,6 +280,29 @@ describe('o que se lê', () => {
         })()`) as string[];
         bad.push(...found);
       }
+    }
+    expect(bad).toEqual([]);
+    expect(errors).toEqual([]);
+    await page.close();
+  }, 60_000);
+
+  it('na bolsa, nada fica em cima de nada, em nenhum tamanho de janela, com o item de texto mais comprido', async () => {
+    const { page, errors } = await visit('index.html', true, { coins: 640, level: 3, owned: ['dente', 'ambar', 'cobre', 'sal', 'vigilia', 'viagem', 'noturna', 'eco', 'vendaval'], worn: ['dente', 'viagem', 'cobre', 'sal'], pantry: { seiva: 5 }, bag: { retalho: 120 } }), bad: string[] = [];
+    for (const [width, height] of [[1920, 1080], [1652, 1079], [1280, 720], [1024, 768]] as const) {
+      await page.setViewportSize({ width, height });
+      bad.push(...(await page.evaluate(`(async () => {
+        const { screens: { menu } } = await import('/src/game/main.ts'), out = new Set();
+        menu.open('equipamento');
+        const root = [...document.querySelectorAll('.tela.equipamento:not(.sai)')].at(-1), cells = [...root.querySelectorAll('.vao')];
+        root.querySelectorAll('*').forEach((e) => { e.style.animation = 'none'; e.style.transition = 'none'; });
+        for (let at = 0; at < cells.length; at++) {
+          menu.select(at);
+          const parts = [['título', 'h1'], ['grades', '.guarda'], ['ficha', '.ficha'], ['contas', '.soma'], ['dicas', '.dica'], ['moedas', '.bolsa'], ...[...root.querySelectorAll('.lugar')].map((e, i) => ['lugar ' + i, e])].map(([name, e]) => [name, (typeof e === 'string' ? root.querySelector(e) : e).getBoundingClientRect()]);
+          for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) { const [a, p] = parts[i], [b, q] = parts[j]; if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) out.add(a + ' sobre ' + b + ' em ${width}x${height}, espaço ' + at); }
+          for (const [name, p] of parts) if (p.right > innerWidth + 1 || p.bottom > innerHeight + 1) out.add(name + ' fora da tela em ${width}x${height}, espaço ' + at);
+        }
+        return [...out].slice(0, 6);
+      })()`) as string[]));
     }
     expect(bad).toEqual([]);
     expect(errors).toEqual([]);
@@ -315,22 +338,24 @@ describe('o refúgio', () => {
     await page.keyboard.press('KeyI');
     await play(page, 1);
     expect(await screen()).toBe('equipamento');
-    expect((await page.locator('.linha .gotica').allTextContents()).filter((t) => t.startsWith('Anel'))).toEqual(['Anel da lanterna', 'Anel da foice']);
-    for (let i = 0; i < 3; i++) { await page.keyboard.press('ArrowDown'); await play(page, 0.2); }
+    expect((await page.locator('.lugar span:last-child').allTextContents()).filter((t) => t.startsWith('Anel'))).toEqual(['Anel da lanterna', 'Anel da foice']);
+    // Q passa das poções para o corpo, a última parte; as setas descem do pescoço ao anel.
+    for (const key of ['KeyQ', 'ArrowDown', 'ArrowDown']) { await page.keyboard.press(key); await play(page, 0.2); }
     expect(await page.locator('.equipamento').textContent()).toContain('Cabem dois anéis ao mesmo tempo');
     // E passa às poções: três com que se começa e as duas compradas, na primeira tecla. No refúgio a vida está inteira, e ela não se gasta.
     await page.keyboard.press('KeyE');
     await play(page, 1);
-    expect(await page.locator('.linha.on .valor').textContent()).toBe('tecla 2  5');
+    const chosen = async () => [await page.locator('.vao.on').getAttribute('aria-label'), await page.locator('.vao.on .marca').textContent(), await page.locator('.vao.on .conta').textContent()];
+    expect(await chosen()).toEqual(['Seiva de bétula', '2', '5']);
     await page.keyboard.press('Enter');
     await play(page, 0.3);
-    expect(await page.locator('.linha.on .valor').textContent()).toBe('tecla 2  5');
+    expect(await chosen()).toEqual(['Seiva de bétula', '2', '5']);
     // As próprias teclas escolhem, e nada sai do lugar; ela não some do painel quando acaba.
-    const rows = await seats();
+    const slots = () => page.evaluate("[...document.querySelectorAll('.vao')].map((e) => { const b = e.getBoundingClientRect(); return Math.round(b.left) + ',' + Math.round(b.top); })"), before = await slots();
     await page.keyboard.press('Digit3');
     await play(page, 0.3);
-    expect(await page.locator('.linha.on .valor').textContent()).toBe('tecla 3  5');
-    expect(await seats()).toEqual(rows);
+    expect(await chosen()).toEqual(['Seiva de bétula', '3', '5']);
+    expect(await slots()).toEqual(before);
     expect(errors).toEqual([]);
     await page.close();
   }, 90_000);

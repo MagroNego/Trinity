@@ -49,6 +49,7 @@ npm run bench        # tempo de quadro em 1080p, quintal limpo, quintal completo
 | Beber um frasco de luar | 1 ou C | Direcional ↑ |
 | Bolsa: equipamento, poções e comidas, despojos | I ou Tab | Exibir |
 | Teclas rápidas da bolsa | 2 e 3 | RB + direcional |
+| Pôr e tirar o capuz | H | RB + ↓ |
 | Painel da lanterna: com quanto de lua ela bebe sozinha | L | Alavanca dir. |
 | Falar, entrar numa porta, sentar para descansar | T ou Enter | X |
 | Colher espólios com a lanterna | G | Direcional para baixo |

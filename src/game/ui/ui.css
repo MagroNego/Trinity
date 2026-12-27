@@ -124,9 +124,23 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 .ficha { position: absolute; left: 47rem; top: 36.4rem; width: 28rem; display: flex; flex-direction: column; align-items: center; text-align: center; opacity: 0; transition: opacity .18s; text-shadow: 0 0 .35rem var(--noite), 0 0 .9rem var(--noite); } .ficha.on { opacity: 1; }
 .ficha .tipo { color: var(--apagado); letter-spacing: .22em; font-size: .9rem; } .ficha .nome { font-size: 3.2rem; color: #fff; margin: .3rem 0 .5rem; white-space: nowrap; }
 .ficha .efeito { color: var(--ouro); font-size: 1.15rem; } .ficha .conto { margin-top: .9rem; color: var(--tinta); } .ficha .resto { margin-top: .9rem; color: var(--lugar); white-space: pre-line; }
-/* As três partes da bolsa. */
-.abas { position: absolute; left: 7.4rem; top: 11.8rem; display: flex; gap: 1.8rem; font-size: 1.05rem; } .abas button { font: inherit; color: var(--apagado); background: none; border: 0; border-bottom: 1px solid transparent; padding: .2rem 0; cursor: pointer; } .abas button.on { color: #fff; border-color: var(--ouro); } .abas span { color: var(--apagado); }
-.equipamento .tabela { top: 17rem; } .equipamento .linha { height: 3rem; } .equipamento .linha .gotica { font-size: 1.9rem; } .equipamento .linha i, .loja .linha i { font-style: normal; color: var(--apagado); }
+/* A bolsa numa tela só: três grades de espaços, o escolhido no meio, e ele à direita com o que veste em volta. */
+.equipamento h1.gotica { top: 2.6rem; font-size: 6rem; }
+.guarda { position: absolute; left: 7.4rem; top: 11rem; } .parte { margin: 0 0 .55rem; color: var(--apagado); letter-spacing: .12em; font-size: .95rem; }
+.vaos { display: grid; grid-template-columns: repeat(8, 5.2rem); gap: .5rem; margin-bottom: 1.5rem; }
+.vao { position: relative; width: 5.2rem; height: 5.2rem; padding: 0; border: 1px solid rgb(126 166 255 / .17); background: rgb(13 21 53 / .62); color: var(--claro); font: inherit; cursor: pointer; transition: background .12s, border-color .12s; animation: chega .3s both; }
+.vao .desenho { position: absolute; inset: 0; margin: auto; transition: opacity .12s; } .vao.apagada .desenho { opacity: .16; filter: grayscale(.7); } .vao.apagada { background: rgb(8 13 34 / .5); border-color: rgb(126 166 255 / .09); }
+.vao.on { background: rgb(38 58 132 / .55); border-color: rgb(169 200 255 / .5); } .vao.on.apagada .desenho { opacity: .34; }
+.vao .conta { position: absolute; right: .32rem; bottom: .08rem; font-size: 1rem; line-height: 1.2; text-shadow: 0 0 .3rem var(--noite), 0 0 .3rem var(--noite), 0 0 .3rem var(--noite); }
+.vao .marca { position: absolute; left: .36rem; top: .12rem; font-size: .92rem; line-height: 1.2; color: var(--ouro); text-shadow: 0 0 .3rem var(--noite), 0 0 .3rem var(--noite); } .vao .marca .rato { height: 1rem; }
+.lugar { position: absolute; left: 79rem; width: 5.2rem; } .lugar.direita { left: 111.2rem; } .lugar .vao { display: block; background: rgb(9 14 38 / .86); border-color: rgb(126 166 255 / .32); } .lugar .vao.on { background: rgb(30 46 108 / .92); }
+.lugar span:last-child { position: absolute; top: 5.6rem; left: 50%; translate: -50% 0; white-space: nowrap; color: var(--tinta); font-size: .95rem; text-shadow: 0 0 .3rem var(--noite), 0 0 .3rem var(--noite), 0 0 .9rem var(--noite); }
+.equipamento .ficha { left: 54.4rem; top: 32rem; width: 22rem; } .equipamento .ficha .nome { font-size: 2.7rem; } .equipamento .ficha .conto { margin-top: .7rem; } .equipamento .ficha .resto { margin-top: .5rem; }
+.atos { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 1.5rem; margin-top: 1.3rem; color: var(--claro); white-space: nowrap; } .atos kbd { margin-right: .5rem; color: var(--ouro); font: inherit; }
+.atos kbd::before { content: "["; color: var(--apagado); } .atos kbd::after { content: "]"; color: var(--apagado); }
+.equipamento .soma { left: 7.4rem; bottom: 6.2rem; display: flex; gap: 0; width: 45.1rem; justify-content: space-between; } .equipamento .soma span { position: relative; margin: 0; display: flex; flex-direction: column; } .equipamento .soma i { font-style: normal; font-size: .92rem; } .equipamento .soma b { font-weight: 500; font-size: 1.55rem; line-height: 1.3; color: var(--claro); }
+.equipamento .soma em { position: absolute; top: 100%; left: 0; font-style: normal; font-size: .85rem; white-space: nowrap; } .equipamento .soma .sobe b { color: var(--ouro); } .equipamento .soma .desce b { color: #ff8a86; }
+.loja .linha i { font-style: normal; color: var(--apagado); }
 .ficha .outros { margin-top: 1.1rem; color: var(--apagado); font-size: .95rem; } .ficha .outros b { font-weight: 500; color: var(--claro); } .ficha .outros i { font-style: normal; margin: 0 .6rem; color: #4a5a94; }
 /* A voz da lanterna: no alto, na cor do luar. */
 .voz { position: absolute; left: 0; right: 0; top: 7.2rem; text-align: center; pointer-events: none; }

@@ -87,8 +87,25 @@ commit `a719906`. Os pontos gastos neles na igreja voltaram para o jogador.
 
 ## A bolsa
 
-**I** ou Tab abre três partes, que **Q** e **E** trocam: o que ele veste, as poções e comidas, e os despojos. Dali se toma uma poção, e para os lados se
-escolhe a tecla rápida dela, **2** ou **3** (no controle, RB com o direcional). Firmina, no Refúgio, faz todas.
+Uma tela só (**I** ou Tab). À esquerda, três grades de espaços: poções e comidas, o que está guardado, e os despojos com os frascos. No meio, o escolhido,
+grande e girando. À direita ele, de frente, com os seis lugares do corpo em volta.
+
+- **Os espaços não mudam de lugar.** Vestir, tirar ou gastar troca o que há neles (`bagRows`, em `src/game/ui/trade.ts`). Cabem na grade todos os itens que existem.
+- **O desenho de cada espaço sai do modelo do item** (`sketch`, em `src/game/ui/icons.ts`): visto uma vez de frente e passado para células de 4 x 6 pixels.
+  Um item novo com modelo em `src/models/gear.ts` já aparece na bolsa.
+- **Antes de vestir, os números mostram para onde vão:** em dourado o que sobe, em vermelho o que desce, com o valor de agora embaixo.
+- As setas andam para o espaço mais próximo naquela direção, e passam das grades para o corpo. **Q** e **E** pulam de uma parte à outra. **2** e **3** põem a
+  poção escolhida naquela tecla, ou a soltam dela. No controle: LB e RB pulam, X e Y são as duas teclas.
+
+## Ordem
+
+1. Combate novo e inimigos espertos. 2. Farm, corrida e mapa. 3. Criaturas. 4. Som. 5. Cidade e lança.
+
+## Em aberto
+
+Se as magias antigas voltam como augments das skills novas, uma por skill, ou como outra coisa.
+
+Firmina, no Refúgio, faz todas:
 
 | O quê | Faz | Dura | Preço |
 |---|---|---|---|
