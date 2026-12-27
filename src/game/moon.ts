@@ -10,6 +10,7 @@ export const MOON_SAYS = {
   'marco:pasto': ['Cervo larga a galhada todo outono, e cresce outra.', 'Aqui o outono não acaba. Já viu o tamanho?'],
   'marco:barranca': ['Eles iam dormir no inverno. Ninguém avisou que o inverno não vem.'],
   'marco:varzea': ['Nove anos molhados. Até o pelo desistiu de secar.'],
+  'marco:coro': ['Cantam pra mata dormir. Vinte anos de cantiga, e ela só acordou mais.', 'Repara em quem canta. O resto é lenha.'],
   'marco:lago': ['Bonito. Não bebe.'],
   'marco:templo': ['Aqui rezavam pra colheita não acabar nunca. Olha no que deu.'],
   'marco:ponte-grande': ['Essa aguenta você. A de oeste não aguentou ninguém.'],

@@ -102,6 +102,21 @@ export const PAGES: readonly Page[] = [
     goal: { bring: 'gota', n: 4 }, where: 'varzea', pay: { coins: 380, sparks: 900, opens: ['orvalho'] },
   },
   {
+    id: 'coro', art: 'semente', title: 'Os que não ouviram', by: 'celeste', after: ['sono', 'chuva'], ask: 'O outono acabou, e o coro da mata não ouviu. Segue cantando para as árvores dormirem, e elas andam. Cala seis deles, com jeito.', thanks: 'Escuta. Nada. Que silêncio bom.',
+    tale: 'No fim do outono um coro cantava até a mata dormir, e só parava com a última folha no chão. Esperaram vinte anos por ela. Quando enfim caiu, já não sabiam parar, e as árvores, sem sono, aprenderam a andar.', close: 'Calei seis. Cantavam todos virados para a árvore pelada, como quem pede desculpa.', task: 'Cale seis druidas na Mata do Coro, em volta da árvore sem folhas.',
+    goal: { fell: 'druida', n: 6, at: 'coro' }, where: 'coro', pay: { coins: 420, sparks: 1500 },
+  },
+  {
+    id: 'semente', art: 'semente', title: 'Uma voz para guardar', by: 'noa', after: ['coro'], ask: 'Pedra guarda movimento. Semente guarda voz. Traz três das que o coro leva na boca, e não assobia perto delas.', thanks: 'Ela pegou o meu tom. Agora sou eu que não consigo parar.',
+    tale: 'Cada um do coro leva uma semente na boca, para não perder o tom. Noa quer três. Guardei a primeira no bolso e passei a tarde com uma música que não conheço na cabeça.', close: 'Noa cantarola o dia inteiro. Firmina pediu silêncio; à noite já cantava junto.', task: 'Traga três sementes cantadas a Noa. Os druidas da Mata do Coro as levam na boca.',
+    goal: { bring: 'semente', n: 3 }, where: 'coro', pay: { coins: 480, sparks: 1300, opens: ['cantiga'] },
+  },
+  {
+    id: 'cerne', art: 'casca', title: 'Madeira que não para', by: 'bastiao', after: ['coro'], ask: 'Casca que anda não racha: dobra. Quero oito, para tirar o cerne. Amarre bem, ou chegam aqui antes de você.', thanks: 'Preguei na parede. De manhã estava na porta.',
+    tale: 'Bastião quer oito cascas das que andam. Disse para amarrar. Amarrei. Mesmo assim, acordei com a mochila do outro lado da fogueira.', close: 'Ele pregou a primeira na parede. Na manhã seguinte estava na porta, como quem quer sair.', task: 'Traga oito cascas que andam a Bastião. São das árvores despertas da Mata do Coro.',
+    goal: { bring: 'casca', n: 8 }, where: 'coro', pay: { coins: 520, sparks: 1400, opens: ['cerne'] },
+  },
+  {
     id: 'geada', art: 'geada', title: 'O couro que não congela', by: 'bastiao', after: ['couro', 'chuva'], ask: 'Lá em cima os ursos são brancos, e o couro deles não endurece. Duas lascas de geada, e eu descubro por quê.', thanks: 'Fica dentro do fio. Entendi. Você vai passar calor com isto.',
     tale: 'No Passo os ursos são brancos, e o couro deles não endurece. Bastião quer duas lascas de geada para entender por quê. Acho que é simples: de quem lhe tomam o calor, o bicho aprende a esconder.', close: 'Ele entendeu. Eu também, acho.', task: 'Traga duas lascas de geada a Bastião. São dos bichos brancos do Passo da Nevasca.',
     goal: { bring: 'geada', n: 2 }, where: 'saida-vila', pay: { coins: 520, sparks: 1100, opens: ['inverno'] },

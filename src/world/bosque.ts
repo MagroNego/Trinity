@@ -57,6 +57,8 @@ export const BOSQUE: LandDef = {
     { material: 'terra', points: [[2, 24, 0.8], [-16, 28, 0.9], [-38, 34, 0.9], [-62, 40, 0.95], [-88, 38, 0.95], [-112, 32, 1], [-130, 28, 1]] },
     { material: 'terra', points: [[-62, 40, 0.8], [-68, 54, 0.85], [-71, 71.6, 0.85]] },
     { material: 'terra', points: [[-73, 81.4, 0.8], [-80, 96, 0.8], [-92, 112, 0.75], [-98, 130, 0.7]] },
+    // Mata adentro, até o coro: ninguém abriu esta trilha. São os passos de quem não tem pé.
+    { material: 'terra', points: [[-98, 130, 0.7], [-105, 145, 0.6], [-114, 160, 0.6], [-117, 177, 0.9], [-125, 192, 0.6], [-121, 207, 0.9], [-111, 214, 0.6], [-101, 217, 0.9], [-102, 204, 0.6], [-107, 189, 0.6], [-117, 177, 0.9]] },
     // Para a mina, a leste.
     { material: 'terra', points: [[24, 90, 0.8], [44, 80, 0.85], [66, 70, 0.85], [84, 66, 0.85], [96, 62.4, 0.9]] },
     // Sai da estrada velha, do outro lado da ponte caída, até a corda do pomar.
@@ -90,6 +92,7 @@ export const BOSQUE: LandDef = {
     { id: 'pasto', kind: 'ronda', name: 'Pasto das Galhadas', at: [-20.6, 124.4], clear: 2.4 },
     { id: 'barranca', kind: 'ronda', name: 'Barranca do Musgo', at: [73, 36.6], clear: 2.4 },
     { id: 'varzea', kind: 'ronda', name: 'Várzea Afogada', at: [59.4, 300], clear: 2.4 },
+    { id: 'coro', kind: 'ronda', name: 'Mata do Coro', at: [-111, 195], clear: 2.4 },
     { id: 'moinho', kind: 'moinho', name: 'Moinho Parado', at: [36, 108], clear: 7.5 },
     { id: 'mina', kind: 'masmorra', name: 'Mina das Raízes', at: [99, 60], clear: 6 },
     { id: 'moinho-velho', kind: 'moinho', name: 'Moinho Velho', at: [-47, 113.4], clear: 6.5 },
@@ -100,6 +103,7 @@ export const BOSQUE: LandDef = {
     { id: 'pouso-campo', kind: 'pouso', name: 'Pouso do Campo', at: [47, 119], clear: 2.6 },
     { id: 'pouso-velho', kind: 'pouso', name: 'Pouso do Pasto', at: [-36.4, 121.4], clear: 2.6 },
     { id: 'pouso-barranca', kind: 'pouso', name: 'Pouso da Barranca', at: [58.4, 62], clear: 2.6 },
+    { id: 'pouso-mata', kind: 'pouso', name: 'Pouso da Mata', at: [-100.6, 149], clear: 2.6 },
     { id: 'pouso-oeste', kind: 'pouso', name: 'Pouso do Oeste', at: [-90, 33.4], clear: 2.6 },
     { id: 'pouso-sul', kind: 'pouso', name: 'Pouso do Sul', at: [82, 192], clear: 2.6 },
     { id: 'pouso-praca', kind: 'pouso', name: 'Pouso da Praça', at: [88, 278], clear: 2.6 },
@@ -140,6 +144,12 @@ export const BOSQUE: LandDef = {
     { at: [56, 292], foes: [['encharcado', 0, 0], ['encharcado', -2.4, 1], ['encharcado', 2.4, 0.8], ['encharcado', -0.8, 2.8], ['encharcado', 1.2, -2.4]] },
     { at: [52, 308], foes: [['cervo-chuva', 0, 0], ['cervo-chuva', -2.3, 1], ['cervo-chuva', 2.2, 1.2], ['encharcado', 0, -2.8], ['encharcado', 0.4, 3]] },
     { at: [72.6, 300], foes: [['urso-chuva', 0, 0], ['cervo-chuva', -2.6, 1.6], ['cervo-chuva', 2.6, 1.2]] },
+  ] },
+  // O coro canta em roda, em volta da árvore que já dorme. As outras estão de pé, e enquanto ele cantar não caem.
+  { id: 'coro', level: [14, 18], every: 40, life: 1.5, harm: 1.4, gain: 1.15, packs: [
+    { at: [-117, 177], foes: [['druida', 0, 1.6], ['arvore', -2.1, -0.8], ['arvore', 2.1, -0.8]] },
+    { at: [-121, 207], foes: [['druida', 0, 1.8], ['arvore', 0, -1.2], ['cervo', -2.5, 0.2], ['cervo', 2.5, 0.2]] },
+    { at: [-101, 217], foes: [['druida', -1.4, 1.9], ['druida', 1.4, 1.9], ['arvore', -2.6, -0.8], ['arvore', 0, -1.9], ['arvore', 2.6, -0.8]] },
   ] }],
   camps: [
     { id: 'estrada', at: [2.4, 2.8], wake: 4.6, foes: [['guerreiro', -1, 0.2], ['guerreiro', -2.4, 1.2]] },

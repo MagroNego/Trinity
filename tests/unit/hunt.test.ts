@@ -7,7 +7,7 @@ import { layPlace } from '../../src/game/realms/common';
 import { Fight, type Orders } from '../../src/game/rules';
 import { bosqueLand as land } from '../../src/world/bosque';
 
-const WEARS: Readonly<Record<string, readonly ItemId[]>> = { clareira: [], pasto: ['dente', 'cobre', 'viagem'], barranca: ['ambar', 'cobre', 'sal', 'lamelar', 'eco', 'sede'], varzea: ['galho', 'sal', 'orvalho', 'musgo', 'mare', 'bigorna'] };
+const WEARS: Readonly<Record<string, readonly ItemId[]>> = { clareira: [], pasto: ['dente', 'cobre', 'viagem'], barranca: ['ambar', 'cobre', 'sal', 'lamelar', 'eco', 'sede'], varzea: ['galho', 'sal', 'orvalho', 'musgo', 'mare', 'bigorna'], coro: ['galho', 'orvalho', 'vigilia', 'noturna', 'mare', 'bigorna'] };
 const TRAINS: readonly Skill[] = ['foice', 'encalco', 'colheita', 'condensacao', 'preamar', 'chute', 'aparo'];
 
 it.each(land.rounds.map((r) => [r.id, r] as const))('%s: no nível de entrada se vence, mas não de graça', (id, round) => {
