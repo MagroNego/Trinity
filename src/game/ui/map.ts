@@ -303,6 +303,9 @@ export class MapView {
     if (html === this.said) return;
     this.said = html;
     this.card.innerHTML = html;
+    // A lista cede o lugar dele, e mantém à vista o que está escolhido.
+    this.list.style.bottom = `${innerHeight - this.card.offsetTop + 10}px`;
+    this.list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
     for (const b of this.card.querySelectorAll<HTMLElement>('button')) b.onclick = () => { if (b.dataset.faz === 'age') this.act(); else if (b.dataset.faz === 'segue') this.follow(); else this.walk(); };
   }
 
