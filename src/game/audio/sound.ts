@@ -3,7 +3,7 @@ import { type Boss, type Foe, type GameEvent, isWolf } from '../rules';
 import { Decks } from './decks';
 import { type Ground, SOUNDS, type SoundName, STEPS_ON } from './effects';
 import { noise, strike, tone } from './instruments';
-import { type Body, bossBody, FIGHT_SONGS, FOE_BODIES, type Layer, MIXES, songOf } from './layers';
+import { type Body, bossBody, FIGHT_SONGS, cryOf, FOE_BODIES, type Layer, MIXES, songOf } from './layers';
 import { Pack } from './pack';
 import { notesAt, stepTime, type Tension, themeOf } from './score';
 
@@ -339,11 +339,14 @@ export class Sound {
         if (!isWolf(e.foe.kind)) this.play('nasce', 0.7, side(e.foe));
         else if (performance.now() - this.howled > 4000) { this.howled = performance.now(); this.play('uivo', 0.9, side(e.foe)); }
         break;
-      case 'bote': this.play('rosna', 0.8, side(e.foe)); break;
+      case 'bote': { const cry = isWolf(e.foe.kind) ? null : cryOf(e.foe.kind, e.foe.blow); if (cry) this.tape(cry, 0.8, side(e.foe)); else this.play('rosna', 0.8, side(e.foe)); break; }
+      // Quem se levanta para avisar tem de ser ouvido: é a chance de recuar.
+      case 'avisa': { const cry = cryOf(e.foe.kind); if (cry) this.tape(cry, 1, side(e.foe)); break; }
+      case 'trombou': this.play('baque', 0.8, side(e.foe)); break;
       case 'gelou': this.play('gela', 0.9, 0); break;
       case 'raizes': this.tape(['golpe-madeira', 1, 0.7], 1, side(e)); this.play('fenda', 0.5, side(e)); break;
       case 'enraizou': this.play('folha', 0.9, 0); break;
-      case 'cantou': this.tape(['druida-canta', 1], 1, side(e.foe)); break;
+      case 'cantou': this.play('folha', 0.9, side(e.foe)); break;
       case 'murchou': this.tape(['arvore-geme', 1.1, 0.72], 1, side(e.foe)); this.play('folha', 0.8, side(e.foe)); break;
       case 'bebeu': this.play('gole', e.alone ? 0.35 : 0.9, 0); break;
       case 'naoBebeu': this.play('nega', 0.8); break;

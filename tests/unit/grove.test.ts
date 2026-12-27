@@ -1,8 +1,10 @@
 /** O coro: quem canta fortalece, as árvores dependem de quem canta, e tirar o druida muda a luta. */
+import { Vector3 } from 'three';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BOND, blowOf, Fight, type Foe, FOES, SNARE, SONG, type Orders } from '../../src/game/rules';
 import { LAYOUT } from '../../src/game/realms/bosque';
 import { layPlace } from '../../src/game/realms/common';
+import { Vines } from '../../src/game/vines';
 import { bosqueLand as land } from '../../src/world/bosque';
 
 const STEP = 1 / 60, STILL: Orders = { x: 0, z: 0 }, place = layPlace(LAYOUT), pack = land.rounds.find((r) => r.id === 'coro')!.packs[0]!;
@@ -75,4 +77,16 @@ describe('o druida', () => {
     expect(f.hero.snare).toBe(0);
   });
   it('não se ergue sozinho contra o elo de outro grupo', () => { for (const t of f.foes.filter((e) => e.kind === 'arvore')) expect(f.foes.find((o) => o.id === t.bond)?.post?.pack).toBe(t.post?.pack); });
+});
+
+describe('o fio de seiva', () => {
+  it('cresce até a árvore enquanto há elo, e some quando ele acaba', () => {
+    const vines = new Vines(), owner = {}, view = new Vector3(1, 1, 1), tie = { owner, from: { x: 0, y: 2, z: 0 }, to: { x: 5, y: 1.7, z: 0 } }, seen = () => vines.object.children.filter((m) => m.visible).length;
+    const pass = (seconds: number, ties: readonly (typeof tie)[]) => { for (let t = 0; t < seconds; t += STEP) vines.update(ties, view, STEP, t); };
+    expect(seen()).toBe(0);
+    pass(1, [tie]);
+    expect(seen()).toBe(1);
+    pass(1, []);
+    expect(seen()).toBe(0);
+  });
 });

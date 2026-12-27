@@ -587,7 +587,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   engine.add(vines.object, { layer: 'detail', material: byName, castShadow: false });
   const tieVines = (dt: number) => {
     const ties = fight.foes.flatMap((f) => {
-      const by = f.bond && f.state !== 'morto' ? fight.foes.find((o) => o.id === f.bond) : null, body = by && bodyOf(by);
+      // Enquanto dormem, nada os denuncia: são mais uma árvore na mata.
+      const by = f.bond && f.state !== 'morto' && f.state !== 'vigia' && f.state !== 'nasce' ? fight.foes.find((o) => o.id === f.bond) : null, body = by && bodyOf(by);
       if (!by || !body) return [];
       const at = seed.clone(), staff = body.root.getObjectByName('arma');
       if (staff) { staff.updateWorldMatrix(true, false); staff.localToWorld(at); } else at.set(by.x, 2, by.z);
