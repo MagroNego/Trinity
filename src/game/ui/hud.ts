@@ -126,7 +126,7 @@ export class Hud {
     this.moon += (h.moon / HERO.moon - this.moon) * (1 - Math.exp(-12 * dt));
     if (h.moon >= HERO.moon && this.moon > 0.985) this.moon = 1;
     for (const p of this.powers) {
-      const [rest, poor] = p.id === 'investida' ? [h.dash / DASH.rest, 0] : p.id === 'frasco' ? [h.flask / FLASK.rest, fight.flasks ? 0 : 1] : [h.moves[p.id] / MOVES[p.id].rest, MOVES[p.id].cost ? Math.max(0, 1 - h.moon / MOVES[p.id].cost) : 0];
+      const [rest, poor] = p.id === 'investida' ? [fight.dashes ? 0 : h.dash / DASH.rest, 0] : p.id === 'frasco' ? [h.flask / FLASK.rest, fight.flasks ? 0 : 1] : [h.moves[p.id] / MOVES[p.id].rest, MOVES[p.id].cost ? Math.max(0, 1 - h.moon / MOVES[p.id].cost) : 0];
       // Falta tempo ou falta lua: acende até o que estiver mais longe.
       const ready = rest <= 0 && poor <= 0;
       p.share = 1 - Math.min(1, Math.max(0, rest, poor));
@@ -137,7 +137,7 @@ export class Hud {
       p.e.classList.toggle('pronto', ready);
       const twin = SHIFTED[p.id];
       // A tecla de combinar, sozinha, também esquiva; e é ela que fica à mão.
-      this.write(p.e, p.id === 'investida' && !this.pad ? this.mark('combinar') : p.id === 'frasco' ? `${this.mark('frasco')} <b${fight.flasks <= FLASK.few ? ' class="pouco"' : ''}>x${fight.flasks}</b>` : twin ? `${this.mark('combinar')} ${p.id === 'encalco' ? this.mark(twin) : ''}` : this.mark(p.id as Fighting));
+      this.write(p.e, p.id === 'investida' ? `${this.pad ? this.mark('investida') : this.mark('combinar')} <b>${'·'.repeat(fight.dashes)}</b>` : p.id === 'frasco' ? `${this.mark('frasco')} <b${fight.flasks <= FLASK.few ? ' class="pouco"' : ''}>x${fight.flasks}</b>` : twin ? `${this.mark('combinar')} ${p.id === 'encalco' ? this.mark(twin) : ''}` : this.mark(p.id as Fighting));
     }
     // Quem conta são as regras: um golpe levado ou três segundos sem acertar zeram.
     if (!fight.streak.n) this.combo = 0;

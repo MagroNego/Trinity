@@ -208,6 +208,19 @@ describe('investida', () => {
     for (let i = 1; i < DASH.links; i++) expect(when[i]! - when[i - 1]!).toBeCloseTo(DASH.link, 1);
     expect(when.at(-1)! - when.at(-2)!).toBeCloseTo(DASH.rest, 1);
   });
+  it('quem esquiva uma por vez nunca paga a espera: só a terceira emendada custa', () => {
+    const { f } = duel('bruto', -8), when: number[] = [];
+    expect(f.dashes).toBe(DASH.links);
+    for (let t = 0; t < 8; t += STEP) { f.update(STEP, { x: Math.sin(t), z: Math.cos(t), dash: t % 1.2 < STEP }); if (count(f.events, 'investida')) when.push(t); }
+    expect(when).toHaveLength(7);
+    run(f, DASH.lull + 0.1);
+    f.update(STEP, { x: 0, z: 1, dash: true });
+    run(f, DASH.link + 0.02);
+    f.update(STEP, { x: 0, z: 1, dash: true });
+    expect(f.dashes).toBe(DASH.links - 2);
+    run(f, DASH.lull + 0.05);
+    expect(f.dashes).toBe(DASH.links);
+  });
   it('atacando no meio dela, corta uma vez cada um que estiver no caminho, e só esses', () => {
     const { f, foe } = duel('bruto', 2), behind: Foe = { ...foe, id: 90, z: ARENA.z - 3, push: { x: 0, z: 0 } };
     f.foes.push(behind);
