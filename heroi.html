@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Trinity: o personagem, em teste</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #060915; overflow: hidden; color: #c9d2ea; font: 15px/1.6 ui-monospace, "Cascadia Mono", Consolas, monospace; user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #guia { position: fixed; left: 24px; bottom: 20px; padding: 10px 16px; background: rgb(6 9 21 / .78); white-space: pre-line; transition: opacity .4s; } #guia b { color: #fff; font-weight: 600; } #guia.some { opacity: 0; }
+  #espera { position: fixed; inset: 0; display: grid; place-items: center; background: #060915; color: #7ea6ff; white-space: pre-wrap; text-align: center; transition: opacity .6s; } #espera.fim { opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="guia"></div>
+<div id="espera">montando o personagem</div>
+<script type="module" src="/src/experimento/heroi.ts"></script>
+</body>
+</html>
