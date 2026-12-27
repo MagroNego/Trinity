@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createBot } from '../../src/game/bot';
 import { FOLK } from '../../src/game/folk';
 import { GOODS, PANTRY } from '../../src/game/pantry';
+import { FLASK } from '../../src/game/skills';
 import { BODY, choices, equip, freshJourney, itemOf, ITEMS, might, SKILLS, TOP_SKILL } from '../../src/game/journey';
 import { fromCenter, offPath } from '../../src/game/place';
 import { cardOf, REALMS } from '../../src/game/realms';
@@ -130,12 +131,29 @@ describe('telas de troca', () => {
   it('cada loja mostra só o que é dela', () => {
     for (const who of ['mirela', 'bastiao', 'noa', 'firmina'] as const) {
       const names = shopRows(desk(), who, () => {}).slice(0, -1).map((r) => r.name);
-      // Só Firmina tem o que se bebe e se come, e os frascos vêm depois.
-      const flasks = FOLK[who].pantry ? [...GOODS.map((g) => PANTRY[g].name), 'Dez frascos de luar', 'Cinquenta frascos', 'Duzentos frascos'] : [];
+      // Só Firmina tem o que se bebe e se come, e os frascos vêm primeiro, numa linha só.
+      const flasks = FOLK[who].pantry ? ['Frascos de luar', ...GOODS.map((g) => PANTRY[g].name)] : [];
       expect(flasks.length > 0).toBe(who === 'firmina');
       expect(names).toEqual([...flasks, ...ITEMS.filter((i) => (FOLK[who].sells as readonly string[]).includes(i.kind)).map((i) => i.name)]);
       expect(names.length).toBeGreaterThan(2);
     }
+  });
+  it('os frascos: os lados escolhem quantos, o preço acompanha, e "todos" é o que a bolsa paga', () => {
+    const d = desk(), row = shopRows(d, 'firmina', () => {})[0]!, had = d.journey.flasks;
+    d.journey.coins = 70 * FLASK.price + 1;
+    expect(row.value!()).toContain(String(10 * FLASK.price));
+    row.turn!(1);
+    row.go!();
+    expect([d.journey.flasks, d.journey.coins]).toEqual([had + 50, 20 * FLASK.price + 1]);
+    row.turn!(1); // cem: não dá
+    expect((row.about as () => string)()).toContain(`Falta: ${80 * FLASK.price - 1} moedas`);
+    row.turn!(1); row.turn!(1); // duzentos, e todos
+    expect(row.value!()).toContain('todos: 20');
+    row.go!();
+    expect([d.journey.flasks, d.journey.coins]).toEqual([had + 70, 1]);
+    expect(row.off!()).toBe(true);
+    row.turn!(1); // dá a volta
+    expect(row.value!()).toContain('10');
   });
   it('vender tudo esvazia a bolsa pelo preço anunciado', () => {
     const d = desk();

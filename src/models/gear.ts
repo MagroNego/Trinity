@@ -61,7 +61,9 @@ const flask = (liquid: string, glass = 'arte-prata') => [part(join(turned([[0.00
 const bowl = (r: number, deep: number) => turned([[0.001, -deep], [r * 0.5, -deep], [r * 0.86, -deep * 0.5], [r, 0.02], [r * 0.93, 0.02], [r * 0.8, -deep * 0.42]], 26);
 const disc = (r: number, y: number) => new CylinderGeometry(r, r, 0.02, 26).translate(0, y, 0);
 
-const ART: Readonly<Record<ItemId | Good | Loot, () => Mesh[]>> = {
+const ART: Readonly<Record<ItemId | Good | Loot | 'luar', () => Mesh[]>> = {
+  // Um frasco comprido, com a lua dentro.
+  luar: () => [part(join(turned([[0.001, -0.4], [0.12, -0.4], [0.17, -0.3], [0.17, 0.08], [0.1, 0.2]])), 'arte-lua'), part(join(turned([[0.1, 0.2], [0.07, 0.25], [0.07, 0.36], [0.1, 0.39]]), ...[-0.3, 0.08].map((y) => new TorusGeometry(0.175, 0.016, 5, 28).rotateX(Math.PI / 2).translate(0, y, 0))), 'arte-prata'), part(join(new CylinderGeometry(0.065, 0.055, 0.12, 10).translate(0, 0.43, 0)), 'arte-couro'), part(join(moon(0.075, 0.42, 0.02).translate(0, -0.11, 0.165)), 'arte-noite')],
   // ---- o que se bebe
   seiva: () => [...flask('arte-ambar'), part(join(plate([[0, 0.14], [0.07, 0.03], [0.05, -0.07], [0, -0.13], [-0.05, -0.07], [-0.07, 0.03]], 0.02).rotateZ(-0.7).translate(0.2, 0.2, 0.05)), 'arte-mar')],
   cinza: () => [part(join(turned([[0.001, -0.3], [0.15, -0.3], [0.2, -0.24], [0.24, 0.05], [0.22, 0.06], [0.2, 0.02]]), new TorusGeometry(0.11, 0.028, 6, 18, Math.PI * 1.1).rotateZ(-Math.PI * 0.55).translate(0.25, -0.12, 0)), 'arte-ferro'), part(join(disc(0.2, 0.01)), 'arte-sal'), part(join(...[-0.07, 0.06].map((x, i) => tube([v(x, 0.1), v(x + 0.06, 0.2), v(x - 0.05, 0.31), v(x + 0.03, 0.44)], 0.016 - i * 0.003))), 'arte-pano')],
@@ -108,4 +110,4 @@ const ART: Readonly<Record<ItemId | Good | Loot, () => Mesh[]>> = {
  */
 export const backdrop = (): Mesh[] => [0, 0.62, 0.72, 0.82, 0.92, 1.02].map((r, i) => part(bare(i ? new RingGeometry(r, r + 0.1, 48, 1) : new CircleGeometry(0.62, 48)).scale(0.92, 1.08, 1), 'vitrine-fundo'));
 /** O modelo de um item. Monta na hora: quem mostra guarda. */
-export function gear(id: ItemId | Good | Loot): Group { return new Group().add(...ART[id]()); }
+export function gear(id: ItemId | Good | Loot | 'luar'): Group { return new Group().add(...ART[id]()); }

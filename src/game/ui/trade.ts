@@ -23,9 +23,9 @@ export interface Row {
   others?: () => string;
 }
 /** Tudo o que tem um modelo para se ver grande. */
-export type Art = ItemId | Good | Loot;
+export type Art = ItemId | Good | Loot | 'luar';
 /** O que as linhas pedem à tela: avisar que algo mudou, ou que não deu. */
-export interface Desk { journey: Journey; done(): void; deny(): void }
+export interface Desk { journey: Journey; /** `quiet`: só mudou uma escolha, sem compra nem conta nova. */ done(quiet?: boolean): void; deny(): void }
 
 const pct = (v: number) => `${Math.round(v * 100)}%`, num = (v: number) => v.toFixed(2).replace('.', ',');
 export const coins = (n: number) => `<span class="moedas">${n}</span>`;
@@ -58,6 +58,7 @@ export function goodText(id: Good): string {
 }
 /** O que a ficha da vitrine diz do que está nela. */
 export function cardOf(id: Art): { type: string; name: string; effect: string } {
+  if (id === 'luar') return { type: 'Frasco', name: 'Frasco de luar', effect: `devolve ${FLASK.moon} de lua` };
   if (id in PANTRY) { const p = PANTRY[id as Good]; return { type: p.dish === 'pocao' ? 'Poção' : 'Comida', name: p.name, effect: goodText(id as Good) }; }
   if (id in LOOT) { const l = LOOT[id as Loot]; return { type: 'Despojo', name: l.name, effect: `vale ${l.price} ${l.price > 1 ? 'moedas' : 'moeda'}` }; }
   const it = itemOf(id as ItemId);
@@ -85,29 +86,26 @@ function itemRow({ journey: j, done, deny }: Desk, item: Item & { id: ItemId }):
     go() { if (mine()) { wear(j, id); done(); } else if (buy(j, id)) done(); else deny(); },
   };
 }
+/** O que se vende por unidade, numa linha só: os lados escolhem quantos, e o preço acompanha. A última escolha é tudo o que a bolsa paga e carrega. */
+function bulkRow({ journey: j, done, deny }: Desk, o: { name: string; art: Art; price: number; steps: readonly number[]; have: () => number; most: number; about: string; buy: (n: number) => boolean }): Row {
+  let at = 0;
+  const most = () => Math.min(o.most - o.have(), Math.floor(j.coins / o.price)), all = () => at === o.steps.length, n = () => (all() ? Math.max(1, most()) : o.steps[at]!);
+  return {
+    name: o.name, item: () => o.art, off: () => most() < 1, turn: (d) => { at = (at + d + o.steps.length + 1) % (o.steps.length + 1); done(true); },
+    mid: () => `tem ${o.have()}`, value: () => `<i>&lt; </i>${all() ? `todos: ${n()}` : n()}<i> &gt;</i>${coins(n() * o.price)}`,
+    about: () => `${o.about}\n${o.have() >= o.most ? `Não cabem mais de ${o.most}.` : o.have() + n() > o.most ? `Só cabem mais ${o.most - o.have()}.` : j.coins < n() * o.price ? `Falta: ${n() * o.price - j.coins} moedas.` : 'Para os lados, quantos. Confirme para comprar.'}`,
+    go() { if (o.buy(n())) done(); else deny(); },
+  };
+}
 /** Frascos de luar, aos montes: numa luta sem parar vão uns vinte por minuto. */
-function flaskRow({ journey: j, done, deny }: Desk, n: 10 | 50 | 200): Row {
-  const price = n * FLASK.price, full = () => j.flasks + n > FLASK.most;
-  return {
-    name: { 10: 'Dez frascos de luar', 50: 'Cinquenta frascos', 200: 'Duzentos frascos' }[n], off: () => full() || j.coins < price, value: () => coins(price),
-    about: () => `Cada um devolve ${FLASK.moon} de lua na hora, e a lanterna bebe sozinha quando ela cai abaixo do risco.\n${full() ? `Não cabem mais: leva ${j.flasks} de ${FLASK.most}.` : j.coins < price ? `Leva ${j.flasks}. Falta: ${price - j.coins} moedas.` : `Leva ${j.flasks}. Confirme para comprar.`}`,
-    go() { if (buyFlasks(j, n)) done(); else deny(); },
-  };
-}
+const flaskRow = (desk: Desk): Row => bulkRow(desk, { name: 'Frascos de luar', art: 'luar', price: FLASK.price, steps: [10, 50, 100, 200], have: () => desk.journey.flasks, most: FLASK.most, buy: (n) => buyFlasks(desk.journey, n), about: `Cada um devolve ${FLASK.moon} de lua na hora, e a lanterna bebe sozinha quando ela cai abaixo do risco.` });
 /** Uma poção ou comida à venda. */
-function goodRow({ journey: j, done, deny }: Desk, id: Good): Row {
-  const { name, about, price } = PANTRY[id], full = () => j.pantry[id] >= LARDER.most;
-  return {
-    name, item: () => id, off: () => full() || j.coins < price, value: () => `${j.pantry[id] ? `<i>tem ${j.pantry[id]}  </i>` : ''}${coins(price)}`,
-    about: () => `${about}\n${full() ? `Não cabem mais de ${LARDER.most}.` : j.coins < price ? `Falta: ${price - j.coins} moedas.` : 'Confirme para comprar. Usa-se pela bolsa, ou por uma tecla rápida.'}`,
-    go() { if (buyGood(j, id)) done(); else deny(); },
-  };
-}
+const goodRow = (desk: Desk, id: Good): Row => bulkRow(desk, { name: PANTRY[id].name, art: id, price: PANTRY[id].price, steps: [1, 5, 10], have: () => desk.journey.pantry[id], most: LARDER.most, buy: (n) => buyGood(desk.journey, id, n), about: PANTRY[id].about });
 /** Tudo o que alguém vende, e a porta para vender. */
 export function shopRows(desk: Desk, who: NeighborId, toSell: () => void): Row[] {
   const kinds = FOLK[who].sells ?? [];
   return [
-    ...(FOLK[who].pantry ? [...GOODS.map((g) => goodRow(desk, g)), ...([10, 50, 200] as const).map((n) => flaskRow(desk, n))] : []),
+    ...(FOLK[who].pantry ? [flaskRow(desk), ...GOODS.map((g) => goodRow(desk, g))] : []),
     ...ITEMS.filter((i) => (kinds as readonly string[]).includes(i.kind)).map((i) => itemRow(desk, i)),
     { name: 'Vender despojos', about: 'O que os caídos deixaram vira moeda aqui.', value: () => { const n = worth(desk.journey); return n ? `vale ${coins(n)}` : 'bolsa vazia'; }, go: toSell },
   ];
