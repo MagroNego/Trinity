@@ -30,6 +30,8 @@ const base = (model: Model) => ({ root: clone(model.scene), idle: clipOf(model, 
 /** As proporções dele: `atual` é a de sempre; `esbelto` é mais alto, com o corpo fino, a cabeça menor e a capa estreita. */
 export type Build = 'atual' | 'esbelto' | 'nobre';
 const TALL = 1.05, LEGS = 1.24;
+/** O de casaco bordado, em pé, passa pela porta de uma casa: 1,88 m, um palmo a mais que os moradores. A foice não encolhe com ele. */
+const NOBLE_TALL = 0.92;
 const SLENDER: Outfit = { ...REAPER, wear: wearReaper(0.34), slim: { torso: 0.72, limb: 0.76, head: 0.9, legs: LEGS }, cape: { ...REAPER.cape!, length: 1.56, width: 1.05, narrow: 0.68, away: 0.03 } };
 
 /**
@@ -60,7 +62,7 @@ export function reaper(plain: Model, build: Build = 'atual'): Actor<ScytheMoves>
   const pull = reach ? [reach('Capuz atrás', [[0, { ...carry, free: [0.17, 1.63, -0.16], look: [0.22, 0.12, 0] }]]), reach('Capuz na testa', [[0, { ...carry, free: [0.13, 1.9, 0.12], look: [0.26, -0.05, 0] }]])] : [];
   arm(root, weapon.object);
   // Ele cresce; a foice e a lanterna, quase nada.
-  if (slender) { root.scale.setScalar(TALL); weapon.object.scale.setScalar(1.03 / TALL); }
+  if (slender) { const tall = noble ? NOBLE_TALL : TALL; root.scale.setScalar(tall); weapon.object.scale.setScalar((noble ? 0.96 : 1.03) / tall); }
   const light = lantern(root);
   light.object.visible = false;
   return { model, root, dressed, moves, weapon, lantern: light, tow: tow(root, SCYTHE_TOW), hood: noble?.hood ?? null, pull };

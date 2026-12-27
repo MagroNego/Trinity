@@ -4,6 +4,7 @@ import { AnimationMixer, Box3, type Mesh, type Object3D, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { CAST_MATERIALS, clipOf, type Model, reaper } from '../../src/models/cast';
+import { HOUSE } from '../../src/game/realms/common';
 import { regalia } from '../../src/models/noble/regalia';
 import { scythe } from '../../src/models/scythe';
 
@@ -46,5 +47,13 @@ describe('o herói de casaco bordado', () => {
     expect(b.tip.x).toBeCloseTo(1.46 * 1.25);
     b.charge(0);
     expect(b.tip.x).toBeCloseTo(1.46);
+  });
+  it('em pé, não passa da altura de uma porta de casa', async () => {
+    const { root } = reaper(await load(), 'nobre'), top = new Vector3();
+    root.updateMatrixWorld(true);
+    // Do osso da cabeça ao alto do cabelo há um palmo e pouco.
+    root.getObjectByName('DEF-head')!.getWorldPosition(top);
+    expect(top.y + 0.27 * root.scale.y).toBeLessThan((0.14 + 1.78) * HOUSE.y);
+    expect(top.y + 0.27 * root.scale.y).toBeGreaterThan(1.75);
   });
 });

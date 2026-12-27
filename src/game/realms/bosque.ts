@@ -17,7 +17,7 @@ import { bare, column } from '../arena';
 import { createFall, FALL_LOOK, slopeWoods } from '../../demo/scene';
 import { snowfall } from '../../models/highland';
 import { type Bed, drift, foamLines, gravel, LEVEL, riverStones, stoneFoam } from '../../models/river';
-import { type Air, byName, dress, FACING, frame, type Layout, type Realm, Site, Tiles, wild } from './common';
+import { type Air, byName, dress, FACING, frame, HOUSE, type Layout, type Realm, Site, Tiles, wild } from './common';
 import { type Nursery, Terrain } from './terra';
 
 const spot = (id: string) => BOSQUE.marks.find((m) => m.id === id)!.at;
@@ -105,7 +105,7 @@ export function bosque(engine: AsciiEngine): Realm {
   // O moinho, a casa do moleiro e o trigal que ninguém ceifou.
   const mill = windmill(), [mu, mv] = [36, 104.8];
   site.screen(site.build(mill.object, mu, mv, FACING), mu, mv + 1.6, 3.4, 3.2, 6.4);
-  site.screen(site.home(house({ width: 3.5, length: 3.4, walls: 2.4, roof: 1.6 }), 27.4, 107.2).object, 27.4, 107.2, 3.5, 3.4, 4);
+  site.screen(site.home(house({ width: 3.5, length: 3.4, walls: 2.4, roof: 1.6 }), 27.4, 107.2).object, 27.4, 107.2, 3.5, 3.4, 4 * HOUSE.y);
   site.build(well(), 30.2, 109.4);
   for (const [o, u, v] of [[barrel(), 33.4, 106.9], [barrel(0.6, 0.21), 33, 107.3], [woodpile(3), 24.4, 107.4]] as const) site.build(o, u, v);
   const clear = (cu: number, cv: number) => (x: number, z: number) => { const p = site.at(cu + x, cv + z); return bosqueLand.roads.near(p.x, p.z).edge < 0.7 || bosqueLand.shore(p.x, p.z) < 1; };

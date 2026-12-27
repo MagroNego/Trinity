@@ -6,13 +6,13 @@ import { lamp, part } from '../../models/lamps';
 import { DRY, HOUSES, VILLAGE } from '../../world/bosque';
 import { bare, column } from '../arena';
 import { LooseGlyphs } from '../../engine';
-import { FACING, type Site, wild } from './common';
+import { FACING, HOUSE, type Site, wild } from './common';
 
 /** Monta a vila. `disc` é a mancha redonda de chão que o Bosque já sabe fazer. */
 export function rainVillage(site: Site, disc: (r: number, seed: number) => ReturnType<typeof bare>): void {
   const [au, av] = VILLAGE.at, { r } = VILLAGE;
   site.lay(part(disc(r + 0.6, 1), 'praca'), au, av, 0, 'scenery', 0.012);
-  HOUSES.forEach(([u, v, width, length, walls, roof, wood], i) => { site.screen(site.home(house({ width, length, walls, roof, ...(wood && { skin: 'tabua-velha', shutters: false }), ...(i === 2 && { chimney: true }) }), u, v).object, u, v, width, length, walls + roof); });
+  HOUSES.forEach(([u, v, width, length, walls, roof, wood], i) => { site.screen(site.home(house({ width, length, walls, roof, ...(wood && { skin: 'tabua-velha', shutters: false }), ...(i === 2 && { chimney: true }) }), u, v).object, u, v, width, length, (walls + roof) * HOUSE.y); });
   // A fonte no meio da praça, que transbordou faz tempo.
   const bowl = new LatheGeometry([[0, 0], [1.2, 0], [1.24, 0.12], [1.1, 0.2], [1.08, 0.5], [1.22, 0.56], [1.22, 0.68], [0.98, 0.68], [0.96, 0.42], [0, 0.42]].map(([x, y]) => new Vector2(x, y)), 20).toNonIndexed(), post = new Kit();
   bowl.computeVertexNormals();
