@@ -6,6 +6,7 @@ export const MOON_SAYS = {
   // O Bosque.
   'bosque': ['Repara: a folha cai o tempo todo e a árvore nunca esvazia.', 'Uma família segurava o outono aqui, pra colheita não se perder. Morreu a última. O outono ficou.', 'Em algum lugar tem uma árvore pelada. Acha, que eu te digo o que fazer.'],
   'mapa': ['Tem um mapa aí com você. Não é meu, não reclama comigo se estiver torto.'],
+  'marco:clareira': ['Aqui ninguém termina de cair.', 'Você derruba, e a terra os põe de pé outra vez.'],
   'marco:lago': ['Bonito. Não bebe.'],
   'marco:templo': ['Aqui rezavam pra colheita não acabar nunca. Olha no que deu.'],
   'marco:ponte-grande': ['Essa aguenta você. A de oeste não aguentou ninguém.'],

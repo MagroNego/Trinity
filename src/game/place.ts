@@ -1,5 +1,5 @@
 /** Onde fica cada coisa do percurso, em metros. Só números: servem às regras e a quem monta o cenário. */
-import type { Camp } from '../world/land';
+import type { Camp, Round } from '../world/land';
 import { type Guardian, VALKYRIE_GUARD } from './guardians';
 
 export interface Spot { readonly x: number; readonly z: number }
@@ -65,6 +65,8 @@ export interface Place {
   readonly land?: Ground;
   /** Grupos à espera pelo caminho. Com eles, a emboscada não conta. */
   readonly camps?: readonly Camp[];
+  /** Lugares de caça, onde os grupos voltam no relógio. */
+  readonly rounds?: readonly Round[];
   /** O dom desta terra já foi colhido? Ou outro, pelo nome. Quem sabe é a jornada. */
   freed?: (gift?: string) => boolean;
   /** Pousos: um tronco e um círculo de pedras. Sentado ali, para onde ele olha. */

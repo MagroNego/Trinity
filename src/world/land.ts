@@ -11,13 +11,17 @@ type Uv = readonly [u: number, v: number];
 /** Do alto para a foz: lugar, meia largura e velocidade da água. */
 export type StreamDef = { readonly id: string; readonly bed: readonly (readonly [u: number, v: number, half: number, speed: number])[] };
 export type RoadDef = { readonly material: string; readonly points: readonly (readonly [u: number, v: number, half: number])[] };
-export type MarkKind = 'vila' | 'torre' | 'masmorra' | 'moinho' | 'templo' | 'lago' | 'pouso' | 'ponte' | 'vau' | 'arvore' | 'saida' | 'dom';
+export type MarkKind = 'vila' | 'torre' | 'masmorra' | 'moinho' | 'templo' | 'lago' | 'pouso' | 'ponte' | 'vau' | 'arvore' | 'saida' | 'dom' | 'ronda';
 export interface MarkDef { readonly id: string; readonly kind: MarkKind; readonly name: string; readonly at: Uv; /** Raio limpo em volta: nada nasce ali. */ readonly clear: number; /** Não aparece no mapa até ser achado. */ readonly secret?: boolean }
 export interface BridgeDef { readonly id: string; readonly name: string; readonly at: Uv; readonly width: number; /** Quanto falta no meio, em metros. Zero é uma ponte inteira. */ readonly gap: number }
 export interface FordDef { readonly id: string; readonly at: Uv; readonly half: number }
 /** Bloco que ninguém atravessa: uma casa, um morro. `turn` 0 fica de frente para quem olha. */
 export interface BlockDef { readonly at: Uv; readonly half: Uv; readonly turn?: number }
 export interface CampDef { readonly id: string; readonly at: Uv; readonly foes: readonly (readonly [kind: 'guerreiro' | 'lanceiro' | 'bruto' | 'lobo' | 'glacial', du: number, dv: number])[]; readonly wake?: number }
+/** Um lugar de caça: grupos de pé, cada um no seu posto, que voltam `every` segundos depois de o último deles cair. `life`, `harm` e `gain` são a vida, o dano e o que rendem, perto do resto da terra. */
+export interface RoundDef { readonly id: string; readonly every: number; readonly life: number; readonly harm: number; readonly gain: number; readonly packs: readonly { readonly at: Uv; readonly foes: CampDef['foes'] }[] }
+/** Raio em volta de um posto onde não nasce árvore nem pedra. */
+const GLADE = 3.9;
 export interface LandDef {
   readonly id: string;
   readonly origin: Point;
@@ -32,6 +36,7 @@ export interface LandDef {
   /** Serras e paredões: contornos fechados em que ninguém entra. */
   readonly cliffs?: readonly (readonly Uv[])[];
   readonly camps: readonly CampDef[];
+  readonly rounds?: readonly RoundDef[];
   /** Obstáculos redondos que não são árvore nem pedra sorteada: um poço, uma coluna. */
   readonly posts: readonly (readonly [u: number, v: number, r: number])[];
   /** Quanto de mata há num ponto, de 0 (campo) a 1 (fechada). */
@@ -97,6 +102,9 @@ export interface Mark extends Point { readonly id: string; readonly kind: MarkKi
 interface Block extends Point { readonly hx: number; readonly hz: number; readonly cos: number; readonly sin: number }
 export interface Camp extends Point { /** Já pode acordar? Sem isto, sempre. */ ready?: () => boolean; readonly id: string; readonly wake: number; readonly foes: readonly (readonly [kind: 'guerreiro' | 'lanceiro' | 'bruto' | 'lobo' | 'glacial', dx: number, dz: number])[] }
 
+export interface Pack extends Point { readonly id: string; readonly foes: Camp['foes'] }
+export interface Round { readonly id: string; readonly every: number; readonly life: number; readonly harm: number; readonly gain: number; readonly packs: readonly Pack[] }
+
 /** Até onde o corpo afunda no vau, em metros: a barra da capa molha, e o joelho não. */
 export const SINK = 0.24;
 /** Altura da água dos riachos. */
@@ -115,6 +123,7 @@ export class Land {
   readonly bridges: readonly Bridge[];
   readonly marks: readonly Mark[];
   readonly camps: readonly Camp[];
+  readonly rounds: readonly Round[];
   private readonly blocks: readonly Block[];
   private readonly posts: readonly (Point & { r: number })[];
   private readonly plants = new Map<string, readonly Plant[]>();
@@ -126,6 +135,7 @@ export class Land {
     this.roads = new Lines(def.roads.map((r) => flat(r.points)));
     this.marks = def.marks.map(({ at, secret = false, ...m }) => ({ ...m, secret, ...this.at(...at) }));
     this.camps = def.camps.map((c) => { const p = this.at(...c.at); return { id: c.id, ...p, wake: c.wake ?? 6, foes: c.foes.map(([kind, du, dv]) => { const q = this.at(c.at[0] + du, c.at[1] + dv); return [kind, q.x - p.x, q.z - p.z] as const; }) }; });
+    this.rounds = (def.rounds ?? []).map(({ packs, ...r }) => ({ ...r, packs: packs.map(({ at, foes }, i) => { const p = this.at(...at); return { id: `${r.id}-${i}`, ...p, foes: foes.map(([kind, du, dv]) => { const q = this.at(at[0] + du, at[1] + dv); return [kind, q.x - p.x, q.z - p.z] as const; }) }; }) }));
     this.posts = def.posts.map(([u, v, r]) => ({ ...this.at(u, v), r }));
     this.blocks = def.blocks.map(({ at, half, turn = 0 }) => ({ ...this.at(...at), hx: half[0], hz: half[1], cos: Math.cos(turn + Math.PI / 4), sin: Math.sin(turn + Math.PI / 4) }));
     // A ponte se acerta sozinha: atravessada na água, com o comprimento do riacho ali.
@@ -249,6 +259,8 @@ export class Land {
     if (this.def.bare?.(u, v) || (this.def.cliffs && this.rock(u, v).away < margin + 0.6)) return false;
     if (this.shore(x, z) < margin * 0.6 || this.roads.near(x, z).edge < margin) return false;
     for (const m of this.marks) if (Math.hypot(x - m.x, z - m.z) < m.clear + margin) return false;
+    // Num posto de caça o mato fica, e o que atrapalha a luta não.
+    if (h > 0.3) for (const r of this.rounds) for (const p of r.packs) if (Math.hypot(x - p.x, z - p.z) < GLADE + margin) return false;
     for (const b of this.bridges) if (Math.hypot(x - b.x, z - b.z) < b.length / 2 + margin + 0.6) return false;
     for (const f of this.def.fords) { const p = this.at(...f.at); if (Math.hypot(x - p.x, z - p.z) < 3 + margin) return false; }
     for (const c of this.blocks) { const px = x - c.x, pz = z - c.z; if (Math.abs(px * c.cos - pz * c.sin) < c.hx + margin && Math.abs(px * c.sin + pz * c.cos) < c.hz + margin) return false; }

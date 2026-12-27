@@ -18,11 +18,12 @@ const DRAW: Readonly<Record<MarkKind, readonly string[]>> = {
   lago: ['   ||||||   ', '   ||||||   ', ' ~~~||||~~~ ', '~~~~~~~~~~~~', '  ~~~~~~~~  '],
   dom: ['  *  ', '* + *', '  *  '],
   pouso: ['  (  ', ' (*) ', '====='],
+  ronda: ['\\     /', ' \\   / ', '  \\ /  ', '   X   ', ' _/ \\_ '],
   ponte: ['#=#'], vau: ['o.o'], saida: ['-->'],
   arvore: ['\\_ | _/ /', '  \\|/__/ ', ' __|/    ', '   |     ', '  /|\\    '],
 };
-const TINT: Readonly<Record<MarkKind, Rgb>> = { vila: rgb('#ffcf8a'), torre: rgb('#ffb98f'), masmorra: rgb('#f0968a'), moinho: rgb('#ffe9a8'), templo: rgb('#dcd8ea'), lago: rgb('#a8f0e6'), pouso: rgb('#9cc0ff'), ponte: rgb('#d9ba90'), vau: rgb('#b8d8d4'), arvore: rgb('#ffffff'), saida: PALE, dom: rgb('#ffffff') };
-const WHAT: Readonly<Record<MarkKind, string>> = { vila: 'vila', torre: 'refúgio e torre', masmorra: 'masmorra', moinho: 'moinho', templo: 'ruína', lago: 'lago', pouso: 'fogueira', ponte: 'ponte', vau: 'vau', arvore: 'segredo', saida: 'saída', dom: 'segredo' };
+const TINT: Readonly<Record<MarkKind, Rgb>> = { vila: rgb('#ffcf8a'), torre: rgb('#ffb98f'), masmorra: rgb('#f0968a'), moinho: rgb('#ffe9a8'), templo: rgb('#dcd8ea'), lago: rgb('#a8f0e6'), pouso: rgb('#9cc0ff'), ponte: rgb('#d9ba90'), vau: rgb('#b8d8d4'), arvore: rgb('#ffffff'), saida: PALE, dom: rgb('#ffffff'), ronda: rgb('#ff9f7a') };
+const WHAT: Readonly<Record<MarkKind, string>> = { vila: 'vila', torre: 'refúgio e torre', masmorra: 'masmorra', moinho: 'moinho', templo: 'ruína', lago: 'lago', pouso: 'fogueira', ponte: 'ponte', vau: 'vau', arvore: 'segredo', saida: 'saída', dom: 'segredo', ronda: 'caça' };
 const WATER = rgb('#2f8c93'), FOAM = rgb('#b7f2e8'), ROAD = rgb('#d8b888'), LEAVES = ['#c98a45', '#b9573f', '#d9a650', '#9c7d42'].map(rgb), WOOD = rgb('#4a2f1e'), GRASS = rgb('#35371f'), WHEAT = rgb('#8a6c2c'), EAR = rgb('#f0cd74'), ROCK = rgb('#3d3b4c'), PEAK = rgb('#b9b5c8');
 
 export interface MapHost { journey: Journey; /** O marco é conhecido? Os escondidos só depois de achados. */ known(m: Mark): boolean; close(): void; sound(name: 'passaItem' | 'confirma'): void; /** Os destinos mudaram. */ changed(): void; /** O que há para fazer agora, em uma frase. */ task(): string; /** Os dons da lanterna, um por linha. */ gifts(): string; /** Sentado numa fogueira, dá para ir até este lugar? */ reach(m: Mark): boolean; go(m: Mark): void }
@@ -50,7 +51,7 @@ export class MapView {
   /** Fechado, ele nem está na página: quem pergunta que tela está aberta não o encontra. */
   get open(): boolean { return this.root.isConnected; }
   /** Os lugares conhecidos, os grandes primeiro e os pousos no fim. */
-  private get marks(): readonly Mark[] { const all = this.land?.marks.filter((m) => this.host.known(m)) ?? [], order = ['vila', 'torre', 'saida', 'masmorra', 'arvore', 'dom', 'moinho', 'templo', 'lago']; return [...all].sort((a, b) => (order.indexOf(a.kind) + 11) % 11 - (order.indexOf(b.kind) + 11) % 11); }
+  private get marks(): readonly Mark[] { const all = this.land?.marks.filter((m) => this.host.known(m)) ?? [], order = ['vila', 'torre', 'saida', 'masmorra', 'ronda', 'arvore', 'dom', 'moinho', 'templo', 'lago']; return [...all].sort((a, b) => (order.indexOf(a.kind) + 12) % 12 - (order.indexOf(b.kind) + 12) % 12); }
   private away(m: Mark): number { return Math.hypot(m.x - this.hero.x, m.z - this.hero.z); }
 
   show(land: Land, hero: { x: number; z: number }): void {

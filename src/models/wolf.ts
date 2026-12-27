@@ -151,7 +151,7 @@ export function wolf(): Wolf {
       clock += dt;
       const { state, t } = f, dx = f.x - was.x, dz = f.z - was.z, moved = Math.min(0.5, Math.hypot(dx, dz)), v = moved / dt;
       Object.assign(was, { x: f.x, z: f.z });
-      const grounded = state === 'anda' || state === 'nasce';
+      const grounded = state === 'anda' || state === 'nasce' || state === 'vigia' || state === 'retorna';
       speed += ((grounded ? v : 0) - speed) * (1 - Math.exp(-dt * 10));
       // Rodando, ele corre para onde vai, de cabeça virada para a presa; no bote, o corpo inteiro aponta para ela.
       const go = grounded && speed > 1.1 ? Math.atan2(dx, dz) : f.heading, near = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));

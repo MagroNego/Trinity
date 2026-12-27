@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import { layPlace } from '../../src/game/realms/common';
+import { LAYOUT } from '../../src/game/realms/bosque';
+import { calm, Fight, type GameEvent, HERO, ROUND } from '../../src/game/rules';
+import { bosqueLand as land } from '../../src/world/bosque';
+
+const STEP = 1 / 60, STILL = { x: 0, z: 0 }, place = layPlace(LAYOUT), round = land.rounds[0]!, [first, , third] = round.packs as [typeof round.packs[0], typeof round.packs[0], typeof round.packs[0]];
+/** Ele ao lado do primeiro grupo, sem ninguém o ter visto. */
+function near(away = 9): Fight {
+  const f = new Fight(place.start, 4, place);
+  f.kit = 'nove';
+  Object.assign(f.hero, land.stand({ x: first.x - away * 0.7, z: first.z - away * 0.7 }, HERO.radius));
+  run(f, 1.2);
+  return f;
+}
+function run(f: Fight, time: number): GameEvent[] { const seen: GameEvent[] = []; for (let t = 0; t < time; t += STEP) { f.hero.life = 100; f.update(STEP, STILL); seen.push(...f.events); } return seen; }
+const of = (f: Fight, pack: string) => f.foes.filter((o) => o.post?.pack === pack && o.state !== 'morto');
+const slay = (f: Fight, pack: string) => { for (const o of of(f, pack)) { o.life = 1; o.state = 'anda'; (f as unknown as { wound(...a: unknown[]): void }).wound(o, 50, 0, false, false); } };
+
+describe('lugar de caça', () => {
+  it('fica perto da entrada, em chão livre, e de onde ele começa ninguém o vê', () => {
+    for (const p of round.packs) for (const [, dx, dz] of p.foes) { const at = { x: p.x + dx, z: p.z + dz }, to = land.stand(at, 0.5); expect(Math.hypot(to.x - at.x, to.z - at.z), p.id).toBeLessThan(0.02); }
+    expect(Math.hypot(first.x - place.start.x, first.z - place.start.z)).toBeLessThan(18);
+    const f = new Fight(place.start, 4, place);
+    run(f, 3);
+    expect(f.foes.length).toBeGreaterThan(0);
+    expect([f.foes.every(calm), f.fighting, f.stage]).toEqual([true, false, 'caminho']);
+  });
+  it('esperam no posto sem contar como luta; quando um apanha, o grupo dele vem, e só o dele', () => {
+    const f = near();
+    expect(of(f, first.id).every((o) => o.state === 'vigia')).toBe(true);
+    const [one] = of(f, first.id);
+    (f as unknown as { wound(...a: unknown[]): void }).wound(one, 5, 0, false, false);
+    expect(of(f, first.id).filter(calm)).toEqual([]);
+    expect(f.fighting).toBe(true);
+    expect(f.foes.filter((o) => o.post!.pack !== first.id).every(calm)).toBe(true);
+  });
+  it('de perto notam sozinhos', () => {
+    const f = near();
+    Object.assign(f.hero, { x: first.x - ROUND.sight * 0.6, z: first.z - ROUND.sight * 0.6 });
+    run(f, 0.1);
+    expect(f.fighting).toBe(true);
+  });
+  it('voltam no relógio, contado da queda do último, estando ele ali ou não', () => {
+    const f = near(), cleared = () => f.events.find((e) => e.type === 'limpou');
+    slay(f, first.id);
+    expect(cleared()).toMatchObject({ pack: first.id, back: round.every });
+    run(f, round.every - 1);
+    expect(of(f, first.id)).toEqual([]);
+    run(f, 1.1);
+    expect(of(f, first.id)).toHaveLength(first.foes.length);
+  });
+  it('quem foge longe os deixa: voltam ao posto, inteiros, e a luta acaba', () => {
+    const f = near();
+    (f as unknown as { rouse(p: string): void }).rouse(first.id);
+    of(f, first.id).forEach((o) => { o.life = 10; });
+    run(f, 0.5);
+    Object.assign(f.hero, land.stand({ x: place.start.x + 9, z: place.start.z - 9 }, HERO.radius));
+    run(f, 9);
+    const back = of(f, first.id);
+    expect(back).toHaveLength(first.foes.length);
+    expect(back.every((o) => o.state === 'vigia' && o.life > 100 && Math.hypot(o.x - o.post!.x, o.z - o.post!.z) < 1.2)).toBe(true);
+    expect(f.fighting).toBe(false);
+  });
+  it('de longe somem sem render nada, e o chão não enche de espólio', () => {
+    const f = near();
+    for (let i = 0; i < 9; i++) { slay(f, first.id); (f as unknown as { fallen: Map<string, number> }).fallen.clear(); run(f, 1); }
+    expect(f.drops.length).toBeLessThanOrEqual(ROUND.drops);
+    const far = land.mark('saida-refugio');
+    Object.assign(f.hero, { x: far.x, z: far.z });
+    const seen = run(f, 1.7);
+    expect(f.foes).toEqual([]);
+    expect(seen.some((e) => e.type === 'limpou')).toBe(false);
+  });
+  it('um grupo de caça de pé não segura a emboscada da estrada', () => {
+    const f = near(), camp = land.camps.find((c) => c.id === 'estrada')!;
+    Object.assign(f.hero, { x: camp.x + 1.5, z: camp.z + 1.5 });
+    run(f, 0.2);
+    expect(f.stage).toBe('emboscada');
+    expect(f.foes.some((o) => o.post)).toBe(true);
+    for (const o of f.foes) if (!o.post) { o.life = 0; o.state = 'morto'; o.t = 0; }
+    run(f, 0.1);
+    expect(f.stage).toBe('caminho');
+    void third;
+  });
+});
