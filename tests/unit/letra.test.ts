@@ -1,6 +1,6 @@
 /** O tamanho da letra segue a distância da câmera, sem ficar trocando na divisa. */
 import { expect, it } from 'vitest';
-import { cellFor, PROFILES } from '../../src/game/graphics';
+import { bodyCell, cellFor, PROFILES } from '../../src/game/graphics';
 
 const cinema = PROFILES.cinema, wide = (zoom: number, now = 0, g = cinema) => cellFor(g, zoom, now).width;
 it('de longe a letra encolhe, e nunca passa do menor tamanho que ainda se lê', () => {
@@ -12,4 +12,10 @@ it('de longe a letra encolhe, e nunca passa do menor tamanho que ainda se lê', 
 it('na divisa fica a que está; e quem desliga a opção tem sempre a mesma', () => {
   expect([wide(0.9, 8), wide(0.9, 10), wide(0.93, 8), wide(0.87, 10)]).toEqual([8, 10, 10, 8]);
   expect([1, 0.55].map((z) => wide(z, 0, PROFILES.leve))).toEqual([12, 12]);
+});
+it('o corpo tem letra própria, que encolhe com ele longe e não troca na divisa; no perfil leve, é a do mundo', () => {
+  const body = (ppu: number, now = 0, g = cinema) => bodyCell(g, ppu, now)?.width ?? null;
+  expect([body(124), body(208), body(260), body(450)]).toEqual([3, 3, 4, 4]);
+  expect([body(215, 3), body(215, 4)]).toEqual([3, 4]);
+  expect([body(124, 0, PROFILES.equilibrado), body(124, 0, PROFILES.leve)]).toEqual([4, null]);
 });

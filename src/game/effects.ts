@@ -5,7 +5,7 @@ import { type AsciiEngine, type AsciiMaterialDef, LooseGlyphs, type LooseGlyphsO
 import type { Weapon } from '../models/cast';
 import type { Lantern } from '../models/lantern';
 import { part } from '../models/lamps';
-import { BLUE_MOON, crescent, MOONLIGHT, type Scythe, scythe } from '../models/scythe';
+import { BLUE_MOON, crescent, MOONLIGHT, type Scythe } from '../models/scythe';
 import { VALKYRIE } from '../models/valkyrie';
 import { type Element, ELEMENTS } from './guardians';
 import { Ink, INK_MATERIALS } from './ink';
@@ -244,10 +244,11 @@ export class Effects {
   private readonly stream = new Pour();
   private readonly view = new Vector3();
   /** A foice que voa: uma cópia da que ele segura, com rastro próprio. */
-  private readonly flung = scythe({ intensity: 3 });
+  private readonly flung: Scythe;
   private readonly wheel: Trail;
 
-  constructor(private readonly engine: AsciiEngine) {
+  constructor(private readonly engine: AsciiEngine, forge: () => Scythe) {
+    this.flung = forge();
     for (const [name, def] of Object.entries({ ...EFFECT_MATERIALS, ...INK_MATERIALS, ...SPOIL_MATERIALS })) engine.materials.define(name, def);
     for (const [name, { pool, make }] of Object.entries(BURSTS)) {
       const list = Array.from({ length: pool }, make);

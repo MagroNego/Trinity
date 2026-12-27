@@ -18,7 +18,7 @@ uniform bool uRaining;
 uniform sampler2D tRainGlyph, tRainInk;
 uniform sampler2D tSceneInk, tActorGlyph, tActorInk, tDetailGlyph, tDetailInk;
 uniform bool uDetailed;
-uniform ivec2 uOffset, uCell, uFine, uActorOffset, uDetailOffset;
+uniform ivec2 uOffset, uCell, uFine, uActorCell, uActorOffset, uDetailOffset;
 
 void main() {
   ivec2 corner = ivec2(gl_FragCoord.xy) * uCell - uOffset;
@@ -38,14 +38,14 @@ void main() {
   }
   // Duas células para cada lado e uma para cima e para baixo: um raio igual em pixels.
   ivec2 low = corner + uActorOffset, wide = ivec2(2 * uCell.x, uCell.y), size = textureSize(tActorGlyph, 0) - 1;
-  ivec2 from = max(low - wide, ivec2(0)) / uFine, to = min(max(low + uCell + wide - 1, ivec2(0)) / uFine, size);
+  ivec2 from = max(low - wide, ivec2(0)) / uActorCell, to = min(max(low + uCell + wide - 1, ivec2(0)) / uActorCell, size);
   vec2 middle = vec2(low) + vec2(uCell) * 0.5;
   for (int y = from.y; y <= to.y; y++) for (int x = from.x; x <= to.x; x++) {
     ivec2 at = ivec2(x, y);
     if (texelFetch(tActorGlyph, at, 0).g == 0.0) continue;
-    ivec2 px = at * uFine;
-    if (all(lessThan(px, low + uCell)) && all(greaterThan(px + uFine, low))) oMask.r = 1.0;
-    float near = 1.0 - smoothstep(0.35, 1.0, length(vec2(px) + vec2(uFine) * 0.5 - middle) / (1.5 * float(uCell.y))), depth = texelFetch(tActorInk, at, 0).a + 0.2;
+    ivec2 px = at * uActorCell;
+    if (all(lessThan(px, low + uCell)) && all(greaterThan(px + uActorCell, low))) oMask.r = 1.0;
+    float near = 1.0 - smoothstep(0.35, 1.0, length(vec2(px) + vec2(uActorCell) * 0.5 - middle) / (1.5 * float(uCell.y))), depth = texelFetch(tActorInk, at, 0).a + 0.2;
     if (scene > depth) oMask.b = max(oMask.b, near);
     if (detail > depth) oMask.a = max(oMask.a, near);
   }
@@ -56,6 +56,6 @@ export function createMaskPass() {
   return new FullscreenPass('ascii:mask', FRAGMENT, {
     tSceneInk: tex(), tActorGlyph: tex(), tActorInk: tex(), tDetailGlyph: tex(), tDetailInk: tex(),
     uDetailed: { value: false }, uRaining: { value: false }, tRainGlyph: tex(), tRainInk: tex(),
-    uOffset: pair(), uCell: pair(), uFine: pair(), uActorOffset: pair(), uDetailOffset: pair(),
+    uOffset: pair(), uCell: pair(), uFine: pair(), uActorCell: pair(), uActorOffset: pair(), uDetailOffset: pair(),
   });
 }

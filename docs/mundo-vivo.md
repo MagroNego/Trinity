@@ -34,7 +34,9 @@ O estado do jogo na versão 0.3.1. O que veio antes está em [mundo-e-menus.md](
   a beira, e não se cai. **T** pula a subida. Do segundo ao quinto andar a cidade encolhe lá embaixo; do sexto em diante, nuvem.
 - **Entrar nas construções.** **T** na porta. A igreja do refúgio tem a nave, e é lá dentro que a Irmã Celeste atende. A primeira casa da vila tem
   lareira para descansar e uma arca, que rende uma vez. Quem entra no meio de um capítulo acha tudo lá fora como deixou; em luta a porta não abre.
-- **Corpo do herói, em teste.** Em Opções, *Corpo do herói*: `alto e fino` tem a perna 24% mais comprida e o tronco e a capa estreitos.
+- **Corpo do herói.** O de casaco bordado é o do jogo: roupa, cabelo, capuz e foice em `src/models/noble/`. **H** (RB + ↓ no controle) põe e tira o
+  capuz, e a escolha fica guardada. Em Opções, *Corpo do herói* volta à capa ou ao corpo encorpado. O corpo tem letra própria (`bodyCell`, em
+  `src/game/graphics.ts`): 4 x 6 de perto e 3 x 5 de longe, e o bordado do casaco se recolhe na cor do pano quando ficaria menor que uma letra.
 - **Programa.** Janela própria, sem navegador: ver o README.
 
 ## Como funciona

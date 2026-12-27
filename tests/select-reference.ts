@@ -87,7 +87,7 @@ export function selectGlyph(
   for (const k of [keyAt(Math.floor(n / 2)), keyAt(0), keyAt(sx - 1), keyAt(n - sx), keyAt(n - 1), prev.key]) {
     if (k < 0) continue;
     const count = filled.filter((s) => keyOf(s) === k).length;
-    const share = count / n + (count > 0 && k === prev.key ? P.ownerMargin : 0);
+    const share = (count / n) * (1 + (count > 0 ? materials[k & (MAX_MATERIALS - 1)]?.rank ?? 0 : 0)) + (count > 0 && k === prev.key ? P.ownerMargin : 0);
     if (share > bestShare) { bestShare = share; owner = k; }
   }
   if (owner < 0) owner = keyOf(filled[0]!);

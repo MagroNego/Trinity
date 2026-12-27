@@ -1,5 +1,6 @@
 /** Os menus: título, capítulos, opções, controles, pausa e fim. Cada tela é uma lista de linhas; teclado, mouse e controle andam nela do mesmo jeito. */
 import { HERO } from '../rules';
+import type { Build } from '../../models/cast';
 import { BACK, BASIC, CRIT, FLASK, GUARD, type Move, MOVES } from '../skills';
 import { FOLK, type NeighborId } from '../folk';
 import { type Graphics, PROFILES, type Quality } from '../graphics';
@@ -11,7 +12,7 @@ import { el } from './dom';
 import { rank, type Tally } from './hud';
 import type { Input, Step } from './input';
 import { type Arch, blade, dusk, letters, LOOKS, moon, star, thread, wall } from './paint';
-import { type Action, DEFAULT_KEYS, keyMark, LANTERN, keyName, PAD, PAD_QUICK, rebind, save, type Settings, ZOOM } from './settings';
+import { type Action, DEFAULT_KEYS, keyMark, LANTERN, keyName, PAD, PAD_HOOD, PAD_QUICK, rebind, save, type Settings, ZOOM } from './settings';
 import type { Skin } from './skin';
 import type { Good } from '../pantry';
 import { assign } from '../journey';
@@ -63,13 +64,14 @@ const TRADE: ReadonlySet<ScreenName> = new Set(['loja', 'vender', 'equipamento',
 const SHOWN: ReadonlySet<ScreenName> = new Set(['equipamento', 'loja'] as const), CASE = { x: 61, y: 22.4 } as const;
 /** As que se abrem por cima do jogo parado, e fecham de volta para ele. */
 const OVER: ReadonlySet<ScreenName> = new Set(['pausa', 'equipamento', 'lanterna', 'loja', 'igreja', 'torre'] as const);
+const BODIES: readonly (readonly [Build, string])[] = [['nobre', 'casaco bordado'], ['esbelto', 'capa'], ['atual', 'encorpado']];
 const QUALITIES: readonly Quality[] = ['leve', 'equilibrado', 'cinema'];
 const LETTERS: readonly (readonly [name: string, scale: number, fine: boolean])[] = [['finas', 1, true], ['pequenas', 1, false], ['médias', 0.75, false], ['grandes', 0.6, false]];
 const ACTIONS: readonly (readonly [Action, string, string])[] = [
   ['cima', 'Andar para cima', 'Alavanca esquerda'], ['baixo', 'Andar para baixo', 'Alavanca esquerda'], ['esquerda', 'Andar para a esquerda', 'Alavanca esquerda'], ['direita', 'Andar para a direita', 'Alavanca esquerda'],
   ...([['ataque', 'Ataque normal'], ['investida', 'Investida'], ['combinar', 'Investida; com outra tecla, combina'], ['aparar', 'Aparar e guardar'], ['colheita', 'Colheita'], ['condensacao', 'Condensação'], ['chute', 'Chute Ruptor'], ['marca', 'Marca da Caçada'], ['frasco', 'Beber um frasco de luar']] as const).map(([a, name]) => [a, name, PAD[a][1]] as const),
   ['rapida1', 'Primeira tecla rápida', PAD_QUICK.rapida1], ['rapida2', 'Segunda tecla rápida', PAD_QUICK.rapida2],
-  ['coletar', 'Colher com a lanterna', PAD.coletar[1]], ['equipamento', 'Bolsa e equipamento', PAD.equipamento[1]], ['lanterna', 'Painel da lanterna', PAD.lanterna[1]], ['mapa', 'Mapa', PAD.mapa[1]], ['falar', 'Falar', PAD.falar[1]], ['camera', 'Câmera: segure e gire a roda do mouse', PAD.camera[1]], ['pausa', 'Pausa', 'Menu'],
+  ['coletar', 'Colher com a lanterna', PAD.coletar[1]], ['equipamento', 'Bolsa e equipamento', PAD.equipamento[1]], ['lanterna', 'Painel da lanterna', PAD.lanterna[1]], ['mapa', 'Mapa', PAD.mapa[1]], ['falar', 'Falar', PAD.falar[1]], ['capuz', 'Pôr e tirar o capuz', PAD_HOOD], ['camera', 'Câmera: segure e gire a roda do mouse', PAD.camera[1]], ['pausa', 'Pausa', 'Menu'],
 ];
 const PRESS = { L: 'ataque', s: 'combinar', I: 'investida', A: 'aparar', Q: 'colheita', E: 'condensacao', F: 'chute', R: 'marca', '1': 'frasco' } as const satisfies Record<string, Action>;
 /** O que não é botão. */
@@ -107,6 +109,7 @@ const ABOUT: Partial<Record<Action, string>> = {
   coletar: 'O que os caídos deixam fica no chão, com o nome em cima. Perto deles, a lanterna puxa tudo de uma vez.',
   camera: 'Com ela apertada, a roda do mouse aproxima e afasta. A distância fica guardada; em Opções também dá para mexer.',
   falar: 'Conversa, entra por uma porta, senta para descansar, colhe um dom. O que dá para fazer aparece embaixo.',
+  capuz: 'Só muda a aparência. Fica como você deixou na próxima vez que abrir o jogo.',
   mapa: 'Tudo o que se conhece da terra. Escolha um lugar e a tela passa a apontar para ele.',
 };
 const REM = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -307,6 +310,7 @@ export class Menu {
       name, about, value: () => gauge(settings.sound[key]),
       turn: (d) => { const v = Math.round(Math.min(1, Math.max(0, settings.sound[key] + d * 0.1)) * 10) / 10; if (v !== settings.sound[key]) { settings.sound[key] = v; done(); } },
     });
+    const another = (d: 1 | -1) => { settings.wears = BODIES[(BODIES.findIndex(([b]) => b === settings.wears) + d + BODIES.length) % BODIES.length]![0]; save(settings); location.reload(); };
     return [
       loud('Efeitos', 'efeitos', 'Golpes, skills, passos e tudo o que acontece na luta.'), loud('Música', 'musica', 'Cada lugar tem a sua, e ela aperta quando a luta começa.'), loud('Ambiente', 'ambiente', 'A chuva, o vento, a água e o fogo de cada lugar.'),
       { name: 'Qualidade', about: 'Leve tira os efeitos de lente e de luz. Cinema liga todos.\nMexer em qualquer linha abaixo faz a sua própria.', value: () => arrows(settings.quality), turn: quality, go: () => quality(1) },
@@ -319,7 +323,7 @@ export class Menu {
       slide('Rastro de movimento', 'motion', 'O que corre deixa a cor escorrer para trás.'),
       slide('Feixes de luz', 'shafts', 'A luz do céu e das tochas desenhada na névoa.'),
       slide('Tremor da câmera', 'shake', 'O quanto a tela sente uma pancada.'),
-      { name: 'Corpo do herói', about: 'Alto e fino, ou o mais baixo e encorpado de antes. Trocar recarrega o jogo.', value: () => arrows(settings.figure === 'esbelto' ? 'alto e fino' : 'encorpado'), turn: () => { settings.figure = settings.figure === 'esbelto' ? 'atual' : 'esbelto'; save(settings); location.reload(); }, go: () => { settings.figure = settings.figure === 'esbelto' ? 'atual' : 'esbelto'; save(settings); location.reload(); } },
+      { name: 'Corpo do herói', about: 'Casaco bordado, com capuz; a capa de antes; ou o corpo mais baixo e encorpado. Trocar recarrega o jogo.', value: () => arrows(BODIES.find(([b]) => b === settings.wears)![1]), turn: another, go: () => another(1) },
       { name: 'Distância da câmera', about: 'Mais perto se vê o personagem; mais longe, a luta inteira. No jogo, segure a tecla da câmera e gire a roda do mouse.', value: () => arrows(`${Math.round(settings.zoom * 100)}%`), turn: (d) => { settings.zoom = Math.min(ZOOM.near, Math.max(ZOOM.far, Math.round((settings.zoom + d * 0.05) * 20) / 20)); done(); }, go: () => { settings.zoom = 1; done(); } },
       flip('Sombras', 'Sombra só em tom, sem letra.', () => settings.graphics.shadows, (on) => { settings.graphics.shadows = on; mine(); }),
       flip('Tempo de quadro', 'Mostra no canto quanto cada quadro leva: metade, 95% e 99% deles.', () => settings.stats, (on) => { settings.stats = on; done(); }),

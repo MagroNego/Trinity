@@ -1,5 +1,6 @@
 /** Opções gráficas do jogador: três perfis prontos e cada efeito em separado. Quem multiplica pelo clima é o jogo. */
-import { type AsciiEngine, DEFAULT_CELL } from '../engine';
+import { type AsciiEngine, type CellSize, DEFAULT_CELL } from '../engine';
+import { EMBROIDERY, embroidery } from '../models/noble/noble';
 import type { Air } from './realms/common';
 
 export interface Graphics {
@@ -9,6 +10,8 @@ export interface Graphics {
   fine: boolean;
   /** Mata e pedra na grade fina. Só vale quando o jogo é montado. */
   dense: boolean;
+  /** Letra própria no corpo de quem anda pelo mundo: 0 é a da grade fina, 1 é menor que ela, 2 encolhe mais um tamanho com ele longe. */
+  body: number;
   glow: number;
   reflections: number;
   focus: number;
@@ -23,9 +26,9 @@ export interface Graphics {
 }
 export type Quality = 'leve' | 'equilibrado' | 'cinema';
 export const PROFILES: Readonly<Record<Quality, Graphics>> = {
-  leve: { scale: 0.75, fine: false, dense: false, glow: 0.7, reflections: 0, focus: 0, motion: 0, shafts: 0, mix: 0, keen: false, shadows: true, shake: 1 },
-  equilibrado: { scale: 1, fine: false, dense: false, glow: 0.8, reflections: 1, focus: 0.15, motion: 0.7, shafts: 0, mix: 0, keen: true, shadows: true, shake: 1 },
-  cinema: { scale: 1, fine: true, dense: true, glow: 0.8, reflections: 1, focus: 0.2, motion: 1, shafts: 1, mix: 0, keen: true, shadows: true, shake: 1 },
+  leve: { scale: 0.75, fine: false, dense: false, body: 0, glow: 0.7, reflections: 0, focus: 0, motion: 0, shafts: 0, mix: 0, keen: false, shadows: true, shake: 1 },
+  equilibrado: { scale: 1, fine: false, dense: false, body: 1, glow: 0.8, reflections: 1, focus: 0.15, motion: 0.7, shafts: 0, mix: 0, keen: true, shadows: true, shake: 1 },
+  cinema: { scale: 1, fine: true, dense: true, body: 2, glow: 0.8, reflections: 1, focus: 0.2, motion: 1, shafts: 1, mix: 0, keen: true, shadows: true, shake: 1 },
 };
 
 /** Do maior para o menor. O último põe 4 x 6 pixels na letra do personagem: menos que isso ela deixa de se ler e vira textura. */
@@ -42,10 +45,26 @@ export function cellFor(g: Pick<Graphics, 'fine' | 'keen'>, zoom: number, now = 
   return up !== down && up.width === now ? up : down;
 }
 
+/** As duas letras do corpo. A menor não se lê: vira ponto de bordado, que é o que se quer dele de longe. */
+const BODY = [{ width: 4, height: 6 }, { width: 3, height: 5 }] as const;
+export function bodyCell(g: Pick<Graphics, 'body'>, pixelsPerUnit: number, now = 0): CellSize | null {
+  if (g.body < 1) return null;
+  // A folga é a mesma ideia de `cellFor`: na divisa, fica a que já está.
+  const at = EMBROIDERY[0] * (now === BODY[1].width ? 1.05 : 0.97);
+  return BODY[g.body > 1 && pixelsPerUnit < at ? 1 : 0];
+}
+/** As letras do mundo e do corpo, e o bordado do casaco, conforme a distância da câmera. Chame a cada quadro: só faz alguma coisa quando muda. */
+export function fitLetters(engine: AsciiEngine, g: Graphics, zoom: number): void {
+  const { scenery, character } = engine.layers, ppu = engine.camera.pixelsPerUnit, cell = cellFor(g, zoom, scenery.options.cellWidth), body = bodyCell(g, ppu, character.options.cellWidth);
+  if (scenery.options.cellWidth !== cell.width || character.options.cellWidth !== (body?.width ?? cell.width / 2)) engine.setCell(cell, body);
+  const level = EMBROIDERY.filter((p) => ppu >= p).length as 0 | 1 | 2;
+  if (stitched.get(engine) !== level) { stitched.set(engine, level); engine.materials.retune('nb-bordado', embroidery(level)); }
+}
+const stitched = new WeakMap<AsciiEngine, number>();
+
 /** `lens` abre mais o foco raso: é o do menu. */
 export function applyGraphics(engine: AsciiEngine, g: Graphics, air: Pick<Air, 'shafts' | 'halos'>, lens = 0, zoom = 1): void {
-  const cell = cellFor(g, zoom, engine.layers.scenery.options.cellWidth);
-  if (engine.layers.scenery.options.cellWidth !== cell.width) engine.setCell(cell);
+  fitLetters(engine, g, zoom);
   Object.assign(engine.optics, {
     glow: g.glow, reflections: g.reflections, blur: Math.min(1, g.focus * (g.keen ? Math.min(1, zoom) ** 2 : 1) + lens * (g.focus > 0 ? 0.3 : 0)), sharp: 0.35 - 0.15 * lens, motion: g.motion,
     shafts: g.shafts * air.shafts, halos: Math.min(1, g.glow) * air.halos, mix: g.mix,

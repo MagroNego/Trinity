@@ -65,7 +65,7 @@ export const screens = {} as { menu: Menu; map: MapView };
 async function start(): Promise<Game> {
   density.dense = settings.graphics.dense;
   await reached(1);
-  const [game] = await Promise.all([createGame(canvas, ...size(), settings.figure, reached), document.fonts.load(`40px ${FACE}`), document.fonts.load('16px "Letra do mundo"')]), { engine, fight } = game;
+  const [game] = await Promise.all([createGame(canvas, ...size(), settings.wears, reached), document.fonts.load(`40px ${FACE}`), document.fonts.load('16px "Letra do mundo"')]), { engine, fight } = game;
   // Placa que recusa um shader deixa a tela vazia, sem erro nenhum à vista. Melhor parar e dizer qual foi.
   engine.renderer.debug.onShaderError = (gl, program, _, fragment) => {
     const name = /#define SHADER_NAME (.*)/.exec(gl.getShaderSource(fragment) ?? '')?.[1] ?? '?', log = (gl.getProgramInfoLog(program) || gl.getShaderInfoLog(fragment) || 'sem detalhe').trim().slice(0, 300);
@@ -94,7 +94,7 @@ async function start(): Promise<Game> {
   /** Ele vai sozinho pela rota do mapa, até chegar, até alguém mandar nele ou até aparecer um inimigo. */
   let walking = false;
   const busy = () => fight.fighting || (!!fight.boss && fight.boss.state !== 'vencida') || fight.stage === 'onda' || fight.stage === 'pausa' || fight.stage === 'derrota';
-  const map = new MapView(engine.layers.character.atlas, {
+  const map = new MapView(engine.layers.detail.atlas, {
     journey, known: (m) => explorer.known(m), sound: (name) => sound.play(name), changed: () => saveJourney(journey), close: () => shutMap(), task: () => explorer.task(), gifts: () => explorer.gifts(),
     sharp: () => settings.graphics.keen, lit: (m) => explorer.rested(m), path: (a, b) => explorer.path(bosqueLand, a, b),
     // De onde quer que ele esteja, menos no meio de uma luta: até uma fogueira acesa, o Refúgio ou a praça onde já esteve.
@@ -286,6 +286,8 @@ async function start(): Promise<Game> {
     hud.tell(`câmera ${Math.round(settings.zoom * 100)}%`);
     save(settings);
   };
+  game.hood = settings.hood;
+  input.onHood = () => { if (!playing || climbing || cinema.busy || settings.wears !== 'nobre') return; settings.hood = game.hood = !game.hood; sound.play('passaItem', 0.6); save(settings); };
   input.onDevice = (pad) => { hud.pad = pad; menu.setPad(pad); };
   addEventListener('blur', pause);
   addEventListener('resize', () => { applied(); skin.resize(); hud.resize(skin); menu.fit(); map.resize(skin.width, skin.height, devicePixelRatio || 1); });

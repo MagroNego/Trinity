@@ -22,6 +22,8 @@ export class Input {
   onButton: (button: number) => boolean = () => false;
   /** Abre e fecha o mapa. */
   onMap: () => void = () => {};
+  /** Põe e tira o capuz. */
+  onHood: () => void = () => {};
   /** A roda do mouse com a tecla da câmera apertada, ou o direcional: dentes para perto (positivos) ou para longe. */
   onZoom: (notches: number) => void = () => {};
   /** Avisa qual foi o último aparelho usado, para as dicas de botão. */
@@ -99,7 +101,7 @@ export class Input {
     const a = this.actionOf(code);
     return a === 'cima' || a === 'baixo' || a === 'esquerda' || a === 'direita' ? a : ({ ArrowUp: 'cima', ArrowDown: 'baixo', ArrowLeft: 'esquerda', ArrowRight: 'direita' } as Record<string, Step>)[code] ?? null;
   }
-  private down(a: Action): void { if (a === 'pausa') this.onPause(); else if (a === 'equipamento') this.onBag(); else if (a === 'mapa') this.onMap(); else if (a === 'lanterna') this.onLantern(); else {
+  private down(a: Action): void { if (a === 'pausa') this.onPause(); else if (a === 'equipamento') this.onBag(); else if (a === 'mapa') this.onMap(); else if (a === 'lanterna') this.onLantern(); else if (a === 'capuz') this.onHood(); else {
       if (a === 'combinar') Object.assign(this.lean, { t: 0, spent: false, tap: false }); else if (a in PAD) this.lean.spent = true;
       this.held.add(a); this.pressed.add(a); if (this.held.has('combinar')) this.joined.add(a); else this.joined.delete(a); } }
   private up(a: Action): void {
@@ -135,6 +137,7 @@ export class Input {
       if (i === PAD.mapa[0]) { this.onMap(); return; }
       if (i === PAD.lanterna[0]) { this.onLantern(); return; }
       if ((step === 'esquerda' || step === 'direita') && now[PAD.combinar[0]]) { this.pressed.add(step === 'esquerda' ? 'rapida1' : 'rapida2' satisfies Quick); this.lean.spent = true; return; }
+      if (step === 'baixo' && now[PAD.combinar[0]]) { this.onHood(); this.lean.spent = true; return; }
       if (step === 'esquerda' || step === 'direita') { this.onZoom(step === 'direita' ? 1.5 : -1.5); return; }
       for (const a of Object.keys(PAD) as Fighting[]) if (PAD[a][0] === i) { this.pressed.add(a); if (now[PAD.combinar[0]]) this.joined.add(a); else this.joined.delete(a); }
     });
