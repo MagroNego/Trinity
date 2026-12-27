@@ -146,7 +146,9 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
 
   const worlds = createWorlds(engine, demo, home), fight = Object.assign(new Fight(), { kit: 'nove' as const }), { start } = fight.place;
   let graphics: Graphics = PROFILES.cinema, lens = 0, crossing = 0;
-  worlds.onAir = (air) => { hero.lantern.reach = air.lamp; applyGraphics(engine, graphics, air, lens); };
+  /** Quanto o jogador aproximou a câmera: onde está, e onde quer. */
+  const near = { now: 1, want: 1 };
+  worlds.onAir = (air) => { hero.lantern.reach = air.lamp; applyGraphics(engine, graphics, air, lens, near.want); };
   worlds.enter('lua');
   const effects = new Effects(engine);
   const hit = clipOf(model, 'Hit_Chest'), fall = clipOf(model, 'Death01'), { moves } = hero, his = { hit: clipOf(hero.model, 'Hit_Chest'), fall: clipOf(hero.model, 'Death01') };
@@ -657,7 +659,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
 
   // ------------------------------------------------------------------------------------------------------------ câmera
   const goal = new Vector3(), side = new Vector3(), from = { zoom: SHOTS.caminho as number, zoomTo: SHOTS.caminho as number, now: SHOTS.caminho as number, k: 1 }, aim = new Vector3();
-  const near = { now: 1, want: 1 }, settled = new Vector3(start.x, 1, start.z);
+  const settled = new Vector3(start.x, 1, start.z);
   /** Leva a câmera a `goal` e ao zoom pedido, sem tranco; `dt` infinito encaixa na hora. */
   const glide = (zoom: number, dt: number) => {
     const { camera } = engine;
@@ -776,12 +778,12 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   };
   const game: Game = {
     engine, demo, fight, effects, step, follow, worlds,
-    get closeness() { return near.want; }, set closeness(v) { near.want = v; },
+    get closeness() { return near.want; }, set closeness(v) { if (v === near.want) return; near.want = v; applyGraphics(engine, graphics, worlds.now.air, lens, v); },
     get graphics() { return graphics; },
     get next() { const i = REALMS.findIndex((r) => r.id === worlds.id), n = floorOf(worlds.id); return n ? FLOORS[n]?.id ?? null : i < 0 ? null : REALMS[i + 1]?.id ?? null; },
     onCross: (to) => game.travel(to),
     onSplash: () => {},
-    setGraphics(g, open = 0) { graphics = g; lens = open; demo.sun.castShadow = g.shadows; applyGraphics(engine, g, worlds.now.air, open); },
+    setGraphics(g, open = 0) { graphics = g; lens = open; demo.sun.castShadow = g.shadows; applyGraphics(engine, g, worlds.now.air, open, near.want); },
     ascend(n) {
       const realm = worlds.stairs(n), { camera } = engine;
       fight.travel(realm.place);

@@ -1,9 +1,11 @@
 /** A maquete do mapa em cena: a terra em miniatura, longe de tudo, com o céu e a câmera dela. */
 import { Vector3 } from 'three';
 import type { AsciiEngine } from '../engine';
+import { GlyphAtlas } from '../engine/atlas/glyph-atlas';
 import { type Diorama, diorama } from '../models/diorama';
 import { bosqueLand } from '../world/bosque';
 import type { Land } from '../world/land';
+import { FINEST } from './graphics';
 import { type Air, byName, FACING } from './realms/common';
 import type { Worlds } from './realms';
 
@@ -24,6 +26,8 @@ export class MapStage {
   prepare(): Diorama {
     if (this.model) return this.model;
     const d = (this.model = diorama(this.land));
+    // As letras miúdas também se desenham uma vez só: aqui, e não no meio de uma luta.
+    for (const k of [1, 2]) GlyphAtlas.of({ ...(k === 1 ? this.engine.layers.scenery : this.engine.layers.character).options, cellWidth: FINEST.width / k, cellHeight: FINEST.height / k });
     d.object.position.set(FAR.x, 0, FAR.z);
     d.object.visible = false;
     // Cada lugar é uma coisa à parte, para poder acender sozinho; o resto é um objeto só.
@@ -34,11 +38,13 @@ export class MapStage {
     return d;
   }
   /** `known` diz que lugares aparecem. */
-  show(known: (id: string) => boolean): void {
+  show(known: (id: string) => boolean, sharp = true): void {
     const d = this.prepare();
     for (const [id, g] of d.marks) g.visible = known(id);
     d.object.visible = true;
     this.worlds.lend(AIR);
+    // Na maquete tudo é miúdo: a menor letra que há. Ao fechar, o ar do lugar devolve a do jogo.
+    if (sharp && this.engine.layers.scenery.options.cellWidth > FINEST.width) this.engine.setCell(FINEST);
     // Nada aqui está longe do herói nem corre: sem foco raso e sem rastro.
     Object.assign(this.engine.optics, { blur: 0, motion: 0, mix: 0 });
   }

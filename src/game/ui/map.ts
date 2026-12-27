@@ -40,6 +40,8 @@ export interface MapHost {
   lit(m: Mark): boolean;
   passage(m: Mark): Passage;
   travel(m: Mark): void;
+  /** A letra pode ser a menor? */
+  sharp(): boolean;
   /** Fecha o mapa e sai andando sozinho pela rota. Devolve por que não dá, se não der. */
   walk(): string | null;
   /** O caminho a pé entre dois pontos. */
@@ -93,7 +95,7 @@ export class MapView {
   show(land: Land, hero: Point): void {
     this.land = land;
     this.hero = { x: hero.x, z: hero.z };
-    this.stage.show((id) => { const m = land.marks.find((k) => k.id === id); return !!m && this.host.known(m); });
+    this.stage.show((id) => { const m = land.marks.find((k) => k.id === id); return !!m && this.host.known(m); }, this.host.sharp());
     this.parent.append(this.root);
     Object.assign(this.goal, { x: hero.x, z: hero.z, k: OPENS });
     Object.assign(this.eye, { x: hero.x, z: hero.z, k: OPENS * 0.86 });

@@ -57,7 +57,7 @@ export class AsciiLayer {
   useHistory = true;
 
   constructor(readonly options: LayerOptions) {
-    this.atlas = new GlyphAtlas(options);
+    this.atlas = GlyphAtlas.of(options);
     this.selectPass = createSelectPass(this.atlas);
     this.edges = new WebGLRenderTarget(1, 1, {
       type: UnsignedByteType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false,

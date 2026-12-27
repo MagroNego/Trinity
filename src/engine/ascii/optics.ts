@@ -319,7 +319,7 @@ class CoarseGrid {
 
   constructor(private readonly scenery: AsciiLayer, weight: FontWeight) {
     const o = scenery.options;
-    this.atlas = new GlyphAtlas({ cellWidth: o.cellWidth * 2, cellHeight: o.cellHeight * 2, samplesX: o.samplesX, samplesY: o.samplesY, weight });
+    this.atlas = GlyphAtlas.of({ cellWidth: o.cellWidth * 2, cellHeight: o.cellHeight * 2, samplesX: o.samplesX, samplesY: o.samplesY, weight });
     this.pass = createSelectPass(this.atlas);
     const make = () => { const t = new WebGLRenderTarget(1, 1, { count: 2, type: UnsignedByteType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false }); t.textures[1]!.type = HalfFloatType; return t; };
     this.cells = [make(), make()];

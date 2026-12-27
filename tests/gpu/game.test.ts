@@ -48,11 +48,15 @@ describe('index.html', () => {
     await play(page, 1);
     const b = await state();
     expect(b.zoom).toBeLessThan(a.zoom * 0.82);
+    // De longe a letra encolhe, e na volta é a de antes.
+    const cell = () => page.evaluate("import('/src/game/main.ts').then(({ game }) => game.engine.layers.scenery.options.cellWidth)");
+    expect(await cell()).toBe(8);
     await page.keyboard.down('KeyZ');
     for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -100);
     await page.keyboard.up('KeyZ');
     await play(page, 1);
     expect((await state()).zoom).toBe(a.zoom);
+    expect(await cell()).toBe(10);
   }, 60_000);
   it('espaço investe, J ataca, e o painel mostra a recarga', async () => {
     await play(page, 0.5);

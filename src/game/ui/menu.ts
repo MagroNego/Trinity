@@ -284,6 +284,7 @@ export class Menu {
       loud('Efeitos', 'efeitos', 'Golpes, skills, passos e tudo o que acontece na luta.'), loud('Música', 'musica', 'Cada lugar tem a sua, e ela aperta quando a luta começa.'), loud('Ambiente', 'ambiente', 'A chuva, o vento, a água e o fogo de cada lugar.'),
       { name: 'Qualidade', about: 'Leve tira os efeitos de lente e de luz. Cinema liga todos.\nMexer em qualquer linha abaixo faz a sua própria.', value: () => arrows(settings.quality), turn: quality, go: () => quality(1) },
       { name: 'Tamanho das letras', about: 'Letras maiores desenham menos caracteres por quadro: a imagem fica mais simples, e o jogo, mais leve.', value: () => arrows(LETTERS[letter()]![0]), turn: size, go: () => size(1) },
+      flip('Detalhe ao longe', 'Com a câmera afastada, a letra encolhe junto, e a cena não perde a forma. A placa trabalha mais.', () => settings.graphics.keen, (on) => { settings.graphics.keen = on; mine(); }),
       slide('Letras misturadas', 'mix', 'Ao longe, quatro células viram uma letra só, maior. Perto do herói a grade continua fina.'),
       slide('Brilho', 'glow', 'A luz que magia, fogo e gelo derramam nas células em volta.'),
       slide('Reflexos', 'reflections', 'Poças, gelo e pedra polida devolvem a cena, célula por célula.'),
