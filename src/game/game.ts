@@ -9,12 +9,13 @@ import type { FallenMoves } from '../models/fallen';
 import { guardPaint } from '../models/guardians';
 import { chase } from '../models/moves';
 import type { ScytheMoves } from '../models/scythe';
-import { BLUE_MOON, REEL } from '../models/scythe';
+import { BLUE_MOON, REEL, scythe } from '../models/scythe';
+import { regalia } from '../models/noble/regalia';
 import type { ValkyrieMoves } from '../models/valkyrie';
 import { iceGate } from './arena';
 import { Effects } from './effects';
 import { Ghosts } from './ghosts';
-import { applyGraphics, type Graphics, PROFILES } from './graphics';
+import { applyGraphics, fitLetters, type Graphics, PROFILES } from './graphics';
 import { ELEMENTS, type Guardian, VALKYRIE_GUARD } from './guardians';
 import { type Beyond, type Door, fromCenter, THRONE, toWall } from './place';
 import { Puppet } from './puppet';
@@ -99,6 +100,8 @@ export interface Game {
   readonly graphics: Graphics;
   /** Quanto o jogador aproximou (acima de 1) ou afastou a câmera. Chega lá aos poucos. */
   closeness: number;
+  /** O capuz, na cabeça ou indo para ela. Quem não tem um ignora. */
+  hood: boolean;
 }
 
 /** A cor de quem está para bater, no tempo exato em que dá para aparar. */
@@ -142,7 +145,7 @@ const HEAD = 'DEF-head', crownOf = (root: Object3D): number => {
 };
 interface FoeBody { /** Quanto o corpo está tombado, no ar. */ tip: number; puppet: Puppet | null; actor: Actor<FallenMoves> | null; /** Quem não é gente tem corpo próprio. */ beast: Wolf | null; root: Object3D; foe: Foe | null; flash: number }
 
-export async function createGame(canvas: HTMLCanvasElement, width: number, height: number, build: Build = 'esbelto', reached: (step: 2 | 3) => Promise<void> = async () => {}): Promise<Game> {
+export async function createGame(canvas: HTMLCanvasElement, width: number, height: number, build: Build = 'nobre', reached: (step: 2 | 3) => Promise<void> = async () => {}): Promise<Game> {
   const demo = await createDemoScene(canvas, width, height, undefined, build), { engine, model, hero, walker, arena } = demo;
   // Tudo que a cena pôs no mundo, menos quem vai junto na viagem: o herói e as três luzes do céu.
   const traveling = new Set<Object3D>([hero.root, demo.sun, demo.sun.target, demo.fill, demo.fill.target, demo.sky]), home = engine.scene.children.filter((o) => !traveling.has(o));
@@ -160,7 +163,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   worlds.onAir = (air) => { hero.lantern.reach = air.lamp; applyGraphics(engine, graphics, air, lens, near.want); };
   worlds.enter('lua');
   await reached(3);
-  const effects = new Effects(engine), sips = new Sips(engine, effects), mouth = new Vector3(), belt = new Vector3(), skull = hero.root.getObjectByName('DEF-head')!;
+  const effects = new Effects(engine, () => (build === 'nobre' ? regalia({ intensity: 3 }) : scythe({ intensity: 3 }))), sips = new Sips(engine, effects), mouth = new Vector3(), belt = new Vector3(), skull = hero.root.getObjectByName('DEF-head')!;
   const hit = clipOf(model, 'Hit_Chest'), fall = clipOf(model, 'Death01'), { moves } = hero, his = { hit: clipOf(hero.model, 'Hit_Chest'), fall: clipOf(hero.model, 'Death01') };
   const { lantern } = hero;
   lantern.object.visible = true;
@@ -169,6 +172,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   demo.animator.addOverlay(moves.bear, 'DEF-shoulderL', 0.84);
   // Beber e comer: só o braço da lanterna e a cabeça, por cima de qualquer passada.
   const sipping = [demo.animator.addOverlay(moves.sip, 'DEF-shoulderL', 0), demo.animator.addOverlay(moves.sip, 'DEF-neck', 0)];
+  // Pôr e tirar o capuz: a mão vai à nuca e o traz até a testa.
+  const { hood } = hero, hooding = hero.pull.map((c) => [demo.animator.addOverlay(c, 'DEF-shoulderL', 0), demo.animator.addOverlay(c, 'DEF-neck', 0)]);
   const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.hurl, moves.sling, moves.cast, moves.hook, moves.temper, moves.call, moves.guard, moves.deflect, moves.gather, moves.muse, moves.kick, moves.hunt, ...Object.values(moves.arts), moves.sit, ...moves.pastimes, his.hit, his.fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
   let haunt = 0, chip = 0, gaze = 0;
   demo.animator.onStep = (foot) => { const h = fight.hero; if (!h.act) game.onStep(foot, !!fight.place.land?.wading?.(h.x, h.z)); };
@@ -503,6 +508,9 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     walker.place(h.x, h.z, yaw.x);
     walker.speed = h.speed;
     for (const o of sipping) o.weight = sips.reach;
+    // No meio de um golpe o capuz se mexe sozinho: os braços são da luta.
+    const tug = hood && !act ? hood.reach * (1 - sips.reach) : 0;
+    hooding.forEach((pair, i) => { for (const o of pair) o.weight = tug * (i ? hood!.up : 1 - hood!.up); });
     body.blend(dt);
     demo.advance(dt);
     sips.update(dt, { mouth: mouth.set(0.02, 0.07, 0.2).applyMatrix4(skull.matrixWorld), belt: belt.set(0.24, 1, 0.1).applyMatrix4(hero.root.matrixWorld), flame: lantern.heart }, engine.camera.groundDirection(1, 0, beside));
@@ -693,6 +701,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     camera.pixelsPerUnit = Math.round(from.now * near.now * (height / 1080));
     if (!Number.isFinite(dt)) settled.copy(goal); else settled.lerp(goal, 1 - Math.exp((-dt * 4.5) / from.time));
     camera.target.copy(settled);
+    fitLetters(engine, graphics, near.want);
   };
   const follow = (dt: number) => {
     const h = fight.hero, { camera } = engine, b = fight.boss;
@@ -801,6 +810,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   };
   const game: Game = {
     engine, demo, fight, effects, step, follow, worlds,
+    get hood() { return hood?.want ?? false; }, set hood(on) { if (hood) hood.want = on; },
     get closeness() { return near.want; }, set closeness(v) { if (v === near.want) return; near.want = v; applyGraphics(engine, graphics, worlds.now.air, lens, v); },
     get graphics() { return graphics; },
     get next() { const i = REALMS.findIndex((r) => r.id === worlds.id), n = floorOf(worlds.id); return n ? FLOORS[n]?.id ?? null : i < 0 ? null : REALMS[i + 1]?.id ?? null; },
@@ -900,6 +910,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       camera.pixelsPerUnit = Math.round(from.now * near.now * (height / 1080));
       goal.copy(hero.root.position).setY(hero.root.position.y + (fight.hero.act?.kind === 'descanso' ? 0.9 : 1.62)).sub(camera.groundDirection(1, 0, side).multiplyScalar(((x - 0.5) * engine.renderer.domElement.width) / camera.pixelsPerUnit));
       camera.target.copy(settled.lerp(goal, k));
+      fitLetters(engine, graphics, near.want);
     },
     approach(who, dt) {
       const { camera } = engine, k = 1 - Math.exp(-4.5 * dt);
@@ -908,6 +919,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       camera.pixelsPerUnit = Math.round(from.now * (height / 1080));
       goal.set((who.x * 2 + fight.hero.x) / 3, 1.05, (who.z * 2 + fight.hero.z) / 3).sub(camera.groundDirection(1, 0, side).multiplyScalar((0.27 * engine.renderer.domElement.width) / camera.pixelsPerUnit));
       camera.target.copy(settled.lerp(goal, k));
+      fitLetters(engine, graphics, near.want);
     },
     body() {
       const seen = () => { at.project(engine.camera.object); return [(at.x + 1) / 2, (1 - at.y) / 2] as const; }, { object, crown, heel } = hero.weapon;

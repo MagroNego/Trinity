@@ -27,7 +27,7 @@ export class MapStage {
     if (this.model) return this.model;
     const d = (this.model = diorama(this.land));
     // As letras miúdas também se desenham uma vez só: aqui, e não no meio de uma luta.
-    for (const k of [1, 2]) GlyphAtlas.of({ ...(k === 1 ? this.engine.layers.scenery : this.engine.layers.character).options, cellWidth: FINEST.width / k, cellHeight: FINEST.height / k });
+    for (const k of [1, 2]) GlyphAtlas.of({ ...(k === 1 ? this.engine.layers.scenery : this.engine.layers.detail).options, cellWidth: FINEST.width / k, cellHeight: FINEST.height / k });
     d.object.position.set(FAR.x, 0, FAR.z);
     d.object.visible = false;
     // Cada lugar é uma coisa à parte, para poder acender sozinho; o resto é um objeto só.

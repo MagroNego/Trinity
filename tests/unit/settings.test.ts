@@ -26,6 +26,11 @@ it('de uma versão com outras teclas volta tudo, menos elas', () => {
   expect(restore(withoutKeys('{')).quality).toBe('cinema');
 });
 
+it('quem vem de uma versão antiga passa ao casaco bordado; daí em diante, vale o que escolher', () => {
+  expect(restore(JSON.stringify({ figure: 'esbelto' })).wears).toBe('nobre');
+  expect([restore(JSON.stringify({ wears: 'esbelto' })).wears, restore(JSON.stringify({ hood: true })).hood, restore(null).hood]).toEqual(['esbelto', true, false]);
+});
+
 it('o risco da lanterna: vem ligado na metade, guarda o que se escolheu e recusa o impossível', () => {
   expect(restore(null).lantern).toEqual({ on: true, at: 0.5 });
   expect(restore(JSON.stringify({ lantern: { on: false, at: 0.35 } })).lantern).toEqual({ on: false, at: 0.35 });

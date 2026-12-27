@@ -21,9 +21,9 @@ export class Skin {
   private readonly cut = new Map<string, Engraving>();
 
   constructor(private readonly engine: AsciiEngine, readonly root: HTMLElement) {
-    const { scenery, character } = engine.layers;
+    const { scenery, detail } = engine.layers;
     this.veil = new Cells(scenery.atlas, 'folha');
-    this.fine = new Cells(character.atlas, 'folha');
+    this.fine = new Cells(detail.atlas, 'folha');
     this.top = new Cells(scenery.atlas, 'folha cortina');
     root.append(this.veil.canvas, this.fine.canvas, this.top.canvas);
     this.resize();
@@ -45,7 +45,7 @@ export class Skin {
     const key = `${text}|${size}`;
     let e = this.cut.get(key);
     if (!e) {
-      const px = size * this.u, { character: { atlas } } = this.engine.layers, probe = document.createElement('canvas').getContext('2d')!;
+      const px = size * this.u, { detail: { atlas } } = this.engine.layers, probe = document.createElement('canvas').getContext('2d')!;
       probe.font = `${px}px ${FACE}`;
       const wide = probe.measureText(text).width + px * 0.16;
       this.cut.set(key, (e = engrave(atlas, Math.ceil(wide / atlas.cellWidth), Math.ceil((px * 1.12) / atlas.cellHeight), (g) => { g.font = `${px}px ${FACE}`; g.textBaseline = 'alphabetic'; g.fillText(text, px * 0.06, px * 0.86); })));

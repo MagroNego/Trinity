@@ -4,11 +4,11 @@ import type { Build } from '../../models/cast';
 import type { Volumes } from '../audio/sound';
 import type { Chapter } from '../realms';
 
-export type Action = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'ataque' | 'investida' | 'combinar' | 'aparar' | 'colheita' | 'condensacao' | 'chute' | 'marca' | 'frasco' | 'rapida1' | 'rapida2' | 'falar' | 'coletar' | 'equipamento' | 'lanterna' | 'mapa' | 'camera' | 'pausa';
+export type Action = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'ataque' | 'investida' | 'combinar' | 'aparar' | 'colheita' | 'condensacao' | 'chute' | 'marca' | 'frasco' | 'rapida1' | 'rapida2' | 'falar' | 'coletar' | 'equipamento' | 'lanterna' | 'mapa' | 'capuz' | 'camera' | 'pausa';
 export const DEFAULT_KEYS: Readonly<Record<Action, readonly string[]>> = {
   cima: ['KeyW', 'ArrowUp'], baixo: ['KeyS', 'ArrowDown'], esquerda: ['KeyA', 'ArrowLeft'], direita: ['KeyD', 'ArrowRight'],
   ataque: ['KeyJ', 'Mouse0'], investida: ['Space'], combinar: ['ShiftLeft', 'ShiftRight'], aparar: ['Mouse2', 'KeyV', 'Mouse1'],
-  colheita: ['KeyQ'], condensacao: ['KeyE'], chute: ['KeyF'], marca: ['KeyR'], frasco: ['Digit1', 'KeyC'], rapida1: ['Digit2'], rapida2: ['Digit3'], falar: ['KeyT', 'Enter'], coletar: ['KeyG'], equipamento: ['KeyI', 'Tab'], lanterna: ['KeyL'], mapa: ['KeyM'], camera: ['KeyZ'], pausa: ['Escape', 'KeyP'],
+  colheita: ['KeyQ'], condensacao: ['KeyE'], chute: ['KeyF'], marca: ['KeyR'], frasco: ['Digit1', 'KeyC'], rapida1: ['Digit2'], rapida2: ['Digit3'], falar: ['KeyT', 'Enter'], coletar: ['KeyG'], equipamento: ['KeyI', 'Tab'], lanterna: ['KeyL'], mapa: ['KeyM'], capuz: ['KeyH'], camera: ['KeyZ'], pausa: ['Escape', 'KeyP'],
 };
 export interface Settings {
   quality: Quality | 'sua';
@@ -18,8 +18,10 @@ export interface Settings {
   lantern: { on: boolean; at: number };
   /** Mostra o tempo de quadro no canto. */
   stats: boolean;
-  /** As proporções do herói. */
-  figure: Build;
+  /** O corpo e a roupa do herói. O campo se chamava `figure`: de uma versão antiga, todos passam ao novo. */
+  wears: Build;
+  /** O capuz na cabeça. */
+  hood: boolean;
   /** Volumes, de 0 a 1. */
   sound: Volumes;
   /** Quanto a câmera está mais perto (acima de 1) ou mais longe que o enquadramento do lugar. */
@@ -33,7 +35,7 @@ export const LANTERN = { least: 0.1, most: 0.9, step: 0.05 } as const;
 export const ZOOM = { far: 0.55, near: 1.7, step: 1.08 } as const;
 /** O número muda quando uma tecla padrão muda de dono: guardada de antes, ela ficaria com duas ações. */
 const PLACE = 'trinity.opcoes.3', BEFORE = 'trinity.opcoes.2';
-const fresh = (): Settings => ({ quality: 'cinema', graphics: { ...PROFILES.cinema }, keys: Object.fromEntries(Object.entries(DEFAULT_KEYS).map(([k, v]) => [k, [...v]])) as Settings['keys'], lantern: { on: true, at: 0.5 }, stats: false, figure: 'esbelto', sound: { efeitos: 0.8, musica: 0.6, ambiente: 0.6 }, zoom: 1, reached: null });
+const fresh = (): Settings => ({ quality: 'cinema', graphics: { ...PROFILES.cinema }, keys: Object.fromEntries(Object.entries(DEFAULT_KEYS).map(([k, v]) => [k, [...v]])) as Settings['keys'], lantern: { on: true, at: 0.5 }, stats: false, wears: 'nobre', hood: false, sound: { efeitos: 0.8, musica: 0.6, ambiente: 0.6 }, zoom: 1, reached: null });
 
 /** Junta o que foi guardado com o padrão, campo a campo: um valor estragado ou de outra versão não derruba o jogo. */
 export function restore(text: string | null): Settings {
@@ -49,7 +51,8 @@ export function restore(text: string | null): Settings {
     if (typeof old.lantern?.at === 'number' && old.lantern.at >= LANTERN.least && old.lantern.at <= LANTERN.most) s.lantern.at = old.lantern.at;
     if (typeof old.stats === 'boolean') s.stats = old.stats;
     for (const k of Object.keys(s.sound) as (keyof Volumes)[]) { const v = old.sound?.[k]; if (typeof v === 'number' && v >= 0 && v <= 1) s.sound[k] = v; }
-    if (old.figure === 'atual') s.figure = old.figure;
+    if (old.wears === 'atual' || old.wears === 'esbelto') s.wears = old.wears;
+    if (typeof old.hood === 'boolean') s.hood = old.hood;
     if (typeof old.zoom === 'number' && old.zoom >= ZOOM.far && old.zoom <= ZOOM.near) s.zoom = old.zoom;
     if (['bosque', 'vila', 'passo', 'lua'].includes(old.reached as string)) s.reached = old.reached!;
   } catch { return fresh(); }
@@ -61,10 +64,11 @@ export function load(): Settings { try { return restore(localStorage.getItem(PLA
 export function save(s: Settings): void { try { localStorage.setItem(PLACE, JSON.stringify(s)); } catch { /* sem permissão: vale só agora */ } }
 
 const NAMES: Record<string, string> = { Space: 'Espaço', Escape: 'Esc', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', ShiftLeft: 'Shift', ShiftRight: 'Shift dir.', ControlLeft: 'Ctrl', AltLeft: 'Alt', Enter: 'Enter', Tab: 'Tab', Backspace: 'Apagar', Mouse0: 'Botão esq.', Mouse1: 'Botão do meio', Mouse2: 'Botão dir.' };
-export type Fighting = Exclude<Action, 'cima' | 'baixo' | 'esquerda' | 'direita' | 'pausa' | Quick>;
+export type Fighting = Exclude<Action, 'cima' | 'baixo' | 'esquerda' | 'direita' | 'pausa' | 'capuz' | Quick>;
 /** As duas teclas rápidas da bolsa. No controle, são o direcional para os lados com RB. */
 export type Quick = 'rapida1' | 'rapida2';
 export const PAD_QUICK: Readonly<Record<Quick, string>> = { rapida1: 'RB + ←', rapida2: 'RB + →' };
+export const PAD_HOOD = 'RB + ↓';
 /** O controle padrão do navegador: o número do botão e o nome escrito nele. */
 export const PAD: Readonly<Record<Fighting, readonly [button: number, name: string]>> = {
   ataque: [2, 'X'], investida: [0, 'A'], combinar: [5, 'RB'], aparar: [4, 'LB'], colheita: [3, 'Y'], condensacao: [1, 'B'], chute: [7, 'RT'], marca: [6, 'LT'], frasco: [12, 'Direcional ↑'], falar: [2, 'X'], coletar: [13, 'Direcional ↓'], equipamento: [8, 'Exibir'], lanterna: [11, 'Alavanca dir.'], mapa: [10, 'Alavanca esq.'], camera: [15, 'Direcional ← →'],

@@ -5,9 +5,12 @@ import type { AsciiMaterialDef } from 'glifo3d';
 import { BRUTE, FALLEN_MATERIALS, type FallenKind, fallenMoves, type FallenMoves, fallenOutfit, fallenWeapon } from './fallen';
 import { guardCarry, GUARD_MATERIALS, guardOutfit, guardWeapon } from './guardians';
 import { lantern, type Lantern, LANTERN_MATERIALS } from './lantern';
-import { arm, type Tow, tow } from './moves';
+import { arm, choreographer, type Stance, type Tow, tow } from './moves';
 import { REAPER, wearReaper } from './reaper';
 import { type Scythe, scythe, SCYTHE_MATERIALS, SCYTHE_TOW, type ScytheMoves, scytheMoves } from './scythe';
+import { dressNoble, NOBLE } from './noble/noble';
+import type { Hood } from './noble/hood';
+import { regalia, REGALIA_MATERIALS } from './noble/regalia';
 import { dress, type Dressed, type Outfit } from './tailor';
 import { GIANT, iceAxe, VALKYRIE, type ValkyrieMoves, valkyrieMoves } from './valkyrie';
 
@@ -15,7 +18,7 @@ export interface Model { scene: Object3D; animations: readonly AnimationClip[] }
 export interface Weapon { object: Object3D; light: PointLight; heel: Vector3; tip: Vector3 }
 export interface Actor<M> { root: Object3D; dressed: Dressed; weapon: Weapon | null; moves: M }
 
-export const CAST_MATERIALS: Record<string, AsciiMaterialDef> = { ...REAPER.materials, ...SCYTHE_MATERIALS, ...LANTERN_MATERIALS, ...VALKYRIE.materials, ...FALLEN_MATERIALS, ...GUARD_MATERIALS };
+export const CAST_MATERIALS: Record<string, AsciiMaterialDef> = { ...NOBLE.materials, ...REGALIA_MATERIALS, ...REAPER.materials, ...SCYTHE_MATERIALS, ...LANTERN_MATERIALS, ...VALKYRIE.materials, ...FALLEN_MATERIALS, ...GUARD_MATERIALS };
 
 export function clipOf(model: Model, name: string): AnimationClip {
   const c = model.animations.find((a) => a.name === name);
@@ -25,7 +28,7 @@ export function clipOf(model: Model, name: string): AnimationClip {
 const base = (model: Model) => ({ root: clone(model.scene), idle: clipOf(model, 'Idle_Loop'), fist: clipOf(model, 'Idle_Torch_Loop') });
 
 /** As proporções dele: `atual` é a de sempre; `esbelto` é mais alto, com o corpo fino, a cabeça menor e a capa estreita. */
-export type Build = 'atual' | 'esbelto';
+export type Build = 'atual' | 'esbelto' | 'nobre';
 const TALL = 1.05, LEGS = 1.24;
 const SLENDER: Outfit = { ...REAPER, wear: wearReaper(0.34), slim: { torso: 0.72, limb: 0.76, head: 0.9, legs: LEGS }, cape: { ...REAPER.cape!, length: 1.56, width: 1.05, narrow: 0.68, away: 0.03 } };
 
@@ -51,14 +54,16 @@ export function longLegs(model: Model, legs: number): Model {
 }
 
 /** O ceifador, com a foice na mão direita e a lanterna, apagada até alguém a mostrar, na esquerda. */
-export function reaper(plain: Model, build: Build = 'atual'): Actor<ScytheMoves> & { /** De onde saem os clipes dele: o corpo comprido tem os seus. */ model: Model; weapon: Scythe; lantern: Lantern; /** A foice arrastada, para correr. */ tow: Tow } {
-  const model = build === 'esbelto' ? longLegs(plain, LEGS) : plain, { root, idle, fist } = base(model), moves = scytheMoves(root, idle, fist), dressed = dress(root, build === 'esbelto' ? SLENDER : REAPER), weapon = scythe();
+export function reaper(plain: Model, build: Build = 'atual'): Actor<ScytheMoves> & { /** De onde saem os clipes dele: o corpo comprido tem os seus. */ model: Model; weapon: Scythe; lantern: Lantern; /** A foice arrastada, para correr. */ tow: Tow; /** Só o `nobre` tem: o capuz, e o braço que o puxa, primeiro atrás da nuca e depois na testa. */ hood: Hood | null; pull: readonly AnimationClip[] } {
+  const slender = build !== 'atual', model = slender ? longLegs(plain, LEGS) : plain, { root, idle, fist } = base(model), moves = scytheMoves(root, idle, fist), noble = build === 'nobre' ? dressNoble(root) : null, dressed = noble?.dressed ?? dress(root, slender ? SLENDER : REAPER), weapon = noble ? regalia() : scythe();
+  const carry: Stance = { grip: [-0.27, 1.05, 0.17], way: [-0.12, 0.8, -0.58], edge: [1, 0.1, -0.12], hips: [0, -0.012, 0.02], left: [0.12, 0, 0.05, 0.2], right: [-0.12, 0, 0, -0.25] }, reach = noble ? choreographer(root, idle, fist) : null;
+  const pull = reach ? [reach('Capuz atrás', [[0, { ...carry, free: [0.17, 1.63, -0.16], look: [0.22, 0.12, 0] }]]), reach('Capuz na testa', [[0, { ...carry, free: [0.13, 1.9, 0.12], look: [0.26, -0.05, 0] }]])] : [];
   arm(root, weapon.object);
   // Ele cresce; a foice e a lanterna, quase nada.
-  if (build === 'esbelto') { root.scale.setScalar(TALL); weapon.object.scale.setScalar(1.03 / TALL); }
+  if (slender) { root.scale.setScalar(TALL); weapon.object.scale.setScalar(1.03 / TALL); }
   const light = lantern(root);
   light.object.visible = false;
-  return { model, root, dressed, moves, weapon, lantern: light, tow: tow(root, SCYTHE_TOW) };
+  return { model, root, dressed, moves, weapon, lantern: light, tow: tow(root, SCYTHE_TOW), hood: noble?.hood ?? null, pull };
 }
 
 /** A valquíria, já no tamanho dela. */

@@ -33,7 +33,7 @@ export interface LayerPass {
   cues: DepthCues;
   /** Grade maior que pode tapar esta, amostra por amostra. */
   occluder: Occluder | null;
-  /** Grade de células iguais que pode tapar esta, célula por célula. */
+  /** Outra grade fina que pode tapar esta, célula por célula. */
   detail?: Occluder | null;
 }
 
@@ -155,6 +155,7 @@ export class AsciiLayer {
     if (detail) {
       s.uCellPx.value.set(cellWidth, cellHeight);
       s.uDetailShift.value.set(detail.shift.x, detail.shift.y);
+      s.uDetailCellPx.value.set(detail.layer.options.cellWidth, detail.layer.options.cellHeight);
       s.tDetailGlyph.value = detail.layer.glyphs;
       s.tDetailInk.value = detail.layer.ink;
     }

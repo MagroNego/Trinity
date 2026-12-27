@@ -121,6 +121,29 @@ export class Tailor {
     this.sew(material, position, index, bones, weight);
   }
 
+  private readonly reliefs = new Map<string, Relief>();
+  /**
+   * Costura um desenho plano por cima do corpo, visto de um lado: cada ponto cai na pele que está mais para fora ali e dobra com ela. `front` e
+   * `back` leem x e y; `left` e `right`, z e y; `top`, x e z. `only` limita a pele que conta: para bordar a manga sem pegar o tronco, por exemplo.
+   */
+  inlay(material: string, side: Side, triangles: readonly (readonly [number, number])[], lift: number, only = /./): void {
+    const key = `${side}${only}`, g = this.skin.geometry;
+    let r = this.reliefs.get(key);
+    if (!r) this.reliefs.set(key, (r = new Relief(g, side, (i) => { let top = 0; const w = g.getAttribute('skinWeight'); for (let k = 1; k < 4; k++) if (w.getComponent(i, k) > w.getComponent(i, top)) top = k; return only.test(this.skin.skeleton.bones[g.getAttribute('skinIndex').getComponent(i, top)]!.name); })));
+    const position: number[] = [], normal: number[] = [], bones: number[] = [], weight: number[] = [];
+    for (let t = 0; t + 2 < triangles.length; t += 3) {
+      const at = [0, 1, 2].map((k) => r!.at(...triangles[t + k]!));
+      if (at.some((h) => !h)) continue;
+      for (const h of at) {
+        const n = h!.normal;
+        position.push(h!.point.x + n.x * lift, h!.point.y + n.y * lift, h!.point.z + n.z * lift);
+        normal.push(n.x, n.y, n.z);
+        for (let k = 0; k < 4; k++) { bones.push(g.getAttribute('skinIndex').getComponent(h!.vertex, k)); weight.push(g.getAttribute('skinWeight').getComponent(h!.vertex, k)); }
+      }
+    }
+    this.pieces.push({ material, geometry: new BufferGeometry().setAttribute('position', new Float32BufferAttribute(position, 3)).setAttribute('normal', new Float32BufferAttribute(normal, 3)).setAttribute('skinIndex', new Uint16BufferAttribute(bones, 4)).setAttribute('skinWeight', new Float32BufferAttribute(weight, 4)) });
+  }
+
   private sew(material: string, position: number[], index: number[], bones: number[], weight: number[]): void {
     const g = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(position, 3)).setIndex(index);
     g.setAttribute('skinIndex', new Uint16BufferAttribute(bones, 4));
@@ -131,6 +154,43 @@ export class Tailor {
 
   /** @internal */
   get sewn(): readonly { material: string; geometry: BufferGeometry }[] { return this.pieces; }
+}
+
+export type Side = 'front' | 'back' | 'left' | 'right' | 'top';
+/** Uma foto do corpo por um dos lados: em cada quadradinho, a pele mais para fora. */
+class Relief {
+  private static readonly CELL = 0.004;
+  private readonly cells = new Map<number, { depth: number; a: number; b: number; c: number; u: number; v: number }>();
+  private readonly way: number;
+  private readonly axes: readonly [number, number, number];
+  constructor(private readonly g: BufferGeometry, side: Side, wanted: (vertex: number) => boolean) {
+    this.axes = side === 'front' || side === 'back' ? [0, 1, 2] : side === 'top' ? [0, 2, 1] : [2, 1, 0];
+    this.way = side === 'back' || side === 'right' ? -1 : 1;
+    const p = g.getAttribute('position'), index = g.getIndex()!, { CELL } = Relief, [i, j, k] = this.axes, ok = Array.from({ length: p.count }, (_, n) => wanted(n));
+    for (let t = 0; t < index.count; t += 3) {
+      const a = index.getX(t), b = index.getX(t + 1), c = index.getX(t + 2);
+      if (!ok[a] || !ok[b] || !ok[c]) continue;
+      const [ax, ay, az] = [p.getComponent(a, i), p.getComponent(a, j), p.getComponent(a, k)], [bx, by, bz] = [p.getComponent(b, i), p.getComponent(b, j), p.getComponent(b, k)], [cx, cy, cz] = [p.getComponent(c, i), p.getComponent(c, j), p.getComponent(c, k)];
+      const area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+      if (Math.abs(area) < 1e-9) continue;
+      for (let x = Math.floor(Math.min(ax, bx, cx) / CELL); x <= Math.max(ax, bx, cx) / CELL; x++) for (let y = Math.floor(Math.min(ay, by, cy) / CELL); y <= Math.max(ay, by, cy) / CELL; y++) {
+        const px = (x + 0.5) * CELL, py = (y + 0.5) * CELL, u = ((px - ax) * (cy - ay) - (cx - ax) * (py - ay)) / area, v = ((bx - ax) * (py - ay) - (px - ax) * (by - ay)) / area;
+        if (u < -0.05 || v < -0.05 || u + v > 1.05) continue;
+        const depth = (az + (bz - az) * u + (cz - az) * v) * this.way, key = x * 4096 + y, old = this.cells.get(key);
+        if (!old || depth > old.depth) this.cells.set(key, { depth, a, b, c, u, v });
+      }
+    }
+  }
+  /** A pele em (x, y), ou a mais perto dela até 3 cm. */
+  at(x: number, y: number): { point: Vector3; normal: Vector3; vertex: number } | null {
+    const { CELL } = Relief, cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
+    let hit = this.cells.get(cx * 4096 + cy);
+    for (let r = 1; !hit && r < 8; r++) for (let dx = -r; dx <= r && !hit; dx++) for (const dy of Math.abs(dx) === r ? Array.from({ length: 2 * r + 1 }, (_, n) => n - r) : [-r, r]) { hit = this.cells.get((cx + dx) * 4096 + cy + dy); if (hit) break; }
+    if (!hit) return null;
+    const n = this.g.getAttribute('normal'), { a, b, c, u, v } = hit, [i, j, k] = this.axes, point = new Vector3().setComponent(i, x).setComponent(j, y).setComponent(k, hit.depth * this.way);
+    const normal = new Vector3().fromBufferAttribute(n, a).multiplyScalar(1 - u - v).addScaledVector(new Vector3().fromBufferAttribute(n, b), u).addScaledVector(new Vector3().fromBufferAttribute(n, c), v).normalize();
+    return { point, normal, vertex: u > 0.5 ? b : v > 0.5 ? c : a };
+  }
 }
 
 const NAMES = ['position', 'normal', 'skinIndex', 'skinWeight'] as const;
