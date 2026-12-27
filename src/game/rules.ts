@@ -2,7 +2,7 @@
  * As regras do combate, sem cena, sem relógio e sem sorte escondida: a mesma semente e as mesmas teclas dão a mesma luta.
  * Quem desenha lê o estado e a lista `events` do último passo. Medidas em metros, segundos e radianos.
  */
-import type { Element, Guardian, Pattern } from './guardians';
+import { type Element, type Guardian, hard, type Pattern } from './guardians';
 import { freshJourney, type Loot, type Might, might, SPOILS } from './journey';
 import type { Camp } from '../world/land';
 import { blowOf, BOND, DRAGON_BLOWS, EBB, FOES, isWolf, SNARE, SONG, TOUCH, type Touch } from './foes';
@@ -2102,7 +2102,8 @@ export class Fight {
       else if (!boss) this.leave();
       else {
         this.wave = waves.length;
-        this.boss = { guard: boss, x: throne.x, z: throne.z, heading: toward(throne, arena), speed: 0, life: boss.life, phase: 1, state: 'desce', t: 0, rest: 0, struck: false, hurt: 0, mark: 0, hunt: 0, calm: 9, y: 16, jump: null, rains: 0, rainRest: boss.from === 1 ? 5 : 0 };
+        const guard = this.nine ? hard(boss) : boss;
+        this.boss = { guard, x: throne.x, z: throne.z, heading: toward(throne, arena), speed: 0, life: guard.life, phase: 1, state: 'desce', t: 0, rest: 0, struck: false, hurt: 0, mark: 0, hunt: 0, calm: 9, y: 16, jump: null, rains: 0, rainRest: boss.from === 1 ? 5 : 0 };
         this.events.push({ type: 'chefe' });
         this.enter('descida');
       }

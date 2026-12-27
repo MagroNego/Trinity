@@ -303,7 +303,7 @@ export function towerRows({ journey: j, deny }: Desk, climb: (floor: number) => 
     const n = i + 1, open = n <= j.floor, beaten = n < j.floor || j.crowned;
     return {
       name: open ? f.name : 'Fechado', off: () => !open, mid: () => (open ? f.guard.name : ''), value: () => `${beaten ? '<b class="usa">vencido</b>  ' : ''}${f.numeral}`,
-      about: open ? `${f.line}\n${beaten ? 'Já foi seu. Quem o guarda voltou.' : `Quem guarda: ${f.guard.line}.`}` : `A escada só se abre para quem vencer o andar de baixo.`,
+      about: open ? `${f.line}\n${beaten ? 'Já foi seu. Quem o guarda voltou.' : `Quem guarda: ${f.guard.line}.`} Nível ${f.level}.` : `A escada só se abre para quem vencer o andar de baixo.`,
       go: () => (open ? climb(n) : deny()),
     };
   }).reverse();

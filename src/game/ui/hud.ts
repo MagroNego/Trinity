@@ -1,4 +1,5 @@
 /** Painel da luta: vida, lua, poderes com a recarga, sequência de golpes, o chefe, o que ele acabou de juntar e o recado da hora. */
+import type { Lessons } from '../lessons';
 import { FOLK, type NeighborId } from '../folk';
 import type { Door } from '../place';
 import { ELEMENTS } from '../guardians';
@@ -241,7 +242,7 @@ export class Hud {
     if (lord && this.last.get(this.lady) !== FOES[lord.kind].name) { this.write(this.lady, FOES[lord.kind].name); this.tone = ADAMANT; this.lady.style.color = '#a9f0dd'; }
     if (b) this.gems = [];
     this.told.left -= dt;
-    const say = this.told.left > 0 ? this.told.text : this.message(fight), title = this.headline(fight);
+    const say = this.told.left > 0 ? this.told.text : this.message(fight) || this.lesson(), title = this.headline(fight);
     this.note.classList.toggle('on', !!say);
     if (say) { this.write(this.note, say); this.note.classList.toggle('longo', say.split('\n').length > 2); }
     if (title && (title !== big.text || !big.on)) { big.text = title; big.t = 0; }
@@ -343,6 +344,12 @@ export class Hud {
   }
   /** A arca da casa já foi aberta? */
   emptied: (place: string) => boolean = () => false;
+  /** As lições do começo, se há quem as dê. */
+  lessons: Lessons | null = null;
+  private lesson(): string {
+    const { keys } = this.settings;
+    return this.lessons?.text((a) => `<b class="golpe">${a === 'andar' ? (this.pad ? 'alavanca' : [keys.cima, keys.esquerda, keys.baixo, keys.direita].map((k) => keyMark(k)).join(' ')) : this.pad ? (a in PAD_QUICK ? PAD_QUICK[a as Quick] : PAD[a as Fighting]?.[1] ?? '') : keyMark(keys[a])}</b>`) ?? '';
+  }
   private message(f: Fight): string {
     const key = (a: Fighting) => `<b class="golpe">${this.pad ? PAD[a][1] : keyMark(this.settings.keys[a])}</b>`;
     if (f.hero.act?.kind === 'descanso') return f.hero.act.t > 1 && f.hero.act.t < 5 ? 'ande para levantar' : '';
@@ -354,9 +361,7 @@ export class Hud {
     if (f.stage === 'refugio') { const p = f.near ? FOLK[f.near as NeighborId] : null; return p ? `<span class="gotica quem">${p.name}</span>\n${key('falar')} ${p.ask}` : f.since > 3 && f.since < 11 && f.place.haven ? 'chegue perto de alguém para falar' : ''; }
     // O que fica para trás ao passar se perde: vale avisar.
     if (((f.stage === 'passagem' && !f.place.land) || f.stage === 'vencido') && f.drops.length && f.since > 1.5) return `ainda há espólios no chão\n${key('coletar')} colher com a lanterna`;
-    if (f.stage === 'caminho' && !f.ambushed && !f.woken.size && f.since >= 13 && f.since < 23) return `segure ${key('combinar')} e quatro teclas mudam:\n${key('ataque')} encalço     ${key('aparar')} vazante     ${key('chute')} preamar     ${key('colheita')} caça às bruxas\nbata sem parar para quebrar a guarda deles; as rotações estão na pausa, em Skills`;
-    // Só no começo: numa terra aberta ele volta a este estado depois de cada briga.
-    return f.stage === 'caminho' && !f.ambushed && !f.woken.size && f.since > 4 && f.since < 13 ? `${key('ataque')} ceifa     ${key('colheita')} ${key('condensacao')} ${key('chute')} ${key('marca')} skills     ${key('combinar')} investida; segurando, corre     ${key('aparar')} aparar; segurado, guarda\nquem vai bater acende: é a hora de aparar, e o golpe seguinte é o contra-ataque\n${f.place.land ? `${key('mapa')} mapa     ` : ''}${key('lanterna')} lanterna: com quanto de lua ela bebe     as skills estão na pausa` : '';
+    return '';
   }
   private headline(f: Fight): string {
     return f.stage === 'onda' && f.since < 2 ? `Onda ${f.wave + 1} de ${f.place.waves.length}` : f.stage === 'vencido' && f.since > 1.2 ? (f.place.field ? 'A arena se cala' : 'Andar vencido') : f.stage === 'passagem' && f.passage === 'nova' && f.since > 1 && (!f.place.land || f.since < 7) ? (f.place.climb ? 'A escada abriu' : 'A passagem abriu') : '';

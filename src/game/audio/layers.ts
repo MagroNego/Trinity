@@ -44,7 +44,7 @@ export const FOE_BODIES: Readonly<Record<FoeKind, Body>> = {
   'urso-veio': { ...BEAR, matter: 'cristal', under: ['golpe-carne', 0.5, 0.75] },
   dragao: { matter: 'escama', under: ['golpe-pedra', 0.5, 0.8], dies: ['dragao-ruge', 1.2, 0.72], roar: ['dragao-ruge', 1] },
   druida: { matter: 'carne', hurt: ['druida-canta', 0.3, 1.5], dies: ['druida-canta', 0.8, 0.72], roar: ['druida-canta', 1] },
-  atlante: { matter: 'escama', hurt: ['druida-canta', 0.28, 1.8], dies: ['druida-canta', 0.7, 0.95], roar: ['druida-canta', 0.5, 1.7] },
+  atlante: { matter: 'escama', hurt: ['druida-canta', 0.28, 1.55], dies: ['druida-canta', 0.7, 0.95], roar: ['druida-canta', 0.5, 1.45] },
   mareante: { matter: 'carne', hurt: ['druida-canta', 0.3, 1.35], dies: ['druida-canta', 0.8, 0.6], roar: ['druida-canta', 0.9, 0.8] },
   gigante: { matter: 'pedra', under: ['golpe-carne', 0.4, 0.6], hurt: ['gigante-ruge', 0.4, 1.2], dies: ['gigante-ruge', 1.2, 0.72], roar: ['gigante-ruge', 1, 0.95] },
   arvore: { matter: 'madeira', hurt: ['arvore-geme', 0.3, 1.3], dies: ['arvore-cai', 1], roar: ['arvore-geme', 0.95] },
