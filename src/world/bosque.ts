@@ -11,7 +11,7 @@ export type Leaving = 'espantalho' | 'feno' | 'carroca' | 'nicho' | 'barco';
 export const LEAVINGS: readonly (readonly [kind: Leaving, u: number, v: number, turn: number, r: number])[] = [
   ['espantalho', 14, 113.4, 0.2, 0.2], ['espantalho', 40.6, 120.4, -0.4, 0.2], ['feno', 23.6, 121.6, 0, 0.95], ['feno', 45.4, 101.6, 1, 0.95], ['feno', 20.8, 100.6, 2, 0.8],
   ['carroca', -35.4, 37.6, 0.5, 1.1], ['carroca', 73.4, 167.6, -0.8, 1.1], ['carroca', 20.6, 84.4, 2.2, 1.1],
-  ['nicho', -59.4, 36.6, 0, 0.42], ['nicho', 89.6, 186.4, -0.2, 0.42], ['nicho', -88.6, 107.4, 0.3, 0.42], ['nicho', 5.6, 24.6, 0, 0.42], ['nicho', 68.4, 66.4, 0.1, 0.42],
+  ['nicho', -59.4, 36.6, 0, 0.42], ['nicho', 89.6, 186.4, -0.2, 0.42], ['nicho', -88.6, 107.4, 0.3, 0.42], ['nicho', 5.6, 24.6, 0, 0.42], ['nicho', 19.4, 20.8, 0, 0.42], ['nicho', 68.4, 66.4, 0.1, 0.42],
   ['barco', -28.6, 58.2, 0.3, 0.9], ['barco', 96.4, 126.4, -0.5, 0.9],
 ];
 /** Os trigais: meio, largura e fundo. Neles não nasce mais nada. */
@@ -42,6 +42,8 @@ export const BOSQUE: LandDef = {
   ],
   roads: [
     { material: 'terra', points: [[24.4, 3.6, 0.7], [21.4, 3.7, 1], [17.4, 3.3, 1.1], [13, 3.2, 1], [8.5, 4.4, 1.1], [4, 3, 1.15], [0, 3.4, 1.1], [-3.4, 2.2, 1], [-7, 1.4, 1.2]] },
+    // A Clareira Insone: do lago se entra nela, e a trilha dá a volta pelos três postos.
+    { material: 'terra', points: [[17.4, 3.3, 0.8], [16.2, 9.4, 0.8], [13.6, 15.6, 1], [12.6, 22.4, 0.8], [17.6, 29, 1], [23.6, 26, 0.8], [26, 18.6, 1], [20, 14.2, 0.8], [13.6, 15.6, 1]] },
     // Do templo e do lago para o sul, até a ponte grande.
     { material: 'terra', points: [[8.5, 4.4, 0.9], [7, 12, 1], [2, 24, 1.1], [-6, 36, 1.1], [-9, 48, 1.1], [-8.4, 57.4, 1.1]] },
     { material: 'terra', points: [[-8.2, 63, 1.1], [-4, 72, 1.1], [8, 82, 1.1], [24, 90, 1.1], [40, 98, 1.1], [52, 112, 1.1], [58, 126, 1.1], [60, 138.6, 1.1]] },
@@ -77,6 +79,7 @@ export const BOSQUE: LandDef = {
   marks: [
     { id: 'lago', kind: 'lago', name: 'Lago da Queda', at: [20, -1], clear: 0 },
     { id: 'templo', kind: 'templo', name: 'Templo Caído', at: [-13, 0], clear: 10.5 },
+    { id: 'clareira', kind: 'ronda', name: 'Clareira Insone', at: [19.4, 20.8], clear: 2.4 },
     { id: 'moinho', kind: 'moinho', name: 'Moinho Parado', at: [36, 108], clear: 7.5 },
     { id: 'mina', kind: 'masmorra', name: 'Mina das Raízes', at: [99, 60], clear: 6 },
     { id: 'moinho-velho', kind: 'moinho', name: 'Moinho Velho', at: [-47, 113.4], clear: 6.5 },
@@ -101,6 +104,12 @@ export const BOSQUE: LandDef = {
   // O paredão da cachoeira, em anfiteatro em volta da queda.
   cliffs: [[[-1.6, -400], [-1, -15.6], [1.2, -14.4], [3.6, -13.4], [8.4, -11.4], [11.4, -9.6], [16, -7.4], [17, -6], [23.6, -6], [47.4, 8.6], [48.4, -400]]],
   posts: [[VILLAGE.at[0], VILLAGE.at[1], 1.3], [5.6, -0.9, 0.75], [30.2, 109.4, 0.75], [94.8, 63.4, 0.3], [103.4, 63.2, 0.3], ...LEAVINGS.map(([, u, v, , r]) => [u, v, r] as const)],
+  // Os caídos daqui levantam de novo. Aguentam uma rotação inteira e batem menos que os da estrada: é lugar de treinar. Um grupo leve, um de lanças e um com quem não sobe na Preamar e pune a Caça às Bruxas.
+  rounds: [{ id: 'clareira', every: 25, life: 2, harm: 0.5, gain: 0.5, packs: [
+    { at: [13.6, 15.6], foes: [['guerreiro', 0, 0], ['guerreiro', -1.5, 0.9], ['guerreiro', 1.5, 0.7], ['guerreiro', 0.2, 1.9], ['guerreiro', -0.6, -1.6]] },
+    { at: [26, 18.6], foes: [['guerreiro', 0, 0], ['lanceiro', 1.6, 0.9], ['guerreiro', -1.5, 0.7], ['lanceiro', 0.3, 2], ['guerreiro', 0.8, -1.6]] },
+    { at: [17.6, 29], foes: [['bruto', 0, 0], ['guerreiro', -1.8, 0.8], ['guerreiro', 1.8, 0.8], ['lanceiro', 0, 2.2]] },
+  ] }],
   camps: [
     { id: 'estrada', at: [2.4, 2.8], wake: 4.6, foes: [['guerreiro', -1, 0.2], ['guerreiro', -2.4, 1.2]] },
     { id: 'curva', at: [-7, 40], foes: [['guerreiro', -1.4, -1], ['lanceiro', 1.6, 0.6], ['guerreiro', 0.2, 2]] },

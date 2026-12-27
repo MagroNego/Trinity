@@ -71,7 +71,7 @@ export class Hud {
   /** Como uma ação se marca na tela agora: a tecla, ou o botão do controle. */
   mark(a: Fighting): string { return this.pad ? PAD[a][1] : keyMark(this.settings.keys[a]); }
   /** Uma linha curta no lugar dos recados, por pouco mais de um segundo. */
-  tell(text: string): void { this.told = { text, left: 1.3 }; }
+  tell(text: string, left = 1.3): void { this.told = { text, left }; }
   /** O rumo do lugar marcado no mapa: uma seta, o nome e quantos metros faltam. `angle` 0 aponta para a direita da tela. */
   toward(name: string | null, angle = 0, away = 0): void {
     this.way.classList.toggle('on', name !== null);
@@ -89,6 +89,8 @@ export class Hud {
       else if (e.type === 'esquiva') { tally.evades++; this.shout('Esquiva exata'); }
       else if (e.type === 'aparou') { tally.parries++; this.shout('Aparou'); }
       else if (e.type === 'contra') this.shout('Contra ataque');
+      // O relógio da rotação: quanto levou o grupo, e em quanto tempo ele está de pé outra vez.
+      else if (e.type === 'limpou') this.tell(`grupo em ${e.time.toFixed(1).replace('.', ',')} s, volta em ${e.back} s`, 3.2);
       else if (e.type === 'gelou') this.shout('Passo preso');
       else if (e.type === 'interrompeu') this.shout('Interrompeu');
       else if (e.type === 'quebrou') this.shout('Guarda quebrada');

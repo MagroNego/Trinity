@@ -27,7 +27,7 @@ import { backdrop, gear, GEAR_MATERIALS } from '../models/gear';
 import { ARTS } from './arts';
 import { MOVES } from './skills';
 import { type Coat, type Wolf, wolf, wolfPaint } from '../models/wolf';
-import { AIR, type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, isWolf, LANES, lastCut, tallOf, PLUNGE, type Orders, PARRY, GATHER, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
+import { AIR, type Boss, BOSS, calm, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, isWolf, LANES, lastCut, tallOf, PLUNGE, type Orders, PARRY, GATHER, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
 
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
 /** A câmera da subida: em que ângulo, a partir do meio da tela, ela vira; quanto e em quantos segundos; e o zoom no caminho e na porta. */
@@ -208,7 +208,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     bodies[kind].push(b);
     return b;
   };
-  for (const [kind, n] of [['guerreiro', 6], ['lanceiro', 2], ['bruto', 2], ['lobo', 3], ['glacial', 2]] as const) for (let i = 0; i < n; i++) grow(kind);
+  for (const [kind, n] of [['guerreiro', 10], ['lanceiro', 3], ['bruto', 2], ['lobo', 3], ['glacial', 2]] as const) for (let i = 0; i < n; i++) grow(kind);
   const everyone = () => Object.values(bodies).flat();
   const bodyOf = (foe: Foe) => everyone().find((b) => b.foe === foe);
 
@@ -639,7 +639,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     // O quadro abre para onde a luta está, sem nunca perder o herói.
     if (b) { goal.lerp(aim.set(b.x, 3.6 * b.guard.size + b.y * (b.state === 'desce' ? 0 : 0.5), b.z), b.state === 'desce' ? 0.62 : 0.45); }
     else {
-      const near = fight.foes.filter((f) => f.state !== 'morto');
+      const near = fight.foes.filter((f) => f.state !== 'morto' && !calm(f));
       if (near.length) { aim.set(0, 1, 0); for (const f of near) { aim.x += f.x / near.length; aim.z += f.z / near.length; } goal.lerp(aim, Math.min(0.32, 2.6 / Math.max(0.1, goal.distanceTo(aim)))); }
       else goal.add(aim.set(Math.sin(h.heading), 0, Math.cos(h.heading)).multiplyScalar(0.8));
     }

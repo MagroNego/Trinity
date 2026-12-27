@@ -9,6 +9,12 @@ O estado do jogo na versão 0.3.1. O que veio antes está em [mundo-e-menus.md](
   limite, e se um shader falhar a tela diz.
 - **Combate.** Sequência de cinco golpes, golpe carregado no meio dela, golpes no ar, magias que marcam e se juntam umas com as outras, e o
   *fervor*, que cresce com a sequência. Inimigo comum aguenta mais, avança e revida entre golpes; os primeiros chefes têm mais vida e dano.
+- **Clareira Insone**, o primeiro lugar de caça, ao lado do Lago da Queda. Três grupos em volta de uma trilha (cinco guerreiros; três e duas lanças; um
+  bruto com escolta), de pé nos postos. Quando um nota ou apanha, o grupo dele vem; quem foge mais de 17 m do posto os deixa voltar, inteiros. Cada
+  grupo renasce 25 s depois de o último cair, e a tela diz quanto ele levou. Têm o dobro da vida dos da estrada, para uma rotação de 12 s caber neles,
+  metade do dano, e rendem metade. Limpar um grupo devolve um quarto da vida. Medido com jogador simulado, 12 minutos cada: quem joga a rotação
+  limpa os grupos em 6,8, 7,3 e 13,4 s e fecha a volta em 45 s, sem cair; quem hesita metade do tempo leva 60 s e caiu 6 vezes. Lugares assim são
+  descritos em `rounds`, na terra (`src/world/bosque.ts`), com as regras em `ROUND` de `src/game/rules.ts` e testes em `tests/unit/round.test.ts`.
 - **Lobos.** Duas matilhas no Bosque e uma no Passo da Neve. Rodam a uns quatro metros e atacam quem está de costas ou ocupado, no máximo dois por
   vez: abaixam, acendem, saltam, mordem e fogem. Quem espera de frente ganha uns segundos, e só. O lobo do gelo prende o passo do herói por 2,2 s
   (62% da velocidade). Deixam presas, que o encaixe Sede pede. Corpo em `src/models/wolf.ts`, regras em `PACK` e `CHILL` de `src/game/rules.ts`. As
