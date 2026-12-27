@@ -104,6 +104,8 @@ const COMET = 5;
 const UPWARD = new Vector3(0, 1, 0), TURNED = new Quaternion(), TILTED = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.12);
 /** Altura, em metros, em que a mira do mouse encontra o mundo. */
 const AIM = 0.9;
+/** O segundo da queda em que ele já está no chão, e quanto leva para se levantar. */
+const DOWN = { lie: 1.5, rise: 0.42 } as const;
 /** Quanto a lâmina acesa cresce. */
 const GROW = 0.24;
 
@@ -260,6 +262,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       }
       case 'acerto': {
         const heavy = e.heavy && !e.magic;
+        // O crítico racha: faíscas quentes, um clarão curto e um tranco a mais.
+        if (e.crit) { effects.burst('faisca', e.x, e.y, e.z, e.heading, 1.2); effects.flash('#ffd38a', e.x, 1.5, e.z, 13, 0.24); effects.shake = Math.max(effects.shake, 0.09); }
         effects.burst(e.heavy ? 'forte' : 'corte', e.x - Math.sin(e.heading) * 0.2, e.y, e.z - Math.cos(e.heading) * 0.2, e.heading);
         if (heavy) { effects.flash(BLUE_MOON, e.x, 1.4, e.z, 9, 0.25); effects.shake = Math.max(effects.shake, 0.06); }
         if (isFoe(e.target)) { const b = bodyOf(e.target); if (b) b.flash = 1; } else ladyFlash = e.heavy ? 0.1 : 0.05;
@@ -279,6 +283,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       }
       case 'colhe': effects.spark('derrama', lantern.heart.x, lantern.heart.y, lantern.heart.z); effects.ring('lua', h.x, h.z, GATHER.reach * 0.7, 0.45); break;
       case 'coleta': for (const d of e.drops) { effects.lift(d); const big = d.sparks > 100; effects.loot(d.x, 0.7, d.z, big ? 9 : Math.min(3, 1 + Math.floor(d.coins / 6)), big ? 9 : 2); } effects.flash('#c6d8ff', h.x, 1.6, h.z, 12, 0.4); break;
+      case 'derrubou': effects.burst('poeira', e.foe.x, 0, e.foe.z, 0, 1.1); break;
       case 'sobe': effects.burst('luar', e.foe.x, 0.1, e.foe.z, 0, 0.45); effects.ring('lua', e.foe.x, e.foe.z, 1.5, 0.3); break;
       case 'baque': effects.ring('lua', e.x, e.z, AIR.radius + 0.6, 0.35); effects.burst('poeira', e.x, 0, e.z, 0, 1.4); effects.burst('forte', e.x, 0.3, e.z); effects.shake = Math.max(effects.shake, 0.1); break;
       case 'revida': { const b = bodyOf(e.foe); if (b) b.flash = 1; effects.burst('faisca', e.foe.x, 1.4, e.foe.z, 0, 0.7); break; }
@@ -320,6 +325,11 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         else if (e.move === 'preamar') { const p = ahead(MOVES.preamar.ahead); effects.ink.tide(p.x, p.z, MOVES.preamar.radius); effects.burst('luar', p.x, 0.1, p.z, 0, 0.7); effects.flash(BLUE_MOON, p.x, 1.6, p.z, 20, 0.45); effects.shake = Math.max(effects.shake, 0.1); }
         else if (e.move === 'condensacao') { const p = ahead(MOVES.condensacao.ahead); effects.ink.bloom(p.x, p.z, MOVES.condensacao.radius); effects.flash('#dce8ff', p.x, 1.5, p.z, 26, 0.32); effects.shake = Math.max(effects.shake, 0.12); }
         else if (e.move === 'caca') { effects.ink.reap(e.x, e.z, e.heading, MOVES.caca.span + 0.5); effects.burst('poeira', ahead(2).x, 0.1, ahead(2).z, 0, 1.2); effects.flash('#dce8ff', ahead(3).x, 1.8, ahead(3).z, 34, 0.5); effects.shake = Math.max(effects.shake, 0.2); effects.hush = Math.max(effects.hush, 0.7); }
+        else if (e.move === 'vazante') {
+          // A primeira volta passa alta; a segunda, rente ao chão, e leva o pó com ela.
+          if (e.n === 0) effects.ink.ring(e.x, e.z, MOVES.vazante.span * 0.86, 0.3, 8);
+          else { effects.ink.ebb(e.x, e.z, e.heading, MOVES.vazante.span + 0.35); effects.ring('lua', e.x, e.z, MOVES.vazante.span + 0.2, 0.34); effects.burst('poeira', e.x, 0, e.z, 0, 1.5); effects.flash(BLUE_MOON, e.x, 0.9, e.z, 16, 0.3); effects.shake = Math.max(effects.shake, 0.1); }
+        }
         else if (e.move === 'marca') effects.flash(BLUE_MOON, h.x, 1.3, h.z, 9, 0.22);
         break;
       }
@@ -442,6 +452,12 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       else if (move === 'condensacao') body.show(moves.call, act.t < MOVES.condensacao.from ? 0.3 + (act.t / MOVES.condensacao.from) * 0.4 : 0.7 + (act.t - MOVES.condensacao.from));
       else if (move === 'colheita') { const { from, hits, tick } = MOVES.colheita, on = act.t < from + hits * tick; if (on) body.show(moves.arts.redemoinho, act.t % REEL); else body.show(moves.arts.pouso, act.t - from - hits * tick); cutting = on; }
       else if (move === 'reversa') { const { from, hits, tick } = MOVES.reversa, on = act.t < from + hits * tick; if (on) body.show(moves.arts.redemoinho, REEL - (act.t % REEL)); else body.show(moves.arts.pouso, act.t - from - hits * tick); cutting = on; }
+      else if (move === 'vazante') {
+        // Duas poses do combo emendadas: o giro de corpo inteiro e a rasteira.
+        const { spin, from } = MOVES.vazante, low = act.t > spin + 0.12;
+        if (low) body.show(moves.slashes[8]!.clip, act.t < from ? ((act.t - spin - 0.12) / (from - spin - 0.12)) * 0.19 : 0.19 + (act.t - from)); else body.show(moves.slashes[1]!.clip, act.t < spin ? (act.t / spin) * 0.16 : 0.16 + (act.t - spin));
+        cutting = (act.t > spin - 0.05 && act.t < spin + 0.12) || (act.t > from - 0.1 && act.t < from + 0.1);
+      }
       else if (move === 'caca') { body.show(moves.hunt, act.t); cutting = act.t > MOVES.caca.wind - 0.06 && act.t < MOVES.caca.to + 0.06; }
       else body.show(moves.sling, act.t * (PLAYED.crescente / MOVES.marca.from));
     } else if (act.kind === 'arte') {
@@ -521,8 +537,9 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       // No ar ele tomba para trás, e gira um pouco a cada corte que o segura.
       b.tip += ((f.y > 0.05 ? -1.15 : 0) - b.tip) * (1 - Math.exp(-dt * (f.y > 0.05 ? 9 : 16)));
       root.rotation.x = b.tip;
-      const clip: AnimationClip | null = f.state === 'golpe' ? actor.moves.blow.clip : f.state === 'ferido' || f.state === 'aparado' || f.state === 'ar' ? hit : f.state === 'morto' ? fall : null;
-      puppet.show(clip, f.state === 'morto' ? 0.12 + f.t * 1.5 : f.state === 'aparado' ? Math.min(0.3, f.t * 1.4) : f.state === 'ar' ? 0.16 : f.t);
+      const clip: AnimationClip | null = f.state === 'golpe' ? actor.moves.blow.clip : f.state === 'ferido' || f.state === 'aparado' || f.state === 'ar' ? hit : f.state === 'morto' || f.state === 'derrubado' ? fall : null;
+      // Derrubado, ele cai depressa e, no fim, faz o caminho de volta: levanta.
+      puppet.show(clip, f.state === 'derrubado' ? Math.min(DOWN.lie, 0.12 + f.t * 2.4) * Math.min(1, (f.down - f.t) / DOWN.rise) : f.state === 'morto' ? 0.12 + f.t * 1.5 : f.state === 'aparado' ? Math.min(0.3, f.t * 1.4) : f.state === 'ar' ? 0.16 : f.t);
       puppet.blend(dt);
       puppet.animator.update(dt);
       }

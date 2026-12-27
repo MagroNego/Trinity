@@ -58,6 +58,7 @@ export function createBot(): (fight: Fight) => Orders {
         const flying = fight.foes.some((f) => f.y > 0.4 && distance(h, f) < 3.4);
         if ((flying || h.moves.preamar > 2.5) && close.length && can('condensacao')) return use('condensacao');
         if (close.length && can('preamar') && h.moon > 30) return use('preamar');
+        if (close.length > 1 && can('vazante') && h.moon > 30) return use('vazante');
         if (close.length && can('colheita')) return use('colheita');
         // Um segundo e meio parado: só com o chefe caído, ou com ninguém armando nada por perto.
         if (close.length && can('caca') && !fight.foes.some((f) => f.state === 'golpe') && (!b || b.state === 'joelhos' || b.state === 'aparada')) return use('caca');

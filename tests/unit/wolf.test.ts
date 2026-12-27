@@ -16,7 +16,7 @@ describe('corpo do lobo', () => {
     }
   });
   it('em todo estado as peças ficam no lugar, e a pata no chão não escorrega', () => {
-    const w = wolf(), f: Prey = { state: 'nasce', t: 0, x: 0, z: 0, heading: 0.4, side: 1 }, look = { x: 3, z: 3 };
+    const w = wolf(), f: Prey = { state: 'nasce', t: 0, x: 0, z: 0, heading: 0.4, side: 1, down: 0 }, look = { x: 3, z: 3 };
     w.reset(f);
     for (const state of ['nasce', 'anda', 'golpe', 'ferido', 'anda', 'aparado', 'ar', 'morto']) for (f.state = state, f.t = 0; f.t < 1.2; f.t += STEP) {
       if (state === 'anda') { f.x += Math.sin(0.4) * 5 * STEP; f.z += Math.cos(0.4) * 5 * STEP; }

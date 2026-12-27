@@ -1,7 +1,7 @@
 /**
- * As nove skills da foice. Uma reserva só de lua paga todas; os cortes e o chute a devolvem. Tempos em segundos, distâncias em metros.
+ * As skills da foice: as nove primeiras, e a Vazante. Uma reserva só de lua paga todas; os cortes e o chute a devolvem. Tempos em segundos, distâncias em metros.
  *
- * As recargas têm uma regra só: as cinco da volta curta levam o mesmo `BEAT`. Com recargas iguais, cada uma volta na mesma ordem e no mesmo espaço
+ * As recargas têm uma regra só: as cinco da volta curta, e a Vazante, levam o mesmo `BEAT`. Com recargas iguais, cada uma volta na mesma ordem e no mesmo espaço
  * em que foi usada, qualquer que seja a ordem de quem joga; e `BEAT` é quanto leva usar as cinco sem pressa. As duas que abrem e fecham a volta
  * inteira levam `LONG`, menos do que ela dura. Recargas diferentes entre si voltam embaralhadas, e nenhuma sequência fecha.
  *
@@ -21,6 +21,8 @@ export const MOVES = {
   colheita: { cost: 14, rest: BEAT, from: 0.1, tick: 0.17, hits: 5, next: 0.95, end: 1.12, step: 4.4, turn: 2.6, span: 2.5, arc: 1.75, damage: 52, posture: 9, open: 0.3, shut: 1.25 },
   /** Só sai de dentro da colheita: volta girando e traz junto quem estiver perto. */
   reversa: { cost: 10, rest: 0, from: 0.06, tick: 0.15, hits: 4, next: 0.62, end: 0.82, back: 1.6, span: 2.8, damage: 48, posture: 10, drag: 3.4 },
+  /** Uma volta inteira da foice, em `spin`, e outra rente ao chão, em `from`, que leva as pernas: quem não é pesado fica `down` segundos caído. */
+  vazante: { cost: 10, rest: BEAT, spin: 0.1, from: 0.36, next: 0.56, end: 0.78, step: 0.8, span: 2.8, damage: 50, low: 75, posture: 10, trip: 32, down: 1.5, /** Quem caiu, ou subiu, há menos disso já espera por ela: fica metade. */ weary: 7 },
   /** `wind` segundos encolhido, com a mão na lâmina, apanhando sem ser interrompido; e um corte deitado, que pega tudo o que estiver no leque à frente. */
   caca: { cost: 26, rest: LONG, wind: 1.5, to: 1.62, next: 1.8, end: 2.05, span: 5.6, arc: 1.3, step: 1.4, damage: 420, posture: 110 },
   /** Um tiro que se curva para o alvo. Quem leva fica `time` segundos recebendo `weak` vezes o dano e `crack` vezes na postura. */
@@ -53,6 +55,7 @@ export const YIELD: Readonly<Partial<Record<Move, Readonly<Partial<Record<Move, 
   marca: { chute: MOVES.marca.from + 0.02 },
   // Desistir da caça é uma escolha: a lua gasta não volta.
   caca: { chute: 0.12 },
+  vazante: { chute: MOVES.vazante.from + 0.02 },
 };
 
 /**
@@ -60,5 +63,11 @@ export const YIELD: Readonly<Partial<Record<Move, Readonly<Partial<Record<Move, 
  * nada. Quebrada, ele fica aberto por `open` segundos e leva `bonus` vezes o dano. É ela que cobra constância.
  */
 export const POSTURE = { hold: { guerreiro: 90, lanceiro: 70, bruto: 230, lobo: 60, glacial: 75 }, wait: 2.4, back: 42, open: 2.3, bonus: 1.35, /** Quanto da conta passa para um chefe, que tem a dele. */ boss: 2.2, bossWait: 3, bossBack: 130 } as const;
+/** Golpe crítico: quantas vezes ele fere, e a chance de quem não veste nada para isso. */
+export const CRIT = { times: 1.6, chance: 0.1 } as const;
+/** Pelas costas: quantas vezes fere, e a partir de que ângulo, contado da frente de quem apanha. No ar e no chão não há costas. */
+export const BACK = { times: 1.25, from: 1.95 } as const;
+/** Quem está caído no chão leva isto a mais. */
+export const FELLED = 1.15;
 /** O que os inimigos têm a mais, agora que ele tem tudo isto na mão e sem espera: a vida deles, e quanto ferem eles e os chefes. */
 export const HARSH = { life: 1.25, foe: 1.75, boss: 1.08 } as const;

@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { ARENA } from '../../src/game/place';
 import { Fight, type Foe, FOES, type GameEvent, HERO, type Orders } from '../../src/game/rules';
-import { BASIC, BEAT, FLASK, GUARD, HARSH, type Move, MOVE_NAMES, MOVES, POSTURE, TIDE } from '../../src/game/skills';
+import { BACK, BASIC, BEAT, CRIT, FELLED, FLASK, GUARD, HARSH, type Move, MOVE_NAMES, MOVES, POSTURE, TIDE } from '../../src/game/skills';
 
 const STEP = 1 / 60, LOOK = { look: { x: 0, z: 6 } }, STILL: Orders = { x: 0, z: 0, ...LOOK };
 /** Herói no meio da arena, mirando para +z, com inimigos em volta que não atacam. */
 function field(...at: readonly (readonly [x: number, z: number, kind?: Foe['kind']])[]) {
   const f = new Fight({ x: 0, z: 0, heading: 0 });
   f.kit = 'nove';
+  // Sem sorte nestas contas: quem quer o crítico o liga.
+  f.might = { ...f.might, crit: 0 };
   f.skipTo(0);
   for (let i = 0; i < 400 && !f.foes.length; i++) f.update(STEP, STILL);
   (f as unknown as { queue: unknown[] }).queue = [];
@@ -119,6 +121,54 @@ describe('o que cada uma faz', () => {
     // Um corte deitado: pega de um lado ao outro, e não atrás.
     expect([0, 2, 3, 4].map((i) => hits(seen, f.foes[i]!))).toEqual([1, 1, 1, 0]);
   });
+  it('vazante: gira em volta toda e derruba quem não é pesado; quem cai de novo logo depois levanta antes', () => {
+    const f = awake(field([0, 1.7, 'guerreiro'], [0, -1.7, 'lanceiro'], [1.8, 0, 'bruto'], [0, 6, 'guerreiro'])), [front, rear, tough, far] = f.foes as [Foe, Foe, Foe, Foe];
+    let down = 0;
+    const seen = play(f, { skill: 'vazante' }, 2.6, {}, () => { for (const o of f.foes) o.rest = 99; if (front.state === 'derrubado') down += STEP; });
+    expect([front, rear, tough, far].map((o) => hits(seen, o))).toEqual([2, 2, 2, 0]);
+    expect(seen.filter((e) => e.type === 'derrubou').map((e) => e.foe.id).sort()).toEqual([front.id, rear.id]);
+    // O tranco do acerto para o mundo por um instante, e conta.
+    expect(Math.abs(down - MOVES.vazante.down)).toBeLessThan(0.15);
+    down = 0;
+    Object.assign(front, { x: f.hero.x, z: f.hero.z + 1.6 });
+    f.hero.moves.vazante = 0;
+    play(f, { skill: 'vazante' }, 2.6, {}, () => { front.rest = 99; if (front.state === 'derrubado') down += STEP; });
+    expect(Math.abs(down - MOVES.vazante.down / 2)).toBeLessThan(0.15);
+  });
+  it('vazante: caído, ele não bate, apanha mais, e os golpes não o põem de pé', () => {
+    const f = awake(field([0, 1.6, 'guerreiro'])), foe = f.foes[0]!;
+    play(f, { skill: 'vazante' }, 0.62);
+    expect(foe.state).toBe('derrubado');
+    const life = foe.life, seen = play(f, { skill: 'chute' }, 0.4);
+    expect(life - foe.life).toBe(Math.round(MOVES.chute.damage * FELLED * f.might.power));
+    expect(foe.state).toBe('derrubado');
+    expect(has(seen, 'ferido')).toBe(false);
+    // De guarda quebrada no chão, ele se levanta aberto.
+    foe.posture = POSTURE.hold.guerreiro - 1;
+    f.hero.moves.chute = 0;
+    play(f, { skill: 'chute' }, 0.3);
+    expect(foe.state).toBe('derrubado');
+    let opened = false;
+    play(f, {}, 1.6, {}, () => { opened ||= foe.state === 'aparado'; });
+    expect(opened).toBe(true);
+  });
+  it('pelas costas fere mais, de frente e dos lados não; no chão não há costas', () => {
+    const hurt = (heading: number, state: Foe['state'] = 'ferido') => { const f = field([0, 1.6, 'guerreiro']), foe = f.foes[0]!; Object.assign(foe, { state, t: 0, down: 9, heading }); const seen = play(f, { skill: 'chute' }, 0.1); return { dano: 90000 - foe.life, costas: seen.some((e) => e.type === 'acerto' && e.back) }; };
+    const front = hurt(Math.PI), rear = hurt(0);
+    expect([front.costas, hurt(Math.PI / 2).costas, rear.costas, hurt(0, 'derrubado').costas]).toEqual([false, false, true, false]);
+    expect(rear.dano / front.dano).toBeCloseTo(BACK.times, 1);
+  });
+  it('crítico: sai na chance que o herói tem, e fere mais; o combate de antes não tem', () => {
+    const swing = (crit: number, kit: Fight['kit'] = 'nove') => { const f = field([0, 1.6]); f.kit = kit; f.might = { ...f.might, crit }; const seen: GameEvent[] = []; for (let i = 0; i < 300; i++) { f.hero.moves.chute = 0; f.hero.moon = 100; Object.assign(f.foes[0]!, { x: f.hero.x, z: f.hero.z + 1.6, posture: 0 }); seen.push(...play(f, kit === 'nove' ? { skill: 'chute' } : { attack: true }, 0.4)); } const all = seen.flatMap((e) => (e.type === 'acerto' ? [e] : [])); return { part: all.filter((e) => e.crit).length / all.length, all }; };
+    expect(swing(0).part).toBe(0);
+    expect(swing(1).part).toBe(1);
+    const some = swing(CRIT.chance);
+    expect(some.part).toBeGreaterThan(CRIT.chance * 0.5);
+    expect(some.part).toBeLessThan(CRIT.chance * 1.7);
+    const one = (on: boolean) => some.all.find((e) => e.crit === on)!.damage;
+    expect(one(true) / one(false)).toBeCloseTo(CRIT.times, 1);
+    expect(swing(1, 'antigo').part).toBe(0);
+  });
   it('marca: enfraquece o alvo por oito segundos', () => {
     const f = field([0, 7]), foe = f.foes[0]!, seen = play(f, { skill: 'marca' }, 0.8);
     expect(has(seen, 'cacado')).toBe(true);
@@ -197,7 +247,7 @@ export function human(order: readonly Move[], seconds: number, gap = 0.16, pays 
   return { dps: (1e9 - foe.life) / seconds, lap: laps.reduce((a, b) => a + b, 0) / laps.length, idle: blocked / seconds, worst: Math.max(0, ...waits.slice(order.length)), dry, used: new Set(casts.map((c) => c.move)) };
 }
 const perms = <T,>(a: readonly T[]): T[][] => (a.length < 2 ? [[...a]] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((r) => [x, ...r])));
-const SHORT: readonly Move[] = ['encalco', 'chute', 'preamar', 'condensacao', 'colheita'], WHOLE: readonly Move[] = ['marca', ...SHORT, 'reversa', 'caca'];
+const SHORT: readonly Move[] = ['encalco', 'chute', 'preamar', 'condensacao', 'colheita'], WHOLE: readonly Move[] = ['marca', ...SHORT, 'reversa', 'vazante', 'caca'];
 describe('a mesma tecla para esquivar e combinar', () => {
   /** Um guerreiro com o golpe a um instante de pegar, e a tecla recém-apertada. */
   const caught = (brace: boolean) => { const f = field([0, 1.4, 'guerreiro']), foe = f.foes[0]!; Object.assign(f.hero, { life: 100, safe: 0, dash: 0 }); Object.assign(foe, { state: 'golpe', t: FOES.guerreiro.from - 0.03, struck: false, heading: Math.PI, open: 1.15 }); return { f, seen: play(f, { brace }, 0.12, { brace }) }; };
@@ -240,7 +290,7 @@ describe('a volta', () => {
     }
   }, 60_000);
   it('com o tempo de mão de quem joga de verdade, não se espera nada', () => { expect(human([...SHORT, 'reversa'], 40, 0.42).worst).toBeLessThan(0.3); });
-  it('a volta inteira usa as nove e emenda na próxima sem esperar', () => {
+  it('a volta inteira usa todas e emenda na próxima sem esperar', () => {
     const r = human(WHOLE, 60);
     expect([...r.used].sort()).toEqual([...MOVE_NAMES].sort());
     expect(r.worst).toBeLessThan(0.45);
@@ -252,7 +302,10 @@ describe('a volta', () => {
   });
   it('quem a segura é a lua: cheia, paga umas duas voltas, e com frascos à mão a rotação não para', () => {
     const short = human([...SHORT, 'reversa'], 60, 0.16, true).dry, whole = human(WHOLE, 60, 0.16, true).dry;
-    for (const t of [short, whole]) { expect(t).toBeGreaterThan(4); expect(t).toBeLessThan(11); }
+    // A volta inteira, com a Vazante, pede mais do que uma lua: é a primeira a chamar o frasco.
+    expect(short).toBeGreaterThan(4);
+    expect(whole).toBeGreaterThan(3);
+    for (const t of [short, whole]) expect(t).toBeLessThan(11);
     // O frasco e a espera dele dão conta do que a volta curta gasta por segundo.
     expect(FLASK.moon / FLASK.rest).toBeGreaterThan([...SHORT, 'reversa' as const].reduce((n, m) => n + MOVES[m].cost, 0) / BEAT - 2);
   });

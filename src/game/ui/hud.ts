@@ -24,7 +24,9 @@ export function rank({ hurt, falls }: Pick<Tally, 'hurt' | 'falls'>): 'S' | 'A' 
 
 const ENTER: Readonly<Record<Door['to'], string>> = { capela: 'entrar na igreja', casa: 'entrar na casa', mina: 'entrar na mina', cisterna: 'descer à cisterna', pomar: 'subir pela corda', fora: 'sair', vila: 'seguir para a Praça do Portal', refugio: 'seguir para o Refúgio', bosque: 'voltar ao Bosque' };
 /** As skills da tecla de combinar, e a tecla de que cada uma é a outra metade. Na tela elas ficam em cima, menores. */
-const SHIFTED: Readonly<Partial<Record<Power, Fighting>>> = { encalco: 'ataque', caca: 'colheita', preamar: 'chute' };
+const SHIFTED: Readonly<Partial<Record<Power, Fighting>>> = { encalco: 'ataque', caca: 'colheita', preamar: 'chute', vazante: 'aparar' };
+/** Quanto um número de crítico fica na tela. */
+const WOUND = 0.9;
 const ABOVE = { size: 3.2, up: 21 } as const;
 /** O que dá para fazer numa terra aberta, fora conversar. */
 const TOUCH: Readonly<Record<string, string>> = { arvore: 'colher o outono', seco: 'colher a chuva', degelo: 'colher o calor', moinho: 'examinar o moinho', raiz: 'examinar as raízes', roda: 'girar a roda', mirante: 'olhar a terra de cima', portao: 'abrir o portão', trancado: 'examinar o portão' };
@@ -84,7 +86,7 @@ export class Hud {
   /** O que aconteceu neste passo: alimenta a sequência e o placar. */
   react(events: readonly GameEvent[], tally: Tally): void {
     for (const e of events) {
-      if (e.type === 'acerto') { tally.hits++; this.combo++; tally.best = Math.max(tally.best, this.combo); this.tale.n = this.combo; this.tale.beat = 1; }
+      if (e.type === 'acerto') { tally.hits++; this.combo++; tally.best = Math.max(tally.best, this.combo); this.tale.n = this.combo; this.tale.beat = 1; if (e.crit || e.back) this.wound(e); }
       else if (e.type === 'ferido') tally.hurt += e.damage;
       else if (e.type === 'esquiva') { tally.evades++; this.shout('Esquiva exata'); }
       else if (e.type === 'aparou') { tally.parries++; this.shout('Aparou'); }
@@ -108,6 +110,29 @@ export class Hud {
         this.found(`<i>+${e.drops.reduce((n, d) => n + d.coins, 0)} moedas   +${e.drops.reduce((n, d) => n + d.sparks, 0)} centelhas</i>`);
       }
     }
+  }
+
+  /** Os críticos e os golpes pelas costas, em número, em cima de quem levou. Os comuns não aparecem: seriam ruído. */
+  private readonly wounds: { e: HTMLElement; target: object; x: number; y: number; z: number; sum: number; crit: boolean; t: number }[] = [];
+  private wound({ target, x, y, z, damage, crit, back }: { target: object; x: number; y: number; z: number; damage: number; crit: boolean; back: boolean }): void {
+    // Dois no mesmo alvo quase juntos somam: um número só, que cresce.
+    let w = this.wounds.find((o) => o.target === target && o.t < 0.3);
+    if (!w) { if (this.wounds.length > 7) this.wounds.shift()!.e.remove(); w = { e: el('div', 'ferida solta'), target, x, y, z, sum: 0, crit: false, t: 0 }; this.wounds.push(w); this.root.append(w.e); }
+    w.sum += damage;
+    w.crit ||= crit;
+    w.t = 0;
+    w.e.className = `ferida solta${w.crit ? ' critica' : ''}`;
+    w.e.innerHTML = `${w.sum}<i>${w.crit ? (back ? 'crítico, costas' : 'crítico') : 'costas'}</i>`;
+  }
+  /** Leva os números para onde os golpes foram: sobem um pouco e somem. */
+  drift(spot: (who: { x: number; z: number }, up: number) => readonly [x: number, y: number], dt: number): void {
+    for (const w of this.wounds) {
+      w.t += dt;
+      const k = Math.min(1, w.t / WOUND), [x, y] = spot(w, w.y + 1.65 + 0.6 * (1 - (1 - k) ** 3)), pop = w.crit ? 1 + 0.5 * Math.max(0, 1 - w.t / 0.12) : 1;
+      Object.assign(w.e.style, { transform: `translate(${x * innerWidth}px, ${y * innerHeight}px) translate(-50%, -50%) scale(${pop})`, opacity: String(1 - Math.max(0, k - 0.6) / 0.4) });
+      if (k >= 1) w.e.remove();
+    }
+    for (let i = this.wounds.length - 1; i >= 0; i--) if (this.wounds[i]!.t >= WOUND) this.wounds.splice(i, 1);
   }
 
   /** Um despojo novo: uma linha embaixo da bolsa, que some sozinha. */
@@ -137,7 +162,7 @@ export class Hud {
       p.e.classList.toggle('pronto', ready);
       const twin = SHIFTED[p.id];
       // A tecla de combinar, sozinha, também esquiva; e é ela que fica à mão.
-      this.write(p.e, p.id === 'investida' ? `${this.pad ? this.mark('investida') : this.mark('combinar')} <b>${'·'.repeat(fight.dashes)}</b>` : p.id === 'frasco' ? `${this.mark('frasco')} <b${fight.flasks <= FLASK.few ? ' class="pouco"' : ''}>x${fight.flasks}</b>` : twin ? `${this.mark('combinar')} ${p.id === 'encalco' ? this.mark(twin) : ''}` : this.mark(p.id as Fighting));
+      this.write(p.e, p.id === 'investida' ? `${this.pad ? this.mark('investida') : this.mark('combinar')} <b>${'·'.repeat(fight.dashes)}</b>` : p.id === 'frasco' ? `${this.mark('frasco')} <b${fight.flasks <= FLASK.few ? ' class="pouco"' : ''}>x${fight.flasks}</b>` : twin ? `${this.mark('combinar')} ${p.id === 'encalco' || p.id === 'vazante' ? this.mark(twin) : ''}` : this.mark(p.id as Fighting));
     }
     // Quem conta são as regras: um golpe levado ou três segundos sem acertar zeram.
     if (!fight.streak.n) this.combo = 0;
@@ -236,7 +261,7 @@ export class Hud {
     if (f.stage === 'refugio') { const p = f.near ? FOLK[f.near as NeighborId] : null; return p ? `<span class="gotica quem">${p.name}</span>\n${key('falar')} ${p.ask}` : f.since > 3 && f.since < 11 && f.place.id === 'refugio' ? 'chegue perto de alguém para falar\na passagem da lua leva de volta à jornada' : ''; }
     // O que fica para trás ao passar se perde: vale avisar.
     if ((f.stage === 'passagem' || f.stage === 'vencido') && f.drops.length && f.since > 1.5) return `ainda há espólios no chão\n${key('coletar')} colher com a lanterna`;
-    if (f.stage === 'caminho' && !f.ambushed && !f.woken.size && f.since >= 13 && f.since < 23) return `segure ${key('combinar')} e três teclas mudam:\n${key('ataque')} encalço     ${key('chute')} preamar     ${key('colheita')} caça às bruxas\nbata sem parar para quebrar a guarda deles; as rotações estão na pausa, em Skills`;
+    if (f.stage === 'caminho' && !f.ambushed && !f.woken.size && f.since >= 13 && f.since < 23) return `segure ${key('combinar')} e quatro teclas mudam:\n${key('ataque')} encalço     ${key('aparar')} vazante     ${key('chute')} preamar     ${key('colheita')} caça às bruxas\nbata sem parar para quebrar a guarda deles; as rotações estão na pausa, em Skills`;
     // Só no começo: numa terra aberta ele volta a este estado depois de cada briga.
     return f.stage === 'caminho' && !f.ambushed && !f.woken.size && f.since > 4 && f.since < 13 ? `${key('ataque')} ceifa     ${key('colheita')} ${key('condensacao')} ${key('chute')} ${key('marca')} skills     ${key('combinar')} investida     ${key('aparar')} aparar; segurado, guarda\nquem vai bater acende: é a hora de aparar, e o golpe seguinte é o contra-ataque\n${f.place.land ? `${key('mapa')} mapa     ` : ''}${key('lanterna')} lanterna: com quanto de lua ela bebe     as skills estão na pausa` : '';
   }

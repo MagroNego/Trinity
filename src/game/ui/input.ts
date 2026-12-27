@@ -151,9 +151,9 @@ export class Input {
     const d = ground(x, y), o: Orders = { x: d.x, z: d.z }, p = this.pressed;
     if (this.mouse.aims) o.look = under(this.mouse.x, this.mouse.y);
     else if (this.right.x || this.right.y) { const r = ground(this.right.x, this.right.y); o.look = { x: r.x * 6, z: r.z * 6 }; }
-    o.guard = this.held.has('aparar') || !!this.buttons[PAD.aparar[0]];
-    // Com a tecla de combinar apertada, o ataque, o chute e a colheita são outras skills.
+    // Com a tecla de combinar apertada, o ataque, o chute, a colheita e o aparo são outras skills.
     const both = (a: Action) => this.joined.has(a);
+    o.guard = (this.held.has('aparar') || !!this.buttons[PAD.aparar[0]]) && !both('aparar');
     if (p.has('marca')) o.skill = 'marca';
     if (p.has('condensacao')) o.skill = 'condensacao';
     if (p.has('chute')) o.skill = both('chute') ? 'preamar' : 'chute';
@@ -165,7 +165,7 @@ export class Input {
     if (p.has('investida') || lean.tap) o.dash = true;
     lean.tap = false;
     o.brace = !lean.spent && lean.t < LEAN.tap;
-    if (p.has('aparar')) o.parry = true;
+    if (p.has('aparar')) { if (both('aparar')) o.skill = 'vazante'; else o.parry = true; }
     if (p.has('frasco')) o.drink = true;
     if (p.has('falar')) o.talk = true;
     if (p.has('coletar')) o.gather = true;
