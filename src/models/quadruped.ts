@@ -41,9 +41,9 @@ export interface Prey { state: string; t: number; x: number; z: number; heading:
  * O que uma pose diz, tudo em relação ao corpo parado: quanto abaixa, inclina e tomba; pescoço, cabeça e boca; cauda; altura no ar; patas esticadas
  * no salto; pernas soltas; de pé nas de trás; pata da frente erguida, e para que lado ela varre; e casco cavando o chão.
  */
-export const REST = { low: 0, pitch: 0, roll: 0, neck: 0.25, head: -0.2, jaw: 0, tail: 0, air: 0, reach: 0, limp: 0, rear: 0, paw: 0, sweep: 0, dig: 0, /** Quanto a cauda vai para um lado, e o corpo com ela. */ lash: 0, twist: 0 };
+export const REST = { low: 0, pitch: 0, roll: 0, neck: 0.25, head: -0.2, jaw: 0, tail: 0, air: 0, reach: 0, limp: 0, rear: 0, paw: 0, sweep: 0, dig: 0, /** Quanto a cauda vai para um lado, e o corpo com ela. */ lash: 0, twist: 0, /** Numa serpe, quanto os braços saem do chão e viram asa aberta. */ wings: 0 };
 export type Pose = typeof REST;
-export interface Parts { chest: Group; hips: Group; neck: Group; head: Group; jaw: Group; tails: readonly Group[] }
+export interface Parts { root: Group; chest: Group; hips: Group; neck: Group; head: Group; jaw: Group; tails: readonly Group[] }
 export interface Plan {
   /** Altura do dorso, e o comprimento dos ossos: dois na frente; dois e o jarrete atrás. */
   readonly stand: number; readonly fore: readonly [number, number]; readonly hind: readonly [number, number]; readonly hock: { readonly up: number; readonly back: number };
@@ -58,6 +58,13 @@ export interface Plan {
   /** A pose parada, de onde tudo começa. */
   readonly idle: Partial<Pose>;
   dress(parts: Parts): void;
+  /** Para que lado o cotovelo da frente dobra, se não é só para trás: para fora, para cima e para a frente. E onde a mão vai quando o braço é asa e se abre. */
+  readonly elbow?: readonly [number, number, number];
+  readonly soar?: readonly [number, number, number];
+  /** Peças presas num osso, que vai de `y = 0` até `-long`: espinhos, por exemplo. */
+  trim?(hind: boolean, bone: number, side: number, long: number): Object3D[];
+  /** O braço da frente, a cada quadro: ombro, cotovelo e mão, nas medidas do corpo; e quanto a asa está aberta. */
+  arm?(side: number, shoulder: Vector3, elbow: Vector3, hand: Vector3, open: number): void;
   /** Escreve em `goal` a pose deste instante, por cima da parada, e devolve com que pressa ele chega nela. */
   pose(f: Prey, goal: Pose, clock: number): number;
   /** O que mais mexe nele a cada quadro, além da pose. */
@@ -74,10 +81,10 @@ export function quadruped(plan: Plan): Beast {
   const root = new Group(), body = new Group(), chest = new Group(), hips = new Group(), neck = new Group(), head = new Group(), jaw = new Group(), tails = [new Group(), new Group(), new Group()], { fore: FORE, hind: HIND, hock: HOCK, stand: STAND } = plan;
   root.add(body); body.add(chest, hips); chest.add(neck); neck.add(head); head.add(jaw);
 
-  plan.dress({ chest, hips, neck, head, jaw, tails });
+  plan.dress({ root, chest, hips, neck, head, jaw, tails });
   const legs: Leg[] = [[1, false, 0, 0], [-1, false, 0.5, 0.13], [1, true, 0.5, 0.52], [-1, true, 0, 0.64]].map(([side, hind, trot, run]) => {
     const s = side as number, back = hind as boolean, at = back ? plan.hip : plan.shoulder, hip = new Vector3(s * at[0], at[1], at[2]), paw = new Group(), sizes = back ? [[HIND[0], ...plan.hindLimb[0]], [HIND[1], ...plan.hindLimb[1]], [Math.hypot(HOCK.up, HOCK.back), ...plan.hindLimb[2]]] : [[FORE[0], ...plan.foreLimb[0]], [FORE[1], ...plan.foreLimb[1]]];
-    const bones = sizes.map(([long, top, low], i) => { const b = new Group(); b.add(skin([limb(long!, top!, low!)], i ? plan.shin : plan.thigh)); root.add(b); return b; });
+    const bones = sizes.map(([long, top, low], i) => { const b = new Group(); b.add(skin([limb(long!, top!, low!)], i ? plan.shin : plan.thigh)); const extra = plan.trim?.(back, i, s, long!); if (extra?.length) b.add(...extra); root.add(b); return b; });
     paw.add(skin([plan.paw()], plan.foot));
     if (plan.claw) paw.add(skin([plan.claw()], 'osso'));
     root.add(paw);
@@ -87,14 +94,14 @@ export function quadruped(plan: Plan): Beast {
   // ------------------------------------------------------------------------------------------------------------ pose
   const idle: Pose = { ...REST, ...plan.idle }, at = { ...idle }, goal = { ...at }, was = { x: 0, z: 0 }, way = new Vector3(0, 0, 1);
   let phase = 0, speed = 0, clock = Math.random() * 9, yaw = 0, turn = 0;
-  const A = new Vector3(), B = new Vector3(), C = new Vector3(), D = new Vector3(), hung = new Vector3(), DOWN = new Vector3(0, 0, -1).set(0, -1, 0);
+  const A = new Vector3(), B = new Vector3(), C = new Vector3(), D = new Vector3(), hung = new Vector3(), elbow = new Vector3(), soar = new Vector3(), BACK = new Vector3(0, 0, -1), FRONT = new Vector3(0, 0, 1), DOWN = new Vector3(0, 0, -1).set(0, -1, 0);
   const lay = (o: Object3D, from: Vector3, to: Vector3) => { o.position.copy(from); o.quaternion.setFromUnitVectors(DOWN, D.copy(to).sub(from).normalize()); };
   /** O joelho de dois ossos entre `from` e `to`, dobrado para o lado `bend` de z. */
-  const knee = (from: Vector3, to: Vector3, one: number, two: number, bend: number, out: Vector3) => {
+  const knee = (from: Vector3, to: Vector3, one: number, two: number, bend: Vector3, out: Vector3) => {
     D.copy(to).sub(from);
     const far = Math.min(one + two - 0.004, Math.max(0.05, D.length())), along = (one * one - two * two + far * far) / (2 * far), off = Math.sqrt(Math.max(0, one * one - along * along));
     D.normalize();
-    out.set(0, 0, bend).addScaledVector(D, -D.z * bend).normalize().multiplyScalar(off).addScaledVector(D, along).add(from);
+    out.copy(bend).addScaledVector(D, -D.dot(bend)).normalize().multiplyScalar(off).addScaledVector(D, along).add(from);
     return out;
   };
 
@@ -129,15 +136,16 @@ export function quadruped(plan: Plan): Beast {
       // Sem chão, a perna vai com o corpo: pendurada, meio dobrada.
       hung.set(leg.hip.x * 1.25, leg.hip.y - (leg.hind ? 0.70 : 0.674) * STAND + 0.05 * Math.sin(clock * 9 + leg.trot * 6), leg.hip.z + (leg.hind ? -0.16 : 0.18)).applyMatrix4(girdle.matrix).applyMatrix4(body.matrix);
       C.lerp(hung, leg.hind ? at.limp : Math.max(at.limp, at.rear * (leg.side > 0 ? 1 - at.paw : 1)));
+      if (!leg.hind && plan.soar && at.wings > 0.001) C.lerp(soar.set(plan.soar[0] * leg.side, plan.soar[1], plan.soar[2]).applyMatrix4(body.matrix), at.wings);
       C.y = Math.max(0, C.y);
       if (dt > 0) leg.foot.lerp(C, 1 - Math.exp(-dt * 38)); else leg.foot.copy(C);
       C.copy(leg.foot);
       if (leg.hind) {
         // O jarrete fica no ar, atrás da pata: o joelho dobra para a frente e ele, para trás.
         hung.set(C.x, C.y + HOCK.up, C.z - HOCK.back);
-        knee(A, hung, ...HIND, 1, B);
+        knee(A, hung, ...HIND, FRONT, B);
         lay(leg.bones[0]!, A, B); lay(leg.bones[1]!, B, hung); lay(leg.bones[2]!, hung, C);
-      } else { knee(A, C, ...FORE, -1, B); lay(leg.bones[0]!, A, B); lay(leg.bones[1]!, B, C); }
+      } else { if (plan.elbow) elbow.set(plan.elbow[0] * leg.side, plan.elbow[1], plan.elbow[2]); knee(A, C, ...FORE, plan.elbow ? elbow : BACK, B); plan.arm?.(leg.side, A, B, C, at.wings); lay(leg.bones[0]!, A, B); lay(leg.bones[1]!, B, C); }
       leg.paw.position.copy(C);
       leg.paw.rotation.set(down ? 0 : 0.7 * move * Math.sin(((k - duty) / (1 - duty)) * Math.PI), 0, 0);
     }
