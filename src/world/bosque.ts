@@ -140,13 +140,13 @@ export const BOSQUE: LandDef = {
     { at: [65, 29], foes: [['urso', 0, 0], ['lobo', -2.8, 1.2], ['lobo', 2.8, 1.4], ['lobo', 0.2, 3]] },
   ] },
   // Os três bichos juntos, molhados até o osso: cada golpe deles leva lua.
-  { id: 'varzea', level: [10, 14], every: 36, life: 2.5, harm: 1.45, gain: 1.3, packs: [
+  { id: 'varzea', level: [10, 14], every: 36, life: 2.5, harm: 1.45, gain: 1.6, packs: [
     { at: [56, 292], foes: [['encharcado', 0, 0], ['encharcado', -2.4, 1], ['encharcado', 2.4, 0.8], ['encharcado', -0.8, 2.8], ['encharcado', 1.2, -2.4]] },
     { at: [52, 308], foes: [['cervo-chuva', 0, 0], ['cervo-chuva', -2.3, 1], ['cervo-chuva', 2.2, 1.2], ['encharcado', 0, -2.8], ['encharcado', 0.4, 3]] },
     { at: [72.6, 300], foes: [['urso-chuva', 0, 0], ['cervo-chuva', -2.6, 1.6], ['cervo-chuva', 2.6, 1.2]] },
   ] },
   // O coro canta em roda, em volta da árvore que já dorme. As outras estão de pé, e enquanto ele cantar não caem.
-  { id: 'coro', level: [14, 18], every: 40, life: 1.5, harm: 1.4, gain: 1.15, packs: [
+  { id: 'coro', level: [14, 18], every: 40, life: 1.5, harm: 1.4, gain: 1, packs: [
     { at: [-117, 177], foes: [['druida', 0, 1.6], ['arvore', -2.1, -0.8], ['arvore', 2.1, -0.8]] },
     { at: [-121, 207], foes: [['druida', 0, 1.8], ['arvore', 0, -1.2], ['cervo', -2.5, 0.2], ['cervo', 2.5, 0.2]] },
     { at: [-101, 217], foes: [['druida', -1.4, 1.9], ['druida', 1.4, 1.9], ['arvore', -2.6, -0.8], ['arvore', 0, -1.9], ['arvore', 2.6, -0.8]] },
