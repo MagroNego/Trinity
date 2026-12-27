@@ -121,6 +121,8 @@ export class Site {
     this.at = frame(layout.origin);
     const [u, v, r] = layout.arena;
     this.gate = moonGate(engine, this.at(u, v - r - 0.35));
+    // Numa sala fechada não há passagem: ela ficaria acesa no vazio, por trás da parede.
+    if (this.place.room) { this.gate.object.visible = this.gate.glow.visible = false; this.gate = { ...this.gate, open() {} }; }
     this.roots.push(this.gate.object, this.gate.glow);
   }
 
