@@ -257,7 +257,7 @@ async function start(): Promise<Game> {
       for (const l of due) l.run();
       explorer.update(part, fight);
       for (const name of game.worlds.now.heard?.splice(0) ?? []) sound.play(name);
-      first = { x: first.x, z: first.z, holding: first.holding, keep: first.keep, guard: first.guard, brace: first.brace, look: first.look };
+      first = { x: first.x, z: first.z, run: first.run, holding: first.holding, keep: first.keep, guard: first.guard, brace: first.brace, look: first.look };
       dt -= part;
       if (!climbing) game.follow(part);
       if (fight.stage !== 'vitoria' && fight.stage !== 'derrota') tally.time += part;
@@ -327,8 +327,8 @@ async function start(): Promise<Game> {
     }
     if (playing) { hud.update(fight, dt, stats, journey); spoils.update(fight, game.spot, hud.mark('coletar'), dt); }
   };
-  requestAnimationFrame(loop);
   Object.assign(screens, { menu, map });
+  requestAnimationFrame(loop);
   boot.classList.add('on');
   return game;
 }

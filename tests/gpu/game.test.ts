@@ -59,8 +59,13 @@ describe('index.html', () => {
     await page.keyboard.press('Space');
     await play(page, 0.1);
     expect((await state()).act).toBe('investida');
-    expect(await page.locator('.poder[data-poder=investida].pronto').count()).toBe(0);
-    await play(page, 1);
+    // Gastou uma de três: continua acesa, com dois pontos. Gastas as três, apaga até voltarem.
+    const lit = () => page.locator('.poder[data-poder=investida].pronto').count(), left = () => page.locator('.poder[data-poder=investida] b').textContent();
+    expect([await lit(), await left()]).toEqual([1, '··']);
+    for (let i = 0; i < 2; i++) { await play(page, 0.25); await page.keyboard.press('Space'); }
+    await play(page, 0.15);
+    expect([await lit(), await left()]).toEqual([0, '']);
+    await play(page, 2.2);
     await page.keyboard.press('KeyJ');
     await play(page, 0.1);
     expect((await state()).act).toBe('golpe');
@@ -93,7 +98,7 @@ describe('index.html', () => {
     await page.mouse.up({ button: 'right' });
     await play(page, 0.2);
     expect((await hero()).kind).toBeUndefined();
-    // As sete teclas de skill: com Shift, três delas são outras.
+    // As sete teclas de skill: com Shift, elas e os botões do mouse são outras.
     const cast = async (keys: () => Promise<void>, shift = false) => {
       await page.evaluate("import('/src/game/main.ts').then(({ game }) => { const h = game.fight.hero; h.act = null; h.moon = 100; for (const m in h.moves) h.moves[m] = 0; })");
       if (shift) await page.keyboard.down('ShiftLeft');
@@ -104,9 +109,9 @@ describe('index.html', () => {
       await play(page, 0.1);
       return move;
     };
-    const key = (k: string) => () => page.keyboard.press(k), click = async () => { await page.mouse.down(); await page.mouse.up(); };
+    const key = (k: string) => () => page.keyboard.press(k), click = async () => { await page.mouse.down(); await page.mouse.up(); }, right = async () => { await page.mouse.down({ button: 'right' }); await page.mouse.up({ button: 'right' }); };
     expect([await cast(key('KeyQ')), await cast(key('KeyE')), await cast(key('KeyF')), await cast(key('KeyR'))]).toEqual(['colheita', 'condensacao', 'chute', 'marca']);
-    expect([await cast(key('KeyQ'), true), await cast(key('KeyF'), true), await cast(click, true)]).toEqual(['caca', 'preamar', 'encalco']);
+    expect([await cast(key('KeyQ'), true), await cast(key('KeyF'), true), await cast(click, true), await cast(right, true)]).toEqual(['caca', 'preamar', 'encalco', 'vazante']);
     await page.evaluate("import('/src/game/main.ts').then(({ game }) => { game.fight.hero.act = null; })");
     // Shift sozinho é a investida, num toque; com outra tecla, só a skill.
     const ready = "import('/src/game/main.ts').then(({ game }) => { Object.assign(game.fight.hero, { act: null, dash: 0, moon: 20, flask: 0 }); game.fight.flasks = 30; })", act = "import('/src/game/main.ts').then(({ game }) => game.fight.hero.act?.kind)";
@@ -152,6 +157,25 @@ describe('index.html', () => {
     await play(page, 0.1);
     expect((await hero()).look).toBeNull();
     await play(page, 1);
+  }, 60_000);
+  it('Shift segurado andando emenda a investida na corrida, e ela segue depois de soltar', async () => {
+    const run = () => page.evaluate("import('/src/game/main.ts').then(({ game: { fight } }) => [fight.running, fight.hero.speed])") as Promise<[boolean, number]>;
+    await page.keyboard.down('KeyD');
+    await page.keyboard.down('ShiftLeft');
+    await play(page, 0.7);
+    await page.keyboard.up('ShiftLeft');
+    await play(page, 0.2);
+    const [on, speed] = await run();
+    await page.keyboard.up('KeyD');
+    await play(page, 0.8);
+    expect(on).toBe(true);
+    expect(speed).toBeGreaterThan(6);
+    expect((await run())[0]).toBe(false);
+    // De volta para onde estava: os testes seguintes contam com isso.
+    await page.keyboard.down('KeyA');
+    await play(page, 0.8);
+    await page.keyboard.up('KeyA');
+    await play(page, 1.4);
   }, 60_000);
   it('o quadro mostra o mesmo tanto de mundo em qualquer altura de tela', async () => {
     const a = await state();

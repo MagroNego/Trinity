@@ -485,6 +485,7 @@ o tronco segue e se inclina um pouco para dentro. Sem ele, o corpo gira inteiro 
 | `phase`, `weight`, `running` | Ponto da passada, quanto está andando e quanto disso é corrida, de 0 a 1 |
 | `lean` | Quanto o tronco se joga para a frente em plena corrida, em radianos. A cabeça continua erguida. Começa em 0 e precisa de `torso` |
 | `sway` | Quanto o tronco responde ao peso, de 0 a 1: para a frente ao arrancar, para trás ao frear, para dentro na curva. Começa em 0 e precisa de `torso` |
+| `stride` | Quanto a passada de corrida se estica. Começa em 1; com 1,8, o mesmo passo cobre quase o dobro do chão. Combine com `grip` baixo |
 | `grip` | Quanto o pé de apoio fica preso no chão em plena corrida, de 0 a 1. Começa em 1; com menos, a perna corre mais solta e o pé escorrega um pouco |
 
 O que o modelo precisa ter: dois clipes em laço, sem deslocamento próprio e de frente para +Z;
