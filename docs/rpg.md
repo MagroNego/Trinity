@@ -41,7 +41,7 @@ O rumo decidido. **Só está no jogo o que diz que está.** Os números são pon
 - **A lua é o limite, e o frasco, o combustível.** Cheia, a lua paga umas duas voltas. Dali em diante a lanterna bebe sozinha, em luta, quando ela cai abaixo de
   um risco que se marca no painel (`L`) e aparece na chama; ligada na metade por padrão. Um frasco devolve 40 a cada 2,5 s, o que sustenta a rotação sem
   parar. Quase apagada, a chama se reacende sozinha, devagar: sem frasco se luta a meia rotação. Firmina vende quantos ele
-  quiser, a 4 moedas cada; cabem 999.
+  quiser, a 5 moedas cada; cabem 999.
 - **O que se mediu**, com jogador simulado. Um herói de nível 13 com Maré e Zênite gasta uns 7 frascos por minuto de caça na Clareira, uns 22 das 86 moedas que
   ganha; um de nível 1 sem itens, uns 14. Sem frascos, a mina custa 32 de vida por luta em vez de 14, e o nono andar da torre cai de 8 vitórias em 8 para 3.
   Antes desta conta, aquele mesmo herói nunca ficava com menos de 40 de lua, e o frasco não servia para nada.
@@ -79,6 +79,45 @@ O rumo decidido. **Só está no jogo o que diz que está.** Os números são pon
   e as de onde se andou antes disso contam. Até a 0.5.3 só valia sentado, e só entre fogueiras em que se tivesse sentado.
 - **Ainda não:** o Passo, a Arena da Lua e a cidade do alto não estão no mapa; o mundo é uma terra só.
 
+## Os lugares de caça
+
+Grupos de pé, cada um no seu posto, que voltam sempre no mesmo tempo depois de o último cair. A trilha de cada lugar dá a volta pelos três grupos: quem limpa
+um e segue para o outro encontra o primeiro de pé outra vez. O nível está no mapa e não tranca nada. As descrições ficam em `rounds` (`src/world/bosque.ts`),
+os números de cada bicho em `src/game/foes.ts`.
+
+| Lugar | Nível | Quem | Volta em | Só se acha ali |
+|---|---|---|---|---|
+| Clareira Insone | 1 a 4 | Guerreiros, lanceiros, um bruto | 25 s | Retalhos, pontas, placas |
+| Pasto das Galhadas | 4 a 7 | Cervos de brasa, e lobos atrás deles | 28 s | Pontas de galhada, brasa mansa |
+| Barranca do Musgo | 7 a 10 | Ursos de musgo; um grupo com lobos | 40 s | Couro de urso |
+| Várzea Afogada | 10 a 14 | Lobos, cervos e um urso, molhados | 36 s | Gota parada |
+
+- **O cervo** pasta, e só briga se esbarram nele. Cava o chão, baixa a galhada e corre em linha reta: quem sai de lado o faz bater de cabeça no que houver atrás, e
+  ele fica tonto. A brasa queima aos poucos; pisar na água a apaga.
+- **O urso** avisa, de pé, por pouco mais de um segundo. Quem recua é deixado em paz. Não sobe na Preamar, e o golpe de corpo inteiro não se apara: sai-se do círculo.
+- **Molhados**, os três levam 22 de lua a cada golpe. No Passo há cervos e um urso brancos, que prendem o passo.
+- **O que se mediu**, com um jogador simulado que erra metade das esquivas, hesita e não usa poção, 15 minutos em cada lugar. No nível de entrada ele caiu 2 vezes na
+  Clareira, 9 no Pasto, 7 na Barranca e 10 na Várzea; no de saída, 0, 0, 0 e 1. `tests/unit/hunt.test.ts` cobra que cada grupo se vença no nível de entrada, e que não
+  caia depressa demais.
+
+## O diário
+
+**N**, ou pela pausa. É o caderno dele, na voz dele: à esquerda os títulos, à direita o que anotou, com a contagem em riscos de pena. As setas dos lados viram a folha,
+de *O que falta* para *O que já foi*. **Enter** marca o lugar no mapa.
+
+- **Quem escreve.** A Lua puxa o fio principal: o sino do Refúgio, os três dons e a torre. O resto são pedidos dos moradores, que entram no diário quando se fala com
+  eles; um abre o seguinte. Cada pedido leva a um lugar, a um bicho e, quase sempre, a uma peça que alguém aprende a fazer.
+- **Entregar** é com quem pediu, na primeira linha da lista dele.
+- **As peças ensinadas** aparecem na loja desde o começo, como *por aprender*: Galho em brasa, Anel de orvalho, Pele da barranca, Manto do inverno e Galope.
+- **Quem já jogava** não perde nada: os dons colhidos contam como páginas fechadas, sem prêmio de novo.
+- As páginas e as regras estão em `src/game/diary.ts`; a forma como se leem, em `src/game/ui/notebook.ts`. Página nova é uma entrada em `PAGES`.
+
+## Níveis, preços e dificuldade
+
+Um nível custa `82 x nível^1,57` centelhas: 82 no primeiro, 723 no quarto, 3.047 no décimo. Pela caça medida com o jogador que erra, são de 5 a 7 minutos por nível no
+lugar certo. Antes, com o que não erra, eram menos de 2. As peças custam de 22% a 63% mais, e poções e comidas, de 33% a 42%. Os grupos das estradas têm 27% mais vida e
+ferem 14% mais; os das masmorras, 29% e 18%.
+
 ## A câmera
 
 A letra encolhe quando a câmera se afasta: de 10x16 para 8x12 pixels abaixo de 88% da distância. Um tamanho a menos, 6x10, foi testado e descartado: a letra vira
@@ -102,26 +141,20 @@ grande e girando. À direita ele, de frente, com os seis lugares do corpo em vol
 - As setas andam para o espaço mais próximo naquela direção, e passam das grades para o corpo. **Q** e **E** pulam de uma parte à outra. **2** e **3** põem a
   poção escolhida naquela tecla, ou a soltam dela. No controle: LB e RB pulam, X e Y são as duas teclas.
 
-## Ordem
-
-1. Combate novo e inimigos espertos. 2. Farm, corrida e mapa. 3. Criaturas. 4. Som. 5. Cidade e lança.
-
-## Em aberto
-
-Se as magias antigas voltam como augments das skills novas, uma por skill, ou como outra coisa.
+## Poções e comidas
 
 Firmina, no Refúgio, faz todas:
 
 | O quê | Faz | Dura | Preço |
 |---|---|---|---|
-| Seiva de bétula | devolve 40% da vida; a próxima, 14 s depois | na hora | 24 |
-| Chá de cinza | o frio não prende o passo; dano recebido -4% | 60 s | 30 |
-| Café de corvo | recarga das skills -12% | 75 s | 48 |
-| Pão do moinho | vida +30 | 10 min | 36 |
-| Caldo de raiz | dano +10% | 10 min | 55 |
-| Torta do pomar | luar +30% | 10 min | 62 |
-| Guisado de caça | crítico +8%, +2 de vida por caído | 10 min | 75 |
-| Peixe defumado | dano recebido -10% | 10 min | 75 |
+| Seiva de bétula | devolve 40% da vida; a próxima, 14 s depois | na hora | 32 |
+| Chá de cinza | o frio não prende o passo; dano recebido -4% | 60 s | 42 |
+| Café de corvo | recarga das skills -12% | 75 s | 68 |
+| Pão do moinho | vida +30 | 10 min | 50 |
+| Caldo de raiz | dano +10% | 10 min | 78 |
+| Torta do pomar | luar +30% | 10 min | 88 |
+| Guisado de caça | crítico +8%, +2 de vida por caído | 10 min | 105 |
+| Peixe defumado | dano recebido -10% | 10 min | 105 |
 
 Tomando ou comendo ele não para: só o braço da lanterna e a cabeça fazem o gesto (`src/game/sip.ts`). Os frascos de luar são da lanterna, e viram em cima da chama.
 Uma poção e uma comida ao mesmo tempo; outra do mesmo tipo toma o lugar. O tempo só corre jogando. Regras em `src/game/pantry.ts` e `journey.ts`.

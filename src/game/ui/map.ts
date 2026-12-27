@@ -34,7 +34,7 @@ export interface MapHost {
   /** Os destinos mudaram. */
   changed(): void;
   /** O que há para fazer agora, em uma frase; e os dons da lanterna, um por linha. */
-  task(): string;
+  task(): string; /** O que pediram dali, com quanto falta. */ asked(m: Mark): string;
   gifts(): string;
   /** Esta fogueira já está acesa? */
   lit(m: Mark): boolean;
@@ -294,11 +294,13 @@ export class MapView {
     this.settle();
   }
   private posts: Vector3[] = [];
+  /** Para que nível um lugar de caça foi medido. Não tranca nada: é aviso. */
+  private levels(m: Mark): string { const r = this.land?.rounds.find((o) => o.id === m.id); return r ? `, nível ${r.level[0]} a ${r.level[1]}` : ''; }
   /** O cartão do lugar escolhido, com o que dá para fazer ali. */
   private tell(): void {
     const m = this.chosen, { host } = this, { journey } = host, pass = m ? host.passage(m) : null, far = this.long > 0 ? `rota de ${Math.round(this.long)} m, ${Math.max(1, Math.round(this.long / 10))} s correndo` : '';
     const main = !m ? '' : pass ? `<button data-faz="age" class="${pass.ok ? 'forte' : 'morto'}"><kbd>Enter</kbd>Teleportar</button>` : '', gifts = host.gifts();
-    const html = `${m ? `<span class="gotica nome">${m.name}</span><span class="tipo">${m.kind === 'pouso' ? (host.lit(m) ? 'fogueira acesa' : 'fogueira apagada') : WHAT[m.kind]}</span>` : ''}${pass && !pass.ok ? `<span class="porque">${pass.why}</span>` : ''}${this.note.text && this.note.text !== pass?.why ? `<span class="porque">${this.note.text}</span>` : ''}
+    const html = `${m ? `<span class="gotica nome">${m.name}</span><span class="tipo">${m.kind === 'pouso' ? (host.lit(m) ? 'fogueira acesa' : 'fogueira apagada') : WHAT[m.kind]}${m.kind === 'ronda' ? this.levels(m) : ''}</span>` : ''}${m && host.asked(m) ? `<span class="pedido">${host.asked(m)}</span>` : ''}${pass && !pass.ok ? `<span class="porque">${pass.why}</span>` : ''}${this.note.text && this.note.text !== pass?.why ? `<span class="porque">${this.note.text}</span>` : ''}
       <div class="acoes">${main}${m ? `<button data-faz="segue"><kbd>${pass?.ok ? 'Espaço' : pass ? 'Espaço' : 'Enter'}</kbd>${journey.goal === m.id ? 'Desmarcar' : 'Marcar caminho'}</button>` : ''}<button data-faz="anda"><kbd>F</kbd>Ir andando</button></div>${far ? `<span class="longe">${far}</span>` : ''}${gifts ? `<span class="dons">${gifts}</span>` : ''}`;
     if (html === this.said) return;
     this.said = html;

@@ -40,6 +40,8 @@ export const SOUNDS = {
   rosna(c, o, t, v, p) { for (let i = 0; i < 7; i++) tone(c, o, { t: t + i * 0.042, f: 92 + 9 * (i % 3), to: 64, fall: 0.05, peak: (0.2 + 0.03 * i) * v, pan: p }); gust(c, o, { t, f: 420, to: 900, q: 2.6, attack: 0.18, fall: 0.16, peak: 0.24 * v, pan: p }); },
   /** O frasco: a rolha, dois goles, e a chama que sobe. */
   gole(c, o, t, v) { gust(c, o, { t, f: 1900, to: 700, q: 3, fall: 0.05, peak: 0.4 * v }); for (const d of [0.09, 0.2]) tone(c, o, { t: t + d, f: 210, to: 330, fall: 0.08, peak: 0.22 * v }); shimmer(c, o, t + 0.26, [74, 81, 86, 93], 0.05, 0.05 * v, 0, 0.7); },
+  /** Uma folha de papel grosso: roça, corre no ar e assenta. */
+  folha(c, o, t, v) { for (let i = 0; i < 6; i++) gust(c, o, { t: t + 0.04 * i + 0.012 * (i % 2), f: 2300 + 620 * (i % 3), to: 5200 - 420 * i, q: 1.1, attack: 0.014, fall: 0.05, peak: (0.07 + 0.026 * i) * v, pan: 0.36 - 0.14 * i }); gust(c, o, { t: t + 0.33, f: 940, to: 280, q: 0.8, fall: 0.08, peak: 0.2 * v, pan: -0.3 }); },
   /** O frio que pega no tornozelo. */
   gela(c, o, t, v, p) { shimmer(c, o, t, [88, 95, 83], 0.05, 0.05 * v, p, 0.5); gust(c, o, { t, type: 'highpass', f: 3800, fall: 0.3, peak: 0.16 * v, pan: p }); },
   /** A sola no peito: um tranco surdo e o couro estalando. */

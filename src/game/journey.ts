@@ -3,6 +3,7 @@
  * Só contas, sem tela e sem combate: quem luta lê `might`, e quem vende chama `buy`, `sell` e `wear`.
  */
 import { CRIT, FLASK, type Move, MOVE_NAMES } from './skills';
+import { type Diary, freshDiary, locked, restoreDiary } from './diary';
 import { type Boon, type Dish, type Good, GOODS, isGood, LARDER, PANTRY } from './pantry';
 import type { FoeKind } from './place';
 import type { Spell } from './rules';
@@ -21,7 +22,7 @@ export const LOOT: Readonly<Record<Loot, { name: string; many: string; price: nu
   placa: { name: 'Placa rachada', many: 'Placas rachadas', price: 22, rank: 'incomum', about: 'Ferro grosso de um bruto.' },
   presa: { name: 'Presa de lobo', many: 'Presas de lobo', price: 8, rank: 'comum', about: 'Quente por muito tempo depois. As do Passo, nunca estiveram.' },
   galhada: { name: 'Ponta de galhada', many: 'Pontas de galhada', price: 12, rank: 'comum', about: 'O cervo troca de galhada todo ano. Aqui faz tempo que não passa ano nenhum, e elas não param de crescer.' },
-  couro: { name: 'Couro de urso', many: 'Couros de urso', price: 30, rank: 'incomum', about: 'Pesa como uma porta. Bastião só costura com agulha de ferreiro.' },
+  couro: { name: 'Couro de urso', many: 'Couros de urso', price: 48, rank: 'incomum', about: 'Pesa como uma porta. Bastião só costura com agulha de ferreiro.' },
   brasa: { name: 'Brasa mansa', many: 'Brasas mansas', price: 26, rank: 'incomum', about: 'Queima dentro da galhada e não queima a mão. Só de quem é do Bosque.' },
   gota: { name: 'Gota parada', many: 'Gotas paradas', price: 34, rank: 'incomum', about: 'Chuva que parou no meio do pelo e nunca chegou ao chão.' },
   geada: { name: 'Lasca de geada', many: 'Lascas de geada', price: 40, rank: 'incomum', about: 'Não derrete na bolsa. Nem perto do fogo.' },
@@ -71,22 +72,27 @@ export interface Gift {
 }
 export interface Item extends Gift { id: string; kind: Kind; name: string; about: string; price: number; /** Despojos que o artesão pede, além das moedas. */ needs?: Partial<Record<Loot, number>> }
 export const ITEMS = [
-  { id: 'dente', kind: 'amuleto', name: 'Dente de corvo', about: 'Um colar simples. A lâmina entra mais fundo.', price: 180, power: 0.1 },
-  { id: 'ambar', kind: 'amuleto', name: 'Âmbar do outono', about: 'Há uma folha presa dentro, e ela ainda cai.', price: 720, needs: { retalho: 14 }, power: 0.22 },
-  { id: 'estilhaco', kind: 'amuleto', name: 'Estilhaço do trono', about: 'Um pedaço do gelo onde ela desceu.', price: 2400, needs: { pluma: 2, ponta: 20 }, power: 0.38, magic: 0.1 },
-  { id: 'cobre', kind: 'anel', name: 'Anel de cobre', about: 'Esquenta antes de um golpe chegar.', price: 150, guard: 0.07 },
-  { id: 'sal', kind: 'anel', name: 'Anel de sal', about: 'Quem o usa sangra menos.', price: 640, needs: { ponta: 12 }, guard: 0.12 },
-  { id: 'vigilia', kind: 'anel', name: 'Anel da vigília', about: 'Forjado para quem fica de guarda a noite inteira.', price: 2100, needs: { placa: 12, selo: 2 }, guard: 0.18, life: 15 },
-  { id: 'viagem', kind: 'armadura', name: 'Couro de viagem', about: 'Leve: não prende o ombro da foice.', price: 260, life: 25 },
-  { id: 'lamelar', kind: 'armadura', name: 'Lamelar azulado', about: 'Placas pequenas, costuradas uma a uma.', price: 950, needs: { placa: 10 }, life: 50, guard: 0.06 },
-  { id: 'noturna', kind: 'armadura', name: 'Couraça noturna', about: 'Escura como o vão entre duas estrelas.', price: 3200, needs: { placa: 24, selo: 5 }, life: 85, guard: 0.12 },
-  { id: 'eco', kind: 'encaixe', name: 'Eco', about: 'O contra-ataque soa duas vezes.', price: 520, needs: { ponta: 8 }, riposte: 0.5 },
-  { id: 'sede', kind: 'encaixe', name: 'Sede', about: 'Cada caído devolve um pouco de vida.', price: 560, needs: { presa: 12 }, thirst: 4 },
-  { id: 'mare', kind: 'encaixe', name: 'Maré', about: 'A lua enche mais depressa a cada golpe.', price: 640, needs: { retalho: 12, ponta: 6 }, moon: 0.4 },
-  { id: 'vendaval', kind: 'encaixe', name: 'Vendaval', about: 'Mais uma investida antes do descanso.', price: 1100, needs: { placa: 8 }, links: 1 },
-  { id: 'bigorna', kind: 'encaixe', name: 'Bigorna', about: 'A guarda deles se parte antes.', price: 980, needs: { placa: 10 }, heavy: 0.3 },
-  { id: 'zenite', kind: 'encaixe', name: 'Zênite', about: 'As skills queimam mais forte.', price: 1500, needs: { selo: 4 }, magic: 0.3 },
-  { id: 'pressagio', kind: 'encaixe', name: 'Presságio', about: 'O corvo pousa antes do golpe.', price: 1250, needs: { presa: 18, ponta: 10 }, crit: 0.15 },
+  { id: 'dente', kind: 'amuleto', name: 'Dente de corvo', about: 'Um colar simples. A lâmina entra mais fundo.', price: 220, power: 0.1 },
+  { id: 'ambar', kind: 'amuleto', name: 'Âmbar do outono', about: 'Há uma folha presa dentro, e ela ainda cai.', price: 1000, needs: { retalho: 14 }, power: 0.22 },
+  { id: 'galho', kind: 'amuleto', name: 'Galho em brasa', about: 'Mirela não achou onde termina o osso e começa o fogo.', price: 2100, needs: { galhada: 14, brasa: 4 }, power: 0.3, crit: 0.04 },
+  { id: 'estilhaco', kind: 'amuleto', name: 'Estilhaço do trono', about: 'Um pedaço do gelo onde ela desceu.', price: 3900, needs: { pluma: 2, ponta: 20 }, power: 0.38, magic: 0.1 },
+  { id: 'cobre', kind: 'anel', name: 'Anel de cobre', about: 'Esquenta antes de um golpe chegar.', price: 190, guard: 0.07 },
+  { id: 'sal', kind: 'anel', name: 'Anel de sal', about: 'Quem o usa sangra menos.', price: 900, needs: { ponta: 12 }, guard: 0.12 },
+  { id: 'orvalho', kind: 'anel', name: 'Anel de orvalho', about: 'Uma gota que nunca escorreu, presa num aro.', price: 2300, needs: { gota: 6 }, guard: 0.14, moon: 0.2 },
+  { id: 'vigilia', kind: 'anel', name: 'Anel da vigília', about: 'Forjado para quem fica de guarda a noite inteira.', price: 3400, needs: { placa: 12, selo: 2 }, guard: 0.18, life: 15 },
+  { id: 'viagem', kind: 'armadura', name: 'Couro de viagem', about: 'Leve: não prende o ombro da foice.', price: 320, life: 25 },
+  { id: 'lamelar', kind: 'armadura', name: 'Lamelar azulado', about: 'Placas pequenas, costuradas uma a uma.', price: 1400, needs: { placa: 10 }, life: 50, guard: 0.06 },
+  { id: 'musgo', kind: 'armadura', name: 'Pele da barranca', about: 'Couro de urso, com o musgo ainda vivo.', price: 2600, needs: { couro: 8, placa: 6 }, life: 70, guard: 0.08 },
+  { id: 'noturna', kind: 'armadura', name: 'Couraça noturna', about: 'Escura como o vão entre duas estrelas.', price: 4800, needs: { placa: 24, selo: 5 }, life: 85, guard: 0.12 },
+  { id: 'inverno', kind: 'armadura', name: 'Manto do inverno', about: 'Pelo branco, de quem enfim dormiu.', price: 6200, needs: { couro: 14, geada: 4 }, life: 115, guard: 0.1 },
+  { id: 'eco', kind: 'encaixe', name: 'Eco', about: 'O contra-ataque soa duas vezes.', price: 780, needs: { ponta: 8 }, riposte: 0.5 },
+  { id: 'sede', kind: 'encaixe', name: 'Sede', about: 'Cada caído devolve um pouco de vida.', price: 840, needs: { presa: 12 }, thirst: 4 },
+  { id: 'mare', kind: 'encaixe', name: 'Maré', about: 'A lua enche mais depressa a cada golpe.', price: 980, needs: { retalho: 12, ponta: 6 }, moon: 0.4 },
+  { id: 'vendaval', kind: 'encaixe', name: 'Vendaval', about: 'Mais uma investida antes do descanso.', price: 1700, needs: { placa: 8 }, links: 1 },
+  { id: 'bigorna', kind: 'encaixe', name: 'Bigorna', about: 'A guarda deles se parte antes.', price: 1500, needs: { placa: 10 }, heavy: 0.3 },
+  { id: 'zenite', kind: 'encaixe', name: 'Zênite', about: 'As skills queimam mais forte.', price: 2400, needs: { selo: 4 }, magic: 0.3 },
+  { id: 'galope', kind: 'encaixe', name: 'Galope', about: 'O corte chega com o peso de quem vinha correndo.', price: 1900, needs: { galhada: 12, presa: 8 }, power: 0.08, heavy: 0.2 },
+  { id: 'pressagio', kind: 'encaixe', name: 'Presságio', about: 'O corvo pousa antes do golpe.', price: 2000, needs: { presa: 18, ponta: 10 }, crit: 0.15 },
 ] as const satisfies readonly Item[];
 export type ItemId = (typeof ITEMS)[number]['id'];
 export const itemOf = (id: ItemId): Item => ITEMS.find((i) => i.id === id)!;
@@ -106,7 +112,7 @@ const ALL_SKILLS: readonly Skill[] = [...SKILLS, ...OLD_SKILLS];
 export const PER_LEVEL = { life: 6, power: 0.04 } as const;
 export const PER_SKILL = { /** Dano de uma magia. */ spell: 0.22, /** Descanso a menos. */ rest: 0.07, /** Dano dos golpes da foice. */ blade: 0.09, /** Segundos a mais na janela de aparar. */ window: 0.02, /** Dano do contra-ataque. */ riposte: 0.18, /** Dano de cada uma das nove skills. */ move: 0.16, /** Recarga a menos: pouca, para a rotação continuar fechando. */ quick: 0.025, /** Tempo da marca. */ long: 0.1, /** Do quarto nível em diante a colheita de volta devolve vida. */ leech: 0.04, leechFrom: 3 } as const;
 /** Centelhas para sair do nível `level`. */
-export const toNext = (level: number): number => Math.round(40 * level ** 1.35);
+export const toNext = (level: number): number => Math.round(82 * level ** 1.57);
 
 export interface Journey {
   coins: number;
@@ -140,11 +146,13 @@ export interface Journey {
   pins: { x: number; z: number }[];
   /** O marco que o mapa aponta. */
   goal: string | null;
+  /** As páginas abertas e fechadas. As regras estão em `diary.ts`. */
+  diary: Diary;
   /** Onde parou, numa terra aberta. */
   spot: { id: string; x: number; z: number; heading: number } | null;
 }
 const each = <K extends string, V>(keys: readonly K[], v: V) => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, V>;
-export const freshJourney = (): Journey => ({ coins: 0, sparks: 0, level: 1, skills: each(ALL_SKILLS, 1), bag: each(LOOTS, 0), owned: [], worn: [], flasks: FLASK.start, pantry: { ...each(GOODS, 0), seiva: 3 }, quick: ['seiva', null], taken: { pocao: null, comida: null }, floor: 1, crowned: false, chests: [], gifts: [], heard: [], seen: [], found: [], pins: [], goal: null, spot: null });
+export const freshJourney = (): Journey => ({ coins: 0, sparks: 0, level: 1, skills: each(ALL_SKILLS, 1), bag: each(LOOTS, 0), owned: [], worn: [], flasks: FLASK.start, pantry: { ...each(GOODS, 0), seiva: 3 }, quick: ['seiva', null], taken: { pocao: null, comida: null }, floor: 1, crowned: false, chests: [], gifts: [], heard: [], seen: [], found: [], pins: [], goal: null, diary: freshDiary(), spot: null });
 /** O que cada dom dá a quem o carrega, além de fazer os caídos renderem mais. */
 export const GIFTS: Readonly<Record<string, { readonly name: string; readonly about: string; readonly life?: number; readonly moon?: number; readonly power?: number }>> = {
   bosque: { name: 'Outono', about: 'vida +20', life: 20 }, chuva: { name: 'Chuva', about: 'a lua enche 20% mais depressa', moon: 0.2 }, neve: { name: 'Calor', about: 'golpes 10% mais fortes', power: 0.1 },
@@ -154,7 +162,7 @@ const fromGifts = (j: Journey, k: 'life' | 'moon' | 'power'): number => j.gifts.
 export const GIFT_GAIN = 0.2;
 export const gainOf = (j: Journey): number => 1 + GIFT_GAIN * j.gifts.length;
 /** O que há numa arca, e se ela ainda está cheia. */
-export const CHESTS: Readonly<Record<string, { readonly coins: number; readonly sparks: number }>> = { casa: { coins: 90, sparks: 12 }, mina: { coins: 240, sparks: 60 }, cisterna: { coins: 320, sparks: 90 }, pomar: { coins: 360, sparks: 110 } };
+export const CHESTS: Readonly<Record<string, { readonly coins: number; readonly sparks: number }>> = { casa: { coins: 90, sparks: 12 }, mina: { coins: 360, sparks: 300 }, cisterna: { coins: 480, sparks: 450 }, pomar: { coins: 540, sparks: 550 } };
 export function openChest(j: Journey, id: string): boolean {
   const inside = CHESTS[id];
   if (!inside || j.chests.includes(id)) return false;
@@ -191,7 +199,7 @@ export function lacks(j: Journey, id: ItemId): { coins: number; loot: Partial<Re
   return coins || Object.keys(loot).length ? { coins, loot } : null;
 }
 export function buy(j: Journey, id: ItemId): boolean {
-  if (j.owned.includes(id) || lacks(j, id)) return false;
+  if (j.owned.includes(id) || locked(j, id) || lacks(j, id)) return false;
   const { price, needs = {}, kind } = itemOf(id);
   j.coins -= price;
   for (const k of LOOTS) j.bag[k] -= needs[k] ?? 0;
@@ -359,6 +367,7 @@ export function restoreJourney(text: string | null): Journey {
     const known = (v: unknown): ItemId[] => (Array.isArray(v) ? ITEMS.map((i) => i.id).filter((id) => v.includes(id)) : []);
     j.owned = known(old.owned);
     for (const id of known(old.worn)) if (j.owned.includes(id) && wornOf(j, itemOf(id).kind).length < SLOTS[itemOf(id).kind]) j.worn.push(id);
+    j.diary = restoreDiary(j, old.diary);
   } catch { return freshJourney(); }
   return j;
 }

@@ -54,6 +54,7 @@ npm run bench        # tempo de quadro em 1080p, quintal limpo, quintal completo
 | Falar, entrar numa porta, sentar para descansar | T ou Enter | X |
 | Colher espólios com a lanterna | G | Direcional para baixo |
 | Mapa | M | Apertar a alavanca esquerda |
+| Diário: o que cada um pediu e onde fica | N | Pela pausa |
 | No mapa: pôr e tirar um ponto; mover; aproximar | Clique e botão direito; arrastar; roda | Direcional escolhe um lugar; LT e RT |
 | No mapa: teleportar ou marcar; ir andando; limpar | Enter; F; X | A; X; Y |
 | Aproximar ou afastar a câmera | Z e a roda do mouse | Direcional para os lados |

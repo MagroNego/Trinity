@@ -16,14 +16,14 @@ export interface Provision {
   readonly time?: number; readonly boon?: Boon;
 }
 export const PANTRY: Readonly<Record<Good, Provision>> = {
-  seiva: { name: 'Seiva de bétula', many: 'Seivas de bétula', dish: 'pocao', price: 24, heal: 0.4, about: 'Fecha o corte por dentro. Arde, e é para arder.' },
-  cinza: { name: 'Chá de cinza', many: 'Chás de cinza', dish: 'pocao', price: 30, time: 60, boon: { warm: true, guard: 0.04 }, about: 'Lenha do Passo, queimada antes do último inverno. Quem bebe não sente o frio.' },
-  corvo: { name: 'Café de corvo', many: 'Cafés de corvo', dish: 'pocao', price: 48, time: 75, boon: { quick: 0.12 }, about: 'Preto, amargo, e a mão não para mais quieta.' },
-  pao: { name: 'Pão do moinho', many: 'Pães do moinho', dish: 'comida', price: 36, time: 600, boon: { life: 30 }, about: 'De um trigo maduro faz vinte anos. Não estraga: nada ali estraga.' },
-  caldo: { name: 'Caldo de raiz', many: 'Caldos de raiz', dish: 'comida', price: 55, time: 600, boon: { power: 0.1 }, about: 'As raízes da mina, fervidas até desistirem.' },
-  torta: { name: 'Torta do pomar', many: 'Tortas do pomar', dish: 'comida', price: 62, time: 600, boon: { moon: 0.3 }, about: 'Maçã que caiu para cima. Alguém teve de ir buscar.' },
-  guisado: { name: 'Guisado de caça', many: 'Guisados de caça', dish: 'comida', price: 75, time: 600, boon: { crit: 0.08, thirst: 2 }, about: 'Ela não diz de que bicho. Você pergunta uma vez só.' },
-  peixe: { name: 'Peixe defumado', many: 'Peixes defumados', dish: 'comida', price: 75, time: 600, boon: { guard: 0.1 }, about: 'Pescado na cisterna, no escuro. Ele também não viu nada.' },
+  seiva: { name: 'Seiva de bétula', many: 'Seivas de bétula', dish: 'pocao', price: 32, heal: 0.4, about: 'Fecha o corte por dentro. Arde, e é para arder.' },
+  cinza: { name: 'Chá de cinza', many: 'Chás de cinza', dish: 'pocao', price: 42, time: 60, boon: { warm: true, guard: 0.04 }, about: 'Lenha do Passo, queimada antes do último inverno. Quem bebe não sente o frio.' },
+  corvo: { name: 'Café de corvo', many: 'Cafés de corvo', dish: 'pocao', price: 68, time: 75, boon: { quick: 0.12 }, about: 'Preto, amargo, e a mão não para mais quieta.' },
+  pao: { name: 'Pão do moinho', many: 'Pães do moinho', dish: 'comida', price: 50, time: 600, boon: { life: 30 }, about: 'De um trigo maduro faz vinte anos. Não estraga: nada ali estraga.' },
+  caldo: { name: 'Caldo de raiz', many: 'Caldos de raiz', dish: 'comida', price: 78, time: 600, boon: { power: 0.1 }, about: 'As raízes da mina, fervidas até desistirem.' },
+  torta: { name: 'Torta do pomar', many: 'Tortas do pomar', dish: 'comida', price: 88, time: 600, boon: { moon: 0.3 }, about: 'Maçã que caiu para cima. Alguém teve de ir buscar.' },
+  guisado: { name: 'Guisado de caça', many: 'Guisados de caça', dish: 'comida', price: 105, time: 600, boon: { crit: 0.08, thirst: 2 }, about: 'Ela não diz de que bicho. Você pergunta uma vez só.' },
+  peixe: { name: 'Peixe defumado', many: 'Peixes defumados', dish: 'comida', price: 105, time: 600, boon: { guard: 0.1 }, about: 'Pescado na cisterna, no escuro. Ele também não viu nada.' },
 };
 export const GOODS = Object.keys(PANTRY) as readonly Good[];
 /** Quantos de cada um cabem, e quanto a cura descansa entre um gole e outro, em segundos. */

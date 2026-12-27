@@ -20,6 +20,9 @@ describe('explorar', () => {
   it('a árvore fica fora do mapa até ser achada, ou até a raiz a revelar; e o destino some quando se chega', () => {
     const { journey, ex, fight, at } = setup(), tree = land.mark('arvore');
     expect(ex.known(tree)).toBe(false);
+    ex.leaf();
+    expect(ex.task()).toMatch(/Refúgio/);
+    ex.arrived('refugio');
     expect(ex.task()).toMatch(/Ache/);
     ex.reveal('arvore');
     expect([ex.known(tree), journey.goal, ex.heading(fight)?.name]).toEqual([true, 'arvore', tree.name]);
@@ -27,10 +30,13 @@ describe('explorar', () => {
     at('arvore');
     expect(journey.goal).toBeNull();
     journey.gifts.push('bosque');
+    ex.leaf();
     expect(ex.task()).toMatch(/Vila da Chuva/);
     journey.gifts.push('chuva');
+    ex.leaf();
     expect(ex.task()).toMatch(/Passo/);
     journey.gifts.push('neve');
+    ex.leaf();
     expect(ex.task()).toMatch(/Babel/);
   });
   it('a seta aponta para a próxima curva do caminho, e a distância é a de quem vai a pé', () => {
