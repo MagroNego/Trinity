@@ -82,7 +82,7 @@ async function start(): Promise<Game> {
   const busy = () => fight.fighting || (!!fight.boss && fight.boss.state !== 'vencida') || fight.stage === 'onda' || fight.stage === 'pausa' || fight.stage === 'derrota';
   const map = new MapView(engine.layers.character.atlas, {
     journey, known: (m) => explorer.known(m), sound: (name) => sound.play(name), changed: () => saveJourney(journey), close: () => shutMap(), task: () => explorer.task(), gifts: () => explorer.gifts(),
-    lit: (m) => explorer.rested(m), path: (a, b) => explorer.path(bosqueLand, a, b),
+    sharp: () => settings.graphics.keen, lit: (m) => explorer.rested(m), path: (a, b) => explorer.path(bosqueLand, a, b),
     // De onde quer que ele esteja, menos no meio de uma luta: até uma fogueira acesa, o Refúgio ou a praça onde já esteve.
     passage(m) {
       if (m.kind !== 'pouso' && m.kind !== 'torre' && m.id !== 'saida-vila') return null;

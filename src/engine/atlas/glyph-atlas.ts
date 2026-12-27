@@ -68,6 +68,15 @@ export class GlyphAtlas {
   readonly shapes: Float32Array;
   readonly contourTemplates: readonly ContourTemplate[];
 
+  private static readonly made = new Map<string, GlyphAtlas>();
+  /** O mesmo atlas para as mesmas medidas. Desenhar as letras leva dezenas de milissegundos, e elas não mudam: quem troca de célula no meio do jogo não pode pagar isso de novo. */
+  static of(options: AtlasOptions): GlyphAtlas {
+    const { cellWidth, cellHeight, samplesX, samplesY, weight = 'medium' } = options, key = [cellWidth, cellHeight, samplesX, samplesY, weight].join();
+    let a = GlyphAtlas.made.get(key);
+    if (!a) GlyphAtlas.made.set(key, (a = new GlyphAtlas({ cellWidth, cellHeight, samplesX, samplesY, weight })));
+    return a;
+  }
+
   constructor(options: AtlasOptions) {
     const { cellWidth: w, cellHeight: h, samplesX: sx, samplesY: sy } = options;
     if (![w, h, sx, sy].every((v) => Number.isInteger(v) && v > 0)) {
