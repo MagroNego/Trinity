@@ -104,6 +104,8 @@ export const BOSQUE: LandDef = {
   camps: [
     { id: 'estrada', at: [2.4, 2.8], wake: 4.6, foes: [['guerreiro', -1, 0.2], ['guerreiro', -2.4, 1.2]] },
     { id: 'curva', at: [-7, 40], foes: [['guerreiro', -1.4, -1], ['lanceiro', 1.6, 0.6], ['guerreiro', 0.2, 2]] },
+    { id: 'alcateia', at: [-14, 57], wake: 7.2, foes: [['lobo', -2.6, -1.4], ['lobo', 2.4, -2], ['lobo', -1.2, 2.8], ['lobo', 2.8, 1.8]] },
+    { id: 'uivo', at: [20, 140], wake: 7.6, foes: [['lobo', -3, 0], ['lobo', 2.6, -2.2], ['lobo', 0, 3.2], ['lobo', 3.2, 1.6], ['lobo', -1.6, -3]] },
     { id: 'ponte', at: [0, 75], foes: [['guerreiro', -1.6, 0], ['guerreiro', 1.5, 0.8], ['lanceiro', 0, 2.4]] },
     { id: 'velha', at: [-50, 38], foes: [['lanceiro', 0, 0], ['lanceiro', -2.6, 1]] },
     { id: 'trigal', at: [52, 106], foes: [['bruto', 0, 0], ['guerreiro', -2.2, 1.2], ['guerreiro', 2, 1.4]] },

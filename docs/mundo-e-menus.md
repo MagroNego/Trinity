@@ -34,7 +34,7 @@ se segue para o próximo). Na torre, sobe-se pela escada de fora até o andar se
 | Tobias, porteiro | Escolhe o andar da torre, entre os que já se abriram |
 
 - **Usa-se ao mesmo tempo:** 1 amuleto, 2 anéis, 1 armadura e 2 encaixes.
-- **Despojos:** guerreiro deixa retalho, lanceiro deixa ponta, bruto deixa placa, guardião deixa selo e a valquíria deixa pluma.
+- **Despojos:** guerreiro deixa retalho, lanceiro deixa ponta, bruto deixa placa, lobo deixa presa, guardião deixa selo e a valquíria deixa pluma.
   Vendem-se em qualquer das três lojas, e os itens melhores pedem despojos além das moedas. Vender tudo cedo custa caro depois.
 - **Tudo fica guardado** no navegador (`trinity.jornada.1`). Quem perde uma luta fica com o que já juntou.
 

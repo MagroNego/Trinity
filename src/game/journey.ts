@@ -8,11 +8,12 @@ import type { Spell } from './rules';
 
 // ------------------------------------------------------------------------------------------------------------ despojos
 
-export type Loot = 'retalho' | 'ponta' | 'placa' | 'pluma' | 'selo';
+export type Loot = 'retalho' | 'ponta' | 'placa' | 'presa' | 'pluma' | 'selo';
 export const LOOT: Readonly<Record<Loot, { name: string; many: string; price: number; about: string }>> = {
   retalho: { name: 'Retalho de estandarte', many: 'Retalhos de estandarte', price: 6, about: 'Pano dos guerreiros caídos. Mirela desfia o cobre da borda.' },
   ponta: { name: 'Ponta de lança', many: 'Pontas de lança', price: 9, about: 'Ainda gelada. Bastião a derrete.' },
   placa: { name: 'Placa rachada', many: 'Placas rachadas', price: 22, about: 'Ferro grosso de um bruto.' },
+  presa: { name: 'Presa de lobo', many: 'Presas de lobo', price: 8, about: 'Quente por muito tempo depois. As do Passo, nunca estiveram.' },
   pluma: { name: 'Pluma de prata', many: 'Plumas de prata', price: 160, about: 'Caiu das asas da valquíria.' },
   selo: { name: 'Selo da torre', many: 'Selos da torre', price: 70, about: 'Cada guardião da Torre de Babel guarda o seu.' },
 };
@@ -22,6 +23,8 @@ export const SPOILS: Readonly<Record<FoeKind, { coins: number; sparks: number; l
   guerreiro: { coins: 4, sparks: 10, loot: 'retalho', chance: 0.45 },
   lanceiro: { coins: 5, sparks: 12, loot: 'ponta', chance: 0.45 },
   bruto: { coins: 14, sparks: 34, loot: 'placa', chance: 0.8 },
+  lobo: { coins: 1, sparks: 9, loot: 'presa', chance: 0.4 },
+  glacial: { coins: 2, sparks: 14, loot: 'presa', chance: 0.55 },
 };
 
 // ----------------------------------------------------------------------------------------------------- o que se compra
@@ -53,7 +56,7 @@ export const ITEMS = [
   { id: 'lamelar', kind: 'armadura', name: 'Lamelar azulado', about: 'Placas pequenas, costuradas uma a uma.', price: 240, needs: { placa: 4 }, life: 50, guard: 0.06 },
   { id: 'noturna', kind: 'armadura', name: 'Couraça noturna', about: 'Escura como o vão entre duas estrelas.', price: 560, needs: { placa: 10, selo: 3 }, life: 85, guard: 0.12 },
   { id: 'eco', kind: 'encaixe', name: 'Eco', about: 'O contra-ataque soa duas vezes.', price: 150, needs: { ponta: 3 }, riposte: 0.5 },
-  { id: 'sede', kind: 'encaixe', name: 'Sede', about: 'Cada caído devolve um pouco de vida.', price: 170, needs: { retalho: 5 }, thirst: 4 },
+  { id: 'sede', kind: 'encaixe', name: 'Sede', about: 'Cada caído devolve um pouco de vida.', price: 170, needs: { presa: 4 }, thirst: 4 },
   { id: 'mare', kind: 'encaixe', name: 'Maré', about: 'A lua enche mais depressa a cada golpe.', price: 180, needs: { retalho: 4, ponta: 2 }, moon: 0.4 },
   { id: 'vendaval', kind: 'encaixe', name: 'Vendaval', about: 'Mais uma investida antes do descanso.', price: 260, needs: { placa: 3 }, links: 1 },
   { id: 'bigorna', kind: 'encaixe', name: 'Bigorna', about: 'O que é pesado fica mais pesado.', price: 240, needs: { placa: 4 }, heavy: 0.3 },

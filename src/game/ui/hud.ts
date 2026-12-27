@@ -89,6 +89,7 @@ export class Hud {
       else if (e.type === 'esquiva') { tally.evades++; this.shout('Esquiva exata'); }
       else if (e.type === 'aparou') { tally.parries++; this.shout('Aparou'); }
       else if (e.type === 'contra') this.shout('Contra ataque');
+      else if (e.type === 'gelou') this.shout('Passo preso');
       else if (e.type === 'interrompeu') this.shout('Interrompeu');
       else if (e.type === 'quebrou') this.shout('Guarda quebrada');
       else if (e.type === 'falta') { const p = this.powers.find((o) => o.id === e.move); if (p) p.deny = 1; }

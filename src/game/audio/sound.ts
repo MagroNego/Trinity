@@ -1,5 +1,5 @@
 /** O som do jogo: três canais (golpes, música e ambiente), a música que acompanha a luta e o que se ouve em cada lugar. */
-import type { GameEvent } from '../rules';
+import { type GameEvent, isWolf } from '../rules';
 import { type Ground, SOUNDS, type SoundName, STEPS_ON } from './effects';
 import { noise, strike } from './instruments';
 import { notesAt, stepTime, type Tension, themeOf } from './score';
@@ -29,6 +29,8 @@ export class Sound {
   private tune = 'vila';
   private song = { place: '', step: 0, at: 0, tension: 0 as Tension };
   private readonly last = new Map<string, number>();
+  /** Quando a última matilha uivou: uma voz por matilha, e não uma por lobo. */
+  private howled = -1e9;
   private walked = 0;
   private crackle = 0;
   private hushed = false;
@@ -199,7 +201,12 @@ export class Sound {
       case 'baque': this.play('baque', 0.9, side(e)); break;
       case 'fenda': this.play('fenda', 0.8, side(e)); break;
       case 'morte': this.play('morte', 0.9, side(e.foe)); break;
-      case 'nasce': this.play('nasce', 0.7, side(e.foe)); break;
+      case 'nasce':
+        if (!isWolf(e.foe.kind)) this.play('nasce', 0.7, side(e.foe));
+        else if (performance.now() - this.howled > 4000) { this.howled = performance.now(); this.play('uivo', 0.9, side(e.foe)); }
+        break;
+      case 'bote': this.play('rosna', 0.8, side(e.foe)); break;
+      case 'gelou': this.play('gela', 0.9, 0); break;
       case 'revida': this.play('revida', 1, side(e.foe)); break;
       case 'aviso': this.play('chefeArma', 0.9, side(e)); break;
       case 'pancada': this.play('chefeBate', 0.9, side(e)); break;

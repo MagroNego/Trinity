@@ -50,6 +50,6 @@ export const YIELD: Readonly<Partial<Record<Move, Readonly<Partial<Record<Move, 
  * Postura: cada inimigo aguenta `hold` antes de abrir a guarda. Enche com o que as skills batem e volta a esvaziar se passarem `wait` segundos sem
  * nada. Quebrada, ele fica aberto por `open` segundos e leva `bonus` vezes o dano. É ela que cobra constância.
  */
-export const POSTURE = { hold: { guerreiro: 90, lanceiro: 70, bruto: 230, lobo: 60 }, wait: 2.4, back: 42, open: 2.3, bonus: 1.35, /** Quanto da conta passa para um chefe, que tem a dele. */ boss: 2.2, bossWait: 3, bossBack: 130 } as const;
+export const POSTURE = { hold: { guerreiro: 90, lanceiro: 70, bruto: 230, lobo: 60, glacial: 75 }, wait: 2.4, back: 42, open: 2.3, bonus: 1.35, /** Quanto da conta passa para um chefe, que tem a dele. */ boss: 2.2, bossWait: 3, bossBack: 130 } as const;
 /** Quanto os golpes dos inimigos ferem a mais, agora que ele tem tudo isto na mão. */
 export const HARSH = { foe: 1.3, boss: 1.08 } as const;
