@@ -17,9 +17,10 @@ import { type Arch, blade, dusk, frame, letters, LOOKS, moon, notebook, star, th
 import { type Action, DEFAULT_KEYS, keyMark, LANTERN, keyName, PAD, PAD_HOOD, PAD_QUICK, rebind, save, type Settings, ZOOM } from './settings';
 import type { Skin } from './skin';
 import type { Good } from '../pantry';
-import { assign, BODY, type ItemId, itemOf, LOOT, type Might, might } from '../journey';
+import { assign, BODY, freePoints, type ItemId, itemOf, LOOT, type Might, might, SKILLS, TOP_LEVEL, TOP_SKILL, toNext } from '../journey';
 import { Icons } from './icons';
 import { PANTRY } from '../pantry';
+import { Altar, nicheAt } from './altar';
 import { type Art, bagRows, cardOf, churchRows, coins, type Desk, FIGURES, type Row, sellRows, shopRows, sparks, sums, towerRows, type Zone, askedRows, diaryRows } from './trade';
 
 export type ScreenName = 'titulo' | 'capitulos' | 'opcoes' | 'controles' | 'pausa' | 'combos' | 'derrota' | 'vitoria' | 'loja' | 'vender' | 'equipamento' | 'lanterna' | 'igreja' | 'torre' | 'diario';
@@ -172,8 +173,9 @@ export class Menu {
     this.refresh();
     return true;
   }
-  /** Uma tecla antes de virar passo: na bolsa, Q e E passam de uma parte à outra, e as teclas rápidas ficam com a poção escolhida, ou a soltam. */
+  /** Uma tecla antes de virar passo: na igreja, Q apaga uma vela e E acende; na bolsa, Q e E passam de uma parte à outra, e as teclas rápidas ficam com a poção escolhida, ou a soltam. */
   raw(code: string): boolean {
+    if (this.now === 'igreja' && (code === 'KeyQ' || code === 'KeyE')) { this.rows[this.at]?.turn?.(code === 'KeyE' ? 1 : -1); return true; }
     if (this.now !== 'equipamento') return false;
     if (code === 'KeyQ' || code === 'KeyE') { this.leap(code === 'KeyE' ? 1 : -1); return true; }
     const { keys } = this.settings;
@@ -181,6 +183,7 @@ export class Menu {
   }
   /** No controle, os botões de cima passam de parte, e X e Y são as duas teclas. */
   button(i: number): boolean {
+    if (this.now === 'igreja' && (i === 4 || i === 5)) { this.rows[this.at]?.turn?.(i === 5 ? 1 : -1); return true; }
     if (this.now !== 'equipamento') return false;
     if (i === 4 || i === 5) { this.leap(i === 5 ? 1 : -1); return true; }
     return i === 2 ? this.assign(0) : i === 3 ? this.assign(1) : false;
@@ -219,6 +222,11 @@ export class Menu {
     if (!name || !this.screen) return;
     if (cards) return;
     const node = this.nodes[this.at];
+    if (name === 'igreja') {
+      const { journey: j } = this.host, row = this.rows[this.at];
+      this.altar.paint(skin, { level: j.level, share: j.level < TOP_LEVEL ? Math.min(1, j.sparks / toNext(j.level)) : 1, free: freePoints(j), skills: j.skills, chosen: row?.power ? SKILLS.indexOf(row.power as (typeof SKILLS)[number]) : row && !row.power && this.nodes[this.at]?.classList.contains('roda') ? -1 : -2 }, now);
+      return;
+    }
     if (name === 'diario') { const { flip, way } = this.open2, k = Math.min(1, (now - flip) / 420); notebook(fine, skin.width / 2, u, Math.min(1, t / 0.22), k < 1 ? (way > 0 ? k : 1 - k) : -1); return; }
     if (table) {
       if (name === 'equipamento') {
@@ -378,7 +386,8 @@ export class Menu {
 
   // -------------------------------------------------------------------------------------------------------- o desenho
   private tips(): string {
-    const key = (k: string, what: string) => `<kbd>${k}</kbd>${what}`, ok1 = this.now === 'diario' ? 'marca no mapa' : 'confirma', turns = this.now === 'opcoes' || this.now === 'igreja' || this.now === 'lanterna' || (this.now === 'loja' && !!FOLK[this.who].pantry), reads = this.now === 'combos', ok = this.pad ? 'A' : 'Enter', no = this.pad ? 'B' : 'Esc';
+    const key = (k: string, what: string) => `<kbd>${k}</kbd>${what}`, ok1 = this.now === 'diario' ? 'marca no mapa' : 'confirma', turns = this.now === 'opcoes' || this.now === 'lanterna' || (this.now === 'loja' && !!FOLK[this.who].pantry), reads = this.now === 'combos', ok = this.pad ? 'A' : 'Enter', no = this.pad ? 'B' : 'Esc';
+    if (this.now === 'igreja') return [key('↑ ↓ ← →', 'escolhe'), key(ok, 'acende'), key(this.pad ? 'LB' : 'Q', 'apaga e devolve a vela'), `<button class="volta">${key(no, 'volta')}</button>`].join('     ');
     if (this.now === 'equipamento') return [key('↑ ↓ ← →', 'escolhe'), key(this.pad ? 'LB</kbd> <kbd>RB' : 'Q</kbd> <kbd>E', 'troca de parte'), `<button class="volta">${key(no, 'volta')}</button>`].join('     ');
     return [key(this.now === 'capitulos' ? '← →' : '↑ ↓', 'escolhe'), ...(this.now === 'diario' ? [key('← →', 'vira a folha')] : []), ...(turns ? [key('← →', 'ajusta')] : reads ? [] : [key(ok, this.now === 'controles' ? 'troca a tecla' : ok1)]), ...(this.stack.length > 1 || this.hung ? [`<button class="volta">${key(no, 'volta')}</button>`] : [])].join('     ');
   }
@@ -396,7 +405,7 @@ export class Menu {
     if (TRADE.has(name)) { s.classList.add('troca'); if (this.stack.length === 1 && name !== 'equipamento') { const { trade, says } = FOLK[this.who]; s.append(el('p', 'onde', `${trade}<q>${this.fresh ?? says[this.visits.get(this.who)! % says.length]}</q>`)); } s.append(el('div', 'bolsa'), el('div', 'soma')); }
     if (name === 'capitulos') this.drawCards(s);
     else {
-      if (name === 'equipamento') this.drawBag(s); else if (name === 'diario') this.drawDiary(s); else if (TABLES.has(name)) this.drawTable(s); else this.drawList(s, name);
+      if (name === 'equipamento') this.drawBag(s); else if (name === 'igreja') this.drawAltar(s); else if (name === 'diario') this.drawDiary(s); else if (TABLES.has(name)) this.drawTable(s); else this.drawList(s, name);
       if (SHOWN.has(name)) { s.classList.add('vitrine'); s.append((this.card = el('div', 'ficha'))); }
       s.append((this.about = el('p', 'sobre')));
     }
@@ -407,7 +416,7 @@ export class Menu {
     this.refresh();
     this.nodes.forEach((n, i) => {
       n.addEventListener('pointermove', () => this.select(i));
-      n.addEventListener('click', (e) => { this.select(i); const r = this.rows[i]!; if (r.turn && (e.target as HTMLElement).closest('.valor')) { const b = n.querySelector('.valor')!.getBoundingClientRect(); r.turn(e.clientX > b.left + b.width / 2 ? 1 : -1); } else r.go?.(); });
+      n.addEventListener('click', (e) => { this.select(i); const r = this.rows[i]!; if (r.power) { const vela = (e.target as HTMLElement).closest<HTMLElement>('.vela'); if (vela) r.turn!(vela.classList.contains('acesa') ? -1 : 1); else r.go?.(); } else if (r.turn && (e.target as HTMLElement).closest('.valor')) { const b = n.querySelector('.valor')!.getBoundingClientRect(); r.turn(e.clientX > b.left + b.width / 2 ? 1 : -1); } else r.go?.(); });
     });
     const at = this.at;
     this.at = -1;
@@ -445,6 +454,24 @@ export class Menu {
       right.innerHTML = html;
       right.append(Object.assign(this.sketches.of(page.art, 7.4, REM(), devicePixelRatio || 1), { className: 'rabisco' }));
     }
+  }
+
+  /** A parede da igreja: a rosácea com o nível, os nichos dos poderes, e em cima deles o que alguém pediu. O desenho está em `altar.ts`. */
+  private readonly altar = new Altar();
+  private drawAltar(s: HTMLElement): void {
+    const asked = el('nav', 'pedidos');
+    this.nodes = this.rows.map((r) => {
+      if (r.power) {
+        const [x, y] = nicheAt(SKILLS.indexOf(r.power as (typeof SKILLS)[number])), b = el('button', 'nicho', `<span class="velas">${'<i class="vela"></i>'.repeat(TOP_SKILL)}</span><b class="gotica">${r.name}</b>`);
+        b.style.cssText = `left:${x}rem;top:${y}rem`;
+        return b;
+      }
+      if (r.mid) return el('button', 'roda', `<span class="gotica numero"></span><span class="degrau"><b class="gotica">${r.name}</b><span class="valor"></span></span>`);
+      return el('button', 'linha', `<span class="gotica">${r.name}</span><span class="valor"></span>`);
+    });
+    asked.append(...this.nodes.filter((n) => n.classList.contains('linha')));
+    s.append(asked, el('p', 'pontos'), ...this.nodes.filter((n) => !n.classList.contains('linha')));
+    this.altar.hang(s);
   }
 
   private drawList(s: HTMLElement, name: ScreenName): void {
@@ -530,6 +557,13 @@ export class Menu {
     const write = (e: Element | null | undefined, html: string | undefined) => { if (e && html !== undefined && e.innerHTML !== html) e.innerHTML = html; }, { journey: j } = this.host;
     this.rows.forEach((r, i) => { const n = this.nodes[i]; write(n?.querySelector('.valor'), r.value?.()); write(n?.querySelector('.meio'), r.mid?.()); n?.classList.toggle('apagada', !!r.off?.()); });
     write(this.screen?.querySelector('.bolsa'), coins(j.coins) + sparks(j.sparks));
+    if (this.now === 'igreja') {
+      const free = freePoints(j);
+      write(this.screen?.querySelector('.numero'), String(j.level));
+      write(this.screen?.querySelector('.pontos'), free ? `<b class="gotica">${free}</b> ${free > 1 ? 'velas para acender' : 'vela para acender'}` : 'Cada nível dá uma vela para acender.');
+      this.screen?.querySelector('.pontos')?.classList.toggle('tem', free > 0);
+      this.rows.forEach((r, i) => { if (r.power) this.nodes[i]!.querySelectorAll('.vela').forEach((v, k) => v.classList.toggle('acesa', k < j.skills[r.power!])); });
+    }
     if (this.now === 'diario') { const { pages } = this.open2, now = current(j); this.nodes.forEach((n, i) => { write(n, entry(j, pages[i]!)); n.classList.toggle('seguindo', pages[i] === now); }); this.jot(); return; }
     if (this.now === 'equipamento') this.stock(); else write(this.screen?.querySelector('.soma'), sums(j));
     this.tell();
@@ -598,7 +632,7 @@ export class Menu {
   }
   private step(s: Step): void {
     if (!this.now) return;
-    if (this.now === 'equipamento' && /^(cima|baixo|esquerda|direita)$/.test(s)) return this.reach(s as 'cima');
+    if ((this.now === 'equipamento' || this.now === 'igreja') && /^(cima|baixo|esquerda|direita)$/.test(s)) return this.reach(s as 'cima');
     const row = this.rows[this.at]!, n = this.rows.length, across = this.now === 'capitulos', move = (d: number) => this.select((this.at + d + n) % n);
     if (s === 'cima' || s === 'baixo') { if (!across) move(s === 'cima' ? -1 : 1); }
     else if (this.now === 'diario' && (s === 'esquerda' || s === 'direita')) { const { spreads: all, at } = this.open2, to = all[at + (s === 'direita' ? 1 : -1)]; if (to) this.select(to.from); }

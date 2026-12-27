@@ -262,7 +262,7 @@ describe('o que se lê', () => {
     const { page, errors } = await visit('index.html', true), bad: string[] = [];
     for (const [width, height] of [[1920, 1080], [1652, 1079], [1280, 720], [1024, 768]] as const) {
       await page.setViewportSize({ width, height });
-      for (const name of ['opcoes', 'controles', 'combos', 'igreja', 'vender']) {
+      for (const name of ['opcoes', 'controles', 'combos', 'vender']) {
         const found = await page.evaluate(`(async () => {
           const { screens: { menu } } = await import('/src/game/main.ts'), out = [];
           menu.open('${name}');
@@ -317,6 +317,47 @@ describe('o que se lê', () => {
     await page.keyboard.press('ArrowRight');
     expect(await lines()).toBe(1);
     expect(bad).toEqual([]);
+    expect(errors).toEqual([]);
+    await page.close();
+  }, 60_000);
+
+  it('na igreja, nenhum texto fica em cima de outro, com dois pedidos abertos e a fala mais comprida, e as velas acendem e se apagam', async () => {
+    const { page, errors } = await visit('index.html', true, { level: 13, sparks: 6420, skills: { chute: 4, caca: 3 }, diary: { open: ['sono', 'coro'], done: ['sino'], tally: { sono: 6 }, follow: null } }), bad: string[] = [];
+    for (const [width, height] of [[1920, 1080], [1652, 1079], [1280, 720], [1024, 768]] as const) {
+      await page.setViewportSize({ width, height });
+      bad.push(...(await page.evaluate(`(async () => {
+        const { screens: { menu } } = await import('/src/game/main.ts'), { PAGES } = await import('/src/game/diary.ts'), out = new Set();
+        menu.talk('celeste');
+        const root = [...document.querySelectorAll('.tela.igreja:not(.sai)')].at(-1), all = root.querySelectorAll('button:not(.volta)'), says = PAGES.filter((p) => p.by === 'celeste').flatMap((p) => [p.ask, p.thanks]).sort((a, b) => b.length - a.length)[0];
+        root.querySelectorAll('*').forEach((e) => { e.style.animation = 'none'; e.style.transition = 'none'; });
+        root.querySelector('.onde q').textContent = says;
+        const ink = (e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].filter((b) => b.width > 1); }, over = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 3 && b.top < a.bottom - 3;
+        for (let at = 0; at < all.length; at++) {
+          menu.select(at);
+          const texts = [...root.querySelectorAll('h1, .onde, .bolsa, .pontos, .pedidos .linha > span, .numero, .degrau, .nicho > b, .sobre, .soma, .dica')].map((e) => [e.className + ':' + e.textContent.slice(0, 14), ink(e)]);
+          for (const [name, rects] of texts) if (rects.some((b) => b.left < 0 || b.right > innerWidth || b.bottom > innerHeight)) out.add(name + ' sai da tela em ${width}x${height}');
+          texts.forEach(([a, x], i) => { for (const [b, y] of texts.slice(i + 1)) if (x.some((p) => y.some((q) => over(p, q)))) out.add(a + ' sobre ' + b + ' em ${width}x${height}'); });
+        }
+        return [...out].slice(0, 8);
+      })()`) as string[]));
+    }
+    expect(bad).toEqual([]);
+    // Pelo teclado e pelo mouse: acende, apaga, e sobe de nível.
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const state = () => page.evaluate("import('/src/game/main.ts').then(({ screens: { menu } }) => { const j = menu.host.journey; return [j.level, j.skills.aparo, j.skills.chute, document.querySelectorAll('.tela.igreja:not(.sai) .vela.acesa').length]; })") as Promise<number[]>;
+    await page.evaluate("import('/src/game/main.ts').then(({ screens: { menu } }) => { menu.open('titulo'); menu.talk('celeste'); menu.select([...document.querySelectorAll('.tela.igreja:not(.sai) button:not(.volta)')].findIndex((b) => b.textContent.startsWith('Aparar'))); })");
+    expect(await state()).toEqual([13, 1, 4, 15]);
+    await page.keyboard.press('Enter');
+    expect(await state()).toEqual([13, 2, 4, 16]);
+    await page.keyboard.press('KeyQ');
+    expect(await state()).toEqual([13, 1, 4, 15]);
+    const kick = page.locator('.tela.igreja:not(.sai) .nicho', { hasText: 'Chute' }).locator('.vela');
+    await kick.nth(3).click();
+    expect(await state()).toEqual([13, 1, 3, 14]);
+    await kick.nth(3).click();
+    expect(await state()).toEqual([13, 1, 4, 15]);
+    await page.locator('.tela.igreja:not(.sai) .roda').click();
+    expect((await state())[0]).toBe(14);
     expect(errors).toEqual([]);
     await page.close();
   }, 60_000);
