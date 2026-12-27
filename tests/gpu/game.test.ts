@@ -15,7 +15,8 @@ const visit = async (path: string, frozen: boolean, saved?: object) => {
   if (saved) await page.addInitScript((t) => localStorage.setItem('trinity.jornada.1', t), JSON.stringify(saved));
   if (frozen) await page.clock.install({ time: 0 });
   await page.goto(session.url + path);
-  if (frozen) await page.clock.pauseAt(60_000);
+  // O jogo se monta no tempo de verdade: o relógio só para depois da tela de carregamento.
+  if (frozen) { await page.waitForFunction(() => document.querySelector('#boot')!.classList.contains('on'), null, { timeout: 45_000 }); await page.clock.pauseAt(60_000); }
   return { page, errors };
 };
 const play = async (page: Page, seconds: number) => { for (let i = Math.round(seconds * 20); i > 0; i--) await page.clock.fastForward(50); };
