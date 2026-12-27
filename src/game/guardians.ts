@@ -84,3 +84,22 @@ export const LAND_GUARDS = {
   lavadeira: { ...base, id: 'lavadeira', name: 'A Lavadeira', line: 'quarenta anos, e a mancha não sai', size: 0.86, life: 25000, harm: 2.6, speed: 1.15, turn: 1.1, rest: 0.88, poise: 1500, pace: [1.08, 1.24], near: [0.5, 0.34], far: 0.55, back: 0.5, hop: 1.6, element: 'agua', calls: ['muralha', 'rastro'], every: 10, spoils: spoil(620, 1500, 'gota', 2) },
   cobrador: { ...base, id: 'cobrador', name: 'O Cobrador', line: 'todo mundo paga. ele cobra em calor.', size: 1.08, life: 46000, harm: 4.1, speed: 0.98, turn: 0.95, rest: 0.85, poise: 2100, pace: [1.06, 1.24], near: [0.62, 0.22], far: 0.5, back: 0.55, hop: 4.6, element: 'gelo', calls: ['cruz', 'anel'], every: 9.5, spoils: spoil(980, 2800, 'geada', 3) },
 } as const satisfies Readonly<Record<string, Guardian>>;
+/** Para que nível cada andar foi medido, do primeiro ao último, e a Arena da Lua. */
+export const FLOOR_LEVELS = [6, 8, 10, 12, 14, 17, 20, 23, 26, 30] as const, MOON_LEVEL = 20;
+/**
+ * A vida e a força deles contra as nove skills. Os números de cima são os do combate de antes, guardado inteiro: contra as skills novas a torre toda caía sem uma derrota, com uns 40 s
+ * por chefe. Estes foram medidos com o jogador simulado que perde metade das esquivas, no nível de `FLOOR_LEVELS`: vence de 4 a 7 vezes em 8. Os das arenas da terra já nasceram medidos.
+ */
+const HARD: Readonly<Record<string, readonly [life: number, harm: number]>> = {
+  porteiro: [13000, 1.5], tecela: [18000, 2.2], forneiro: [23000, 2.7], cisterna: [30000, 3.3], escriba: [37000, 3.9],
+  jardineira: [44000, 3.3], sineiro: [56000, 5], astronoma: [66000, 5.6], rainha: [78000, 6.2], arquiteto: [100000, 7], valquiria: [52000, 4.6],
+};
+const made = new Map<string, Guardian>();
+/** O mesmo chefe, com os números de quem luta com as nove skills. */
+export function hard(g: Guardian): Guardian {
+  const n = HARD[g.id];
+  if (!n) return g;
+  let h = made.get(g.id);
+  if (!h) made.set(g.id, (h = { ...g, life: n[0], harm: n[1] }));
+  return h;
+}

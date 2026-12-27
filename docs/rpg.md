@@ -141,6 +141,32 @@ Três arenas a céu aberto, cada uma com duas ondas e um dono. Entrar fecha o po
 
 O jogador simulado perde metade das esquivas e bebe uma poção a cada 12 s, abaixo de meia vida. O tempo é só o do chefe. Os números estão em `LAND_GUARDS` (`src/game/guardians.ts`).
 
+## A torre e a Valquíria
+
+Contra as nove skills, com os números antigos, a torre toda caía 8 vezes em 8 e cada chefe durava uns 40 s. Agora cada andar tem um nível, que o menu da torre mostra, e a vida e a força de cada chefe
+foram medidas nele (`HARD` e `FLOOR_LEVELS`, em `src/game/guardians.ts`). O combate de antes, guardado inteiro, continua com os números dele.
+
+| Andar | Nível | Vence, em 8 | O chefe dura |
+|---|---|---|---|
+| I | 6 | 5 | 48 s |
+| II | 8 | 6 | 57 s |
+| III | 10 | 6 | 57 s |
+| IV | 12 | 7 | 68 s |
+| V | 14 | 4 | 71 s |
+| VI | 17 | 6 | 84 s |
+| VII | 20 | 5 | 94 s |
+| VIII | 23 | 4 | 86 s |
+| IX | 26 | 6 | 83 s |
+| X | 30 | 4 | 97 s |
+| Arena da Lua, a Valquíria | 20 | 5 | 78 s |
+
+É o mesmo jogador simulado dos chefes da terra: perde metade das esquivas e bebe uma poção a cada 12 s, abaixo de meia vida.
+
+## As primeiras lições
+
+Uma de cada vez, só quando serve, e some quando ele faz: andar, ceifar, investir, aparar, a primeira skill, emendar com o chute, segurar a tecla que combina, quebrar a guarda, o frasco, a seiva, colher, correr
+e o mapa. Quem não faz em 14 segundos é deixado em paz, e quem já passou do nível 5 não ouve nenhuma. Estão em `src/game/lessons.ts`.
+
 ## A mina
 
 A parte de cima é a de sempre. **Colhido o outono**, a raiz que tapava a descida seca, e atrás da sala das raízes se abrem três galerias em volta de um anel, que são o Veio Fundo, e

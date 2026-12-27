@@ -4,7 +4,7 @@ import { createBot } from '../../src/game/bot';
 import { FOLK } from '../../src/game/folk';
 import { GOODS, PANTRY } from '../../src/game/pantry';
 import { FLASK } from '../../src/game/skills';
-import { BODY, choices, equip, freshJourney, itemOf, ITEMS, might, SKILLS, TOP_SKILL } from '../../src/game/journey';
+import { BODY, choices, equip, freshJourney, type ItemId, itemOf, ITEMS, might, SKILLS, TOP_SKILL } from '../../src/game/journey';
 import { fromCenter, offPath } from '../../src/game/place';
 import { cardOf, REALMS } from '../../src/game/realms';
 import { layPlace } from '../../src/game/realms/common';
@@ -20,6 +20,8 @@ import { LOOKS } from '../../src/game/ui/paint';
 import { FOLK_IDS } from '../../src/models/folk';
 import { FLOOR_R, TOWER_MATERIALS } from '../../src/models/tower';
 
+/** O que alguém daquele nível já teria vestido e aprendido. */
+const GEAR = (level: number): readonly ItemId[] => (level < 10 ? ['ambar', 'cobre', 'sal', 'lamelar', 'eco', 'sede'] : level < 18 ? ['galho', 'orvalho', 'vigilia', 'noturna', 'mare', 'galope'] : ['lasca', 'orvalho', 'vigilia', 'inverno', 'cantiga', 'galope']), TRAINS = ['foice', 'encalco', 'colheita', 'condensacao', 'preamar', 'chute', 'aparo'] as const;
 const STEP = 1 / 60, NUMBERS = FLOORS.map((_, i) => i + 1), places = NUMBERS.map((n) => layPlace(floorLayout(n)));
 const desk = (): Desk & { done: () => void; said: string[] } => { const said: string[] = []; return { journey: freshJourney(), said, done: () => { said.push('feito'); }, deny: () => { said.push('nega'); } }; };
 const about = (r: { about: string | (() => string) }) => (typeof r.about === 'string' ? r.about : r.about());
@@ -54,11 +56,12 @@ describe('torre', () => {
   it('barra e contraste são só de contorno: nenhum material da torre os usa', () => {
     for (const [name, def] of Object.entries(TOWER_MATERIALS)) expect(def.glyphs, name).not.toMatch(/[/\\|()-]/);
   });
-  it.each(['nove', 'antigo'] as const)('dá para subir inteira com o que se ganha no caminho, com os golpes de %s', (kit) => {
+  it.each(['nove', 'antigo'] as const)('dá para subir inteira no nível de cada andar, com os golpes de %s', (kit) => {
     const j = freshJourney();
     for (const [i, place] of places.entries()) {
-      // Um nível e meio por andar é menos do que a torre paga.
-      j.level = 3 + Math.floor(i * 1.2);
+      // Contra as nove skills cada andar tem o seu nível; os golpes de antes ainda sobem com um nível e pouco por andar.
+      j.level = kit === 'nove' ? FLOORS[i]!.level : 3 + Math.floor(i * 1.2);
+      if (kit === 'nove') { Object.assign(j, { owned: [...GEAR(j.level)], worn: [...GEAR(j.level)] }); for (let k = 0; k < j.level - 1; k++) j.skills[TRAINS[k % TRAINS.length]!] = Math.min(5, j.skills[TRAINS[k % TRAINS.length]!] + (k < TRAINS.length * 4 ? 1 : 0)); }
       // As nove skills vieram com inimigos mais duros: vale tentar de novo, como quem joga. As de antes venciam de primeira.
       let stage = 'derrota';
       for (let tries = 0; tries < (kit === 'nove' ? 5 : 1) && stage === 'derrota'; tries++) {

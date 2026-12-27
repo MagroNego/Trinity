@@ -726,7 +726,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     // Mais perto de outra arena da terra: o portão e o chefe passam a ser os dela.
     // Vale também para quem já cai dentro da arena, com o portão fechando no mesmo passo.
     if (fight.place !== ground) { ground = fight.place; if (ground.fields) { gate.stand(ground); crown(ground.boss); } }
-    if (fight.boss && queen.guard !== fight.boss.guard) crown(fight.boss.guard);
+    if (fight.boss && queen.guard.id !== fight.boss.guard.id) crown(fight.boss.guard);
     gate.grow(closing);
     crossing = MathUtils.clamp(crossing + (fight.passage !== 'fechada' || fight.stage === 'travessia' || fight.stage === 'refugio' ? pace : -pace) / 0.8, 0, 1);
     const { grade } = worlds.now.air;

@@ -6,6 +6,7 @@ import { FOLK, type NeighborId } from './folk';
 import { Pace } from './pace';
 import { PROFILES, type Quality } from './graphics';
 import { createGame, type Game } from './game';
+import { Lessons } from './lessons';
 import { saves } from './saves';
 import { chestAt, CHESTS, consume, digest, GIFTS, itemOf, LOOT, might, openChest, PRIZES, silence, silenced } from './journey';
 import { type Good, LARDER, PANTRY } from './pantry';
@@ -94,6 +95,7 @@ async function start(): Promise<Game> {
   const sound = new Sound(settings.sound);
   void sound.load();
   voice.onLetter = () => sound.play('passaItem', 0.5);
+  const lessons = (hud.lessons = new Lessons(journey.heard, journey.level));
   const explorer = new Explorer(journey, (lines) => voice.say(lines), () => saves.save(journey));
   /** O que acontece daqui a pouco, no relógio do jogo. */
   let later: { t: number; run: () => void }[] = [];
@@ -315,6 +317,7 @@ async function start(): Promise<Game> {
     input.release();
     input.menu = true;
     sound.play('confirma');
+    lessons.learn('mapa');
     map.show(here.land, here.at);
   };
   // A mesma tecla abre e fecha.
@@ -360,6 +363,7 @@ async function start(): Promise<Game> {
       // Na torre por fora é ele quem sobe: a porta lá em cima leva ao andar, e falar pula a subida.
       if (climbing) { if (game.climb(part, first) || first.talk) arrive(); } else game.step(part, first);
       hud.react(fight.events, tally);
+      lessons.update(fight, part);
       sound.react(fight.events, side, fight.boss);
       for (const e of fight.events) if (e.type === 'colhe') spoils.gather(e.drops, game.spot, hud.cell);
       for (const e of fight.events) {
