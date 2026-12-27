@@ -52,7 +52,7 @@ O rumo decidido. **Só está no jogo o que diz que está.** Os números são pon
 - **O painel da luta.** A vida é a brasa na lâmina da foice: arde do encaixe até onde ela chega, e o que se perde fica branco, esfria e volta a ser aço. Os três
   espinhos do dorso marcam um, dois e três quartos. A chama à esquerda é a lua: sobe e desce com ela, se deita quando uma skill gasta e clareia quando um frasco
   devolve; os dois traços de ouro são o risco em que a lanterna bebe. As skills ficam numa fila só, na ordem em que se emendam, com os segundos que faltam em cima
-  do sinal: cinza é espera, azul apagado é falta de lua. Quatro segundos sem luta e com a lua cheia, a fila recua para 42% e volta no primeiro golpe
+  do sinal: cinza é espera, azul apagado é falta de lua. Quatro segundos sem luta, com tudo pronto e a lua acima de 60%, a fila recua para 42% e volta no primeiro golpe
   (`src/game/ui/gauge.ts`, `signs.ts` e `plate.ts`).
 - **Postura.** Cada inimigo tem uma, que enche com os golpes e esvazia se ele ficar 2,4 s sem apanhar. Quebrada, ele fica aberto por 2,3 s e leva 35% a mais.
   Corte comum não para um golpe que já vai no meio: para isso há o chute, o aparo ou sair da frente.
