@@ -243,8 +243,11 @@ describe('menus', () => {
     expect(await page.locator('.tela.novo .linha').allTextContents()).toEqual(['I · Vazio', 'II · Vazio', 'III · Vazio']);
     await page.evaluate("localStorage.setItem('trinity.jornada.1', JSON.stringify({ level: 9 }))");
     await page.keyboard.press('ArrowDown'); await play(page, 0.4);
+    // Recarregar monta o jogo outra vez, e isso corre no tempo de verdade.
+    await page.clock.resume();
     await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
     await page.waitForFunction(() => document.querySelector('#boot')?.classList.contains('on'), null, { timeout: 45_000 });
+    await page.clock.pauseAt(3_600_000);
     expect(await page.evaluate("[localStorage.getItem('trinity.espaco'), JSON.parse(localStorage.getItem('trinity.jornada.1')).level]")).toEqual(['1', 9]);
     await play(page, 2);
     expect([(await place()).id, await screen()]).toEqual(['bosque', null]);
@@ -332,7 +335,7 @@ describe('o que se lê', () => {
   }, 60_000);
 
   it('na igreja, nenhum texto fica em cima de outro, com dois pedidos abertos e a fala mais comprida, e as velas acendem e se apagam', async () => {
-    const { page, errors } = await visit('index.html', true, { level: 13, sparks: 6420, skills: { chute: 4, caca: 3 }, diary: { open: ['sono', 'coro'], done: ['sino'], tally: { sono: 6 }, follow: null } }), bad: string[] = [];
+    const { page, errors } = await visit('index.html', true, { level: 13, sparks: 6620, skills: { chute: 4, caca: 3 }, diary: { open: ['sono', 'coro'], done: ['sino'], tally: { sono: 6 }, follow: null } }), bad: string[] = [];
     for (const [width, height] of [[1920, 1080], [1652, 1079], [1280, 720], [1024, 768]] as const) {
       await page.setViewportSize({ width, height });
       bad.push(...(await page.evaluate(`(async () => {
@@ -435,8 +438,9 @@ describe('o refúgio', () => {
     await page.keyboard.press('KeyT');
     await play(page, 1);
     expect(await screen()).toBe('loja');
-    // O pedido dela vem no alto; o que se vende, embaixo.
-    expect(await page.locator('.linha .gotica').allTextContents()).toEqual(expect.arrayContaining(['O que devia ter caído', 'Frascos de luar']));
+    // Os dois pedidos dela vêm no alto; o que se vende, embaixo.
+    expect(await page.locator('.linha .gotica').allTextContents()).toEqual(expect.arrayContaining(['O que devia ter caído', 'Quem ainda vigia o trigo', 'Frascos de luar']));
+    await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await play(page, 0.2);

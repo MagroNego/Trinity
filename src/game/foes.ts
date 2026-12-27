@@ -4,9 +4,9 @@
 import type { FoeKind } from './place';
 
 /** A família: é dela que vem o jeito de lutar. */
-export type Clan = 'gente' | 'lobo' | 'cervo' | 'urso' | 'druida' | 'arvore' | 'dragao';
+export type Clan = 'gente' | 'lobo' | 'cervo' | 'urso' | 'druida' | 'arvore' | 'atlante' | 'gigante' | 'dragao';
 /** O que um golpe deixa nele, conforme a terra: o gelo prende o passo, a brasa segue queimando, a chuva leva lua. */
-export type Touch = 'gelo' | 'brasa' | 'chuva';
+export type Touch = 'gelo' | 'brasa' | 'chuva' | 'mare';
 /**
  * Um golpe. `corte` pega quem está no leque à frente; `carga` corre em linha reta `run` metros, e o corpo é a arma; `baque` cai `ahead` metros à
  * frente e pega o que estiver em `radius`. `raiz` nasce no chão onde o herói estiver, de longe, e o prende; `canto` não fere: fortalece quem está em
@@ -113,6 +113,11 @@ export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
     gems: { at: [[0.9, 4.8, 0.9], [-0.9, 4.8, 0.9], [0.8, 3.4, -1.1], [-0.8, 3.4, -1.1], [0, 3.2, 2.3], [0, 3.3, -2.4]], life: 0.075, shell: 0.12, daze: 1.1, open: 5 },
   },
   druida: { ...DRUID, name: 'Druida do coro', life: 330, damage: 12, more: [{ ...ROOTS, damage: 17 }, CHANT] },
+  // Os da água funda. O atlante bate pouco e atrasa muito; o mareante fica longe, e enquanto ele está de pé nada volta na hora.
+  atlante: { clan: 'atlante', name: 'Atlante', touch: 'mare', tall: 2.25, chest: 1.2, tough: false, life: 330, radius: 0.38, speed: 3.9, reach: 2.8, arc: 0.3, from: 0.62, to: 0.74, end: 1.2, damage: 15, rest: 0.95, lunge: 1.7, grit: 5 },
+  mareante: { ...DRUID, clan: 'atlante', name: 'Mareante', touch: 'mare', tall: 2.45, life: 420, damage: 12, speed: 3, more: [{ ...ROOTS, radius: 1.7, damage: 18 }] },
+  // O das ilhas: poucos, e cada um é uma luta.
+  gigante: { clan: 'gigante', name: 'Gigante do pomar', tall: 4.5, chest: 2.4, tough: true, life: 3600, radius: 0.95, speed: 2.5, reach: 3.9, arc: 0.75, from: 0.92, to: 1.04, end: 1.85, damage: 40, rest: 1.15, lunge: 0.8, grit: 99, turn: 3, more: [{ shape: 'baque', from: 1.2, to: 1.27, end: 2.3, reach: 0, arc: 0, lunge: 0, ahead: 2.3, radius: 3.2, near: 0, far: 4.8, often: 0.42, damage: 54 }] },
   arvore: { ...TREE, name: 'Árvore desperta', life: 1500, damage: 32, more: [{ ...STOMP, damage: 42 }] },
   andarilho: { ...STRIDER, name: 'Andarilho de casca', tall: 4.3, chest: 2.4, radius: 0.72, speed: 3.6, life: 1900, damage: 34, more: [{ ...TREAD, damage: 44 }, { ...MARCH, damage: 46 }] },
   anciao: { ...STRIDER, name: 'Ancião da mata', tall: 5.6, chest: 3, radius: 1, speed: 2.6, reach: 5, rest: 1.15, life: 4200, damage: 42, more: [{ ...TREAD, radius: 4.1, ahead: 1.9, far: 5.4, damage: 56 }] },
@@ -134,4 +139,6 @@ export const SONG = { time: 7, every: 8.5, harm: 1.18, speed: 1.3, heal: 0.1 } a
 /** A raiz segura quem ficou nela: anda nesta fração do passo. A investida a rasga. */
 export const SNARE = { time: 1.5, walk: 0.22 } as const;
 /** O que fica nele: o frio prende o passo, a esta fração; a brasa fere a cada `tick`; a chuva tira lua de uma vez. */
-export const TOUCH = { gelo: { time: 2.2, walk: 0.62 }, brasa: { time: 3, tick: 0.5, share: 0.012 }, chuva: { moon: 22 } } as const;
+export const TOUCH = { gelo: { time: 2.2, walk: 0.62 }, brasa: { time: 3, tick: 0.5, share: 0.012 }, chuva: { moon: 22 }, mare: { time: 1.3, late: 1.2 } } as const;
+/** A maré: com um mareante de pé a menos de `reach` metros, tudo o que descansa nele descansa mais devagar. */
+export const EBB = { reach: 13, slow: 0.55 } as const;

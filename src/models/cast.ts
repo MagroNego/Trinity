@@ -2,7 +2,7 @@
 import { type AnimationClip, type Object3D, type PointLight, Vector3 } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { AsciiMaterialDef } from 'glifo3d';
-import { BRUTE, FALLEN_MATERIALS, type FallenKind, fallenMoves, type FallenMoves, fallenOutfit, fallenWeapon } from './fallen';
+import { FALLEN_MATERIALS, type FallenKind, fallenMoves, type FallenMoves, fallenOutfit, fallenWeapon, SIZES } from './fallen';
 import { guardCarry, GUARD_MATERIALS, guardOutfit, guardWeapon } from './guardians';
 import { lantern, type Lantern, LANTERN_MATERIALS } from './lantern';
 import { arm, choreographer, type Stance, type Tow, tow } from './moves';
@@ -88,6 +88,6 @@ export function guardian(model: Model, id: string, size: number, color: string):
 export function fallen(model: Model, kind: FallenKind): () => Actor<FallenMoves> {
   const { root, idle, fist } = base(model), moves = fallenMoves(kind, root, idle, fist, clipOf(model, 'Sword_Attack')), dressed = dress(root, fallenOutfit(kind));
   arm(root, fallenWeapon(kind));
-  if (kind === 'bruto') root.scale.setScalar(BRUTE);
+  root.scale.multiplyScalar(SIZES[kind] ?? 1);
   return () => ({ root: clone(root), dressed, weapon: null, moves });
 }

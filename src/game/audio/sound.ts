@@ -348,7 +348,7 @@ export class Sound {
       case 'cristal': this.tape(['cristal-parte', e.left ? 1 : 1.3, e.left ? 1 : 0.8], 1, side(e)); if (!e.left) this.tape(['dragao-ruge', 0.9, 1.25], 1, side(e)); break;
       case 'sopro': if (e.foe.t < blowOf(e.foe).from + 0.05) this.tape(['ar-pesado', 1, 0.7], 1, side(e.foe)); break;
       case 'trombou': this.play('baque', 0.8, side(e.foe)); break;
-      case 'gelou': this.play('gela', 0.9, 0); break;
+      case 'gelou': case 'marulhou': this.play('gela', 0.9, 0); break;
       case 'raizes': this.tape(['golpe-madeira', 1, 0.7], 1, side(e)); this.play('fenda', 0.5, side(e)); break;
       case 'enraizou': this.play('folha', 0.9, 0); break;
       case 'cantou': this.play('folha', 0.9, side(e.foe)); break;
