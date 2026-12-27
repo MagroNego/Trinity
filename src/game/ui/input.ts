@@ -20,6 +20,8 @@ export class Input {
   onDevice: (pad: boolean) => void = () => {};
   private readonly held = new Set<Action>();
   private readonly pressed = new Set<Action>();
+  /** As que desceram com a tecla de combinar apertada: vale a hora do toque, mesmo que ela já tenha subido quando o quadro chega. */
+  private readonly joined = new Set<Action>();
   private capture: ((code: string | null) => void) | null = null;
   private buttons: boolean[] = [];
   private stick = { x: 0, y: 0, dir: '' as Step | '', wait: 0 };
@@ -85,14 +87,14 @@ export class Input {
     const a = this.actionOf(code);
     return a === 'cima' || a === 'baixo' || a === 'esquerda' || a === 'direita' ? a : ({ ArrowUp: 'cima', ArrowDown: 'baixo', ArrowLeft: 'esquerda', ArrowRight: 'direita' } as Record<string, Step>)[code] ?? null;
   }
-  private down(a: Action): void { if (a === 'pausa') this.onPause(); else if (a === 'equipamento') this.onBag(); else if (a === 'mapa') this.onMap(); else { this.held.add(a); this.pressed.add(a); } }
+  private down(a: Action): void { if (a === 'pausa') this.onPause(); else if (a === 'equipamento') this.onBag(); else if (a === 'mapa') this.onMap(); else { this.held.add(a); this.pressed.add(a); if (this.held.has('combinar')) this.joined.add(a); else this.joined.delete(a); } }
   private device(pad: boolean): void { if (pad !== this.pad) { this.pad = pad; this.onDevice(pad); } }
   private finish(code: string | null): void { const f = this.capture!; this.capture = null; f(code); }
 
   /** Espera a próxima tecla ou botão do mouse. Esc desiste. */
   next(): Promise<string | null> { return new Promise((done) => { this.capture = done; }); }
   /** Solta tudo: ao abrir ou fechar um menu, nenhuma tecla continua valendo do outro lado. */
-  release(): void { this.held.clear(); this.pressed.clear(); this.stick.dir = ''; }
+  release(): void { this.held.clear(); this.pressed.clear(); this.joined.clear(); this.stick.dir = ''; }
 
   /** Uma vez por quadro: o controle não avisa, é preciso perguntar. */
   poll(dt: number): void {
@@ -112,7 +114,7 @@ export class Input {
       if (i === PAD.equipamento[0]) { this.onBag(); return; }
       if (i === PAD.mapa[0]) { this.onMap(); return; }
       if (step === 'esquerda' || step === 'direita') { this.onZoom(step === 'direita' ? 1.5 : -1.5); return; }
-      for (const a of Object.keys(PAD) as Fighting[]) if (PAD[a][0] === i) this.pressed.add(a);
+      for (const a of Object.keys(PAD) as Fighting[]) if (PAD[a][0] === i) { this.pressed.add(a); if (now[PAD.combinar[0]]) this.joined.add(a); else this.joined.delete(a); }
     });
     this.buttons = now;
     if (!this.menu) return;
@@ -134,12 +136,12 @@ export class Input {
     else if (this.right.x || this.right.y) { const r = ground(this.right.x, this.right.y); o.look = { x: r.x * 6, z: r.z * 6 }; }
     o.guard = this.held.has('aparar') || !!this.buttons[PAD.aparar[0]];
     // Com a tecla de combinar apertada, o ataque, o chute e a colheita são outras skills.
-    const both = this.held.has('combinar') || !!this.buttons[PAD.combinar[0]];
+    const both = (a: Action) => this.joined.has(a);
     if (p.has('marca')) o.skill = 'marca';
     if (p.has('condensacao')) o.skill = 'condensacao';
-    if (p.has('chute')) o.skill = both ? 'preamar' : 'chute';
-    if (p.has('colheita')) o.skill = both ? 'caca' : 'colheita';
-    if (p.has('ataque')) { if (both) o.skill = 'encalco'; else o.attack = true; }
+    if (p.has('chute')) o.skill = both('chute') ? 'preamar' : 'chute';
+    if (p.has('colheita')) o.skill = both('colheita') ? 'caca' : 'colheita';
+    if (p.has('ataque')) { if (both('ataque')) o.skill = 'encalco'; else o.attack = true; }
     if (p.has('investida')) o.dash = true;
     if (p.has('aparar')) o.parry = true;
     if (p.has('falar')) o.talk = true;
