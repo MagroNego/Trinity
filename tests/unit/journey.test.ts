@@ -1,10 +1,11 @@
 /** O que se junta e o que isso dá: loja, igreja, e o efeito de cada coisa na luta. */
 import { describe, expect, it } from 'vitest';
 import { TOWER_GUARDS } from '../../src/game/guardians';
-import { buy, freePoints, freshJourney, type Gift, itemOf, ITEMS, type ItemId, lacks, LEAST_TAKEN, levelUp, LOOT, LOOTS, might, restoreJourney, sell, SLOTS, SPOILS, toNext, TOP_LEVEL, TOP_SKILL, tune, wear, wornOf } from '../../src/game/journey';
+import { buy, buyFlasks, freePoints, freshJourney, type Gift, itemOf, ITEMS, type ItemId, lacks, LEAST_TAKEN, levelUp, LOOT, LOOTS, might, restoreJourney, sell, SLOTS, SPOILS, toNext, TOP_LEVEL, TOP_SKILL, tune, wear, wornOf } from '../../src/game/journey';
 import { ARENA, fromCenter, keepIn, keepNear, MOON, type Place } from '../../src/game/place';
 import { LAYOUT as BOSQUE } from '../../src/game/realms/bosque';
 import { layPlace } from '../../src/game/realms/common';
+import { FLASK } from '../../src/game/skills';
 import { LAYOUT as PASSO } from '../../src/game/realms/passo';
 import { LAYOUT as HAVEN_LAYOUT } from '../../src/game/realms/refugio';
 import { LAYOUT as VILA } from '../../src/game/realms/vila';
@@ -323,5 +324,22 @@ describe('guardiões', () => {
   it('quem é maior alcança mais longe', () => {
     const reach = (i: number) => { let far = 0; for (let d = 2.5; d < 8; d += 0.1) { const { f, b } = call(i); Object.assign(b, { x: ARENA.x, z: ARENA.z, heading: 0, state: 'varrida', t: 0.8, struck: false, y: 0 }); Object.assign(f.hero, { x: ARENA.x, z: ARENA.z + d, safe: 0, act: null }); const life = f.hero.life; run(f, 0.25); if (f.hero.life < life) far = d; } return far; };
     expect(reach(9)).toBeGreaterThan(reach(1) + 1.5);
+  });
+});
+
+describe('frascos de luar', () => {
+  it('quem começa leva três, e quem já jogava também ganha os dele', () => {
+    expect(freshJourney().flasks).toBe(FLASK.start);
+    expect(restoreJourney(JSON.stringify({ coins: 50, level: 3 })).flasks).toBe(FLASK.start);
+    expect(restoreJourney(JSON.stringify({ flasks: 0 })).flasks).toBe(0);
+    expect(restoreJourney(JSON.stringify({ flasks: 9999 })).flasks).toBe(FLASK.most);
+  });
+  it('compra só com moeda e com lugar, e nunca pela metade', () => {
+    const j = freshJourney();
+    expect([buyFlasks(j, 1), j.flasks]).toEqual([false, FLASK.start]);
+    j.coins = FLASK.price * 5;
+    expect([buyFlasks(j, 5), j.coins, j.flasks]).toEqual([true, 0, FLASK.start + 5]);
+    Object.assign(j, { coins: 1e4, flasks: FLASK.most - 2 });
+    expect([buyFlasks(j, 5), j.coins, j.flasks]).toEqual([false, 1e4, FLASK.most - 2]);
   });
 });

@@ -207,6 +207,8 @@ export class Sound {
         break;
       case 'bote': this.play('rosna', 0.8, side(e.foe)); break;
       case 'gelou': this.play('gela', 0.9, 0); break;
+      case 'bebeu': this.play('gole', 0.9, 0); break;
+      case 'naoBebeu': this.play('nega', 0.8); break;
       case 'revida': this.play('revida', 1, side(e.foe)); break;
       case 'aviso': this.play('chefeArma', 0.9, side(e)); break;
       case 'pancada': this.play('chefeBate', 0.9, side(e)); break;

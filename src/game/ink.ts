@@ -102,8 +102,17 @@ export class Ink {
     });
   }
 
+  /** O corte deitado: luas finas no plano do chão, com a barriga para +z, e fios que as seguem por dentro. */
+  private scythed() {
+    return this.fx.take('tinta-ceifa', () => {
+      const flat = (r: number, thick: number, half: number, y: number, late = 0) => ribbon(52, (t, a, b) => { const at = late - half + 2 * half * t, inner = r - thick * taper(t, 0.8); a.set(Math.sin(at) * r, y, Math.cos(at) * r); b.set(Math.sin(at) * inner, y, Math.cos(at) * inner); });
+      return new Group().add(part(flat(1, 0.34, 1.42, 0), NIGHT), part(flat(1.02, 0.085, 1.36, 0.02), LIGHT),
+        part(mergeGeometries([flat(0.8, 0.05, 1.2, 0.03, -0.12), flat(0.62, 0.05, 1.05, 0.05, -0.25), flat(0.9, 0.03, 1.3, 0.12, 0.05)]), NIGHT), part(mergeGeometries([flat(0.72, 0.02, 1.1, 0.06, -0.18), flat(0.88, 0.018, 1.2, 0.1, -0.05)]), THREAD));
+    });
+  }
+
   /** Uma de cada, para a placa de vídeo já conhecer. */
-  pieces(): Object3D[] { return [this.crown(), this.storm(), this.wave(), this.line(), this.trace(), this.spout()]; }
+  pieces(): Object3D[] { return [this.crown(), this.storm(), this.wave(), this.line(), this.trace(), this.spout(), this.scythed()]; }
 
   /** Um anel de fios que gira, abre e se desfaz. */
   ring(x: number, z: number, radius: number, time = 0.4, spin = 5): void {
@@ -147,6 +156,19 @@ export class Ink {
       this.engine.look(o, { vanish: smooth((k - 0.42) / 0.58), color: '#eaf2ff', flash: 0.5 * Math.max(0, 1 - k * 5) });
     }, () => { o.visible = false; });
     this.trail({ x, z }, heading, long);
+  }
+
+  /** A caça às bruxas: varre de um lado ao outro, abre até `reach` e se desfaz. */
+  reap(x: number, z: number, heading: number, reach: number): void {
+    const o = this.scythed(), y = this.fx.floor(x, z);
+    this.fx.run(0.52, (k) => {
+      const go = out(k, 3.4), r = reach * (0.5 + 0.5 * go);
+      o.position.set(x, y + 0.95, z);
+      // Entra pela direita dele e termina do outro lado.
+      o.rotation.set(0, heading - 0.75 * (1 - out(k * 3.2, 2.4)) + 0.12 * k, 0);
+      o.scale.set(r, reach * 0.6, r);
+      this.engine.look(o, { vanish: smooth((k - 0.4) / 0.6), color: '#eaf2ff', flash: 0.55 * Math.max(0, 1 - k * 5) });
+    }, () => { o.visible = false; });
   }
 
   /** A preamar: a maré sobe de uma vez, fica um instante e desce. */

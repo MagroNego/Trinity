@@ -4,7 +4,7 @@ import type { Door } from '../place';
 import { ELEMENTS } from '../guardians';
 import { type Journey, type Loot, LOOT } from '../journey';
 import { DASH, type Fight, type GameEvent, HERO } from '../rules';
-import { MOVES } from '../skills';
+import { FLASK, MOVES } from '../skills';
 import { el } from './dom';
 import { BLOOD, type Cells, GOLD, ICE, mix, MOONLIGHT, NIGHT, PALE, type Rgb, rgb } from './cells';
 import { blade, flame, sign, spear } from './paint';
@@ -91,6 +91,7 @@ export class Hud {
       else if (e.type === 'contra') this.shout('Contra ataque');
       // O relógio da rotação: quanto levou o grupo, e em quanto tempo ele está de pé outra vez.
       else if (e.type === 'limpou') this.tell(`grupo em ${e.time.toFixed(1).replace('.', ',')} s, volta em ${e.back} s`, 3.2);
+      else if (e.type === 'naoBebeu') { const p = this.powers.find((o) => o.id === 'frasco'); if (p) p.deny = 1; if (e.why === 'vazio') this.tell('sem frascos: Noa vende no Refúgio', 2.4); else if (e.why === 'cheia') this.tell('a lua já está cheia'); }
       else if (e.type === 'gelou') this.shout('Passo preso');
       else if (e.type === 'interrompeu') this.shout('Interrompeu');
       else if (e.type === 'quebrou') this.shout('Guarda quebrada');
@@ -123,7 +124,7 @@ export class Hud {
     this.moon += (h.moon / HERO.moon - this.moon) * (1 - Math.exp(-12 * dt));
     if (h.moon >= HERO.moon && this.moon > 0.985) this.moon = 1;
     for (const p of this.powers) {
-      const [rest, poor] = p.id === 'investida' ? [h.dash / DASH.rest, 0] : [h.moves[p.id] / MOVES[p.id].rest, MOVES[p.id].cost ? Math.max(0, 1 - h.moon / MOVES[p.id].cost) : 0];
+      const [rest, poor] = p.id === 'investida' ? [h.dash / DASH.rest, 0] : p.id === 'frasco' ? [h.flask / FLASK.rest, fight.flasks ? 0 : 1] : [h.moves[p.id] / MOVES[p.id].rest, MOVES[p.id].cost ? Math.max(0, 1 - h.moon / MOVES[p.id].cost) : 0];
       // Falta tempo ou falta lua: acende até o que estiver mais longe.
       const ready = rest <= 0 && poor <= 0;
       p.share = 1 - Math.min(1, Math.max(0, rest, poor));
@@ -133,7 +134,8 @@ export class Hud {
       p.ready = ready;
       p.e.classList.toggle('pronto', ready);
       const twin = SHIFTED[p.id];
-      this.write(p.e, twin ? `${this.mark('combinar')} ${p.id === 'encalco' ? this.mark(twin) : ''}` : this.mark(p.id as Fighting));
+      // A tecla de combinar, sozinha, também esquiva; e é ela que fica à mão.
+      this.write(p.e, p.id === 'investida' && !this.pad ? this.mark('combinar') : p.id === 'frasco' ? `${this.mark('frasco')} <b>x${fight.flasks}</b>` : twin ? `${this.mark('combinar')} ${p.id === 'encalco' ? this.mark(twin) : ''}` : this.mark(p.id as Fighting));
     }
     // Quem conta são as regras: um golpe levado ou três segundos sem acertar zeram.
     if (!fight.streak.n) this.combo = 0;
@@ -188,19 +190,24 @@ export class Hud {
     c.flush();
   }
 
-  /** Quem tem postura à vista: onde está a cabeça dele, quanto já se foi, se a guarda está aberta e se está marcado. */
-  foes: readonly { x: number; y: number; k: number; open: boolean; hunt: boolean }[] = [];
-  /** A postura em cima de cada um: enche em ouro, e pisca inteira quando a guarda abre. */
+  /** Quem está na briga: onde está a cabeça dele, quanto resta de vida, quanto da postura já se foi, se a guarda está aberta e se está marcado. */
+  foes: readonly { id: number; x: number; y: number; life: number; k: number; open: boolean; hunt: boolean; big: boolean }[] = [];
+  /** O rastro do que cada um acabou de perder. */
+  private readonly lost = new Map<number, number>();
+  /** Em cima de cada um, duas linhas: a vida, que esvazia da direita para a esquerda, e embaixo a postura, que enche em ouro e pisca inteira quando a guarda abre. */
   private guards(c: Cells): void {
-    const wide = 9;
+    for (const id of this.lost.keys()) if (!this.foes.some((f) => f.id === id)) this.lost.delete(id);
     for (const f of this.foes) {
-      const x0 = Math.round(f.x * c.cols - wide / 2), y = Math.round(f.y * c.rows), full = Math.round(f.k * wide);
+      const wide = f.big ? 15 : 11, x0 = Math.round(f.x * c.cols - wide / 2), y = Math.round(f.y * c.rows), full = Math.round(f.k * wide), left = Math.max(1, Math.ceil(f.life * wide)), was = this.lost.get(f.id) ?? f.life, ghost = Math.max(f.life, was - 0.018);
+      this.lost.set(f.id, ghost);
       for (let i = 0; i < wide; i++) {
-        const on = f.open || i < full;
-        c.tone(x0 + i, y, NIGHT, 0.7);
-        c.ink(x0 + i, y, on ? '=' : '.', f.open ? PALE : on ? GOLD : MOONLIGHT, on ? 1 : 0.45);
+        const alive = i < left, fell = !alive && i < Math.ceil(ghost * wide), on = f.open || i < full;
+        c.tone(x0 + i, y - 1, NIGHT, 0.8);
+        c.ink(x0 + i, y - 1, alive ? '8' : fell ? '=' : '.', alive ? mix(BLOOD, PALE, f.hunt ? 0.45 : 0.12) : fell ? PALE : BLOOD, alive || fell ? 1 : 0.4);
+        c.tone(x0 + i, y, NIGHT, 0.8);
+        c.ink(x0 + i, y, on ? '=' : '.', f.open ? PALE : on ? GOLD : MOONLIGHT, on ? 1 : 0.4);
       }
-      if (f.hunt) { c.tone(x0 - 2, y, NIGHT, 0.7); c.ink(x0 - 2, y, 'o', PALE); }
+      if (f.hunt) for (const x of [x0 - 1, x0 + wide]) { c.tone(x, y - 1, NIGHT, 0.8); c.ink(x, y - 1, x < x0 ? '<' : '>', PALE); }
     }
   }
   /** A arca da casa já foi aberta? */
@@ -218,7 +225,7 @@ export class Hud {
     if ((f.stage === 'passagem' || f.stage === 'vencido') && f.drops.length && f.since > 1.5) return `ainda há espólios no chão\n${key('coletar')} colher com a lanterna`;
     if (f.stage === 'caminho' && !f.ambushed && !f.woken.size && f.since >= 13 && f.since < 23) return `segure ${key('combinar')} e três teclas mudam:\n${key('ataque')} encalço     ${key('chute')} preamar     ${key('colheita')} caça às bruxas\nbata sem parar para quebrar a guarda deles; as rotações estão na pausa, em Skills`;
     // Só no começo: numa terra aberta ele volta a este estado depois de cada briga.
-    return f.stage === 'caminho' && !f.ambushed && !f.woken.size && f.since > 4 && f.since < 13 ? `${key('ataque')} ceifa: devolve lua     ${key('colheita')} ${key('condensacao')} ${key('chute')} ${key('marca')} skills     ${key('investida')} investida     ${key('aparar')} aparar; segurado, guarda\nquem vai bater acende: é a hora de aparar, e o golpe seguinte é o contra-ataque\n${f.place.land ? `${key('mapa')} mapa     ` : ''}o mouse mira; as skills estão na pausa` : '';
+    return f.stage === 'caminho' && !f.ambushed && !f.woken.size && f.since > 4 && f.since < 13 ? `${key('ataque')} ceifa: devolve lua     ${key('colheita')} ${key('condensacao')} ${key('chute')} ${key('marca')} skills     ${key('combinar')} investida     ${key('aparar')} aparar; segurado, guarda\nquem vai bater acende: é a hora de aparar, e o golpe seguinte é o contra-ataque\n${f.place.land ? `${key('mapa')} mapa     ` : ''}o mouse mira; as skills estão na pausa` : '';
   }
   private headline(f: Fight): string {
     return f.stage === 'onda' && f.since < 2 ? `Onda ${f.wave + 1} de ${f.place.waves.length}` : f.stage === 'vencido' && f.since > 1.2 ? 'Andar vencido' : f.stage === 'passagem' && f.since > 1 ? (f.place.climb ? 'A escada abriu' : 'A passagem abriu') : '';

@@ -15,7 +15,7 @@ import { bosqueLand } from '../world/bosque';
 import { cisterna } from '../world/cisterna';
 import { Land } from '../world/land';
 import { density } from '../models/density';
-import { type Orders, PARRY, tallOf } from './rules';
+import { calm, type Orders, PARRY, tallOf } from './rules';
 import { Cinema } from './ui/cinema';
 import { freshTally, Hud } from './ui/hud';
 import { Input } from './ui/input';
@@ -61,6 +61,7 @@ async function start(): Promise<Game> {
   ui.append(hud.root, voice.root);
   hud.resize(skin);
   fight.might = might(journey);
+  fight.flasks = journey.flasks;
   let playing = false, tally = freshTally(), over = false, lens = 0, shape = size().join();
   const sound = new Sound(settings.sound);
   voice.onLetter = () => sound.play('passaItem', 0.5);
@@ -162,7 +163,7 @@ async function start(): Promise<Game> {
   const pause = () => { if (map.open) shutMap(); if (!playing || cinema.busy || menu.now) return; input.menu = true; input.release(); setLens(1); menu.open('pausa'); };
   const menu = new Menu(ui, settings, input, {
     look, apply: applied, sound: (name) => sound.play(name), tally: () => tally, journey, ending: () => (floorOf(game.worlds.id) ? 'O topo é seu' : 'A lua venceu'), resting: () => fight.stage === 'refugio',
-    changed() { saveJourney(journey); fight.might = might(journey); if (fight.stage === 'refugio') fight.hero.life = fight.might.life; else fight.hero.life = Math.min(fight.hero.life, fight.might.life); },
+    changed() { saveJourney(journey); fight.might = might(journey); fight.flasks = journey.flasks; if (fight.stage === 'refugio') fight.hero.life = fight.might.life; else fight.hero.life = Math.min(fight.hero.life, fight.might.life); },
     where() { const r = cardOf(game.worlds.id), { stage, wave: n, place } = fight; return `${r.name}  ·  ${fight.boss ? fight.boss.guard.name : stage === 'onda' || stage === 'pausa' ? `onda ${n + 1} de ${place.waves.length}` : stage === 'passagem' ? 'a passagem está aberta' : stage === 'refugio' ? 'ninguém luta aqui' : 'a caminho'}`; },
     hero: () => game.spot(facing ?? undefined), body: () => game.body(), show: (item, x, y) => game.showcase(item, x, y),
     start(id) { void cinema.cross(LOOKS[id], () => { tally = freshTally(); enter(id); }); },
@@ -243,6 +244,7 @@ async function start(): Promise<Game> {
         // Vencer um andar abre o seguinte, mesmo que ele não suba agora.
         else if (e.type === 'vitoria') { const n = floorOf(game.worlds.id); if (n) { journey.floor = Math.min(FLOORS.length, Math.max(journey.floor, n + 1)); if (n === FLOORS.length) journey.crowned = true; saveJourney(journey); } }
         // Guardado a cada queda: fechar a página no meio da luta não perde nada.
+        else if (e.type === 'bebeu') { journey.flasks = fight.flasks; saveJourney(journey); }
         else if (e.type === 'coleta') { for (const d of e.drops) { journey.coins += d.coins; journey.sparks += d.sparks; if (d.loot) journey.bag[d.loot] += d.count; } saveJourney(journey); }
       }
       for (const l of later) l.t -= part;
@@ -251,7 +253,7 @@ async function start(): Promise<Game> {
       for (const l of due) l.run();
       explorer.update(part, fight);
       for (const name of game.worlds.now.heard?.splice(0) ?? []) sound.play(name);
-      first = { x: first.x, z: first.z, holding: first.holding, keep: first.keep, guard: first.guard, look: first.look };
+      first = { x: first.x, z: first.z, holding: first.holding, keep: first.keep, guard: first.guard, brace: first.brace, look: first.look };
       dt -= part;
       if (!climbing) game.follow(part);
       if (fight.stage !== 'vitoria' && fight.stage !== 'derrota') tally.time += part;
@@ -300,8 +302,9 @@ async function start(): Promise<Game> {
       cinema.paint(now, part);
       for (const c of [skin.veil, skin.fine, skin.top]) c.flush();
       if (map.open) map.paint(skin.time, whereOnMap()?.at ?? fight.hero);
-      // A postura só aparece em quem já apanhou, e perto o bastante para se ler.
-      hud.foes = fight.foes.filter((f) => f.state !== 'morto' && f.state !== 'nasce' && (f.posture > 1 || f.hunt > 0 || f.open > PARRY.daze)).slice(0, 10).map((f) => { const [x, y] = game.spot(f, f.y + tallOf(f.kind) + 0.22); return { x, y, k: Math.min(1, f.posture / fight.holds(f)), open: f.open > PARRY.daze, hunt: f.hunt > 0 }; });
+      // Vida e postura de quem está na briga; quem só espera no posto não mostra nada até ser visto ou apanhar.
+      const near = (f: { x: number; z: number }) => Math.hypot(f.x - fight.hero.x, f.z - fight.hero.z);
+      hud.foes = fight.foes.filter((f) => f.state !== 'morto' && f.state !== 'nasce' && !calm(f)).sort((a, b) => near(a) - near(b)).slice(0, 14).map((f) => { const [x, y] = game.spot(f, f.y + tallOf(f.kind) + 0.22); return { id: f.id, x, y, life: Math.min(1, Math.max(0, f.life / f.most)), k: Math.min(1, f.posture / fight.holds(f)), open: f.open > PARRY.daze, hunt: f.hunt > 0, big: f.kind === 'bruto' }; });
       if (playing && !menu.now && !map.open) hud.paint(skin.time, (c) => spoils.paint(c, game.flame()));
     }
     hud.root.classList.toggle('fora', !playing || !!menu.now || map.open || cinema.wide);

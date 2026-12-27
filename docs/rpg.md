@@ -15,29 +15,38 @@ O rumo decidido. **Só está no jogo o que diz que está.** Os números são pon
 
 ## Golpes da foice
 
-**No jogo.** Regras e números em `src/game/skills.ts`; testes em `tests/unit/skills.test.ts`, que jogam a rotação e cobram as doze voltas do relógio.
+**No jogo.** Regras e números em `src/game/skills.ts`; testes em `tests/unit/skills.test.ts`, que jogam a rotação nas 120 ordens possíveis das cinco skills da volta curta.
 
 | Comando | Golpe | Dura (s) | Recarga (s) | Lua |
 |---|---|---|---|---|
 | Esquerdo | Ceifa, a sequência básica | 0,24 cada | 0 | devolve 5 por corte |
-| Shift + esquerdo | Encalço: avança até o alvo e corta | 0,4 | 6 | 6 |
-| F | Chute Ruptor: cancela e interrompe | 0,3 | 3 | devolve 10 |
-| Shift + F | Preamar: ergue do chão quem estiver perto | 0,55 | 10 | 14 |
-| E | Condensação: explode; em quem está no ar, esmaga | 0,45 | 6 | 16 |
-| Q | Colheita: gira avançando | 1,0 | 8 | 14 |
-| Direito durante Q | Colheita Reversa: o giro de volta | 0,65 | 8 | 12 |
-| Shift + Q | Caça às Bruxas: carrega 1,5 s sem ser interrompido | 1,8 | 12 | 24 |
-| R | Marca da Caçada: projétil que baixa a resistência | 0,35 | 12 | 8 |
+| Shift + esquerdo | Encalço: avança até o alvo e corta | 0,4 | 3,5 | 5 |
+| F | Chute Ruptor: cancela e interrompe | 0,3 | 1,75 | devolve 6 |
+| Shift + F | Preamar: ergue do chão quem estiver perto | 0,55 | 3,5 | 9 |
+| E | Condensação: explode; em quem está no ar, esmaga | 0,45 | 3,5 | 10 |
+| Q | Colheita: gira avançando 4,4 m, empurrando os leves; o mouse conduz | 1,0 | 3,5 | 9 |
+| Direito durante Q | Colheita Reversa: o giro de volta | 0,65 | 3,5 | 7 |
+| Shift + Q | Caça às Bruxas: encolhe com a mão na lâmina 1,5 s, sem ser interrompido, e corta deitado, em leque | 1,8 | 5 | 16 |
+| R | Marca da Caçada: projétil que baixa a resistência | 0,35 | 5 | 5 |
+| Shift sozinho, ou Espaço | Investida | 0,23 | três seguidas, 1 s | 0 |
+| 1 | Frasco de luar: +60 de lua, no meio de qualquer golpe | 0 | 8 | |
 
-Jogada nas regras, a volta fecha em 12,1 s, rende 2,2 vezes o que rende só cortar, e a lua chega a 5 de 100 no pior momento.
-
+- **A volta.** As cinco da volta curta têm a mesma recarga. Assim cada uma volta na ordem e no espaço em que saiu, seja qual for a ordem de quem joga. Antes
+  as recargas eram 6, 3, 10, 6 e 8 s, e numa gravação de jogo real as cinco saíam em 2,5 s para depois faltar de 8 a 10 s. Medido com jogador simulado
+  nas 120 ordens: a volta caiu de 9,2 para 3,6 s, e o tempo parado à espera de recarga, de 71% para 26%, que são os dois ou três cortes que devolvem lua. A
+  volta inteira, com Marca e Caça, dura 5,1 s e emenda sem espera.
+- **A lua é o limite.** Cheia, paga a volta curta por uns vinte segundos contra um inimigo só, e mais no meio de muitos. Depois é cortar ou beber. Frascos custam
+  12 moedas, com Noa, no Refúgio; quem começa leva três, e cabem trinta.
+- **Shift faz duas coisas.** Um toque é a investida; segurado enquanto se anda, também, depois de 0,12 s; com outra tecla, é a skill. Se um golpe chega nesse
+  instante de dúvida, a investida sai sozinha, na hora exata.
 - **Cancelamentos.** Cada skill diz quando solta (`next`) e quem pode cortá-la antes (`YIELD`). O chute corta a volta de quase todas; a Condensação entra
-  mais cedo na Preamar. Ninguém corta a preparação. O pedido espera 0,25 s pela vez.
+  mais cedo na Preamar. Ninguém corta a preparação. O pedido espera meio segundo pela vez.
 - **Postura.** Cada inimigo tem uma, que enche com os golpes e esvazia se ele ficar 2,4 s sem apanhar. Quebrada, ele fica aberto por 2,3 s e leva 35% a mais.
   Corte comum não para um golpe que já vai no meio: para isso há o chute, o aparo ou sair da frente.
 - **Guarda.** O mesmo botão de aparar, segurado. O que vem da frente fere igual e não interrompe; custa 6 de lua por golpe. Dos lados, não vale.
 - **Inimigos.** Cada um tem um lugar em volta do herói, e só um fica na frente. O lanceiro recua de quem encosta. Quem é pesado larga o descanso para
-  punir a Caça às Bruxas, e não sobe com a Preamar. Ferem 30% mais que antes.
+  punir a Caça às Bruxas, e não sobe com a Preamar. Têm 25% mais vida e ferem 75%
+  mais que antes das nove skills. Quem acabou de cair de uma Preamar sobe menos na seguinte, por sete segundos.
 
 ### O combate de antes
 

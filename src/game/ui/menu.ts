@@ -1,5 +1,5 @@
 /** Os menus: título, capítulos, opções, controles, pausa e fim. Cada tela é uma lista de linhas; teclado, mouse e controle andam nela do mesmo jeito. */
-import { BASIC, GUARD, type Move, MOVES } from '../skills';
+import { BASIC, FLASK, GUARD, type Move, MOVES } from '../skills';
 import { FOLK, type NeighborId } from '../folk';
 import { type Graphics, PROFILES, type Quality } from '../graphics';
 import type { Journey } from '../journey';
@@ -60,10 +60,10 @@ const QUALITIES: readonly Quality[] = ['leve', 'equilibrado', 'cinema'];
 const LETTERS: readonly (readonly [name: string, scale: number, fine: boolean])[] = [['finas', 1, true], ['pequenas', 1, false], ['médias', 0.75, false], ['grandes', 0.6, false]];
 const ACTIONS: readonly (readonly [Action, string, string])[] = [
   ['cima', 'Andar para cima', 'Alavanca esquerda'], ['baixo', 'Andar para baixo', 'Alavanca esquerda'], ['esquerda', 'Andar para a esquerda', 'Alavanca esquerda'], ['direita', 'Andar para a direita', 'Alavanca esquerda'],
-  ...([['ataque', 'Ataque normal'], ['investida', 'Investida'], ['combinar', 'Combinar: segure com outra tecla'], ['aparar', 'Aparar e guardar'], ['colheita', 'Colheita'], ['condensacao', 'Condensação'], ['chute', 'Chute Ruptor'], ['marca', 'Marca da Caçada']] as const).map(([a, name]) => [a, name, PAD[a][1]] as const),
+  ...([['ataque', 'Ataque normal'], ['investida', 'Investida'], ['combinar', 'Investida; com outra tecla, combina'], ['aparar', 'Aparar e guardar'], ['colheita', 'Colheita'], ['condensacao', 'Condensação'], ['chute', 'Chute Ruptor'], ['marca', 'Marca da Caçada'], ['frasco', 'Beber um frasco de luar']] as const).map(([a, name]) => [a, name, PAD[a][1]] as const),
   ['coletar', 'Colher com a lanterna', PAD.coletar[1]], ['equipamento', 'Equipamento', PAD.equipamento[1]], ['mapa', 'Mapa', PAD.mapa[1]], ['falar', 'Falar', PAD.falar[1]], ['camera', 'Câmera: segure e gire a roda do mouse', PAD.camera[1]], ['pausa', 'Pausa', 'Menu'],
 ];
-const PRESS = { L: 'ataque', s: 'combinar', I: 'investida', A: 'aparar', Q: 'colheita', E: 'condensacao', F: 'chute', R: 'marca' } as const satisfies Record<string, Action>;
+const PRESS = { L: 'ataque', s: 'combinar', I: 'investida', A: 'aparar', Q: 'colheita', E: 'condensacao', F: 'chute', R: 'marca', '1': 'frasco' } as const satisfies Record<string, Action>;
 /** O que não é botão. */
 const WAYS = { d: 'no meio', g: 'segurar' } as const;
 const price = (m: Move): string => { const { cost, rest } = MOVES[m]; return [cost ? `Gasta ${cost} de lua` : '', rest ? `${cost ? 'v' : 'V'}olta em ${rest} segundos` : ''].filter(Boolean).join(' e ') + '.'; };
@@ -76,21 +76,22 @@ const COMBOS: readonly (readonly [keys: string, name: string, about: string])[] 
   ['E', 'Condensação', `Encolhe e explode. Quem está no ar é esmagado no chão, com o dobro do dano. Do quinto inimigo em diante, fere metade. ${price('condensacao')}`],
   ['Q', 'Colheita', `Gira avançando, com cinco cortes. ${price('colheita')}`],
   ['QdA', 'Colheita Reversa', `Só de dentro da Colheita: volta girando e traz os inimigos junto. ${price('reversa')}`],
-  ['s+Q', 'Caça às Bruxas', `Um segundo e meio enchendo a lâmina, sem que nada o interrompa, e um corte numa faixa inteira à frente. Apanhando, a vida desce igual. ${price('caca')}`],
+  ['s+Q', 'Caça às Bruxas', `Encolhe-se com a mão na lâmina, juntando luz por um segundo e meio, sem que nada o interrompa; e solta um corte deitado em tudo o que houver à frente. Apanhando, a vida desce igual. ${price('caca')}`],
   ['R', 'Marca da Caçada', `Um tiro que enfraquece por ${MOVES.marca.time} segundos: o alvo leva um quarto a mais de dano, e a postura dele quebra mais depressa. ${price('marca')}`],
   ['A', 'Aparar', 'Na hora em que o inimigo acende: desvia o golpe e abre a guarda dele. O corte seguinte é o contra-ataque.'],
   ['gA', 'Guarda', `O que vem da frente fere igual, mas não o interrompe. Cada golpe custa ${GUARD.cost} de lua. Dos lados e das costas, não vale.`],
-  ['Rs+Ls+FE', 'Rotação: ar', 'Enfraquece, chega, ergue e esmaga.'],
-  ['LFQA', 'Rotação: grupo', 'O chute corta a volta do golpe, e a Colheita vai e volta por dentro do grupo.'],
-  ['Rs+FEs+Q', 'Rotação: impacto', 'Enfraquece, ergue, esmaga e fecha com a Caça. Tudo volta em doze segundos: encha a lua com os cortes e recomece.'],
+  ['1', 'Frasco de luar', `Devolve ${FLASK.moon} de lua na hora, no meio de qualquer golpe. O próximo, só ${FLASK.rest} segundos depois. Noa vende no Refúgio.`],
+  ['s+LFs+FEQA', 'Volta curta', 'Chega, corta a guarda, ergue, esmaga e gira. As cinco têm a mesma recarga: quando a última acaba, a primeira já voltou. Vale em qualquer ordem.'],
+  ['Rs+LFs+FEQAs+Q', 'Volta inteira', 'A Marca abre e a Caça fecha. Emenda na próxima sem esperar; quem acaba é a lua: encha com os cortes, ou beba.'],
 ];
 const ABOUT: Partial<Record<Action, string>> = {
   ataque: `Cinco cortes em sequência. Cada um que acerta devolve ${BASIC.moon} de lua. Com a tecla de combinar, é o Encalço.`,
-  investida: 'Três seguidas, depois recarrega. Sair na hora exata de um golpe deixa o mundo lento, devolve a investida e enche a lua.',
-  combinar: 'Não faz nada sozinha. Apertada, troca três teclas: o ataque vira Encalço, o Chute vira Preamar e a Colheita vira Caça às Bruxas.',
+  investida: 'Também sai com a tecla de combinar, sozinha. Três seguidas, depois recarrega. Sair na hora exata de um golpe deixa o mundo lento, devolve a investida e enche a lua.',
+  combinar: 'Sozinha, é a investida: um toque, ou segurada andando. Junto com outra, troca três teclas: o ataque vira Encalço, o Chute vira Preamar e a Colheita vira Caça às Bruxas.',
   aparar: 'Um toque na hora em que o inimigo acende desvia o golpe e abre a guarda dele. Segurado, é a guarda: o que vem da frente não interrompe. No meio da Colheita, é o giro de volta.',
   colheita: `Gira avançando, com cinco cortes. ${price('colheita')} Com a tecla de combinar, é a Caça às Bruxas.`, condensacao: `Encolhe e explode; quem está no ar é esmagado. ${price('condensacao')}`,
   chute: `Corta a volta dos golpes e interrompe quem ia bater. ${price('chute')} Com a tecla de combinar, é a Preamar.`, marca: `Enfraquece um inimigo por ${MOVES.marca.time} segundos. ${price('marca')}`,
+  frasco: `Devolve ${FLASK.moon} de lua na hora, no meio de qualquer golpe. O próximo, só ${FLASK.rest} segundos depois. Noa vende no Refúgio.`,
   coletar: 'O que os caídos deixam fica no chão, com o nome em cima. Perto deles, a lanterna puxa tudo de uma vez.',
   camera: 'Com ela apertada, a roda do mouse aproxima e afasta. A distância fica guardada; em Opções também dá para mexer.',
   falar: 'Conversa, entra por uma porta, senta para descansar, colhe um dom. O que dá para fazer aparece embaixo.',
@@ -240,7 +241,7 @@ export class Menu {
       case 'torre': return towerRows(desk, (n) => host.start(FLOORS[n - 1]!.id));
       case 'opcoes': return this.options();
       case 'controles': return [
-        ...ACTIONS.flatMap(([a, label, pad]): Row[] => [...(a === 'ataque' ? [{ name: 'Mirar', about: 'Golpes, carga e magias vão para onde o cursor aponta. Quem ataca pelo teclado mira para onde anda.\nNo controle: Alavanca direita.', value: () => '<span class="tecla">Mouse</span>' }] : []), ({ name: label, about: `${ABOUT[a] ?? ''}${ABOUT[a] ? '\n' : ''}No controle: ${pad}.`, value: () => settings.keys[a].map((k) => `<span class="tecla">${keyName(k)}</span>`).join(''), go: () => { void this.listen(a); } })]),
+        ...ACTIONS.flatMap(([a, label, pad]): Row[] => [...(a === 'ataque' ? [{ name: 'Mirar', about: 'Golpes e skills vão para onde o cursor aponta. Quem ataca pelo teclado mira para onde anda.\nNo controle: Alavanca direita.', value: () => '<span class="tecla">Mouse</span>' }] : []), ({ name: label, about: `${ABOUT[a] ?? ''}${ABOUT[a] ? '\n' : ''}No controle: ${pad}.`, value: () => settings.keys[a].map((k) => `<span class="tecla">${keyName(k)}</span>`).join(''), go: () => { void this.listen(a); } })]),
         { name: 'Restaurar o padrão', about: 'Volta todas as teclas ao que eram.', value: () => '', go: () => { for (const [a] of ACTIONS) settings.keys[a] = [...DEFAULT_KEYS[a]]; save(settings); this.refresh(); } }];
     }
   }
@@ -263,7 +264,7 @@ export class Menu {
       turn: (d) => { const v = Math.round(Math.min(1, Math.max(0, settings.sound[key] + d * 0.1)) * 10) / 10; if (v !== settings.sound[key]) { settings.sound[key] = v; done(); } },
     });
     return [
-      loud('Efeitos', 'efeitos', 'Golpes, magias, passos e tudo o que acontece na luta.'), loud('Música', 'musica', 'Cada lugar tem a sua, e ela aperta quando a luta começa.'), loud('Ambiente', 'ambiente', 'A chuva, o vento, a água e o fogo de cada lugar.'),
+      loud('Efeitos', 'efeitos', 'Golpes, skills, passos e tudo o que acontece na luta.'), loud('Música', 'musica', 'Cada lugar tem a sua, e ela aperta quando a luta começa.'), loud('Ambiente', 'ambiente', 'A chuva, o vento, a água e o fogo de cada lugar.'),
       { name: 'Qualidade', about: 'Leve tira os efeitos de lente e de luz. Cinema liga todos.\nMexer em qualquer linha abaixo faz a sua própria.', value: () => arrows(settings.quality), turn: quality, go: () => quality(1) },
       { name: 'Tamanho das letras', about: 'Letras maiores desenham menos caracteres por quadro: a imagem fica mais simples, e o jogo, mais leve.', value: () => arrows(LETTERS[letter()]![0]), turn: size, go: () => size(1) },
       slide('Letras misturadas', 'mix', 'Ao longe, quatro células viram uma letra só, maior. Perto do herói a grade continua fina.'),

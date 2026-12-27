@@ -2,7 +2,7 @@
  * O que o herói junta e em que se torna: moedas, despojos, amuletos, anéis, armaduras, encaixes da foice, nível e poderes.
  * Só contas, sem tela e sem combate: quem luta lê `might`, e quem vende chama `buy`, `sell` e `wear`.
  */
-import { type Move, MOVE_NAMES } from './skills';
+import { FLASK, type Move, MOVE_NAMES } from './skills';
 import type { FoeKind } from './place';
 import type { Spell } from './rules';
 
@@ -40,9 +40,9 @@ export interface Gift {
   /** Lua ganha por acerto e por inimigo caído. */ moon?: number;
   /** Vida que volta a cada inimigo caído. */ thirst?: number;
   /** Dano do contra-ataque. */ riposte?: number;
-  /** Dano das magias. */ magic?: number;
+  /** Dano das skills. */ magic?: number;
   /** Investidas emendadas a mais. */ links?: number;
-  /** Dano dos golpes carregados e pesados. */ heavy?: number;
+  /** Quanto as skills batem a mais na postura. */ heavy?: number;
 }
 export interface Item extends Gift { id: string; kind: Kind; name: string; about: string; price: number; /** Despojos que o artesão pede, além das moedas. */ needs?: Partial<Record<Loot, number>> }
 export const ITEMS = [
@@ -59,8 +59,8 @@ export const ITEMS = [
   { id: 'sede', kind: 'encaixe', name: 'Sede', about: 'Cada caído devolve um pouco de vida.', price: 170, needs: { presa: 4 }, thirst: 4 },
   { id: 'mare', kind: 'encaixe', name: 'Maré', about: 'A lua enche mais depressa a cada golpe.', price: 180, needs: { retalho: 4, ponta: 2 }, moon: 0.4 },
   { id: 'vendaval', kind: 'encaixe', name: 'Vendaval', about: 'Mais uma investida antes do descanso.', price: 260, needs: { placa: 3 }, links: 1 },
-  { id: 'bigorna', kind: 'encaixe', name: 'Bigorna', about: 'O que é pesado fica mais pesado.', price: 240, needs: { placa: 4 }, heavy: 0.3 },
-  { id: 'zenite', kind: 'encaixe', name: 'Zênite', about: 'As magias queimam mais forte.', price: 320, needs: { selo: 2 }, magic: 0.3 },
+  { id: 'bigorna', kind: 'encaixe', name: 'Bigorna', about: 'A guarda deles se parte antes.', price: 240, needs: { placa: 4 }, heavy: 0.3 },
+  { id: 'zenite', kind: 'encaixe', name: 'Zênite', about: 'As skills queimam mais forte.', price: 320, needs: { selo: 2 }, magic: 0.3 },
 ] as const satisfies readonly Item[];
 export type ItemId = (typeof ITEMS)[number]['id'];
 export const itemOf = (id: ItemId): Item => ITEMS.find((i) => i.id === id)!;
@@ -91,6 +91,8 @@ export interface Journey {
   bag: Record<Loot, number>;
   owned: ItemId[];
   worn: ItemId[];
+  /** Frascos de luar que leva com ele. */
+  flasks: number;
   /** O andar mais alto da torre que já se abriu, a partir de 1. */
   floor: number;
   /** O topo da torre já caiu. */
@@ -110,7 +112,7 @@ export interface Journey {
   spot: { id: string; x: number; z: number; heading: number } | null;
 }
 const each = <K extends string, V>(keys: readonly K[], v: V) => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, V>;
-export const freshJourney = (): Journey => ({ coins: 0, sparks: 0, level: 1, skills: each(ALL_SKILLS, 1), bag: each(LOOTS, 0), owned: [], worn: [], floor: 1, crowned: false, chests: [], gifts: [], heard: [], seen: [], found: [], goal: null, spot: null });
+export const freshJourney = (): Journey => ({ coins: 0, sparks: 0, level: 1, skills: each(ALL_SKILLS, 1), bag: each(LOOTS, 0), owned: [], worn: [], flasks: FLASK.start, floor: 1, crowned: false, chests: [], gifts: [], heard: [], seen: [], found: [], goal: null, spot: null });
 /** O que cada dom dá a quem o carrega, além de fazer os caídos renderem mais. */
 export const GIFTS: Readonly<Record<string, { readonly name: string; readonly about: string; readonly life?: number; readonly moon?: number; readonly power?: number }>> = {
   bosque: { name: 'Outono', about: 'vida +20', life: 20 }, chuva: { name: 'Chuva', about: 'a lua enche 20% mais depressa', moon: 0.2 }, neve: { name: 'Calor', about: 'golpes 10% mais fortes', power: 0.1 },
@@ -164,6 +166,14 @@ export function buy(j: Journey, id: ItemId): boolean {
   j.owned.push(id);
   // Com lugar sobrando, já sai vestido.
   if (wornOf(j, kind).length < SLOTS[kind]) j.worn.push(id);
+  return true;
+}
+/** Compra `n` frascos de luar, ou nenhum se faltar moeda ou lugar. */
+export function buyFlasks(j: Journey, n: number): boolean {
+  const price = n * FLASK.price;
+  if (j.coins < price || j.flasks + n > FLASK.most) return false;
+  j.coins -= price;
+  j.flasks += n;
   return true;
 }
 /** Vende até `n` de um despojo e devolve as moedas ganhas. */
@@ -256,6 +266,7 @@ export function restoreJourney(text: string | null): Journey {
     const old = JSON.parse(text ?? '{}') as Partial<Journey>, whole = (v: unknown, low: number, high: number, or: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(high, Math.max(low, Math.floor(v))) : or);
     j.coins = whole(old.coins, 0, 1e7, 0);
     j.sparks = whole(old.sparks, 0, 1e7, 0);
+    j.flasks = whole(old.flasks, 0, FLASK.most, FLASK.start);
     j.level = whole(old.level, 1, TOP_LEVEL, 1);
     j.floor = whole(old.floor, 1, 10, 1);
     j.crowned = old.crowned === true;
