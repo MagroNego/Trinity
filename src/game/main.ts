@@ -65,7 +65,9 @@ async function start(): Promise<Game> {
   fight.might = might(journey);
   fight.flasks = journey.flasks;
   fight.lantern = settings.lantern;
-  let playing = false, tally = freshTally(), over = false, lens = 0, shape = size().join();
+  let playing = false, tally = freshTally(), over = false, lens = 0;
+  // Vazio de propósito: a primeira conta sempre acerta o tamanho, mesmo que a janela tenha mudado enquanto tudo carregava.
+  let shape = '';
   const sound = new Sound(settings.sound);
   voice.onLetter = () => sound.play('passaItem', 0.5);
   const explorer = new Explorer(journey, (lines) => voice.say(lines), () => saveJourney(journey));
