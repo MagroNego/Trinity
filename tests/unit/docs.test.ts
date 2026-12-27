@@ -134,3 +134,9 @@ declare const direction: Vector3, right: number, up: number, speed: number, dt: 
     expect(errors).toBe('');
   }, 60_000);
 });
+
+it('o estilo da tela de carregamento não vale fora dela: ele fica na página o jogo inteiro', () => {
+  const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8'), css = html.slice(html.indexOf('<style>') + 7, html.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '').replace(/@media[^{]*\{/g, '');
+  const loose = [...css.matchAll(/([^{}]+)\{[^{}]*\}/g)].flatMap((m) => m[1]!.split(',')).map((x) => x.trim()).filter((x) => x && !x.startsWith('#boot') && !/^(html|body)$/.test(x));
+  expect(loose).toEqual([]);
+});
