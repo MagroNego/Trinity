@@ -17,7 +17,7 @@ import { bosqueLand } from '../world/bosque';
 import { cisterna } from '../world/cisterna';
 import { Land } from '../world/land';
 import { density } from '../models/density';
-import { calm, type Orders, PARRY, tallOf } from './rules';
+import { calm, isWolf, type Orders, PARRY, tallOf } from './rules';
 import { Cinema } from './ui/cinema';
 import { freshTally, Hud } from './ui/hud';
 import { Input } from './ui/input';
@@ -71,6 +71,7 @@ async function start(): Promise<Game> {
   // Vazio de propósito: a primeira conta sempre acerta o tamanho, mesmo que a janela tenha mudado enquanto tudo carregava.
   let shape = '';
   const sound = new Sound(settings.sound);
+  void sound.load();
   voice.onLetter = () => sound.play('passaItem', 0.5);
   const explorer = new Explorer(journey, (lines) => voice.say(lines), () => saveJourney(journey));
   /** O que acontece daqui a pouco, no relógio do jogo. */
@@ -276,7 +277,7 @@ async function start(): Promise<Game> {
       // Na torre por fora é ele quem sobe: a porta lá em cima leva ao andar, e falar pula a subida.
       if (climbing) { if (game.climb(part, first) || first.talk) arrive(); } else game.step(part, first);
       hud.react(fight.events, tally);
-      sound.react(fight.events, side);
+      sound.react(fight.events, side, fight.boss);
       for (const e of fight.events) if (e.type === 'colhe') spoils.gather(e.drops, game.spot, hud.cell);
       for (const e of fight.events) {
         if (e.type === 'chefe') cinema.letterbox(true);
@@ -320,12 +321,14 @@ async function start(): Promise<Game> {
   };
   /** Quanto a luta aperta: o passeio, a onda, o chefe e o chefe em fúria. */
   const tension = () => (!playing || over ? 0 : fight.boss && fight.boss.state !== 'vencida' ? (fight.boss.phase === 2 ? 3 : 2) : fight.fighting || fight.stage === 'onda' ? 1 : 0);
+  /** Se quem ataca é mais bicho do que gente: a música da luta é outra. */
+  const wild = () => { let beasts = 0, all = 0; for (const f of fight.foes) if (f.state !== 'morto' && !calm(f)) { all++; if (isWolf(f.kind)) beasts++; } return beasts * 2 > all; };
   const from = { x: 0, z: 0 };
   const loop = (now: number) => {
     requestAnimationFrame(loop);
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
-    sound.update(dt, tension(), !!menu.now && playing);
+    sound.update(dt, tension(), !!menu.now && playing, { wild: wild(), life: playing ? Math.max(0, fight.hero.life / fight.might.life) : 1 });
     const { hero } = fight, step = Math.hypot(hero.x - from.x, hero.z - from.z);
     // Andando, e não numa investida nem num salto de um lugar a outro.
     if (playing && !hero.act && hero.speed > 0.5 && step < 1) sound.walk(step, hero.speed, side(hero));
@@ -335,10 +338,10 @@ async function start(): Promise<Game> {
     if (playing && !map.open && (!menu.now || over)) play(cinema.busy && fight.stage !== 'travessia' ? 0.001 : dt);
     // Na conversa a praça continua viva atrás da lista.
     else if (map.open) { engine.weather.time += dt; map.frame(dt, engine.weather.time); }
+    else if (playing && menu.now === 'lanterna') { engine.weather.time += dt; game.muse(dt, 0.66); }
     else if (playing && facing) { game.idle(dt); game.approach(facing, dt); }
     else if (!playing) {
       since += dt;
-    else if (playing && menu.now === 'lanterna') { engine.weather.time += dt; game.muse(dt, 0.66); }
       game.idle(dt);
       game.frame(view.x, view.y, view.zoom, dt);
     }
@@ -366,11 +369,11 @@ async function start(): Promise<Game> {
     if (!map.open) guide.update(dt, engine.weather.time, playing && !menu.now && !fight.fighting ? explorer.route(fight) : null, (x, z) => (bosqueLand.wading(x, z) ? bosqueLand.surface ?? 0 : 0));
     hud.toward(way ? `${way.name}${walking ? ', indo sozinho' : ''}` : null, way?.angle, way?.away);
     hud.root.classList.toggle('calmo', fight.stage === 'refugio');
+    hud.tuning = menu.now === 'lanterna';
+    hud.root.classList.toggle('ajuste', hud.tuning);
     document.body.classList.toggle('mira', playing && !menu.now);
     engine.render();
     if (now - shown > 500) {
-    hud.tuning = menu.now === 'lanterna';
-    hud.root.classList.toggle('ajuste', hud.tuning);
       shown = now;
       const f = engine.stats.interval.summary(), g = engine.stats.gpu.samples.summary();
       stats = settings.stats ? `quadro p50 ${f.p50.toFixed(1)}  p95 ${f.p95.toFixed(1)}  p99 ${f.p99.toFixed(1)} ms${g.count ? `\nGPU p50 ${g.p50.toFixed(1)}  p95 ${g.p95.toFixed(1)}  p99 ${g.p99.toFixed(1)} ms` : ''}` : '';

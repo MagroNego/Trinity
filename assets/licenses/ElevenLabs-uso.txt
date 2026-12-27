@@ -1,0 +1,15 @@
+Sons, ambientes e músicas de assets/som/trinity.som
+
+Gerados com o ElevenLabs (Sound Effects v3 e Music v2.5), num plano pago, para este jogo.
+
+O que os termos permitem: usar os sons e as músicas dentro do jogo, com o jogo distribuído ou vendido.
+O que eles não permitem: oferecer os sons ou as músicas soltos, como arquivos, amostras, coleção ou biblioteca,
+nem publicá-los em serviços de streaming.
+
+Por isso eles vão num arquivo só, que apenas o jogo lê, e os originais não estão no repositório.
+Quem copiar este projeto não recebe licença sobre eles: para usá-los noutro lugar, gere os seus.
+
+Termos, lidos em dezembro de 2026:
+  https://elevenlabs.io/terms-of-use
+  https://elevenlabs.io/sound-effects-terms
+  https://elevenlabs.io/music-terms

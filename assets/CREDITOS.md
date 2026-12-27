@@ -8,11 +8,12 @@ Nenhum código, arte ou asset veio de projetos anteriores do autor.
 | `../src/engine/atlas/outlines.json` | JetBrains Mono, pesos 500 e 800 | The JetBrains Mono Project Authors | SIL OFL 1.1 (`licenses/JetBrainsMono-OFL.txt`) | npm `@fontsource/jetbrains-mono` 5.3.1 |
 | `fonts/pirata-one-latin-400.woff2` | Pirata One, subconjunto latino, sem mudança; só na interface | Rodrigo Fuenzalida, Nicolas Massi | SIL OFL 1.1 (`licenses/PirataOne-OFL.txt`) | npm `@fontsource/pirata-one` 6.0.0 |
 | `fonts/jetbrains-mono-latin-500.woff2` | JetBrains Mono, subconjunto latino, sem mudança; textos da interface | The JetBrains Mono Project Authors | SIL OFL 1.1 (`licenses/JetBrainsMono-OFL.txt`) | npm `@fontsource/jetbrains-mono` 5.3.1 |
+| `som/trinity.som` | 51 sons com variações, 8 ambientes e 11 músicas, gerados para o jogo com o ElevenLabs a partir de descrições escritas para ele | ElevenLabs — <https://elevenlabs.io> | termos do ElevenLabs: uso dentro do jogo, nunca soltos (`licenses/ElevenLabs-uso.txt`) | gerado; cada trecho e o número dele estão em `som/receita.json` |
 
-**Modificações.** Humanoide: mantidas só as animações `Idle_Loop`, `Walk_Loop`, `Idle_Torch_Loop`,
+**Modificações.** Som: trechos cortados, nivelados e emendados (`tools/pack-sound.mjs`).  Humanoide: mantidas só as animações `Idle_Loop`, `Walk_Loop`, `Idle_Torch_Loop`,
 `Jog_Fwd_Loop`, `Sprint_Loop`, `Sword_Idle`, `Sword_Attack`, `Hit_Chest` e `Death01`, UVs sem uso removidos (`tools/prepare-models.mjs`). Fonte: contornos dos 94 glifos ASCII convertidos em polígonos (`tools/extract-outlines.mjs`).
 
-**Feito por código.** Árvores, pedras, plantas, tochas, lampiões, cristal, cajado, lago, rio, cachoeira, ponte,
+**Feito por código.** Os passos, a interface, os brilhos de magia e o baque grave dos golpes (`src/game/audio`), que também tocam no lugar das gravações se elas faltarem. Árvores, pedras, plantas, tochas, lampiões, cristal, cajado, lago, rio, cachoeira, ponte,
 folhas, vagalume, arena, foice, machado, armaduras, elmos, capas, penacho, cabelo, golpes e efeitos de magia saem de
 `src/models`, `src/game` e `src/demo/props.ts`; não há modelo de terceiros neles.
 

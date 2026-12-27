@@ -1,0 +1,54 @@
+/**
+ * De que gravações cada som do jogo é feito, e quanto do sintetizado fica por baixo. E de que é feito quem apanha: a mesma foice soa de um jeito
+ * na carne, de outro na placa e de outro na pedra, e é isso que diz, sem olhar para número nenhum, que o golpe entrou.
+ */
+import type { FoeKind } from '../rules';
+import type { SoundName } from './effects';
+
+/** Uma gravação do pacote, quanto dela, e em que altura (1 é como foi gravada). */
+export type Layer = readonly [take: string, gain: number, rate?: number];
+/** `synth` é quanto do som feito na hora toca junto. Sem gravação carregada, ele toca inteiro. */
+export interface Mix { layers: readonly Layer[]; synth: number }
+const mix = (synth: number, ...layers: readonly Layer[]): Mix => ({ synth, layers });
+
+export const MIXES: Readonly<Partial<Record<SoundName, Mix>>> = {
+  corte: mix(0.3, ['ar-leve', 0.9]), corteForte: mix(0.25, ['ar-pesado', 1], ['ar-leve', 0.55, 0.8]),
+  critico: mix(0.3, ['critico', 1]), aparo: mix(0.5, ['aparo', 1]), guarda: mix(0.3, ['bloqueio', 0.9]), investida: mix(0.3, ['investida', 1]),
+  giro: mix(0.12, ['giro', 1]), uivo: mix(0, ['lobo-uiva', 1]), rosna: mix(0, ['lobo-rosna', 1]), gole: mix(0.3, ['frasco', 1]), gela: mix(0.6, ['golpe-gelo', 0.7]),
+  chute: mix(0.3, ['chute', 1]), quebra: mix(0.35, ['quebra', 1]), enche: mix(0.4, ['caca-carrega', 1]), noite: mix(0.3, ['caca-solta', 1.1]), rasteira: mix(0.3, ['rasteira', 1]),
+  arrebenta: mix(0.25, ['preamar', 1]), colapso: mix(0.3, ['condensacao', 1]), crescente: mix(0.5, ['tiro-lua', 0.9]), baque: mix(0.3, ['baque', 1]),
+  ferido: mix(0.4, ['heroi-ferido', 0.9], ['golpe-carne', 0.75, 0.86]), queda: mix(0.4, ['heroi-cai', 1]), morte: mix(0.35), revida: mix(0.6, ['armadura-ataca', 0.7, 1.1]),
+  chefeBate: mix(0.25, ['chefe-bate', 1]), chefePousa: mix(0.3, ['chefe-bate', 1.1, 0.82], ['quebra', 0.4, 0.7]), joelhos: mix(0.6, ['quebra', 0.8, 0.8]),
+  portao: mix(0.1, ['portao', 1]), porta: mix(0.1, ['porta', 1]), passagem: mix(0.45, ['teleporte', 0.9]), acende: mix(0.4, ['fogueira-acende', 1]), compra: mix(0.35, ['moedas', 1]), coleta: mix(0.9, ['moedas', 0.3, 1.15]),
+};
+
+/** Do que alguém é feito, para a lâmina. */
+export type Matter = 'carne' | 'metal' | 'pelo' | 'madeira' | 'pedra' | 'cristal' | 'escama' | 'gelo';
+export interface Body {
+  matter: Matter;
+  /** Uma segunda matéria por baixo da primeira: carne dentro da placa, gelo no pelo. */
+  under?: Layer;
+  /** O que se ouve quando dói, quando cai e quando vai atacar com tudo. */
+  hurt?: Layer; dies?: Layer; roar?: Layer;
+}
+const SOLDIER: Body = { matter: 'carne', hurt: ['armadura-ataca', 0.4, 1.25], dies: ['armadura-cai', 0.9], roar: ['armadura-ataca', 0.8] };
+export const FOE_BODIES: Readonly<Record<FoeKind, Body>> = {
+  guerreiro: SOLDIER, lanceiro: { ...SOLDIER, hurt: ['armadura-ataca', 0.4, 1.4] },
+  bruto: { matter: 'metal', under: ['golpe-carne', 0.5, 0.75], hurt: ['armadura-ataca', 0.55, 0.8], dies: ['armadura-cai', 1.1, 0.8], roar: ['armadura-ataca', 1, 0.72] },
+  lobo: { matter: 'pelo', hurt: ['lobo-rosna', 0.45, 1.25], dies: ['lobo-morre', 0.9], roar: ['lobo-rosna', 0.9] },
+  glacial: { matter: 'pelo', under: ['golpe-gelo', 0.5], hurt: ['lobo-rosna', 0.5, 1.05], dies: ['lobo-morre', 1, 0.86], roar: ['lobo-rosna', 1, 0.86] },
+};
+const LORD: Body = { matter: 'metal', under: ['golpe-carne', 0.5, 0.8], roar: ['armadura-ataca', 1.2, 0.6] };
+/** Os chefes, pelo nome de quem guarda. Quem não está aqui é placa por cima de carne. */
+export const BOSS_BODIES: Readonly<Record<string, Body>> = {
+  valquiria: { ...LORD, hurt: ['valquiria-grita', 0.3, 1.18], dies: ['valquiria-grita', 0.9, 0.8], roar: ['valquiria-grita', 1] },
+  porteiro: { ...LORD, matter: 'pedra' }, tecela: { ...LORD, matter: 'carne', roar: ['druida-canta', 1.2, 1.15] }, forneiro: { ...LORD, roar: ['gigante-ruge', 1, 1.12] },
+  cisterna: { matter: 'escama', under: ['golpe-carne', 0.5, 0.85], hurt: ['atlante-chia', 0.35, 1.2], roar: ['atlante-chia', 1.1, 0.8] }, escriba: { ...LORD, matter: 'madeira', roar: ['druida-canta', 1.2, 0.8] },
+  jardineira: { ...LORD, matter: 'madeira', roar: ['arvore-geme', 1.2, 1.1] }, sineiro: { ...LORD, roar: ['gigante-ruge', 1, 0.9] }, astronoma: { ...LORD, matter: 'cristal', roar: ['druida-canta', 1.2, 1] },
+  rainha: { ...LORD, matter: 'carne', roar: ['valquiria-grita', 1, 0.78] }, arquiteto: { ...LORD, matter: 'pedra', roar: ['gigante-ruge', 1.2, 0.78] },
+};
+export const bossBody = (id: string): Body => BOSS_BODIES[id] ?? LORD;
+
+/** A música gravada de cada lugar; as da luta mudam com quem se enfrenta. Numa sala, vale a do lugar de fora. */
+export const songOf = (place: string): string => (place.startsWith('andar') || place === 'lua' ? 'musica-torre' : ({ vila: 'musica-vila', capela: 'musica-vila', passo: 'musica-passo', mina: 'musica-masmorra', cisterna: 'musica-masmorra', pomar: 'musica-ceu', refugio: 'musica-refugio' } as Record<string, string>)[place] ?? 'musica-bosque');
+export const FIGHT_SONGS = { gente: 'musica-combate', bicho: 'musica-selvagem', chefe: 'musica-chefe', furia: 'musica-furia' } as const;

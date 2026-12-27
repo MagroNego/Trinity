@@ -11,7 +11,7 @@ pomar no ar), mais a vila, o passo de neve, a arena da lua, um refúgio com loja
 de [cores, magia e personagem](docs/cores-e-personagem.md), outra de
 [cachoeira, rio, folhas e montante](docs/agua-folhas-montante.md), a do
 [jogo: foice, arena e valquíria](docs/arena-da-lua.md) e a de
-[lente, mundo, menus, refúgio e torre](docs/mundo-e-menus.md) e [combate, som, torre por fora, salas e programa](docs/mundo-vivo.md). O [mundo aberto](docs/mundo-aberto.md) está em andamento, com a
+[lente, mundo, menus, refúgio e torre](docs/mundo-e-menus.md), [combate, torre por fora, salas e programa](docs/mundo-vivo.md) e [som](docs/som.md). O [mundo aberto](docs/mundo-aberto.md) está em andamento, com a
 [lore](docs/lore.md) que o guia. A meta de 60 FPS em 1080p
 foi medida numa RX 6650 XT, em luta: p50 de 7 a 8 ms, p95 de 9 a 11 ms, p99 de 11 a 17 ms, contra os 16,7 ms da meta.
 
