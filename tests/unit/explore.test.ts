@@ -6,6 +6,7 @@ import { layPlace } from '../../src/game/realms/common';
 import { LAYOUT } from '../../src/game/realms/bosque';
 import { Fight } from '../../src/game/rules';
 import { bosqueLand as land } from '../../src/world/bosque';
+import { CHUNK } from '../../src/world/land';
 
 const setup = () => { const journey = freshJourney(), said: string[] = [], place = layPlace(LAYOUT), fight = new Fight(place.start, 3, place); for (const c of land.camps) fight.woken.add(c.id); const ex = new Explorer(journey, (l) => said.push(...l), () => {}); return { journey, said, fight, ex, at: (id: string) => { const m = land.mark(id); Object.assign(fight.hero, { x: m.x, z: m.z + 1 }); for (let i = 0; i < 20; i++) ex.update(0.05, fight); } }; };
 
@@ -32,14 +33,51 @@ describe('explorar', () => {
     journey.gifts.push('neve');
     expect(ex.task()).toMatch(/Babel/);
   });
-  it('a seta aponta para onde o destino está na tela', () => {
-    const { journey, ex, fight } = setup(), me = land.mark('moinho');
+  it('a seta aponta para a próxima curva do caminho, e a distância é a de quem vai a pé', () => {
+    const { journey, ex, fight } = setup(), me = land.mark('moinho'), to = land.mark('mina');
     Object.assign(fight.hero, { x: me.x, z: me.z });
     journey.goal = 'mina'; // a leste e ao fundo
-    const h = ex.heading(fight)!;
-    expect(Math.cos(h.angle)).toBeGreaterThan(0.7);
-    expect(Math.sin(h.angle)).toBeLessThan(0);
-    expect(h.away).toBeCloseTo(Math.hypot(land.mark('mina').x - me.x, land.mark('mina').z - me.z), 5);
+    const h = ex.heading(fight)!, straight = Math.hypot(to.x - me.x, to.z - me.z), next = ex.route(fight)!.ahead(9), a = land.from(me.x, me.z), b = land.from(next.x, next.z);
+    expect(h.name).toBe(to.name);
+    expect(h.away).toBeGreaterThan(straight * 0.98);
+    expect(h.away).toBeLessThan(straight * 1.6);
+    expect(h.angle).toBeCloseTo(Math.atan2((b.v - a.v) * 0.577, b.u - a.u), 5);
+  });
+  it('os pontos se visitam na ordem em que foram postos, e quem se deixa levar passa por todos sem sair do chão', () => {
+    const { journey, ex, fight } = setup(), said: number[] = [], start = land.at(-6, 36);
+    ex.onPoint = (left) => said.push(left);
+    Object.assign(fight.hero, { x: start.x, z: start.z });
+    journey.pins = [land.at(-9, 52), land.at(-2, 74), land.at(24, 90)].map((p) => { const q = land.stand(p, 0.5); return { x: q.x, z: q.z }; });
+    journey.goal = 'mina';
+    const last = { ...journey.pins[2]! };
+    let t = 0, off = 0;
+    for (; t < 60 && journey.pins.length; t += 1 / 60) {
+      const to = ex.stroll(fight)!;
+      fight.foes.length = 0;
+      fight.update(1 / 60, { ...to, run: true });
+      fight.foes.length = 0;
+      ex.update(1 / 60, fight);
+      const at = land.stand(fight.hero, 0.36);
+      off = Math.max(off, Math.hypot(at.x - fight.hero.x, at.z - fight.hero.z));
+    }
+    expect(said).toEqual([2, 1, 0]);
+    expect(Math.hypot(fight.hero.x - last.x, fight.hero.z - last.z)).toBeLessThan(3);
+    expect(off).toBeLessThan(0.05);
+    expect(t).toBeLessThan(20);
+    // Sem pontos, volta a valer o lugar marcado.
+    expect(ex.target(fight)!.name).toBe(land.mark('mina').name);
+  });
+  it('fogueira acende só de passar perto, uma vez, e a do lago já vem acesa; onde ele já andou antes também conta', () => {
+    const { journey, ex, fight, at } = setup(), lit: string[] = [], far = land.mark('pouso-sul');
+    ex.onFire = (m) => lit.push(m.id);
+    expect([ex.rested(land.mark('pouso-lago')), ex.rested(land.mark('pouso-campo')), ex.rested(far)]).toEqual([true, false, false]);
+    at('pouso-campo');
+    fight.hero.x += 6;
+    for (let i = 0; i < 30; i++) ex.update(0.1, fight);
+    expect(lit).toEqual(['pouso-campo']);
+    expect(ex.rested(land.mark('pouso-campo'))).toBe(true);
+    journey.seen.push(`bosque:${Math.floor(far.x / CHUNK)},${Math.floor(far.z / CHUNK)}`);
+    expect(ex.rested(far)).toBe(true);
   });
   it('cada dom dá a sua força, e o mapa diz qual', () => {
     const { journey, ex } = setup(), base = might(journey);

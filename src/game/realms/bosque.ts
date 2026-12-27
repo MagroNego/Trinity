@@ -30,7 +30,7 @@ export const LAYOUT: Layout = {
   waves: [['guerreiro', 'guerreiro', 'guerreiro'], ['guerreiro', 'lanceiro', 'guerreiro', 'guerreiro', 'guerreiro']],
   more: { land: bosqueLand, camps: bosqueLand.camps, rounds: bosqueLand.rounds, tier: { life: 1.5, harm: 1.4, gain: 1.2, nerve: 1.8 } },
   // O primeiro fica na beira do lago; os outros, ao longo das estradas.
-  rests: [[18.2, 1.3, 0.35], ...BOSQUE.marks.filter((m) => m.kind === 'pouso').map((m, i) => [...m.at, 0.25 - 0.2 * i] as const)],
+  rests: BOSQUE.marks.filter((m) => m.kind === 'pouso').map((m, i) => [...m.at, i ? 0.45 - 0.2 * i : 0.35] as const),
   doors: [['mina', 99, 62.6, 0], ['cisterna', 12, 187.6, 0], ['pomar', -116, 112, 0], ['vila', 94, 314, Math.PI], ['casa', 112.7, 263.5, 0], ['refugio', -128.4, 28.4, Math.PI / 2]],
   folk: [['seco', ...DRY.at], ['arvore', ...spot('arvore')], ['moinho', 36, 107.6]],
 };

@@ -129,23 +129,27 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 /* O rumo do lugar marcado. */
 #hud .rumo { position: absolute; left: 50%; translate: -50% 0; top: 2rem; padding: .2rem 1.2rem; background: rgb(6 9 21 / .7); white-space: nowrap; font-size: 1.05rem; color: var(--claro); opacity: 0; transition: opacity .4s; } #hud .rumo.on { opacity: .95; }
 #hud .rumo b { display: inline-block; font-size: 1.7rem; line-height: 1; margin-right: .9rem; color: var(--lua); vertical-align: -.12em; } #hud .rumo i { font-style: normal; margin-left: .9rem; color: var(--apagado); }
-/* O mapa. */
-.mapa .nomes { position: absolute; inset: 0; }
-.mapa .lugar { position: absolute; left: 0; top: 0; padding: 0 .6rem; white-space: nowrap; font-size: 1.12rem; line-height: 1.45; color: #e6ebf8; background: rgb(6 9 21 / .82); cursor: pointer; } .mapa .lugar.on { color: #fff; background: rgb(30 46 108 / .95); } .mapa .lugar.alvo::before, .mapa .ponto.alvo b::before { content: "* "; color: var(--ouro); }
-/* Pouso só diz o nome quando escolhido: a lista já tem todos. */
-.mapa .lugar.pouso { visibility: hidden; font-size: 1rem; } .mapa .lugar.pouso.on { visibility: visible; }
-.mapa h1.gotica { position: absolute; left: 3.4rem; top: 2rem; font-size: 5.6rem; margin: 0; color: #fff; }
-.mapa .tarefa { position: absolute; left: 4.2rem; top: 9.6rem; width: 26rem; line-height: 1.5; color: #f0dcae; }
-.mapa .ponto.acesa b { color: #ffd38a; } .mapa .ponto.acesa i { display: block !important; color: #c9a56a !important; }
-.mapa .lugares { position: absolute; left: 3.4rem; top: 15.6rem; width: 27rem; } .mapa .ponto { display: grid; grid-template-columns: auto minmax(0, 1fr) 4.6rem; align-items: baseline; column-gap: .9rem; padding: .34rem .8rem; cursor: pointer; color: #c9d2ea; line-height: 1.35; } .mapa .ponto b { font-weight: 500; font-size: 1.16rem; } .mapa .ponto b { white-space: nowrap; } .mapa .ponto i { font-style: normal; font-size: .86rem; color: var(--apagado); white-space: nowrap; overflow: hidden; } .mapa .ponto em { grid-column: 3; grid-row: 1; font-style: normal; text-align: right; color: var(--lugar); }
-.mapa .ponto.on { background: rgb(30 46 108 / .8); color: #fff; } .mapa .ponto.on i, .mapa .ponto.on em { color: #c4d3ff; } .mapa .ponto.vila b { color: #ffcf8a; } .mapa .ponto.torre b { color: #ffb98f; } .mapa .ponto.masmorra b { color: #f0968a; }
-.mapa .ponto.pouso { padding: .18rem .8rem; } .mapa .ponto.pouso i { display: none; } .mapa .ponto.pouso b { font-size: 1rem; }
-.mapa .dons { position: absolute; left: 4.2rem; bottom: 8.6rem; white-space: pre; line-height: 1.6; color: #b9ccff; }
-.mapa .legenda { position: absolute; left: 4.2rem; bottom: 2.4rem; white-space: pre; line-height: 1.7; color: var(--apagado); }
+/* O mapa: a maquete ao fundo, a lista à esquerda, o cartão do lugar embaixo à direita. */
+.mapa { cursor: crosshair; touch-action: none; } .mapa.aponta { cursor: pointer; } .mapa.leva { cursor: grabbing; }
+.mapa .nevoa { position: absolute; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; }
+.mapa .folha { pointer-events: none; }
+.mapa .margem { position: absolute; inset: 0 auto 0 0; width: 40rem; background: linear-gradient(90deg, rgb(6 9 21 / .96) 0 58%, rgb(6 9 21 / 0)); pointer-events: none; }
+.mapa .nomes { position: absolute; inset: 0; pointer-events: none; }
+.mapa .lugar { position: absolute; left: 0; top: 0; padding: 0 .55rem; white-space: nowrap; font-size: 1.02rem; line-height: 1.4; color: #e6ebf8; background: rgb(6 9 21 / .8); transition: opacity .18s; } .mapa .lugar.on { color: #fff; background: rgb(30 46 108 / .95); } .mapa .lugar.alvo::before, .mapa .ponto.alvo b::before { content: "* "; color: var(--ouro); }
+.mapa .lugar.pouso { color: #bcd3ff; }
+.mapa .pino { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; min-width: 1.5rem; padding: 0 .35rem; line-height: 1.5rem; text-align: center; font-weight: 600; color: #1a1408; background: var(--ouro); } .mapa .pino::after { content: ""; position: absolute; left: calc(50% - 1px); top: 100%; width: 2px; height: .8rem; background: var(--ouro); } .mapa .pino { margin-top: -.8rem; }
+.mapa h1.gotica { position: absolute; left: 3.4rem; top: 2rem; font-size: 5.2rem; margin: 0; color: #fff; pointer-events: none; }
+.mapa .tarefa { position: absolute; left: 3.8rem; top: 9rem; width: 25rem; line-height: 1.5; color: #f0dcae; pointer-events: none; }
+.mapa .lugares { position: absolute; left: 3rem; top: 15.4rem; bottom: 5.4rem; width: 25.4rem; overflow: hidden auto; scrollbar-width: none; }
+.mapa .lugares h2 { margin: .9rem 0 .35rem .8rem; font: inherit; font-size: .86rem; letter-spacing: .18em; text-transform: uppercase; color: var(--apagado); } .mapa .lugares h2:first-child { margin-top: 0; } .mapa .falta { margin: .2rem .8rem 0; font-size: .9rem; color: #7f8cb8; }
+.mapa .ponto { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: .9rem; padding: .2rem .8rem; cursor: pointer; color: #c9d2ea; line-height: 1.4; } .mapa .ponto b { font-weight: 500; font-size: 1.08rem; white-space: nowrap; } .mapa .ponto em { font-style: normal; font-size: .95rem; color: var(--apagado); }
+.mapa .ponto.on { background: rgb(30 46 108 / .8); color: #fff; } .mapa .ponto.on em { color: #c4d3ff; } .mapa .ponto.pouso b { color: #bcd3ff; } .mapa .ponto.vila b { color: #ffcf8a; } .mapa .ponto.torre b { color: #ffb98f; } .mapa .ponto.masmorra b { color: #f0968a; }
+.mapa .cartao { position: absolute; right: 2.6rem; bottom: 5rem; width: 25rem; padding: 1.1rem 1.5rem 1.3rem; background: rgb(6 9 21 / .9); border: 1px solid rgb(150 170 226 / .3); cursor: default; }
+.mapa .cartao span { display: block; } .mapa .cartao .nome { font-size: 2.3rem; line-height: 1.1; color: #fff; } .mapa .cartao .tipo { margin-top: .2rem; color: var(--apagado); } .mapa .cartao .porque { margin-top: .5rem; color: #ffb27a; } .mapa .cartao .longe { margin-top: .8rem; color: var(--ouro); } .mapa .cartao .dons { margin-top: .8rem; white-space: pre-line; line-height: 1.5; font-size: .92rem; color: #b9ccff; }
+.mapa .acoes { margin-top: .9rem; display: grid; gap: .4rem; } .mapa .acoes button { font: inherit; text-align: left; padding: .4rem .8rem; color: var(--claro); background: rgb(24 34 74 / .7); border: 1px solid rgb(150 170 226 / .35); cursor: pointer; } .mapa .acoes button:hover { background: rgb(44 62 132 / .9); } .mapa .acoes .forte { background: rgb(52 84 190 / .85); border-color: #9cc0ff; color: #fff; } .mapa .acoes .morto { opacity: .5; } .mapa .acoes kbd, .mapa .legenda kbd { font: inherit; color: var(--apagado); margin-right: .8rem; } .mapa .acoes kbd { display: inline-block; min-width: 4.4rem; } .mapa .acoes .forte kbd { color: #d6e4ff; }
+.mapa .legenda { position: absolute; left: 3rem; bottom: 1.7rem; padding: .35rem .8rem; background: rgb(6 9 21 / .86); font-size: .92rem; color: var(--apagado); pointer-events: none; white-space: nowrap; } .mapa .legenda span { margin-right: 1.7rem; } .mapa .legenda kbd { color: var(--claro); margin-right: .5rem; }
 /* O recado comprido, das teclas, fica embaixo à direita: no meio ele taparia o herói. */
 #hud .aviso.longo { left: auto; right: 2.4rem; bottom: 2rem; text-align: right; font-size: .92rem; }
-/* O nome dela já diz o que é, e não sobra lugar. */
-.mapa .ponto.torre i { visibility: hidden; }
 
 /* O painel da lanterna: pequeno, por cima do jogo parado, logo acima da chama que ele ajusta. */
 .lanterna::before { content: ""; position: absolute; left: 4.6rem; bottom: 26rem; width: 45rem; height: 23.6rem; background: rgb(6 9 21 / .88); border: 1px solid rgb(150 170 226 / .3); animation: chega .3s both; }

@@ -108,13 +108,15 @@ export interface Journey {
   /** Por onde já andou, em pedaços de terreno (`terra:i,j`), e os marcos escondidos que achou. */
   seen: string[];
   found: string[];
+  /** Os pontos que ele pôs no mapa do Bosque, na ordem em que vai passar por eles. */
+  pins: { x: number; z: number }[];
   /** O marco que o mapa aponta. */
   goal: string | null;
   /** Onde parou, numa terra aberta. */
   spot: { id: string; x: number; z: number; heading: number } | null;
 }
 const each = <K extends string, V>(keys: readonly K[], v: V) => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, V>;
-export const freshJourney = (): Journey => ({ coins: 0, sparks: 0, level: 1, skills: each(ALL_SKILLS, 1), bag: each(LOOTS, 0), owned: [], worn: [], flasks: FLASK.start, floor: 1, crowned: false, chests: [], gifts: [], heard: [], seen: [], found: [], goal: null, spot: null });
+export const freshJourney = (): Journey => ({ coins: 0, sparks: 0, level: 1, skills: each(ALL_SKILLS, 1), bag: each(LOOTS, 0), owned: [], worn: [], flasks: FLASK.start, floor: 1, crowned: false, chests: [], gifts: [], heard: [], seen: [], found: [], pins: [], goal: null, spot: null });
 /** O que cada dom dá a quem o carrega, além de fazer os caídos renderem mais. */
 export const GIFTS: Readonly<Record<string, { readonly name: string; readonly about: string; readonly life?: number; readonly moon?: number; readonly power?: number }>> = {
   bosque: { name: 'Outono', about: 'vida +20', life: 20 }, chuva: { name: 'Chuva', about: 'a lua enche 20% mais depressa', moon: 0.2 }, neve: { name: 'Calor', about: 'golpes 10% mais fortes', power: 0.1 },
@@ -210,10 +212,10 @@ export interface Might {
   riposte: number;
   magic: number;
   heavy: number;
-  blade: number;
-  links: number;
   /** Chance de golpe crítico, de 0 a 1. */
   crit: number;
+  blade: number;
+  links: number;
   /** Segundos somados à janela de aparar. */
   window: number;
   /** Dano e descanso de cada magia. */
@@ -262,6 +264,8 @@ export function equip(j: Journey, kind: Kind, slot: number, id: ItemId | null): 
 
 // --------------------------------------------------------------------------------------------------------------- guardar
 
+/** Quantos pontos cabem no mapa. */
+export const PINS = 12;
 const PLACE = 'trinity.jornada.1';
 /** Junta o que foi guardado com uma jornada nova, campo a campo: um valor estragado não derruba o jogo nem dá o que não se ganhou. */
 export function restoreJourney(text: string | null): Journey {
@@ -281,6 +285,7 @@ export function restoreJourney(text: string | null): Journey {
     j.seen = words(old.seen, 4000);
     j.found = words(old.found, 200);
     j.goal = typeof old.goal === 'string' ? old.goal : null;
+    if (Array.isArray(old.pins)) j.pins = old.pins.filter((p) => p && [p.x, p.z].every((n) => typeof n === 'number' && Number.isFinite(n))).slice(0, PINS).map(({ x, z }) => ({ x, z }));
     const { spot } = old;
     if (spot && typeof spot.id === 'string' && [spot.x, spot.z, spot.heading].every((n) => typeof n === 'number' && Number.isFinite(n))) j.spot = { id: spot.id, x: spot.x, z: spot.z, heading: spot.heading };
     for (const k of LOOTS) j.bag[k] = whole(old.bag?.[k], 0, 1e5, 0);
