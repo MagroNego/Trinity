@@ -15,7 +15,7 @@ import { bosqueLand } from '../world/bosque';
 import { cisterna } from '../world/cisterna';
 import { Land } from '../world/land';
 import { density } from '../models/density';
-import type { Orders } from './rules';
+import { type Orders, PARRY } from './rules';
 import { Cinema } from './ui/cinema';
 import { freshTally, Hud } from './ui/hud';
 import { Input } from './ui/input';
@@ -251,7 +251,7 @@ async function start(): Promise<Game> {
       for (const l of due) l.run();
       explorer.update(part, fight);
       for (const name of game.worlds.now.heard?.splice(0) ?? []) sound.play(name);
-      first = { x: first.x, z: first.z, holding: first.holding, keep: first.keep, look: first.look };
+      first = { x: first.x, z: first.z, holding: first.holding, keep: first.keep, guard: first.guard, look: first.look };
       dt -= part;
       if (!climbing) game.follow(part);
       if (fight.stage !== 'vitoria' && fight.stage !== 'derrota') tally.time += part;
@@ -300,6 +300,8 @@ async function start(): Promise<Game> {
       cinema.paint(now, part);
       for (const c of [skin.veil, skin.fine, skin.top]) c.flush();
       if (map.open) map.paint(skin.time, whereOnMap()?.at ?? fight.hero);
+      // A postura só aparece em quem já apanhou, e perto o bastante para se ler.
+      hud.foes = fight.foes.filter((f) => f.state !== 'morto' && f.state !== 'nasce' && (f.posture > 1 || f.hunt > 0 || f.open > PARRY.daze)).slice(0, 10).map((f) => { const [x, y] = game.spot(f, f.y + (f.kind === 'bruto' ? 2.75 : 2.25)); return { x, y, k: Math.min(1, f.posture / fight.holds(f)), open: f.open > PARRY.daze, hunt: f.hunt > 0 }; });
       if (playing && !menu.now && !map.open) hud.paint(skin.time, (c) => spoils.paint(c, game.flame()));
     }
     hud.root.classList.toggle('fora', !playing || !!menu.now || map.open || cinema.wide);

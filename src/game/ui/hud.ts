@@ -3,11 +3,12 @@ import { FOLK, type NeighborId } from '../folk';
 import type { Door } from '../place';
 import { ELEMENTS } from '../guardians';
 import { type Journey, type Loot, LOOT } from '../journey';
-import { DASH, type Fight, type GameEvent, HERO, SPELLS } from '../rules';
+import { DASH, type Fight, type GameEvent, HERO } from '../rules';
+import { MOVES } from '../skills';
 import { el } from './dom';
-import { BLOOD, type Cells, ICE, mix, MOONLIGHT, PALE, type Rgb, rgb } from './cells';
+import { BLOOD, type Cells, GOLD, ICE, mix, MOONLIGHT, NIGHT, PALE, type Rgb, rgb } from './cells';
 import { blade, flame, sign, spear } from './paint';
-import { Plate, type Power, POWERS, ROW } from './plate';
+import { Plate, type Power, POWERS, ROW, SEATS } from './plate';
 import { type Fighting, keyMark, PAD, type Settings } from './settings';
 import type { Skin } from './skin';
 
@@ -22,6 +23,9 @@ export const freshTally = (): Tally => ({ time: 0, hits: 0, best: 0, hurt: 0, ev
 export function rank({ hurt, falls }: Pick<Tally, 'hurt' | 'falls'>): 'S' | 'A' | 'B' | 'C' { const d = hurt + falls * 90; return d <= 30 ? 'S' : d <= 100 ? 'A' : d <= 220 ? 'B' : 'C'; }
 
 const ENTER: Readonly<Record<Door['to'], string>> = { capela: 'entrar na igreja', casa: 'entrar na casa', mina: 'entrar na mina', cisterna: 'descer à cisterna', pomar: 'subir pela corda', fora: 'sair', vila: 'seguir para a Praça do Portal', refugio: 'seguir para o Refúgio', bosque: 'voltar ao Bosque' };
+/** As skills da tecla de combinar, e a tecla de que cada uma é a outra metade. Na tela elas ficam em cima, menores. */
+const SHIFTED: Readonly<Partial<Record<Power, Fighting>>> = { encalco: 'ataque', caca: 'colheita', preamar: 'chute' };
+const ABOVE = { size: 3.2, up: 21 } as const;
 /** O que dá para fazer numa terra aberta, fora conversar. */
 const TOUCH: Readonly<Record<string, string>> = { arvore: 'colher o outono', seco: 'colher a chuva', degelo: 'colher o calor', moinho: 'examinar o moinho', raiz: 'examinar as raízes', roda: 'girar a roda', mirante: 'olhar a terra de cima', portao: 'abrir o portão', trancado: 'examinar o portão' };
 export class Hud {
@@ -30,7 +34,7 @@ export class Hud {
   pad = false;
   private readonly last = new Map<HTMLElement, string>();
   private readonly plate = new Plate();
-  private readonly powers = POWERS.map((id: Power) => { const e = el('div', 'poder solta'); e.dataset.poder = id; return { e, id, ready: true, share: 1, /** O clarão de quando fica pronto. */ flash: 0, lit: false }; });
+  private readonly powers = POWERS.map((id: Power) => { const e = el('div', 'poder solta'); e.dataset.poder = id; return { e, id, ready: true, share: 1, /** O clarão de quando fica pronto, e o tranco de quando falta lua ou tempo. */ flash: 0, deny: 0 }; });
   private readonly lady = el('div', 'dona solta', 'Valquíria do Inverno');
   private readonly chain = el('div', 'golpes solta', 'golpes');
   private readonly note = el('div', 'aviso solta');
@@ -85,6 +89,9 @@ export class Hud {
       else if (e.type === 'esquiva') { tally.evades++; this.shout('Esquiva exata'); }
       else if (e.type === 'aparou') { tally.parries++; this.shout('Aparou'); }
       else if (e.type === 'contra') this.shout('Contra ataque');
+      else if (e.type === 'interrompeu') this.shout('Interrompeu');
+      else if (e.type === 'quebrou') this.shout('Guarda quebrada');
+      else if (e.type === 'falta') { const p = this.powers.find((o) => o.id === e.move); if (p) p.deny = 1; }
       else if (e.type === 'joelhos') this.shout('Caiu');
       else if (e.type === 'uniao') this.shout(UNIONS[e.union]);
       else if (e.type === 'fervor') this.shout(`Lanterna ${FERVORS[e.level]}`);
@@ -113,16 +120,17 @@ export class Hud {
     this.moon += (h.moon / HERO.moon - this.moon) * (1 - Math.exp(-12 * dt));
     if (h.moon >= HERO.moon && this.moon > 0.985) this.moon = 1;
     for (const p of this.powers) {
-      const [rest, poor] = p.id === 'investida' ? [h.dash / DASH.rest, 0] : [h.rest[p.id] / SPELLS[p.id].rest, Math.max(0, 1 - h.moon / SPELLS[p.id].cost)];
-      // Falta tempo ou falta lua: acende até o que estiver mais longe. Enquanto a lâmina está acesa, o sinal conta quanto ainda dura.
+      const [rest, poor] = p.id === 'investida' ? [h.dash / DASH.rest, 0] : [h.moves[p.id] / MOVES[p.id].rest, MOVES[p.id].cost ? Math.max(0, 1 - h.moon / MOVES[p.id].cost) : 0];
+      // Falta tempo ou falta lua: acende até o que estiver mais longe.
       const ready = rest <= 0 && poor <= 0;
-      p.lit = p.id === 'encanto' && h.lit > 0;
-      p.share = p.lit ? h.lit / SPELLS.encanto.time : 1 - Math.min(1, Math.max(0, rest, poor));
+      p.share = 1 - Math.min(1, Math.max(0, rest, poor));
+      p.deny = Math.max(0, p.deny - dt / 0.3);
       if (ready && !p.ready) p.flash = 1;
       p.flash = Math.max(0, p.flash - dt / 0.4);
       p.ready = ready;
-      p.e.classList.toggle('pronto', ready || p.lit);
-      this.write(p.e, this.pad ? PAD[p.id][1].replace('Direcional ', '') : keyMark(this.settings.keys[p.id]));
+      p.e.classList.toggle('pronto', ready);
+      const twin = SHIFTED[p.id];
+      this.write(p.e, twin ? `${this.mark('combinar')} ${p.id === 'encalco' ? this.mark(twin) : ''}` : this.mark(p.id as Fighting));
     }
     // Quem conta são as regras: um golpe levado ou três segundos sem acertar zeram.
     if (!fight.streak.n) this.combo = 0;
@@ -156,7 +164,7 @@ export class Hud {
     this.plate.resize(skin);
     const { w, h, cols, rows } = this.plate.cells, { u } = skin, r = devicePixelRatio || 1;
     Object.assign(this.size, { u, width: skin.width, height: skin.height });
-    this.powers.forEach((p, i) => Object.assign(p.e.style, { left: `${(ROW.x + i * ROW.step - 1) * u / r}px`, top: `${(skin.height - (ROW.up - ROW.size - 0.7) * u) / r}px`, width: `${((ROW.size + 2) * u) / r}px` }));
+    this.powers.forEach((p) => Object.assign(p.e.style, { left: `${(ROW.x + SEATS[p.id].at * ROW.step - 1) * u / r}px`, top: `${(skin.height - (SEATS[p.id].above ? ABOVE.up + 1.5 : ROW.up - ROW.size - 0.7) * u) / r}px`, width: `${((ROW.size + 2) * u) / r}px` }));
     Object.assign(this.chain.style, { left: `${((cols - 30) * w) / r}px`, top: `${((Math.round(rows * 0.36) + 5.8) * h) / r}px`, width: `${(23 * w) / r}px` });
   }
   /** A parte em células: a chama do luar, a luz da vida que sai dela, os sinais e a lança da valquíria. Anda no passo da interface, e não no da cena. */
@@ -170,12 +178,28 @@ export class Hud {
     const low = life.now < 0.3 && life.now > 0, throb = low ? 0.5 + 0.5 * Math.sin(time * 9) : 0;
     flame(c, 8 * u, height - 3.2 * u, 13.6 * u, 3.3 * u, moon, time);
     blade(c, 13 * u, height - 5.6 * u, 34 * u, 2.7 * u, 1, mix(PALE, BLOOD, low ? 0.6 + 0.4 * throb : 0), low ? BLOOD : MOONLIGHT, time, 1, (s) => (s < life.now ? 'cheia' : s < life.ghost ? 'perdida' : 'vazia'));
-    this.powers.forEach((p, i) => sign(c, plate.icon(p.id, ROW.size * u), (ROW.x + i * ROW.step) * u, height - ROW.up * u, p.ready ? 1 : p.share * 0.98, p.lit ? 0.4 : p.flash));
+    for (const p of this.powers) { const { at, above } = SEATS[p.id], side = above ? ABOVE.size : ROW.size, shake = p.deny ? 0.35 * p.deny * Math.sin(time * 60) : 0; sign(c, plate.icon(p.id, side * u), (ROW.x + at * ROW.step + (ROW.size - side) / 2 + shake) * u, height - (above ? ABOVE.up : ROW.up) * u, p.ready ? 1 : p.share * 0.98, Math.max(p.flash, 0.6 * p.deny)); }
+    this.guards(c);
     if (this.seen > 0.5) spear(c, width / 2, 5.4 * u, 62 * u, foe.now, foe.ghost, this.tone, time);
     over(c);
     c.flush();
   }
 
+  /** Quem tem postura à vista: onde está a cabeça dele, quanto já se foi, se a guarda está aberta e se está marcado. */
+  foes: readonly { x: number; y: number; k: number; open: boolean; hunt: boolean }[] = [];
+  /** A postura em cima de cada um: enche em ouro, e pisca inteira quando a guarda abre. */
+  private guards(c: Cells): void {
+    const wide = 9;
+    for (const f of this.foes) {
+      const x0 = Math.round(f.x * c.cols - wide / 2), y = Math.round(f.y * c.rows), full = Math.round(f.k * wide);
+      for (let i = 0; i < wide; i++) {
+        const on = f.open || i < full;
+        c.tone(x0 + i, y, NIGHT, 0.7);
+        c.ink(x0 + i, y, on ? '=' : '.', f.open ? PALE : on ? GOLD : MOONLIGHT, on ? 1 : 0.45);
+      }
+      if (f.hunt) { c.tone(x0 - 2, y, NIGHT, 0.7); c.ink(x0 - 2, y, 'o', PALE); }
+    }
+  }
   /** A arca da casa já foi aberta? */
   emptied: (place: string) => boolean = () => false;
   private message(f: Fight): string {
@@ -189,9 +213,9 @@ export class Hud {
     if (f.stage === 'refugio') { const p = f.near ? FOLK[f.near as NeighborId] : null; return p ? `<span class="gotica quem">${p.name}</span>\n${key('falar')} ${p.ask}` : f.since > 3 && f.since < 11 && f.place.id === 'refugio' ? 'chegue perto de alguém para falar\na passagem da lua leva de volta à jornada' : ''; }
     // O que fica para trás ao passar se perde: vale avisar.
     if ((f.stage === 'passagem' || f.stage === 'vencido') && f.drops.length && f.since > 1.5) return `ainda há espólios no chão\n${key('coletar')} colher com a lanterna`;
-    if (f.stage === 'caminho' && !f.ambushed && !f.woken.size && f.since >= 13 && f.since < 23) return `os mesmos dois botões mudam com a direção:\npara o inimigo + ${key('pesado')} arrebentação     para longe + ${key('ataque')} segurado, redemoinho     para longe + ${key('pesado')} eco\nos dois juntos, o fio da noite`;
+    if (f.stage === 'caminho' && !f.ambushed && !f.woken.size && f.since >= 13 && f.since < 23) return `segure ${key('combinar')} e três teclas mudam:\n${key('ataque')} encalço     ${key('chute')} preamar     ${key('colheita')} caça às bruxas\nbata sem parar para quebrar a guarda deles; as rotações estão na pausa, em Skills`;
     // Só no começo: numa terra aberta ele volta a este estado depois de cada briga.
-    return f.stage === 'caminho' && !f.ambushed && !f.woken.size && f.since > 4 && f.since < 13 ? `${key('ataque')} golpe     ${key('pesado')} segure e solte: carregado     ${key('investida')} investida     ${key('aparar')} aparar\nquem vai bater acende: é a hora de aparar, e o golpe seguinte é o contra-ataque\n${f.place.land ? `${key('mapa')} mapa     ` : ''}o mouse mira; a lista de combos está na pausa` : '';
+    return f.stage === 'caminho' && !f.ambushed && !f.woken.size && f.since > 4 && f.since < 13 ? `${key('ataque')} ceifa: devolve lua     ${key('colheita')} ${key('condensacao')} ${key('chute')} ${key('marca')} skills     ${key('investida')} investida     ${key('aparar')} aparar; segurado, guarda\nquem vai bater acende: é a hora de aparar, e o golpe seguinte é o contra-ataque\n${f.place.land ? `${key('mapa')} mapa     ` : ''}o mouse mira; as skills estão na pausa` : '';
   }
   private headline(f: Fight): string {
     return f.stage === 'onda' && f.since < 2 ? `Onda ${f.wave + 1} de ${f.place.waves.length}` : f.stage === 'vencido' && f.since > 1.2 ? 'Andar vencido' : f.stage === 'passagem' && f.since > 1 ? (f.place.climb ? 'A escada abriu' : 'A passagem abriu') : '';

@@ -65,7 +65,7 @@ describe('index.html', () => {
     expect((await state()).act).toBe('golpe');
     expect(await page.locator('.poder[data-poder=investida].pronto').count()).toBe(1);
   }, 60_000);
-  it('o mouse mira, o botão esquerdo é o ataque normal, e o direito, segurado, carrega', async () => {
+  it('o mouse mira, o botão esquerdo é a ceifa, e o direito apara e, segurado, guarda', async () => {
     const hero = () => page.evaluate("import('/src/game/main.ts').then(({ game }) => ({ kind: game.fight.hero.act?.kind, index: game.fight.hero.act?.index, charge: game.fight.hero.act?.charge ?? 0, look: game.fight.hero.look, heading: game.fight.hero.heading, at: game.spot() }))") as Promise<{ kind?: string; index?: number; charge: number; look: number | null; heading: number; at: [number, number] }>;
     await play(page, 1);
     // Quem estiver por perto não pode interromper: aqui só interessa a mira.
@@ -83,14 +83,30 @@ describe('index.html', () => {
     await play(page, 1.2);
     await page.mouse.move(x, y + 60);
     await page.mouse.down({ button: 'right' });
-    await play(page, 0.6);
+    await play(page, 0.1);
+    expect((await hero()).kind).toBe('aparo');
+    await play(page, 0.5);
     const held = await hero();
-    expect(held).toMatchObject({ kind: 'golpe', index: 3 });
-    expect(held.charge).toBeGreaterThan(0.3);
+    expect(held.kind).toBe('guarda');
     expect(Math.abs(held.heading - Math.PI / 4)).toBeLessThan(0.35);
     await page.mouse.up({ button: 'right' });
-    await play(page, 1.2);
+    await play(page, 0.2);
     expect((await hero()).kind).toBeUndefined();
+    // As sete teclas de skill: com Shift, três delas são outras.
+    const cast = async (keys: () => Promise<void>, shift = false) => {
+      await page.evaluate("import('/src/game/main.ts').then(({ game }) => { const h = game.fight.hero; h.act = null; h.moon = 100; for (const m in h.moves) h.moves[m] = 0; })");
+      if (shift) await page.keyboard.down('ShiftLeft');
+      await keys();
+      if (shift) await page.keyboard.up('ShiftLeft');
+      await play(page, 0.1);
+      const move = await page.evaluate("import('/src/game/main.ts').then(({ game }) => game.fight.hero.act?.move)");
+      await play(page, 0.1);
+      return move;
+    };
+    const key = (k: string) => () => page.keyboard.press(k), click = async () => { await page.mouse.down(); await page.mouse.up(); };
+    expect([await cast(key('KeyQ')), await cast(key('KeyE')), await cast(key('KeyF')), await cast(key('KeyR'))]).toEqual(['colheita', 'condensacao', 'chute', 'marca']);
+    expect([await cast(key('KeyQ'), true), await cast(key('KeyF'), true), await cast(click, true)]).toEqual(['caca', 'preamar', 'encalco']);
+    await page.evaluate("import('/src/game/main.ts').then(({ game }) => { game.fight.hero.act = null; })");
     // Quem ataca pelo teclado volta a mirar para onde anda.
     await page.keyboard.press('KeyJ');
     await play(page, 0.1);
@@ -137,14 +153,14 @@ describe('menus', () => {
     await press('ArrowRight');
     const after = await place();
     expect([after.scale, after.width]).toEqual([0.75, before.width * 0.75]);
-    expect(JSON.parse(await page.evaluate("localStorage.getItem('trinity.opcoes.2')"))).toMatchObject({ quality: 'sua', graphics: { scale: 0.75 } });
+    expect(JSON.parse(await page.evaluate("localStorage.getItem('trinity.opcoes.3')"))).toMatchObject({ quality: 'sua', graphics: { scale: 0.75 } });
     await press('ArrowLeft', 'ArrowLeft', 'Escape');
     expect(await cell()).toBe(10);
   }, 60_000);
   it('uma tecla trocada funciona no jogo, e Esc pausa e volta', async () => {
     await press('ArrowDown', 'Enter');
     expect(await screen()).toBe('controles');
-    await press(...Array<string>(7).fill('ArrowDown'), 'Enter', 'KeyL', 'Escape', 'ArrowDown', 'Enter');
+    await press(...Array<string>(6).fill('ArrowDown'), 'Enter', 'KeyL', 'Escape', 'ArrowDown', 'Enter');
     await play(page, 2);
     expect([(await place()).id, await screen()]).toEqual(['bosque', null]);
     await page.keyboard.press('KeyL');
@@ -175,7 +191,7 @@ describe('a luta desenhada', () => {
       const { game } = window, zooms = [], stages = new Set();
       for (const wave of [2, 3]) {
         game.skipTo(wave);
-        for (let i = 0; i < 170 && game.fight.stage !== 'vitoria' && (wave === 3 || !game.fight.boss); i++) { window.advance(0.5); game.engine.render(); zooms.push(game.engine.camera.pixelsPerUnit); stages.add(game.fight.stage); }
+        for (let i = 0; i < 170 && game.fight.stage !== 'vitoria' && (wave === 3 || !game.fight.boss); i++) { const { boss, hero } = game.fight; hero.life = Math.max(hero.life, 60); if (boss && boss.state !== 'desce') boss.life = Math.min(boss.life, 900); /* aqui importa a imagem até a vitória, e não quem luta melhor */ window.advance(0.5); game.engine.render(); zooms.push(game.engine.camera.pixelsPerUnit); stages.add(game.fight.stage); }
       }
       return { low: Math.min(...zooms), high: Math.max(...zooms), stages: [...stages] };
     })()`) as { low: number; high: number; stages: string[] };

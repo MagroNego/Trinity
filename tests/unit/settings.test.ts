@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PROFILES } from '../../src/game/graphics';
 import { rank } from '../../src/game/ui/hud';
 import { DOTS } from '../../src/game/ui/plate';
-import { type Action, keyName, rebind, restore } from '../../src/game/ui/settings';
+import { type Action, keyName, rebind, restore, withoutKeys } from '../../src/game/ui/settings';
 
 describe('opções guardadas', () => {
   it('sem nada, ou com lixo, vem o padrão', () => {
@@ -20,12 +20,18 @@ describe('opções guardadas', () => {
   it('um perfil pronto segue o do jogo, mesmo que o guardado seja antigo', () => { expect(restore(JSON.stringify({ quality: 'leve', graphics: { glow: 0 } })).graphics).toEqual(PROFILES.leve); });
 });
 
+it('de uma versão com outras teclas volta tudo, menos elas', () => {
+  const s = restore(withoutKeys(JSON.stringify({ quality: 'leve', zoom: 1.2, keys: { ataque: ['KeyX'], pesado: ['KeyK'] } })));
+  expect([s.quality, s.zoom, s.keys]).toEqual(['leve', 1.2, restore(null).keys]);
+  expect(restore(withoutKeys('{')).quality).toBe('cinema');
+});
+
 describe('troca de teclas', () => {
   it('a tecla sai de quem a tinha, e ninguém fica sem tecla', () => {
     const { keys } = restore(null);
     rebind(keys, 'ataque', 'KeyQ');
     expect(keys.ataque[0]).toBe('KeyQ');
-    expect(keys.crescente).toEqual(['KeyJ']);
+    expect(keys.colheita).toEqual(['KeyJ']);
     rebind(keys, 'pausa', 'ArrowUp');
     expect(keys.cima).toEqual(['KeyW']);
     const all = (Object.keys(keys) as Action[]).flatMap((a) => keys[a]);

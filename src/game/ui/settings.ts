@@ -4,11 +4,11 @@ import type { Build } from '../../models/cast';
 import type { Volumes } from '../audio/sound';
 import type { Chapter } from '../realms';
 
-export type Action = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'ataque' | 'investida' | 'pesado' | 'aparar' | 'crescente' | 'constelacao' | 'eclipse' | 'encanto' | 'lua' | 'falar' | 'coletar' | 'equipamento' | 'mapa' | 'camera' | 'pausa';
+export type Action = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'ataque' | 'investida' | 'combinar' | 'aparar' | 'colheita' | 'condensacao' | 'chute' | 'marca' | 'falar' | 'coletar' | 'equipamento' | 'mapa' | 'camera' | 'pausa';
 export const DEFAULT_KEYS: Readonly<Record<Action, readonly string[]>> = {
   cima: ['KeyW', 'ArrowUp'], baixo: ['KeyS', 'ArrowDown'], esquerda: ['KeyA', 'ArrowLeft'], direita: ['KeyD', 'ArrowRight'],
-  ataque: ['KeyJ', 'Mouse0'], investida: ['Space', 'ShiftLeft'], pesado: ['KeyK', 'Mouse2'], aparar: ['KeyV', 'Mouse1'],
-  crescente: ['KeyQ'], constelacao: ['KeyE'], eclipse: ['KeyF'], encanto: ['KeyC'], lua: ['KeyR'], falar: ['KeyT', 'Enter'], coletar: ['KeyG'], equipamento: ['KeyI', 'Tab'], mapa: ['KeyM'], camera: ['KeyZ'], pausa: ['Escape', 'KeyP'],
+  ataque: ['KeyJ', 'Mouse0'], investida: ['Space'], combinar: ['ShiftLeft', 'ShiftRight'], aparar: ['Mouse2', 'KeyV', 'Mouse1'],
+  colheita: ['KeyQ'], condensacao: ['KeyE'], chute: ['KeyF'], marca: ['KeyR'], falar: ['KeyT', 'Enter'], coletar: ['KeyG'], equipamento: ['KeyI', 'Tab'], mapa: ['KeyM'], camera: ['KeyZ'], pausa: ['Escape', 'KeyP'],
 };
 export interface Settings {
   quality: Quality | 'sua';
@@ -28,7 +28,7 @@ export interface Settings {
 /** Até onde o jogador pode afastar e aproximar a câmera, e quanto cada dente da roda anda. */
 export const ZOOM = { far: 0.55, near: 1.7, step: 1.08 } as const;
 /** O número muda quando uma tecla padrão muda de dono: guardada de antes, ela ficaria com duas ações. */
-const PLACE = 'trinity.opcoes.2';
+const PLACE = 'trinity.opcoes.3', BEFORE = 'trinity.opcoes.2';
 const fresh = (): Settings => ({ quality: 'cinema', graphics: { ...PROFILES.cinema }, keys: Object.fromEntries(Object.entries(DEFAULT_KEYS).map(([k, v]) => [k, [...v]])) as Settings['keys'], stats: false, figure: 'esbelto', sound: { efeitos: 0.8, musica: 0.6, ambiente: 0.6 }, zoom: 1, reached: null });
 
 /** Junta o que foi guardado com o padrão, campo a campo: um valor estragado ou de outra versão não derruba o jogo. */
@@ -49,14 +49,16 @@ export function restore(text: string | null): Settings {
   } catch { return fresh(); }
   return s;
 }
-export function load(): Settings { try { return restore(localStorage.getItem(PLACE)); } catch { return fresh(); } }
+/** De uma versão com outras teclas volta tudo, menos elas. */
+export function withoutKeys(text: string | null): string | null { try { const { keys: _, ...rest } = JSON.parse(text ?? '{}') as Partial<Settings>; return JSON.stringify(rest); } catch { return null; } }
+export function load(): Settings { try { return restore(localStorage.getItem(PLACE) ?? withoutKeys(localStorage.getItem(BEFORE))); } catch { return fresh(); } }
 export function save(s: Settings): void { try { localStorage.setItem(PLACE, JSON.stringify(s)); } catch { /* sem permissão: vale só agora */ } }
 
 const NAMES: Record<string, string> = { Space: 'Espaço', Escape: 'Esc', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', ShiftLeft: 'Shift', ShiftRight: 'Shift dir.', ControlLeft: 'Ctrl', AltLeft: 'Alt', Enter: 'Enter', Tab: 'Tab', Backspace: 'Apagar', Mouse0: 'Botão esq.', Mouse1: 'Botão do meio', Mouse2: 'Botão dir.' };
 export type Fighting = Exclude<Action, 'cima' | 'baixo' | 'esquerda' | 'direita' | 'pausa'>;
 /** O controle padrão do navegador: o número do botão e o nome escrito nele. */
 export const PAD: Readonly<Record<Fighting, readonly [button: number, name: string]>> = {
-  ataque: [2, 'X'], pesado: [3, 'Y'], investida: [0, 'A'], aparar: [4, 'LB'], crescente: [5, 'RB'], constelacao: [1, 'B'], eclipse: [6, 'LT'], encanto: [12, 'Direcional ↑'], lua: [7, 'RT'], falar: [2, 'X'], coletar: [13, 'Direcional ↓'], equipamento: [8, 'Exibir'], mapa: [10, 'Alavanca esq.'], camera: [15, 'Direcional ← →'],
+  ataque: [2, 'X'], investida: [0, 'A'], combinar: [5, 'RB'], aparar: [4, 'LB'], colheita: [3, 'Y'], condensacao: [1, 'B'], chute: [7, 'RT'], marca: [6, 'LT'], falar: [2, 'X'], coletar: [13, 'Direcional ↓'], equipamento: [8, 'Exibir'], mapa: [10, 'Alavanca esq.'], camera: [15, 'Direcional ← →'],
 };
 /** Nome curto de uma tecla, como está escrito nela. */
 export const keyName = (code: string): string => NAMES[code] ?? code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ');

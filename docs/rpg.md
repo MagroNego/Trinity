@@ -1,6 +1,6 @@
 # Do jogo de ação ao RPG de mundo aberto
 
-O rumo decidido. **Nada aqui está no jogo, a não ser onde está dito.** Os números são ponto de partida, tirados de uma conta, e mudam com o teste.
+O rumo decidido. **Só está no jogo o que diz que está.** Os números são ponto de partida, tirados de uma conta, e mudam com o teste.
 
 ## Decidido
 
@@ -15,6 +15,8 @@ O rumo decidido. **Nada aqui está no jogo, a não ser onde está dito.** Os nú
 
 ## Golpes da foice
 
+**No jogo.** Regras e números em `src/game/skills.ts`; testes em `tests/unit/skills.test.ts`, que jogam a rotação e cobram as doze voltas do relógio.
+
 | Comando | Golpe | Dura (s) | Recarga (s) | Lua |
 |---|---|---|---|---|
 | Esquerdo | Ceifa, a sequência básica | 0,24 cada | 0 | devolve 5 por corte |
@@ -27,7 +29,21 @@ O rumo decidido. **Nada aqui está no jogo, a não ser onde está dito.** Os nú
 | Shift + Q | Caça às Bruxas: carrega 1,5 s sem ser interrompido | 1,8 | 12 | 24 |
 | R | Marca da Caçada: projétil que baixa a resistência | 0,35 | 12 | 8 |
 
-Tudo volta em 12 segundos: uns 5 de abertura e uns 7 de recuperação, com cortes e chute devolvendo lua.
+Jogada nas regras, a volta fecha em 12,1 s, rende 2,2 vezes o que rende só cortar, e a lua chega a 5 de 100 no pior momento.
+
+- **Cancelamentos.** Cada skill diz quando solta (`next`) e quem pode cortá-la antes (`YIELD`). O chute corta a volta de quase todas; a Condensação entra
+  mais cedo na Preamar. Ninguém corta a preparação. O pedido espera 0,25 s pela vez.
+- **Postura.** Cada inimigo tem uma, que enche com os golpes e esvazia se ele ficar 2,4 s sem apanhar. Quebrada, ele fica aberto por 2,3 s e leva 35% a mais.
+  Corte comum não para um golpe que já vai no meio: para isso há o chute, o aparo ou sair da frente.
+- **Guarda.** O mesmo botão de aparar, segurado. O que vem da frente fere igual e não interrompe; custa 6 de lua por golpe. Dos lados, não vale.
+- **Inimigos.** Cada um tem um lugar em volta do herói, e só um fica na frente. O lanceiro recua de quem encosta. Quem é pesado larga o descanso para
+  punir a Caça às Bruxas, e não sobe com a Preamar. Ferem 30% mais que antes.
+
+### O combate de antes
+
+As magias (Crescente, Constelação, Eclipse, Lâmina Acesa, Lua Cheia), o golpe carregado e os comandos por direção saíram das teclas e **não foram apagados**:
+as regras e os efeitos continuam no código, no conjunto `antigo` de `Fight.kit`, e os testes deles continuam rodando. O jogo inteiro como era está no
+commit `a719906`. Os pontos gastos neles na igreja voltaram para o jogador.
 
 ## Ordem
 
@@ -35,4 +51,4 @@ Tudo volta em 12 segundos: uns 5 de abertura e uns 7 de recuperação, com corte
 
 ## Em aberto
 
-O destino das magias que hoje estão em Q, E, F e R.
+Se as magias antigas voltam como augments das skills novas, uma por skill, ou como outra coisa.

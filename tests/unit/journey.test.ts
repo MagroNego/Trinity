@@ -76,11 +76,11 @@ describe('igreja', () => {
   });
   it('os pontos se gastam e voltam, sem passar do nível de cada poder', () => {
     const j = rich();
-    expect(tune(j, 'eclipse', 1)).toBe(false);
+    expect(tune(j, 'condensacao', 1)).toBe(false);
     for (let i = 0; i < 6; i++) levelUp(j);
-    for (let i = 1; i < TOP_SKILL; i++) expect(tune(j, 'eclipse', 1)).toBe(true);
-    expect([tune(j, 'eclipse', 1), freePoints(j)]).toEqual([false, 2]);
-    expect([tune(j, 'eclipse', -1), freePoints(j), tune(j, 'lua', -1)]).toEqual([true, 3, false]);
+    for (let i = 1; i < TOP_SKILL; i++) expect(tune(j, 'condensacao', 1)).toBe(true);
+    expect([tune(j, 'condensacao', 1), freePoints(j)]).toEqual([false, 2]);
+    expect([tune(j, 'condensacao', -1), freePoints(j), tune(j, 'marca', -1)]).toEqual([true, 3, false]);
   });
 });
 
@@ -88,7 +88,7 @@ describe('guardar', () => {
   it('volta igual ao que era', () => { const j = rich(); for (const i of ITEMS) buy(j, i.id); for (let i = 0; i < 9; i++) levelUp(j); tune(j, 'foice', 1); j.floor = 4; expect(restoreJourney(JSON.stringify(j))).toEqual(j); });
   it('um valor estragado não derruba nem dá o que não se ganhou', () => {
     for (const bad of [null, 'x', '[]', '{"level":"9"}', '{"coins":-5,"bag":null}']) expect(restoreJourney(bad)).toEqual(freshJourney());
-    const j = restoreJourney(JSON.stringify({ level: 2, skills: { foice: 5, lua: 5 }, worn: ['noturna', 'dente'], owned: ['dente', 'coroa'], floor: 99, coins: 1e99 }));
+    const j = restoreJourney(JSON.stringify({ level: 2, skills: { foice: 5, marca: 5 }, worn: ['noturna', 'dente'], owned: ['dente', 'coroa'], floor: 99, coins: 1e99 }));
     expect(j.skills).toEqual(freshJourney().skills);
     expect([j.owned, j.worn, j.floor, j.coins]).toEqual([['dente'], ['dente'], 10, 1e7]);
   });
