@@ -4,7 +4,7 @@ import type { AsciiEngine } from '../../engine';
 import { barrel, fence, house } from '../../models/buildings';
 import type { Model } from '../../models/cast';
 import { FOLK_IDS, FOLK_MATERIALS, type FolkId, person } from '../../models/folk';
-import { anvil, armorStand, babel, church, fountain, garland, HAVEN_MATERIALS, jewels, sockets, stall } from '../../models/haven';
+import { anvil, armorStand, babel, cauldron, church, fountain, garland, HAVEN_MATERIALS, jewels, sockets, stall, vials } from '../../models/haven';
 import { brazier, lamp } from '../../models/lamps';
 import { bush, flowers, grass, rocks, tree } from '../../models/nature';
 import { type Air, annulus, byName, dress, FACING, type Layout, type Realm, Site, wild } from './common';
@@ -13,7 +13,7 @@ export const HAVEN_DEFS = { ...FOLK_MATERIALS, ...HAVEN_MATERIALS };
 const R = 8.8;
 /** Onde cada um fica, e para que lado olha a partir de quem vê a tela: 0 é de frente. */
 const PLACES: Readonly<Record<FolkId, readonly [u: number, v: number, turn: number]>> = {
-  mirela: [-5.3, 1.5, 0.55], bastiao: [5.1, 1.2, -0.6], noa: [-4.0, 7.0, 0.7], celeste: [-3.0, -6.1, 0.35], tobias: [4.4, -5.8, -0.3],
+  mirela: [-5.3, 1.5, 0.55], bastiao: [5.1, 1.2, -0.6], noa: [-4.0, 7.0, 0.7], firmina: [5.6, 6.0, -0.75], celeste: [-3.0, -6.1, 0.35], tobias: [4.4, -5.8, -0.3],
 };
 /** A Irmã Celeste atende dentro da igreja. */
 const OUTSIDE = FOLK_IDS.filter((id) => id !== 'celeste');
@@ -22,7 +22,7 @@ export const LAYOUT: Layout = {
   ambush: { at: [0, 0], wake: 0, foes: [] }, waves: [],
   pillars: [
     [0, -1.2, 1.5], // a fonte
-    [-7.4, 0.2, 1.1], [-6.4, 0.3, 0.9], [7.3, 0, 1.1], [6.4, 0.1, 0.9], [7.7, 2.6, 0.9], [-6.6, 6.9, 1.1], [-5.6, 7.1, 0.8],
+    [-7.4, 0.2, 1.1], [-6.4, 0.3, 0.9], [7.3, 0, 1.1], [6.4, 0.1, 0.9], [7.7, 2.6, 0.9], [-6.6, 6.9, 1.1], [-5.6, 7.1, 0.8], [7.4, 5.2, 1.1], [7.0, 6.6, 0.9], [4.5, 7.7, 0.5],
     ...OUTSIDE.map((id) => [PLACES[id][0], PLACES[id][1], 0.42] as const),
   ],
   more: { safe: true }, rests: [[2.6, 4.4, 0.1]],
@@ -62,14 +62,17 @@ export function refugio(engine: AsciiEngine, model: Model): Realm {
   put(stall('toldo-vinho').add(jewels()), -7, 0.2, 0.42);
   put(stall('toldo-azul'), 6.9, 0, -0.42);
   put(stall('toldo-musgo').add(sockets()), -6.2, 6.9, 0.5);
+  put(stall('toldo-vinho').add(vials()), 7.5, 5.6, -0.75);
+  put(cauldron(), 4.5, 7.7);
+  site.light(brazier(9, { height: 0.12, intensity: 7, distance: 6 }), 4.5, 7.7);
   put(anvil(), 6.3, 2.6, 0.5);
   put(armorStand('gente-ferro', 'gente-ouro'), 7.7, 2.5, -0.5);
-  put(armorStand('gente-couro', 'gente-ferro'), 8.3, 3.6, -0.6);
+  put(armorStand('gente-couro', 'gente-ferro'), 8.6, 1.9, -0.6);
   put(barrel(), -8.6, 1.7);
   put(barrel(0.6, 0.21), 8.7, 1);
   const forge = site.light(brazier(5, { height: 0.72, intensity: 8, distance: 7 }), 5.7, -0.9), warm = (u: number, v: number) => site.light(lamp(2.1, 'vidro-quente', '#ffb066', 7, 7), u, v, FACING);
   forge.object.scale.setScalar(1.15);
-  warm(-1.9, -7.2); warm(2.3, -7.2); warm(-1.9, 8.6); warm(4.2, 7.6);
+  warm(-1.9, -7.2); warm(2.3, -7.2); warm(-1.9, 8.6); warm(2.6, 8.7);
   // Varais de luz, da igreja à torre e por cima das barracas.
   const at = (u: number, v: number, y: number) => { const p = site.at(u, v), o = site.at(0, 0); return new Vector3(p.x - o.x, y, p.z - o.z); };
   for (const [a, b, n] of [[at(-3.9, -6.9, 4.1), at(0, -8.6, 4.4), 7], [at(0, -8.6, 4.4), at(4.2, -7.7, 4.1), 7], [at(-8.3, -0.6, 3.3), at(-5.4, -6.6, 3.9), 9]] as const) site.lay(garland(a, b, n), 0, 0, 0, 'detail');

@@ -287,22 +287,22 @@ describe('o que se lê', () => {
 });
 
 describe('o refúgio', () => {
-  it('Noa vende frascos de luar, e o equipamento diz que cabem dois anéis', async () => {
-    const { page, errors } = await visit('index.html?capitulo=refugio', true, { coins: 40, level: 3 });
+  it('Firmina vende poções, e a bolsa as mostra e diz que cabem dois anéis', async () => {
+    const { page, errors } = await visit('index.html?capitulo=refugio', true, { coins: 70, level: 3 });
     const screen = () => page.evaluate("document.querySelector('.tela:not(#hud):not(.sai)')?.classList[1] ?? null"), game = (what: string) => page.evaluate(`import('/src/game/main.ts').then(({ game }) => { const f = game.fight; return ${what}; })`);
     await play(page, 6);
     expect(await game('f.place.id')).toBe('refugio');
     // Entre a barraca e a fonte.
-    await game("(() => { const n = f.place.folk.find((k) => k.id === 'noa'), a = f.place.arena, d = Math.hypot(a.x - n.x, a.z - n.z); Object.assign(f.hero, { x: n.x + ((a.x - n.x) / d) * 1.4, z: n.z + ((a.z - n.z) / d) * 1.4, act: null }); })()");
+    await game("(() => { const n = f.place.folk.find((k) => k.id === 'firmina'), a = f.place.arena, d = Math.hypot(a.x - n.x, a.z - n.z); Object.assign(f.hero, { x: n.x + ((a.x - n.x) / d) * 1.4, z: n.z + ((a.z - n.z) / d) * 1.4, act: null }); })()");
     await play(page, 0.3);
-    expect(await game('f.near')).toBe('noa');
+    expect(await game('f.near')).toBe('firmina');
     await page.keyboard.press('KeyT');
     await play(page, 1);
     expect(await screen()).toBe('loja');
-    expect(await page.locator('.linha .gotica').first().textContent()).toBe('Dez frascos de luar');
-    // Quarenta moedas dão para dez frascos, de três. Outros dez não saem.
+    expect(await page.locator('.linha .gotica').first().textContent()).toBe('Seiva de bétula');
+    // Setenta moedas dão para duas seivas, de vinte e quatro. A terceira não sai.
     const purse = () => page.evaluate("JSON.parse(localStorage.getItem('trinity.jornada.1')).coins");
-    for (let i = 0; i < 2; i++) { await page.keyboard.press('Enter'); await play(page, 0.3); expect([await game('f.flasks'), await purse()]).toEqual([40, 10]); }
+    for (const left of [46, 22, 22]) { await page.keyboard.press('Enter'); await play(page, 0.3); expect(await purse()).toBe(left); }
     await page.keyboard.press('Escape');
     await play(page, 0.5);
     await page.keyboard.press('KeyI');
@@ -311,6 +311,13 @@ describe('o refúgio', () => {
     expect((await page.locator('.linha .gotica').allTextContents()).filter((t) => t.startsWith('Anel'))).toEqual(['Anel da lanterna', 'Anel da foice']);
     for (let i = 0; i < 3; i++) { await page.keyboard.press('ArrowDown'); await play(page, 0.2); }
     expect(await page.locator('.equipamento').textContent()).toContain('Cabem dois anéis ao mesmo tempo');
+    // E passa às poções: três com que se começa e as duas compradas, na primeira tecla. No refúgio a vida está inteira, e ela não se gasta.
+    await page.keyboard.press('KeyE');
+    await play(page, 1);
+    expect(await page.locator('.linha.on .valor').textContent()).toBe('tecla 2  5');
+    await page.keyboard.press('Enter');
+    await play(page, 0.3);
+    expect(await page.locator('.linha.on .valor').textContent()).toBe('tecla 2  5');
     expect(errors).toEqual([]);
     await page.close();
   }, 90_000);

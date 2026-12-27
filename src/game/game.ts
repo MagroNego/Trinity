@@ -22,7 +22,8 @@ import { createWorlds, type RealmId, REALMS, type Worlds } from './realms';
 import { FACING } from './realms/common';
 import { floorOf, FLOORS } from './tower';
 import { camp, CAMP_MATERIALS, HEARTH } from '../models/camp';
-import type { ItemId } from './journey';
+import type { ItemId, Loot } from './journey';
+import type { Good } from './pantry';
 import { backdrop, gear, GEAR_MATERIALS } from '../models/gear';
 import { ARTS } from './arts';
 import { MOVES } from './skills';
@@ -68,9 +69,9 @@ export interface Game {
   onCross: (to: RealmId) => void;
   /** O pé do herói bateu na água: 1 é um passo; 2, uma investida. */
   onSplash: (force: number) => void;
-  /** Fundo de menu: põe o herói parado no melhor ponto do lugar atual, de frente para quem olha. */
   /** Um pé do herói bateu no chão, na hora em que a animação o põe lá. `wet`, se foi dentro d'água. */
   onStep: (foot: 0 | 1, wet: boolean) => void;
+  /** Fundo de menu: põe o herói parado no melhor ponto do lugar atual, de frente para quem olha. */
   pose(): void;
   /** Fundo de menu: só o ar e o corpo, sem luta. */
   idle(dt: number): void;
@@ -83,7 +84,7 @@ export interface Game {
   /** Onde o herói, ou outro ponto do chão, está na tela, de 0 a 1 a partir do alto, à esquerda. */
   spot(who?: { x: number; z: number }, up?: number): readonly [x: number, y: number];
   /** Mostra um item girando num ponto da tela, com `size` metros de raio; `null` o guarda. Só num menu: quem o anima é `idle`. */
-  showcase(item: ItemId | null, x: number, y: number, size?: number): void;
+  showcase(item: ItemId | Good | Loot | null, x: number, y: number, size?: number): void;
   /** Onde ficam na tela o pescoço, o peito, as duas mãos, a lâmina e o cabo dele: os lugares do equipamento. */
   body(): readonly (readonly [x: number, y: number])[];
   /** Onde a chama da lanterna está na tela, de 0 a 1. */
@@ -148,25 +149,25 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   // As armas não param quietas: com sombra própria, a cena inteira seria redesenhada em volta delas a cada quadro.
   hero.weapon.light.castShadow = false;
 
+  await reached(2);
   const worlds = createWorlds(engine, demo, home), fight = Object.assign(new Fight(), { kit: 'nove' as const }), { start } = fight.place;
   let graphics: Graphics = PROFILES.cinema, lens = 0, crossing = 0;
   /** Quanto o jogador aproximou a câmera: onde está, e onde quer. */
-  await reached(2);
   const near = { now: 1, want: 1 };
   worlds.onAir = (air) => { hero.lantern.reach = air.lamp; applyGraphics(engine, graphics, air, lens, near.want); };
   worlds.enter('lua');
+  await reached(3);
   const effects = new Effects(engine);
   const hit = clipOf(model, 'Hit_Chest'), fall = clipOf(model, 'Death01'), { moves } = hero, his = { hit: clipOf(hero.model, 'Hit_Chest'), fall: clipOf(hero.model, 'Death01') };
   const { lantern } = hero;
-  await reached(3);
   lantern.object.visible = true;
   lantern.light.castShadow = false;
   // O braço da lanterna acompanha um pouco a passada: preso de todo, ele pareceria de outro corpo.
   demo.animator.addOverlay(moves.bear, 'DEF-shoulderL', 0.84);
   const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.hurl, moves.sling, moves.cast, moves.hook, moves.temper, moves.call, moves.guard, moves.deflect, moves.gather, moves.muse, moves.kick, moves.hunt, ...Object.values(moves.arts), moves.sit, ...moves.pastimes, his.hit, his.fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
   let haunt = 0, chip = 0, gaze = 0;
-  /** A luz no caminho da lanterna à foice, quanto dela já está na lâmina, e quanto a lâmina cresceu. */
   demo.animator.onStep = (foot) => { const h = fight.hero; if (!h.act) game.onStep(foot, !!fight.place.land?.wading?.(h.x, h.z)); };
+  /** A luz no caminho da lanterna à foice, quanto dela já está na lâmina, e quanto a lâmina cresceu. */
   const flow = { head: 0, tail: 0 }, lit = { k: 0, grow: 0 };
   // Correndo, ele se joga para a frente, e a foice desce do ombro e vai arrastada atrás.
   Object.assign(demo.animator, { lean: 0.12, sway: 1, grip: 0.25 });
@@ -768,7 +769,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   };
   // A vitrine: o item da vez, virado para a câmera, à frente de tudo e com luz própria.
   for (const [name, def] of Object.entries(GEAR_MATERIALS)) engine.materials.define(name, def);
-  const gears = new Map<ItemId, Object3D>(), vitrine = { item: null as ItemId | null, o: null as Object3D | null, x: 0.5, y: 0.4, size: 1, t: 0, night: backdrop(), light: new PointLight('#e8eeff', 16, 9, 1.2) };
+  const gears = new Map<ItemId | Good | Loot, Object3D>(), vitrine = { item: null as ItemId | Good | Loot | null, o: null as Object3D | null, x: 0.5, y: 0.4, size: 1, t: 0, night: backdrop(), light: new PointLight('#e8eeff', 16, 9, 1.2) };
   vitrine.light.visible = false;
   vitrine.night.forEach((m, i) => { m.visible = false; engine.add(m, { layer: 'character', material: byName, castShadow: false }); engine.look(m, { vanish: i / 6 }); });
   engine.scene.add(vitrine.light);

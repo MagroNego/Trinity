@@ -31,9 +31,10 @@ describe('loja', () => {
   it('compra só com moeda e despojo bastantes, uma vez, e gasta exatamente o preço', () => {
     const j = freshJourney();
     expect(buy(j, 'ambar')).toBe(false);
-    Object.assign(j, { coins: 200 });
-    expect(lacks(j, 'ambar')).toEqual({ coins: 0, loot: { retalho: 6 } });
-    j.bag.retalho = 7;
+    const { price, needs } = itemOf('ambar'), cloth = needs!.retalho!;
+    Object.assign(j, { coins: price + 10 });
+    expect(lacks(j, 'ambar')).toEqual({ coins: 0, loot: { retalho: cloth } });
+    j.bag.retalho = cloth + 1;
     expect(buy(j, 'ambar')).toBe(true);
     expect([j.coins, j.bag.retalho, j.worn]).toEqual([10, 1, ['ambar']]);
     j.coins = 1e4;

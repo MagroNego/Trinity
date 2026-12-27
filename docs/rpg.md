@@ -40,7 +40,7 @@ O rumo decidido. **Só está no jogo o que diz que está.** Os números são pon
   volta inteira, com Marca e Caça, dura 5,1 s e emenda sem espera.
 - **A lua é o limite, e o frasco, o combustível.** Cheia, a lua paga umas duas voltas. Dali em diante a lanterna bebe sozinha, em luta, quando ela cai abaixo de
   um risco que se marca no painel (`L`) e aparece na chama; ligada na metade por padrão. Um frasco devolve 40 a cada 2,5 s, o que sustenta a rotação sem
-  parar. Quase apagada, a chama se reacende sozinha, devagar: sem frasco se luta a meia rotação. Noa vende de dez em dez, de cinquenta ou de duzentos, a 3
+  parar. Quase apagada, a chama se reacende sozinha, devagar: sem frasco se luta a meia rotação. Firmina vende de dez em dez, de cinquenta ou de duzentos, a 3
   moedas cada; cabem 999.
 - **O que se mediu**, com jogador simulado. Um herói de nível 13 com Maré e Zênite gasta uns 7 frascos por minuto de caça na Clareira, uns 22 das 86 moedas que
   ganha; um de nível 1 sem itens, uns 14. Sem frascos, a mina custa 32 de vida por luta em vez de 14, e o nono andar da torre cai de 8 vitórias em 8 para 3.
@@ -84,6 +84,24 @@ textura. Desenhando em software custa 23% a mais por quadro; na placa de vídeo 
 As magias (Crescente, Constelação, Eclipse, Lâmina Acesa, Lua Cheia), o golpe carregado e os comandos por direção saíram das teclas e **não foram apagados**:
 as regras e os efeitos continuam no código, no conjunto `antigo` de `Fight.kit`, e os testes deles continuam rodando. O jogo inteiro como era está no
 commit `a719906`. Os pontos gastos neles na igreja voltaram para o jogador.
+
+## A bolsa
+
+**I** ou Tab abre três partes, que **Q** e **E** trocam: o que ele veste, as poções e comidas, e os despojos. Dali se toma uma poção, e para os lados se
+escolhe a tecla rápida dela, **2** ou **3** (no controle, RB com o direcional). Firmina, no Refúgio, faz todas.
+
+| O quê | Faz | Dura | Preço |
+|---|---|---|---|
+| Seiva de bétula | devolve 40% da vida; a próxima, 14 s depois | na hora | 24 |
+| Chá de cinza | o frio não prende o passo; dano recebido -4% | 60 s | 30 |
+| Café de corvo | recarga das skills -12% | 75 s | 48 |
+| Pão do moinho | vida +30 | 10 min | 36 |
+| Caldo de raiz | dano +10% | 10 min | 55 |
+| Torta do pomar | luar +30% | 10 min | 62 |
+| Guisado de caça | crítico +8%, +2 de vida por caído | 10 min | 75 |
+| Peixe defumado | dano recebido -10% | 10 min | 75 |
+
+Uma poção e uma comida ao mesmo tempo; outra do mesmo tipo toma o lugar. O tempo só corre jogando. Regras em `src/game/pantry.ts` e `journey.ts`.
 
 ## Ordem
 

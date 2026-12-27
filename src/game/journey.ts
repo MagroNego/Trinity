@@ -3,6 +3,7 @@
  * Só contas, sem tela e sem combate: quem luta lê `might`, e quem vende chama `buy`, `sell` e `wear`.
  */
 import { CRIT, FLASK, type Move, MOVE_NAMES } from './skills';
+import { type Boon, type Dish, type Good, GOODS, isGood, LARDER, PANTRY } from './pantry';
 import type { FoeKind } from './place';
 import type { Spell } from './rules';
 
@@ -47,22 +48,22 @@ export interface Gift {
 }
 export interface Item extends Gift { id: string; kind: Kind; name: string; about: string; price: number; /** Despojos que o artesão pede, além das moedas. */ needs?: Partial<Record<Loot, number>> }
 export const ITEMS = [
-  { id: 'dente', kind: 'amuleto', name: 'Dente de corvo', about: 'Um colar simples. A lâmina entra mais fundo.', price: 60, power: 0.1 },
-  { id: 'ambar', kind: 'amuleto', name: 'Âmbar do outono', about: 'Há uma folha presa dentro, e ela ainda cai.', price: 190, needs: { retalho: 6 }, power: 0.22 },
-  { id: 'estilhaco', kind: 'amuleto', name: 'Estilhaço do trono', about: 'Um pedaço do gelo onde ela desceu.', price: 460, needs: { pluma: 1, ponta: 8 }, power: 0.38, magic: 0.1 },
-  { id: 'cobre', kind: 'anel', name: 'Anel de cobre', about: 'Esquenta antes de um golpe chegar.', price: 50, guard: 0.07 },
-  { id: 'sal', kind: 'anel', name: 'Anel de sal', about: 'Quem o usa sangra menos.', price: 160, needs: { ponta: 5 }, guard: 0.12 },
-  { id: 'vigilia', kind: 'anel', name: 'Anel da vigília', about: 'Forjado para quem fica de guarda a noite inteira.', price: 380, needs: { placa: 5, selo: 1 }, guard: 0.18, life: 15 },
-  { id: 'viagem', kind: 'armadura', name: 'Couro de viagem', about: 'Leve: não prende o ombro da foice.', price: 80, life: 25 },
-  { id: 'lamelar', kind: 'armadura', name: 'Lamelar azulado', about: 'Placas pequenas, costuradas uma a uma.', price: 240, needs: { placa: 4 }, life: 50, guard: 0.06 },
-  { id: 'noturna', kind: 'armadura', name: 'Couraça noturna', about: 'Escura como o vão entre duas estrelas.', price: 560, needs: { placa: 10, selo: 3 }, life: 85, guard: 0.12 },
-  { id: 'eco', kind: 'encaixe', name: 'Eco', about: 'O contra-ataque soa duas vezes.', price: 150, needs: { ponta: 3 }, riposte: 0.5 },
-  { id: 'sede', kind: 'encaixe', name: 'Sede', about: 'Cada caído devolve um pouco de vida.', price: 170, needs: { presa: 4 }, thirst: 4 },
-  { id: 'mare', kind: 'encaixe', name: 'Maré', about: 'A lua enche mais depressa a cada golpe.', price: 180, needs: { retalho: 4, ponta: 2 }, moon: 0.4 },
-  { id: 'vendaval', kind: 'encaixe', name: 'Vendaval', about: 'Mais uma investida antes do descanso.', price: 260, needs: { placa: 3 }, links: 1 },
-  { id: 'bigorna', kind: 'encaixe', name: 'Bigorna', about: 'A guarda deles se parte antes.', price: 240, needs: { placa: 4 }, heavy: 0.3 },
-  { id: 'zenite', kind: 'encaixe', name: 'Zênite', about: 'As skills queimam mais forte.', price: 320, needs: { selo: 2 }, magic: 0.3 },
-  { id: 'pressagio', kind: 'encaixe', name: 'Presságio', about: 'O corvo pousa antes do golpe.', price: 280, needs: { presa: 6, ponta: 4 }, crit: 0.15 },
+  { id: 'dente', kind: 'amuleto', name: 'Dente de corvo', about: 'Um colar simples. A lâmina entra mais fundo.', price: 180, power: 0.1 },
+  { id: 'ambar', kind: 'amuleto', name: 'Âmbar do outono', about: 'Há uma folha presa dentro, e ela ainda cai.', price: 720, needs: { retalho: 14 }, power: 0.22 },
+  { id: 'estilhaco', kind: 'amuleto', name: 'Estilhaço do trono', about: 'Um pedaço do gelo onde ela desceu.', price: 2400, needs: { pluma: 2, ponta: 20 }, power: 0.38, magic: 0.1 },
+  { id: 'cobre', kind: 'anel', name: 'Anel de cobre', about: 'Esquenta antes de um golpe chegar.', price: 150, guard: 0.07 },
+  { id: 'sal', kind: 'anel', name: 'Anel de sal', about: 'Quem o usa sangra menos.', price: 640, needs: { ponta: 12 }, guard: 0.12 },
+  { id: 'vigilia', kind: 'anel', name: 'Anel da vigília', about: 'Forjado para quem fica de guarda a noite inteira.', price: 2100, needs: { placa: 12, selo: 2 }, guard: 0.18, life: 15 },
+  { id: 'viagem', kind: 'armadura', name: 'Couro de viagem', about: 'Leve: não prende o ombro da foice.', price: 260, life: 25 },
+  { id: 'lamelar', kind: 'armadura', name: 'Lamelar azulado', about: 'Placas pequenas, costuradas uma a uma.', price: 950, needs: { placa: 10 }, life: 50, guard: 0.06 },
+  { id: 'noturna', kind: 'armadura', name: 'Couraça noturna', about: 'Escura como o vão entre duas estrelas.', price: 3200, needs: { placa: 24, selo: 5 }, life: 85, guard: 0.12 },
+  { id: 'eco', kind: 'encaixe', name: 'Eco', about: 'O contra-ataque soa duas vezes.', price: 520, needs: { ponta: 8 }, riposte: 0.5 },
+  { id: 'sede', kind: 'encaixe', name: 'Sede', about: 'Cada caído devolve um pouco de vida.', price: 560, needs: { presa: 12 }, thirst: 4 },
+  { id: 'mare', kind: 'encaixe', name: 'Maré', about: 'A lua enche mais depressa a cada golpe.', price: 640, needs: { retalho: 12, ponta: 6 }, moon: 0.4 },
+  { id: 'vendaval', kind: 'encaixe', name: 'Vendaval', about: 'Mais uma investida antes do descanso.', price: 1100, needs: { placa: 8 }, links: 1 },
+  { id: 'bigorna', kind: 'encaixe', name: 'Bigorna', about: 'A guarda deles se parte antes.', price: 980, needs: { placa: 10 }, heavy: 0.3 },
+  { id: 'zenite', kind: 'encaixe', name: 'Zênite', about: 'As skills queimam mais forte.', price: 1500, needs: { selo: 4 }, magic: 0.3 },
+  { id: 'pressagio', kind: 'encaixe', name: 'Presságio', about: 'O corvo pousa antes do golpe.', price: 1250, needs: { presa: 18, ponta: 10 }, crit: 0.15 },
 ] as const satisfies readonly Item[];
 export type ItemId = (typeof ITEMS)[number]['id'];
 export const itemOf = (id: ItemId): Item => ITEMS.find((i) => i.id === id)!;
@@ -95,6 +96,10 @@ export interface Journey {
   worn: ItemId[];
   /** Frascos de luar que leva com ele. */
   flasks: number;
+  /** Poções e comidas que leva, o que está nas duas teclas rápidas, e o que ainda faz efeito: uma de cada tipo, com os segundos que restam. */
+  pantry: Record<Good, number>;
+  quick: [Good | null, Good | null];
+  taken: Record<Dish, { id: Good; left: number } | null>;
   /** O andar mais alto da torre que já se abriu, a partir de 1. */
   floor: number;
   /** O topo da torre já caiu. */
@@ -116,7 +121,7 @@ export interface Journey {
   spot: { id: string; x: number; z: number; heading: number } | null;
 }
 const each = <K extends string, V>(keys: readonly K[], v: V) => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, V>;
-export const freshJourney = (): Journey => ({ coins: 0, sparks: 0, level: 1, skills: each(ALL_SKILLS, 1), bag: each(LOOTS, 0), owned: [], worn: [], flasks: FLASK.start, floor: 1, crowned: false, chests: [], gifts: [], heard: [], seen: [], found: [], pins: [], goal: null, spot: null });
+export const freshJourney = (): Journey => ({ coins: 0, sparks: 0, level: 1, skills: each(ALL_SKILLS, 1), bag: each(LOOTS, 0), owned: [], worn: [], flasks: FLASK.start, pantry: { ...each(GOODS, 0), seiva: 3 }, quick: ['seiva', null], taken: { pocao: null, comida: null }, floor: 1, crowned: false, chests: [], gifts: [], heard: [], seen: [], found: [], pins: [], goal: null, spot: null });
 /** O que cada dom dá a quem o carrega, além de fazer os caídos renderem mais. */
 export const GIFTS: Readonly<Record<string, { readonly name: string; readonly about: string; readonly life?: number; readonly moon?: number; readonly power?: number }>> = {
   bosque: { name: 'Outono', about: 'vida +20', life: 20 }, chuva: { name: 'Chuva', about: 'a lua enche 20% mais depressa', moon: 0.2 }, neve: { name: 'Calor', about: 'golpes 10% mais fortes', power: 0.1 },
@@ -180,6 +185,35 @@ export function buyFlasks(j: Journey, n: number): boolean {
   j.flasks += n;
   return true;
 }
+/** Compra uma poção ou comida. A primeira de um tipo já vai para uma tecla rápida, se houver uma livre. */
+export function buyGood(j: Journey, id: Good, n = 1): boolean {
+  const price = n * PANTRY[id].price;
+  if (j.coins < price || j.pantry[id] + n > LARDER.most) return false;
+  j.coins -= price;
+  j.pantry[id] += n;
+  const free = j.quick.indexOf(null);
+  if (free >= 0 && !j.quick.includes(id)) j.quick[free] = id;
+  return true;
+}
+/** Gasta uma e começa a contar o efeito dela, no lugar da que houver do mesmo tipo. Curar é com a luta: aqui só se desconta. */
+export function consume(j: Journey, id: Good): boolean {
+  if (j.pantry[id] < 1) return false;
+  const { dish, time } = PANTRY[id];
+  j.pantry[id]--;
+  if (time) j.taken[dish] = { id, left: time };
+  return true;
+}
+/** Passa o tempo do que faz efeito. Diz o que acabou agora. */
+export function digest(j: Journey, dt: number): Good[] {
+  const over: Good[] = [];
+  for (const dish of ['pocao', 'comida'] as const) { const t = j.taken[dish]; if (t && (t.left -= dt) <= 0) { over.push(t.id); j.taken[dish] = null; } }
+  return over;
+}
+/** Põe uma poção ou comida numa tecla rápida. Se já está na outra, as duas trocam. */
+export function assign(j: Journey, key: 0 | 1, id: Good | null): void { const other = key ? 0 : 1; if (id && j.quick[other] === id) j.quick[other] = j.quick[key]; j.quick[key] = id; }
+/** Os efeitos que valem agora. */
+export const boons = (j: Journey): Boon[] => (['pocao', 'comida'] as const).flatMap((d) => { const t = j.taken[d], b = t && PANTRY[t.id].boon; return b ? [b] : []; });
+
 /** Vende até `n` de um despojo e devolve as moedas ganhas. */
 export function sell(j: Journey, loot: Loot, n = 1): number {
   const k = Math.min(Math.max(0, Math.floor(n)), j.bag[loot]), won = k * LOOT[loot].price;
@@ -218,6 +252,8 @@ export interface Might {
   links: number;
   /** Segundos somados à janela de aparar. */
   window: number;
+  /** Nada prende o passo dele. */
+  warm: boolean;
   /** Dano e descanso de cada magia. */
   spell: Readonly<Record<Spell, number>>;
   rest: Readonly<Record<Spell, number>>;
@@ -231,8 +267,10 @@ export interface Might {
 export const SPELL_NAMES = ['crescente', 'constelacao', 'eclipse', 'encanto', 'lua'] as const satisfies readonly Spell[];
 /** Nem com tudo vestido alguém fica quase imune. */
 export const LEAST_TAKEN = 0.5;
+/** Nem com tudo junto uma recarga cai mais que isto. */
+export const MOST_QUICK = 0.4;
 export function might(j: Journey): Might {
-  const sum = (k: keyof Gift) => j.worn.reduce((n, id) => n + (itemOf(id)[k] ?? 0), 0), up = (s: Skill) => j.skills[s] - 1, own = (m: Move) => up(m === 'reversa' ? 'colheita' : m);
+  const now = boons(j), sum = (k: keyof Gift) => j.worn.reduce((n, id) => n + (itemOf(id)[k] ?? 0), 0) + now.reduce((n, b) => n + (b[k] ?? 0), 0), haste = now.reduce((n, b) => n + (b.quick ?? 0), 0), up = (s: Skill) => j.skills[s] - 1, own = (m: Move) => up(m === 'reversa' ? 'colheita' : m);
   return {
     life: 100 + (j.level - 1) * PER_LEVEL.life + sum('life') + fromGifts(j, 'life'),
     power: (1 + (j.level - 1) * PER_LEVEL.power) * (1 + sum('power') + fromGifts(j, 'power')),
@@ -242,8 +280,8 @@ export function might(j: Journey): Might {
     spell: Object.fromEntries(SPELL_NAMES.map((s) => [s, 1 + up(s) * PER_SKILL.spell])) as Record<Spell, number>,
     rest: Object.fromEntries(SPELL_NAMES.map((s) => [s, 1 - up(s) * PER_SKILL.rest])) as Record<Spell, number>,
     move: Object.fromEntries(MOVE_NAMES.map((m) => [m, 1 + own(m) * PER_SKILL.move])) as Record<Move, number>,
-    quick: Object.fromEntries(MOVE_NAMES.map((m) => [m, own(m) * PER_SKILL.quick])) as Record<Move, number>,
-    leech: up('colheita') >= PER_SKILL.leechFrom ? PER_SKILL.leech : 0, long: up('marca') * PER_SKILL.long,
+    quick: Object.fromEntries(MOVE_NAMES.map((m) => [m, Math.min(MOST_QUICK, own(m) * PER_SKILL.quick + haste)])) as Record<Move, number>,
+    warm: now.some((b) => b.warm), leech: up('colheita') >= PER_SKILL.leechFrom ? PER_SKILL.leech : 0, long: up('marca') * PER_SKILL.long,
   };
 }
 
@@ -275,6 +313,10 @@ export function restoreJourney(text: string | null): Journey {
     j.coins = whole(old.coins, 0, 1e7, 0);
     j.sparks = whole(old.sparks, 0, 1e7, 0);
     j.flasks = whole(old.flasks, 0, FLASK.most, FLASK.start);
+    for (const g of GOODS) j.pantry[g] = whole(old.pantry?.[g], 0, LARDER.most, old.pantry ? 0 : j.pantry[g]);
+    if (Array.isArray(old.quick)) j.quick = [0, 1].map((k) => (isGood(old.quick![k]) ? old.quick![k] : null)) as Journey['quick'];
+    if (j.quick[0] === j.quick[1]) j.quick[1] = null;
+    for (const dish of ['pocao', 'comida'] as const) { const t = old.taken?.[dish]; if (t && isGood(t.id) && PANTRY[t.id].dish === dish && PANTRY[t.id].time) j.taken[dish] = { id: t.id, left: Math.min(PANTRY[t.id].time!, Math.max(0, Number(t.left) || 0)) }; }
     j.level = whole(old.level, 1, TOP_LEVEL, 1);
     j.floor = whole(old.floor, 1, 10, 1);
     j.crowned = old.crowned === true;

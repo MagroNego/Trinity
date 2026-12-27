@@ -11,7 +11,7 @@ import { part } from './lamps';
 import { arm, choreographer, type Stance } from './moves';
 import { ball, box, dome, dress, type Outfit, type Tailor } from './tailor';
 
-export const FOLK_IDS = ['mirela', 'bastiao', 'noa', 'celeste', 'tobias'] as const;
+export const FOLK_IDS = ['mirela', 'bastiao', 'noa', 'firmina', 'celeste', 'tobias'] as const;
 export type FolkId = (typeof FOLK_IDS)[number];
 
 const cloth = (color: string, glow = 0.06): AsciiMaterialDef => ({ glyphs: '+xX', color, ink: [0.4, 1], variety: 0, crease: 0.35, glow });
@@ -111,6 +111,25 @@ const BODIES: Readonly<Record<FolkId, Body>> = {
     pose: stand([-0.14, 1.36, 0.3], [0.3, 0.9, 0.2], [0.11, 1.2, 0.32]), act: { grip: [-0.1, 1.56, 0.27], look: [-0.42, -0.1, -0.1], bend: [-0.05, -0.08, 0], free: [0.12, 1.24, 0.3] },
     holds: () => new Group().add(part(bare(tube(0.007, 0.01, 0.2, 6).translate(0, 0.08, 0)), 'gente-ferro'), part(bare(gem(0, 0.215, 0, 0.034)), 'vidro-frio')),
   },
+  // Boticária: baixa e larga, lenço na cabeça, avental claro com bolsos, frascos na cintura e uma concha que não sai da mão.
+  firmina: {
+    bulk: 1.24, size: 0.92, skin: 'gente-pele-escura', chest: 'gente-musgo', arms: 'gente-linho', legs: 'gente-vinho',
+    wear(t) {
+      face(t, 'gente-grisalho');
+      t.rigid(H, 'gente-grisalho', ball(0, 1.685, -0.062, 0.112, 0.1, 0.07));
+      // O lenço: por cima da testa, com o nó e as duas pontas atrás.
+      t.rigid(H, 'gente-vinho', dome(0, 1.735, -0.02, 0.134, [0.98, 0.94, 1.04], 0.5), ball(0, 1.69, -0.15, 0.04, 0.034, 0.03), ...[-1, 1].map((s) => box(s * 0.045, 1.61, -0.165, 0.05, 0.14, 0.02)));
+      t.band({ material: 'gente-ouro', center: v(0, 1.77, -0.004), normal: up, width: 0.016, lift: 0.024, reach: 0.22 });
+      t.skirt('gente-vinho', 0.03, 1.86, { gap: 0.02, flare: 0.92 });
+      t.skirt('gente-linho', 0.03, 1.5, { lift: 0.014, gap: 0.5, flare: 0.94 });
+      t.rigid(CHEST, 'gente-linho', box(0, 1.26, 0.17, 0.27, 0.3, 0.026), ...[-1, 1].map((s) => box(s * 0.1, 1.44, 0.115, 0.036, 0.14, 0.05)));
+      belt(t, 'gente-couro', 1.03, 0.07);
+      for (const [i, a] of [-1.05, -0.72, 0.72, 1.05].entries()) { const x = Math.sin(a) * 0.235, z = Math.cos(a) * 0.215; t.rigid(HIPS, ['vidro-quente', 'vidro-frio', 'gente-ouro', 'vidro-quente'][i]!, ball(x, 0.94, z, 0.034, 0.044, 0.034)); t.rigid(HIPS, 'gente-couro', tube(0.014, 0.014, 0.036, 6).translate(x, 0.996, z)); }
+      t.rigid(HIPS, 'gente-couro', box(0.09, 0.8, 0.215, 0.12, 0.1, 0.03), box(-0.09, 0.8, 0.215, 0.12, 0.1, 0.03));
+    },
+    pose: stand([-0.26, 1.12, 0.3], [0.1, 0.9, 0.36], [0.27, 1.0, 0.2], { left: [0.13, 0, 0.03, 0.3], right: [-0.13, 0, -0.01, -0.32] }), act: { grip: [-0.16, 1.38, 0.3], way: [0.3, 0.7, 0.3], look: [-0.36, -0.2, 0.1], bend: [-0.02, -0.1, 0] },
+    holds: () => new Group().add(part(bare(tube(0.012, 0.014, 0.52, 6).translate(0, 0.14, 0)), 'gente-couro'), part(bare(new SphereGeometry(0.062, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).deleteAttribute('uv').rotateX(-1.9).translate(0, 0.42, 0.03)), 'gente-ferro')),
+  },
   // Irmã da igreja: hábito claro até o chão, manto azul por cima da cabeça e uma estrela de ouro no peito.
   celeste: {
     bulk: 0.92, chest: 'gente-linho', arms: 'gente-linho', legs: 'gente-linho', cape: cape('gente-azul', 'gente-ouro', 1.42, 1.15),
@@ -154,7 +173,7 @@ const BODIES: Readonly<Record<FolkId, Body>> = {
 const outfit = (id: FolkId): Outfit => {
   const { bulk, skin = 'gente-pele', chest, arms, legs, feet = 'gente-couro', wear, cape: back } = BODIES[id];
   return {
-    materials: { ...FOLK_MATERIALS, 'vidro-frio': {} as AsciiMaterialDef },
+    materials: { ...FOLK_MATERIALS, 'vidro-frio': {} as AsciiMaterialDef, 'vidro-quente': {} as AsciiMaterialDef },
     garment(bone, x, y) {
       if (/head|neck|hand|f_|thumb/.test(bone)) return skin;
       if (/upper_arm|forearm/.test(bone)) return Math.abs(x) < 0.24 ? chest : arms;

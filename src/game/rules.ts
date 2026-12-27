@@ -247,6 +247,8 @@ export type GameEvent =
   | { type: 'bebeu'; /** Foi a lanterna, e não a mão dele. */ alone: boolean; left: number } | { type: 'naoBebeu'; why: 'vazio' | 'tempo' | 'cheia' }
   | { type: 'limpou'; pack: string; /** Quanto levou, do primeiro golpe ao último. */ time: number; /** Em quanto tempo voltam. */ back: number }
   | { type: 'bote'; foe: Foe }
+  /** Uma poção devolveu vida. */
+  | { type: 'curou'; life: number }
   | { type: 'acerto'; x: number; z: number; y: number; heading: number; damage: number; heavy: boolean; magic: boolean; /** Golpe crítico; pelas costas. */ crit: boolean; back: boolean; target: Foe | Boss }
   | { type: 'caiu'; drop: Drop } | { type: 'colhe'; drops: readonly Drop[] } | { type: 'coleta'; drops: readonly Drop[] } | { type: 'senta' } | { type: 'levanta' } | { type: 'conversa'; id: string } | { type: 'porta'; to: Door['to'] }
   | { type: 'morte'; foe: Foe } | { type: 'nasce'; foe: Foe } | { type: 'ferido'; damage: number; heading: number } | { type: 'queda' } | { type: 'despenca' } | { type: 'volta' }
@@ -274,6 +276,8 @@ export interface Orders { x: number; z: number; attack?: boolean; hard?: boolean
   brace?: boolean;
   /** Beber um frasco de luar. */
   drink?: boolean;
+  /** Usa o que está numa das teclas rápidas. */
+  use?: 0 | 1;
   /** A tecla de correr continua apertada. */
   run?: boolean;
   /** O botão de aparar continua apertado: guarda. */
@@ -399,6 +403,7 @@ export class Fight {
     this.events.length = 0;
     this.clock += dt;
     this.hero.flask = Math.max(0, this.hero.flask - dt);
+    this.sip = Math.max(0, this.sip - dt);
     if (orders.drink) this.drink();
     // Sozinha, a lanterna só bebe em luta: fora dela a chama pode esperar.
     else if (this.nine && this.lantern.on && this.flasks > 0 && this.hero.flask <= 0 && this.hero.life > 0 && this.hero.moon < this.lantern.at * HERO.moon && (this.fighting || this.hero.act?.kind === 'skill')) this.drink(true);
@@ -834,6 +839,19 @@ export class Fight {
     h.flask = FLASK.rest;
     h.moon = Math.min(HERO.moon, h.moon + FLASK.moon);
     this.events.push({ type: 'bebeu', alone, left: this.flasks });
+  }
+  /** Quanto falta para a próxima cura descer. */
+  sip = 0;
+  /** Por que uma cura não desceria agora; nulo, desce. */
+  noHeal(): 'tempo' | 'cheia' | 'morto' | null { const h = this.hero; return h.life <= 0 ? 'morto' : this.sip > 0 ? 'tempo' : h.life >= this.might.life - 0.5 ? 'cheia' : null; }
+  /** Bebe uma cura: devolve `share` da vida inteira, sem interromper nada, e descansa. */
+  heal(share: number, rest: number): boolean {
+    if (this.noHeal()) return false;
+    const h = this.hero, back = Math.min(this.might.life - h.life, this.might.life * share);
+    h.life += back;
+    this.sip = rest;
+    this.events.push({ type: 'curou', life: back });
+    return true;
   }
   /** Guarda um pedido. Se ainda falta muito, avisa na hora em vez de guardar. */
   private ask(move: Move): void {
@@ -1404,7 +1422,7 @@ export class Fight {
     h.act = h.life > 0 ? { kind: 'ferido', t: 0 } : { kind: 'caido', t: 0 };
     this.frozen = Math.max(this.frozen, 0.06);
     this.events.push({ type: 'ferido', damage, heading });
-    if (by && isFoe(by) && by.kind === 'glacial' && h.life > 0) { h.chill = CHILL.time; this.events.push({ type: 'gelou' }); }
+    if (by && isFoe(by) && by.kind === 'glacial' && h.life > 0 && !this.might.warm) { h.chill = CHILL.time; this.events.push({ type: 'gelou' }); }
     if (h.life <= 0) { this.events.push({ type: 'queda' }); this.enter('derrota'); }
   }
 
