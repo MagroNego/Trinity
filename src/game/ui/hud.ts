@@ -280,12 +280,12 @@ export class Hud {
     if (f.seat && !(f.stage === 'refugio' && f.near)) return `${key('falar')} sentar e descansar`;
     if (f.stage === 'refugio') { const p = f.near ? FOLK[f.near as NeighborId] : null; return p ? `<span class="gotica quem">${p.name}</span>\n${key('falar')} ${p.ask}` : f.since > 3 && f.since < 11 && f.place.id === 'refugio' ? 'chegue perto de alguém para falar\na passagem da lua leva de volta à jornada' : ''; }
     // O que fica para trás ao passar se perde: vale avisar.
-    if ((f.stage === 'passagem' || f.stage === 'vencido') && f.drops.length && f.since > 1.5) return `ainda há espólios no chão\n${key('coletar')} colher com a lanterna`;
+    if (((f.stage === 'passagem' && !f.place.land) || f.stage === 'vencido') && f.drops.length && f.since > 1.5) return `ainda há espólios no chão\n${key('coletar')} colher com a lanterna`;
     if (f.stage === 'caminho' && !f.ambushed && !f.woken.size && f.since >= 13 && f.since < 23) return `segure ${key('combinar')} e quatro teclas mudam:\n${key('ataque')} encalço     ${key('aparar')} vazante     ${key('chute')} preamar     ${key('colheita')} caça às bruxas\nbata sem parar para quebrar a guarda deles; as rotações estão na pausa, em Skills`;
     // Só no começo: numa terra aberta ele volta a este estado depois de cada briga.
     return f.stage === 'caminho' && !f.ambushed && !f.woken.size && f.since > 4 && f.since < 13 ? `${key('ataque')} ceifa     ${key('colheita')} ${key('condensacao')} ${key('chute')} ${key('marca')} skills     ${key('combinar')} investida; segurando, corre     ${key('aparar')} aparar; segurado, guarda\nquem vai bater acende: é a hora de aparar, e o golpe seguinte é o contra-ataque\n${f.place.land ? `${key('mapa')} mapa     ` : ''}${key('lanterna')} lanterna: com quanto de lua ela bebe     as skills estão na pausa` : '';
   }
   private headline(f: Fight): string {
-    return f.stage === 'onda' && f.since < 2 ? `Onda ${f.wave + 1} de ${f.place.waves.length}` : f.stage === 'vencido' && f.since > 1.2 ? 'Andar vencido' : f.stage === 'passagem' && f.since > 1 ? (f.place.climb ? 'A escada abriu' : 'A passagem abriu') : '';
+    return f.stage === 'onda' && f.since < 2 ? `Onda ${f.wave + 1} de ${f.place.waves.length}` : f.stage === 'vencido' && f.since > 1.2 ? 'Andar vencido' : f.stage === 'passagem' && f.passage === 'nova' && f.since > 1 && (!f.place.land || f.since < 7) ? (f.place.climb ? 'A escada abriu' : 'A passagem abriu') : '';
   }
 }

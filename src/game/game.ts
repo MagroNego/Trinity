@@ -663,7 +663,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     sparkle(pace);
     closing = MathUtils.clamp(closing + (fight.closed && fight.stage !== 'vitoria' && fight.stage !== 'refugio' ? pace : -pace) / 0.5, 0, 1);
     gate.grow(closing);
-    crossing = MathUtils.clamp(crossing + (fight.stage === 'passagem' || fight.stage === 'travessia' || fight.stage === 'refugio' ? pace : -pace) / 0.8, 0, 1);
+    crossing = MathUtils.clamp(crossing + (fight.passage !== 'fechada' || fight.stage === 'travessia' || fight.stage === 'refugio' ? pace : -pace) / 0.8, 0, 1);
     const { grade } = worlds.now.air;
     engine.grade.saturation = grade.saturation * (1 - 0.62 * effects.hush);
     engine.grade.contrast = grade.contrast + 0.12 * effects.hush;
