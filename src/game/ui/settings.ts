@@ -4,16 +4,18 @@ import type { Build } from '../../models/cast';
 import type { Volumes } from '../audio/sound';
 import type { Chapter } from '../realms';
 
-export type Action = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'ataque' | 'investida' | 'combinar' | 'aparar' | 'colheita' | 'condensacao' | 'chute' | 'marca' | 'frasco' | 'falar' | 'coletar' | 'equipamento' | 'mapa' | 'camera' | 'pausa';
+export type Action = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'ataque' | 'investida' | 'combinar' | 'aparar' | 'colheita' | 'condensacao' | 'chute' | 'marca' | 'frasco' | 'falar' | 'coletar' | 'equipamento' | 'lanterna' | 'mapa' | 'camera' | 'pausa';
 export const DEFAULT_KEYS: Readonly<Record<Action, readonly string[]>> = {
   cima: ['KeyW', 'ArrowUp'], baixo: ['KeyS', 'ArrowDown'], esquerda: ['KeyA', 'ArrowLeft'], direita: ['KeyD', 'ArrowRight'],
   ataque: ['KeyJ', 'Mouse0'], investida: ['Space'], combinar: ['ShiftLeft', 'ShiftRight'], aparar: ['Mouse2', 'KeyV', 'Mouse1'],
-  colheita: ['KeyQ'], condensacao: ['KeyE'], chute: ['KeyF'], marca: ['KeyR'], frasco: ['Digit1', 'KeyC'], falar: ['KeyT', 'Enter'], coletar: ['KeyG'], equipamento: ['KeyI', 'Tab'], mapa: ['KeyM'], camera: ['KeyZ'], pausa: ['Escape', 'KeyP'],
+  colheita: ['KeyQ'], condensacao: ['KeyE'], chute: ['KeyF'], marca: ['KeyR'], frasco: ['Digit1', 'KeyC'], falar: ['KeyT', 'Enter'], coletar: ['KeyG'], equipamento: ['KeyI', 'Tab'], lanterna: ['KeyL'], mapa: ['KeyM'], camera: ['KeyZ'], pausa: ['Escape', 'KeyP'],
 };
 export interface Settings {
   quality: Quality | 'sua';
   graphics: Graphics;
   keys: Record<Action, string[]>;
+  /** A lanterna bebe frascos sozinha? E a partir de que fração de lua? */
+  lantern: { on: boolean; at: number };
   /** Mostra o tempo de quadro no canto. */
   stats: boolean;
   /** As proporções do herói. */
@@ -25,11 +27,13 @@ export interface Settings {
   /** O capítulo mais longe a que chegou. */
   reached: Chapter | null;
 }
+/** Entre que frações de lua se pode pôr o risco da lanterna, e de quanto em quanto. */
+export const LANTERN = { least: 0.1, most: 0.9, step: 0.05 } as const;
 /** Até onde o jogador pode afastar e aproximar a câmera, e quanto cada dente da roda anda. */
 export const ZOOM = { far: 0.55, near: 1.7, step: 1.08 } as const;
 /** O número muda quando uma tecla padrão muda de dono: guardada de antes, ela ficaria com duas ações. */
 const PLACE = 'trinity.opcoes.3', BEFORE = 'trinity.opcoes.2';
-const fresh = (): Settings => ({ quality: 'cinema', graphics: { ...PROFILES.cinema }, keys: Object.fromEntries(Object.entries(DEFAULT_KEYS).map(([k, v]) => [k, [...v]])) as Settings['keys'], stats: false, figure: 'esbelto', sound: { efeitos: 0.8, musica: 0.6, ambiente: 0.6 }, zoom: 1, reached: null });
+const fresh = (): Settings => ({ quality: 'cinema', graphics: { ...PROFILES.cinema }, keys: Object.fromEntries(Object.entries(DEFAULT_KEYS).map(([k, v]) => [k, [...v]])) as Settings['keys'], lantern: { on: true, at: 0.5 }, stats: false, figure: 'esbelto', sound: { efeitos: 0.8, musica: 0.6, ambiente: 0.6 }, zoom: 1, reached: null });
 
 /** Junta o que foi guardado com o padrão, campo a campo: um valor estragado ou de outra versão não derruba o jogo. */
 export function restore(text: string | null): Settings {
@@ -41,6 +45,8 @@ export function restore(text: string | null): Settings {
     else for (const k of Object.keys(s.graphics) as (keyof Graphics)[]) { const v = old.graphics?.[k]; if (typeof v === typeof s.graphics[k] && (typeof v !== 'number' || (v >= 0 && v <= 2))) (s.graphics as unknown as Record<string, unknown>)[k] = v; }
     if (!(s.graphics.scale >= 0.5)) s.graphics.scale = 1;
     for (const k of Object.keys(s.keys) as Action[]) { const v = old.keys?.[k]; if (Array.isArray(v) && v.length && v.every((c) => typeof c === 'string')) s.keys[k] = [...v]; }
+    if (typeof old.lantern?.on === 'boolean') s.lantern.on = old.lantern.on;
+    if (typeof old.lantern?.at === 'number' && old.lantern.at >= LANTERN.least && old.lantern.at <= LANTERN.most) s.lantern.at = old.lantern.at;
     if (typeof old.stats === 'boolean') s.stats = old.stats;
     for (const k of Object.keys(s.sound) as (keyof Volumes)[]) { const v = old.sound?.[k]; if (typeof v === 'number' && v >= 0 && v <= 1) s.sound[k] = v; }
     if (old.figure === 'atual') s.figure = old.figure;
@@ -58,7 +64,7 @@ const NAMES: Record<string, string> = { Space: 'Espaço', Escape: 'Esc', ArrowUp
 export type Fighting = Exclude<Action, 'cima' | 'baixo' | 'esquerda' | 'direita' | 'pausa'>;
 /** O controle padrão do navegador: o número do botão e o nome escrito nele. */
 export const PAD: Readonly<Record<Fighting, readonly [button: number, name: string]>> = {
-  ataque: [2, 'X'], investida: [0, 'A'], combinar: [5, 'RB'], aparar: [4, 'LB'], colheita: [3, 'Y'], condensacao: [1, 'B'], chute: [7, 'RT'], marca: [6, 'LT'], frasco: [12, 'Direcional ↑'], falar: [2, 'X'], coletar: [13, 'Direcional ↓'], equipamento: [8, 'Exibir'], mapa: [10, 'Alavanca esq.'], camera: [15, 'Direcional ← →'],
+  ataque: [2, 'X'], investida: [0, 'A'], combinar: [5, 'RB'], aparar: [4, 'LB'], colheita: [3, 'Y'], condensacao: [1, 'B'], chute: [7, 'RT'], marca: [6, 'LT'], frasco: [12, 'Direcional ↑'], falar: [2, 'X'], coletar: [13, 'Direcional ↓'], equipamento: [8, 'Exibir'], lanterna: [11, 'Alavanca dir.'], mapa: [10, 'Alavanca esq.'], camera: [15, 'Direcional ← →'],
 };
 /** Nome curto de uma tecla, como está escrito nela. */
 export const keyName = (code: string): string => NAMES[code] ?? code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ');

@@ -15,6 +15,8 @@ export class Input {
   onStep: (step: Step) => void = () => {};
   onPause: () => void = () => {};
   onBag: () => void = () => {};
+  /** Abre e fecha o painel da lanterna. */
+  onLantern: () => void = () => {};
   /** Abre e fecha o mapa. */
   onMap: () => void = () => {};
   /** A roda do mouse com a tecla da câmera apertada, ou o direcional: dentes para perto (positivos) ou para longe. */
@@ -45,6 +47,7 @@ export class Input {
       this.device(false);
       if (this.menu) {
         if (this.actionOf(e.code) === 'equipamento') { e.preventDefault(); if (!e.repeat) this.onBag(); return; }
+        if (this.actionOf(e.code) === 'lanterna') { e.preventDefault(); if (!e.repeat) this.onLantern(); return; }
         if (this.actionOf(e.code) === 'mapa') { e.preventDefault(); if (!e.repeat) this.onMap(); return; }
         const step = this.menuKey(e.code);
         if (step) { e.preventDefault(); if (!e.repeat || /^(cima|baixo|esquerda|direita)$/.test(step)) this.onStep(step); }
@@ -92,7 +95,7 @@ export class Input {
     const a = this.actionOf(code);
     return a === 'cima' || a === 'baixo' || a === 'esquerda' || a === 'direita' ? a : ({ ArrowUp: 'cima', ArrowDown: 'baixo', ArrowLeft: 'esquerda', ArrowRight: 'direita' } as Record<string, Step>)[code] ?? null;
   }
-  private down(a: Action): void { if (a === 'pausa') this.onPause(); else if (a === 'equipamento') this.onBag(); else if (a === 'mapa') this.onMap(); else {
+  private down(a: Action): void { if (a === 'pausa') this.onPause(); else if (a === 'equipamento') this.onBag(); else if (a === 'mapa') this.onMap(); else if (a === 'lanterna') this.onLantern(); else {
       if (a === 'combinar') Object.assign(this.lean, { t: 0, spent: false, tap: false }); else if (a in PAD) this.lean.spent = true;
       this.held.add(a); this.pressed.add(a); if (this.held.has('combinar')) this.joined.add(a); else this.joined.delete(a); } }
   private up(a: Action): void {
@@ -126,6 +129,7 @@ export class Input {
       if (step === 'pausa') this.onPause();
       if (i === PAD.equipamento[0]) { this.onBag(); return; }
       if (i === PAD.mapa[0]) { this.onMap(); return; }
+      if (i === PAD.lanterna[0]) { this.onLantern(); return; }
       if (step === 'esquerda' || step === 'direita') { this.onZoom(step === 'direita' ? 1.5 : -1.5); return; }
       for (const a of Object.keys(PAD) as Fighting[]) if (PAD[a][0] === i) { this.pressed.add(a); if (now[PAD.combinar[0]]) this.joined.add(a); else this.joined.delete(a); }
     });

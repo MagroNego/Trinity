@@ -62,6 +62,7 @@ async function start(): Promise<Game> {
   hud.resize(skin);
   fight.might = might(journey);
   fight.flasks = journey.flasks;
+  fight.lantern = settings.lantern;
   let playing = false, tally = freshTally(), over = false, lens = 0, shape = size().join();
   const sound = new Sound(settings.sound);
   voice.onLetter = () => sound.play('passaItem', 0.5);
@@ -202,6 +203,7 @@ async function start(): Promise<Game> {
   };
   // A mesma tecla abre e fecha.
   input.onBag = () => { if (menu.now === 'equipamento') return closeMenu(); if (!playing || climbing || cinema.busy || menu.now) return; input.menu = true; input.release(); menu.open('equipamento'); };
+  input.onLantern = () => { if (menu.now === 'lanterna') return closeMenu(); if (!playing || climbing || cinema.busy || menu.now) return; input.menu = true; input.release(); menu.open('lanterna'); };
   input.onZoom = (notches) => {
     settings.zoom = Math.min(ZOOM.near, Math.max(ZOOM.far, settings.zoom * ZOOM.step ** notches));
     if (Math.abs(settings.zoom - 1) < 0.035) settings.zoom = 1;
@@ -305,9 +307,9 @@ async function start(): Promise<Game> {
       // Vida e postura de quem está na briga; quem só espera no posto não mostra nada até ser visto ou apanhar.
       const near = (f: { x: number; z: number }) => Math.hypot(f.x - fight.hero.x, f.z - fight.hero.z);
       hud.foes = fight.foes.filter((f) => f.state !== 'morto' && f.state !== 'nasce' && !calm(f)).sort((a, b) => near(a) - near(b)).slice(0, 14).map((f) => { const [x, y] = game.spot(f, f.y + tallOf(f.kind) + 0.22); return { id: f.id, x, y, life: Math.min(1, Math.max(0, f.life / f.most)), k: Math.min(1, f.posture / fight.holds(f)), open: f.open > PARRY.daze, hunt: f.hunt > 0, big: f.kind === 'bruto' }; });
-      if (playing && !menu.now && !map.open) hud.paint(skin.time, (c) => spoils.paint(c, game.flame()));
+      if (playing && (!menu.now || menu.now === 'lanterna') && !map.open) hud.paint(skin.time, (c) => spoils.paint(c, game.flame()));
     }
-    hud.root.classList.toggle('fora', !playing || !!menu.now || map.open || cinema.wide);
+    hud.root.classList.toggle('fora', !playing || (!!menu.now && menu.now !== 'lanterna') || map.open || cinema.wide);
     voice.root.classList.toggle('fora', !playing || !!menu.now || map.open);
     if (playing && !menu.now && !map.open && !cinema.busy) voice.update(dt);
     const way = playing ? explorer.heading(fight) : null;

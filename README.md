@@ -34,7 +34,7 @@ npm run bench        # tempo de quadro em 1080p, quintal limpo, quintal completo
 |---|---|---|
 | Andar | WASD ou setas | Alavanca esquerda |
 | Mirar | Mouse | Alavanca direita |
-| Ceifa: cinco cortes, que devolvem lua | Botão esquerdo ou J | X |
+| Ceifa: cinco cortes, que devolvem um pouco de lua | Botão esquerdo ou J | X |
 | Encalço: corre até o alvo e corta | Shift + botão esquerdo | RB + X |
 | Colheita; no meio dela, o giro de volta | Q; botão direito | Y; LB |
 | Caça às Bruxas | Shift + Q | RB + Y |
@@ -45,6 +45,7 @@ npm run bench        # tempo de quadro em 1080p, quintal limpo, quintal completo
 | Aparar, na hora em que o inimigo acende; segurado, guarda | Botão direito, V ou botão do meio | LB |
 | Investida | Shift sozinho, ou Espaço | A |
 | Beber um frasco de luar | 1 ou C | Direcional ↑ |
+| Painel da lanterna: com quanto de lua ela bebe sozinha | L | Alavanca dir. |
 | Falar, entrar numa porta, sentar para descansar | T ou Enter | X |
 | Colher espólios com a lanterna | G | Direcional para baixo |
 | Equipamento | I ou Tab | Exibir |

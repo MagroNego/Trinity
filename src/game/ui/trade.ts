@@ -67,12 +67,12 @@ function itemRow({ journey: j, done, deny }: Desk, item: Item & { id: ItemId }):
     go() { if (mine()) { wear(j, id); done(); } else if (buy(j, id)) done(); else deny(); },
   };
 }
-/** Frascos de luar, de um em um ou de cinco em cinco. */
-function flaskRow({ journey: j, done, deny }: Desk, n: number): Row {
+/** Frascos de luar, aos montes: numa luta sem parar vão uns vinte por minuto. */
+function flaskRow({ journey: j, done, deny }: Desk, n: 10 | 50 | 200): Row {
   const price = n * FLASK.price, full = () => j.flasks + n > FLASK.most;
   return {
-    name: n > 1 ? 'Cinco frascos' : 'Frasco de luar', off: () => full() || j.coins < price, value: () => coins(price),
-    about: () => `Devolve ${FLASK.moon} de lua na hora, no meio de qualquer golpe. O próximo, só ${FLASK.rest} segundos depois.\n${full() ? `Não cabem mais: leva ${j.flasks} de ${FLASK.most}.` : j.coins < price ? `Leva ${j.flasks}. Falta: ${price - j.coins} moedas.` : `Leva ${j.flasks}. Confirme para comprar.`}`,
+    name: { 10: 'Dez frascos de luar', 50: 'Cinquenta frascos', 200: 'Duzentos frascos' }[n], off: () => full() || j.coins < price, value: () => coins(price),
+    about: () => `Cada um devolve ${FLASK.moon} de lua na hora, e a lanterna bebe sozinha quando ela cai abaixo do risco.\n${full() ? `Não cabem mais: leva ${j.flasks} de ${FLASK.most}.` : j.coins < price ? `Leva ${j.flasks}. Falta: ${price - j.coins} moedas.` : `Leva ${j.flasks}. Confirme para comprar.`}`,
     go() { if (buyFlasks(j, n)) done(); else deny(); },
   };
 }
@@ -80,7 +80,7 @@ function flaskRow({ journey: j, done, deny }: Desk, n: number): Row {
 export function shopRows(desk: Desk, who: NeighborId, toSell: () => void): Row[] {
   const kinds = FOLK[who].sells ?? [];
   return [
-    ...(FOLK[who].flasks ? [1, 5].map((n) => flaskRow(desk, n)) : []),
+    ...(FOLK[who].flasks ? ([10, 50, 200] as const).map((n) => flaskRow(desk, n)) : []),
     ...ITEMS.filter((i) => (kinds as readonly string[]).includes(i.kind)).map((i) => itemRow(desk, i)),
     { name: 'Vender despojos', about: 'O que os caídos deixaram vira moeda aqui.', value: () => { const n = worth(desk.journey); return n ? `vale ${coins(n)}` : 'bolsa vazia'; }, go: toSell },
   ];

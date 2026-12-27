@@ -328,7 +328,7 @@ describe('guardiões', () => {
 });
 
 describe('frascos de luar', () => {
-  it('quem começa leva três, e quem já jogava também ganha os dele', () => {
+  it('quem começa leva alguns, e quem já jogava também ganha os dele', () => {
     expect(freshJourney().flasks).toBe(FLASK.start);
     expect(restoreJourney(JSON.stringify({ coins: 50, level: 3 })).flasks).toBe(FLASK.start);
     expect(restoreJourney(JSON.stringify({ flasks: 0 })).flasks).toBe(0);
@@ -337,9 +337,9 @@ describe('frascos de luar', () => {
   it('compra só com moeda e com lugar, e nunca pela metade', () => {
     const j = freshJourney();
     expect([buyFlasks(j, 1), j.flasks]).toEqual([false, FLASK.start]);
-    j.coins = FLASK.price * 5;
-    expect([buyFlasks(j, 5), j.coins, j.flasks]).toEqual([true, 0, FLASK.start + 5]);
-    Object.assign(j, { coins: 1e4, flasks: FLASK.most - 2 });
-    expect([buyFlasks(j, 5), j.coins, j.flasks]).toEqual([false, 1e4, FLASK.most - 2]);
+    j.coins = FLASK.price * 50;
+    expect([buyFlasks(j, 50), j.coins, j.flasks]).toEqual([true, 0, FLASK.start + 50]);
+    Object.assign(j, { coins: 1e4, flasks: FLASK.most - 20 });
+    expect([buyFlasks(j, 50), j.coins, j.flasks]).toEqual([false, 1e4, FLASK.most - 20]);
   });
 });

@@ -1,4 +1,5 @@
 /** Os menus: título, capítulos, opções, controles, pausa e fim. Cada tela é uma lista de linhas; teclado, mouse e controle andam nela do mesmo jeito. */
+import { HERO } from '../rules';
 import { BASIC, FLASK, GUARD, type Move, MOVES } from '../skills';
 import { FOLK, type NeighborId } from '../folk';
 import { type Graphics, PROFILES, type Quality } from '../graphics';
@@ -10,12 +11,12 @@ import { el } from './dom';
 import { rank, type Tally } from './hud';
 import type { Input, Step } from './input';
 import { type Arch, blade, dusk, letters, LOOKS, moon, star, thread, wall } from './paint';
-import { type Action, DEFAULT_KEYS, keyMark, keyName, PAD, rebind, save, type Settings, ZOOM } from './settings';
+import { type Action, DEFAULT_KEYS, keyMark, LANTERN, keyName, PAD, rebind, save, type Settings, ZOOM } from './settings';
 import type { Skin } from './skin';
 import { itemOf, type ItemId } from '../journey';
 import { bodyRows, churchRows, coins, type Desk, giftText, KIND_NAMES, type Row, sellRows, shopRows, sparks, sums, towerRows } from './trade';
 
-export type ScreenName = 'titulo' | 'capitulos' | 'opcoes' | 'controles' | 'pausa' | 'combos' | 'derrota' | 'vitoria' | 'loja' | 'vender' | 'equipamento' | 'igreja' | 'torre';
+export type ScreenName = 'titulo' | 'capitulos' | 'opcoes' | 'controles' | 'pausa' | 'combos' | 'derrota' | 'vitoria' | 'loja' | 'vender' | 'equipamento' | 'lanterna' | 'igreja' | 'torre';
 /** O que o menu pede ao jogo. */
 export interface MenuHost {
   start(id: RealmId): void;
@@ -51,17 +52,17 @@ const LIST_X = [0, 2.6, 0.9, 3.4, 1.6, 0.4];
 /** Distância entre as linhas de uma lista de `n`, em `rem`. */
 const pitch = (n: number) => (n > 5 ? 4.9 : 5.7), HUNG_PITCH = 4.1;
 /** Telas em tabela; as da praça mostram também a bolsa e as contas do herói. */
-const TRADE: ReadonlySet<ScreenName> = new Set(['loja', 'vender', 'equipamento', 'igreja', 'torre'] as const), TABLES: ReadonlySet<ScreenName> = new Set(['opcoes', 'controles', 'combos', ...TRADE] as const);
+const TRADE: ReadonlySet<ScreenName> = new Set(['loja', 'vender', 'equipamento', 'igreja', 'torre'] as const), TABLES: ReadonlySet<ScreenName> = new Set(['opcoes', 'controles', 'combos', 'lanterna', ...TRADE] as const);
 /** As que têm vitrine: o item da vez aparece grande entre a lista e quem está à direita. Onde fica o meio dele, em `rem`. */
 const SHOWN: ReadonlySet<ScreenName> = new Set(['equipamento', 'loja'] as const), CASE = { x: 61, y: 22.4 } as const;
 /** As que se abrem por cima do jogo parado, e fecham de volta para ele. */
-const OVER: ReadonlySet<ScreenName> = new Set(['pausa', 'equipamento', 'loja', 'igreja', 'torre'] as const);
+const OVER: ReadonlySet<ScreenName> = new Set(['pausa', 'equipamento', 'lanterna', 'loja', 'igreja', 'torre'] as const);
 const QUALITIES: readonly Quality[] = ['leve', 'equilibrado', 'cinema'];
 const LETTERS: readonly (readonly [name: string, scale: number, fine: boolean])[] = [['finas', 1, true], ['pequenas', 1, false], ['médias', 0.75, false], ['grandes', 0.6, false]];
 const ACTIONS: readonly (readonly [Action, string, string])[] = [
   ['cima', 'Andar para cima', 'Alavanca esquerda'], ['baixo', 'Andar para baixo', 'Alavanca esquerda'], ['esquerda', 'Andar para a esquerda', 'Alavanca esquerda'], ['direita', 'Andar para a direita', 'Alavanca esquerda'],
   ...([['ataque', 'Ataque normal'], ['investida', 'Investida'], ['combinar', 'Investida; com outra tecla, combina'], ['aparar', 'Aparar e guardar'], ['colheita', 'Colheita'], ['condensacao', 'Condensação'], ['chute', 'Chute Ruptor'], ['marca', 'Marca da Caçada'], ['frasco', 'Beber um frasco de luar']] as const).map(([a, name]) => [a, name, PAD[a][1]] as const),
-  ['coletar', 'Colher com a lanterna', PAD.coletar[1]], ['equipamento', 'Equipamento', PAD.equipamento[1]], ['mapa', 'Mapa', PAD.mapa[1]], ['falar', 'Falar', PAD.falar[1]], ['camera', 'Câmera: segure e gire a roda do mouse', PAD.camera[1]], ['pausa', 'Pausa', 'Menu'],
+  ['coletar', 'Colher com a lanterna', PAD.coletar[1]], ['equipamento', 'Equipamento', PAD.equipamento[1]], ['lanterna', 'Painel da lanterna', PAD.lanterna[1]], ['mapa', 'Mapa', PAD.mapa[1]], ['falar', 'Falar', PAD.falar[1]], ['camera', 'Câmera: segure e gire a roda do mouse', PAD.camera[1]], ['pausa', 'Pausa', 'Menu'],
 ];
 const PRESS = { L: 'ataque', s: 'combinar', I: 'investida', A: 'aparar', Q: 'colheita', E: 'condensacao', F: 'chute', R: 'marca', '1': 'frasco' } as const satisfies Record<string, Action>;
 /** O que não é botão. */
@@ -69,7 +70,7 @@ const WAYS = { d: 'no meio', g: 'segurar' } as const;
 const price = (m: Move): string => { const { cost, rest } = MOVES[m]; return [cost ? `Gasta ${cost} de lua` : '', rest ? `${cost ? 'v' : 'V'}olta em ${rest} segundos` : ''].filter(Boolean).join(' e ') + '.'; };
 /** As skills e as rotações, em teclas: as letras são as de fábrica, `L` é o ataque, `s` a tecla de combinar, `A` aparar. */
 const COMBOS: readonly (readonly [keys: string, name: string, about: string])[] = [
-  ['LLLLL', 'Ceifa', `Os cinco cortes da foice. Cada um que acerta devolve ${BASIC.moon} de lua: é daqui que vem a força para o resto.`],
+  ['LLLLL', 'Ceifa', `Os cinco cortes da foice. Cada um que acerta devolve ${BASIC.moon} de lua: pouco, mas de graça. O grosso vem dos frascos.`],
   ['s+L', 'Encalço', `Corre até quem está sob a mira e corta. Enquanto corre, nada o interrompe. ${price('encalco')}`],
   ['F', 'Chute Ruptor', `Corta a volta de quase todo golpe e interrompe quem ia bater. Acertando, devolve ${MOVES.chute.moon} de lua. ${price('chute')}`],
   ['s+F', 'Preamar', `O golpe sobe do chão e ergue quem não é pesado, por um segundo e meio. ${price('preamar')}`],
@@ -80,9 +81,9 @@ const COMBOS: readonly (readonly [keys: string, name: string, about: string])[] 
   ['R', 'Marca da Caçada', `Um tiro que enfraquece por ${MOVES.marca.time} segundos: o alvo leva um quarto a mais de dano, e a postura dele quebra mais depressa. ${price('marca')}`],
   ['A', 'Aparar', 'Na hora em que o inimigo acende: desvia o golpe e abre a guarda dele. O corte seguinte é o contra-ataque.'],
   ['gA', 'Guarda', `O que vem da frente fere igual, mas não o interrompe. Cada golpe custa ${GUARD.cost} de lua. Dos lados e das costas, não vale.`],
-  ['1', 'Frasco de luar', `Devolve ${FLASK.moon} de lua na hora, no meio de qualquer golpe. O próximo, só ${FLASK.rest} segundos depois. Noa vende no Refúgio.`],
+  ['1', 'Frasco de luar', `Devolve ${FLASK.moon} de lua na hora, no meio de qualquer golpe. A lanterna bebe sozinha no risco que se marca no painel dela. Noa vende no Refúgio.`],
   ['s+LFs+FEQA', 'Volta curta', 'Chega, corta a guarda, ergue, esmaga e gira. As cinco têm a mesma recarga: quando a última acaba, a primeira já voltou. Vale em qualquer ordem.'],
-  ['Rs+LFs+FEQAs+Q', 'Volta inteira', 'A Marca abre e a Caça fecha. Emenda na próxima sem esperar; quem acaba é a lua: encha com os cortes, ou beba.'],
+  ['Rs+LFs+FEQAs+Q', 'Volta inteira', 'A Marca abre e a Caça fecha. Emenda na próxima sem esperar; quem acaba é a lua, e aí a lanterna bebe.'],
 ];
 const ABOUT: Partial<Record<Action, string>> = {
   ataque: `Cinco cortes em sequência. Cada um que acerta devolve ${BASIC.moon} de lua. Com a tecla de combinar, é o Encalço.`,
@@ -91,7 +92,8 @@ const ABOUT: Partial<Record<Action, string>> = {
   aparar: 'Um toque na hora em que o inimigo acende desvia o golpe e abre a guarda dele. Segurado, é a guarda: o que vem da frente não interrompe. No meio da Colheita, é o giro de volta.',
   colheita: `Gira avançando, com cinco cortes. ${price('colheita')} Com a tecla de combinar, é a Caça às Bruxas.`, condensacao: `Encolhe e explode; quem está no ar é esmagado. ${price('condensacao')}`,
   chute: `Corta a volta dos golpes e interrompe quem ia bater. ${price('chute')} Com a tecla de combinar, é a Preamar.`, marca: `Enfraquece um inimigo por ${MOVES.marca.time} segundos. ${price('marca')}`,
-  frasco: `Devolve ${FLASK.moon} de lua na hora, no meio de qualquer golpe. O próximo, só ${FLASK.rest} segundos depois. Noa vende no Refúgio.`,
+  frasco: `Devolve ${FLASK.moon} de lua na hora, no meio de qualquer golpe. A lanterna também bebe sozinha: veja o painel dela.`,
+  lanterna: 'Liga e desliga os frascos automáticos, e marca com quanto de lua ela bebe.',
   coletar: 'O que os caídos deixam fica no chão, com o nome em cima. Perto deles, a lanterna puxa tudo de uma vez.',
   camera: 'Com ela apertada, a roda do mouse aproxima e afasta. A distância fica guardada; em Opções também dá para mexer.',
   falar: 'Conversa, entra por uma porta, senta para descansar, colhe um dom. O que dá para fazer aparece embaixo.',
@@ -191,7 +193,8 @@ export class Menu {
   private paintNight({ veil, u, width, height }: Skin, here: boolean, dt: number): void {
     const { night } = this, [x, y] = this.host.hero();
     if (this.hung) this.beside = this.stack[0] !== 'pausa' || this.now === 'equipamento';
-    night.k += ((this.hung ? 1 : 0) - night.k) * (1 - Math.exp(-(this.hung ? 11 : 16) * dt));
+    // O painel da lanterna fica por cima do jogo: a chama e o risco têm de continuar à vista.
+    night.k += ((this.hung && this.now !== 'lanterna' ? 1 : 0) - night.k) * (1 - Math.exp(-(this.hung ? 11 : 16) * dt));
     if (night.k < 0.02) { night.k = 0; return; }
     night.open += ((here ? 1 : 0.35) - night.open) * (1 - Math.exp(-9 * dt));
     dusk(veil, x * width, y * height, 21 * u, night.open, night.k, this.beside, this.card?.classList.contains('on') ? [CASE.x * u, CASE.y * u, 15 * u] : null);
@@ -229,7 +232,7 @@ export class Menu {
         ...(reached && reached !== REALMS[0] ? [{ name: 'Continuar', about: `capítulo ${reached.numeral}, ${reached.name}`, go: () => host.start(reached.id) }] : []),
         { name: 'Nova jornada', about: 'do bosque até a lua', go: () => host.start('bosque') },
         haven('as lojas, a igreja e a Torre de Babel'), { name: 'Capítulos', about: 'quatro lugares, quatro céus', go: () => this.push('capitulos') }, ...options];
-      case 'pausa': return [{ name: 'Voltar', about: host.resting() ? 'de volta à praça' : 'a luta continua de onde parou', go: () => host.resume() }, { name: 'Skills', about: 'os golpes da foice e as rotações', go: () => this.push('combos') }, { name: 'Equipamento', about: 'amuletos, anéis, armadura e encaixes', go: () => this.push('equipamento') }, ...(host.resting() ? [] : [{ name: 'Refazer', about: 'volta à entrada da arena, com vida cheia', go: () => host.retry() }, haven('larga esta luta e volta à praça; o que você juntou vai junto')]), ...options, { name: 'Sair', about: 'volta ao título; o capítulo fica guardado', go: () => host.leave() }];
+      case 'pausa': return [{ name: 'Voltar', about: host.resting() ? 'de volta à praça' : 'a luta continua de onde parou', go: () => host.resume() }, { name: 'Skills', about: 'os golpes da foice e as rotações', go: () => this.push('combos') }, { name: 'Equipamento', about: 'amuletos, anéis, armadura e encaixes', go: () => this.push('equipamento') }, { name: 'Lanterna', about: 'quando ela bebe os frascos sozinha', go: () => this.push('lanterna') }, ...(host.resting() ? [] : [{ name: 'Refazer', about: 'volta à entrada da arena, com vida cheia', go: () => host.retry() }, haven('larga esta luta e volta à praça; o que você juntou vai junto')]), ...options, { name: 'Sair', about: 'volta ao título; o capítulo fica guardado', go: () => host.leave() }];
       case 'derrota': return [{ name: 'Levantar', about: 'volta à entrada da arena, na mesma onda', go: () => host.retry() }, haven('gastar o que juntou e voltar mais forte'), { name: 'Sair', about: 'volta ao título; o capítulo fica guardado', go: () => host.leave() }];
       case 'vitoria': return [haven(this.host.journey.crowned ? 'gastar o que ganhou; todos os andares continuam abertos' : 'gastar o que ganhou; a escada da torre espera'), { name: 'Enfrentar de novo', about: 'o mesmo inimigo, outra vez', go: () => host.retry() }, { name: 'Capítulos', about: 'escolher outro lugar', go: () => this.push('capitulos') }, { name: 'Sair', about: 'volta ao título', go: () => host.leave() }];
       case 'capitulos': return REALMS.map((r) => ({ name: r.name, about: r.line, go: () => host.start(r.id) }));
@@ -237,6 +240,7 @@ export class Menu {
       case 'loja': return shopRows(desk, this.who, () => this.push('vender'));
       case 'vender': return sellRows(desk);
       case 'equipamento': return bodyRows(desk);
+      case 'lanterna': return this.lantern();
       case 'igreja': return churchRows(desk);
       case 'torre': return towerRows(desk, (n) => host.start(FLOORS[n - 1]!.id));
       case 'opcoes': return this.options();
@@ -246,6 +250,16 @@ export class Menu {
     }
   }
 
+  /** O que a lanterna faz sozinha. O risco anda na chama enquanto se ajusta. */
+  private lantern(): Row[] {
+    const { settings, host } = this, { lantern } = settings, done = () => { save(settings); this.refresh(); }, flip = () => { lantern.on = !lantern.on; done(); };
+    const move = (d: 1 | -1) => { const v = Math.round((lantern.at + d * LANTERN.step) * 100) / 100; if (v < LANTERN.least || v > LANTERN.most) return this.mark('nega'); lantern.at = v; done(); }, wasted = Math.round(HERO.moon - FLASK.moon);
+    return [
+      { name: 'Beber sozinha', about: 'Em luta, ela bebe um frasco quando a lua cai abaixo do risco. Desligada, só com a tecla.', value: () => `<i>&lt; </i>${lantern.on ? 'sim' : 'não'}<i> &gt;</i>`, turn: flip, go: flip },
+      { name: 'Quando a lua cair a', about: `É o risco na chama. Cada frasco devolve ${FLASK.moon}: acima de ${wasted}%, parte dele se perde.`, off: () => !lantern.on, value: () => gauge(lantern.at), turn: move },
+      { name: 'Frascos', about: `Com a rotação sem parar, vão uns vinte por minuto de luta.\nNoa vende no Refúgio, a ${FLASK.price} moedas cada.`, value: () => String(host.journey.flasks) },
+    ];
+  }
   private options(): Row[] {
     const { settings, host } = this, done = () => { save(settings); host.apply(); this.refresh(); }, mine = () => { settings.quality = 'sua'; done(); };
     const arrows = (text: string) => `<i>&lt; </i>${text}<i> &gt;</i>`;
@@ -294,7 +308,7 @@ export class Menu {
 
   // -------------------------------------------------------------------------------------------------------- o desenho
   private tips(): string {
-    const key = (k: string, what: string) => `<kbd>${k}</kbd>${what}`, turns = this.now === 'opcoes' || this.now === 'igreja' || this.now === 'equipamento', reads = this.now === 'combos', ok = this.pad ? 'A' : 'Enter', no = this.pad ? 'B' : 'Esc';
+    const key = (k: string, what: string) => `<kbd>${k}</kbd>${what}`, turns = this.now === 'opcoes' || this.now === 'igreja' || this.now === 'equipamento' || this.now === 'lanterna', reads = this.now === 'combos', ok = this.pad ? 'A' : 'Enter', no = this.pad ? 'B' : 'Esc';
     return [key(this.now === 'capitulos' ? '← →' : '↑ ↓', 'escolhe'), ...(turns ? [key('← →', 'ajusta')] : reads ? [] : [key(ok, this.now === 'controles' ? 'troca a tecla' : 'confirma')]), ...(this.stack.length > 1 || this.hung ? [`<button class="volta">${key(no, 'volta')}</button>`] : [])].join('     ');
   }
 
@@ -305,7 +319,7 @@ export class Menu {
     this.at = Math.min(this.remembered.get(name) ?? (name === 'torre' ? FLOORS.length - this.host.journey.floor : 0), this.rows.length - 1);
     this.screen = s;
     this.born = performance.now();
-    const head = { opcoes: 'Opções', controles: 'Controles', combos: 'Skills', pausa: 'Pausa', capitulos: 'Capítulos', vender: 'Vender', equipamento: 'Equipamento', loja: FOLK[this.who].name, igreja: FOLK.celeste.name, torre: 'Torre de Babel' }[name as string];
+    const head = { opcoes: 'Opções', controles: 'Controles', combos: 'Skills', pausa: 'Pausa', capitulos: 'Capítulos', vender: 'Vender', equipamento: 'Equipamento', lanterna: 'Lanterna', loja: FOLK[this.who].name, igreja: FOLK.celeste.name, torre: 'Torre de Babel' }[name as string];
     if (head) s.append(el('h1', 'gotica', head));
     if (name === 'pausa') s.append(el('p', 'onde', this.host.where()));
     if (TRADE.has(name)) { s.classList.add('troca'); if (this.stack.length === 1 && name !== 'equipamento') { const { trade, says } = FOLK[this.who]; s.append(el('p', 'onde', `${trade}<q>${says[this.visits.get(this.who)! % says.length]}</q>`)); } s.append(el('div', 'bolsa'), el('div', 'soma')); }

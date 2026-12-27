@@ -84,7 +84,7 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 /* Só noite, sem moldura: o chão claro não pode disputar com as letras. */
 #hud::before { content: ""; position: absolute; inset: auto 0 0; height: 17rem; background: radial-gradient(56rem 17rem at 0 100%, rgb(6 9 21 / .85), transparent); }
 /* O desenho do painel é a folha de células; aqui ficam só as palavras, na letra do mundo. */
-#hud .poder { position: absolute; text-align: center; font-size: .95rem; line-height: 1.4; white-space: nowrap; color: var(--apagado); transition: color .15s; } #hud .poder.pronto { color: var(--claro); } #hud .poder b { font-weight: inherit; color: var(--ouro); }
+#hud .poder { position: absolute; text-align: center; font-size: .95rem; line-height: 1.4; white-space: nowrap; color: var(--apagado); transition: color .15s; } #hud .poder.pronto { color: var(--claro); } #hud .poder b { font-weight: inherit; color: var(--ouro); } #hud .poder b.pouco { color: #ff8a74; }
 #hud .dona { position: absolute; left: 0; right: 0; top: 2.9rem; text-align: center; font-size: 1.1rem; letter-spacing: .5em; text-indent: .5em; text-transform: uppercase; color: var(--gelo); opacity: 0; transition: opacity .6s; } #hud .dona.on { opacity: 1; }
 #hud .golpes { position: absolute; text-align: right; letter-spacing: .2em; color: var(--lua); opacity: 0; transition: opacity .3s; } #hud .golpes.on { opacity: 1; }
 .aviso { position: absolute; left: 0; right: 0; bottom: 21%; text-align: center; white-space: pre; line-height: 1.9; opacity: 0; transition: opacity .4s; } .aviso.on { opacity: 1; }
@@ -140,3 +140,10 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 #hud .aviso.longo { left: auto; right: 2.4rem; bottom: 2rem; text-align: right; font-size: .92rem; }
 /* O nome dela já diz o que é, e não sobra lugar. */
 .mapa .ponto.torre i { visibility: hidden; }
+
+/* O painel da lanterna: pequeno, por cima do jogo parado, logo acima da chama que ele ajusta. */
+.lanterna::before { content: ""; position: absolute; left: 4.6rem; bottom: 26rem; width: 45rem; height: 23.6rem; background: rgb(6 9 21 / .88); border: 1px solid rgb(150 170 226 / .3); animation: chega .3s both; }
+.lanterna h1.gotica { left: 7.4rem; top: auto; bottom: 42.8rem; font-size: 3.9rem; }
+.lanterna .tabela { left: 7.6rem; top: auto; bottom: 33rem; width: 39rem; } .lanterna .linha { height: 2.9rem; } .lanterna .linha .gotica { font-size: 1.8rem; }
+.lanterna .tabela + .sobre { left: 7.6rem; bottom: 28.8rem; width: 40rem; min-height: 3.4rem; font-size: .95rem; } .lanterna .dica { left: 7.6rem; bottom: 27rem; }
+.lanterna .linha.on { box-shadow: 0 1px 0 var(--ouro); }
