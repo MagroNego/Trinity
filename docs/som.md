@@ -17,6 +17,9 @@ de 50 ms soam; os outros só engrossariam o ruído. Abaixo de 28% da vida ouve-s
 
 Cada som tem de uma a seis tomadas, nunca a mesma duas vezes seguidas, e a altura varia 6% para cima ou para baixo.
 
+O passo sai quando o pé bate, e não por metro andado: o animador mede nos clipes a hora em que o calcanhar ou a ponta chega ao chão, e avisa (`onStep`,
+em `src/engine/animation/walk-animator.ts`).
+
 ## Música
 
 | Onde | Faixa |

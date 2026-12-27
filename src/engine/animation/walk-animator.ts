@@ -38,11 +38,13 @@ interface Action extends BodyAction { turns: Track[]; moves: Track[] }
 interface Overlay extends PoseOverlay { time: number; duration: number; tracks: Track[] }
 
 /** O que o clipe de caminhada revela sobre um pé. Fases de 0 a 1. */
-export interface FootTiming { contactStart: number; contactEnd: number; speed: number }
+export interface FootTiming { contactStart: number; contactEnd: number; speed: number; /** Quando o pé bate no chão, de calcanhar ou de ponta: um pouco antes de se apoiar inteiro. */ strike: number }
 
 interface Foot {
   bones: { thigh: Object3D; shin: Object3D; foot: Object3D; toe: Object3D };
   timing: FootTiming;
+  /** Quantos ciclos desde a última batida deste pé. */
+  since: number;
   /** O apoio na corrida, já na fase da caminhada. */
   runTiming: FootTiming | null;
   /** Ponta do pé ao longo do clipe de caminhada, no espaço do personagem. */
@@ -91,6 +93,8 @@ const SWAY_RATE = 9, SWAY_DAMP = 0.62, SWAY_PER_PULL = 0.013, MAX_SWAY = 0.27;
 const TELEPORT = 0.8;
 /** Pontos amostrados do clipe de caminhada. */
 const SAMPLES = 96;
+/** A que altura do chão, em metros, um pé já bateu nele. */
+const TOUCH = 0.03;
 
 const p = new Vector3(), q = new Vector3(), r = new Vector3(), step = new Vector3(), UP = new Vector3(0, 1, 0), spin = new Quaternion();
 
@@ -173,7 +177,7 @@ export class WalkAnimator {
     this.run = options.run ? this.mixer.clipAction(options.run).play() : null;
     const makeFoot = (l: LegBones): Foot => ({
       bones: { thigh: bone(l.thigh), shin: bone(l.shin), foot: bone(l.foot), toe: bone(l.toe) },
-      timing: { contactStart: 0, contactEnd: 0, speed: 0 }, runTiming: null, path: [], planted: true,
+      timing: { contactStart: 0, contactEnd: 0, speed: 0, strike: 0 }, since: 1, runTiming: null, path: [], planted: true,
       lock: new Vector3(), lockYaw: 0, fromOffset: new Vector3(), fromYaw: 0,
       swing: 1, offset: new Vector3(), yaw: 0,
     });
@@ -191,7 +195,7 @@ export class WalkAnimator {
       const raw = this.feet.map((f) => this.measureContact(f, this.run!, [])), middle = (t: FootTiming) => t.contactStart + wrap(t.contactEnd - t.contactStart) / 2;
       this.running = 0;
       this.runShift = wrap(middle(raw[0]!) - middle(this.feet[0].timing));
-      this.feet.forEach((f, i) => { const t = raw[i]!; f.runTiming = { speed: t.speed, contactStart: wrap(t.contactStart - this.runShift), contactEnd: wrap(t.contactEnd - this.runShift) }; });
+      this.feet.forEach((f, i) => { const t = raw[i]!; f.runTiming = { speed: t.speed, contactStart: wrap(t.contactStart - this.runShift), contactEnd: wrap(t.contactEnd - this.runShift), strike: wrap(t.strike - this.runShift) }; });
       this.runSpeed = speed((f) => f.runTiming!);
     }
     this.pose(0, 0);
@@ -297,11 +301,13 @@ export class WalkAnimator {
     const path = travelled + Math.abs(turned) * TURN_RADIUS * this.size;
     const strides = [this.naturalSpeed * this.walk.getClip().duration, this.runSpeed * (this.run ?? this.walk).getClip().duration * this.stride] as const;
     const advance = this.weight > 0.02 ? path / Math.max(0.35, this.weight) / (strides[0] + (strides[1] - strides[0]) * this.running) : 0;
+    const before = this.phase;
     this.phase = wrap(this.phase + advance);
     this.pose(this.idle.time + dt, this.weight);
     this.act();
     // Num golpe ou numa esquiva quem manda nos pés é o clipe; quando ele acaba, eles seguem de onde ficaram.
     const busy = Math.min(1, this.actions.reduce((sum, a) => sum + a.weight, 0));
+    this.announce(before, advance, busy);
     if (busy < 1) this.turnTorso(speed, 1 - busy);
     if (busy > 0) this.freeFeet(yaw);
     else if (this.footLock) this.plantFeet(dt, advance, yaw);
@@ -343,11 +349,23 @@ export class WalkAnimator {
     }
   }
 
+  /** Chamado na hora em que um pé bate no chão andando, com o corpo solto de golpes: 0 é o primeiro pé, 1 o segundo. */
+  onStep: ((foot: 0 | 1) => void) | null = null;
+  /** Avisa das batidas entre a passada de antes, `from`, e a de agora. */
+  private announce(from: number, advance: number, busy: number): void {
+    this.feet.forEach((f, i) => {
+      f.since += advance;
+      // A hora da batida muda um pouco enquanto a caminhada vira corrida: sem a folga, o mesmo pé bateria duas vezes.
+      if (!this.moving || advance <= 0 || f.since < 0.5 || wrap(this.contactOf(f).strike - from) > advance) return;
+      f.since = 0;
+      if (busy < 0.5) this.onStep?.(i as 0 | 1);
+    });
+  }
   /** Quando o pé está no chão, entre a caminhada e a corrida. */
-  private contactOf(f: Foot): { contactStart: number; contactEnd: number } {
+  private contactOf(f: Foot): { contactStart: number; contactEnd: number; strike: number } {
     if (!f.runTiming || this.running <= 0) return f.timing;
     const mix = (a: number, b: number) => wrap(a + (wrap(b - a + 0.5) - 0.5) * this.running);
-    return { contactStart: mix(f.timing.contactStart, f.runTiming.contactStart), contactEnd: mix(f.timing.contactEnd, f.runTiming.contactEnd) };
+    return { contactStart: mix(f.timing.contactStart, f.runTiming.contactStart), contactEnd: mix(f.timing.contactEnd, f.runTiming.contactEnd), strike: mix(f.timing.strike, f.runTiming.strike) };
   }
 
   /** `share` é a parte do corpo que ainda é da passada, e não de um golpe. */
@@ -399,12 +417,13 @@ export class WalkAnimator {
 
   /** Percorre o clipe e acha quando a ponta do pé está no chão e a que velocidade ela recua. */
   private measureContact(foot: Foot, gait: AnimationAction, points: Vector3[]): FootTiming {
-    const N = SAMPLES;
+    const N = SAMPLES, heels: number[] = [];
     this.root.updateWorldMatrix(true, false);
     for (let i = 0; i < N; i++) {
       this.phase = i / N;
       this.pose(0, 1);
       points.push(this.root.worldToLocal(new Vector3().setFromMatrixPosition(foot.bones.toe.matrixWorld)));
+      heels.push(this.root.worldToLocal(new Vector3().setFromMatrixPosition(foot.bones.foot.matrixWorld)).y);
     }
     this.phase = 0;
     const floor = Math.min(...points.map((v) => v.y));
@@ -421,7 +440,11 @@ export class WalkAnimator {
     }
     if (!length) throw new Error(`WalkAnimator: nenhum apoio de pé no clipe "${gait.getClip().name}"`);
     const speeds = Array.from({ length }, (_, k) => speedAt((start + k) % N)).sort((x, y) => x - y);
-    return { contactStart: start / N, contactEnd: wrap((start + length) / N), speed: speeds[length >> 1]! };
+    // Da hora em que o pé está inteiro no chão, volta até a em que a primeira parte dele chegou lá.
+    const low = Math.min(...heels), near = (i: number) => Math.min(heels[i]! - low, points[i]!.y - floor) < TOUCH;
+    let strike = start;
+    for (let i = 1; i < N / 4 && near((start + N - i) % N); i++) strike = (start + N - i) % N;
+    return { strike: strike / N, contactStart: start / N, contactEnd: wrap((start + length) / N), speed: speeds[length >> 1]! };
   }
 
   /** Arranca na fase da passada em que os pés do clipe mais se parecem com os pés de agora. */
