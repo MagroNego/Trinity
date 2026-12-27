@@ -4,15 +4,16 @@
 import type { FoeKind } from './place';
 
 /** A família: é dela que vem o jeito de lutar. */
-export type Clan = 'gente' | 'lobo' | 'cervo' | 'urso';
+export type Clan = 'gente' | 'lobo' | 'cervo' | 'urso' | 'druida' | 'arvore';
 /** O que um golpe deixa nele, conforme a terra: o gelo prende o passo, a brasa segue queimando, a chuva leva lua. */
 export type Touch = 'gelo' | 'brasa' | 'chuva';
 /**
  * Um golpe. `corte` pega quem está no leque à frente; `carga` corre em linha reta `run` metros, e o corpo é a arma; `baque` cai `ahead` metros à
- * frente e pega o que estiver em `radius`. `near` e `far` são as distâncias de que ele sai.
+ * frente e pega o que estiver em `radius`. `raiz` nasce no chão onde o herói estiver, de longe, e o prende; `canto` não fere: fortalece quem está em
+ * volta. `near` e `far` são as distâncias de que ele sai.
  */
 export interface Blow {
-  readonly shape?: 'corte' | 'carga' | 'baque';
+  readonly shape?: 'corte' | 'carga' | 'baque' | 'raiz' | 'canto';
   readonly from: number; readonly to: number; readonly end: number;
   readonly reach: number; readonly arc: number; readonly damage: number; readonly lunge: number;
   readonly run?: number; readonly ahead?: number; readonly radius?: number;
@@ -44,6 +45,20 @@ const BEAR = {
 } as const;
 const SLAM = { shape: 'baque', from: 1.05, to: 1.12, end: 2.05, reach: 0, arc: 0, lunge: 0, ahead: 1.7, radius: 2.6, near: 0, far: 3.8, often: 0.42 } as const;
 
+/** A árvore é a linha de frente: anda quase nada, e o que faz é ficar no caminho de quem quer chegar ao druida. Parada, é só mais uma na mata. */
+const TREE = {
+  clan: 'arvore', tall: 3.3, chest: 1.7, tough: true, radius: 0.72, speed: 1.55, rest: 1.35, grit: 99, sight: 4.4,
+  reach: 3, arc: 1.35, from: 0.92, to: 1.08, end: 1.85, lunge: 0.35,
+} as const;
+const STOMP = { shape: 'baque', from: 1.2, to: 1.27, end: 2.3, reach: 0, arc: 0, lunge: 0, ahead: 1.6, radius: 2.9, near: 0, far: 4.2, often: 0.4 } as const;
+/** O druida não quer chegar perto: canta, e chama a raiz para debaixo de quem vem. De perto só tem o cajado. */
+const DRUID = {
+  clan: 'druida', tall: 2.4, chest: 1.2, tough: false, radius: 0.36, speed: 3.3, rest: 1.5, grit: 4, sight: 8.4,
+  reach: 1.7, arc: 0.7, from: 0.46, to: 0.58, end: 1.1, lunge: 0.4,
+} as const;
+const ROOTS = { shape: 'raiz', from: 1.05, to: 1.1, end: 1.7, reach: 0, arc: 0, lunge: 0, radius: 1.5, near: 2.6, far: 12.5 } as const;
+const CHANT = { shape: 'canto', from: 1.7, to: 1.75, end: 2.2, reach: 0, arc: 0, lunge: 0, damage: 0, radius: 10, near: 0, far: 40 } as const;
+
 /** `lunge` é quanto ele avança no golpe. Depois de `grit` cortes seguidos ele para de recuar e revida: é hora de sair, aparar ou jogá-lo para cima. */
 export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
   guerreiro: { ...MAN, name: 'Guerreiro caído', life: 260, radius: 0.38, speed: 3.5, reach: 1.75, arc: 0.85, from: 0.4, to: 0.52, end: 1, damage: 15, rest: 0.8, lunge: 0.9, grit: 6 },
@@ -58,6 +73,8 @@ export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
   urso: { ...BEAR, name: 'Urso de musgo', life: 1250, damage: 29, more: [{ ...SLAM, damage: 41 }] },
   'urso-chuva': { ...BEAR, name: 'Urso do temporal', touch: 'chuva', life: 1400, damage: 31, more: [{ ...SLAM, damage: 44 }] },
   'urso-neve': { ...BEAR, name: 'Urso branco', touch: 'gelo', life: 1550, damage: 33, more: [{ ...SLAM, damage: 47 }] },
+  druida: { ...DRUID, name: 'Druida do coro', life: 330, damage: 12, more: [{ ...ROOTS, damage: 17 }, CHANT] },
+  arvore: { ...TREE, name: 'Árvore desperta', life: 1500, damage: 32, more: [{ ...STOMP, damage: 42 }] },
 };
 export const FOE_KINDS = Object.keys(FOES) as readonly FoeKind[];
 /** O golpe que ele está dando: o de sempre, ou um dos outros. */
@@ -67,5 +84,13 @@ export const isWolf = (kind: FoeKind): boolean => FOES[kind].clan === 'lobo';
 export const isBeast = (kind: FoeKind): boolean => FOES[kind].clan !== 'gente';
 /** A que altura do chão fica o alto da cabeça de cada um. */
 export const tallOf = (kind: FoeKind): number => FOES[kind].tall;
+/**
+ * O elo: enquanto o druida do grupo vive e está perto, a árvore fere mais e apanha menos. Quando ele cai, ela murcha por um instante, e o que sobra é a
+ * força dela mesma. O canto dele fortalece por um tempo todos os outros em volta, e fecha feridas.
+ */
+export const BOND = { reach: 15, take: 0.5, harm: 1.35, wilt: 1.9 } as const;
+export const SONG = { time: 7, every: 8.5, harm: 1.18, speed: 1.3, heal: 0.1 } as const;
+/** A raiz segura quem ficou nela: anda nesta fração do passo. A investida a rasga. */
+export const SNARE = { time: 1.5, walk: 0.22 } as const;
 /** O que fica nele: o frio prende o passo, a esta fração; a brasa fere a cada `tick`; a chuva tira lua de uma vez. */
 export const TOUCH = { gelo: { time: 2.2, walk: 0.62 }, brasa: { time: 3, tick: 0.5, share: 0.012 }, chuva: { moon: 22 } } as const;

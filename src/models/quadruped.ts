@@ -36,7 +36,7 @@ interface Leg { side: number; hind: boolean; hip: Vector3; bones: Object3D[]; pa
 type Size = readonly [top: number, low: number];
 
 /** O que a pose lê de quem luta. */
-export interface Prey { state: string; t: number; x: number; z: number; heading: number; side: number; /** Quanto ele fica caído, se derrubado. */ down: number; /** Qual dos golpes dele está saindo. */ blow?: number }
+export interface Prey { state: string; t: number; x: number; z: number; heading: number; side: number; /** Quanto ele fica caído, se derrubado. */ down: number; /** Qual dos golpes dele está saindo. */ blow?: number; /** A árvore: tem quem cante por ela. */ bond?: number }
 /**
  * O que uma pose diz, tudo em relação ao corpo parado: quanto abaixa, inclina e tomba; pescoço, cabeça e boca; cauda; altura no ar; patas esticadas
  * no salto; pernas soltas; de pé nas de trás; pata da frente erguida, e para que lado ela varre; e casco cavando o chão.

@@ -40,6 +40,8 @@ export const FOE_BODIES: Readonly<Record<FoeKind, Body>> = {
   lobo: { matter: 'pelo', hurt: ['lobo-rosna', 0.45, 1.25], dies: ['lobo-morre', 0.9], roar: ['lobo-rosna', 0.9] },
   encharcado: { matter: 'pelo', hurt: ['lobo-rosna', 0.45, 1.15], dies: ['lobo-morre', 0.95, 0.93], roar: ['lobo-rosna', 0.95, 0.95] },
   cervo: DEER, 'cervo-chuva': DEER, 'cervo-neve': { ...DEER, under: ['golpe-gelo', 0.45] },
+  druida: { matter: 'carne', hurt: ['druida-canta', 0.3, 1.5], dies: ['druida-canta', 0.8, 0.72], roar: ['druida-canta', 1] },
+  arvore: { matter: 'madeira', hurt: ['arvore-geme', 0.3, 1.3], dies: ['arvore-cai', 1], roar: ['arvore-geme', 0.95] },
   urso: BEAR, 'urso-chuva': BEAR, 'urso-neve': { ...BEAR, under: ['golpe-gelo', 0.5] },
   glacial: { matter: 'pelo', under: ['golpe-gelo', 0.5], hurt: ['lobo-rosna', 0.5, 1.05], dies: ['lobo-morre', 1, 0.86], roar: ['lobo-rosna', 1, 0.86] },
 };

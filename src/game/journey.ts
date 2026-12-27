@@ -50,6 +50,8 @@ export const SPOILS: Readonly<Record<FoeKind, Spoil>> = {
   urso: { coins: 5, sparks: 52, loot: 'couro', chance: 0.8, rare: ['brasa', 0.12] },
   'urso-chuva': { coins: 6, sparks: 62, loot: 'couro', chance: 0.85, rare: ['gota', 0.25] },
   'urso-neve': { coins: 7, sparks: 74, loot: 'couro', chance: 0.9, rare: ['geada', 0.28] },
+  druida: { coins: 9, sparks: 48, loot: 'semente', chance: 0.32 },
+  arvore: { coins: 6, sparks: 66, loot: 'casca', chance: 0.5 },
 };
 
 // ----------------------------------------------------------------------------------------------------- o que se compra
@@ -84,6 +86,7 @@ export const ITEMS = [
   { id: 'lamelar', kind: 'armadura', name: 'Lamelar azulado', about: 'Placas pequenas, costuradas uma a uma.', price: 1400, needs: { placa: 10 }, life: 50, guard: 0.06 },
   { id: 'musgo', kind: 'armadura', name: 'Pele da barranca', about: 'Couro de urso, com o musgo ainda vivo.', price: 2600, needs: { couro: 8, placa: 6 }, life: 70, guard: 0.08 },
   { id: 'noturna', kind: 'armadura', name: 'Couraça noturna', about: 'Escura como o vão entre duas estrelas.', price: 4800, needs: { placa: 24, selo: 5 }, life: 85, guard: 0.12 },
+  { id: 'cerne', kind: 'armadura', name: 'Cota de cerne', about: 'Pendure alto. De manhã ela nunca está onde você deixou.', price: 5400, needs: { casca: 14, couro: 4 }, life: 100, guard: 0.13 },
   { id: 'inverno', kind: 'armadura', name: 'Manto do inverno', about: 'Pelo branco, de quem enfim dormiu.', price: 6200, needs: { couro: 14, geada: 4 }, life: 115, guard: 0.1 },
   { id: 'eco', kind: 'encaixe', name: 'Eco', about: 'O contra-ataque soa duas vezes.', price: 780, needs: { ponta: 8 }, riposte: 0.5 },
   { id: 'sede', kind: 'encaixe', name: 'Sede', about: 'Cada caído devolve um pouco de vida.', price: 840, needs: { presa: 12 }, thirst: 4 },
@@ -92,6 +95,7 @@ export const ITEMS = [
   { id: 'bigorna', kind: 'encaixe', name: 'Bigorna', about: 'A guarda deles se parte antes.', price: 1500, needs: { placa: 10 }, heavy: 0.3 },
   { id: 'zenite', kind: 'encaixe', name: 'Zênite', about: 'As skills queimam mais forte.', price: 2400, needs: { selo: 4 }, magic: 0.3 },
   { id: 'galope', kind: 'encaixe', name: 'Galope', about: 'O corte chega com o peso de quem vinha correndo.', price: 1900, needs: { galhada: 12, presa: 8 }, power: 0.08, heavy: 0.2 },
+  { id: 'cantiga', kind: 'encaixe', name: 'Cantiga', about: 'A semente cantarola, e cada caído devolve vida e lua.', price: 3000, needs: { semente: 5 }, thirst: 5, moon: 0.25 },
   { id: 'pressagio', kind: 'encaixe', name: 'Presságio', about: 'O corvo pousa antes do golpe.', price: 2000, needs: { presa: 18, ponta: 10 }, crit: 0.15 },
 ] as const satisfies readonly Item[];
 export type ItemId = (typeof ITEMS)[number]['id'];

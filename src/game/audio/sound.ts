@@ -341,6 +341,10 @@ export class Sound {
         break;
       case 'bote': this.play('rosna', 0.8, side(e.foe)); break;
       case 'gelou': this.play('gela', 0.9, 0); break;
+      case 'raizes': this.tape(['golpe-madeira', 1, 0.7], 1, side(e)); this.play('fenda', 0.5, side(e)); break;
+      case 'enraizou': this.play('folha', 0.9, 0); break;
+      case 'cantou': this.tape(['druida-canta', 1], 1, side(e.foe)); break;
+      case 'murchou': this.tape(['arvore-geme', 1.1, 0.72], 1, side(e.foe)); this.play('folha', 0.8, side(e.foe)); break;
       case 'bebeu': this.play('gole', e.alone ? 0.35 : 0.9, 0); break;
       case 'naoBebeu': this.play('nega', 0.8); break;
       case 'revida': { const { roar } = FOE_BODIES[e.foe.kind]; this.play('revida', 1, side(e.foe)); if (roar) this.tape(roar, 0.9, side(e.foe)); break; }

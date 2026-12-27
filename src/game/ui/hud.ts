@@ -123,7 +123,8 @@ export class Hud {
       else if (e.type === 'limpou') this.tell(`grupo em ${e.time.toFixed(1).replace('.', ',')} s, volta em ${e.back} s`, 3.2);
       else if (e.type === 'bebeu') { if (!e.left) this.tell('acabaram os frascos: Firmina vende no Refúgio', 3.5); else if (e.left === FLASK.few) this.tell(`restam ${e.left} frascos`, 2.6); }
       else if (e.type === 'naoBebeu') { const p = this.powers.find((o) => o.id === 'frasco'); if (p) p.deny = 1; if (e.why === 'vazio') this.tell('sem frascos: Firmina vende no Refúgio', 2.4); else if (e.why === 'cheia') this.tell('a lua já está cheia'); }
-      else if (e.type === 'gelou') this.shout('Passo preso');
+      else if (e.type === 'gelou' || e.type === 'enraizou') this.shout('Passo preso');
+      else if (e.type === 'murchou') this.shout('O canto parou');
       else if (e.type === 'interrompeu') this.shout('Interrompeu');
       else if (e.type === 'quebrou') this.shout('Guarda quebrada');
       else if (e.type === 'falta') { const p = this.powers.find((o) => o.id === e.move); if (p) p.deny = 1; }
