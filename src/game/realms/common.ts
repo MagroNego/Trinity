@@ -107,6 +107,9 @@ export function covers(s: { u: number; v: number; wide: number; deep: number; ta
   const behind = s.v - s.deep - me.v;
   return Math.abs(me.u - s.u) < s.wide / 2 + 0.35 && behind > -0.2 && behind < s.tall * 1.42 - 1.1;
 }
+/** Quanto a casa de pé é maior que a do molde. */
+export const HOUSE = new Vector3(1.06, 1.2, 1.06);
+
 export class Site {
   readonly at: Frame;
   /** O contrário de `at`: do mundo para a tela. */
@@ -216,7 +219,8 @@ export class Site {
     return source;
   }
   home(h: House, u: number, v: number, turn = FACING): House {
-    this.build(h.object, u, v, turn);
+    // Mais altas que largas: a porta passa dos dois metros, e quem anda na frente parece gente, não gigante. Na planta quase não muda, e o que barra o passo continua valendo.
+    this.build(h.object, u, v, turn).scale.multiply(HOUSE);
     this.houses.push(h);
     return h;
   }
