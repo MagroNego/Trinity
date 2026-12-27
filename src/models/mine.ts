@@ -24,11 +24,11 @@ function rock(out: number[], along: 'x' | 'z', line: number, from: number, high:
   for (let a = 0; a < N; a++) { const p = at(a, M), q = at(a + 1, M), back = 0.75; const r = along === 'x' ? [q[0]!, q[1]!, line - back] : [line - back, q[1]!, q[2]!], t = along === 'x' ? [p[0]!, p[1]!, line - back] : [line - back, p[1]!, p[2]!]; if (along === 'x') out.push(...p!, ...q!, ...r, ...p!, ...r, ...t); else out.push(...q!, ...p!, ...t, ...q!, ...t, ...r); }
 }
 
-export interface MineSpots { readonly props: readonly (readonly [i: number, j: number])[]; readonly rail: readonly (readonly [i: number, j: number])[]; readonly root: readonly [i: number, j: number]; readonly chest: readonly [i: number, j: number]; readonly plug: readonly [i: number, j: number]; readonly veins: readonly (readonly [i: number, j: number, size: number])[]; readonly chests: Readonly<Record<string, readonly [i: number, j: number]>> }
+export interface MineSpots { readonly pillars: readonly (readonly [i: number, j: number, r: number])[]; readonly props: readonly (readonly [i: number, j: number])[]; readonly rail: readonly (readonly [i: number, j: number])[]; readonly root: readonly [i: number, j: number]; readonly chest: readonly [i: number, j: number]; readonly plug: readonly [i: number, j: number]; readonly veins: readonly (readonly [i: number, j: number, size: number])[]; readonly chests: Readonly<Record<string, readonly [i: number, j: number]>> }
 /** Uma parte que se abre depois: o que há lá dentro, e o que a tapa enquanto isso. */
 export interface Part { inside: Group; plug: Group }
 /** Tudo na grade da mina, com a origem no canto dela. `lids` são as tampas das arcas, e `parts`, o que só aparece quando se abre. */
-export function mineWorks(burrow: Mine, { props, rail, root, chest, plug, veins, chests }: MineSpots): { object: Group; lids: Record<string, Group>; parts: Record<Zone, Part> } {
+export function mineWorks(burrow: Mine, { props, rail, root, chest, plug, veins, chests, pillars }: MineSpots): { object: Group; lids: Record<string, Group>; parts: Record<Zone, Part> } {
   const g = new Group(), k = new Kit(), add = (material: string, geometry: BufferGeometry, to: Group = g) => { const m = new Mesh(geometry, plain(material)); to.add(m); return m; };
   const parts = Object.fromEntries((['fundo', 'mina-parede', 'mina-veio'] as const).map((z) => [z, { inside: new Group(), plug: new Group() }])) as Record<Zone, Part>;
   const mesh = (all: number[]) => { const b = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(all), 3)); b.computeVertexNormals(); return b; };
@@ -71,7 +71,7 @@ export function mineWorks(burrow: Mine, { props, rail, root, chest, plug, veins,
   for (const [x, z, i] of [[-0.3, 0, 3], [0.25, 0.1, 5]] as const) { const r = rocks(i, 0.3, 1); r.position.set(x, 0.75, z); full.add(r); }
   for (const [x, z, s, i] of [[9.6, 2.4, 0.9, 2], [-1.6, 9.6, 0.8, 6], [27, 29.4, 0.5, 8], [1.4, 36.4, 0.5, 9], [12, 11.4, 0.45, 10], [41.4, 35.2, 0.5, 12]] as const) { const o = rocks(i, s, 3); o.position.set(x, 0, z); g.add(o); }
   // Pilares de rocha no ninho: é neles que ele bate a cabeça.
-  for (const [n, [x, z]] of ([[-41, 48], [-27.4, 47.4], [-40, 57], [-27, 56.6]] as const).entries()) for (const [y, s] of [[0, 1.35], [0.9, 1.1], [1.7, 0.85]] as const) { const o = rocks(n * 3 + Math.round(y * 5), s, 2); o.position.set(x + 0.1 * Math.sin(y * 7 + n), y, z); parts.fundo.inside.add(o); }
+  for (const [n, [x, z]] of pillars.entries()) for (const [y, s] of [[0, 1.75], [1.2, 1.45], [2.3, 1.1]] as const) { const o = rocks(n * 3 + Math.round(y * 5), s, 2); o.position.set(x + 0.1 * Math.sin(y * 7 + n), y, z); parts.fundo.inside.add(o); }
   // O veio: cachos de cristal rente às paredes.
   add('adamantita', mergeGeometries(veins.flatMap(([x, z, size], n) => cluster(size, n * 1.9, 7).map((o) => o.translate(x, 0, z)))), parts.fundo.inside);
 

@@ -119,13 +119,13 @@ export function dragon(gems: readonly (readonly [number, number, number])[]): Be
     shoulder: [0.56, 0.2, 0.22], hip: [0.56, -0.02, -0.02], rest: { x: 1.72, fore: 1.35, hind: -0.5, back: 0.92 }, chest: CHEST, hips: HIPS,
     foreLimb: [[0.42, 0.25], [0.27, 0.12]], hindLimb: [[0.62, 0.3], [0.31, 0.15], [0.16, 0.16]], paw: () => mergeGeometries([ball(0, 0.12, 0.02, 0.24, 0.15, 0.26), ...[-0.16, 0, 0.16].map((x) => ball(x, 0.1, 0.26, 0.085, 0.1, 0.17))]),
     claw: () => mergeGeometries([-0.18, 0, 0.18].map((x) => sinew([v(x, 0.12, 0.34), v(x * 1.2, 0.19, 0.58), v(x * 1.25, 0, 0.8)], [0.075, 0.055, 0.008], 6))),
-    thigh: 'dragao-escama', shin: 'dragao-escama', foot: 'dragao-dorso', stride: [2.4, 0.36], gallop: [40, 60], idle: { low: 0.06, pitch: -0.24, neck: -0.12, head: -0.22, jaw: 0.24, tail: 0.18 },
+    thigh: 'dragao-escama', shin: 'dragao-escama', foot: 'dragao-dorso', stride: [2.4, 0.36], gallop: [40, 60], idle: { low: 0.06, pitch: -0.24, neck: -0.12, head: -0.04, jaw: 0.16, tail: 0.18 },
         arm: (side, shoulder, elbow, hand, open) => sails.get(side)!.set(shoulder, elbow, hand, open),
     dress({ root, chest, hips, neck, head, jaw, tails }) {
       for (const w of sails.values()) root.add(w.object);
-      // O fogo dele aparece por fora: uma luz quente na frente do peito, que acende a cara, os braços e quem está perto.
-      const ember = new PointLight('#ffb884', 19, 10.5, 1.1);
-      ember.position.set(0, 2.9, 3.1);
+      // O fogo dele aparece por fora: uma luz quente na frente da cara, que a acende, e os braços, e quem está perto.
+      const ember = new PointLight('#ffc496', 24, 11.5, 1.1);
+      ember.position.set(0, 3.7, 3.9);
       root.add(ember);
       /** Escama eriçada em volta de um anel do pescoço: a juba dele. */
       const mane = (y: number, z: number, r: number, n: number, size: number, lean: number) => Array.from({ length: n }, (_, i) => { const a = -2.2 + (i / (n - 1)) * 4.4, t = size * (0.75 + 0.5 * wild(i * 5 + n)), sx = Math.sin(a), cy = Math.cos(a); return sinew([v(sx * r * 0.9, y + cy * r * 0.9, z), v(sx * (r + t * 0.34), y + cy * (r + t * 0.34), z - t * lean * 0.5), v(sx * (r + t * 0.42), y + cy * (r + t * 0.42), z - t * lean)], [0.075 * size + 0.02, 0.05 * size + 0.01, 0.006], 5); });
@@ -138,22 +138,22 @@ export function dragon(gems: readonly (readonly [number, number, number])[]): Be
       neck.position.set(0, 0.36, 0.58);
       const line = [v(0, -0.12, -0.3), v(0, 0.28, 0.16), v(0, 0.76, 0.42), v(0, 1.16, 0.62), v(0, 1.3, 0.98)], girth = [0.52, 0.42, 0.33, 0.28, 0.26];
       neck.add(skin([sinew(line, girth, 14)], 'dragao-escama'), skin([sinew(line.map((p, i) => p.clone().add(v(0, [-0.1, -0.1, -0.08, -0.08, -0.08][i]!, [0.1, 0.1, 0.09, 0.05, 0][i]!))), gomo(girth.map((g) => g * 0.86), 15), 12, 0.8)], 'dragao-ventre'),
-        skin([...mane(0.74, 0.38, 0.33, 9, 0.32, 1.1), ...mane(1.1, 0.56, 0.28, 9, 0.34, 1.1)], 'dragao-dorso'),
+        skin([...mane(0.7, 0.36, 0.33, 9, 0.32, 1.1)], 'dragao-dorso'),
         skin([[0.56, -0.02, 0.42], [0.96, 0.2, 0.42], [1.34, 0.42, 0.4]].map(([y, z, tall]) => spike(0, y!, z!, tall!)), 'dragao-chifre'));
-      head.position.set(0, 1.34, 1.04);
-      head.scale.setScalar(1.5);
-      // Crânio largo, focinho de gancho com um chifre em cima, e a coroa: dois chifres grandes e uma fileira de pontas do lado da cara.
-      head.add(skin([hull([[-0.3, 0.02, 0.18, 0.18], [-0.08, 0.06, 0.29, 0.24], [0.14, 0.06, 0.29, 0.21], [0.36, 0.02, 0.19, 0.155], [0.66, 0.01, 0.15, 0.125], [0.88, -0.05, 0.085, 0.1]], 14), ball(0.085, 0.09, 0.76, 0.05, 0.055, 0.08), ball(-0.085, 0.09, 0.76, 0.05, 0.055, 0.08)], 'dragao-escama'),
+      head.position.set(0, 1.34, 1.0);
+      head.scale.setScalar(1.78);
+      // Cabeça de dragão, sem enfeite: crânio largo atrás, focinho fundo que afina, narinas altas, sobrancelha pesada e dois chifres para trás.
+      head.add(skin([hull([[-0.36, 0.02, 0.18, 0.19], [-0.14, 0.07, 0.29, 0.25], [0.08, 0.07, 0.28, 0.23], [0.28, 0.03, 0.2, 0.17], [0.52, 0.01, 0.165, 0.135], [0.76, 0, 0.145, 0.12], [0.9, -0.03, 0.09, 0.085]], 16), ball(0.085, 0.09, 0.76, 0.055, 0.05, 0.08), ball(-0.085, 0.09, 0.76, 0.055, 0.05, 0.08), ball(0.21, -0.03, -0.06, 0.14, 0.17, 0.2), ball(-0.21, -0.03, -0.06, 0.14, 0.17, 0.2),
+          ...[1, -1].map((s) => sinew([v(s * 0.1, 0.17, 0.4), v(s * 0.2, 0.235, 0.2), v(s * 0.28, 0.25, -0.02), v(s * 0.33, 0.29, -0.2)], [0.03, 0.06, 0.065, 0.02], 7))], 'dragao-escama'),
         skin([1, -1].flatMap((s) => [
-          sinew([v(s * 0.16, 0.2, -0.12), v(s * 0.32, 0.42, -0.36), v(s * 0.42, 0.52, -0.74), v(s * 0.36, 0.78, -1.04)], [0.09, 0.075, 0.05, 0.008], 7),
-          ...[[0.2, 0.1, 0.44], [0.08, 0.04, 0.4], [-0.05, -0.04, 0.36], [-0.17, -0.12, 0.28]].map(([y, z, t]) => sinew([v(s * 0.25, y!, z! - 0.12), v(s * (0.25 + t! * 0.55), y! + 0.04, z! - 0.12 - t! * 0.4), v(s * (0.25 + t! * 0.72), y! + 0.12, z! - 0.12 - t! * 0.95)], [0.05, 0.036, 0.006], 6)),
-          sinew([v(s * 0.25, 0.2, -0.06), v(s * 0.265, 0.26, 0.14), v(s * 0.17, 0.19, 0.4)], [0.05, 0.06, 0.014], 6)]), 'dragao-chifre'),
-        skin([sinew([v(0, 0.1, 0.72), v(0, 0.3, 0.72), v(0, 0.48, 0.6)], [0.06, 0.045, 0.006], 6), spike(0, 0.24, 0.06, 0.3), spike(0, 0.22, -0.16, 0.34)], 'dragao-chifre'),
-        skin([1, -1].map((s) => ball(s * 0.245, 0.12, 0.2, 0.05, 0.04, 0.085)), 'dragao-olho'),
-        skin([0.3, 0.42, 0.54, 0.66, 0.78].flatMap((z, i) => [1, -1].map((s) => tuft([s * (0.17 - 0.16 * (z - 0.3)), -0.09, z], [0, -1, 0.08], i === 4 ? 0.24 : i === 2 ? 0.2 : 0.13, 0.03))), 'osso'));
-      jaw.position.set(0, -0.09, 0);
-      jaw.add(skin([hull([[-0.1, -0.05, 0.23, 0.09], [0.32, -0.08, 0.16, 0.075], [0.78, -0.06, 0.085, 0.045]], 12)], 'dragao-dorso'), skin([ball(0, 0.02, 0.3, 0.1, 0.035, 0.32)], 'dragao-olho'),
-        skin([...[0.38, 0.52, 0.64, 0.74].flatMap((z, i) => [1, -1].map((s) => tuft([s * (0.14 - 0.14 * (z - 0.38)), -0.01, z], [0, 1, 0.1], i === 3 ? 0.2 : 0.12, 0.026))), ...[0.1, 0.32, 0.54].map((z) => sinew([v(0, -0.1, z), v(0, -0.24, z - 0.08), v(0, -0.28, z - 0.24)], [0.045, 0.03, 0.006], 6))], 'osso'));
+          sinew([v(s * 0.17, 0.2, -0.2), v(s * 0.29, 0.34, -0.5), v(s * 0.4, 0.4, -0.88), v(s * 0.41, 0.58, -1.18)], [0.095, 0.08, 0.05, 0.008], 8),
+          sinew([v(s * 0.27, -0.02, -0.2), v(s * 0.43, 0, -0.42), v(s * 0.52, 0.08, -0.66)], [0.06, 0.042, 0.006], 6)]), 'dragao-chifre'),
+        skin([[0.1, 0.24, 0.2], [-0.12, 0.3, 0.26]].map(([z, y, tall]) => spike(0, y!, z!, tall!)), 'dragao-chifre'),
+        skin([1, -1].map((s) => ball(s * 0.252, 0.125, 0.17, 0.042, 0.036, 0.07)), 'dragao-olho'),
+        skin([[0.34, 0.1], [0.46, 0.13], [0.58, 0.1], [0.7, 0.13], [0.81, 0.2]].flatMap(([z, long]) => [1, -1].map((s) => tuft([s * (0.165 - 0.1 * (z! - 0.34)), -0.09, z!], [s * 0.08, -1, 0.06], long!, 0.03))), 'osso'));
+      jaw.position.set(0, -0.11, -0.04);
+      jaw.add(skin([hull([[-0.12, -0.03, 0.22, 0.1], [0.24, -0.07, 0.17, 0.085], [0.6, -0.07, 0.13, 0.07], [0.86, -0.04, 0.08, 0.055]], 12)], 'dragao-escama'),
+        skin([[0.42, 0.1], [0.58, 0.1], [0.76, 0.16]].flatMap(([z, long]) => [1, -1].map((s) => tuft([s * (0.135 - 0.1 * (z! - 0.42)), 0, z!], [s * 0.1, 1, 0.06], long!, 0.026))), 'osso'));
       // A cauda: comprida, fina no fim, com espinhos dos dois lados.
       const parts = [[0.42, 0.29, 1.45], [0.29, 0.17, 1.6], [0.17, 0.045, 1.8]] as const;
       parts.forEach(([a, b, long], i) => {

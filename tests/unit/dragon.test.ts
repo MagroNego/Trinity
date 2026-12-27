@@ -4,6 +4,7 @@ import { LAYOUT } from '../../src/game/realms/bosque';
 import { layPlace } from '../../src/game/realms/common';
 import { blowOf, DRAGON_BLOWS, Fight, type Foe, FOES, type GameEvent, type Orders } from '../../src/game/rules';
 import { bosqueLand as land } from '../../src/world/bosque';
+import { mina } from '../../src/world/mina';
 
 const STEP = 1 / 60, STILL: Orders = { x: 0, z: 0 }, G = FOES.dragao.gems!, place = { ...layPlace(LAYOUT), rounds: [] }, home = land.rounds.find((r) => r.id === 'coro')!.packs[0]!;
 let f: Fight, dragon: Foe;
@@ -91,5 +92,16 @@ describe('os golpes', () => {
     const rest = () => { Object.assign(dragon, { ...home, heading: 0, state: 'golpe', blow: 0, t: blowOf({ ...dragon, blow: 0 }).end - 0.01, struck: true }); f.update(STEP * 2, STILL); return dragon.rest; }, mean = () => Array.from({ length: 60 }, rest).reduce((a, b) => a + b, 0) / 60, calm = mean();
     shed();
     expect(mean()).toBeLessThan(calm * 0.75);
+  });
+});
+
+describe('a toca', () => {
+  it('é grande o bastante para ele, e ele luta em qualquer canto dela sem desistir', () => {
+    mina.reset(true, []);
+    const bed = mina.rounds.find((r) => r.id === 'ninho')!.packs[0]!, leash = FOES.dragao.leash!;
+    let far = 0, cells = 0;
+    for (let i = -70; i < 0; i++) for (let j = 40; j < 90; j++) if (mina.open(i, j)) { cells++; const p = mina.at(i + 0.5, j + 0.5); far = Math.max(far, Math.hypot(p.x - bed.x, p.z - bed.z)); }
+    expect(cells).toBeGreaterThan(1400);
+    expect(far).toBeLessThan(leash);
   });
 });

@@ -28,7 +28,7 @@ export function masmorra(engine: AsciiEngine, opened: (id: string) => boolean): 
     site.light({ object, light, burn(t) { light.intensity = power * (0.85 + 0.15 * Math.sin(t * 0.9 + seed)); }, set(on) { light.visible = on; } }, ...uv([i, j]));
   }
   // O veio dá a luz dele: fria, baixa, e respira devagar. Só os cachos maiores clareiam o chão.
-  const glows = MINE.veins.slice(0, 8).map(([i, j, size], k) => {
+  const glows = MINE.veins.slice(0, 11).map(([i, j, size], k) => {
     const object = new Group(), light = new PointLight('#6fe6cc', 20 * size, 13, 1.1);
     light.position.y = 1.1;
     object.add(light);
@@ -47,7 +47,7 @@ export function masmorra(engine: AsciiEngine, opened: (id: string) => boolean): 
   const unveil = () => { for (const [z, { inside, plug }] of Object.entries(parts)) { const known = mina.known(z as keyof typeof parts) && (z !== 'mina-veio' || mina.deep); inside.visible = known; plug.visible = !known && (z !== 'mina-veio' || mina.deep); } };
   unveil();
   return {
-    ...realm, zoom: [132, 132], views: [{ at: site.at(...uv([4.5, 7])), r: 6.5, zoom: 104, up: 1.2, lift: 0.4 }, { at: site.at(...uv([-34, 52])), r: 12, zoom: 104, up: 1.4, lift: 0.4 }],
+    ...realm, zoom: [132, 132], views: [{ at: site.at(...uv([4.5, 7])), r: 6.5, zoom: 104, up: 1.2, lift: 0.4 }, { at: site.at(...uv([-34, 60])), r: 22, zoom: 84, up: 1.4, lift: 0.4 }],
     update(time, dt, hero) {
       realm.update(time, dt, hero);
       unveil();

@@ -108,8 +108,8 @@ os números de cada bicho em `src/game/foes.ts`.
   golpe vai para o cristal do lado em que se está. Partido um, ele cambaleia; partido o último, cai aberto por 5 s, e daí em diante leva o dano inteiro e descansa menos. Vira-se
   devagar: quem dá a volta chega aos cristais de trás, e leva a cauda. De longe sopra ou vem correndo, e se bate de cabeça na parede perde um cristal. Os números estão em
   `DRAGON` e `gems` (`src/game/foes.ts`), e as provas em `tests/unit/dragon.test.ts`. O **urso do veio** tem um cristal só, nas costas: é nele que se aprende.
-- **O que se mediu dele**, com o jogador que erra metade das esquivas e toma uma poção a cada 12 s: no nível 18 vence 3 vezes em 12; no 20, 10; no 23, 11. A luta dura de 87 a 105 s, e
-  os cristais acabam perto da metade dela.
+- **O que se mediu dele**, com o jogador que erra metade das esquivas e toma uma poção a cada 12 s: no nível 18 vence 6 vezes em 12; no 20, 8; no 23, 10. A luta dura de 91 a 123 s, e
+  os cristais acabam perto da metade dela. A toca tem 48 por 36 m, e ele a segue inteira: só desiste de quem sai pela galeria.
 - **Molhados**, os três levam 22 de lua a cada golpe. No Passo há cervos e um urso brancos, que prendem o passo.
 - **O que se mediu**, com um jogador simulado que erra metade das esquivas, hesita e não usa poção, 15 minutos em cada lugar. No nível de entrada ele caiu 4 vezes na
   Clareira, 10 no Pasto, 7 na Barranca, 10 na Várzea e 11 na Mata do Coro; no de saída, 0, 0, 0, 1 e 4. Na Mata do Coro isso é indo no druida primeiro. `tests/unit/hunt.test.ts` cobra que cada grupo se vença no nível de entrada, e que não
