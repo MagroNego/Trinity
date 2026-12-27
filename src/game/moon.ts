@@ -26,6 +26,7 @@ export const MOON_SAYS = {
   'moinho-solto': ['Ouviu? Voltou a ranger. Vinte anos de farinha atrasada.'],
   'marco:mina': ['Cavaram três anos atrás do dom. Só acharam raiz.'],
   'mina': ['Escuro. Por sorte alguém te deu uma lanterna.'],
+  'mare': ['Sal. Atrasa tudo o que você estava esperando voltar.', 'O de cabeça acesa segura a maré. Ele primeiro.'],
   'raiz': ['Toda raiz daqui vai pro mesmo lado. Sul e oeste, do outro lado do riacho.', 'Marquei no teu mapa. De nada.'],
   'marco:pomar': ['Olha pra cima. Quando ela morreu, a força toda puxou pra lá. O pomar foi junto.'],
   'pomar': ['Andando você não cai. Saltando, aí é com você.'],

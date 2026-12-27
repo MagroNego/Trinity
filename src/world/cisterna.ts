@@ -28,10 +28,10 @@ const def: BurrowDef = {
   rects: [[26, 24, 8, 8], [22, 26, 4, 3], [4, 14, 18, 18], [2, 29, 2, 3], [-6, 26, 8, 7], [9, 11, 3, 3], [4, 0, 14, 11], CISTERN.canal, [22, 0, 8, 8], [26, 8, 3, 16]],
   posts: [...CISTERN.pillars.map(([i, j]) => [i, j, 0.62] as const), [CISTERN.wheels[0][0], CISTERN.wheels[0][1] - 1.1, 0.7], [CISTERN.wheels[1][0], CISTERN.wheels[1][1] - 1.1, 0.7], [CISTERN.chest[0], CISTERN.chest[1] - 0.8, 0.6]],
   camps: [
-    { id: 'cis-passeio', at: [20.4, 18.4], wake: 7.5, foes: [['guerreiro', 0, -1.6], ['lanceiro', 0, 1]] },
+    { id: 'cis-passeio', at: [20.4, 18.4], wake: 7.5, foes: [['atlante', 0, -1.6], ['atlante', 0, 1]] },
     { id: 'cis-roda', at: [-2, 30], wake: 6.5, foes: [['bruto', -1.4, 0.6], ['guerreiro', 1, -1.6], ['guerreiro', 1.4, 1.2]] },
-    { id: 'cis-fundo', at: [10.4, 22.6], wake: 6.4, foes: [['guerreiro', -1.6, 0], ['guerreiro', 0.8, 1.8], ['lanceiro', -0.4, 3.4], ['guerreiro', 1.6, -1]] },
-    { id: 'cis-sala', at: [11, 5], wake: 6.6, foes: [['bruto', 0, 0], ['lanceiro', 3.4, 1.6], ['lanceiro', -3.4, 2], ['guerreiro', 1.6, -2.4]] },
+    { id: 'cis-fundo', at: [10.4, 22.6], wake: 6.4, foes: [['atlante', -1.6, 0], ['atlante', 0.8, 1.8], ['mareante', -0.4, 3.4], ['atlante', 1.6, -1]] },
+    { id: 'cis-sala', at: [11, 5], wake: 6.6, foes: [['bruto', 0, 0], ['atlante', 3.4, 1.6], ['mareante', -3.4, 2], ['atlante', 1.6, -2.4]] },
   ],
 };
 

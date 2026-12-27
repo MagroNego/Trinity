@@ -41,7 +41,7 @@ import { AIR, blowOf, type Boss, BOSS, calm, DASH, Fight, type Foe, type FoeKind
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
 /** A câmera da subida: em que ângulo, a partir do meio da tela, ela vira; quanto e em quantos segundos; e o zoom no caminho e na porta. */
 const LEDGE = { corner: 1.1, turn: 2, time: 0.75, zoom: 88, door: 108 } as const;
-const SHOTS = { caminho: 172, arena: 146, chefe: 112, solto: 98, conversa: 236, lanterna: 450, bolsa: 346 } as const;
+const SHOTS = { caminho: 172, arena: 146, chefe: 112, solto: 98, alto: 122, conversa: 236, lanterna: 450, bolsa: 346 } as const;
 /** O que o quadro de um chefe guarda livre, em pixels na altura 1080: a barra de vida em cima, um respiro embaixo. */
 const ROOM = { top: 132, foot: 64 } as const;
 /** Em quantos degraus o quadro se abre quando os dois se afastam. São poucos: a cada mudança de zoom a grade inteira se refaz. */
@@ -227,7 +227,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   };
 
   // --------------------------------------------------------------------------------------------------------- os caídos
-  const makers = { guerreiro: fallen(model, 'guerreiro'), lanceiro: fallen(model, 'lanceiro'), bruto: fallen(model, 'bruto'), druida: fallen(model, 'druida') }, bodies = Object.fromEntries(FOE_KINDS.map((k) => [k, [] as FoeBody[]])) as Record<FoeKind, FoeBody[]>;
+  const makers = { guerreiro: fallen(model, 'guerreiro'), lanceiro: fallen(model, 'lanceiro'), bruto: fallen(model, 'bruto'), druida: fallen(model, 'druida'), atlante: fallen(model, 'atlante'), mareante: fallen(model, 'mareante'), gigante: fallen(model, 'gigante') }, bodies = Object.fromEntries(FOE_KINDS.map((k) => [k, [] as FoeBody[]])) as Record<FoeKind, FoeBody[]>;
   for (const [name, def] of Object.entries(BEAST_MATERIALS)) engine.materials.define(name, def);
   const grow = (kind: FoeKind): FoeBody => {
     const beast = beastOf(kind), actor = beast ? null : makers[kind as keyof typeof makers](), root = beast?.root ?? actor!.root;
@@ -327,6 +327,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       case 'bebeu':
         // O frasco vira em cima da chama. Sozinha, ela bebe a toda hora: aí o gesto é mais apagado.
         sips.take('luar', e.alone); if (!e.alone) effects.ring('lua', h.x, h.z, 1.8, 0.45); break;
+      case 'marulhou': for (let k = 0; k < 4; k++) effects.burst('respingo', h.x + Math.cos(k * 1.57) * 0.5, 0.05, h.z + Math.sin(k * 1.57) * 0.5, 0, 2); effects.ring('lua', h.x, h.z, 1.5, 0.45); break;
       case 'gelou': effects.burst('luar', h.x, 0.2, h.z, 0, 0.5); effects.ring('lua', h.x, h.z, 1.3, 0.4); break;
       case 'morte': effects.burst('alma', e.foe.x, 0.1, e.foe.z); break;
       case 'ferido': effects.burst('ferida', h.x, 1.1, h.z, e.heading); effects.shake = Math.max(effects.shake, 0.09); break;
@@ -759,8 +760,15 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     camera.target.copy(settled);
     fitLetters(engine, graphics, near.want);
   };
+  /** O bicho alto com quem ele está às voltas: gigante, andarilho, ancião. Fica o mesmo até cair ou ficar longe, para o quadro não pular de um para outro. */
+  let titan: Foe | undefined;
+  const loom = (): Foe | undefined => {
+    const h = fight.hero, away = (f: Foe) => Math.hypot(f.x - h.x, f.z - h.z), up = (f: Foe) => f.state !== 'morto' && !calm(f) && tallOf(f.kind) >= 4;
+    if (titan && fight.foes.includes(titan) && up(titan) && away(titan) < 13) return titan;
+    return (titan = fight.foes.filter((f) => up(f) && away(f) < 11).sort((p, q) => away(p) - away(q))[0]);
+  };
   const follow = (dt: number) => {
-    const h = fight.hero, { camera } = engine, b = fight.boss, lord = b ? undefined : fight.lord;
+    const h = fight.hero, { camera } = engine, b = fight.boss, lord = b ? undefined : fight.lord ?? loom();
     goal.set(h.x, 1 + 0.6 * demo.ground.y, h.z);
     // O quadro abre para onde a luta está, sem nunca perder o herói.
     if (b) { goal.lerp(aim.set(b.x, 3.6 * b.guard.size + b.y * (b.state === 'desce' ? 0 : 0.5), b.z), b.state === 'desce' ? 0.62 : 0.45); }
@@ -776,7 +784,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     sight = view;
     if (view) goal.add(camera.groundDirection(0, 1, side).multiplyScalar(view.up)).setY(goal.y + view.lift);
     let wide = 0;
-    const giant = b ? (b.state === 'vencida' ? null : { x: b.x, z: b.z, tall: queen.tall * (b.state === 'desce' ? 0.8 : 1) }) : lord ? { x: lord.x, z: lord.z, tall: 1.12 * tallOf(lord.kind) } : null, base = b ? SHOTS.chefe / (0.5 + 0.5 * b.guard.size) : SHOTS.solto;
+    const giant = b ? (b.state === 'vencida' ? null : { x: b.x, z: b.z, tall: queen.tall * (b.state === 'desce' ? 0.8 : 1) }) : lord ? { x: lord.x, z: lord.z, tall: 1.12 * tallOf(lord.kind) } : null, base = b ? SHOTS.chefe / (0.5 + 0.5 * b.guard.size) : lord && !FOES[lord.kind].chief ? SHOTS.alto : SHOTS.solto;
     if (giant) {
       // Quanto os dois ocupam de alto a baixo da tela, em metros: a cabeça de quem estiver mais em cima e os pés de quem estiver mais embaixo.
       const sin = Math.sin(camera.pitch), cos = Math.cos(camera.pitch), away = (p: { x: number; z: number }) => -(p.x * Math.sin(FACING) + p.z * Math.cos(FACING)) * sin;

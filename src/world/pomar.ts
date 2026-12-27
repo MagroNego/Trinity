@@ -26,8 +26,8 @@ export const ORCHARD = {
   trees: [[-2.6, -1.4, 1], [2.9, 0.6, 0.8], [12.4, -12.6, 1.1], [13.4, -8.4, 0.8], [-1.6, -21.8, 0.9], [-19, -27.6, 1.15], [-17.4, -22.4, 0.95], [-12, -28.6, 0.9], [25.2, -21.6, 0.8], [-14.4, -44.6, 1.1], [-5.4, -44.4, 1.2], [-12.6, -46.4, 0.9]],
   camps: [
     { id: 'pom-poda', at: [9.8, -10.8], wake: 5.4, foes: [['guerreiro', -1.6, -1], ['lanceiro', 1.6, -0.6], ['guerreiro', 0.4, 1.6]] },
-    { id: 'pom-colheita', at: [-15.4, -26], wake: 6.4, foes: [['bruto', -1, 0], ['guerreiro', 2, 1], ['lanceiro', 0.6, -2.4], ['guerreiro', -2.6, 1.8]] },
-    { id: 'pom-mirante', at: [-9.6, -41], wake: 6.6, foes: [['bruto', -2, -0.6], ['bruto', 2.2, 0.4], ['lanceiro', 0, -2.8], ['lanceiro', 0.4, 2.8]] },
+    { id: 'pom-colheita', at: [-15.4, -26], wake: 6.4, foes: [['gigante', -0.6, 0], ['guerreiro', 2.6, 1.4], ['lanceiro', 1.4, -2.8]] },
+    { id: 'pom-mirante', at: [-9.6, -41], wake: 6.6, foes: [['gigante', -2.3, -0.4], ['gigante', 2.3, 0.6]] },
   ],
 } as const;
 

@@ -5,7 +5,7 @@
 import type { Element, Guardian, Pattern } from './guardians';
 import { freshJourney, type Loot, type Might, might, SPOILS } from './journey';
 import type { Camp } from '../world/land';
-import { blowOf, BOND, DRAGON_BLOWS, FOES, isWolf, SNARE, SONG, TOUCH, type Touch } from './foes';
+import { blowOf, BOND, DRAGON_BLOWS, EBB, FOES, isWolf, SNARE, SONG, TOUCH, type Touch } from './foes';
 import { type Art, ART_NAMES, artFor, ARTS, CHORD, idle } from './arts';
 import { BACK, BASIC, CRIT, EMBER, FELLED, FLASK, GUARD, HARSH, MOVES, MOVE_NAMES, type Move, POSTURE, REAPED, TIDE, YIELD, restedMoves } from './skills';
 import type { Round } from '../world/land';
@@ -232,7 +232,7 @@ export type GameEvent =
   | { type: 'guarda' } | { type: 'aparou'; x: number; z: number; heading: number; target: Foe | Boss } | { type: 'contra'; from: Spot; to: Spot; heading: number; target: Foe | Boss }
   | { type: 'golpe'; index: number; moonlit: boolean } | { type: 'investida'; from: Spot; to: Spot } | { type: 'rasgo'; x: number; z: number; heading: number } | { type: 'esquiva' } | { type: 'magia'; spell: Spell }
   | { type: 'eclipse'; well: Well } | { type: 'colapso'; well: Well } | { type: 'encanto' } | { type: 'apaga' } | { type: 'arremesso'; thrown: Thrown } | { type: 'volta' } | { type: 'fenda'; x: number; z: number; heading: number }
-  | { type: 'gelou' } | { type: 'pegou' } | { type: 'ardeu'; damage: number } | { type: 'encharcou' }
+  | { type: 'gelou' } | { type: 'pegou' } | { type: 'ardeu'; damage: number } | { type: 'encharcou' } | { type: 'marulhou' }
   /** Um bicho avisa que é melhor recuar; e outro bateu de cabeça no que havia no caminho. */
   | { type: 'avisa'; foe: Foe } | { type: 'trombou'; foe: Foe }
   /** O chute acertou e a mão dele ficou firme. */
@@ -415,7 +415,7 @@ export class Fight {
     // Sozinha, a lanterna só bebe em luta: fora dela a chama pode esperar.
     else if (this.nine && this.lantern.on && this.flasks > 0 && this.hero.flask <= 0 && this.hero.life > 0 && this.hero.moon < this.lantern.at * HERO.moon && (this.fighting || this.hero.act?.kind === 'skill')) this.drink(true);
     // As recargas e a maré andam no relógio de quem joga: o tranco dos acertos não as atrasa.
-    if (this.nine) { const { moves, life } = this.hero; for (const m of MOVE_NAMES) moves[m] = Math.max(0, moves[m] - dt); if (life > 0) this.fill((this.hero.moon < EMBER.low ? EMBER.tide : TIDE) * dt); }
+    if (this.nine) { const { moves, life } = this.hero; const back = dt * (this.ebbing ? EBB.slow : 1); for (const m of MOVE_NAMES) moves[m] = Math.max(0, moves[m] - back); if (life > 0) this.fill((this.hero.moon < EMBER.low ? EMBER.tide : TIDE) * dt); }
     if (this.frozen > 0) {
       const held = Math.min(this.frozen, dt);
       this.frozen -= held;
@@ -1482,12 +1482,16 @@ export class Fight {
     if (h.life <= 0) { this.events.push({ type: 'queda' }); this.enter('derrota'); }
   }
 
+  /** Há um mareante de pé por perto? */
+  get ebbing(): boolean { return this.foes.some((f) => f.kind === 'mareante' && f.state !== 'morto' && f.state !== 'vigia' && distance(f, this.hero) < EBB.reach); }
   /** O que o golpe de um bicho deixa nele, conforme a terra de onde o bicho é. */
   private touch(what: Touch | undefined): void {
     const h = this.hero;
     if (what === 'gelo' && !this.might.warm) { h.chill = TOUCH.gelo.time; this.events.push({ type: 'gelou' }); }
     else if (what === 'brasa') { h.burn = TOUCH.brasa.time; this.events.push({ type: 'pegou' }); }
     else if (what === 'chuva') { h.moon = Math.max(0, h.moon - TOUCH.chuva.moon); this.events.push({ type: 'encharcou' }); }
+    // A maré prende o passo, e empurra para mais longe tudo o que já estava voltando.
+    else if (what === 'mare') { h.chill = Math.max(h.chill, TOUCH.mare.time); if (this.nine) for (const m of MOVE_NAMES) if (h.moves[m] > 0) h.moves[m] = Math.min(MOVES[m].rest, h.moves[m] + TOUCH.mare.late); this.events.push({ type: 'marulhou' }); }
   }
   /** A brasa fere aos poucos, e sozinha não derruba ninguém. Pisar na água a apaga. */
   private smoulder(dt: number): void {
@@ -1740,7 +1744,7 @@ export class Fight {
     else if (f.state === 'anda') {
       f.rest = Math.max(0, f.rest - dt);
       if (f.t > 1.2) f.fed = 0;
-      const away = distance(f, h), angle = toward(f, h), busy = this.foes.filter((o) => o.state === 'golpe' && o.kind !== 'druida').length, singer = k.clan === 'druida', wall = f.bond ? this.foes.find((o) => o.id === f.bond) : undefined, bold = this.boss ? 1 : BOLD[clamp(this.wave, 0, BOLD.length - 1)]!, wolf = isWolf(f.kind);
+      const away = distance(f, h), angle = toward(f, h), busy = this.foes.filter((o) => o.state === 'golpe' && o.kind !== 'druida' && o.kind !== 'mareante').length, singer = k.clan === 'druida' || f.kind === 'mareante', wall = f.bond ? this.foes.find((o) => o.id === f.bond) : undefined, bold = this.boss ? 1 : BOLD[clamp(this.wave, 0, BOLD.length - 1)]!, wolf = isWolf(f.kind);
       // Só quem está na vez chega perto; os outros rodeiam a uns três metros.
       // Enchendo a lâmina da caça ele não sai do lugar: quem é pesado larga o descanso, e mais dois se jogam nele.
       const still = this.nine && h.act?.kind === 'skill' && h.act.move === 'caca' && h.act.t > CUNNING.notice && h.act.t < MOVES.caca.wind;

@@ -113,6 +113,11 @@ os números de cada bicho em `src/game/foes.ts`.
   dela mesma: ainda a que mais bate no Bosque. Os números estão em `BOND`, `SONG` e `SNARE` (`src/game/foes.ts`), e as provas em `tests/unit/grove.test.ts`.
 - **O andarilho de casca e o ancião da mata** são árvores que se partiram embaixo em duas pernas. Parados, são troncos de galho erguido. Acordados, varrem com o braço, que alcança quatro metros ou cinco, e
   pisam com o corpo todo; o andarilho também corre. Não precisam de druida, mas com um cantando por perto valem as regras do elo. O corpo está em `src/models/striders.ts`.
+- **Os atlantes** moram na Cisterna Afogada. O **atlante** tem um tridente que alcança longe, e cada acerto dele prende o passo por 1,3 s e soma 1,2 s a toda skill que já estava voltando, sem passar da
+  espera inteira dela. O **mareante**, de medusa acesa na cabeça, fica longe e chama a água para debaixo de quem está parado; enquanto ele está de pé a menos de 13 m, as recargas andam a 55%. Derrubá-lo
+  primeiro é a luta. Os números estão em `TOUCH.mare` e `EBB` (`src/game/foes.ts`), e as provas em `tests/unit/tide.test.ts`.
+- **O gigante do pomar** mora no Pomar Suspenso: um na ilha da colheita, dois no mirante. Tem mais de quatro metros e uma árvore arrancada na mão, vira-se devagar e não se dobra a golpe leve. Rende por seis
+  brutos. Com um jogador simulado que erra metade das esquivas, a ilha da colheita passou de 8 vitórias em 8 para 4 no nível 9, e segue 8 em 8 no nível 13; o mirante, de 8 para 6 no nível 10, e 8 no 14.
 - **O Dragão de Adamantita** é uma serpe: as asas são os braços, e ele anda apoiado nos punhos. Tem seis cristais no corpo, cada um uma fileira de espinhos: no peito, nos dois ombros, nos dois quadris e na raiz da cauda. **Enquanto sobra um**, o corpo leva 12% do dano, e o
   golpe vai para o cristal do lado em que se está. Partido um, ele cambaleia; partido o último, cai aberto por 5 s, e daí em diante leva o dano inteiro e descansa menos. Vira-se
   devagar: quem dá a volta chega aos cristais de trás, e leva a cauda. De longe sopra ou vem correndo, e se bate de cabeça na parede perde um cristal. Os números estão em

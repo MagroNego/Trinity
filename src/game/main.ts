@@ -401,6 +401,7 @@ async function start(): Promise<Game> {
         }
         else if (e.type === 'morte') explorer.slew(e.foe.kind, e.foe.post?.round.id);
         // Guardado a cada queda: fechar a página no meio da luta não perde nada.
+        else if (e.type === 'marulhou') explorer.say('mare');
         else if (e.type === 'bebeu') { journey.flasks = fight.flasks; saves.save(journey); }
         else if (e.type === 'coleta') { for (const d of e.drops) { journey.coins += d.coins; journey.sparks += d.sparks; if (d.loot) journey.bag[d.loot] += d.count; } for (const l of new Set(e.drops.flatMap((d) => d.loot ?? []))) explorer.gathered(l); saves.save(journey); }
       }
