@@ -64,7 +64,7 @@ export function refugio(engine: AsciiEngine, model: Model): Realm {
   put(stall('toldo-musgo').add(sockets()), -6.2, 6.9, 0.5);
   put(stall('toldo-vinho').add(vials()), 7.5, 5.6, -0.75);
   put(cauldron(), 4.5, 7.7);
-  site.light(brazier(9, { height: 0.12, intensity: 7, distance: 6 }), 4.5, 7.7);
+  site.light(brazier(9, { height: 0.12, intensity: 8, distance: 7 }), 4.5, 7.7);
   put(anvil(), 6.3, 2.6, 0.5);
   put(armorStand('gente-ferro', 'gente-ouro'), 7.7, 2.5, -0.5);
   put(armorStand('gente-couro', 'gente-ferro'), 8.6, 1.9, -0.6);
@@ -72,7 +72,9 @@ export function refugio(engine: AsciiEngine, model: Model): Realm {
   put(barrel(0.6, 0.21), 8.7, 1);
   const forge = site.light(brazier(5, { height: 0.72, intensity: 8, distance: 7 }), 5.7, -0.9), warm = (u: number, v: number) => site.light(lamp(2.1, 'vidro-quente', '#ffb066', 7, 7), u, v, FACING);
   forge.object.scale.setScalar(1.15);
-  warm(-1.9, -7.2); warm(2.3, -7.2); warm(-1.9, 8.6); warm(2.6, 8.7);
+  // Os dois de fora só têm o vidro aceso: um está na luz da igreja, o outro na do caldeirão, e na tela cabem dez luzes.
+  for (const [u, v] of [[-1.9, -7.2], [2.6, 8.7]] as const) { const l = lamp(2.1, 'vidro-quente', '#ffb066', 7, 7); l.light.visible = false; put(l.object, u, v); }
+  warm(2.3, -7.2); warm(-1.9, 8.6);
   // Varais de luz, da igreja à torre e por cima das barracas.
   const at = (u: number, v: number, y: number) => { const p = site.at(u, v), o = site.at(0, 0); return new Vector3(p.x - o.x, y, p.z - o.z); };
   for (const [a, b, n] of [[at(-3.9, -6.9, 4.1), at(0, -8.6, 4.4), 7], [at(0, -8.6, 4.4), at(4.2, -7.7, 4.1), 7], [at(-8.3, -0.6, 3.3), at(-5.4, -6.6, 3.9), 9]] as const) site.lay(garland(a, b, n), 0, 0, 0, 'detail');
