@@ -65,6 +65,13 @@ export const BOSQUE: LandDef = {
     { material: 'terra', points: [[-80, 96, 0.55], [-70, 104, 0.6], [-58, 112, 0.6], [-48, 114, 0.7]] },
     // Do outro lado da ponte torta, até a cisterna.
     { material: 'terra', points: [[1.4, 163.8, 0.6], [2, 172, 0.7], [7, 181, 0.7], [12, 187.4, 0.8]] },
+    // O Pasto das Galhadas: do moinho velho, a trilha dá a volta nos três grupos e sai na ponte torta.
+    { material: 'terra', points: [[-48, 114, 0.7], [-36, 115.6, 0.7], [-25, 114.4, 0.8], [-17, 118, 0.9], [-9.4, 126.6, 0.8], [-14, 134, 0.8], [-26, 133, 0.9], [-31, 124.6, 0.8], [-25, 114.4, 0.8]] },
+    { material: 'terra', points: [[-9.4, 126.6, 0.55], [-3, 136.6, 0.55], [2, 145.6, 0.55]] },
+    // A Barranca do Musgo: sai da estrada da mina e sobe pela mata.
+    { material: 'terra', points: [[66, 70, 0.7], [64.4, 60, 0.7], [68, 50, 0.9], [77, 43, 0.8], [84, 33, 0.9], [76, 24, 0.8], [65, 29, 0.9], [61.6, 40, 0.8], [68, 50, 0.9]] },
+    // A Várzea Afogada: da última casa da vila para o oeste, rente ao riacho.
+    { material: 'terra', points: [[81, 274.6, 0.7], [73.6, 281, 0.7], [66.4, 288.4, 0.8], [56, 292, 0.9], [46, 299, 0.8], [52, 308, 0.9], [66, 309.6, 0.8], [72.6, 300, 0.9], [66.4, 288.4, 0.8]] },
     // A trilha que se perde na mata do sul, para quem procura.
     { material: 'terra', points: [[58, 126, 0.6], [40, 128, 0.6], [20, 134, 0.55], [2, 145.6, 0.55]] },
   ],
@@ -80,6 +87,9 @@ export const BOSQUE: LandDef = {
     { id: 'lago', kind: 'lago', name: 'Lago da Queda', at: [20, -1], clear: 0 },
     { id: 'templo', kind: 'templo', name: 'Templo Caído', at: [-13, 0], clear: 10.5 },
     { id: 'clareira', kind: 'ronda', name: 'Clareira Insone', at: [19.4, 20.8], clear: 2.4 },
+    { id: 'pasto', kind: 'ronda', name: 'Pasto das Galhadas', at: [-20.6, 124.4], clear: 2.4 },
+    { id: 'barranca', kind: 'ronda', name: 'Barranca do Musgo', at: [73, 36.6], clear: 2.4 },
+    { id: 'varzea', kind: 'ronda', name: 'Várzea Afogada', at: [59.4, 300], clear: 2.4 },
     { id: 'moinho', kind: 'moinho', name: 'Moinho Parado', at: [36, 108], clear: 7.5 },
     { id: 'mina', kind: 'masmorra', name: 'Mina das Raízes', at: [99, 60], clear: 6 },
     { id: 'moinho-velho', kind: 'moinho', name: 'Moinho Velho', at: [-47, 113.4], clear: 6.5 },
@@ -88,6 +98,8 @@ export const BOSQUE: LandDef = {
     { id: 'pouso-lago', kind: 'pouso', name: 'Pouso do Lago', at: [18.2, 1.3], clear: 0 },
     { id: 'pouso-ponte', kind: 'pouso', name: 'Pouso da Ponte', at: [-14.4, 53.6], clear: 2.6 },
     { id: 'pouso-campo', kind: 'pouso', name: 'Pouso do Campo', at: [47, 119], clear: 2.6 },
+    { id: 'pouso-velho', kind: 'pouso', name: 'Pouso do Pasto', at: [-36.4, 121.4], clear: 2.6 },
+    { id: 'pouso-barranca', kind: 'pouso', name: 'Pouso da Barranca', at: [58.4, 62], clear: 2.6 },
     { id: 'pouso-oeste', kind: 'pouso', name: 'Pouso do Oeste', at: [-90, 33.4], clear: 2.6 },
     { id: 'pouso-sul', kind: 'pouso', name: 'Pouso do Sul', at: [82, 192], clear: 2.6 },
     { id: 'pouso-praca', kind: 'pouso', name: 'Pouso da Praça', at: [88, 278], clear: 2.6 },
@@ -106,10 +118,28 @@ export const BOSQUE: LandDef = {
   cliffs: [[[-1.6, -400], [-1, -15.6], [1.2, -14.4], [3.6, -13.4], [8.4, -11.4], [11.4, -9.6], [16, -7.4], [17, -6], [23.6, -6], [47.4, 8.6], [48.4, -400]]],
   posts: [[VILLAGE.at[0], VILLAGE.at[1], 1.3], [5.6, -0.9, 0.75], [30.2, 109.4, 0.75], [94.8, 63.4, 0.3], [103.4, 63.2, 0.3], ...LEAVINGS.map(([, u, v, , r]) => [u, v, r] as const)],
   // Os caídos daqui levantam de novo. Aguentam uma rotação inteira e batem menos que os da estrada: é lugar de treinar. Um grupo leve, um de lanças e um com quem não sobe na Preamar e pune a Caça às Bruxas.
-  rounds: [{ id: 'clareira', every: 25, life: 2, harm: 0.5, gain: 0.5, packs: [
+  rounds: [{ id: 'clareira', level: [1, 4], every: 25, life: 1.9, harm: 0.6, gain: 0.4, packs: [
     { at: [13.6, 15.6], foes: [['guerreiro', 0, 0], ['guerreiro', -1.5, 0.9], ['guerreiro', 1.5, 0.7], ['guerreiro', 0.2, 1.9], ['guerreiro', -0.6, -1.6]] },
     { at: [26, 18.6], foes: [['guerreiro', 0, 0], ['lanceiro', 1.6, 0.9], ['guerreiro', -1.5, 0.7], ['lanceiro', 0.3, 2], ['guerreiro', 0.8, -1.6]] },
     { at: [17.6, 29], foes: [['bruto', 0, 0], ['guerreiro', -1.8, 0.8], ['guerreiro', 1.8, 0.8], ['lanceiro', 0, 2.2]] },
+  ] },
+  // Campo aberto, com espaço para o cervo correr e para sair da frente dele. O segundo grupo tem lobos atrás dos cervos.
+  { id: 'pasto', level: [4, 7], every: 28, life: 1.45, harm: 0.54, gain: 0.95, packs: [
+    { at: [-17, 118], foes: [['cervo', 0, 0], ['cervo', -2.2, 1.2], ['cervo', 2, 1.4]] },
+    { at: [-12.4, 131.4], foes: [['cervo', 0, 0], ['cervo', 2.3, 0.8], ['lobo', -2.6, 1.6], ['lobo', -1.6, -2.2], ['lobo', 1.6, 2.8]] },
+    { at: [-29, 129.6], foes: [['cervo', 0, 0], ['cervo', -2.2, -1], ['cervo', 2.1, -1.2]] },
+  ] },
+  // Um urso, dois, e um com o que a matilha espera sobrar.
+  { id: 'barranca', level: [7, 10], every: 40, life: 1.45, harm: 0.7, gain: 1.15, packs: [
+    { at: [68, 50], foes: [['urso', 0, 0]] },
+    { at: [84, 33], foes: [['urso', -1.5, 0], ['urso', 1.7, 0.8]] },
+    { at: [65, 29], foes: [['urso', 0, 0], ['lobo', -2.8, 1.2], ['lobo', 2.8, 1.4], ['lobo', 0.2, 3]] },
+  ] },
+  // Os três bichos juntos, molhados até o osso: cada golpe deles leva lua.
+  { id: 'varzea', level: [10, 14], every: 36, life: 2.5, harm: 1.45, gain: 1.3, packs: [
+    { at: [56, 292], foes: [['encharcado', 0, 0], ['encharcado', -2.4, 1], ['encharcado', 2.4, 0.8], ['encharcado', -0.8, 2.8], ['encharcado', 1.2, -2.4]] },
+    { at: [52, 308], foes: [['cervo-chuva', 0, 0], ['cervo-chuva', -2.3, 1], ['cervo-chuva', 2.2, 1.2], ['encharcado', 0, -2.8], ['encharcado', 0.4, 3]] },
+    { at: [72.6, 300], foes: [['urso-chuva', 0, 0], ['cervo-chuva', -2.6, 1.6], ['cervo-chuva', 2.6, 1.2]] },
   ] }],
   camps: [
     { id: 'estrada', at: [2.4, 2.8], wake: 4.6, foes: [['guerreiro', -1, 0.2], ['guerreiro', -2.4, 1.2]] },

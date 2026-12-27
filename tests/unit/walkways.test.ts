@@ -15,7 +15,7 @@ function walk(f: Fight, points: readonly { x: number; z: number }[]): number | n
   }
   return null;
 }
-const calm = (layout: typeof LAYOUT) => { const place = layPlace(layout), f = new Fight(place.start, 3, place); for (const c of place.camps ?? []) f.woken.add(c.id); return f; };
+const calm = (layout: typeof LAYOUT) => { const place = { ...layPlace(layout), rounds: [] }, f = new Fight(place.start, 3, place); for (const c of place.camps ?? []) f.woken.add(c.id); return f; };
 
 it('toda estrada do mapa se percorre de ponta a ponta, nos dois sentidos, sem nada no caminho', () => {
   land.def.roads.forEach((r, n) => {

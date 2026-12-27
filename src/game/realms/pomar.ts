@@ -13,7 +13,7 @@ const SEA = -15;
 export const ORCHARD_LAYOUT: Layout = {
   // A arena não é usada: fica longe, para ninguém entrar nela.
   id: 'pomar', origin: ORCHARD.origin, path: [[900, 921, 1], [900, 920.5, 1]], arena: [900, 900, 1], ambush: { at: [900, 900], wake: 0, foes: [] }, waves: [],
-  more: { land: pomar, camps: pomar.camps, tier: { life: 2.1, harm: 1.7, gain: 1.6, nerve: 2.4 }, start: { ...pomar.at(...ORCHARD.start), heading: FACING + Math.PI } },
+  more: { land: pomar, camps: pomar.camps, tier: { life: 2.7, harm: 2, gain: 2.2, nerve: 2.5 }, start: { ...pomar.at(...ORCHARD.start), heading: FACING + Math.PI } },
   doors: [['fora', ...ORCHARD.door, 0], ['fora', ...ORCHARD.rope, 0]], folk: [['bau', ...ORCHARD.chest], ['mirante', ...ORCHARD.lookout]],
 };
 const FINE = /^(viga|tabua|linho|tronco|raiz-viva|movel|gente)/, LIT = /^(raiz-viva|mar-nuvem|grama)/;

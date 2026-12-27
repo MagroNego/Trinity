@@ -10,7 +10,7 @@ const uv = ([i, j]: readonly [number, number]) => [(i - j) * Math.SQRT1_2, (i + 
 export const CISTERN_LAYOUT: Layout = {
   // A arena não é usada: fica longe, para ninguém entrar nela.
   id: 'cisterna', origin: { x: ox, z: oz }, path: [[900, 921, 1], [900, 920.5, 1]], arena: [900, 900, 1], ambush: { at: [900, 900], wake: 0, foes: [] }, waves: [],
-  more: { land: cisterna, camps: cisterna.camps, tier: { life: 2.1, harm: 1.7, gain: 1.6, nerve: 2.4 }, start: { x: ox + CISTERN.start[0], z: oz + CISTERN.start[1], heading: -Math.PI / 2 } },
+  more: { land: cisterna, camps: cisterna.camps, tier: { life: 2.7, harm: 2, gain: 2.2, nerve: 2.5 }, start: { x: ox + CISTERN.start[0], z: oz + CISTERN.start[1], heading: -Math.PI / 2 } },
   doors: [['fora', ...uv([CISTERN.door[0] - 0.7, CISTERN.door[1]]), 0]],
   folk: [['bau', ...uv(CISTERN.chest)], ['roda', ...uv(CISTERN.wheels[0])], ['roda', ...uv(CISTERN.wheels[1])], ['portao', ...uv(CISTERN.gateInside)], ['trancado', ...uv(CISTERN.gateOutside)]],
 };

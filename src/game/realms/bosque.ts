@@ -28,7 +28,7 @@ export const LAYOUT: Layout = {
   ambush: { at: [2.4, 2.8], wake: 0, foes: [] },
   pillars: [[-16.4, 2.4, 0.5], [-9.2, -2.6, 0.5]],
   waves: [['guerreiro', 'guerreiro', 'guerreiro'], ['guerreiro', 'lanceiro', 'guerreiro', 'guerreiro', 'guerreiro']],
-  more: { land: bosqueLand, camps: bosqueLand.camps, rounds: bosqueLand.rounds, tier: { life: 1.5, harm: 1.4, gain: 1.2, nerve: 1.8 } },
+  more: { land: bosqueLand, camps: bosqueLand.camps, rounds: bosqueLand.rounds, tier: { life: 1.9, harm: 1.6, gain: 1.5, nerve: 1.9 } },
   // O primeiro fica na beira do lago; os outros, ao longo das estradas.
   rests: BOSQUE.marks.filter((m) => m.kind === 'pouso').map((m, i) => [...m.at, i ? 0.45 - 0.2 * i : 0.35] as const),
   doors: [['mina', 99, 62.6, 0], ['cisterna', 12, 187.6, 0], ['pomar', -116, 112, 0], ['vila', 94, 314, Math.PI], ['casa', 112.7, 263.5, 0], ['refugio', -128.4, 28.4, Math.PI / 2]],
@@ -155,7 +155,8 @@ export function bosque(engine: AsciiEngine): Realm {
     // Mais longe que num corredor: numa terra aberta é preciso ver em volta.
     ...realm, terrain, heard, zoom: [138, 146],
     // Perto das saídas o tempo já é o do vizinho: a chuva começa antes da Vila.
-    near: [{ at: bosqueLand.mark('vila'), r: 84, core: 34, most: 1, get air() { return clearing; }, place: 'vila' }, { at: bosqueLand.mark('saida-refugio'), r: 30, most: 0.6, air: REFUGIO_AIR, place: 'refugio' }],
+    // O temporal inteiro cobre também a Várzea Afogada, a cinquenta metros da praça.
+    near: [{ at: bosqueLand.mark('vila'), r: 98, core: 62, most: 1, get air() { return clearing; }, place: 'vila' }, { at: bosqueLand.mark('saida-refugio'), r: 30, most: 0.6, air: REFUGIO_AIR, place: 'refugio' }],
     // Perto do que é grande, o quadro abre: a cachoeira, o moinho, a boca da mina e a árvore.
     views: [{ at: site.at(20.2, 3), r: 4.6, zoom: 84, up: 3.6, lift: 1.4 }, { at: site.at(mu, mv + 5), r: 6, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(OLD_MILL[0], OLD_MILL[1] + 5.4), r: 5, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(...VILLAGE.at), r: 9, zoom: 100, up: 0.8, lift: 0.2 }, { at: site.at(99, 64), r: 4.2, zoom: 112, up: 1.6, lift: 0.4 }, { at: site.at(-116, 112.6), r: 5, zoom: 88, up: 3.4, lift: 1.2 }, { at: site.at(12, 188.4), r: 4.4, zoom: 112, up: 1.2, lift: 0.3 }, { at: site.at(tu, tv + 0.6), r: 6.4, zoom: 88, up: 2.6, lift: 0.8 }],
     update(time, dt, hero) {
