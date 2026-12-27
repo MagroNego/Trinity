@@ -2,6 +2,7 @@ import { Color, DataTexture, FloatType, NearestFilter, RGBAFormat, type Texture,
 import type { GlyphAtlas } from '../atlas/glyph-atlas';
 import { MATERIAL_HEADER } from '../materials/library';
 import { FullscreenPass } from './fullscreen';
+import { ID_GLSL } from './ids';
 import { MODE, SELECT, toDefines } from './params';
 
 /**
@@ -24,7 +25,7 @@ precision highp sampler2D;
 #define MATERIAL_HEADER ${MATERIAL_HEADER}
 ${toDefines('P', SELECT)}
 ${toDefines('MODE', MODE, true)}
-layout(location = 0) out vec4 oGlyph;
+${ID_GLSL}layout(location = 0) out vec4 oGlyph;
 layout(location = 1) out vec4 oInk;
 uniform sampler2D tColor, tNormalDepth, tId, tEdge, tHistory, tShapes, tTemplates, tMaterials;
 uniform bool uHistoryValid;
@@ -124,7 +125,7 @@ void main() {
     light[i] = brightness(c.rgb);
     depth[i] = texelFetch(tNormalDepth, s, 0).a;
     edge[i] = e.r;
-    vec4 lines = texelFetch(tMaterials, ivec2(2, id.r), 0);
+    vec4 lines = texelFetch(tMaterials, ivec2(2, key[i] & ROW_MASK), 0);
     if (e.r > 0.0) edge[i] = e.a > 0.0 ? e.r : e.r * lines.z;
     else if (e.g > 0.0) edge[i] = lines.x;
     mass += edge[i];
@@ -139,7 +140,7 @@ void main() {
 
   // 1. Contorno: a máscara de borda contra os traços, deslocados e desfocados.
   if (edgeKey >= 0 && mass >= float(min(SX, SY)) * (prevMode == MODE_contour ? P_contourOut : P_contourIn)) {
-    vec4 style = texelFetch(tMaterials, ivec2(1, edgeKey & 255), 0);
+    vec4 style = texelFetch(tMaterials, ivec2(1, edgeKey & ROW_MASK), 0);
     if (style.w > 0.0) {
       normalizeInto(edge, shape);
       float best = 1e9, kept = 1e9;
@@ -187,7 +188,7 @@ void main() {
       mean += light[i]; dark += unlit[i]; ink += color[i]; cellDepth += depth[i]; n += 1.0;
     }
     mean /= n; dark /= n; ink /= n; cellDepth /= n;
-    int row = owner & 255;
+    int row = owner & ROW_MASK;
     vec4 head = texelFetch(tMaterials, ivec2(0, row), 0);
     vec4 style = texelFetch(tMaterials, ivec2(1, row), 0), more = texelFetch(tMaterials, ivec2(2, row), 0);
     float range = max(head.z - head.y, 1e-4);
@@ -220,7 +221,7 @@ void main() {
 
   // 3. Célula inteira de outra grade na frente desta: ela vence, sem glifo cortado.
   // Superfície de fundo cheio, como a água, cede menos à margem: meia célula cedida deixaria um retângulo preto nela.
-  float bias = uParentBias * (1.0 + 1.5 * texelFetch(tMaterials, ivec2(3, owner & 255), 0).x);
+  float bias = uParentBias * (1.0 + 1.5 * texelFetch(tMaterials, ivec2(3, owner & ROW_MASK), 0).x);
   if (uHasParent && behind(tParentGlyph, tParentInk, uParentCellPx, cell * uCellPx + uParentShift, cellDepth, bias)) return;
   if (uHasDetail && behind(tDetailGlyph, tDetailInk, uCellPx, cell * uCellPx + uDetailShift, cellDepth, uParentBias)) return;
   oGlyph = vec4(float(glyph), float(mode), float(owner & 255), float((owner >> 8) & 255)) / 255.0;

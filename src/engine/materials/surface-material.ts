@@ -1,5 +1,6 @@
 import { DoubleSide, GLSL3, GreaterDepth, ShaderMaterial, Vector2, Vector4 } from 'three';
 import type { AsciiMaterialRecord } from './library';
+import { ID_GLSL } from '../ascii/ids';
 import { LIGHT_GLSL, type LightUniforms } from '../scene/lights';
 import { NOISE_GLSL, WEATHER_GLSL, type WeatherUniforms } from '../scene/weather';
 import { patternGlsl } from './patterns';
@@ -91,7 +92,7 @@ uniform float uGlow;
 uniform vec3 uCore;
 uniform int uMaterialId;
 uniform int uObjectId;
-uniform vec4 uFlash; // cor e quanto: engine.look
+${ID_GLSL}uniform vec4 uFlash; // cor e quanto: engine.look
 uniform float uVanish;
 uniform float uRim;
 ${OCCLUDE_UNIFORMS}
@@ -135,7 +136,7 @@ void main() {
   // Neblina densa vira material próprio, com glifos dela. No personagem não: a silhueta vem primeiro.
   bool veiled = !uOcclude && seen.a > 0.5;
   // No alfa, a peça do padrão, de 1 a 255; 0 é "sem padrão".
-  oId = vec4(float(veiled ? uFogMaterial : uMaterialId), float(uObjectId & 255), float(uObjectId >> 8), ${pattern ? 'veiled ? 0.0 : 1.0 + floor(tile * 254.0)' : '0.0'}) / 255.0;
+  oId = vec4(packId(veiled ? uFogMaterial : uMaterialId, uObjectId), (${pattern ? 'veiled ? 0.0 : 1.0 + floor(tile * 254.0)' : '0.0'}) / 255.0);
 }`;
 
 /** O que muda de uma grade para outra, igual para todos os materiais dela. */
@@ -199,12 +200,12 @@ uniform vec3 uTone;
 uniform float uFront;
 uniform int uMaterialId;
 uniform int uObjectId;
-${OCCLUDE_UNIFORMS}
+${ID_GLSL}${OCCLUDE_UNIFORMS}
 void main() {
   ${OCCLUDE}
   oColor = vec4(uTone, 1.0);
   oNormalDepth = vec4(0.0, 0.0, 1.0, uFront);
-  oId = vec4(float(uMaterialId), float(uObjectId & 255), float(uObjectId >> 8), 0.0) / 255.0;
+  oId = vec4(packId(uMaterialId, uObjectId), 0.0);
 }`,
     side: DoubleSide,
     depthFunc: GreaterDepth,

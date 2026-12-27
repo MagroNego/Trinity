@@ -3,6 +3,7 @@
  * escrita de forma legível, para testar a regra sem GPU e conferir o shader célula a célula.
  */
 import { EMPTY_GLYPH, type GlyphAtlas, normalizeShape } from '../src/engine/atlas/glyph-atlas';
+import { keyOf as key, MAX_MATERIALS } from '../src/engine/ascii/ids';
 import { MODE, SELECT as P } from '../src/engine/ascii/params';
 import type { AsciiMaterialRecord } from '../src/engine/materials/library';
 
@@ -23,7 +24,7 @@ export interface Sample {
 export interface CellResult { glyph: number; mode: number; key: number }
 export const EMPTY_CELL: CellResult = { glyph: EMPTY_GLYPH, mode: MODE.empty, key: -1 };
 
-export const keyOf = (s: Sample): number => s.material + s.object * 256;
+export const keyOf = (s: Sample): number => key(s.material, s.object);
 
 export function brightness([r, g, b]: readonly [number, number, number]): number {
   const y = r * 0.2126 + g * 0.7152 + b * 0.0722;
@@ -66,7 +67,7 @@ export function selectGlyph(
   samples.forEach((s, i) => { if (s && edge[i]! > 0 && (!nearest || s.depth < nearest.depth)) nearest = s; });
   const enough = Math.min(atlas.samplesX, atlas.samplesY) * (prev.mode === MODE.contour ? P.contourOut : P.contourIn);
   if (nearest && mass >= enough && materials[(nearest as Sample).material]!.contour > 0) {
-    const key = keyOf(nearest);
+    const mine = keyOf(nearest);
     const shape = normalizeShape(edge);
     let best = Infinity, kept = Infinity, glyph = 0;
     for (const t of atlas.contourTemplates) {
@@ -74,9 +75,9 @@ export function selectGlyph(
       if (cost < best) { best = cost; glyph = t.glyph; }
       if (t.glyph === prev.glyph) kept = Math.min(kept, cost);
     }
-    const same = prev.mode === MODE.contour && prev.key === key;
+    const same = prev.mode === MODE.contour && prev.key === mine;
     if (same && best >= kept - P.contourMargin) { best = kept; glyph = prev.glyph; }
-    if (best <= (same ? P.contourMaxCostKeep : P.contourMaxCost)) return { glyph, mode: MODE.contour, key };
+    if (best <= (same ? P.contourMaxCostKeep : P.contourMaxCost)) return { glyph, mode: MODE.contour, key: mine };
   }
 
   // 2. Volume
@@ -93,7 +94,7 @@ export function selectGlyph(
   const mine = samples.map((s) => (s && keyOf(s) === owner ? brightness(s.color) : 0));
   const own = filled.filter((s) => keyOf(s) === owner);
   const mean = own.reduce((a, s) => a + brightness(s.color), 0) / own.length;
-  const m = materials[owner & 255]!;
+  const m = materials[owner & (MAX_MATERIALS - 1)]!;
   const set = [...m.glyphs].sort((a, b) => atlas.density[a]! - atlas.density[b]!);
   const low = atlas.density[set[0]!]!, range = Math.max(atlas.density[set.at(-1)!]! - low, 1e-4);
   const dark = own.reduce((a, s) => a + (s.unlit ?? 0), 0) / own.length, k = Math.min(1, Math.max(0, (dark - P.shadeFrom) / (P.shadeTo - P.shadeFrom)));
@@ -103,7 +104,7 @@ export function selectGlyph(
   const shape = normalizeShape(mine);
   const middle = samples[Math.floor(n / 2)], piece = middle && keyOf(middle) === owner ? middle.piece ?? 0 : 0;
   const grain = piece ? m.pattern?.grain ?? 0 : 1;
-  const draw = (g: number) => (1 - grain) * worldHash(piece, -1 - (owner & 255), g) + grain * worldHash(world.x, world.y, g);
+  const draw = (g: number) => (1 - grain) * worldHash(piece, -1 - (owner & (MAX_MATERIALS - 1)), g) + grain * worldHash(world.x, world.y, g);
   let best = Infinity, kept = Infinity, glyph = 0;
   for (const g of set) {
     const miss = target - (atlas.density[g]! - low) / range;

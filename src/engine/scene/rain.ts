@@ -1,6 +1,7 @@
 import { BufferAttribute, DoubleSide, GLSL3, InstancedBufferGeometry, Mesh, Scene, ShaderMaterial, type Texture, Vector2, Vector3 } from 'three';
 import type { GridCamera } from '../camera/grid-camera';
 import type { MaterialLibrary } from '../materials/library';
+import { ID_GLSL } from '../ascii/ids';
 import { LIGHT_GLSL, type LightUniforms } from './lights';
 import type { Weather } from './weather';
 
@@ -65,7 +66,7 @@ in float vDepth;
 flat in int vSplash;
 uniform vec3 uRainColor;
 uniform ivec2 uMaterialIds;
-uniform sampler2D tOccluder;
+${ID_GLSL}uniform sampler2D tOccluder;
 ${LIGHT_GLSL}
 void main() {
   // Mesma grade do cenário: a amostra de baixo está no mesmo lugar.
@@ -73,7 +74,7 @@ void main() {
   if (front > 0.0 && front < vDepth - 0.05) discard;
   oColor = vec4(uRainColor * scatteredLight(vWorld) * (vSplash == 1 ? 1.0 : mix(1.0, 0.35, vTip)), 1.0);
   oNormalDepth = vec4(0.0, 0.0, 1.0, vDepth);
-  oId = vec4(float(vSplash == 1 ? uMaterialIds.y : uMaterialIds.x), 0.0, 0.0, 255.0) / 255.0;
+  oId = vec4(packId(vSplash == 1 ? uMaterialIds.y : uMaterialIds.x, 0), 1.0);
 }`;
 
 /** Gotas em 3D, em cena separada: caem, somem atrás dos objetos e respingam no chão (y = 0). */

@@ -4,6 +4,7 @@ import { BoxGeometry, DataTexture, FloatType, Vector2, Mesh, MeshBasicMaterial, 
 import { CELL_OPTIONS, createDemoScene, parseMood } from '../../src/demo/scene';
 import { AsciiEngine } from '../../src/engine';
 import { CHARSET, CONTOUR_GLYPHS, GlyphAtlas } from '../../src/engine/atlas/glyph-atlas';
+import { keyOf, packId } from '../../src/engine/ascii/ids';
 import { MODE } from '../../src/engine/ascii/params';
 import { createSelectPass } from '../../src/engine/ascii/select-pass';
 import { MaterialLibrary } from '../../src/engine/materials/library';
@@ -23,6 +24,9 @@ function parity(samplesX: number, samplesY: number, cellWidth: number, cellHeigh
   const lib = new MaterialLibrary();
   lib.define('a', { glyphs: '8@%&#0S$B9653ZXox=+:;', color: '#fff', variety: 0.9, pattern: { kind: 'cells', size: [1, 1], grain: 0.6 } });
   lib.define('b', { glyphs: ' .`:~"+*=x', color: '#fff', gamma: 2.6, variety: 1, contour: 0, hold: 0.2 });
+  // O terceiro passa do que caberia em 8 bits: o número dele vai repartido em dois canais.
+  for (let i = 0; i < 299; i++) lib.define(`resto ${i}`, { glyphs: '#+', color: '#fff' });
+  const own3 = [0, 1, 301];
   lib.define('c', { glyphs: '@8%&WRX5Zaeoxs=+:', color: '#fff', variety: 0.35, crease: 0.3, inner: 0.4, shade: 0.8 });
   const w = W * samplesX, h = H * samplesY;
   const color = new Float32Array(w * h * 4), nd = new Float32Array(w * h * 4), id = new Uint8Array(w * h * 4), edge = new Uint8Array(w * h * 4);
@@ -32,7 +36,7 @@ function parity(samplesX: number, samplesY: number, cellWidth: number, cellHeigh
     const samples: (Sample | null)[] = [];
     const base = r() ** 2, gx = (r() - 0.5) * base, gy = (r() - 0.5) * base, noise = r() * 0.1;
     const split = r() < 0.4 ? r() * samplesX : 99, tilt = (r() - 0.5) * 1.5, hole = r() < 0.45;
-    const ma = Math.floor(r() * 3), mb = Math.floor(r() * 3), oa = 1 + Math.floor(r() * 200), ob = 1 + Math.floor(r() * 200);
+    const ma = own3[Math.floor(r() * 3)]!, mb = own3[Math.floor(r() * 3)]!, oa = 1 + Math.floor(r() * 200), ob = 1 + Math.floor(r() * 200);
     const lineKind = r(), own = r() < 0.5, piece = r() < 0.4 ? 1 + Math.floor(r() * 255) : 0, gloom = Math.floor(r() * 5) / 4;
     for (let i = 0; i < samplesX * samplesY; i++) {
       const x = i % samplesX, y = Math.floor(i / samplesX), right = x + tilt * y > split;
@@ -51,13 +55,13 @@ function parity(samplesX: number, samplesY: number, cellWidth: number, cellHeigh
       samples.push(s);
       color.set([...s.color, 1 + s.unlit!], at * 4);
       nd.set([0, 0, 1, s.depth], at * 4);
-      id.set([s.material, s.object & 255, s.object >> 8, s.piece!], at * 4);
+      id.set([...packId(s.material, s.object), s.piece!], at * 4);
       edge.set([s.silhouette ? 255 : 0, s.crease ? 255 : 0, 0, s.own ? 0 : 255], at * 4);
     }
     let prev = EMPTY_CELL;
     if (r() < 0.6) {
       const object = r() < 0.8 ? oa : 77;
-      prev = { glyph: Math.floor(r() * CHARSET.length), mode: 1 + Math.floor(r() * 2), key: ma + object * 256 };
+      prev = { glyph: Math.floor(r() * CHARSET.length), mode: 1 + Math.floor(r() * 2), key: keyOf(ma, object) };
       history.set([prev.glyph, prev.mode, prev.key & 255, prev.key >> 8], (cy * W + cx) * 4);
     }
     cells.push({ samples, prev });
@@ -91,11 +95,14 @@ function parity(samplesX: number, samplesY: number, cellWidth: number, cellHeigh
     modes[e.mode]!++;
     if (e.mode && e.glyph === c.prev.glyph && e.key === c.prev.key) kept++;
     const g = [out[i * 4], out[i * 4 + 1]];
-    if (g[0] !== e.glyph || g[1] !== e.mode) different.push({ i, cpu: [CHARSET[e.glyph], e.mode], gpu: [CHARSET[g[0]!], g[1]], prev: c.prev });
+    if (g[0] !== e.glyph || g[1] !== e.mode || (e.mode && out[i * 4 + 2]! + out[i * 4 + 3]! * 256 !== e.key)) different.push({ i, cpu: [CHARSET[e.glyph], e.mode], gpu: [CHARSET[g[0]!], g[1]], prev: c.prev });
   });
   renderer.dispose();
   return { cells: cells.length, modes, kept, different: different.length, examples: different.slice(0, 5) };
 }
+
+/** O material da célula: os dois canais em que ele vai repartido. */
+const rowAt = (glyph: ArrayLike<number>, at: number) => glyph[at + 2]! + (glyph[at + 3]! & 3) * 256;
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
 const stage = await createDemoScene(canvas, 1920, 1080);
@@ -173,20 +180,20 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
     const own = grid && [0, 1, 2].some((k) => layer.ink[at + k]!) ? [0, 1, 2].map((k) => layer.ink[at + k]! * halo) : [0, 1, 2].map((k) => cells.scenery.ink[place * 4 + k]! * (1 - (engine.depth.halo * mask[place * 4 + 2]!) / 255));
     // Material de fundo cheio: a cor dele enche a célula, mesmo onde o glifo dela sumiu, menos sob o personagem.
     const fine = D && D.cells.glyph[cellAt(D) * 4 + 1] ? D : null, under = (fine ?? S).cells, spot = fine ? cellAt(fine) * 4 : place * 4;
-    const fill = grid === A || under.glyph[spot + 1] !== MODE.volume ? 0 : engine.materials.all[under.glyph[spot + 2]!]!.fill;
+    const fill = grid === A || under.glyph[spot + 1] !== MODE.volume ? 0 : engine.materials.all[rowAt(under.glyph, spot)]!.fill;
     // O tom é a média das quatro células em volta que têm o mesmo material.
     const blend = (g: Grid, material: number) => {
       const at = [(x + g.at.x.offset + 0.5) / g.w - 0.5, (y + g.at.y.offset + 0.5) / g.h - 0.5] as const, low = at.map(Math.floor) as [number, number], sum = [0, 0, 0];
       for (let k = 0; k < 4; k++) {
         const ox = k & 1, oy = k >> 1, cx = Math.min(g.cells.cols - 1, Math.max(0, low[0] + ox)), cy = Math.min(g.cells.rows - 1, Math.max(0, low[1] + oy)), i = (cy * g.cells.cols + cx) * 4;
-        if (g.cells.glyph[i + 2] !== material || g.cells.glyph[i + 1] !== MODE.volume) continue;
+        if (rowAt(g.cells.glyph, i) !== material || g.cells.glyph[i + 1] !== MODE.volume) continue;
         const w = (ox ? at[0] - low[0] : 1 - at[0] + low[0]) * (oy ? at[1] - low[1] : 1 - at[1] + low[1]);
         const ink = [0, 1, 2].map((c) => g.cells.ink[i + c]!), peak = Math.max(...ink);
         for (let c = 0; c < 3; c++) sum[c]! += ink[c]! * peak * w;
       }
       return sum;
     };
-    const ground = fill ? blend(fine ?? S, under.glyph[spot + 2]!).map((v) => v * (1 - (engine.depth.halo * mask[place * 4 + (fine ? 3 : 2)]!) / 255) * fill) : own.map((v) => v * engine.wash);
+    const ground = fill ? blend(fine ?? S, rowAt(under.glyph, spot)).map((v) => v * (1 - (engine.depth.halo * mask[place * 4 + (fine ? 3 : 2)]!) / 255) * fill) : own.map((v) => v * engine.wash);
     if (fill) filled++;
     for (let k = 0; k < 3; k++) {
       const expected = 255 * ((bg[k]! + ground[k]!) * (1 - ink) + layer.ink[at + k]! * halo * ink);

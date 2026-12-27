@@ -11,7 +11,7 @@ export type Coat = 'lobo' | 'glacial';
 /** Cor do pelo e da juba. */
 const PAINT: Record<Coat, readonly [pelo: string, juba: string]> = { lobo: ['#8c7660', '#574539'], glacial: ['#f1f5fb', '#b4c4dd'] };
 /**
- * Só o pelo e a juba são da fera, e mudam de cor conforme a terra: o jogo inteiro tem 256 materiais, e duas espécies nunca dividem a mesma. O
+ * Só o pelo e a juba são da fera, e mudam de cor conforme a terra, e duas espécies nunca dividem a mesma. O
  * resto é emprestado: osso no ventre, nas patas e nos dentes; nos olhos, brasa ou o gelo dos caídos.
  */
 export const wolfPaint = (coat: Coat): Record<string, AsciiMaterialDef> => {

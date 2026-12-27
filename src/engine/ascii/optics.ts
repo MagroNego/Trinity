@@ -4,6 +4,7 @@ import type { GridCamera, GridFrame } from '../camera/grid-camera';
 import { LIGHT_GLSL, type LightUniforms } from '../scene/lights';
 import { NOISE_GLSL, type WeatherUniforms } from '../scene/weather';
 import { FullscreenPass } from './fullscreen';
+import { ID_GLSL } from './ids';
 import type { AsciiLayer } from './layer';
 import { MODE, toDefines } from './params';
 import { createSelectPass } from './select-pass';
@@ -65,7 +66,7 @@ uniform vec3 uRight, uUp, uBack;
 uniform float uEye, uPpu;
 vec3 worldAt(vec2 px, float depth) { vec2 p = (px + uCorner) / uPpu; return uRight * p.x + uUp * p.y + uBack * (uEye - depth); }
 bool within(sampler2D t, ivec2 c) { return all(greaterThanEqual(c, ivec2(0))) && all(lessThan(c, textureSize(t, 0))); }
-vec4 optical(float material) { return texelFetch(tMaterials, ivec2(3, int(material * 255.0 + 0.5)), 0); }
+${ID_GLSL}vec4 optical(vec2 id) { return texelFetch(tMaterials, ivec2(3, rowOf(id)), 0); }
 `;
 
 /** Luz própria de cada célula do cenário, contando o que as grades finas têm no lugar dela. */
@@ -79,7 +80,7 @@ vec3 fine(sampler2D glyphs, sampler2D inks, ivec2 low) {
     vec4 g = texelFetch(glyphs, c, 0);
     if (g.g == 0.0) continue;
     vec3 ink = texelFetch(inks, c, 0).rgb;
-    sum += ink * ink * optical(g.b).z;
+    sum += ink * ink * optical(g.ba).z;
   }
   return sum * 0.25;
 }
@@ -87,7 +88,7 @@ void main() {
   ivec2 cell = ivec2(gl_FragCoord.xy), low = cell * uCell;
   vec4 g = texelFetch(tSceneGlyph, cell, 0);
   vec3 ink = texelFetch(tSceneInk, cell, 0).rgb;
-  vec3 sum = g.g > 0.0 ? ink * ink * optical(g.b).z : vec3(0.0);
+  vec3 sum = g.g > 0.0 ? ink * ink * optical(g.ba).z : vec3(0.0);
   sum += fine(tActorGlyph, tActorInk, low + uActorShift);
   if (uDetailed) sum += fine(tDetailGlyph, tDetailInk, low + uDetailShift);
   oColor = vec4(sum, 1.0);
@@ -182,7 +183,7 @@ bool hit(sampler2D glyphs, sampler2D inks, ivec2 q, ivec2 size, float line, vec2
   float rest = plane.x + plane.y * (float(c.y * size.y - q.y) + 0.5 * float(size.y));
   if (ink.a > rest - 0.04 - plane.y * 0.3 * float(size.y)) return false;
   color = ink.rgb;
-  emits = optical(g.b).z;
+  emits = optical(g.ba).z;
   near = ink.a;
   // Traço de contorno não entra: repetido linha após linha, viraria escada.
   letter = size == uFine && int(g.g * 255.0 + 0.5) == MODE_volume ? vec2(g.r, 1.0) : vec2(0.0);
@@ -206,7 +207,7 @@ void main() {
   }
   if (g.g == 0.0) return;
   depth += off * climb;
-  float strength = optical(g.b).w;
+  float strength = optical(g.ba).w;
   vec3 world = worldAt(vec2(at), depth);
   if (uWet > 0.0 && strength == 0.0 && distance(world.xz, uShelter.xy) > uShelter.z) {
     vec3 n = small ? texelFetch(tFineNormal, ivec2(vec2(at + uDetailShift) * uFineSamples), 0).xyz : texelFetch(tNormal, ivec2(vec2(at) * uSamples), 0).xyz;
@@ -296,14 +297,14 @@ void main() {
     for (int k = 0; k < 4 && same; k++) {
       ivec2 c = clamp(low + ivec2(k & 1, k >> 1), ivec2(0), last);
       vec4 g = texelFetch(tSceneGlyph, c, 0), busy = texelFetch(tMask, c, 0);
-      same = g.b == first.b && g.g == first.g && busy.r < 0.5 && busy.g < 0.5;
+      same = rowOf(g.ba) == rowOf(first.ba) && g.g == first.g && busy.r < 0.5 && busy.g < 0.5;
       worst = min(worst, smoothstep(uSharp, 1.0 + uSharp * 0.5, abs(texelFetch(tSceneInk, c, 0).a - uFocus) / uRange));
     }
     // Letra grande sozinha no meio das pequenas parece erro: só dentro de uma área inteira do mesmo material.
     for (int k = 0; k < 8 && same; k++) {
       const ivec2 ROUND[8] = ivec2[8](ivec2(-2, 0), ivec2(3, 0), ivec2(0, -2), ivec2(0, 3), ivec2(-2, 3), ivec2(3, 3), ivec2(-2, -2), ivec2(3, -2));
       vec4 g = texelFetch(tSceneGlyph, clamp(low + ROUND[k], ivec2(0), last), 0);
-      same = g.b == first.b && g.g == first.g;
+      same = rowOf(g.ba) == rowOf(first.ba) && g.g == first.g;
     }
     if (same && worst > 1.0 - 0.9 * uMix) oPlace = vec4(texelFetch(tCoarseGlyph, (cell + uParity) / 2, 0).rgb, 1.0);
   }

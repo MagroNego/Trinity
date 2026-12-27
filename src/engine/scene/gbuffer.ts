@@ -18,7 +18,7 @@ export class GBuffer {
   get color(): Texture { return this.target.textures[0]!; }
   /** xyz: normal no espaço da câmera; w: distância ao plano da câmera (0 = vazio). */
   get normalDepth(): Texture { return this.target.textures[1]!; }
-  /** r: material; g + b*256: objeto. */
+  /** Material e objeto, como `packId` os junta (ascii/ids.ts); a: a peça do padrão. */
   get ids(): Texture { return this.target.textures[2]!; }
 
   resize(width: number, height: number): void { this.target.setSize(width, height); }

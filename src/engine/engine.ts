@@ -1,6 +1,7 @@
 import { Color, type ColorRepresentation, HalfFloatType, type Material, Mesh, NearestFilter, NoToneMapping, type Object3D, Scene, type ShaderMaterial, SkinnedMesh, type Texture, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
 import type { FontWeight, GlyphAtlas } from './atlas/glyph-atlas';
 import { createComposePass, sheetTexture } from './ascii/compose-pass';
+import { MAX_OBJECT } from './ascii/ids';
 import { AsciiLayer, type DepthCues, type Occluder } from './ascii/layer';
 import { createMaskPass } from './ascii/mask-pass';
 import { type Grade, NO_OPTICS, type Optics, OpticsPass } from './ascii/optics';
@@ -244,7 +245,7 @@ export class AsciiEngine {
    */
   add<T extends Object3D>(object: T, options: AddOptions): T {
     this.release(object); // de novo no mesmo objeto: a escolha parte dos materiais originais
-    const id = this.nextObjectId++ & 0xffff, look = { id, flash: new Vector4(0, 0, 0, 0), vanish: 0 };
+    const id = this.nextObjectId++ & MAX_OBJECT, look = { id, flash: new Vector4(0, 0, 0, 0), vanish: 0 };
     this.looks.set(object, look);
     object.traverse((o) => {
       if (!(o as Mesh).isMesh) return;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHARSET, CONTOUR_GLYPHS, GlyphAtlas, glyphIndex } from '../../src/engine/atlas/glyph-atlas';
+import { keyOf as key, MAX_MATERIALS, packId } from '../../src/engine/ascii/ids';
 import { MODE } from '../../src/engine/ascii/params';
 import { Color } from 'three';
 import { MaterialLibrary } from '../../src/engine/materials/library';
@@ -51,7 +52,7 @@ describe('contorno: a borda escolhe o traço que tem a mesma forma', () => {
   });
   it('a cor e o objeto são de quem está na frente', () => {
     const r = pick(cell((x) => (x <= 2 ? { object: 7, depth: 5, silhouette: x === 2 } : { object: 3, depth: 20 })));
-    expect(r.key >> 8).toBe(7);
+    expect(r.key >> 10).toBe(7);
   });
 });
 
@@ -141,8 +142,16 @@ describe('estabilidade no tempo', () => {
     expect(l.define('pedra', { glyphs, color: '#fff' }).hold).toBe(1);
     expect(l.get('pedra').fill).toBe(0); // fundo cheio só para quem pede
   });
+  it('o número do material e o do objeto não se misturam, e o material inteiro se lê de volta', () => {
+    for (const m of [0, 1, 255, 256, 300, 511, 512, MAX_MATERIALS - 1]) for (const o of [0, 1, 63, 64, 255, 4095, 0x3fff]) {
+      const [r, g, b] = packId(m, o);
+      for (const v of [r, g, b]) expect(v).toBeLessThan(256);
+      expect([r + (g & 3) * 256, (g >> 2) + b * 64]).toEqual([m, o]);
+      expect(key(m, o) & (MAX_MATERIALS - 1)).toBe(m);
+    }
+  });
   it('não herda o glifo de outro objeto', () => {
-    const other: CellResult = { glyph: glyphIndex('.'), mode: MODE.volume, key: 1 + 99 * 256 };
+    const other: CellResult = { glyph: glyphIndex('.'), mode: MODE.volume, key: key(1, 35) };
     expect(pick(lit(0.3), other)).toEqual(pick(lit(0.3)));
   });
   it('contorno não pisca quando a borda oscila entre duas colunas', () => {

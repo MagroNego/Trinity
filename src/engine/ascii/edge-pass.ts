@@ -1,5 +1,6 @@
 import { type Texture, Vector2 } from 'three';
 import { FullscreenPass } from './fullscreen';
+import { ID_GLSL } from './ids';
 
 /**
  * Marca, na resolução das amostras, onde existe contorno ou dobra de verdade.
@@ -16,7 +17,7 @@ precision highp int;
 layout(location = 0) out vec4 oEdge;
 uniform sampler2D tNormalDepth;
 uniform sampler2D tId;
-uniform vec2 uSampleWorld;
+${ID_GLSL}uniform vec2 uSampleWorld;
 uniform float uDepthThreshold;
 uniform float uCreaseThreshold;
 uniform bool uOcclude;
@@ -81,7 +82,7 @@ void main() {
     }
     if (next.w - me.w > uDepthThreshold + dist * slope * 1.5) {
       oEdge.r = 1.0;
-      if (texelFetch(tId, p, 0).gb != texelFetch(tId, p + dir, 0).gb) oEdge.a = 1.0;
+      if (objectOf(texelFetch(tId, p, 0).gb) != objectOf(texelFetch(tId, p + dir, 0).gb)) oEdge.a = 1.0;
       continue;
     }
     // Dobra: marcada uma vez por par de amostras, só para a direita e para cima.

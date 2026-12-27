@@ -1,6 +1,7 @@
 import { Color, DataTexture, NearestFilter, RedFormat, type Texture, UnsignedByteType, Vector2, Vector3, Vector4 } from 'three';
 import type { GlyphAtlas } from '../atlas/glyph-atlas';
 import { FullscreenPass } from './fullscreen';
+import { ID_GLSL } from './ids';
 import { MODE, toDefines } from './params';
 
 /**
@@ -15,7 +16,7 @@ precision highp float;
 precision highp int;
 precision highp sampler2D;
 layout(location = 0) out vec4 oColor;
-uniform sampler2D tSceneGlyph, tSceneInk, tMaterials;
+${ID_GLSL}uniform sampler2D tSceneGlyph, tSceneInk, tMaterials;
 uniform sampler2D tSheet; // os glifos das três grades, uma embaixo da outra; ver sheetTexture
 uniform ivec2 uSheet; // em que linha começam os da grade fina e os da grande
 uniform sampler2D tActorGlyph, tActorInk;
@@ -56,14 +57,14 @@ float fine(sampler2D glyphs, sampler2D inks, ivec2 q, out vec3 color) {
  * passar aos poucos em vez de em quadrados, e a borda se apagar em vez de virar degrau. Só entram tintas já escolhidas,
  * uma por célula. O tom cai mais depressa que a tinta: o claro fica claro, e a sombra, quase preta.
  */
-vec3 toneAt(sampler2D glyphs, sampler2D inks, ivec2 size, ivec2 q, float surface) {
+vec3 toneAt(sampler2D glyphs, sampler2D inks, ivec2 size, ivec2 q, int surface) {
   vec2 at = (vec2(q) + 0.5) / vec2(size) - 0.5, f = fract(at);
   ivec2 low = ivec2(floor(at)), last = textureSize(glyphs, 0) - 1;
   vec3 sum = vec3(0.0);
   for (int k = 0; k < 4; k++) {
     ivec2 o = ivec2(k & 1, k >> 1), c = clamp(low + o, ivec2(0), last);
     vec4 g = texelFetch(glyphs, c, 0);
-    if (g.b != surface || int(g.g * 255.0 + 0.5) != MODE_volume) continue;
+    if (rowOf(g.ba) != surface || int(g.g * 255.0 + 0.5) != MODE_volume) continue;
     vec3 ink = texelFetch(inks, c, 0).rgb;
     sum += ink * max(ink.r, max(ink.g, ink.b)) * (o.x == 0 ? 1.0 - f.x : f.x) * (o.y == 0 ? 1.0 - f.y : f.y);
   }
@@ -134,10 +135,11 @@ void main() {
   vec3 ground = (own ? color : under) * uWash;
   // Superfície com \`fill\`: o tom dela enche o fundo, menos onde há personagem.
   if (!front && int(surface.g * 255.0 + 0.5) == MODE_volume) {
-    float fill = texelFetch(tMaterials, ivec2(3, int(surface.b * 255.0 + 0.5)), 0).x;
+    int row = rowOf(surface.ba);
+    float fill = texelFetch(tMaterials, ivec2(3, row), 0).x;
     if (fill > 0.0) ground = fill * (small
-      ? toneAt(tDetailGlyph, tDetailInk, uFine, ivec2(gl_FragCoord.xy) + uDetailOffset, surface.b) * (1.0 - uHalo * mask.a)
-      : toneAt(tSceneGlyph, tSceneInk, uCell, p, surface.b) * (1.0 - uHalo * mask.b));
+      ? toneAt(tDetailGlyph, tDetailInk, uFine, ivec2(gl_FragCoord.xy) + uDetailOffset, row) * (1.0 - uHalo * mask.a)
+      : toneAt(tSceneGlyph, tSceneInk, uCell, p, row) * (1.0 - uHalo * mask.b));
   }
   if (uLensed && loose > 0.0 && !front) {
     // Fora de foco a célula vira tom, contínuo com o das vizinhas, e a letra fica por cima, apagada.
