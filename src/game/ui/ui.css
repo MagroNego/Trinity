@@ -201,3 +201,17 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 .lanterna .tabela { left: 7.6rem; top: auto; bottom: 33rem; width: 39rem; } .lanterna .linha { height: 2.9rem; } .lanterna .linha .gotica { font-size: 1.8rem; }
 .lanterna .tabela + .sobre { left: 7.6rem; bottom: 28.8rem; width: 40rem; min-height: 3.4rem; font-size: .95rem; } .lanterna .dica { left: 7.6rem; bottom: 27rem; }
 .lanterna .linha.on { box-shadow: 0 1px 0 var(--ouro); }
+/* A igreja: a rosácea à esquerda, com o nível no meio, e os dez nichos à direita. As medidas são as de ALTAR, em altar.ts. */
+.igreja button { position: absolute; border: 0; padding: 0; background: none; color: var(--tinta); font: inherit; cursor: pointer; }
+.igreja h1.gotica { font-size: 5.4rem; top: 2.8rem; } .igreja .onde { top: 8.9rem; width: 34rem; line-height: 1.45; } .igreja .onde q { display: block; margin: .1rem 0 0; font-size: .95rem; }
+.igreja .roda { left: 8.4rem; top: 17.4rem; width: 30rem; height: 36.6rem; } .igreja .numero { position: absolute; left: 0; right: 0; top: 15rem; translate: 0 -50%; text-align: center; font-size: 6rem; color: #fff; }
+.igreja .degrau { position: absolute; left: -2rem; right: -2rem; top: 31.6rem; display: flex; justify-content: center; align-items: baseline; gap: 1.5rem; white-space: nowrap; } .igreja .degrau .gotica { font-size: 2.6rem; } .igreja .degrau .valor { font-size: 1.35rem; }
+.igreja .roda.on .degrau .gotica { color: var(--ouro); } .igreja .roda.apagada .degrau .gotica { color: #6f7ba4; } .igreja .roda.apagada.on .degrau .gotica { color: #b9c2e0; }
+.igreja .nicho { width: 12.4rem; height: 18.6rem; } .igreja .nicho > .gotica { position: absolute; left: -1rem; right: -1rem; bottom: 0; text-align: center; font-size: 1.62rem; white-space: nowrap; } .igreja .nicho.on > .gotica { color: #fff2cc; }
+.igreja .nicho.apagada > .gotica { color: #9aa5cf; } .igreja .nicho.apagada.on > .gotica { color: #fff2cc; }
+.igreja .velas { position: absolute; left: 1.2rem; top: 9rem; width: 10rem; height: 6.4rem; display: flex; } .igreja .vela { flex: 1; }
+.igreja .pedidos { position: absolute; left: 45.6rem; top: 3.2rem; width: 52rem; } .igreja .pedidos .linha { position: relative; height: 2.9rem; grid-template-columns: 1fr auto; } .igreja .pedidos .linha .gotica { font-size: 1.7rem; } .igreja .pedidos .linha .valor { grid-column: 2; }
+.igreja .pontos { position: absolute; left: 45.6rem; top: 9.9rem; margin: 0; height: 2.6rem; line-height: 2.6rem; color: var(--apagado); } .igreja .pontos.tem { color: var(--ouro); font-size: 1.25rem; } .igreja .pontos .gotica { font-size: 2.5rem; font-weight: 400; margin-right: .5rem; vertical-align: -.28rem; }
+.igreja .sobre { left: 45.6rem; top: 54.2rem; bottom: auto; width: 70rem; min-height: 0; line-height: 1.5; } .igreja .sobre::first-line { color: var(--claro); }
+.igreja .soma { bottom: auto; top: 61rem; } .igreja .dica { bottom: auto; top: 63.9rem; }
+.igreja .nicho.nega, .igreja .roda.nega { animation: nega .25s; }

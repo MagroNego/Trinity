@@ -9,7 +9,7 @@ import {
 } from '../journey';
 import { FLOORS } from '../tower';
 
-export interface Row {
+export interface Row { /** Na igreja, o poder deste nicho. */ power?: Skill;
   name: string;
   about: string | (() => string);
   go?: () => void;
@@ -283,15 +283,15 @@ export function churchRows({ journey: j, done, deny }: Desk): Row[] {
   const row = (s: Skill): Row => {
     const [name, about] = SKILL_WORDS[s], by = (d: 1 | -1) => { if (tune(j, s, d)) done(); else deny(); };
     return {
-      name, turn: by, go: () => by(1), off: () => j.skills[s] === 1 && freePoints(j) < 1, mid: () => (j.skills[s] > 1 ? skillText(s, j.skills[s]) : ''),
+      name, power: s, turn: by, go: () => by(1), off: () => j.skills[s] === 1 && freePoints(j) < 1, mid: () => (j.skills[s] > 1 ? skillText(s, j.skills[s]) : ''),
       value: () => `<span class="cheia">${'8 '.repeat(j.skills[s])}</span><span class="vazia">${'. '.repeat(TOP_SKILL - j.skills[s])}</span>`,
-      about: () => `${about} ${j.skills[s] < TOP_SKILL ? `Próximo nível: ${skillText(s, j.skills[s] + 1)}.` : 'Não há mais o que aprender.'}\n${freePoints(j) ? `Você tem ${freePoints(j)} ${freePoints(j) > 1 ? 'pontos livres' : 'ponto livre'}.` : 'Cada nível dá um ponto.'} Tirar um ponto o devolve, sem custo.`,
+      about: () => `${about}\n${j.skills[s] > 1 ? `Agora: ${skillText(s, j.skills[s])}.` : 'Uma vela já vem acesa.'}\n${j.skills[s] < TOP_SKILL ? `Com mais uma: ${skillText(s, j.skills[s] + 1)}.` : 'Todas as velas acesas: não há mais o que aprender.'}`,
     };
   };
   return [
     {
       name: 'Subir de nível', off: () => j.level >= TOP_LEVEL || j.sparks < toNext(j.level), mid: () => (j.level < TOP_LEVEL ? `nível ${j.level} para ${j.level + 1}` : `nível ${j.level}, o último`), value: () => (j.level < TOP_LEVEL ? sparks(toNext(j.level)) : ''),
-      about: () => (j.level >= TOP_LEVEL ? 'Não há mais degrau acima deste.' : `Cada nível dá ${PER_LEVEL.life} de vida, ${pct(PER_LEVEL.power)} de dano e um ponto de poder.\n${j.sparks < toNext(j.level) ? `Faltam ${toNext(j.level) - j.sparks} centelhas: cada caído deixa algumas.` : 'Confirme para acender.'}`),
+      about: () => (j.level >= TOP_LEVEL ? 'A roda está inteira. Não há mais vidro para acender.' : `Cada nível acende um vidro da roda, e dá ${PER_LEVEL.life} de vida, ${pct(PER_LEVEL.power)} de dano e uma vela para os nichos.\n${j.sparks < toNext(j.level) ? `Faltam ${toNext(j.level) - j.sparks} centelhas: cada caído deixa algumas.` : 'Confirme para acender.'}`),
       go() { if (levelUp(j)) done(); else deny(); },
     },
     ...SKILLS.map(row),
