@@ -153,6 +153,8 @@ describe('tudo ligado ao mesmo tempo', () => {
     // E também sobre a letra fina: com o mundo inteiro nela, a chuva sumiria.
     expect(r.overFine).toBeGreaterThan(200);
     expect(r.maxDiff).toBeLessThanOrEqual(1.01);
+    // Empate de arredondamento entre a gota e a letra fina é coisa de poucos pixels, e não desculpa para o resto.
+    expect(r.ties).toBeLessThan(20);
     expect(r.contourInVolume! + r.volumeInContour!).toBe(0);
   }, 60_000);
   it('com o relógio parado, mover a câmera desloca a imagem sem trocar glifos', async () => {
