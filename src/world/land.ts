@@ -17,7 +17,7 @@ export interface BridgeDef { readonly id: string; readonly name: string; readonl
 export interface FordDef { readonly id: string; readonly at: Uv; readonly half: number }
 /** Bloco que ninguém atravessa: uma casa, um morro. `turn` 0 fica de frente para quem olha. */
 export interface BlockDef { readonly at: Uv; readonly half: Uv; readonly turn?: number }
-export interface CampDef { readonly id: string; readonly at: Uv; readonly foes: readonly (readonly [kind: 'guerreiro' | 'lanceiro' | 'bruto', du: number, dv: number])[]; readonly wake?: number }
+export interface CampDef { readonly id: string; readonly at: Uv; readonly foes: readonly (readonly [kind: 'guerreiro' | 'lanceiro' | 'bruto' | 'lobo' | 'glacial', du: number, dv: number])[]; readonly wake?: number }
 export interface LandDef {
   readonly id: string;
   readonly origin: Point;
@@ -95,7 +95,7 @@ export interface Plant { readonly kind: PlantKind; readonly x: number; readonly 
 export interface Bridge extends Point { readonly id: string; readonly name: string; /** Direção de quem atravessa. */ readonly dx: number; readonly dz: number; readonly length: number; readonly width: number; readonly gap: number }
 export interface Mark extends Point { readonly id: string; readonly kind: MarkKind; readonly name: string; readonly clear: number; readonly secret: boolean }
 interface Block extends Point { readonly hx: number; readonly hz: number; readonly cos: number; readonly sin: number }
-export interface Camp extends Point { /** Já pode acordar? Sem isto, sempre. */ ready?: () => boolean; readonly id: string; readonly wake: number; readonly foes: readonly (readonly [kind: 'guerreiro' | 'lanceiro' | 'bruto', dx: number, dz: number])[] }
+export interface Camp extends Point { /** Já pode acordar? Sem isto, sempre. */ ready?: () => boolean; readonly id: string; readonly wake: number; readonly foes: readonly (readonly [kind: 'guerreiro' | 'lanceiro' | 'bruto' | 'lobo' | 'glacial', dx: number, dz: number])[] }
 
 /** Até onde o corpo afunda no vau, em metros: a barra da capa molha, e o joelho não. */
 export const SINK = 0.24;

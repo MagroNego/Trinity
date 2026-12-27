@@ -32,6 +32,12 @@ export const SOUNDS = {
   arrebenta(c, o, t, v, p) { swish(c, o, t, v, p, 1); gust(c, o, { t: t + 0.03, type: 'lowpass', f: 2600, to: 160, attack: 0.03, fall: 0.5, peak: 0.6 * v, pan: p }); tone(c, o, { t: t + 0.03, f: 118, to: 34, fall: 0.46, peak: 0.6 * v, pan: p }); shimmer(c, o, t + 0.02, [81, 88], 0.03, 0.04 * v, p, 0.8); },
   /** Voltas no ar, cada uma um pouco mais aguda, de um ouvido ao outro. */
   giro(c, o, t, v) { for (let i = 0; i < 6; i++) gust(c, o, { t: t + i * 0.135, f: 520 + 90 * i, to: 1500 + 190 * i, q: 1.8, attack: 0.05, fall: 0.09, peak: 0.26 * v, pan: i % 2 ? 0.55 : -0.55 }); tone(c, o, { t, f: 62, to: 96, attack: 0.15, hold: 0.4, fall: 0.35, peak: 0.2 * v }); },
+  /** O uivo: uma voz que sobe, segura e cai, e outra que responde um pouco fora do tom. */
+  uivo(c, o, t, v, p) { for (const [d, k, g] of [[0, 1, 0.2], [0.34, 1.19, 0.12]] as const) { tone(c, o, { t: t + d, f: 250 * k, to: 415 * k, attack: 0.34, hold: 0.42, fall: 0.8, peak: g * v, pan: p * (1 - d) }); tone(c, o, { t: t + d, f: 502 * k, to: 828 * k, attack: 0.4, hold: 0.35, fall: 0.6, peak: 0.22 * g * v, pan: -p * d }); } gust(c, o, { t, f: 700, to: 1100, q: 3, attack: 0.4, fall: 0.9, peak: 0.06 * v, pan: p }); },
+  /** O rosnado de quem se abaixa para o bote. */
+  rosna(c, o, t, v, p) { for (let i = 0; i < 7; i++) tone(c, o, { t: t + i * 0.042, f: 92 + 9 * (i % 3), to: 64, fall: 0.05, peak: (0.2 + 0.03 * i) * v, pan: p }); gust(c, o, { t, f: 420, to: 900, q: 2.6, attack: 0.18, fall: 0.16, peak: 0.24 * v, pan: p }); },
+  /** O frio que pega no tornozelo. */
+  gela(c, o, t, v, p) { shimmer(c, o, t, [88, 95, 83], 0.05, 0.05 * v, p, 0.5); gust(c, o, { t, type: 'highpass', f: 3800, fall: 0.3, peak: 0.16 * v, pan: p }); },
   /** A sola no peito: um tranco surdo e o couro estalando. */
   chute(c, o, t, v, p) { tone(c, o, { t, f: 150, to: 46, fall: 0.16, peak: 0.7 * v, pan: p }); gust(c, o, { t, f: 1500, to: 340, q: 0.9, fall: 0.08, peak: 0.55 * v, pan: p }); },
   /** A guarda que se parte: metal que racha, e o ar que sobra. */

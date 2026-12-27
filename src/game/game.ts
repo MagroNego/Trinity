@@ -26,7 +26,8 @@ import type { ItemId } from './journey';
 import { backdrop, gear, GEAR_MATERIALS } from '../models/gear';
 import { ARTS } from './arts';
 import { MOVES } from './skills';
-import { AIR, type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, LANES, lastCut, PLUNGE, type Orders, PARRY, GATHER, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
+import { type Coat, type Wolf, wolf, wolfPaint } from '../models/wolf';
+import { AIR, type Boss, BOSS, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, isWolf, LANES, lastCut, tallOf, PLUNGE, type Orders, PARRY, GATHER, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
 
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
 /** A câmera da subida: em que ângulo, a partir do meio da tela, ela vira; quanto e em quantos segundos; e o zoom no caminho e na porta. */
@@ -129,7 +130,7 @@ const HEAD = 'DEF-head', crownOf = (root: Object3D): number => {
   });
   return top;
 };
-interface FoeBody { /** Quanto o corpo está tombado, no ar. */ tip: number; puppet: Puppet; actor: Actor<FallenMoves>; root: Object3D; foe: Foe | null; flash: number }
+interface FoeBody { /** Quanto o corpo está tombado, no ar. */ tip: number; puppet: Puppet | null; actor: Actor<FallenMoves> | null; /** Quem não é gente tem corpo próprio. */ beast: Wolf | null; root: Object3D; foe: Foe | null; flash: number }
 
 export async function createGame(canvas: HTMLCanvasElement, width: number, height: number, build: Build = 'esbelto'): Promise<Game> {
   const demo = await createDemoScene(canvas, width, height, undefined, build), { engine, model, hero, walker, arena } = demo;
@@ -194,18 +195,20 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   };
 
   // --------------------------------------------------------------------------------------------------------- os caídos
-  const makers = { guerreiro: fallen(model, 'guerreiro'), lanceiro: fallen(model, 'lanceiro'), bruto: fallen(model, 'bruto') }, bodies: Record<FoeKind, FoeBody[]> = { guerreiro: [], lanceiro: [], bruto: [] };
+  const makers = { guerreiro: fallen(model, 'guerreiro'), lanceiro: fallen(model, 'lanceiro'), bruto: fallen(model, 'bruto') }, bodies: Record<FoeKind, FoeBody[]> = { guerreiro: [], lanceiro: [], bruto: [], lobo: [], glacial: [] };
+  for (const [name, def] of Object.entries(wolfPaint('lobo'))) engine.materials.define(name, def);
+  let coat: Coat = 'lobo';
   const grow = (kind: FoeKind): FoeBody => {
-    const actor = makers[kind](), { root } = actor;
+    const beast = isWolf(kind) ? wolf() : null, actor = beast ? null : makers[kind as keyof typeof makers](), root = beast?.root ?? actor!.root;
     engine.add(root, { layer: 'character', material: byName });
     engine.contact(root, FOES[kind].radius * 1.15, 0.45);
-    const b = { actor, root, puppet: new Puppet(model, root, [actor.moves.blow.clip, hit, fall], actor.moves.carry), foe: null, flash: 0, tip: 0 };
-    Object.assign(b.puppet.animator, { sway: 0.8, grip: 0.4 });
+    const b: FoeBody = { actor, beast, root, puppet: actor && new Puppet(model, root, [actor.moves.blow.clip, hit, fall], actor.moves.carry), foe: null, flash: 0, tip: 0 };
+    if (b.puppet) Object.assign(b.puppet.animator, { sway: 0.8, grip: 0.4 });
     root.visible = false;
     bodies[kind].push(b);
     return b;
   };
-  for (const [kind, n] of [['guerreiro', 6], ['lanceiro', 2], ['bruto', 2]] as const) for (let i = 0; i < n; i++) grow(kind);
+  for (const [kind, n] of [['guerreiro', 6], ['lanceiro', 2], ['bruto', 2], ['lobo', 3], ['glacial', 2]] as const) for (let i = 0; i < n; i++) grow(kind);
   const everyone = () => Object.values(bodies).flat();
   const bodyOf = (foe: Foe) => everyone().find((b) => b.foe === foe);
 
@@ -263,11 +266,13 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         break;
       }
       case 'nasce': {
+        if (isWolf(e.foe.kind) && e.foe.kind !== coat) { coat = e.foe.kind as Coat; for (const [name, def] of Object.entries(wolfPaint(coat))) engine.materials.retune(name, def); }
         const b = bodies[e.foe.kind].find((o) => !o.foe) ?? grow(e.foe.kind);
         Object.assign(b, { foe: e.foe, flash: 0, tip: 0 });
         b.root.position.set(e.foe.x, 0, e.foe.z);
         b.root.rotation.y = e.foe.heading;
-        b.puppet.reset();
+        b.puppet?.reset();
+        b.beast?.reset(e.foe);
         effects.burst('poeira', e.foe.x, 0, e.foe.z);
         break;
       }
@@ -285,6 +290,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         effects.shake = Math.max(effects.shake, 0.06 * big);
         break;
       }
+      case 'gelou': effects.burst('luar', h.x, 0.2, h.z, 0, 0.5); effects.ring('lua', h.x, h.z, 1.3, 0.4); break;
       case 'morte': effects.burst('alma', e.foe.x, 0.1, e.foe.z); break;
       case 'ferido': effects.burst('ferida', h.x, 1.1, h.z, e.heading); effects.shake = Math.max(effects.shake, 0.09); break;
       case 'magia': effects.spark('derrama', lantern.heart.x, lantern.heart.y, lantern.heart.z); break;
@@ -481,7 +487,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     const slipping = act?.kind === 'arte' && act.art === 'eco' ? Math.min(1, act.t / ARTS.eco.time) % 1 : rushing ? Math.min(0.999, act.t / act.run) : 0;
     const leaving = fight.stage === 'travessia' ? Math.min(1, fight.since / 0.5) : 0;
     if (act?.kind === 'despenca') engine.look(hero.root, { color: '#a9c4ff', flash: act.t / PLUNGE.time, vanish: Math.min(1, act.t / PLUNGE.time) });
-    else engine.look(hero.root, leaving ? { color: '#a9c4ff', flash: leaving, vanish: leaving } : { color: act?.kind === 'ferido' ? '#ff8a74' : '#8fb6ff', flash: act?.kind === 'investida' ? 0.55 * (1 - act.t / DASH.time) + 0.2 : slipping ? 0.5 * (1 - slipping) + 0.2 : act?.kind === 'ferido' ? 0.6 * Math.max(0, 1 - act.t / 0.15) : 0, vanish: slipping ? 0.86 * Math.sin(Math.PI * slipping) : act?.kind === 'investida' ? 0.78 * Math.sin((Math.PI * act.t) / DASH.time) ** 0.8 : 0 });
+    else engine.look(hero.root, leaving ? { color: '#a9c4ff', flash: leaving, vanish: leaving } : { color: act?.kind === 'ferido' ? '#ff8a74' : '#8fb6ff', flash: act?.kind === 'investida' ? 0.55 * (1 - act.t / DASH.time) + 0.2 : slipping ? 0.5 * (1 - slipping) + 0.2 : act?.kind === 'ferido' ? 0.6 * Math.max(0, 1 - act.t / 0.15) : h.chill > 0 ? 0.26 * Math.min(1, h.chill * 2) : 0, vanish: slipping ? 0.86 * Math.sin(Math.PI * slipping) : act?.kind === 'investida' ? 0.78 * Math.sin((Math.PI * act.t) / DASH.time) ** 0.8 : 0 });
   };
 
   /** Quem está marcado solta uma faísca de lua por cima da cabeça, de tempo em tempo. */
@@ -493,13 +499,15 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   };
   const moveFoes = (dt: number) => {
     for (const b of everyone()) {
-      const { foe: f, root, puppet, actor } = b;
+      const { foe: f, root, puppet, actor, beast } = b;
       if (f && !fight.foes.includes(f)) b.foe = null;
       root.visible = !!b.foe;
       if (!f || !b.foe) continue;
       b.flash = Math.max(0, b.flash - dt / 0.13);
       const rise = f.state === 'nasce' ? Math.min(1, f.t / 0.75) : 1, gone = f.state === 'morto' ? Math.max(0, f.t - 0.55) / 0.9 : 0;
-      root.position.set(f.x, f.y - 1.7 * (1 - rise) ** 2, f.z);
+      root.position.set(f.x, f.y - (beast ? 0 : 1.7 * (1 - rise) ** 2), f.z);
+      if (beast) beast.update(f, dt, fight.hero);
+      else if (puppet && actor) {
       root.rotation.y = f.heading;
       // No ar ele tomba para trás, e gira um pouco a cada corte que o segura.
       b.tip += ((f.y > 0.05 ? -1.15 : 0) - b.tip) * (1 - Math.exp(-dt * (f.y > 0.05 ? 9 : 16)));
@@ -508,10 +516,11 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       puppet.show(clip, f.state === 'morto' ? 0.12 + f.t * 1.5 : f.state === 'aparado' ? Math.min(0.3, f.t * 1.4) : f.state === 'ar' ? 0.16 : f.t);
       puppet.blend(dt);
       puppet.animator.update(dt);
+      }
       // Acende em claro quente na hora de aparar, e pulsa em azul enquanto está de guarda aberta.
       const k = FOES[f.kind], now = f.state === 'golpe' && !f.struck && f.t > k.from - PARRY.window && f.t < k.from, open = f.state === 'aparado';
       engine.look(root, { color: f.state === 'nasce' ? effects.tone : now ? TELL : open || ((f.mark > 0 || f.hunt > 0) && b.flash < 0.1) ? '#8fb6ff' : '#dce8ff', flash: Math.max(b.flash * 0.85, now ? 0.55 : 0, open ? 0.2 + 0.14 * Math.sin(f.t * 16) : 0, f.mark > 0 || f.hunt > 0 ? 0.3 : 0), vanish: f.state === 'nasce' ? 1 - rise : gone });
-      if ((f.mark > 0 || f.hunt > 0) && f.state !== 'morto') moonmark(f, f.y + (f.kind === 'bruto' ? 2.5 : 2.05), dt);
+      if ((f.mark > 0 || f.hunt > 0) && f.state !== 'morto') moonmark(f, f.y + tallOf(f.kind), dt);
     }
   };
 
