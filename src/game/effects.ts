@@ -484,7 +484,7 @@ export class Effects {
   flash(color: string, x: number, y: number, z: number, intensity: number, time: number): void {
     const l = this.lights.find((o) => !o.visible) ?? this.lights[0]!;
     l.color.set(color);
-    l.position.set(x, y, z);
+    l.position.set(x, y + this.floor(x, z), z);
     l.visible = true;
     this.run(time, (k) => { l.intensity = intensity * (1 - k) ** 2; }, () => { l.visible = false; });
   }
@@ -500,14 +500,14 @@ export class Effects {
   /** Anel que corre pelo chão. */
   ring(kind: 'lua' | 'gelo', x: number, z: number, radius: number, time = 0.45): void {
     const o = this.wave(kind === 'lua' ? 'magia-lua' : 'rastro-gelo');
-    o.position.set(x, 0.05, z);
+    o.position.set(x, this.floor(x, z) + 0.05, z);
     this.run(time, (k) => { o.scale.setScalar(Math.max(0.05, radius * out(k, 2.5))); this.engine.look(o, { vanish: Math.max(0, k - 0.45) / 0.55 }); }, () => { o.visible = false; });
   }
 
   // Avisos: o fundo cresce até a borda, e chegar na borda é a hora do golpe.
   warnCircle(x: number, z: number, radius: number, time: number, kind: 'aviso' | 'alvo-lua' = 'aviso'): void {
     const o = this.disc(kind), fill = o.children[1]!;
-    o.position.set(x, 0.03, z);
+    o.position.set(x, this.floor(x, z) + 0.03, z);
     o.scale.set(radius, 1, radius);
     this.run(time, (k) => { fill.scale.set(Math.max(0.02, k), 1, Math.max(0.02, k)); }, () => { o.visible = false; });
   }
@@ -516,7 +516,7 @@ export class Effects {
     const o = this.lane(), fill = o.children[1]!;
     this.run(time, (k) => {
       const heading = who.heading + off;
-      o.position.set(who.x, 0.03, who.z);
+      o.position.set(who.x, this.floor(who.x, who.z) + 0.03, who.z);
       o.rotation.y = heading;
       o.scale.set(half, 1, length({ x: who.x, z: who.z, heading }));
       fill.scale.set(1, 1, Math.max(0.02, k));
@@ -527,7 +527,7 @@ export class Effects {
     const o = this.sector(), fill = o.children[1]!;
     o.scale.set(radius, 1, radius);
     this.run(time, (k) => {
-      o.position.set(who.x, 0.03, who.z);
+      o.position.set(who.x, this.floor(who.x, who.z) + 0.03, who.z);
       o.rotation.y = who.heading;
       fill.scale.set(Math.max(0.05, k), 1, Math.max(0.05, k));
       return alive() ? undefined : false;
@@ -541,7 +541,7 @@ export class Effects {
       o.rotation.y = heading;
       this.run(0.34 + 0.06 * i, (k) => {
         const open = out(k, 7), half = Math.max(0.05, (long / 2 + 0.5) * open);
-        o.position.set(x + Math.sin(heading) * half + Math.cos(heading) * side, lift, z + Math.cos(heading) * half - Math.sin(heading) * side);
+        o.position.set(x + Math.sin(heading) * half + Math.cos(heading) * side, lift + this.floor(x, z), z + Math.cos(heading) * half - Math.sin(heading) * side);
         o.scale.set(1.5 * (1 - k * 0.6), 1, half);
         this.engine.look(o, { vanish: Math.max(0, k - 0.4) / 0.6, color: '#eaf2ff', flash: 0.5 * (1 - k) });
       }, () => { o.visible = false; });
@@ -550,7 +550,7 @@ export class Effects {
 
   spike(h: Hazard): void {
     const o = this.spikes(STAKE[h.element]), size = h.kind === 'chuva' ? 1.35 : 1.15;
-    o.position.set(h.x, 0, h.z);
+    o.position.set(h.x, this.floor(h.x, h.z), h.z);
     o.rotation.y = h.id * 1.7;
     this.burst('estilhaco', h.x, 0.1, h.z);
     if (h.id % 2) this.flash(this.tone, h.x, 0.8, h.z, 5, 0.35);
@@ -600,7 +600,7 @@ export class Effects {
     this.run(fall + 0.35, (k) => {
       const t = Math.min(1, (k * (fall + 0.35)) / fall), after = Math.max(0, k * (fall + 0.35) - fall) / 0.35;
       // Paira no alto e despenca.
-      o.position.set(m.x, 1.1 + 8.2 * (1 - t ** 3.2), m.z);
+      o.position.set(m.x, this.floor(m.x, m.z) + 1.1 + 8.2 * (1 - t ** 3.2), m.z);
       o.rotation.y = t * 1.2;
       o.scale.setScalar(smooth(t * 4) * (1 + 0.25 * after));
       this.engine.look(o, { vanish: after, color: '#eaf2ff' });
@@ -632,7 +632,7 @@ export class Effects {
   hurled(w: Thrown | null, dt: number): void {
     this.flying.visible = !!w;
     if (w) {
-      this.flying.position.set(w.x, 1.05, w.z);
+      this.flying.position.set(w.x, this.floor(w.x, w.z) + 1.05, w.z);
       this.flying.rotation.y = w.heading + w.t * 26;
       this.flying.updateMatrixWorld(true);
     }
@@ -645,7 +645,7 @@ export class Effects {
     this.burst('sorve', w.x, 0.6, w.z);
     this.run(hold + 0.22, (k) => {
       const t = (k * (hold + 0.22)) / hold, open = out(Math.min(1, t * 3.5), 3), end = Math.max(0, t - 1) / (0.22 / hold);
-      o.position.set(w.x, 1.75, w.z);
+      o.position.set(w.x, this.floor(w.x, w.z) + 1.75, w.z);
       face.quaternion.setFromUnitVectors(FRONT, this.toViewer());
       // Antes de estourar ele se encolhe.
       o.scale.setScalar(Math.max(0.02, (0.95 * open + 0.05 * Math.sin(t * 40)) * (1 - 0.55 * smooth((t - 0.86) / 0.14)) * (1 + 2.6 * end)));
@@ -663,7 +663,7 @@ export class Effects {
 
   crack(x: number, z: number, heading: number): void {
     const o = this.rift(), long = RIFT.speed * RIFT.life;
-    o.position.set(x, 0.04, z);
+    o.position.set(x, this.floor(x, z) + 0.04, z);
     o.rotation.y = heading;
     this.burst('racha', x, 0, z, heading);
     this.burst('poeira', x, 0, z, 0, 1.3);
@@ -687,7 +687,7 @@ export class Effects {
       let o = this.crescents.get(c);
       if (!o) this.crescents.set(c, (o = this.blade()));
       const { life } = SPELLS.crescente;
-      o.position.set(c.x, 0.95, c.z);
+      o.position.set(c.x, this.floor(c.x, c.z) + 0.95, c.z);
       // Voa inclinada para quem olha, em qualquer direção: deitada, viraria um risco vindo para a câmera.
       o.quaternion.setFromAxisAngle(TILT, 0.6).multiply(TURN.setFromAxisAngle(UP, c.heading));
       o.scale.setScalar(1.15 * smooth(c.t / 0.08));
