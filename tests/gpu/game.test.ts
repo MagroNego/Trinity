@@ -222,6 +222,36 @@ describe('menus', () => {
   }, 60_000);
 });
 
+describe('o que se lê', () => {
+  it('nenhum texto dos menus fica em cima de outro, em nenhum tamanho de janela, e a linha escolhida está sempre à vista', async () => {
+    const { page, errors } = await visit('index.html', true), bad: string[] = [];
+    for (const [width, height] of [[1920, 1080], [1652, 1079], [1280, 720], [1024, 768]] as const) {
+      await page.setViewportSize({ width, height });
+      for (const name of ['opcoes', 'controles', 'combos', 'equipamento', 'igreja', 'vender']) {
+        const found = await page.evaluate(`(async () => {
+          const { screens: { menu } } = await import('/src/game/main.ts'), out = [];
+          menu.open('${name}');
+          const root = [...document.querySelectorAll('.tela.${name}:not(.sai)')].at(-1), rows = root.querySelectorAll('.linha');
+          root.querySelectorAll('*').forEach((e) => { e.style.animation = 'none'; e.style.transition = 'none'; });
+          for (const at of [0, rows.length >> 1, rows.length - 1]) {
+            menu.select(at);
+            if (getComputedStyle(rows[at]).visibility === 'hidden') out.push('${name}: linha ' + at + ' fora de vista');
+            const list = [...rows].filter((r) => getComputedStyle(r).visibility !== 'hidden').at(-1).getBoundingClientRect(), about = root.querySelector('.sobre').getBoundingClientRect(), tips = root.querySelector('.dica').getBoundingClientRect(), head = root.querySelector('h1').getBoundingClientRect(), first = root.querySelector('.tabela').getBoundingClientRect();
+            if (list.bottom > about.top && root.querySelector('.sobre').textContent) out.push('${name}: lista sobre a explicação em ${width}x${height}');
+            if (about.bottom > tips.top) out.push('${name}: explicação sobre as dicas em ${width}x${height}');
+            if (head.bottom > first.top) out.push('${name}: título sobre a lista em ${width}x${height}');
+          }
+          return out;
+        })()`) as string[];
+        bad.push(...found);
+      }
+    }
+    expect(bad).toEqual([]);
+    expect(errors).toEqual([]);
+    await page.close();
+  }, 60_000);
+});
+
 describe('o refúgio', () => {
   it('Noa vende frascos de luar, e o equipamento diz que cabem dois anéis', async () => {
     const { page, errors } = await visit('index.html?capitulo=refugio', true, { coins: 40, level: 3 });
