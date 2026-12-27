@@ -35,7 +35,7 @@ import { AIR, type Boss, BOSS, calm, DASH, Fight, type Foe, type FoeKind, FOES, 
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
 /** A câmera da subida: em que ângulo, a partir do meio da tela, ela vira; quanto e em quantos segundos; e o zoom no caminho e na porta. */
 const LEDGE = { corner: 1.1, turn: 2, time: 0.75, zoom: 88, door: 108 } as const;
-const SHOTS = { caminho: 172, arena: 146, chefe: 112, conversa: 236, lanterna: 450 } as const;
+const SHOTS = { caminho: 172, arena: 146, chefe: 112, conversa: 236, lanterna: 450, bolsa: 346 } as const;
 /** O que o quadro de um chefe guarda livre, em pixels na altura 1080: a barra de vida em cima, um respiro embaixo. */
 const ROOM = { top: 132, foot: 64 } as const;
 /** Em quantos degraus o quadro se abre quando os dois se afastam. São poucos: a cada mudança de zoom a grade inteira se refaz. */
@@ -81,6 +81,8 @@ export interface Game {
   sip(id: Good): void;
   /** O painel da lanterna: o mundo parado, ele com ela diante do rosto e a câmera perto. `x` é onde ele fica na tela, de 0 a 1. */
   muse(dt: number, x: number): void;
+  /** A luta para, e ele fica de frente, com o meio do corpo na coluna `x` da tela, de 0 a 1: é o da bolsa. */
+  stand(dt: number, x: number): void;
   /** Enquadra o herói numa fração da tela: 0,5 e 0,5 é o meio. O passeio da câmera até lá leva uns décimos. */
   frame(x: number, y: number, zoom: number, dt: number): void;
   /** Conversa: a câmera chega perto de alguém e o deixa à direita, para a lista caber ao lado. */
@@ -458,16 +460,16 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   };
   const hearth = new Vector3();
   /** Ele encara a lanterna: `on` enquanto o painel dela está aberto, e `k` é quanto a chama na mão já mostra o que se ajusta, em vez da lua que ele tem. */
-  const musing = { on: false, t: 0, k: 0 };
+  const musing = { on: false, t: 0, k: 0, /** De frente, mas sem olhar para a lanterna. */ still: false };
   const moveHero = (dt: number) => {
     tend(dt);
-    musing.k += ((musing.on ? 1 : 0) - musing.k) * (1 - Math.exp(-dt * 6));
+    musing.k += ((musing.on && !musing.still ? 1 : 0) - musing.k) * (1 - Math.exp(-dt * 6));
     lantern.near = musing.k;
     if (cape) cape.wind += ((fight.hero.act?.kind === 'descanso' ? 1 : 0) - cape.wind) * (1 - Math.exp(-dt * 1.2));
     const h = fight.hero, { act } = h;
     let cutting = false;
     pass(dt, !act && h.speed < 0.05 && !fight.fighting);
-    if (musing.on && act?.kind !== 'descanso') body.show(moves.muse, musing.t % moves.muse.duration, 0.4);
+    if (musing.on && !musing.still && act?.kind !== 'descanso') body.show(moves.muse, musing.t % moves.muse.duration, 0.4);
     else if (!act) { if (hobby.now) body.show(hobby.now, hobby.t, 0.35); else body.show(null); }
     else if (act.kind === 'descanso') body.show(moves.sit, act.t % moves.sit.duration, 0.6);
     else if (act.kind === 'golpe') {
@@ -807,10 +809,12 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     o.quaternion.copy(object.quaternion).multiply(TURNED.setFromAxisAngle(UPWARD, 0.5 * Math.sin(vitrine.t * 0.9) + vitrine.t * 0.55)).multiply(TILTED);
     // Entra crescendo, e boia.
     const grow = 1 - (1 - Math.min(1, vitrine.t / 0.28)) ** 3;
-    o.scale.setScalar(vitrine.size * 2 * (0.6 + 0.4 * grow));
+    // O tamanho é na tela, seja qual for o zoom de quem está atrás.
+    const lens = (SHOTS.conversa * (height / 1080)) / engine.camera.pixelsPerUnit;
+    o.scale.setScalar(vitrine.size * 2 * lens * (0.6 + 0.4 * grow));
     o.position.y += 0.03 * Math.sin(vitrine.t * 1.7);
     engine.look(o, { vanish: 1 - grow, flash: 0.5 * (1 - grow), color: '#dfe8ff' });
-    for (const m of vitrine.night) { m.position.copy(o.position).addScaledVector(way, 2.4); m.quaternion.copy(object.quaternion); m.scale.setScalar(1.3); }
+    for (const m of vitrine.night) { m.position.copy(o.position).addScaledVector(way, 2.4); m.quaternion.copy(object.quaternion); m.scale.setScalar(1.3 * lens); }
     light.position.copy(o.position).addScaledVector(way, -1.6).add(engine.camera.groundDirection(-1, 0, side).multiplyScalar(1.2));
     light.position.y += 1.1;
   };
@@ -904,17 +908,19 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     },
     idle(dt) { present(dt); if (fight.hero.act?.kind === 'descanso') fight.hero.act.t += dt; moveHero(dt); effects.update(dt, [], lantern.heart); sparkle(dt); worlds.update(engine.weather.time, dt, fight.hero); },
     sip(id) { sips.take(id); },
+    stand(dt, x) { musing.still = true; present(dt); game.muse(dt, x); },
     muse(dt, x) {
-      const { camera } = engine, k = 1 - Math.exp(-4.5 * dt);
+      const { camera } = engine, { still } = musing, k = 1 - Math.exp(-(still ? 9 : 4.5) * dt);
       musing.on = true;
       musing.t += dt;
       moveHero(dt);
+      musing.still = false;
       effects.update(dt, [], lantern.heart);
       sparkle(dt);
       worlds.update(engine.weather.time, dt, fight.hero);
-      Object.assign(from, { now: from.now + (SHOTS.lanterna / near.now - from.now) * k, zoomTo: NaN, time: fight.fighting ? 0.35 : 0.7 });
+      Object.assign(from, { now: from.now + ((still ? SHOTS.bolsa : SHOTS.lanterna) / near.now - from.now) * k, zoomTo: NaN, time: fight.fighting ? 0.35 : 0.7 });
       camera.pixelsPerUnit = Math.round(from.now * near.now * (height / 1080));
-      goal.copy(hero.root.position).setY(hero.root.position.y + (fight.hero.act?.kind === 'descanso' ? 0.9 : 1.62)).sub(camera.groundDirection(1, 0, side).multiplyScalar(((x - 0.5) * engine.renderer.domElement.width) / camera.pixelsPerUnit));
+      goal.copy(hero.root.position).setY(hero.root.position.y + (still ? 0.92 : fight.hero.act?.kind === 'descanso' ? 0.9 : 1.62)).sub(camera.groundDirection(1, 0, side).multiplyScalar(((x - 0.5) * engine.renderer.domElement.width) / camera.pixelsPerUnit));
       camera.target.copy(settled.lerp(goal, k));
       fitLetters(engine, graphics, near.want);
     },

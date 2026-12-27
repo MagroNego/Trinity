@@ -24,7 +24,7 @@ import { calm, isWolf, type Orders, PARRY, tallOf } from './rules';
 import { Cinema } from './ui/cinema';
 import { freshTally, Hud } from './ui/hud';
 import { Input } from './ui/input';
-import { archCenter, Menu, type ScreenName } from './ui/menu';
+import { archCenter, BAG, Menu, type ScreenName } from './ui/menu';
 import { LOOKS } from './ui/paint';
 import { load, save, ZOOM } from './ui/settings';
 import { FACE, Skin } from './ui/skin';
@@ -381,6 +381,7 @@ async function start(): Promise<Game> {
     // Na conversa a praça continua viva atrás da lista.
     else if (map.open) { engine.weather.time += dt; map.frame(dt, engine.weather.time); }
     else if (playing && menu.now === 'lanterna') { engine.weather.time += dt; game.muse(dt, 0.66); }
+    else if (playing && menu.now === 'equipamento') { engine.weather.time += dt; game.stand(dt, (BAG.hero * parseFloat(getComputedStyle(document.documentElement).fontSize)) / innerWidth); }
     else if (playing && facing) { game.idle(dt); game.approach(facing, dt); }
     else if (!playing) {
       since += dt;

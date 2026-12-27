@@ -1,9 +1,9 @@
 /** Poções e comidas: comprar, tomar, quanto dura e o que muda na luta. */
 import { describe, expect, it } from 'vitest';
-import { assign, buyGood, consume, digest, freshJourney, might, MOST_QUICK, restoreJourney } from '../../src/game/journey';
+import { assign, buyGood, consume, digest, freshJourney, ITEMS, might, MOST_QUICK, restoreJourney } from '../../src/game/journey';
 import { type Good, GOODS, LARDER, PANTRY } from '../../src/game/pantry';
 import { Fight } from '../../src/game/rules';
-import { goodText, lootRows, pantryRows } from '../../src/game/ui/trade';
+import { bagRows, goodText, lootRows, pantryRows, STORED } from '../../src/game/ui/trade';
 
 const rich = () => Object.assign(freshJourney(), { coins: 5000 });
 
@@ -110,4 +110,22 @@ describe('a bolsa na tela', () => {
     expect(d.journey.quick).toEqual([null, null]);
   });
   it('os despojos dizem para que ainda servem', () => { const d = desk(); d.journey.bag.presa = 4; const row = lootRows(d).find((r) => r.name === 'Presa de lobo')!; expect(row.value!()).toBe('4'); expect((row.about as () => string)()).toContain('Sede'); });
+  it('a bolsa tem sempre os mesmos espaços: vestir e tirar troca o que há neles, e o que se vê antes é o que acontece', () => {
+    const d = desk(), j = d.journey, rows = () => bagRows(d, () => null, (k) => String(k + 2)), names = () => rows().map((r) => `${r.zone}:${r.name}`), before = names();
+    j.owned.push('dente', 'ambar', 'cobre', 'sal', 'vigilia');
+    const kept = () => rows().filter((r) => r.zone === 'guardado'), body = () => rows().filter((r) => r.zone === 'corpo');
+    expect(kept().map((r) => r.item!()).slice(0, 6)).toEqual(['dente', 'ambar', 'cobre', 'sal', 'vigilia', null]);
+    const told = kept()[1]!.trial!()!;
+    kept()[1]!.go!();
+    expect(j.worn).toEqual(['ambar']);
+    expect(might(j)).toEqual(told);
+    expect(body()[0]!.item!()).toBe('ambar');
+    // O amuleto que estava sai, e volta para a grade.
+    kept()[0]!.go!();
+    expect([j.worn, kept().some((r) => r.item!() === 'ambar')]).toEqual([['dente'], true]);
+    body()[0]!.go!();
+    expect(j.worn).toEqual([]);
+    expect(names()).toEqual(before);
+  });
+  it('cabe na grade tudo o que se pode ter', () => { expect(STORED).toBeGreaterThanOrEqual(ITEMS.length); });
 });

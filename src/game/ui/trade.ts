@@ -21,7 +21,14 @@ export interface Row {
   item?: () => Art | null;
   /** O que mais cabe ali, com o da vez marcado. */
   others?: () => string;
+  /** Na bolsa: em que parte fica, quantos há, a marca no canto, o que confirmar faz, e as contas do herói se ele confirmar. */
+  zone?: Zone;
+  count?: () => number;
+  badge?: () => string;
+  act?: () => string;
+  trial?: () => Might | null;
 }
+export type Zone = 'corpo' | 'despensa' | 'guardado' | 'despojo';
 /** Tudo o que tem um modelo para se ver grande. */
 export type Art = ItemId | Good | Loot | 'luar';
 /** O que as linhas pedem à tela: avisar que algo mudou, ou que não deu. */
@@ -183,6 +190,47 @@ export function lootRows({ journey: j }: Desk): Row[] {
     about: () => { const w = wanted(j, l); return `${LOOT[l].about}\n${w.length ? `Serve para fazer ${list(w)}.` : 'Nenhum artesão pede mais isto.'}`; },
   }));
 }
+/** Quantos espaços há para o que está guardado: cabe tudo o que se pode ter. */
+export const STORED = 16;
+/**
+ * A bolsa inteira, numa tela: o que se come e bebe, o que está guardado, os despojos, e os seis lugares do corpo. Cada linha é um espaço, sempre o
+ * mesmo: gastar, vestir ou tirar muda o que há nele, e nunca onde ele fica.
+ */
+export function bagRows(desk: Desk, use: (id: Good) => string | null, mark: (key: 0 | 1) => string): Row[] {
+  const { journey: j, done, deny } = desk, stored = () => j.owned.filter((id) => !j.worn.includes(id)), trial = (change: (t: Journey) => void) => { const t: Journey = { ...j, worn: [...j.worn] }; change(t); return might(t); };
+  const food = pantryRows(desk, use, mark).map((r, i): Row => {
+    const id = GOODS[i]!, { dish } = PANTRY[id], k = () => j.quick.indexOf(id) as 0 | 1 | -1, left = () => (j.taken[dish]?.id === id ? j.taken[dish]!.left : 0);
+    return { ...r, turn: undefined, zone: 'despensa', count: () => j.pantry[id], badge: () => (k() >= 0 ? mark(k() as 0 | 1) : ''), about: () => `${PANTRY[id].about}${left() ? `\nFaz efeito por mais ${clock(left())}.` : j.pantry[id] ? '' : '\nAcabou. Firmina faz no Refúgio.'}`, act: () => (j.pantry[id] ? (dish === 'pocao' ? 'beber' : 'comer') : '') };
+  });
+  const kept = Array.from({ length: STORED }, (_, i): Row => {
+    const id = () => stored()[i] ?? null;
+    return {
+      name: 'Espaço livre', zone: 'guardado', item: id, off: () => !id(), act: () => (id() ? 'vestir' : ''), trial: () => { const it = id(); return it && trial((t) => wear(t, it)); },
+      about() { const it = id(); if (!it) return 'O que você tirar do corpo vem para cá.'; const { kind, about } = itemOf(it), worn = wornOf(j, kind); return `${about}${worn.length >= SLOTS[kind] ? `\nSai: ${itemOf(worn[0]!).name}.` : ''}`; },
+      go() { const it = id(); if (!it) return deny(); wear(j, it); done(); },
+    };
+  });
+  const spoils: Row[] = [
+    ...lootRows(desk).map((r, i): Row => ({ ...r, zone: 'despojo', count: () => j.bag[LOOTS[i]!], act: () => '' })),
+    { name: 'Frascos de luar', zone: 'despojo', item: () => 'luar', off: () => !j.flasks, count: () => j.flasks, badge: () => '', act: () => '', about: 'A lanterna bebe sozinha quando a lua cai abaixo do risco, e a tecla do frasco bebe na hora.\nFirmina vende no Refúgio.' },
+    { name: 'Espaço livre', zone: 'despojo', item: () => null, off: () => true, act: () => '', about: 'Espaço livre.' },
+  ];
+  const body = bodyRows(desk).map((r, i): Row => {
+    const { kind, slot } = BODY[i]!, now = () => wornOf(j, kind)[slot] ?? null, first = () => choices(j, kind, slot).find((c) => c !== null && c !== now()) ?? null;
+    return {
+      ...r, turn: undefined, zone: 'corpo', off: () => !now(), act: () => (now() ? 'tirar' : first() ? `vestir ${itemOf(first()!).name}` : ''),
+      trial: () => (now() ? trial((t) => equip(t, kind, slot, null)) : first() ? trial((t) => equip(t, kind, slot, first())) : null),
+      about: () => { const id = now(); return id ? itemOf(id).about : `${SLOTS[kind] > 1 ? `Cabem ${KIND_ONE[kind]} ao mesmo tempo, e este lugar está livre.` : 'Este lugar está livre.'}\n${PLACES[kind][1]}`; },
+      go() { if (now()) equip(j, kind, slot, null); else if (first()) equip(j, kind, slot, first()); else return deny(); done(); },
+    };
+  });
+  return [...food, ...kept, ...spoils, ...body];
+}
+/** As contas do herói, uma a uma: como se chamam, como se escrevem, e se subir é bom. */
+export const FIGURES: readonly { name: string; of: (m: Might) => number; show: (v: number) => string }[] = [
+  { name: 'vida', of: (m) => m.life, show: String }, { name: 'dano', of: (m) => m.power, show: (v) => `${num(v)}x` }, { name: 'skills', of: (m) => m.magic, show: (v) => `${num(v)}x` },
+  { name: 'crítico', of: (m) => m.crit, show: pct }, { name: 'defesa', of: (m) => 1 - m.taken, show: pct }, { name: 'postura', of: (m) => m.heavy, show: (v) => `${num(v)}x` }, { name: 'luar', of: (m) => m.moon, show: (v) => `${num(v)}x` },
+];
 const wanted = (j: Journey, l: Loot) => ITEMS.filter((i: Item) => i.needs?.[l] && !j.owned.includes(i.id as ItemId)).map((i) => i.name);
 
 const SKILL_WORDS: Readonly<Record<Skill, readonly [name: string, about: string]>> = {

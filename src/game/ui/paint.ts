@@ -281,3 +281,16 @@ export function flame(c: Cells, px: number, base: number, tall: number, wide: nu
     if (k > 0.75) for (const [dx, dy, ch] of [[-1, 0, '-'], [1, 0, '-'], [0, -1, '|'], [0, 1, '|']] as const) c.ink(x + dx, y + dy, ch, MOONLIGHT, (k - 0.75) * 3.4);
   }
 }
+
+/** A moldura de um espaço da bolsa: uma volta de letras, com um clarão que corre por ela. `shown` a acende a partir de um canto. */
+export function frame(c: Cells, b: { x: number; y: number; width: number; height: number }, color: Rgb, t: number, k = 1, shown = 1): void {
+  const x0 = Math.round(b.x / c.w) - 1, x1 = Math.round((b.x + b.width) / c.w), y0 = Math.round(b.y / c.h) - 1, y1 = Math.round((b.y + b.height) / c.h), wide = x1 - x0, tall = y1 - y0, round = 2 * (wide + tall);
+  const put = (x: number, y: number, n: number, ch: string) => {
+    if (n / round > shown) return;
+    const run = (((n / round - t * 0.22) % 1) + 1) % 1, hot = Math.max(0, 1 - run * 5);
+    c.ink(x, y, hot > 0.55 ? '*' : ch, mix(mix(NIGHT, color, 0.55), PALE, hot), (0.6 + 0.4 * hot) * k);
+  };
+  for (let i = 1; i < wide; i++) { put(x0 + i, y0, i, '-'); put(x1 - i, y1, wide + tall + i, '-'); }
+  for (let i = 1; i < tall; i++) { put(x1, y0 + i, wide + i, '|'); put(x0, y1 - i, 2 * wide + tall + i, '|'); }
+  for (const [x, y, n] of [[x0, y0, 0], [x1, y0, wide], [x1, y1, wide + tall], [x0, y1, 2 * wide + tall]] as const) put(x, y, n, '+');
+}
