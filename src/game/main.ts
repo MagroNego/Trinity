@@ -31,6 +31,17 @@ import css from './ui/ui.css?inline';
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!, ui = document.querySelector<HTMLElement>('#ui')!, boot = document.querySelector<HTMLElement>('#boot')!;
 const style = document.createElement('style');
 style.textContent = `@font-face { font-family: "Pirata One"; src: url(${gothic}) format("woff2"); }\n@font-face { font-family: "Letra do mundo"; src: url(${mono}) format("woff2"); }\n${css}`;
+/** Os passos do carregamento: o que a tela diz em cada um, e a chama que cresce com eles. */
+const STEPS = ['acendendo a lanterna', 'afiando a foice', 'chamando quem caiu', 'soltando as folhas', 'pode ir'] as const;
+/** Mostra um passo e espera ele aparecer. Com a janela escondida não há quadro nenhum: aí segue sem esperar. */
+const reached = async (step: 1 | 2 | 3 | 4) => {
+  boot.dataset['passo'] = String(step);
+  const said = boot.querySelector('.feito');
+  if (said) said.textContent = STEPS[step];
+  await new Promise<void>((go) => { requestAnimationFrame(() => setTimeout(go)); setTimeout(go, 80); });
+};
+/** Falhou: a tela inteira vira o recado. */
+const broke = (text: string) => { boot.classList.remove('on', 'fim'); boot.classList.add('erro'); boot.textContent = text; };
 document.head.append(style);
 
 const settings = load(), journey = loadJourney();
@@ -51,12 +62,12 @@ const TITLE = { x: 0.745, y: 0.6, zoom: 204 } as const;
 export const screens = {} as { menu: Menu; map: MapView };
 async function start(): Promise<Game> {
   density.dense = settings.graphics.dense;
-  const [game] = await Promise.all([createGame(canvas, ...size(), settings.figure), document.fonts.load(`40px ${FACE}`), document.fonts.load('16px "Letra do mundo"')]), { engine, fight } = game;
+  await reached(1);
+  const [game] = await Promise.all([createGame(canvas, ...size(), settings.figure, reached), document.fonts.load(`40px ${FACE}`), document.fonts.load('16px "Letra do mundo"')]), { engine, fight } = game;
   // Placa que recusa um shader deixa a tela vazia, sem erro nenhum à vista. Melhor parar e dizer qual foi.
   engine.renderer.debug.onShaderError = (gl, program, _, fragment) => {
     const name = /#define SHADER_NAME (.*)/.exec(gl.getShaderSource(fragment) ?? '')?.[1] ?? '?', log = (gl.getProgramInfoLog(program) || gl.getShaderInfoLog(fragment) || 'sem detalhe').trim().slice(0, 300);
-    boot.classList.remove('on');
-    boot.textContent = `A sua placa de vídeo recusou uma parte do desenho (${name}).\nMande esta tela para quem fez o jogo:\n\n${log}`;
+    broke(`A sua placa de vídeo recusou uma parte do desenho (${name}).\nMande esta tela para quem fez o jogo:\n\n${log}`);
     console.error(name, log);
   };
   const skin = new Skin(engine, ui), input = new Input(settings), hud = new Hud(settings), cinema = new Cinema(skin);
@@ -381,12 +392,14 @@ async function start(): Promise<Game> {
     if (playing) { hud.update(fight, dt, stats, journey); spoils.update(fight, game.spot, hud.mark('coletar'), dt); }
   };
   Object.assign(screens, { menu, map });
-  requestAnimationFrame(loop);
+  await reached(4);
+  // O primeiro quadro monta todos os shaders: sai ainda por trás da chama.
+  loop(performance.now());
   boot.classList.add('on');
   return game;
 }
 
 export const game = await start().catch((e: unknown) => {
-  boot.textContent = `Falhou ao iniciar: ${e instanceof Error ? e.message : e}`;
+  broke(`Falhou ao iniciar: ${e instanceof Error ? e.message : e}`);
   throw e;
 });

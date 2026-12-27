@@ -136,7 +136,7 @@ const HEAD = 'DEF-head', crownOf = (root: Object3D): number => {
 };
 interface FoeBody { /** Quanto o corpo está tombado, no ar. */ tip: number; puppet: Puppet | null; actor: Actor<FallenMoves> | null; /** Quem não é gente tem corpo próprio. */ beast: Wolf | null; root: Object3D; foe: Foe | null; flash: number }
 
-export async function createGame(canvas: HTMLCanvasElement, width: number, height: number, build: Build = 'esbelto'): Promise<Game> {
+export async function createGame(canvas: HTMLCanvasElement, width: number, height: number, build: Build = 'esbelto', reached: (step: 2 | 3) => Promise<void> = async () => {}): Promise<Game> {
   const demo = await createDemoScene(canvas, width, height, undefined, build), { engine, model, hero, walker, arena } = demo;
   // Tudo que a cena pôs no mundo, menos quem vai junto na viagem: o herói e as três luzes do céu.
   const traveling = new Set<Object3D>([hero.root, demo.sun, demo.sun.target, demo.fill, demo.fill.target, demo.sky]), home = engine.scene.children.filter((o) => !traveling.has(o));
@@ -149,12 +149,14 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   const worlds = createWorlds(engine, demo, home), fight = Object.assign(new Fight(), { kit: 'nove' as const }), { start } = fight.place;
   let graphics: Graphics = PROFILES.cinema, lens = 0, crossing = 0;
   /** Quanto o jogador aproximou a câmera: onde está, e onde quer. */
+  await reached(2);
   const near = { now: 1, want: 1 };
   worlds.onAir = (air) => { hero.lantern.reach = air.lamp; applyGraphics(engine, graphics, air, lens, near.want); };
   worlds.enter('lua');
   const effects = new Effects(engine);
   const hit = clipOf(model, 'Hit_Chest'), fall = clipOf(model, 'Death01'), { moves } = hero, his = { hit: clipOf(hero.model, 'Hit_Chest'), fall: clipOf(hero.model, 'Death01') };
   const { lantern } = hero;
+  await reached(3);
   lantern.object.visible = true;
   lantern.light.castShadow = false;
   // O braço da lanterna acompanha um pouco a passada: preso de todo, ele pareceria de outro corpo.
