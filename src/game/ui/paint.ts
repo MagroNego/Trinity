@@ -222,63 +222,91 @@ export function sign(c: Cells, e: Engraving, px: number, py: number, share: numb
   }
 }
 
-/** As línguas da chama, de trás para a frente: para que lado pende, onde nasce, a altura e a grossura, em partes da maior. */
-const TONGUES = [[0, 0, 1, 0.92], [-0.62, 0.05, 0.66, 0.5], [0.6, 0.08, 0.76, 0.46], [-0.3, 0, 0.44, 0.46], [0.36, 0.01, 0.52, 0.42]] as const;
-const INDIGO = rgb('#1f3fc4'), AZURE = rgb('#4b86ff');
+const VIOLET = rgb('#5b3fe0'), INDIGO = rgb('#2346d8'), AZURE = rgb('#4b8cff'), FROST = rgb('#b4e2ff');
+/** Da ponta ao miolo: violeta, azul de noite, azul claro, gelo e branco. */
+const fire = (v: number): Rgb => (v < 0.22 ? mix(VIOLET, INDIGO, v / 0.22) : v < 0.5 ? mix(INDIGO, AZURE, (v - 0.22) / 0.28) : v < 0.78 ? mix(AZURE, FROST, (v - 0.5) / 0.28) : mix(FROST, PALE, (v - 0.78) / 0.22));
+const FIRE = '.:=+xo%8@';
+/** As línguas: onde nascem, até onde sobem e a meia largura, em partes da chama. */
+const TONGUES = [[0.02, 0.98, 0.6], [-0.44, 0.7, 0.42], [0.46, 0.78, 0.4], [-0.78, 0.42, 0.26], [0.8, 0.48, 0.25]] as const;
 /**
- * A chama dele, com a altura do luar que resta. `(px, base)` é o pé dela; cheia, `tall` de altura por `wide` de meia largura. São línguas
- * sobrepostas, cada uma no próprio passo: traço no contorno, como nos objetos da cena, veios de calor que sobem por dentro, miolo branco, pé
- * escuro, e labaredas que se soltam da ponta.
+ * A chama dele, com a altura do luar que resta. `(px, base)` é o pé dela; cheia, `tall` de altura por `wide` de meia largura. É fogo de verdade:
+ * cinco línguas, cada uma no seu passo, viram um campo de calor que a corrente rasga por cima; das pontas se soltam pedaços. `gust`, de 0 a 1, é o
+ * sopro de quando ele gasta luar; `flare`, o clarão de quando ele volta.
  */
-export function flame(c: Cells, px: number, base: number, tall: number, wide: number, share: number, t: number): void {
-  const high = tall * (0.24 + 0.76 * share), girth = wide * (0.46 + 0.54 * share), beat = share >= 1 ? 0.5 + 0.5 * Math.sin(t * 4) : 0;
-  const top = Math.floor((base - tall * 1.3) / c.h), rows = Math.ceil((base + wide * 0.8) / c.h) - top, x0 = Math.floor((px - wide * 2.4) / c.w), x1 = Math.ceil((px + wide * 2.4) / c.w);
-  // Meio, meia largura e altura relativa de cada língua em cada linha: o resto da conta é barato.
-  const parts: { mid: number[]; half: number[]; up: number[] }[] = [];
-  const add = (foot: number, length: number, thick: number, place: (v: number) => number) => {
-    const part = { mid: [] as number[], half: [] as number[], up: [] as number[] };
-    for (let j = 0; j < rows; j++) {
-      const v = (foot - (top + j + 0.5) * c.h) / length, body = v < 0 || v > 1 ? 0 : v < 0.28 ? Math.sqrt(1 - ((0.28 - v) / 0.31) ** 2) : Math.cos(((v - 0.28) / 0.72) * Math.PI * 0.5) ** 1.3;
-      part.up.push(v); part.half.push(body * thick); part.mid.push(px + place(v));
+export function flame(c: Cells, px: number, base: number, tall: number, wide: number, share: number, t: number, { gust = 0, flare = 0 }: { gust?: number; flare?: number } = {}): void {
+  const high = tall * (0.3 + 0.7 * share) * (1 + 0.16 * flare - 0.12 * gust), girth = wide * (0.5 + 0.5 * share) * (1 + 0.1 * flare), full = share >= 1 ? 0.5 + 0.5 * Math.sin(t * 4) : 0;
+  const x0 = Math.floor((px - wide * 2.3) / c.w), y0 = Math.floor((base - tall * 1.32) / c.h), cols = Math.ceil((wide * 4.6) / c.w), rows = Math.ceil((base + wide * 0.7) / c.h) - y0, heat = new Float32Array(cols * rows);
+  // O desenho do fogo não depende do tamanho da tela: as correntes têm sempre o mesmo tanto de voltas.
+  const slim = high / girth;
+  for (let j = 0; j < rows; j++) {
+    const v = (base - (y0 + j + 0.5) * c.h) / high;
+    if (v < -0.02 || v > 1.35) continue;
+    const climb = Math.max(0, v), rise = v * slim;
+    // Onde cada língua passa nesta linha: o meio, a meia largura e quanto dela já subiu.
+    const here = TONGUES.map(([x, tip, wide], k) => {
+      const reach = tip * (0.7 + 0.6 * noise(t * 1.7, k * 9.3, 13)), up = v / reach, bend = (noise(rise * 0.42 - t * 1.5, k * 5.7, 11) - 0.5) * 1.5 * climb + 0.3 * Math.sin(rise * 1.5 - t * 3.2 + k * 2.1) * climb ** 1.3;
+      return up > 1 ? null : { x: x * (1 - 0.34 * climb) + bend, half: wide * (v < 0 ? 1 : (1 - up) ** 0.95 * (1 + 0.9 * Math.min(1, up * 3) * (1 - up))), up };
+    });
+    // O pé é um só, redondo: as línguas saem dele.
+    const bowl = v < 0.24 ? 1.02 * Math.sqrt(Math.max(0, 1 - ((0.24 - v) / 0.265) ** 2)) : 9;
+    for (let i = 0; i < cols; i++) {
+      const x = ((x0 + i + 0.5) * c.w - px) / girth;
+      if (Math.abs(x) > Math.min(2.1, bowl)) continue;
+      // A corrente miúda lambe a beira; o sopro deita tudo para o lado.
+      const X = x + (noise(x * 2.1 + 7, rise * 1.7 - t * 3.4, 2) - 0.5) * 0.42 * climb ** 0.6 - gust * 0.8 * climb ** 1.4;
+      let most = 0, next = 0;
+      for (const o of here) { if (!o || o.half <= 0.01) continue; const h = (1 - (Math.abs(X - o.x) / o.half) ** 1.8) * (1 - 0.45 * o.up); if (h > most) { next = most; most = h; } else if (h > next) next = h; }
+      // Onde duas se encontram, esquenta; no vão entre as pontas, a noite aparece.
+      const tear = noise(X * 4.2, rise * 1.1 - t * 4.4, 6);
+      heat[j * cols + i] = most + 0.28 * next - 0.5 * climb * tear + 0.07 * flare * Math.sign(most);
     }
-    parts.push(part);
-  };
-  // As labaredas soltas ficam atrás de tudo: nascem na ponta, sobem e encolhem.
-  for (let i = 0; i < 3; i++) { const s = (t * 0.55 + i / 3) % 1, k = Math.sin(Math.PI * s) ** 0.7 * (0.25 + 0.75 * share), a = (wild(Math.floor(t * 0.55 + i / 3), i, 21) - 0.5) * girth * 1.1; add(base - high * (0.74 + 0.34 * s), high * 0.24 * k + 1, girth * 0.24 * k, (v) => a + Math.sin(t * 3 + i * 2 + v * 2) * girth * 0.12); }
-  const loose = parts.length;
-  TONGUES.forEach(([lean, from, h, thick], i) => add(base - from * high, high * h * (0.84 + 0.32 * noise(t * 1.9, i * 5, 13)), girth * thick, (v) => girth * (lean * (0.7 + 0.5 * v) + (noise(v * 1.8 - t * 1.5, i * 3, 11) - 0.5) * 1.3 * Math.max(0, v) ** 1.2)));
-  // De quem é cada célula: da língua mais à frente que passa por ela.
-  const owner = (x: number, j: number): number => { if (j < 0 || j >= rows) return -1; const X = (x + 0.5) * c.w; for (let i = parts.length - 1; i >= 0; i--) if (Math.abs(X - parts[i]!.mid[j]!) < parts[i]!.half[j]!) return i; return -1; };
-  for (let j = 0; j < rows; j++) for (let x = x0; x <= x1; x++) {
-    const y = top + j, dx = (x + 0.5) * c.w - px, rise = base - (y + 0.5) * c.h, me = owner(x, j);
-    if (me < 0) { const glow = (0.18 + 0.36 * share + 0.14 * beat) * Math.exp(-((dx / wide) ** 2) * 0.62 - ((rise - high * 0.32) / wide) ** 2 * 0.26); if (glow > 0.02) c.tone(x, y, mix(NIGHT, MOONLIGHT, 0.45), glow); continue; }
-    const { mid, half, up } = parts[me]!, side = (x + 0.5) * c.w - mid[j]!, d = Math.abs(side) / half[j]!, v = up[j]!, left = owner(x - 1, j), right = owner(x + 1, j);
-    // O miolo é da chama inteira, e não de cada língua: branco no centro, a um terço da altura.
-    const core = Math.exp(-((dx / (girth * 0.5)) ** 2) - ((rise / high - 0.3) / 0.27) ** 2), vein = noise(dx / (c.w * 1.7), (rise - t * high * 0.95) / (c.h * 3.4), 17), foot = smooth(0.13, 0, rise / high);
-    const heat = clamp(0.36 + 0.62 * core + 0.24 * (1 - d) - 0.34 * v + 0.62 * (vein - 0.5) - 0.34 * foot + 0.12 * beat);
-    const color = mix(heat < 0.45 ? mix(INDIGO, AZURE, heat / 0.45) : mix(AZURE, MOONLIGHT, (heat - 0.45) / 0.2), PALE, smooth(0.6, 0.95, heat));
-    c.tone(x, y, mix(NIGHT, mix(INDIGO, MOONLIGHT, heat), 0.2 + 0.42 * heat), 0.94);
-    // Por dentro, o traço só separa uma língua da outra onde não há miolo: o branco fica inteiro.
-    const out = left < me ? -1 : right < me ? 1 : 0, rim = left < 0 || right < 0;
-    if (out && (rim || core < 0.42)) {
-      // Quanto a beira anda para o lado de uma linha para a outra diz o traço.
-      const edge = (r: number) => (parts[me]!.half[r] ? mid[r]! + out * half[r]! : mid[j]!), run = (edge(Math.max(0, j - 1)) - edge(Math.min(rows - 1, j + 1))) / 2 / c.w, mark = left < me && right < me ? (v > 0.8 ? '^' : "'") : Math.abs(run) < 0.22 ? (v < 0.45 ? (out < 0 ? '(' : ')') : '|') : run > 0 ? '/' : '\\';
-      c.ink(x, y, mark, mix(color, mix(MOONLIGHT, PALE, 0.35), rim ? 0.35 : 0.6), me < loose ? 0.85 : 1);
-    } else c.ink(x, y, ramp(0.16 + 0.84 * heat, 0.5), color, me < loose ? 0.8 : 1);
   }
-  // Fagulhas: sobem em caracol e se apagam. São mais, e vão mais alto, com a lua cheia.
-  const many = Math.round(7 + 13 * share);
+  // Os pedaços que se soltam: nascem nas pontas, sobem, encolhem e somem.
+  for (let k = 0; k < 4; k++) {
+    const turn = t * 0.75 + k / 4, s = turn % 1, seed = Math.floor(turn) * 4 + k, size = Math.sin(Math.PI * s) ** 0.6 * (0.5 + 0.5 * share) * (0.6 + 0.6 * wild(seed, 22)), X = px + ((wild(seed, 21) - 0.5) * 1.2 + Math.sin(turn * 5 + k) * 0.18 - gust * s) * girth, Y = base - high * (0.74 + 0.44 * s + 0.14 * wild(seed, 23)), rx = wide * 0.13 * size, ry = wide * 0.5 * size;
+    for (let j = Math.max(0, Math.floor((Y - ry) / c.h) - y0); j <= Math.min(rows - 1, Math.floor((Y + ry) / c.h) - y0); j++) for (let i = Math.max(0, Math.floor((X - rx) / c.w) - x0); i <= Math.min(cols - 1, Math.floor((X + rx) / c.w) - x0); i++) {
+      const dy = ((y0 + j + 0.5) * c.h - Y) / ry, lean = Math.sin(dy * 2 + turn * 6) * 0.35, h = 1 - (((x0 + i + 0.5) * c.w - X) / rx + lean) ** 2 / Math.max(0.08, (1 + dy) * 0.62) - dy * dy;
+      if (h > 0) heat[j * cols + i] = Math.max(heat[j * cols + i]!, 0.6 * h);
+    }
+  }
+  const at = (i: number, j: number) => (i < 0 || j < 0 || i >= cols || j >= rows ? 0 : heat[j * cols + i]!);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const h = at(i, j), x = x0 + i, y = y0 + j, dx = ((x + 0.5) * c.w - px) / wide, up = (base - (y + 0.5) * c.h) / high;
+    if (h <= 0.03) {
+      // A luz em volta respira com ela, e pontilha a noite.
+      const glow = (0.16 + 0.34 * share + 0.12 * full + 0.4 * flare) * (0.88 + 0.12 * Math.sin(t * 7.3)) * Math.exp(-(dx ** 2) * 0.55 - ((up - 0.34) * (high / wide)) ** 2 * 0.17);
+      if (glow > 0.025) c.tone(x, y, mix(NIGHT, AZURE, 0.42), glow);
+      if (glow > 0.1 && wild(x, y) < glow * 0.42) { const blink = Math.sin(t * (1.4 + 2 * wild(y, x)) + 40 * wild(x, y, 3)); if (blink > 0.1) c.ink(x, y, blink > 0.86 ? '+' : '.', mix(AZURE, FROST, blink), blink * Math.min(0.9, glow * 2.4)); }
+      continue;
+    }
+    // O miolo branco fica no terço de baixo; o pé, sobre o qual ela flutua, volta ao azul.
+    const core = Math.exp(-(((dx * wide) / (girth * 0.46)) ** 2) - ((up - 0.27) / 0.25) ** 2), vein = noise(dx * wide / (c.w * 2.1), (up * high) / (c.h * 3) - t * 3.6, 9), v = clamp(0.62 * h ** 0.8 + 0.46 * core + 0.42 * (vein - 0.5) - 0.24 * Math.max(0, up - 0.3) - 0.5 * smooth(0.1, 0, up) + 0.1 * full + 0.14 * flare), color = fire(v);
+    const l = at(i - 1, j), r = at(i + 1, j), a = at(i, j - 1), b = at(i, j + 1), out = l <= 0.03 || r <= 0.03 || a <= 0.03 || b <= 0.03;
+    c.tone(x, y, mix(NIGHT, fire(v * 0.92), 0.26 + 0.44 * v), out ? 0.72 : 0.95);
+    if (out) {
+      // Na beira a letra acompanha o rumo dela: é o que faz a língua parecer riscada, e não borrada.
+      const gx = (r - l) / c.w, gy = (b - a) / c.h, turn = Math.abs(gx) / (Math.abs(gx) + Math.abs(gy) + 1e-6), mark = up < 0.12 && gy < 0 && turn < 0.62 ? "'" : turn > 0.8 ? (up < 0.34 ? (gx > 0 ? '(' : ')') : '|') : turn > 0.3 ? (gx * gy > 0 ? '/' : '\\') : gy > 0 ? '^' : "'";
+      c.ink(x, y, mark, mix(color, FROST, 0.42), 0.95);
+    } else c.ink(x, y, FIRE[Math.floor(clamp(v + 0.1 * (vein - 0.5), 0, 0.999) * FIRE.length)]!, mix(color, PALE, 0.12));
+  }
+  // Fagulhas com rastro: nascem no corpo, sobem em caracol e se apagam. São mais quando sobra luar, e saltam todas no sopro e no clarão.
+  const many = Math.round(8 + 14 * share + 12 * Math.max(gust, flare));
   for (let i = 0; i < many; i++) {
-    const turn = t * (0.3 + 0.34 * wild(i, 2)) + wild(i, 1), s = turn % 1, seed = Math.floor(turn) * 3 + i, a = (wild(seed, 3) - 0.5) * girth * 1.5 + Math.sin(s * 7 + i * 2.4) * girth * (0.16 + 0.34 * s);
-    c.ink(Math.floor((px + a) / c.w), Math.floor((base - high * (0.42 + (0.55 + 0.6 * wild(seed, 4)) * s)) / c.h), s < 0.3 ? '*' : s < 0.62 ? '+' : s < 0.85 ? "'" : '.', mix(MOONLIGHT, PALE, 1 - s), Math.sin(Math.PI * s) ** 0.7 * (0.4 + 0.6 * share));
+    const turn = t * (0.34 + 0.38 * wild(i, 2)) + wild(i, 1), s = turn % 1, seed = Math.floor(turn) * 3 + i, a0 = (wild(seed, 3) - 0.5) * girth * 1.5, reach = 0.62 + 0.62 * wild(seed, 4), fade = Math.sin(Math.PI * s) ** 0.7 * (0.5 + 0.5 * share);
+    for (let k = 0; k < 3; k++) {
+      const q = s - k * 0.035;
+      if (q < 0) break;
+      const x = Math.floor((px + a0 + Math.sin(q * 8 + i * 2.4) * girth * (0.12 + 0.42 * q) - gust * girth * 1.3 * q) / c.w), y = Math.floor((base - high * (0.36 + reach * q)) / c.h);
+      c.ink(x, y, k ? (k === 1 ? "'" : '.') : s < 0.4 ? '*' : s < 0.75 ? '+' : '.', mix(AZURE, PALE, (1 - s) * (1 - 0.3 * k)), fade * (1 - 0.34 * k));
+    }
   }
-  // De tempo em tempo uma estrela abre ao lado dela e fecha.
-  for (let i = 0; i < 3; i++) {
-    const turn = t * 0.62 + i / 3, s = turn % 1, seed = Math.floor(turn) * 5 + i, k = Math.sin(Math.PI * Math.min(1, s * 2.2)), side = wild(seed, 8) < 0.5 ? -1 : 1;
+  // De tempo em tempo uma estrela de quatro pontas abre ao lado dela e fecha.
+  for (let i = 0; i < 4; i++) {
+    const turn = t * 0.7 + i / 4, s = turn % 1, seed = Math.floor(turn) * 5 + i, k = Math.sin(Math.PI * Math.min(1, s * 2.2)), side = wild(seed, 8) < 0.5 ? -1 : 1;
     if (s > 0.45 || share < 0.08) continue;
-    const x = Math.floor((px + side * girth * (0.95 + 0.5 * wild(seed, 6))) / c.w), y = Math.floor((base - high * (0.2 + 0.7 * wild(seed, 7))) / c.h);
+    const x = Math.floor((px + side * girth * (1.05 + 0.6 * wild(seed, 6))) / c.w), y = Math.floor((base - high * (0.2 + 0.8 * wild(seed, 7))) / c.h);
     c.ink(x, y, k > 0.6 ? '*' : '+', PALE, k);
-    if (k > 0.75) for (const [dx, dy, ch] of [[-1, 0, '-'], [1, 0, '-'], [0, -1, '|'], [0, 1, '|']] as const) c.ink(x + dx, y + dy, ch, MOONLIGHT, (k - 0.75) * 3.4);
+    if (k > 0.6) for (const [dx, dy, ch] of [[-1, 0, '-'], [1, 0, '-'], [0, -1, '|'], [0, 1, '|'], [-2, 0, '-'], [2, 0, '-']] as const) c.ink(x + dx, y + dy, ch, FROST, (k - 0.6) * (Math.abs(dx) > 1 ? 1.2 : 2.4));
   }
 }
 
