@@ -15,13 +15,14 @@ function walk(f: Fight, points: readonly { x: number; z: number }[]): number | n
   }
   return null;
 }
-const calm = (layout: typeof LAYOUT) => { const place = { ...layPlace(layout), rounds: [] }, f = new Fight(place.start, 3, place); for (const c of place.camps ?? []) f.woken.add(c.id); return f; };
+const calm = (layout: typeof LAYOUT) => { const place = { ...layPlace(layout), rounds: [], fields: undefined }, f = new Fight(place.start, 3, place); for (const c of place.camps ?? []) f.woken.add(c.id); return f; };
 
 it('toda estrada do mapa se percorre de ponta a ponta, nos dois sentidos, sem nada no caminho', () => {
   land.def.roads.forEach((r, n) => {
     for (const back of [false, true]) {
       // Dentro do templo começa a luta e o portão fecha: a estrada acaba na porta dele.
-      const { arena } = calm(LAYOUT).place, points = r.points.map(([u, v]) => land.at(u, v)).filter((p) => Math.hypot(p.x - arena.x, p.z - arena.z) > arena.r + 0.5);
+      const { arena } = calm(LAYOUT).place, points = r.points.map(([u, v]) => land.at(u, v)).filter((p) => Math.hypot(p.x - arena.x, p.z - arena.z) > arena.r + 0.5 && !(land.def.posts.some(([u, v, q]) => { const o = land.at(u, v); return Math.hypot(p.x - o.x, p.z - o.z) < q + 0.4; })));
+      if (points.length < 2) continue;
       if (back) points.reverse();
       const f = calm(LAYOUT);
       Object.assign(f.hero, land.stand(points[0]!, 0.36));

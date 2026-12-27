@@ -1,5 +1,5 @@
 /** Onde fica cada coisa do percurso, em metros. Só números: servem às regras e a quem monta o cenário. */
-import type { Camp, FoeKind, Round } from '../world/land';
+import type { Camp, FoeKind, Round, Tier } from '../world/land';
 import { type Guardian, VALKYRIE_GUARD } from './guardians';
 
 export interface Spot { readonly x: number; readonly z: number }
@@ -51,9 +51,16 @@ export interface Place {
   /** Vencido o chefe, abre a passagem em vez de acabar: é assim que se sobe a torre. */
   readonly climb?: boolean;
   /** Quanto os inimigos daqui aguentam, ferem e deixam, em relação aos de sempre. */
-  readonly tier?: { readonly life: number; readonly harm: number; readonly gain: number; /** Sangue frio: aguentam menos cortes calados antes de revidar, e descansam menos entre um golpe e outro. 1 é o da arena da lua. */ readonly nerve?: number };
+  readonly tier?: Tier;
   /** Lugar de descanso: ninguém luta. `folk` são as pessoas com quem se fala. */
   readonly safe?: boolean;
+  /** Uma terra com mais de uma arena: esta é a de nome `field`, e `fields` são todas, cada uma com tudo o que é da terra. Vale sempre a mais perto dele. */
+  readonly field?: string;
+  readonly fields?: readonly Place[];
+  /** Numa terra, a arena sem muro: aberta, atravessa-se por qualquer lado; fechada, prende como as outras. */
+  readonly open?: boolean;
+  /** O lugar de descanso dentro de uma terra: ali ninguém luta. */
+  readonly haven?: Spot & { readonly r: number };
   readonly folk?: readonly (Spot & { readonly id: string })[];
   /** Portas: `to` é a sala de dentro, ou 'fora'. Quem sai volta para onde estava, olhando para `heading`. */
   readonly doors?: readonly Door[];
@@ -83,20 +90,22 @@ export interface Ground {
   flow?(x: number, z: number): { dx: number; dz: number };
   readonly surface?: number;
   /** Masmorra em que o chão se mexe: o tempo dela, quanto ele leva quem está em cima, onde não há chão nenhum e onde ele é firme. */
+  /** Quanto se aguenta e se fere ali, quando muda de um canto a outro. */
+  tier?(x: number, z: number): Tier | null;
   tick?(dt: number): void;
   carry?(x: number, z: number): Spot;
   hollow?(x: number, z: number): boolean;
   firm?(x: number, z: number): boolean;
 }
 export type RoomId = 'capela' | 'casa' | 'mina' | 'cisterna' | 'pomar';
-/** `to` é uma sala, a saída dela, ou a estrada para outro lugar do mundo. */
-/** Os outros lugares a que se chega por estrada. */
-export type Beyond = 'vila' | 'refugio' | 'bosque';
-export interface Door extends Spot { readonly heading: number; readonly to: RoomId | 'fora' | Beyond }
+/** Os lugares fora da terra que não são salas: a arena da lua, no alto da escadaria, e a descida de volta. */
+export type Beyond = 'lua' | 'passo';
+/** `to` é uma sala, a saída dela, ou um lugar fora desta terra. `after` é a arena que precisa estar vencida. */
+export interface Door extends Spot { readonly heading: number; readonly to: RoomId | 'fora' | Beyond; readonly after?: string }
 
 /** O quintal, a trilha e a arena da lua: o último capítulo. */
 export const MOON: Place = {
-  id: 'lua', start: { x: PATH[0]![0], z: PATH[0]![1] + 0.2, heading: 0.1 }, arena: ARENA, gate: GATE, path: PATH, leash: LEASH,
+  id: 'lua', doors: [{ x: PATH[0]![0], z: PATH[0]![1] - 0.6, heading: Math.PI / 4, to: 'passo' }], start: { x: PATH[0]![0], z: PATH[0]![1] + 0.2, heading: 0.1 }, arena: ARENA, gate: GATE, path: PATH, leash: LEASH,
   ambush: { ...AMBUSH, foes: [['guerreiro', -0.6, 0.4], ['guerreiro', -1.9, -0.9], ['guerreiro', 0.4, 1.9]] },
   posts: POSTS, pillars: PILLARS, throne: THRONE, checkpoint: CHECKPOINT,
   waves: [
@@ -156,6 +165,7 @@ export function keepIn(from: Spot, to: Spot, r: number, closed: boolean, place =
     return { x: Math.min(room.x1 - r, Math.max(room.x0 + r, p.x)), z: Math.min(room.z1 - r, Math.max(room.z0 + r, p.z)) };
   }
   let { x, z } = to;
+  if (place.open && !closed) return around(pillars, to, r);
   const inside = fromCenter(from.x, from.z, place) < arena.r;
   // De lado para o portão: 0 é o meio dele.
   const gx = (gate.x - arena.x) / arena.r, gz = (gate.z - arena.z) / arena.r, across = Math.abs(-(x - arena.x) * gz + (z - arena.z) * gx), ahead = (x - arena.x) * gx + (z - arena.z) * gz;

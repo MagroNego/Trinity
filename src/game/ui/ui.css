@@ -211,3 +211,6 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 .igreja .dote b { position: absolute; left: 5.2rem; top: .35rem; font-size: 1.75rem; white-space: nowrap; } .igreja .velas { position: absolute; left: 5rem; top: 2.5rem; width: 8.5rem; height: 2.3rem; display: flex; } .igreja .vela { flex: 1; }
 .igreja .dote.apagada b { color: #9aa5cf; } .igreja .altar button.on b { color: var(--ouro); }
 .igreja .sobre { bottom: 8.4rem; min-height: 4.6rem; } .igreja .sobre::first-line { color: var(--claro); }
+
+/* O aviso de que confirmar apaga uma jornada. */
+.valor .cuidado { color: #ff9a7a; font-weight: 500; }

@@ -8,7 +8,9 @@ import { BODY, choices, equip, freshJourney, itemOf, ITEMS, might, SKILLS, TOP_S
 import { fromCenter, offPath } from '../../src/game/place';
 import { cardOf, REALMS } from '../../src/game/realms';
 import { layPlace } from '../../src/game/realms/common';
-import { LAYOUT as HAVEN } from '../../src/game/realms/refugio';
+import { LAYOUT as HAVEN } from '../../src/game/realms/bosque';
+import { arrival, bosqueLand } from '../../src/world/bosque';
+import { Router } from '../../src/world/route';
 import { ROOM_LAYOUTS } from '../../src/game/realms/salas';
 import { dressing, floorLayout } from '../../src/game/realms/torre';
 import { Fight, type Orders } from '../../src/game/rules';
@@ -85,24 +87,20 @@ describe('torre', () => {
 });
 
 describe('refúgio', () => {
-  const place = layPlace(HAVEN);
+  const land = layPlace(HAVEN), haven = land.haven!, mine = (id: string) => (FOLK_IDS as readonly string[]).includes(id), place = { ...land, folk: land.folk!.filter((p) => mine(p.id)), start: { ...arrival('refugio') } };
   it('todos os moradores estão lá, ao alcance, e nenhum perto demais do outro', () => {
     // A Irmã Celeste atende dentro da igreja; os outros, na praça.
     const folk = place.folk!, inside = ROOM_LAYOUTS.capela.folk!.map(([id]) => id);
-    expect([...folk.map((p) => p.id), ...inside].sort()).toEqual([...FOLK_IDS, 'lua'].sort());
+    expect([...folk.map((p) => p.id), ...inside].sort()).toEqual([...FOLK_IDS].sort());
     for (const [i, p] of folk.entries()) {
-      expect(fromCenter(p.x, p.z, place), p.id).toBeLessThan(place.arena.r + 0.5);
+      expect(Math.hypot(p.x - haven.x, p.z - haven.z), p.id).toBeLessThan(haven.r);
       for (const q of folk.slice(i + 1)) expect(Math.hypot(p.x - q.x, p.z - q.z), `${p.id} e ${q.id}`).toBeGreaterThan(2.4);
     }
   });
   it('dá para andar até cada um e falar; ninguém ataca', () => {
     for (const who of place.folk!) {
-      const f = new Fight(place.start, 1, place);
-      for (let i = 0; i < 1500 && f.near !== who.id; i++) { 
-        // De quem está no caminho (a fonte), desvia-se pela direita.
-        const h = f.hero, d = Math.hypot(who.x - h.x, who.z - h.z) || 1, dx = (who.x - h.x) / d, dz = (who.z - h.z) / d, side = i % 120 < 60 ? 0 : 0.9;
-        f.update(STEP, { x: dx * (1 - side) - dz * side, z: dz * (1 - side) + dx * side });
-      }
+      const f = new Fight(place.start, 1, place), route = new Router(bosqueLand).find(place.start, who);
+      for (const p of route) for (let i = 0; i < 240 && f.near !== who.id && Math.hypot(p.x - f.hero.x, p.z - f.hero.z) > 0.5; i++) { const h = f.hero, d = Math.hypot(p.x - h.x, p.z - h.z); f.update(STEP, { x: (p.x - h.x) / d, z: (p.z - h.z) / d }); }
       f.update(STEP, { x: 0, z: 0, talk: true } as Orders);
       expect(f.events.filter((e) => e.type === 'conversa'), who.id).toEqual([{ type: 'conversa', id: who.id }]);
       expect(f.foes).toHaveLength(0);

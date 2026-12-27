@@ -1,4 +1,4 @@
-/** O Bosque das Folhas e a Vila da Chuva: 264 x 342 m num chão só. */
+/** A terra inteira num chão só, 338 x 468 m: o Bosque das Folhas, o Refúgio a oeste, a Vila da Chuva ao sul e, depois dela, o Passo da Nevasca. */
 import { haze, Land, type LandDef } from './land';
 
 /** Onde a cachoeira bate, que é de onde sai o primeiro riacho. */
@@ -27,16 +27,36 @@ export const HOUSES: readonly (readonly [u: number, v: number, wide: number, lon
   [88, 263, 3.6, 3.2, 2.6, 1.8, false], [94, 260.6, 3.1, 3, 2.2, 1.45, true], [112, 262.6, 3.8, 3.6, 3, 1.9, false], [117.4, 266, 3.2, 3, 2.3, 1.5, true],
   [79.4, 273, 3.5, 3.4, 2.5, 1.7, true], [77.6, 283, 3.4, 3.2, 2.4, 1.6, false], [122, 271.6, 3.6, 3.2, 2.7, 1.7, false], [123.6, 282, 3.2, 3, 2.3, 1.5, true],
 ];
+/** O Refúgio da Vigília: a praça. A igreja, a torre, as barracas e o resto são medidos a partir dela. */
+export const REFUGE = { at: [-166, 26], r: 8.8 } as const;
+/** O Portão do Sul: onde a calçada da vila acaba e a subida começa. */
+export const SOUTH = { at: [94, 322], r: 8.6 } as const;
+/** O Passo da Nevasca: a cabana, o degelo e o lago são medidos a partir daqui; `lake` é o lago gelado, e `stairs`, o pé da escadaria da lua. */
+export const PASS = { at: [96, 392], lake: [83, 392], r: 9.2, thaw: [102.2, 398.5], hut: [104.4, 392], stairs: [57, 381] } as const;
+/** Os túmulos da Vigília: lugar, giro e altura. */
+export const GRAVES: readonly (readonly [u: number, v: number, turn: number, tall: number])[] = Array.from({ length: 46 }, (_, i) => { const row = Math.floor(i / 8), a = haze(i * 3.1, 1.7, 61), b = haze(i * 5.3, 9.1, 62); return [-187 + (i % 8) * 5.2 + 1.4 * a, 214 + row * 7.4 + 1.6 * b, 0.5 * (a - 0.5), 0.62 + 0.5 * b] as const; })
+  .filter(([u, v]) => [[-160, 220], [-179, 226], [-183, 246], [-162, 248], [-171, 235]].every(([a, b]) => Math.hypot(u - a!, v - b!) > 4.6));
+/** Quanto já é neve: a beira dela é rasgada, e umas manchas passam para o lado de cá. */
+const snow = (u: number, v: number): number => v - 350 + 11 * (haze(u * 0.05, v * 0.05, 41) - 0.5) + 7 * (haze(u * 0.24, v * 0.24, 43) - 0.5);
+
 export const DRY = { at: [125.6, 258.6], r: 2.7 } as const;
 
+/** Quem mora no Refúgio, onde fica e para que lado olha: 0 é de frente. A Irmã Celeste atende dentro da igreja. */
+export const RESIDENTS = { mirela: [-5.3, 1.5, 0.55], bastiao: [5.1, 1.2, -0.6], noa: [-4, 7, 0.7], firmina: [5.6, 6, -0.75], tobias: [4.4, -5.8, -0.3] } as const;
+/** O que se contorna na praça do Refúgio, a partir do meio dela: a fonte, as barracas, o caldeirão, a bigorna, os lampiões e a torre. */
+export const HAVEN_POSTS: readonly (readonly [u: number, v: number, r: number])[] = [
+  [0, -1.2, 1.5], [-7.4, 0.2, 1.1], [-6.4, 0.3, 0.9], [7.3, 0, 1.1], [6.4, 0.1, 0.9], [7.7, 2.6, 0.9], [-6.6, 6.9, 1.1], [-5.6, 7.1, 0.8], [7.4, 5.2, 1.1], [7, 6.6, 0.9], [4.5, 7.7, 0.5], [8.6, 1.9, 0.4], [-8.6, 1.7, 0.35],
+  ...Object.values(RESIDENTS).map(([u, v]) => [u, v, 0.42] as const), [7.6, -12.4, 4.95], [2.3, -7.2, 0.25], [-1.9, 8.6, 0.25], [2.6, 8.7, 0.25], [-1.9, -7.2, 0.25],
+];
+
 export const BOSQUE: LandDef = {
-  id: 'bosque', origin: { x: 320, z: 0 }, bounds: { u0: -132, u1: 132, v0: -22, v1: 320 },
+  id: 'bosque', origin: { x: 320, z: 0 }, bounds: { u0: -206, u1: 132, v0: -22, v1: 446 },
   pond: { at: [FALL[0] - 1.5, FALL[1] + 3.9], radiusX: 2.9, radiusZ: 2.5 },
   streams: [
     // Sai do lago, desce pela direita e corta a região de um lado ao outro.
-    { id: 'riacho-claro', bed: [[21, -6.18, 2.66, 1.1], [21.1, -4.7, 2.6, 0.8], [22, -3, 2.2, 0.7], [24.1, -1.6, 1.4, 0.8], [26.7, -0.6, 1.05, 1], [29.6, 1.4, 1, 1.1], [32.5, 5.4, 1, 1.1], [36, 12.4, 1.1, 1], [39, 26, 1.4, 1], [34, 40, 1.7, 0.95], [20, 52, 1.9, 0.9], [2, 60, 2, 0.9], [-18, 60, 2, 0.95], [-40, 64, 2.1, 1], [-62, 75, 2.2, 1], [-86, 78, 2.2, 0.95], [-110, 88, 2.3, 0.9], [-136, 92, 2.4, 0.9]] },
+    { id: 'riacho-claro', bed: [[21, -6.18, 2.66, 1.1], [21.1, -4.7, 2.6, 0.8], [22, -3, 2.2, 0.7], [24.1, -1.6, 1.4, 0.8], [26.7, -0.6, 1.05, 1], [29.6, 1.4, 1, 1.1], [32.5, 5.4, 1, 1.1], [36, 12.4, 1.1, 1], [39, 26, 1.4, 1], [34, 40, 1.7, 0.95], [20, 52, 1.9, 0.9], [2, 60, 2, 0.9], [-18, 60, 2, 0.95], [-40, 64, 2.1, 1], [-62, 75, 2.2, 1], [-86, 78, 2.2, 0.95], [-110, 88, 2.3, 0.9], [-136, 92, 2.4, 0.9], [-156, 112, 2.4, 0.95], [-182, 117, 2.5, 1], [-212, 110, 2.5, 1]] },
     // Vem de fora, pela direita, e dá a volta no campo do moinho até o fundo.
-    { id: 'riacho-fundo', bed: [[136, 118, 2.2, 1.1], [112, 122, 2.2, 1.1], [90, 134, 2.1, 1], [64, 142, 2.1, 0.95], [38, 144, 2.2, 0.9], [10, 152, 2.3, 0.9], [-16, 166, 2.3, 0.95], [-40, 182, 2.3, 1], [-52, 204, 2.4, 1], [-56, 226, 2.5, 1], [-58, 244, 2.5, 1], [-62, 270, 2.6, 1], [-58, 296, 2.6, 1], [-64, 326, 2.6, 1]] },
+    { id: 'riacho-fundo', bed: [[136, 118, 2.2, 1.1], [112, 122, 2.2, 1.1], [90, 134, 2.1, 1], [64, 142, 2.1, 0.95], [38, 144, 2.2, 0.9], [10, 152, 2.3, 0.9], [-16, 166, 2.3, 0.95], [-40, 182, 2.3, 1], [-52, 204, 2.4, 1], [-56, 226, 2.5, 1], [-58, 244, 2.5, 1], [-62, 270, 2.6, 1], [-58, 296, 2.6, 1], [-64, 322, 2.6, 1], [-80, 338, 2.7, 1], [-108, 346, 2.7, 1], [-142, 344, 2.8, 1], [-176, 350, 2.8, 1], [-212, 346, 2.8, 1]] },
     // A água que não para de cair corre daqui: separa a mata da vila.
     { id: 'riacho-vila', bed: [[136, 240, 1.7, 1.2], [122, 247, 1.8, 1.2], [104, 250, 1.9, 1.15], [84, 249, 1.9, 1.1], [60, 256, 2, 1.1], [34, 268, 2, 1.1], [6, 272, 2, 1.05], [-24, 280, 2.1, 1.05], [-58, 292, 2.2, 1]] },
   ],
@@ -49,12 +69,36 @@ export const BOSQUE: LandDef = {
     { material: 'terra', points: [[-8.2, 63, 1.1], [-4, 72, 1.1], [8, 82, 1.1], [24, 90, 1.1], [40, 98, 1.1], [52, 112, 1.1], [58, 126, 1.1], [60, 138.6, 1.1]] },
     { material: 'terra', points: [[60.6, 145.2, 1.1], [64, 158, 1.1], [76, 176, 1.1], [92, 194, 1.1], [104, 214, 1.1], [109.6, 232, 1.1], [107.4, 246.8, 1.1]] },
     // Pela vila: da ponte à praça, e da praça ao portal.
-    { material: 'calcada', points: [[106.6, 252.6, 1.2], [102.4, 259, 1.3], [100, 266, 1.4], [100, 276, 1.4], [98, 288, 1.2], [94.6, 302, 1.2], [94, 316, 1.2]] },
+    { material: 'calcada', points: [[106.6, 252.6, 1.2], [102.4, 259, 1.3], [100, 266, 1.4], [100, 276, 1.4], [98, 288, 1.2], [94.6, 302, 1.2], [94, 314, 1.3], [94, 322, 1.4], [93.4, 331, 1.2]] },
+    // Do portão para cima: a calçada acaba, a chuva vira neve, e a trilha é a de quem já subiu.
+    { material: 'terra', points: [[93.4, 331, 1], [97, 341, 1], [107, 352, 1]] },
+    { material: 'neve-pisada', points: [[106, 351, 1], [116, 364, 1], [121, 378, 1], [120, 390, 1], [115.6, 397.6, 1], [111, 397.2, 1], [106.5, 395.8, 1.05], [102, 396.4, 1.05], [97.6, 395, 1.1], [92.4, 394.4, 1.2]] },
+    // Do outro lado do lago, a escadaria; e dali para o oeste, o campo branco.
+    { material: 'neve-pisada', points: [[73.4, 393.4, 1], [66, 391.4, 0.95], [59, 387, 1], [57, 382.6, 1.1]] },
+    { material: 'neve-pisada', points: [[66, 391.4, 0.8], [54, 397, 0.8], [42, 396, 0.9], [32, 389, 0.9], [18, 385, 0.9], [9, 394, 0.8], [16, 404, 0.9], [32, 406, 0.9], [42, 396, 0.9]] },
+    { material: 'neve-pisada', points: [[9, 394, 0.7], [-4, 397, 0.7], [-17, 394, 0.8], [-30, 389, 0.9], [-43, 396, 0.8], [-38, 407, 0.9], [-24, 409, 0.8], [-17, 394, 0.8]] },
+    // Da toca até a ponte branca, e da ponte, pela mata que ninguém queria, até os túmulos.
+    { material: 'neve-pisada', points: [[-43, 396, 0.7], [-62, 389, 0.7], [-84, 376, 0.7], [-104, 362, 0.75], [-111.6, 350, 0.8]] },
+    { material: 'terra', points: [[-112, 341, 0.8], [-117, 324, 0.75], [-130, 302, 0.7], [-142, 278, 0.7], [-152, 258, 0.8], [-162, 248, 0.9]] },
+    // A Vigília: a volta pelos quatro cantos do cemitério, e a saída para a Mata do Coro.
+    { material: 'terra', points: [[-162, 248, 0.9], [-183, 246, 0.9], [-184, 236, 0.8], [-179, 226, 0.9], [-160, 220, 0.9], [-157, 234, 0.8], [-162, 248, 0.9]] },
+    // Do coro para dentro da mata fechada: a trilha é larga, de passo comprido.
+    { material: 'terra', points: [[-117, 177, 0.8], [-127, 173, 0.9], [-136, 168, 0.95], [-146, 163, 1], [-160, 155, 1], [-172, 159, 0.95], [-174, 168, 1], [-167, 177, 0.95], [-156, 180, 1], [-148, 173, 0.95], [-146, 163, 1]] },
+    { material: 'terra', points: [[-160, 220, 0.75], [-148, 209, 0.7], [-136, 199, 0.65], [-125, 192, 0.6]] },
     { material: 'calcada', points: [[100, 271, 0.9], [90, 270.4, 0.8], [81, 274.6, 0.8]] }, { material: 'calcada', points: [[100, 271, 0.9], [110, 269.6, 0.8], [121, 273.4, 0.8]] },
     // O beco que ninguém usa.
     { material: 'terra', points: [[113, 267, 0.5], [114.8, 263.4, 0.45], [115.6, 258.4, 0.5], [122.4, 259.4, 0.55]] },
     // Para o oeste: a estrada velha, com a ponte que caiu.
-    { material: 'terra', points: [[2, 24, 0.8], [-16, 28, 0.9], [-38, 34, 0.9], [-62, 40, 0.95], [-88, 38, 0.95], [-112, 32, 1], [-130, 28, 1]] },
+    { material: 'terra', points: [[2, 24, 0.8], [-16, 28, 0.9], [-38, 34, 0.9], [-62, 40, 0.95], [-88, 38, 0.95], [-112, 33, 1], [-130, 33, 1.05], [-144, 40, 1.1], [-156, 43.6, 1.2], [-165, 41, 1.3], [-166, 34, 1.5]] },
+    // A praça até a igreja e até o pé da torre.
+    { material: 'praca-ouro', points: [[-166, 26, 1.4], [-168.4, 22, 1.4], [-169.6, 19.6, 1.3]] }, { material: 'praca-ouro', points: [[-166, 26, 1.4], [-161.6, 21, 1.4], [-160.2, 18, 1.6]] },
+    // Do Refúgio para o sul: o covil, o vau, e a corda do pomar.
+    { material: 'terra', points: [[-162, 43, 0.9], [-171, 54, 0.85], [-176, 66, 0.9], [-187, 76, 0.9], [-184, 90, 0.8], [-172, 95, 0.9], [-163, 84, 0.8], [-165, 72, 0.8], [-176, 66, 0.9]] },
+    { material: 'terra', points: [[-172, 95, 0.7], [-160, 99, 0.7], [-150, 101.4, 0.7]] },
+    { material: 'terra', points: [[-142.6, 107.8, 0.7], [-130, 113, 0.65], [-116, 113, 0.7]] },
+    // A Eira dos Caídos, entre o trigal e a mina.
+    { material: 'terra', points: [[52, 112, 0.8], [64, 107, 0.8], [76, 101, 0.9], [87, 93, 0.9], [99, 95, 0.8], [104, 104, 0.9], [92, 110, 0.8], [79, 109, 0.8], [76, 101, 0.9]] },
+    { material: 'terra', points: [[87, 93, 0.6], [88, 80, 0.6], [86, 66, 0.7]] },
     { material: 'terra', points: [[-62, 40, 0.8], [-68, 54, 0.85], [-71, 71.6, 0.85]] },
     { material: 'terra', points: [[-73, 81.4, 0.8], [-80, 96, 0.8], [-92, 112, 0.75], [-98, 130, 0.7]] },
     // Mata adentro, até o coro: ninguém abriu esta trilha. São os passos de quem não tem pé.
@@ -83,8 +127,9 @@ export const BOSQUE: LandDef = {
     { id: 'ponte-vila', name: 'Ponte da Vila', at: [107, 249.8], width: 2.2, gap: 0 },
     { id: 'ponte-caida', name: 'Ponte Caída', at: [-72, 76.5], width: 1.8, gap: 1.9 },
     { id: 'ponte-torta', name: 'Ponte Torta', at: [1, 154.6], width: 1.6, gap: 1.8 },
+    { id: 'ponte-branca', name: 'Ponte Branca', at: [-112, 346], width: 2, gap: 0 },
   ],
-  fords: [{ id: 'vau-pedras', at: [31, 44.4], half: 1.7 }, { id: 'vau-fundo', at: [-54, 214], half: 1.7 }],
+  fords: [{ id: 'vau-pedras', at: [31, 44.4], half: 1.7 }, { id: 'vau-fundo', at: [-54, 214], half: 1.7 }, { id: 'vau-covil', at: [-146.4, 104.4], half: 1.8 }],
   marks: [
     { id: 'lago', kind: 'lago', name: 'Lago da Queda', at: [20, -1], clear: 0 },
     { id: 'templo', kind: 'templo', name: 'Templo Caído', at: [-13, 0], clear: 10.5 },
@@ -93,6 +138,12 @@ export const BOSQUE: LandDef = {
     { id: 'barranca', kind: 'ronda', name: 'Barranca do Musgo', at: [73, 36.6], clear: 2.4 },
     { id: 'varzea', kind: 'ronda', name: 'Várzea Afogada', at: [59.4, 300], clear: 2.4 },
     { id: 'coro', kind: 'ronda', name: 'Mata do Coro', at: [-111, 195], clear: 2.4 },
+    { id: 'coracao', kind: 'ronda', name: 'Coração da Mata', at: [-160, 167.4], clear: 2.4 },
+    { id: 'covil', kind: 'ronda', name: 'Covil da Alcateia', at: [-174.6, 81], clear: 2.4 },
+    { id: 'eira', kind: 'ronda', name: 'Eira dos Caídos', at: [90, 102], clear: 2.4 },
+    { id: 'branco', kind: 'ronda', name: 'Campo Branco', at: [25, 395], clear: 2.4 },
+    { id: 'toca', kind: 'ronda', name: 'Toca do Urso Branco', at: [-30, 399], clear: 2.4 },
+    { id: 'vigilia', kind: 'ronda', name: 'Túmulos da Vigília', at: [-171, 235], clear: 2.4 },
     { id: 'moinho', kind: 'moinho', name: 'Moinho Parado', at: [36, 108], clear: 7.5 },
     { id: 'mina', kind: 'masmorra', name: 'Mina das Raízes', at: [99, 60], clear: 6 },
     { id: 'moinho-velho', kind: 'moinho', name: 'Moinho Velho', at: [-47, 113.4], clear: 6.5 },
@@ -104,40 +155,84 @@ export const BOSQUE: LandDef = {
     { id: 'pouso-velho', kind: 'pouso', name: 'Pouso do Pasto', at: [-36.4, 121.4], clear: 2.6 },
     { id: 'pouso-barranca', kind: 'pouso', name: 'Pouso da Barranca', at: [58.4, 62], clear: 2.6 },
     { id: 'pouso-mata', kind: 'pouso', name: 'Pouso da Mata', at: [-100.6, 149], clear: 2.6 },
+    { id: 'pouso-coracao', kind: 'pouso', name: 'Pouso do Coração', at: [-131, 167.4], clear: 2.6 },
     { id: 'pouso-oeste', kind: 'pouso', name: 'Pouso do Oeste', at: [-90, 33.4], clear: 2.6 },
     { id: 'pouso-sul', kind: 'pouso', name: 'Pouso do Sul', at: [82, 192], clear: 2.6 },
     { id: 'pouso-praca', kind: 'pouso', name: 'Pouso da Praça', at: [88, 278], clear: 2.6 },
+    { id: 'pouso-refugio', kind: 'pouso', name: 'Pouso do Refúgio', at: [-163.4, 30.4], clear: 0 },
+    { id: 'pouso-covil', kind: 'pouso', name: 'Pouso do Covil', at: [-168, 60], clear: 2.6 },
+    { id: 'pouso-eira', kind: 'pouso', name: 'Pouso da Eira', at: [66, 111.6], clear: 2.6 },
+    { id: 'pouso-portao', kind: 'pouso', name: 'Pouso do Portão', at: [101, 306], clear: 2.6 },
+    { id: 'pouso-passo', kind: 'pouso', name: 'Pouso da Cabana', at: [108.6, 399.4], clear: 2.6 },
+    { id: 'pouso-branco', kind: 'pouso', name: 'Pouso do Campo Branco', at: [52, 401], clear: 2.6 },
+    { id: 'pouso-toca', kind: 'pouso', name: 'Pouso da Toca', at: [-6, 401.6], clear: 2.6 },
+    { id: 'pouso-vigilia', kind: 'pouso', name: 'Pouso da Vigília', at: [-147, 262], clear: 2.6 },
     { id: 'vila', kind: 'vila', name: 'Vila da Chuva', at: [VILLAGE.at[0], VILLAGE.at[1]], clear: 13 },
-    { id: 'saida-vila', kind: 'saida', name: 'Praça do Portal', at: [94, 312], clear: 3 },
+    { id: 'portao-sul', kind: 'templo', name: 'Portão do Sul', at: [SOUTH.at[0], SOUTH.at[1]], clear: SOUTH.r + 1.6 },
+    { id: 'passo', kind: 'vila', name: 'Passo da Nevasca', at: [PASS.hut[0], PASS.hut[1] + 2.4], clear: 5 },
+    { id: 'lago-gelado', kind: 'templo', name: 'Lago do Pedágio', at: [PASS.lake[0], PASS.lake[1]], clear: PASS.r + 1.8 },
+    { id: 'escadaria', kind: 'saida', name: 'Escadaria da Lua', at: [PASS.stairs[0], PASS.stairs[1]], clear: 5 },
+    { id: 'degelo', kind: 'dom', name: 'O degelo', at: [PASS.thaw[0], PASS.thaw[1]], clear: 2.6, secret: true },
     { id: 'seco', kind: 'dom', name: 'O lugar seco', at: [DRY.at[0], DRY.at[1]], clear: 4.4, secret: true },
-    { id: 'saida-refugio', kind: 'torre', name: 'Refúgio e Torre de Babel', at: [-127.6, 28.6], clear: 3 },
+    { id: 'refugio', kind: 'torre', name: 'Refúgio e Torre de Babel', at: [REFUGE.at[0], REFUGE.at[1]], clear: REFUGE.r + 2.4 },
     { id: 'arvore', kind: 'arvore', name: 'A árvore sem folhas', at: [-92, 190], clear: 9, secret: true },
   ],
   blocks: [
     // O morro da mina, e a casa e a torre do moinho.
     { at: [99, 54.6], half: [9.5, 4.4] }, { at: [36, 104.8], half: [1.9, 1.7] }, { at: [27.4, 105.6], half: [1.9, 1.8] }, { at: [12, 184.2], half: [2.9, 2.2] }, { at: [OLD_MILL[0], OLD_MILL[1]], half: [1.9, 1.7] },
     ...HOUSES.map(([u, v, w, l]) => ({ at: [u, v - l / 2] as const, half: [w / 2 + 0.15, l / 2 + 0.1] as const })),
+    // O Refúgio: a igreja e as duas casas da beira. A torre é redonda, e está nos obstáculos redondos.
+    { at: [REFUGE.at[0] - 5.75, REFUGE.at[1] - 11], half: [2.6, 2.95], turn: 0.3 }, { at: [REFUGE.at[0] - 13.1, REFUGE.at[1] - 6.3], half: [1.9, 1.7], turn: 0.35 }, { at: [REFUGE.at[0] + 14, REFUGE.at[1] - 4.1], half: [1.8, 1.7], turn: -0.4 },
+    // A cabana do Passo, e os degraus da escadaria, que só se sobem pela frente.
+    { at: [PASS.hut[0], PASS.hut[1] - 1.6], half: [1.85, 1.75] }, { at: [PASS.stairs[0], PASS.stairs[1] - 3.4], half: [2.9, 3.2] },
   ],
+  thickets: [
+    // Atrás da torre e da igreja, e entre o Refúgio e a cachoeira.
+    [[-210, -26], [-136, -26], [-134, 6], [-144, 10], [-151, 2], [-184, 2], [-191, 12], [-198, 30], [-210, 34]],
+    // Entre o covil e os túmulos, em volta do Coração da Mata: quem não vem pela trilha não o acha.
+    [[-210, 126], [-176, 127], [-150, 122], [-138, 134], [-129, 152], [-132, 162], [-142, 154], [-160, 145], [-178, 149], [-184, 166], [-178, 182], [-160, 190], [-146, 186], [-138, 174], [-131, 178], [-134, 186], [-150, 198], [-176, 206], [-210, 204]],
+    // O canto que a Vigília não alcança, e o fim da neve.
+    [[-210, 268], [-178, 262], [-160, 268], [-152, 290], [-146, 316], [-156, 336], [-210, 338]],
+    [[-210, 360], [-150, 356], [-122, 366], [-100, 384], [-78, 398], [-58, 404], [-56, 422], [-20, 420], [0, 414], [22, 416], [48, 412], [72, 410], [96, 412], [120, 406], [136, 396], [136, 450], [-210, 450]],
+    // Os dois lados da subida.
+    [[-50, 340], [-20, 350], [10, 362], [40, 366], [48, 372], [66, 372], [80, 374], [96, 376], [104, 372], [96, 356], [84, 344], [80, 334], [60, 326], [10, 330], [-30, 326]],
+    [[136, 322], [114, 326], [108, 338], [120, 350], [130, 364], [136, 372]],
+  ],
+  snow,
+  // A neve e os túmulos são de quem já anda há muito: lá se aguenta, se fere e se ganha mais.
+  tier: (u, v) => (v > 334 ? { life: 2.5, harm: 1.8, gain: 1.9, nerve: 2.3 } : u < -138 && v > 200 ? { life: 2.7, harm: 1.95, gain: 2.1, nerve: 2.5 } : null),
   // O paredão da cachoeira, em anfiteatro em volta da queda.
   cliffs: [[[-1.6, -400], [-1, -15.6], [1.2, -14.4], [3.6, -13.4], [8.4, -11.4], [11.4, -9.6], [16, -7.4], [17, -6], [23.6, -6], [47.4, 8.6], [48.4, -400]]],
-  posts: [[VILLAGE.at[0], VILLAGE.at[1], 1.3], [5.6, -0.9, 0.75], [30.2, 109.4, 0.75], [94.8, 63.4, 0.3], [103.4, 63.2, 0.3], ...LEAVINGS.map(([, u, v, , r]) => [u, v, r] as const)],
+  posts: [[VILLAGE.at[0], VILLAGE.at[1], 1.3], [5.6, -0.9, 0.75], [30.2, 109.4, 0.75], [94.8, 63.4, 0.3], [103.4, 63.2, 0.3], ...HAVEN_POSTS.map(([u, v, r]) => [REFUGE.at[0] + u, REFUGE.at[1] + v, r] as const), ...GRAVES.map(([u, v]) => [u, v, 0.34] as const), ...LEAVINGS.map(([, u, v, , r]) => [u, v, r] as const)],
   // Os caídos daqui levantam de novo. Aguentam uma rotação inteira e batem menos que os da estrada: é lugar de treinar. Um grupo leve, um de lanças e um com quem não sobe na Preamar e pune a Caça às Bruxas.
   rounds: [{ id: 'clareira', level: [1, 4], every: 25, life: 1.9, harm: 0.6, gain: 0.4, packs: [
     { at: [13.6, 15.6], foes: [['guerreiro', 0, 0], ['guerreiro', -1.5, 0.9], ['guerreiro', 1.5, 0.7], ['guerreiro', 0.2, 1.9], ['guerreiro', -0.6, -1.6]] },
     { at: [26, 18.6], foes: [['guerreiro', 0, 0], ['lanceiro', 1.6, 0.9], ['guerreiro', -1.5, 0.7], ['lanceiro', 0.3, 2], ['guerreiro', 0.8, -1.6]] },
     { at: [17.6, 29], foes: [['bruto', 0, 0], ['guerreiro', -1.8, 0.8], ['guerreiro', 1.8, 0.8], ['lanceiro', 0, 2.2]] },
   ] },
+  // Só lobos, e nunca poucos: quem fica no meio apanha dos dois lados. Do lado do Refúgio, para quem ainda volta muito a ele.
+  { id: 'covil', level: [3, 6], every: 28, life: 2.1, harm: 1, gain: 0.95, packs: [
+    { at: [-187, 76], foes: [['lobo', 0, 0], ['lobo', -2.2, 0.9], ['lobo', 2.1, 1.1], ['lobo', 0.3, 2.6]] },
+    { at: [-172, 95], foes: [['lobo', 0, 0], ['lobo', -2.3, -0.8], ['lobo', 2.2, -1], ['lobo', -1.2, 2.2], ['lobo', 1.6, 2]] },
+    { at: [-164, 78], foes: [['lobo', 0, 0], ['lobo', -2, 1.2], ['lobo', 2.2, 0.8], ['lobo', 0, -2.4], ['lobo', -2.6, -1.4]] },
+  ] },
   // Campo aberto, com espaço para o cervo correr e para sair da frente dele. O segundo grupo tem lobos atrás dos cervos.
-  { id: 'pasto', level: [4, 7], every: 28, life: 1.45, harm: 0.54, gain: 0.95, packs: [
+  { id: 'pasto', level: [4, 7], every: 28, life: 1.75, harm: 0.68, gain: 1, packs: [
     { at: [-17, 118], foes: [['cervo', 0, 0], ['cervo', -2.2, 1.2], ['cervo', 2, 1.4]] },
     { at: [-12.4, 131.4], foes: [['cervo', 0, 0], ['cervo', 2.3, 0.8], ['lobo', -2.6, 1.6], ['lobo', -1.6, -2.2], ['lobo', 1.6, 2.8]] },
     { at: [-29, 129.6], foes: [['cervo', 0, 0], ['cervo', -2.2, -1], ['cervo', 2.1, -1.2]] },
   ] },
   // Um urso, dois, e um com o que a matilha espera sobrar.
-  { id: 'barranca', level: [7, 10], every: 40, life: 1.45, harm: 0.7, gain: 1.15, packs: [
+  { id: 'barranca', level: [7, 10], every: 40, life: 1.7, harm: 1.05, gain: 1.25, packs: [
     { at: [68, 50], foes: [['urso', 0, 0]] },
     { at: [84, 33], foes: [['urso', -1.5, 0], ['urso', 1.7, 0.8]] },
     { at: [65, 29], foes: [['urso', 0, 0], ['lobo', -2.8, 1.2], ['lobo', 2.8, 1.4], ['lobo', 0.2, 3]] },
+  ] },
+  // Os que ceifavam continuam em fila. É gente: moeda, retalho, lança e escudo.
+  { id: 'eira', level: [8, 12], every: 34, life: 2.6, harm: 1.75, gain: 1.35, packs: [
+    { at: [87, 93], foes: [['guerreiro', 0, 0], ['guerreiro', -1.8, 0.8], ['guerreiro', 1.8, 0.8], ['lanceiro', -0.8, 2.4], ['lanceiro', 1, 2.4], ['guerreiro', 0, -1.9]] },
+    { at: [104, 104], foes: [['bruto', 0, 0], ['lanceiro', -2.1, 1], ['lanceiro', 2.1, 1], ['guerreiro', 0, 2.3], ['guerreiro', 0.4, -2.2]] },
+    { at: [79, 109], foes: [['bruto', -1.4, 0], ['bruto', 1.6, 0.6], ['guerreiro', 0, 2.3], ['lanceiro', -2.8, 1.8], ['guerreiro', 3, -1]] },
   ] },
   // Os três bichos juntos, molhados até o osso: cada golpe deles leva lua.
   { id: 'varzea', level: [10, 14], every: 36, life: 2.5, harm: 1.45, gain: 1.6, packs: [
@@ -150,6 +245,33 @@ export const BOSQUE: LandDef = {
     { at: [-117, 177], foes: [['druida', 0, 1.6], ['arvore', -2.1, -0.8], ['arvore', 2.1, -0.8]] },
     { at: [-121, 207], foes: [['druida', 0, 1.8], ['arvore', 0, -1.2], ['cervo', -2.5, 0.2], ['cervo', 2.5, 0.2]] },
     { at: [-101, 217], foes: [['druida', -1.4, 1.9], ['druida', 1.4, 1.9], ['arvore', -2.6, -0.8], ['arvore', 0, -1.9], ['arvore', 2.6, -0.8]] },
+  ] },
+  // Neve aberta, sem onde se esconder: os lobos brancos cercam, e os cervos vêm de longe.
+  { id: 'branco', level: [16, 20], every: 36, life: 2.9, harm: 2.1, gain: 1.55, packs: [
+    { at: [32, 389], foes: [['glacial', 0, 0], ['glacial', -2.3, 0.9], ['glacial', 2.3, 0.8], ['glacial', 0.2, 2.7], ['glacial', -1, -2.3]] },
+    { at: [18, 385], foes: [['cervo-neve', 0, 0], ['cervo-neve', -2.4, 1], ['cervo-neve', 2.4, 1.2], ['glacial', 0.2, 2.9]] },
+    { at: [16, 404], foes: [['cervo-neve', -1.4, 0], ['cervo-neve', 1.6, 0.4], ['glacial', -2.8, -1.8], ['glacial', 2.8, -1.8], ['glacial', 0, 2.8]] },
+    { at: [32, 406], foes: [['glacial', 0, 0], ['glacial', -2.2, 1], ['glacial', 2.2, 1], ['cervo-neve', 0, -2.6], ['glacial', 0, 2.8]] },
+  ] },
+  // O urso branco não congela, e quem dorme perto dele também não: por isso nunca está só.
+  { id: 'toca', level: [20, 24], every: 44, life: 2.6, harm: 1.8, gain: 2.1, packs: [
+    { at: [-30, 389], foes: [['urso-neve', 0, 0], ['glacial', -2.8, 1.2], ['glacial', 2.8, 1.2]] },
+    { at: [-42, 401], foes: [['urso-neve', -1.6, 0], ['urso-neve', 1.7, 0.7]] },
+    { at: [-24, 409], foes: [['urso-neve', 0, 0], ['cervo-neve', -2.7, 1.4], ['cervo-neve', 2.7, 1.2], ['glacial', 0, 3]] },
+  ] },
+  // Os que juraram vigiar e não ouviram o sino. Levantam em ordem de batalha, com um druida cantando atrás.
+  { id: 'vigilia', level: [24, 28], every: 42, life: 4.6, harm: 3.3, gain: 1.9, packs: [
+    { at: [-160, 220], foes: [['bruto', 0, 0], ['lanceiro', -2.1, 1], ['lanceiro', 2.1, 1], ['guerreiro', -1, -2], ['guerreiro', 1.2, -2]] },
+    { at: [-179, 226], foes: [['guerreiro', 0, 0], ['guerreiro', -1.9, 0.6], ['guerreiro', 1.9, 0.6], ['lanceiro', -1, 2.4], ['lanceiro', 1, 2.4], ['druida', 0, -3]] },
+    { at: [-183, 246], foes: [['bruto', -1.5, 0], ['bruto', 1.5, 0], ['lanceiro', 0, 2.4], ['druida', 0.2, -3]] },
+    { at: [-162, 248], foes: [['bruto', 0, 0], ['guerreiro', -2.2, 0.4], ['guerreiro', 2.2, 0.4], ['lanceiro', -1.2, 2.5], ['lanceiro', 1.2, 2.5], ['guerreiro', 0, -2.2]] },
+  ] },
+  // As que aprenderam a andar em duas pernas. É o último lugar de caça, e o que mais rende: nenhuma delas é pequena.
+  { id: 'coracao', level: [26, 30], every: 40, life: 2.2, harm: 1.75, gain: 1.9, packs: [
+    { at: [-146, 163], foes: [['andarilho', -1.7, 0], ['andarilho', 1.7, 0.6]] },
+    { at: [-160, 155], foes: [['anciao', 0, 0], ['andarilho', -3, 1.2]] },
+    { at: [-174, 168], foes: [['andarilho', 0, 0], ['andarilho', -2.8, 1.4], ['andarilho', 2.8, 1.2]] },
+    { at: [-156, 180], foes: [['anciao', 0, -0.6], ['andarilho', 3, 0.8], ['druida', -1.4, 2.6]] },
   ] }],
   camps: [
     { id: 'estrada', at: [2.4, 2.8], wake: 4.6, foes: [['guerreiro', -1, 0.2], ['guerreiro', -2.4, 1.2]] },
@@ -167,14 +289,31 @@ export const BOSQUE: LandDef = {
     { id: 'vila-praca', at: [96.6, 275.4], wake: 7.6, foes: [['guerreiro', -1.6, 0], ['lanceiro', 1.2, 1.4], ['guerreiro', 1.6, -1], ['lanceiro', -0.8, 2.6]] },
     { id: 'vila-beco', at: [118.4, 258.4], wake: 5.6, foes: [['bruto', 0, 0], ['guerreiro', -2, 0.8], ['lanceiro', 1.8, -0.6]] },
     { id: 'vila-sul', at: [95.6, 298], foes: [['bruto', -1.4, 0], ['guerreiro', 1.4, 0.6], ['guerreiro', 0, 2.2], ['lanceiro', 0.2, -2.2]] },
+    { id: 'subida', at: [112, 358], foes: [['glacial', -1.4, -0.6], ['glacial', -2.6, 1], ['glacial', 1.6, 1.4]] },
+    { id: 'curva-branca', at: [120.6, 384], foes: [['lanceiro', -1.4, 0], ['cervo-neve', 1.2, 1], ['guerreiro', 0, -2]] },
+    { id: 'oeste-branco', at: [-84, 377], foes: [['urso-neve', 0, 0], ['glacial', -2.6, 1.2], ['glacial', 2.4, 1.4]] },
+    { id: 'esquecida', at: [-126, 308], wake: 7, foes: [['bruto', 0, 0], ['lanceiro', -2.2, 1], ['lanceiro', 2.2, 1], ['guerreiro', 0, 2.4]] },
+    { id: 'corda', at: [-128, 112.6], foes: [['guerreiro', -1.4, 0], ['lanceiro', 1.4, 0.8], ['guerreiro', 0.2, -2]] },
     { id: 'torta', at: [-6, 172], foes: [['lanceiro', -1.6, 0], ['guerreiro', 1.6, 0.6], ['guerreiro', 0, 2.4]] },
   ],
   wood(u, v) {
     const patch = haze(u * 0.045, v * 0.045, 3) * 0.7 + haze(u * 0.12, v * 0.12, 5) * 0.3;
     // Entre os dois riachos, a leste, é campo aberto: trigo e vento.
     const field = Math.max(0, 1 - Math.hypot((u - 38) / 44, (v - 106) / 27) ** 3), deep = Math.max(0, 1 - Math.hypot((u + 80) / 60, (v - 170) / 60) ** 2);
-    return (patch - 0.18) * 1.15 * (1 - field) + 0.4 * deep;
+    // A neve é aberta: os pinheiros ficam na beira dela. E nos túmulos quase nada quis nascer.
+    const open = v > 372 ? Math.max(0, 1 - Math.abs(u - 4) / 66) : u < -150 && v > 206 && v < 260 ? 1 : 0;
+    return ((patch - 0.18) * 1.15 * (1 - field) + 0.4 * deep) * (1 - 0.72 * open);
   },
-  bare: (u, v) => Math.hypot((u - VILLAGE.at[0]) / 1.35, v - VILLAGE.at[1]) < 17 || FIELDS.some(([a, b, w, d]) => Math.abs(u - a) < w / 2 + 0.6 && Math.abs(v - b) < d / 2 + 1.6) || LEAVINGS.some(([, a, b, , r]) => Math.hypot(u - a, v - b) < r + 0.9) || Math.hypot(u - TEMPLE.at[0], v - TEMPLE.at[1]) < TEMPLE.r + 2.2,
+  bare: (u, v) => Math.hypot(u - REFUGE.at[0], v - REFUGE.at[1]) < REFUGE.r + 1.6 || (Math.abs(u - PASS.stairs[0]) < 5.4 && v > PASS.stairs[1] - 9 && v < PASS.stairs[1] + 3) || Math.hypot((u - VILLAGE.at[0]) / 1.35, v - VILLAGE.at[1]) < 17 || FIELDS.some(([a, b, w, d]) => Math.abs(u - a) < w / 2 + 0.6 && Math.abs(v - b) < d / 2 + 1.6) || LEAVINGS.some(([, a, b, , r]) => Math.hypot(u - a, v - b) < r + 0.9) || Math.hypot(u - TEMPLE.at[0], v - TEMPLE.at[1]) < TEMPLE.r + 2.2,
 };
 export const bosqueLand = new Land(BOSQUE);
+
+/** As partes desta terra que têm nome, ar e música próprios. */
+export type Region = 'bosque' | 'vila' | 'passo' | 'refugio';
+export function regionAt(x: number, z: number): Region {
+  const { u, v } = bosqueLand.from(x, z), off = ([a, b]: readonly [number, number]) => Math.hypot(u - a, v - b);
+  return off(REFUGE.at) < 24 ? 'refugio' : snow(u, v) > 0 ? 'passo' : off(VILLAGE.at) < 60 ? 'vila' : 'bosque';
+}
+/** Onde se chega em cada uma, quando não se vem andando; e se de costas para quem olha a tela. */
+const ARRIVE: Readonly<Record<Region, readonly [u: number, v: number, away: boolean]>> = { bosque: [17.4, 4.6, false], vila: [103, 257, false], passo: [113, 361, false], refugio: [REFUGE.at[0], REFUGE.at[1] + REFUGE.r + 1.6, true] };
+export const arrival = (r: Region): { x: number; z: number; heading: number } => { const [u, v, away] = ARRIVE[r]; return { ...bosqueLand.at(u, v), heading: Math.PI / 4 + (away ? Math.PI : 0) }; };

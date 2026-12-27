@@ -1,5 +1,5 @@
 /**
- * Os dez guardiões da Torre de Babel. São o mesmo humanoide e os mesmos golpes da valquíria, com outro corpo, outra roupa e outra arma.
+ * Os dez guardiões da Torre de Babel e os três que guardam a terra. São o mesmo humanoide e os mesmos golpes da valquíria, com outro corpo, outra roupa e outra arma.
  * Só um aparece por vez, então todos usam os mesmos nove materiais, e quem entra em cena os pinta com a sua paleta (`guardPaint`).
  */
 import { type BufferGeometry, ConeGeometry, CylinderGeometry, ExtrudeGeometry, Group, LatheGeometry, OctahedronGeometry, PointLight, Shape, TorusGeometry, Vector2, Vector3 } from 'three';
@@ -317,6 +317,71 @@ const BODIES: Readonly<Record<string, Body>> = {
       const c = crescent(curve([0.0, 1.28], [0.22, 1.2], [0.44, 0.86], [0.56, 0.36]), curve([0.02, 1.42], [0.36, 1.36], [0.62, 0.96], [0.56, 0.36]), 0.08, 18, 0.5), d = crescent(curve([0.0, 1.28], [-0.14, 1.2], [-0.26, 1.02], [-0.32, 0.74]), curve([0.0, 1.42], [-0.24, 1.34], [-0.4, 1.06], [-0.32, 0.74]), 0.07, 12, 0.5);
       return { body: [c.body, d.body, bare(new CylinderGeometry(0.1, 0.1, 0.12, 12).rotateX(Math.PI / 2).translate(0, 1.3, 0)), bare(box(0.2, 0.86, 0, 0.42, 0.035, 0.035))], edge: [c.edge, d.edge, bare(gem(0, 1.52, 0, 0.07, 1.8))], shaft: [-0.98, 1.26, 0.03, 0.03], rings: [[0.5, 0.048], [-0.4, 0.044], [-0.92, 0.05]], heel: [0.1, 0.9], tip: [0.6, 0.8] };
     },
+  },
+  // Os três da terra. Um chapéu de palha furado, camisa de remendo e palha saindo por toda costura.
+  espantalho: {
+    bulk: 0.86, arms: 'guarda-pano', chest: 'guarda-pano', glow: 0.1,
+    paint: { 'guarda-pele': '#c9a566', 'guarda-pano': '#8a5638', 'guarda-barra': '#d8b25c', 'guarda-malha': '#5d4632', 'guarda-placa': '#d9b863', 'guarda-friso': '#f0d58a', 'guarda-cabelo': '#c79a48', 'guarda-olho': '#ff9d3a', 'guarda-cabo': '#7a5a3a' },
+    wear(t) {
+      t.skirt('guarda-pano', 0.03, 0.8, { lift: 0.002, gap: 0.09, flare: 0.8 });
+      t.band({ material: 'guarda-placa', center: v(0, 1.03, 0), normal: up, width: 0.045, lift: 0.024, reach: 0.34 });
+      // O chapéu: aba larga, caída de um lado, e a copa amassada.
+      t.rigid(H, 'guarda-placa', new ConeGeometry(0.36, 0.1, 18, 1, true).deleteAttribute('uv').rotateZ(0.12).translate(0, 1.81, -0.01) as BufferGeometry, tube(0.1, 0.135, 0.17).rotateZ(0.1).translate(0.01, 1.9, -0.02));
+      t.rigid(H, 'guarda-friso', torus(0.134, 0.016).rotateX(Math.PI / 2).rotateZ(0.12).translate(0, 1.84, -0.015));
+      eyes(t, 1.69, 0.114, 0.046, 0.05);
+      t.rigid(H, 'guarda-cabo', ...[-2, -1, 0, 1, 2].map((i) => box(i * 0.026, 1.6 - 0.006 * Math.abs(i), 0.122 - 0.004 * i * i, 0.007, 0.036, 0.012)));
+      const straw = (x: number, y: number, z: number, wx: number, wy: number, wz: number, n: number, long: number) => Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return feather(v(x, y, z), v(wx + 0.5 * Math.sin(a), wy + 0.5 * Math.cos(a), wz + 0.4 * Math.sin(a * 2)), out, long * (0.75 + 0.35 * Math.abs(Math.sin(i * 7.3))), 0.028, 0.01); });
+      t.rigid(CHEST, 'guarda-placa', ...straw(0, 1.46, 0.02, 0, 0.35, 0.2, 9, 0.2));
+      both((s, side) => { const b = t.joint(`DEF-hand${side}`), a = t.joint(`DEF-upper_arm${side}`); t.rigid(`DEF-forearm${side}`, 'guarda-placa', ...straw(b.x - s * 0.03, b.y, b.z, s, 0, 0, 7, 0.24)); t.rigid(`DEF-upper_arm${side}`, 'guarda-placa', ...straw(a.x, a.y + 0.03, a.z, s * 0.5, 0.7, 0, 6, 0.2)); });
+      for (const [x, y, w, h] of [[0.08, 1.2, 0.11, 0.1], [-0.1, 1.34, 0.09, 0.09]] as const) t.rigid(CHEST, 'guarda-barra', box(x, y, 0.15, w, h, 0.014).rotateZ(0.12));
+    },
+    carry: { grip: [-0.36, 1.12, 0.16], way: [-0.08, 1, 0.04], edge: [1, 0, 0], free: [0.32, 0.96, 0.12] },
+    // O forcado do celeiro.
+    weapon: () => {
+      const prong = (x: number, lean: number) => bare(new ConeGeometry(0.034, 0.72, 5).rotateZ(lean).translate(x, 1.4, 0));
+      return { body: [bare(box(0, 1.02, 0, 0.5, 0.06, 0.06)), ...[-0.24, -0.08, 0.08, 0.24].map((x) => bare(box(x, 1.09, 0, 0.045, 0.14, 0.045)))], edge: [prong(-0.25, 0.05), prong(-0.085, 0.015), prong(0.085, -0.015), prong(0.25, -0.05)], shaft: [-1, 0.98, 0.026, 0.03], rings: [[0.84, 0.045], [-0.9, 0.04]], heel: [0, 0.5], tip: [0, 1.72] };
+    },
+  },
+  // Lenço na cabeça, avental até o pé, mangas arregaçadas e a trouxa molhada nas costas.
+  lavadeira: {
+    bulk: 0.98, arms: 'guarda-pele', cape: cape(1.75, 1.5, 0.05, 0.12), glow: 0.16,
+    paint: { 'guarda-pele': '#a9bcc6', 'guarda-pano': '#4d6f94', 'guarda-barra': '#e4eef2', 'guarda-malha': '#5b7489', 'guarda-placa': '#d5e4ea', 'guarda-friso': '#ffffff', 'guarda-cabelo': '#3d5468', 'guarda-olho': '#9fe8ff', 'guarda-cabo': '#8c7458' },
+    wear(t) {
+      robe(t, 1.95, { gap: 0.09, flare: 0.8 });
+      // O avental, claro, por cima de tudo.
+      for (const [y, w] of [[0.9, 0.24], [0.66, 0.29], [0.42, 0.33]] as const) t.rigid(HIPS, 'guarda-placa', box(0, y, 0.215 + (0.9 - y) * 0.12, w, 0.24, 0.016));
+      t.rigid(HIPS, 'guarda-barra', box(0, 0.3, 0.29, 0.35, 0.03, 0.02));
+      hood(t, 'guarda-pano', 0.14);
+      t.rigid(H, 'guarda-barra', torus(0.128, 0.016, 18).rotateX(1.35).translate(0, 1.76, 0.012));
+      eyes(t, 1.69, 0.112, 0.044, 0.028);
+      both((_s, side) => { const a = t.joint(`DEF-upper_arm${side}`), b = t.joint(`DEF-forearm${side}`); t.rigid(`DEF-upper_arm${side}`, 'guarda-barra', torus(0.072, 0.024, 14).rotateY(Math.PI / 2).translate(a.x + (b.x - a.x) * 0.86, a.y, a.z)); });
+      t.rigid(CHEST, 'guarda-placa', ball(0, 1.36, -0.24, 0.23, 0.2, 0.16), ball(0.12, 1.5, -0.2, 0.13, 0.11, 0.11), ball(-0.13, 1.47, -0.22, 0.12, 0.1, 0.1));
+    },
+    carry: { grip: [-0.34, 1.08, 0.18], way: [-0.1, 1, 0.08], edge: [1, 0, 0.1], free: [0.26, 1.12, 0.26] },
+    // O batedor de roupa: um cabo comprido e uma pá gasta de um lado.
+    weapon: () => ({ body: [bare(box(0, 1.16, 0, 0.36, 0.72, 0.07)), bare(box(0, 0.78, 0, 0.2, 0.1, 0.075))], edge: [bare(box(0.19, 1.16, 0, 0.03, 0.72, 0.05)), bare(box(-0.19, 1.16, 0, 0.03, 0.72, 0.05)), bare(box(0, 1.53, 0, 0.36, 0.03, 0.05))], shaft: [-1, 0.8, 0.03, 0.03], rings: [[0.72, 0.05], [-0.9, 0.042]], heel: [0.1, 0.6], tip: [0.12, 1.55] }),
+  },
+  // Casaco de pele em cima de casaco de pele, a bolsa cheia e brasas dos outros acesas no peito.
+  cobrador: {
+    bulk: 1.34, arms: 'guarda-cabelo', chest: 'guarda-cabelo', cape: cape(1.45, 1.8, 0.1, 0.1), glow: 0.08,
+    paint: { 'guarda-pele': '#8fa6c4', 'guarda-pano': '#3c4a6b', 'guarda-barra': '#dfe9f7', 'guarda-malha': '#4a5878', 'guarda-placa': '#a7b9d6', 'guarda-friso': '#ffd08a', 'guarda-cabelo': '#7f90b2', 'guarda-olho': '#ff9a4a', 'guarda-cabo': '#6b5a4c' },
+    wear(t) {
+      robe(t, 1.6, { gap: 0.12, flare: 1.1 });
+      hood(t, 'guarda-pano', 0.155);
+      // A gola de pelo, em tufos.
+      t.rigid(CHEST, 'guarda-barra', ...Array.from({ length: 15 }, (_, i) => { const a = (i / 15) * Math.PI * 2; return feather(v(Math.sin(a) * 0.19, 1.48, Math.cos(a) * 0.15), v(Math.sin(a), 0.1 + 0.2 * Math.sin(i * 5), Math.cos(a)), up, 0.2, 0.09, 0.03); }));
+      eyes(t, 1.7, 0.128, 0.04, 0.026);
+      t.rigid(H, 'guarda-cabelo', ...[-1, 0, 1].flatMap((c) => [0, 1, 2].map((r) => box(c * 0.05, 1.58 - r * 0.065, 0.13 - 0.01 * Math.abs(c), 0.05, 0.07, 0.04))));
+      pauldrons(t, 0.19, 0.05, [1.1, 0.8, 1.1]);
+      // O calor que ele cobrou: três frascos acesos, presos no peito, e a bolsa no cinto.
+      for (const [x, y] of [[-0.12, 1.26], [0, 1.2], [0.12, 1.26]] as const) { t.rigid(CHEST, 'guarda-friso', torus(0.036, 0.009, 10).translate(x, y + 0.05, 0.19)); t.rigid(CHEST, 'guarda-olho', ball(x, y, 0.19, 0.036, 0.046, 0.03)); }
+      t.rigid(HIPS, 'guarda-placa', ball(0.2, 0.9, 0.14, 0.11, 0.13, 0.09));
+      t.rigid(HIPS, 'guarda-friso', torus(0.055, 0.014, 12).rotateX(1.4).translate(0.2, 1.01, 0.14));
+      bracers(t);
+    },
+    carry: { grip: [-0.38, 1.12, 0.18], way: [-0.1, 1, 0.06], edge: [1, 0, 0], free: [0.34, 1, 0.14] },
+    // A cancela do pedágio, arrancada do lugar: listras claras e escuras, e um contrapeso de pedra na ponta.
+    weapon: () => ({ body: [...[0.2, 0.56, 0.92, 1.28].map((y) => bare(box(0, y, 0, 0.15, 0.18, 0.12))), bare(box(0, 1.62, 0, 0.42, 0.3, 0.28))], edge: [...[0.38, 0.74, 1.1, 1.44].map((y) => bare(box(0, y, 0, 0.13, 0.18, 0.1))), bare(box(0, 1.79, 0, 0.36, 0.05, 0.24))], shaft: [-1, 0.14, 0.036, 0.034], rings: [[0.08, 0.06], [-0.9, 0.05]], heel: [0.05, 0.4], tip: [0.16, 1.75] }),
   },
 };
 export const GUARD_IDS = Object.keys(BODIES);

@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { CHESTS, freshJourney, openChest, restoreJourney } from '../../src/game/journey';
 import { keepIn, keepNear, type Place, type Spot, fromCenter } from '../../src/game/place';
 import { layPlace } from '../../src/game/realms/common';
-import { LAYOUT as HAVEN } from '../../src/game/realms/refugio';
+import { LAYOUT as HAVEN } from '../../src/game/realms/bosque';
+import { bosqueLand } from '../../src/world/bosque';
 import { ROOM_LAYOUTS } from '../../src/game/realms/salas';
-import { LAYOUT as VILA } from '../../src/game/realms/vila';
+import { STREET as VILA } from '../street';
 import { Fight, HERO } from '../../src/game/rules';
 
 const STILL = { x: 0, z: 0 }, R = HERO.radius;
@@ -34,8 +35,8 @@ describe('salas', () => {
     }
   });
   it('as portas de fora ficam ao alcance, e a da vila não acorda a emboscada', () => {
-    const haven = layPlace(HAVEN), vila = layPlace(VILA), door = vila.doors![0]!;
-    expect(near(reach(haven.start, haven, true), haven.doors![0]!)).toBeLessThan(0.8);
+    const land = layPlace(HAVEN), vila = layPlace(VILA), door = vila.doors![0]!, church = land.doors!.find((d) => d.to === 'capela')!, at = bosqueLand.stand(church, 0.36);
+    expect(Math.hypot(at.x - church.x, at.z - church.z)).toBeLessThan(0.8);
     expect(near(reach(vila.start, vila, false), door)).toBeLessThan(0.8);
     expect(Math.hypot(door.x - vila.ambush.x, door.z - vila.ambush.z)).toBeGreaterThan(vila.ambush.wake + 1.5);
   });
@@ -53,7 +54,7 @@ describe('salas', () => {
     f.update(1 / 60, { ...STILL, talk: true });
     expect(f.events).toContainEqual({ type: 'porta', to: 'fora' });
     f.comeOut();
-    expect([f.stage, f.place.id, f.ambushed]).toEqual(['caminho', 'vila', false]);
+    expect([f.stage, f.place.id, f.ambushed]).toEqual(['caminho', 'rua', false]);
     expect(f.drops).toEqual([drop]);
     expect(f.hero.x).toBeCloseTo(door.x);
     expect(f.hero.life).toBeGreaterThanOrEqual(61);

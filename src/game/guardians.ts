@@ -1,5 +1,5 @@
 /**
- * Os chefes, só em números: a valquíria e os dez guardiões da Torre de Babel. Todos obedecem às mesmas regras e aos mesmos tempos de
+ * Os chefes, só em números: os três que guardam a terra, a valquíria e os dez guardiões da Torre de Babel. Todos obedecem às mesmas regras e aos mesmos tempos de
  * golpe (`BOSS`); o que muda é o tamanho, o ritmo, o que preferem fazer e o desenho que marcam no chão.
  */
 import type { Loot } from './journey';
@@ -76,3 +76,11 @@ export const TOWER_GUARDS: readonly Guardian[] = [
   { ...base, id: 'rainha', name: 'A Rainha sem Língua', line: 'a corte inteira fala por ela', size: 0.94, life: 31500, speed: 1.1, rest: 0.82, poise: 2400, pace: [1.13, 1.3], near: [0.54, 0.26], far: 0.5, back: 0.6, element: 'rubi', calls: ['corte', 'muralha', 'cruz'], every: 9, court: ['guerreiro', 'lanceiro', 'guerreiro'], spoils: spoils(9) },
   { ...base, id: 'arquiteto', name: 'O Primeiro Arquiteto', line: 'todas as línguas eram uma. era a dele.', size: 1.16, life: 42000, harm: 1.1, speed: 1.1, rest: 0.7, poise: 3000, pace: [1.14, 1.36], near: [0.44, 0.32], far: 0.5, back: 0.7, hop: 5, lanes: 3, element: 'luz', calls: ['espiral', 'anel', 'grade', 'muralha', 'rastro'], every: 7.5, spoils: spoils(10, 3) },
 ];
+
+const spoil = (coins: number, sparks: number, loot: Loot, count: number) => ({ coins, sparks, loot, count }) as const;
+/** Os que guardam a terra, um em cada arena dela: quem ficou cuidando do que não era para ser guardado. */
+export const LAND_GUARDS = {
+  espantalho: { ...base, id: 'espantalho', name: 'O Espantalho', line: 'a família morreu. ninguém o avisou.', size: 0.9, life: 9800, harm: 1.6, speed: 0.95, turn: 1, rest: 1.05, poise: 1100, pace: [1, 1.16], near: [0.6, 0.26], far: 0.4, back: 0.35, hop: 3.4, element: 'areia', calls: ['chuva', 'corte'], every: 11, court: ['guerreiro', 'guerreiro'], spoils: spoil(320, 700, 'brasa', 2) },
+  lavadeira: { ...base, id: 'lavadeira', name: 'A Lavadeira', line: 'quarenta anos, e a mancha não sai', size: 0.86, life: 25000, harm: 2.6, speed: 1.15, turn: 1.1, rest: 0.88, poise: 1500, pace: [1.08, 1.24], near: [0.5, 0.34], far: 0.55, back: 0.5, hop: 1.6, element: 'agua', calls: ['muralha', 'rastro'], every: 10, spoils: spoil(620, 1500, 'gota', 2) },
+  cobrador: { ...base, id: 'cobrador', name: 'O Cobrador', line: 'todo mundo paga. ele cobra em calor.', size: 1.08, life: 46000, harm: 4.1, speed: 0.98, turn: 0.95, rest: 0.85, poise: 2100, pace: [1.06, 1.24], near: [0.62, 0.22], far: 0.5, back: 0.55, hop: 4.6, element: 'gelo', calls: ['cruz', 'anel'], every: 9.5, spoils: spoil(980, 2800, 'geada', 3) },
+} as const satisfies Readonly<Record<string, Guardian>>;

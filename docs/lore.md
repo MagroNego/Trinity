@@ -47,9 +47,17 @@ Os **caídos** são soldados de outras dinastias que vieram buscar esses dons. N
 - **Druidas.** O coro que, no fim do outono, cantava até a mata dormir, e só parava com a última folha no chão. Esperaram vinte anos por ela. Quando enfim
   caiu, já não sabiam parar. Cada um leva uma semente na boca, para não perder o tom.
 - **Árvores despertas.** De tanto ouvir cantiga sem poder dormir, aprenderam a andar. A única que dorme é a pelada, e é em volta dela que o coro canta.
+- **As que andam.** Cansaram de esperar o coro acabar e foram embora a pé. As mais novas correm; as mais velhas não correm, e também não erram.
 - **O Dragão de Adamantita.** Dormiu tanto encostado na pedra que a pedra cresceu nele. Os mineiros cavaram três anos atrás do outono, seguindo a raiz, e o veio que
   achavam ser ferro era o dorso dele. Venderam lascas a Bastião e foram embora sem saber. **Os bichos do veio** beberam da água que passa por ali.
 - **Os da Várzea** apanham chuva há nove anos, e algumas gotas desistiram no meio do pelo. **Os do Passo** aprenderam a não entregar o calor que têm.
+
+## Os donos das arenas
+
+- **O Espantalho.** Firmina o vestiu há vinte anos. A família que ele guardava morreu, e ninguém avisou. Está no Templo Caído, espantando o que chega perto.
+- **A Lavadeira.** Tia de Firmina. Lavava para a vila inteira, no Portão do Sul, e nunca deixou o tanque. Há uma mancha que não sai, e não é de lama.
+- **O Cobrador.** Cobrava o pedágio do Passo em calor. O pai de Celeste pagou por ela com o das mãos.
+- **A Vigília.** Trinta homens que juraram vigiar até o sino tocar. Tobias era um deles, e é ele quem toca. Não ouviram.
 
 ## A valquíria
 

@@ -11,7 +11,7 @@ import { TINY } from '../../models/diorama';
 import { Cells, clamp, GOLD, mix, MOONLIGHT, NIGHT, PALE, rgb } from './cells';
 import { el } from './dom';
 
-const WHAT: Readonly<Record<MarkKind, string>> = { vila: 'vila', torre: 'lojas, igreja e torre', masmorra: 'masmorra', moinho: 'moinho', templo: 'ruína', lago: 'lago', pouso: 'fogueira', ponte: 'ponte', vau: 'vau', arvore: 'segredo', saida: 'passagem', dom: 'segredo', ronda: 'lugar de caça' };
+const WHAT: Readonly<Record<MarkKind, string>> = { vila: 'vila', torre: 'lojas, igreja e torre', masmorra: 'masmorra', moinho: 'moinho', templo: 'ruína', lago: 'lago', pouso: 'fogueira', ponte: 'ponte', vau: 'vau', arvore: 'segredo', saida: 'escadaria', dom: 'segredo', ronda: 'lugar de caça' };
 /** Quem diz o nome primeiro quando não cabem todos, e a partir de que aproximação cada tipo o diz. */
 const LOUD: Readonly<Record<MarkKind, number>> = { torre: 0, vila: 0, masmorra: 0, saida: 0, moinho: 0, ronda: 0, arvore: 0, lago: 1.5, templo: 1.5, dom: 1.2, pouso: 1.9, ponte: 9, vau: 9 };
 /** A altura de cada desenho, em unidades da maquete: o nome fica embaixo dele, e o mouse acha o meio. */

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { layPlace } from '../../src/game/realms/common';
 import { LAYOUT } from '../../src/game/realms/bosque';
 import { calm, Fight, FOES, type GameEvent, HERO, ROUND } from '../../src/game/rules';
+import { PRIZES } from '../../src/game/journey';
 import { bosqueLand as land } from '../../src/world/bosque';
 
 const STEP = 1 / 60, STILL = { x: 0, z: 0 }, place = layPlace(LAYOUT), round = land.rounds[0]!, [first, , third] = round.packs as [typeof round.packs[0], typeof round.packs[0], typeof round.packs[0]];
@@ -27,12 +28,13 @@ describe('lugar de caça', () => {
     expect([f.foes.every(calm), f.fighting, f.stage]).toEqual([true, false, 'caminho']);
   });
   it('em todos, cada um nasce em chão livre, os grupos não se veem uns aos outros, e o nível sobe de um para o outro', () => {
+    // Dois lugares podem servir ao mesmo nível: o que não pode é a lista voltar atrás.
     let before = 0;
     for (const r of land.rounds) {
       for (const p of r.packs) for (const [kind, dx, dz] of p.foes) { const at = { x: p.x + dx, z: p.z + dz }, to = land.stand(at, FOES[kind].radius); expect(Math.hypot(to.x - at.x, to.z - at.z), `${p.id} ${kind}`).toBeLessThan(0.02); }
       r.packs.forEach((a, i) => r.packs.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.z - b.z), `${a.id} e ${b.id}`).toBeGreaterThan(9)));
       expect(r.level[0], r.id).toBeGreaterThanOrEqual(before);
-      before = r.level[1];
+      before = r.level[0];
       expect(land.mark(r.id).kind).toBe('ronda');
     }
   });
@@ -76,7 +78,7 @@ describe('lugar de caça', () => {
     const f = near();
     for (let i = 0; i < 9; i++) { slay(f, first.id); (f as unknown as { fallen: Map<string, number> }).fallen.clear(); run(f, 1); }
     expect(f.drops.length).toBeLessThanOrEqual(ROUND.drops);
-    const far = land.mark('saida-refugio');
+    const far = land.mark('refugio');
     Object.assign(f.hero, { x: far.x, z: far.z });
     const seen = run(f, 1.7);
     expect(f.foes).toEqual([]);
@@ -93,29 +95,51 @@ describe('lugar de caça', () => {
     expect(f.stage).toBe('caminho');
     void third;
   });
-  it('vencido o templo e aberta a passagem, os grupos seguem voltando, e o resto do Bosque também acorda', () => {
+  it('vencida, a arena se cala: não fecha de novo, a estrada segue, e os grupos continuam voltando', () => {
     const f = near();
     (f as unknown as { leave(): void }).leave();
-    expect([f.stage, f.passage]).toEqual(['passagem', 'nova']);
+    expect([f.stage, [...f.won]]).toEqual(['caminho', ['templo']]);
+    expect(f.events).toContainEqual({ type: 'dominio', field: 'templo', x: place.arena.x, z: place.arena.z });
     slay(f, first.id);
     run(f, round.every + 1.5);
     expect(of(f, first.id).length).toBe(first.foes.length);
-    // Um grupo da estrada: acorda, e quando cai a passagem continua aberta, sem a arena fechar de novo.
-    const camp = land.camps.find((c) => c.id === 'curva')!;
     f.foes = [];
-    Object.assign(f.hero, { x: camp.x, z: camp.z });
-    run(f, 0.2);
-    expect([f.stage, f.passage]).toEqual(['emboscada', 'aberta']);
-    f.foes = [];
-    run(f, 0.1);
-    expect(f.stage).toBe('passagem');
     Object.assign(f.hero, { x: place.arena.x + 4, z: place.arena.z });
     run(f, 0.5);
-    expect([f.closed, f.stage]).toEqual([false, 'passagem']);
+    expect([f.closed, f.stage]).toEqual([false, 'caminho']);
     // E quem cai depois disso acorda no pouso, e não na arena.
     f.wakeAt({ x: place.start.x, z: place.start.z, heading: 0 });
     f.hero.life = 0;
     expect(f.revive()).toBe(true);
-    expect([f.stage, f.hero.x]).toEqual(['passagem', place.start.x]);
+    expect([f.stage, f.hero.x]).toEqual(['caminho', place.start.x]);
+  });
+  it('a terra tem três arenas, e vale sempre a mais perto: cada uma com o chefe, a dureza e o prêmio dela', () => {
+    const fields = place.fields!, f = near();
+    expect(fields.map((p) => p.field)).toEqual(['templo', 'portao-sul', 'lago-gelado']);
+    expect(Object.keys(PRIZES).sort()).toEqual(fields.map((p) => p.field!).sort());
+    for (const p of fields) {
+      expect(p.land, p.field).toBe(place.land);
+      expect(p.boss, p.field).toBeTruthy();
+      f.foes = [];
+      f.travel(place);
+      Object.assign(f.hero, { x: p.arena.x + p.arena.r + 6, z: p.arena.z });
+      f.foes = [];
+      run(f, 0.05);
+      expect(f.place.field).toBe(p.field);
+      Object.assign(f.hero, { x: p.arena.x, z: p.arena.z });
+      run(f, 0.1);
+      expect([f.stage, f.closed], p.field).toEqual(['entrada', true]);
+    }
+  });
+  it('no Refúgio ninguém luta, e fora dele a estrada volta a ser estrada', () => {
+    const f = new Fight(place.start, 4, place), { haven } = place;
+    Object.assign(f.hero, { x: haven!.x, z: haven!.z });
+    run(f, 0.1);
+    expect(f.stage).toBe('refugio');
+    Object.assign(f.hero, { x: haven!.x + haven!.r + 3, z: haven!.z });
+    run(f, 0.1);
+    expect(f.stage).toBe('caminho');
+    for (const c of land.camps) expect(Math.hypot(c.x - haven!.x, c.z - haven!.z), c.id).toBeGreaterThan(haven!.r + c.wake + 8);
+    for (const r of land.rounds) for (const p of r.packs) expect(Math.hypot(p.x - haven!.x, p.z - haven!.z), p.id).toBeGreaterThan(haven!.r + ROUND.leash);
   });
 });

@@ -40,7 +40,7 @@ O Trinity passa a ser um jogo de mundo aberto. Este documento separa o que já e
 - **Fogueiras**: sentado numa, o mapa leva a qualquer outra em que ele já sentou. O mapa também diz, em uma frase, o que há para fazer agora.
 - **Vida**: doze bandos de corvos que levantam voo, espantalhos, feno, carroças, nichos com vela, barcos e um segundo moinho, que já estava parado antes.
 - **O tempo muda andando**: a chuva começa na mata e aperta até a vila, sem cortina.
-- **As estradas valem nos dois sentidos** até a Praça do Portal, o Passo e o Refúgio, que ainda são lugares à parte, com cortina.
+- **Tudo no mesmo chão**: o Refúgio com a torre, a mata, a vila, o Portão do Sul e o Passo. Anda-se de um ao outro sem cortina, e o tempo muda no caminho: outono, chuva, neve.
 - **Inimigos com sangue frio** (`tier.nerve`): no Bosque, nas masmorras e torre acima, revidam depois de menos cortes e descansam menos. Às vezes
   seguram a arma no alto e, solto o golpe, saltam até 2,6 m a mais atrás de quem fugiu cedo. O sinal de aparar só acende na hora certa.
 - **Casa e moinho se desfazem** em letras quando ficam entre a câmera e ele, e voltam quando ele sai.
@@ -55,6 +55,4 @@ O Trinity passa a ser um jogo de mundo aberto. Este documento separa o que já e
 
 | Fatia | O que entrega |
 |---|---|
-| 2. Praça do Portal e Passo no mesmo chão | Da chuva à neve sem cortina |
-| 3. Refúgio e torre no mundo | A torre de verdade no horizonte do mapa, a praça em volta dela |
 | 4. Engine | Mais letra por tela onde couber, nível de detalhe por distância e por zoom, medição contínua |

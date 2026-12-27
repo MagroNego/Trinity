@@ -26,7 +26,7 @@ export const freshTally = (): Tally => ({ time: 0, hits: 0, best: 0, hurt: 0, ev
 /** Nota de uma partida: conta o dano que levou e quantas vezes caiu. */
 export function rank({ hurt, falls }: Pick<Tally, 'hurt' | 'falls'>): 'S' | 'A' | 'B' | 'C' { const d = hurt + falls * 90; return d <= 30 ? 'S' : d <= 100 ? 'A' : d <= 220 ? 'B' : 'C'; }
 
-const ENTER: Readonly<Record<Door['to'], string>> = { capela: 'entrar na igreja', casa: 'entrar na casa', mina: 'entrar na mina', cisterna: 'descer à cisterna', pomar: 'subir pela corda', fora: 'sair', vila: 'seguir para a Praça do Portal', refugio: 'seguir para o Refúgio', bosque: 'voltar ao Bosque' };
+const ENTER: Readonly<Record<Door['to'], string>> = { capela: 'entrar na igreja', casa: 'entrar na casa', mina: 'entrar na mina', cisterna: 'descer à cisterna', pomar: 'subir pela corda', fora: 'sair', lua: 'subir a escadaria', passo: 'descer ao Passo' };
 /** As skills da tecla de combinar, e a tecla de que cada uma é a outra metade. Na tela elas ficam em cima, menores. */
 const SHIFTED: Readonly<Partial<Record<Power, Fighting>>> = { encalco: 'ataque', caca: 'colheita', preamar: 'chute', vazante: 'aparar' };
 /** Quanto um número de crítico fica na tela. */
@@ -347,11 +347,11 @@ export class Hud {
     const key = (a: Fighting) => `<b class="golpe">${this.pad ? PAD[a][1] : keyMark(this.settings.keys[a])}</b>`;
     if (f.hero.act?.kind === 'descanso') return f.hero.act.t > 1 && f.hero.act.t < 5 ? 'ande para levantar' : '';
     if (f.place.ring) return f.since < 6 ? `suba até a porta acesa\n${key('falar')} pular a subida` : '';
-    if (f.door && !f.near) return `${key('falar')} ${ENTER[f.door.to]}`;
+    if (f.door && !f.near) return f.door.after && !f.won.has(f.door.after) ? 'o gelo tapa os degraus\nquem o segura está no lago' : `${key('falar')} ${ENTER[f.door.to]}`;
     if (f.near === 'arca' || f.near?.startsWith('bau')) return this.emptied(chestAt(f.near, f.place.id)) ? 'a arca está vazia' : `${key('falar')} abrir a arca`;
     if (f.near && TOUCH[f.near]) return f.hero.act?.kind === 'coleta' || (f.near === 'arvore' && f.place.freed?.()) || (f.near === 'seco' && f.place.freed?.('chuva')) || (f.near === 'degelo' && f.place.freed?.('neve')) ? '' : `${key('falar')} ${TOUCH[f.near]}`;
     if (f.seat && !(f.stage === 'refugio' && f.near)) return `${key('falar')} sentar e descansar`;
-    if (f.stage === 'refugio') { const p = f.near ? FOLK[f.near as NeighborId] : null; return p ? `<span class="gotica quem">${p.name}</span>\n${key('falar')} ${p.ask}` : f.since > 3 && f.since < 11 && f.place.id === 'refugio' ? 'chegue perto de alguém para falar\na passagem da lua leva de volta à jornada' : ''; }
+    if (f.stage === 'refugio') { const p = f.near ? FOLK[f.near as NeighborId] : null; return p ? `<span class="gotica quem">${p.name}</span>\n${key('falar')} ${p.ask}` : f.since > 3 && f.since < 11 && f.place.haven ? 'chegue perto de alguém para falar' : ''; }
     // O que fica para trás ao passar se perde: vale avisar.
     if (((f.stage === 'passagem' && !f.place.land) || f.stage === 'vencido') && f.drops.length && f.since > 1.5) return `ainda há espólios no chão\n${key('coletar')} colher com a lanterna`;
     if (f.stage === 'caminho' && !f.ambushed && !f.woken.size && f.since >= 13 && f.since < 23) return `segure ${key('combinar')} e quatro teclas mudam:\n${key('ataque')} encalço     ${key('aparar')} vazante     ${key('chute')} preamar     ${key('colheita')} caça às bruxas\nbata sem parar para quebrar a guarda deles; as rotações estão na pausa, em Skills`;
@@ -359,6 +359,6 @@ export class Hud {
     return f.stage === 'caminho' && !f.ambushed && !f.woken.size && f.since > 4 && f.since < 13 ? `${key('ataque')} ceifa     ${key('colheita')} ${key('condensacao')} ${key('chute')} ${key('marca')} skills     ${key('combinar')} investida; segurando, corre     ${key('aparar')} aparar; segurado, guarda\nquem vai bater acende: é a hora de aparar, e o golpe seguinte é o contra-ataque\n${f.place.land ? `${key('mapa')} mapa     ` : ''}${key('lanterna')} lanterna: com quanto de lua ela bebe     as skills estão na pausa` : '';
   }
   private headline(f: Fight): string {
-    return f.stage === 'onda' && f.since < 2 ? `Onda ${f.wave + 1} de ${f.place.waves.length}` : f.stage === 'vencido' && f.since > 1.2 ? 'Andar vencido' : f.stage === 'passagem' && f.passage === 'nova' && f.since > 1 && (!f.place.land || f.since < 7) ? (f.place.climb ? 'A escada abriu' : 'A passagem abriu') : '';
+    return f.stage === 'onda' && f.since < 2 ? `Onda ${f.wave + 1} de ${f.place.waves.length}` : f.stage === 'vencido' && f.since > 1.2 ? (f.place.field ? 'A arena se cala' : 'Andar vencido') : f.stage === 'passagem' && f.passage === 'nova' && f.since > 1 && (!f.place.land || f.since < 7) ? (f.place.climb ? 'A escada abriu' : 'A passagem abriu') : '';
   }
 }

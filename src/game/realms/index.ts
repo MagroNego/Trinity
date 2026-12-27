@@ -18,14 +18,16 @@ import { bosque } from './bosque';
 import { type Air, moonGate, type Realm, REALM_MATERIALS } from './common';
 import { escada, type Stairs } from './escada';
 import { masmorra } from './masmorra';
-import { passo } from './passo';
-import { HAVEN_DEFS, refugio } from './refugio';
+import { HAVEN_DEFS } from './refugio';
 import { sala } from './salas';
 import { torre } from './torre';
-import { vila } from './vila';
+import type { Region } from '../../world/bosque';
 
 export type Chapter = 'bosque' | 'vila' | 'passo' | 'lua';
 export type RealmId = Chapter | 'refugio' | FloorId;
+/** As partes da terra: não se carregam, só se anda até elas. Todas são o mesmo lugar montado, o do Bosque. */
+export const REGIONS = ['bosque', 'vila', 'passo', 'refugio'] as const satisfies readonly Region[];
+export const isRegion = (id: string): id is Region => (REGIONS as readonly string[]).includes(id);
 /** Os capítulos, na ordem da história. */
 export const REALMS: readonly { id: Chapter; numeral: string; name: string; line: string }[] = [
   { id: 'bosque', numeral: 'I', name: 'Bosque das Folhas', line: 'O outono não acabou aqui. Alguém o prendeu.' },
@@ -78,7 +80,7 @@ export interface Worlds {
 export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 'sky' | 'fill'> & { model: Model }, home: readonly Object3D[]): Worlds {
   for (const [name, def] of Object.entries({ ...REALM_MATERIALS, ...HAVEN_DEFS, ...ROOM_MATERIALS, ...COUNTRY_MATERIALS, ...CISTERN_MATERIALS, ...ORCHARD_MATERIALS, ...LIFE_MATERIALS, ...TOWER_MATERIALS })) engine.materials.define(name, def);
   // A chefe não deixa passagem: a da arena da lua existe só para o tipo, longe de tudo.
-  const none = moonGate(engine, { x: -300, z: -300 }), makers = { bosque, vila, passo, refugio };
+  const none = moonGate(engine, { x: -300, z: -300 });
   none.object.visible = none.glow.visible = false;
   const built = new Map<RealmId, Realm>([['lua', { place: MOON, air: MOON_AIR, roots: home, gate: none, shots: [{ at: { x: MOON.arena.x, z: MOON.arena.z }, up: 1.6, zoom: 92 }, { at: { x: -2.2, z: 1.4 }, up: 1.6, zoom: 116 }], update() {} }]]);
   /** O que já estava escondido em cada lugar continua escondido na volta. */
@@ -105,16 +107,18 @@ export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 
     grade: { saturation: line(a.grade.saturation, b.grade.saturation, k), contrast: line(a.grade.contrast, b.grade.contrast, k), light: a.grade.light.map((v, i) => line(v, b.grade.light[i]!, k)) as [number, number, number], shadow: a.grade.shadow.map((v, i) => line(v, b.grade.shadow[i]!, k)) as [number, number, number] },
     shafts: a.shafts, halos: a.halos, lamp: a.lamp,
   });
-  let far = 0, seen: Air | undefined;
+  let far = '', seen: (Air | null)[] = [];
+  /** Cada vizinho muda o ar pelo tanto que está perto, um depois do outro: entre a chuva e a neve, chove e já faz frio. */
   const border = (hero: Spot) => {
-    const n = now.near?.find((m) => Math.hypot(m.at.x - hero.x, m.at.z - hero.z) < m.r), t = n ? Math.min(1, (n.r - Math.hypot(n.at.x - hero.x, n.at.z - hero.z)) / (n.r - (n.core ?? 0))) : 0, k = n ? n.most * t * t * (3 - 2 * t) : 0;
-    // O sol não sai do lugar: só a cor e a força dele mudam. Passo de 1%: menos que isso não se vê, e refaria a conta à toa.
-    // Quando o ar de lá muda, é outro objeto.
-    if (Math.abs(k - far) < 0.01 && n?.air === seen && !(k === 0 && far !== 0)) return;
-    far = k;
-    seen = n?.air;
-    breathe(n ? between(now.air, n.air, k) : now.air);
-    worlds.onBorder(n?.place ?? null, k, n && now.near ? n.air.rain : 1);
+    const all = (now.near ?? []).map((n) => { const t = n.near ? n.near(hero) : Math.min(1, Math.max(0, (n.r - Math.hypot(n.at.x - hero.x, n.at.z - hero.z)) / (n.r - (n.core ?? 0)))); return { n, k: n.most * (n.near ? t : t * t * (3 - 2 * t)) }; }).filter((o) => o.k > 0.005);
+    // O sol não sai do lugar: só a cor e a força dele mudam. Passo de 1%: menos que isso não se vê, e refaria a conta à toa. Quando o ar de lá muda, é outro objeto.
+    const key = all.map(({ n, k }) => `${n.place}${Math.round(k * 100)}`).join(), airs = all.map(({ n }) => n.air);
+    if (key === far && airs.length === seen.length && airs.every((a, i) => a === seen[i])) return;
+    far = key;
+    seen = airs;
+    breathe(all.reduce((air, { k }, i) => between(air, airs[i]!, k), now.air));
+    const best = all.reduce<(typeof all)[number] | null>((a, b) => (!a || b.k >= a.k ? b : a), null);
+    worlds.onBorder(best?.n.place ?? null, best?.k ?? 0, best ? best.n.air.rain : 1);
   };
   const rooms = new Map<RoomId, Realm>();
   let stairs: Stairs | null = null;
@@ -124,16 +128,17 @@ export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 
     for (const o of realm.roots) if (hidden.has(o)) { o.visible = hidden.get(o)!; hidden.delete(o); }
     now = realm;
     breathe(realm.air);
-    far = 0;
+    far = '';
     worlds.onAir(realm.air);
     return realm;
   };
   const worlds: Worlds = {
     get now() { return now; }, get id() { return id; },
     onAir: () => {},
-    enter(next) {
+    enter(wish) {
+      const next = isRegion(wish) ? 'bosque' : wish;
       let realm = built.get(next);
-      if (!realm) built.set(next, (realm = floorOf(next) ? torre(engine, next as FloorId) : makers[next as keyof typeof makers](engine, demo.model)));
+      if (!realm) built.set(next, (realm = floorOf(next) ? torre(engine, next as FloorId) : bosque(engine, demo.model)));
       id = next;
       realm.place.freed = (gift = next) => worlds.freed(gift);
       return show(realm);
@@ -149,7 +154,7 @@ export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 
       stairs.toward(n);
       return show(stairs);
     },
-    lend(air) { breathe(air ?? now.air); far = 0; worlds.onAir(air ?? now.air); },
+    lend(air) { breathe(air ?? now.air); far = ''; worlds.onAir(air ?? now.air); },
     onBorder: () => {},
     update(time, dt, hero) { now.update(time, dt, hero); if (now.near) border(hero); },
   };

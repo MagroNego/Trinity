@@ -34,6 +34,7 @@ describe('o diário', () => {
         else if ('bring' in g) j.bag[g.bring] += g.n;
         else if ('gift' in g) j.gifts.push(g.gift);
         else if ('reach' in g) reached(j, g.reach);
+        else if ('quiet' in g) j.found.push(`arena:${g.quiet}`);
         else j.crowned = true;
         if (p.by !== 'lua') { expect(ready(j, p), p.id).toBe(true); expect(closePage(j, p.id)).toBe(p); }
       }
@@ -50,7 +51,7 @@ describe('o diário', () => {
     reached(j, 'refugio');
     expect(turnPages(j).map((t) => [t.page.id, t.how])).toEqual([['sino', 'fecha']]);
     expect(j.coins).toBe(pageOf('sino')!.pay.coins);
-    expect(meet(j, 'firmina').map((p) => p.id)).toEqual(['galhada']);
+    expect(meet(j, 'firmina').map((p) => p.id)).toEqual(['galhada', 'espantalho']);
     expect(meet(j, 'firmina')).toEqual([]);
   });
   it('só conta quem cai no lugar pedido, e para na conta certa', () => {

@@ -202,6 +202,8 @@ export class Sound {
     this.want = { ...(AMBIENCES[place] ?? AMBIENCES['vila']!) };
     this.air(0.7);
   }
+  /** Andando, ele entrou noutra parte da mesma terra: a música é a de lá. O fundo já veio vindo, com o ar. */
+  region(place: string): void { this.tune = place; }
   /** Perto de uma divisa: o fundo do vizinho já se ouve um pouco. */
   border(place: string | null, k: number, rain = 1): void {
     const a = AMBIENCES[this.place] ?? AMBIENCES['vila']!, b = place ? AMBIENCES[place] ?? a : a;

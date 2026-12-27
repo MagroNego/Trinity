@@ -9,6 +9,7 @@ import { blowOf, BOND, DRAGON_BLOWS, FOES, isWolf, SNARE, SONG, TOUCH, type Touc
 import { type Art, ART_NAMES, artFor, ARTS, CHORD, idle } from './arts';
 import { BACK, BASIC, CRIT, EMBER, FELLED, FLASK, GUARD, HARSH, MOVES, MOVE_NAMES, type Move, POSTURE, REAPED, TIDE, YIELD, restedMoves } from './skills';
 import type { Round } from '../world/land';
+import type { Tier } from '../world/land';
 import { type Door, type FoeKind, fromCenter, keepIn, keepNear, MOON, type Place, type Spot, toWall } from './place';
 
 const TAU = Math.PI * 2;
@@ -260,7 +261,7 @@ export type GameEvent =
   | { type: 'perigo'; hazard: Hazard } | { type: 'gelo'; hazard: Hazard } | { type: 'aviso'; move: BossMove; x: number; z: number; heading: number; time: number }
   /** Ela saiu do chão: o ponto da queda já está decidido. */
   | { type: 'alvo'; x: number; z: number; radius: number; time: number }
-  | { type: 'pancada'; x: number; z: number; radius: number } | { type: 'portao'; closed: boolean } | { type: 'onda'; index: number } | { type: 'chefe' } | { type: 'pouso'; x: number; z: number } | { type: 'furia' } | { type: 'passagem'; x: number; z: number } | { type: 'travessia' } | { type: 'joelhos' } | { type: 'vitoria' };
+  | { type: 'pancada'; x: number; z: number; radius: number } | { type: 'portao'; closed: boolean } | { type: 'dominio'; field: string; x: number; z: number } | { type: 'onda'; index: number } | { type: 'chefe' } | { type: 'pouso'; x: number; z: number } | { type: 'furia' } | { type: 'passagem'; x: number; z: number } | { type: 'travessia' } | { type: 'joelhos' } | { type: 'vitoria' };
 
 /** Uma vez por passo. As ações são verdadeiras só no passo em que a tecla desce. */
 /** O vulto que o eco deixa: corta em volta quando `t` chega em `ARTS.eco.fuse`. */
@@ -320,6 +321,8 @@ export class Fight {
   stage: Stage = 'caminho';
   wave = -1;
   closed = false;
+  /** As arenas desta terra que já se calaram. Quem as guarda é a jornada. */
+  readonly won = new Set<string>();
   /** A passagem deste lugar. Numa terra aberta ela fica lá, e a vida em volta segue: os bichos voltam, os grupos esperam. `nova` é até a primeira briga depois dela. */
   passage: 'fechada' | 'nova' | 'aberta' = 'fechada';
   /** Andando solto: nada o prende numa arena, e quem espera pelo caminho pode acordar. */
@@ -445,6 +448,23 @@ export class Fight {
     this.danger(dt);
     this.story(dt);
     return dt;
+  }
+
+  /** Esta arena ainda chama quem entra nela? */
+  private get calling(): boolean { return this.passage === 'fechada' && !(this.place.field && this.won.has(this.place.field)); }
+  /** Numa terra com várias arenas, vale a mais perto. */
+  private turf(): void {
+    const { fields } = this.place, h = this.hero;
+    if (!fields) return;
+    let best = this.place, far = Infinity;
+    for (const p of fields) { const d = fromCenter(h.x, h.z, p) - p.arena.r; if (d < far) { far = d; best = p; } }
+    this.place = best;
+  }
+  /** Dentro do refúgio de uma terra ninguém luta; saindo dele, a estrada volta a ser estrada. */
+  private shelter(): void {
+    const { haven } = this.place, rest = this.stage === 'refugio';
+    if (!haven || (!rest && this.stage !== 'caminho') || this.fighting) return;
+    if (distance(this.hero, haven) < haven.r + (rest ? 0.8 : 0) !== rest) { this.enter(rest ? 'caminho' : 'refugio'); if (!rest) this.foes = this.foes.filter((f) => !f.post); }
   }
 
   /** Vai para outro lugar, com vida cheia e do começo do caminho. A lua que ele juntou vai junto. */
@@ -1602,8 +1622,8 @@ export class Fight {
 
   // --------------------------------------------------------------------------------------------------------- inimigos
 
-  private get tier() { return this.place.tier ?? { life: 1, harm: 1, gain: 1 }; }
-  private get nerve(): number { return this.place.tier?.nerve ?? 1; }
+  private get tier(): Tier { const { land, tier } = this.place, { x, z } = this.hero; return (this.closed ? null : land?.tier?.(x, z)) ?? tier ?? { life: 1, harm: 1, gain: 1 }; }
+  private get nerve(): number { return this.tier.nerve ?? 1; }
 
   /** A vida inteira de um deles, nesta terra. */
   private full(kind: FoeKind, round = 1): number { return Math.round(FOES[kind].life * this.tier.life * round * (this.nine ? HARSH.life : 1)); }
@@ -2038,6 +2058,7 @@ export class Fight {
     for (const d of this.drops) d.t += dt;
     // No fim de tudo não há mais onde apertar nada: a lanterna colhe sozinha.
     if (this.stage === 'vitoria' && this.since > 1.8) this.collect(this.drops);
+    if (this.roaming || this.stage === 'refugio') { this.turf(); this.shelter(); }
     if (this.stage === 'refugio') return;
     const h = this.hero, { arena, ambush, waves, throne, boss } = this.place, away = fromCenter(h.x, h.z, this.place);
     while (this.queue.length && this.queue[0]!.at <= this.since) {
@@ -2061,7 +2082,7 @@ export class Fight {
         this.ambushed = true;
         for (const [kind, dx, dz] of ambush.foes) this.spawn(kind, { x: ambush.x + dx, z: ambush.z + dz });
         this.enter('emboscada');
-      } else if (this.passage === 'fechada' && away < arena.r - 1.6) this.close();
+      } else if (this.calling && away < arena.r - 1.6) this.close();
       if (this.stage as Stage === 'emboscada' && this.passage === 'nova') this.passage = 'aberta';
     } else if (this.stage === 'emboscada') {
       const back: Stage = this.passage === 'fechada' ? 'caminho' : 'passagem';
@@ -2069,7 +2090,7 @@ export class Fight {
       // Numa terra aberta dá para largar a briga: de longe eles desistem, e voltam para onde estavam.
       else if (this.camp && distance(h, this.camp) > LOST && this.foes.every((f) => f.post || distance(h, f) > LOST / 2)) { this.foes = this.foes.filter((f) => f.post); this.woken.delete(this.camp.id); this.camp = null; this.enter(back); }
       // Dá para passar correndo por eles: aí eles ficam para trás.
-      else if (this.passage === 'fechada' && away < arena.r - 1.6) { this.foes = []; this.close(); }
+      else if (this.calling && away < arena.r - 1.6) { this.foes = this.foes.filter((f) => f.post); this.close(); }
     } else if (this.stage === 'entrada' && this.since > 1.3) this.start(0);
     else if (this.stage === 'onda' && clear) { h.life = Math.min(this.might.life, h.life + 0.35 * this.might.life); this.enter('pausa'); }
     else if (this.stage === 'pausa' && this.since > 2) {
@@ -2086,7 +2107,16 @@ export class Fight {
 
   /** Abre a passagem do fundo. */
   private leave(): void {
-    const { waves, throne, land } = this.place;
+    const { waves, throne, land, field, arena } = this.place;
+    // Numa terra a arena vencida se cala, e a estrada segue: não há passagem para outro lugar.
+    if (field) {
+      this.won.add(field);
+      this.wave = -1;
+      this.closed = false;
+      this.events.push({ type: 'portao', closed: false }, { type: 'dominio', field, x: arena.x, z: arena.z });
+      this.enter('caminho');
+      return;
+    }
     // Numa terra aberta a arena acabou de vez: quem cair depois acorda no pouso, e não nela.
     this.wave = land ? -1 : waves.length;
     this.closed = false;

@@ -75,9 +75,10 @@ O rumo decidido. **Só está no jogo o que diz que está.** Os números são pon
 - **Andar por ele.** Arrastar move, a roda aproxima de onde está o cursor, as setas pulam de lugar em lugar. O que não se explorou fica sob uma névoa.
 - **Pontos.** Um clique põe um, até doze; o botão direito tira. A rota sai pelas estradas, pontes e vaus (`src/world/route.ts`), com distância e tempo. `F` manda ir
   andando: ele corre até o fim, e qualquer tecla ou inimigo devolve o controle. No chão, marcas de luz levam ao próximo ponto.
-- **Teleporte.** De qualquer lugar fora de luta, até uma fogueira acesa, o Refúgio ou a Praça do Portal, se já esteve lá. A fogueira acende ao passar a 8 m dela,
+- **Teleporte.** De qualquer lugar fora de luta, até uma fogueira acesa ou o Refúgio, se já esteve lá. A fogueira acende ao passar a 8 m dela,
   e as de onde se andou antes disso contam. Até a 0.5.3 só valia sentado, e só entre fogueiras em que se tivesse sentado.
-- **Ainda não:** o Passo, a Arena da Lua e a cidade do alto não estão no mapa; o mundo é uma terra só.
+- **Um chão só.** O Refúgio, a mata, a vila, o Portão do Sul e o Passo são a mesma terra: anda-se de um ao outro sem cortina. O outono vira chuva na estrada, e a chuva vira neve na subida.
+- **Ainda à parte:** a mina, a cisterna, o Pomar Suspenso, os andares da torre, a Arena da Lua e a cidade do alto. São interiores ou lá em cima, e têm porta.
 
 ## Os lugares de caça
 
@@ -88,11 +89,17 @@ os números de cada bicho em `src/game/foes.ts`.
 | Lugar | Nível | Quem | Volta em | Só se acha ali |
 |---|---|---|---|---|
 | Clareira Insone | 1 a 4 | Guerreiros, lanceiros, um bruto | 25 s | Retalhos, pontas, placas |
+| Covil da Encosta | 3 a 6 | Só lobos, em matilhas de quatro e cinco | 28 s | |
 | Pasto das Galhadas | 4 a 7 | Cervos de brasa, e lobos atrás deles | 28 s | Pontas de galhada, brasa mansa |
 | Barranca do Musgo | 7 a 10 | Ursos de musgo; um grupo com lobos | 40 s | Couro de urso |
+| Eira dos Caídos | 8 a 12 | Guerreiros, lanceiros e brutos, em fila | 34 s | O melhor lugar para moeda, até a Vigília |
 | Várzea Afogada | 10 a 14 | Lobos, cervos e um urso, molhados | 36 s | Gota parada |
 | Mata do Coro | 14 a 18 | Druidas e as árvores que eles não deixam dormir | 40 s | Casca que anda, semente cantada |
+| Campo Branco | 16 a 20 | Lobos e cervos brancos, quatro grupos | 36 s | |
 | Veio Fundo, dentro da Mina das Raízes | 18 a 22 | Lobos e ursos que beberam da água do veio | 45 s | Lasca de adamantita, rara |
+| Toca do Urso Branco | 20 a 24 | Ursos brancos, com lobos e cervos | 44 s | Geada |
+| Vigília | 24 a 28 | Os que juraram vigiar: brutos e lanceiros em ordem, e druidas atrás | 42 s | |
+| Coração da Mata | 26 a 30 | As árvores que andam em duas pernas: andarilhos e anciões | 40 s | O lugar que mais rende centelhas no jogo |
 | Ninho, no fim do veio | 20 a 24 | O Dragão de Adamantita | 10 min | Três lascas de adamantita |
 
 - **O cervo** pasta, e só briga se esbarram nele. Cava o chão, baixa a galhada e corre em linha reta: quem sai de lado o faz bater de cabeça no que houver atrás, e
@@ -104,6 +111,8 @@ os números de cada bicho em `src/game/foes.ts`.
 - **A árvore** anda devagar, bate largo e se deixa cair com o corpo inteiro. Fica no caminho entre o herói e o druida. **O elo:** enquanto um druida do grupo vive, ela
   leva metade do dano e fere 35% a mais, e se vê um fio de seiva entre os dois. Morto o druida, as folhas caem, ela fica 1,9 s de guarda aberta, e o que sobra é a força
   dela mesma: ainda a que mais bate no Bosque. Os números estão em `BOND`, `SONG` e `SNARE` (`src/game/foes.ts`), e as provas em `tests/unit/grove.test.ts`.
+- **O andarilho de casca e o ancião da mata** são árvores que se partiram embaixo em duas pernas. Parados, são troncos de galho erguido. Acordados, varrem com o braço, que alcança quatro metros ou cinco, e
+  pisam com o corpo todo; o andarilho também corre. Não precisam de druida, mas com um cantando por perto valem as regras do elo. O corpo está em `src/models/striders.ts`.
 - **O Dragão de Adamantita** é uma serpe: as asas são os braços, e ele anda apoiado nos punhos. Tem seis cristais no corpo, cada um uma fileira de espinhos: no peito, nos dois ombros, nos dois quadris e na raiz da cauda. **Enquanto sobra um**, o corpo leva 12% do dano, e o
   golpe vai para o cristal do lado em que se está. Partido um, ele cambaleia; partido o último, cai aberto por 5 s, e daí em diante leva o dano inteiro e descansa menos. Vira-se
   devagar: quem dá a volta chega aos cristais de trás, e leva a cauda. De longe sopra ou vem correndo, e se bate de cabeça na parede perde um cristal. Os números estão em
@@ -111,9 +120,21 @@ os números de cada bicho em `src/game/foes.ts`.
 - **O que se mediu dele**, com o jogador que erra metade das esquivas e toma uma poção a cada 12 s: no nível 18 vence 6 vezes em 12; no 20, 8; no 23, 10. A luta dura de 91 a 123 s, e
   os cristais acabam perto da metade dela. A toca tem 48 por 36 m, e ele a segue inteira: só desiste de quem sai pela galeria.
 - **Molhados**, os três levam 22 de lua a cada golpe. No Passo há cervos e um urso brancos, que prendem o passo.
-- **O que se mediu**, com um jogador simulado que erra metade das esquivas, hesita e não usa poção, 15 minutos em cada lugar. No nível de entrada ele caiu 4 vezes na
-  Clareira, 10 no Pasto, 7 na Barranca, 10 na Várzea e 11 na Mata do Coro; no de saída, 0, 0, 0, 1 e 4. Na Mata do Coro isso é indo no druida primeiro. `tests/unit/hunt.test.ts` cobra que cada grupo se vença no nível de entrada, e que não
-  caia depressa demais.
+- **O que se mediu na 0.9**, com um jogador simulado que perde duas esquivas em cinco, hesita e não usa poção, 8 minutos em cada lugar, no nível de entrada: caiu nenhuma vez na Clareira, 5 no
+  Covil, 5 no Pasto, 4 na Barranca, 2 na Eira, 7 na Várzea, 4 na Mata do Coro, 5 no Campo Branco, 3 na Toca, nenhuma na Vigília e 3 no Coração da Mata. `tests/unit/hunt.test.ts` cobra que cada grupo se vença
+  no nível de entrada, e que não caia depressa demais.
+
+## Os chefes da terra
+
+Três arenas a céu aberto, cada uma com duas ondas e um dono. Entrar fecha o portão; quem sai dali vencedor não a acorda de novo.
+
+| Chefe | Onde | Vence, em 8 lutas simuladas | Dura | Prêmio |
+|---|---|---|---|---|
+| O Espantalho | Templo Caído, no outono | nível 3: 2; nível 4: 4; nível 6: 5 | 42 a 47 s | 300 moedas, 600 centelhas, Olho de botão |
+| A Lavadeira | Portão do Sul, na chuva | nível 10: 6; nível 11: 6 | 64 a 66 s | 700 moedas, 1.600 centelhas, Sabão de cinza |
+| O Cobrador | Lago Gelado, no Passo | nível 15: 6; nível 17: 5; nível 20: 8 | 81 a 90 s | 1.200 moedas, 3.200 centelhas, Aliança do Cobrador |
+
+O jogador simulado perde metade das esquivas e bebe uma poção a cada 12 s, abaixo de meia vida. O tempo é só o do chefe. Os números estão em `LAND_GUARDS` (`src/game/guardians.ts`).
 
 ## A mina
 
@@ -146,9 +167,11 @@ de *O que falta* para *O que já foi*. **Enter** marca o lugar no mapa.
 **A tela da igreja.** Em cima, o nível, com um fio de luz que se enche com as centelhas. Embaixo, os dez poderes, cada um com o sinal da skill e cinco velinhas: cada ponto
 acende uma. As setas andam, **Enter** acende, **Q** apaga e devolve a vela; com o mouse, clica-se na própria vela. As velas são desenhadas em `src/game/ui/altar.ts`.
 
-**Na igreja.** Um nível custa `82 x nível^1,57` centelhas: 82 no primeiro, 723 no quarto, 3.047 no décimo. Dá 6 de vida, 5% de dano e um ponto de poder. Tirar um ponto o
-devolve, sem custo. Pela caça medida com o jogador que erra, no lugar certo para cada nível: 0,7 minuto no primeiro, 2,5 no quarto, 6 no oitavo, 5 no décimo, 6,3 no
-décimo terceiro, 5,1 no décimo quarto e 6,8 no décimo oitavo. Do 18 ao 30 só há a Mata do Coro para caçar, e um nível vai de 7 a mais de 10 minutos.
+**Na igreja.** Um nível custa `92 x nível^1,66` centelhas: 92 no primeiro, 919 no quarto, 4.205 no décimo. Até a 0.8 eram `82 x nível^1,57`. Dá 6 de vida, 5% de dano e um ponto de poder. Tirar um ponto o
+devolve, sem custo. Do 1 ao 30 são 280.889 centelhas,
+contra 191.087 antes. Pela caça medida, no lugar certo para cada nível, um nível leva 0,7 minuto no
+primeiro, 3,9 no terceiro, 5,2 no sexto, 8,1 no oitavo, 7,5 no décimo, 8,8 no décimo segundo, 10,8 no décimo sexto, 11,1 no vigésimo segundo e 12,3 no vigésimo quinto. No Coração da Mata
+cai para 7,4 a 8,5: é o prêmio de quem chega lá, com 2.779 a 2.951 centelhas por minuto, contra 1.567 na Vigília. Antes, eram 5 a 7 minutos do oitavo ao décimo oitavo.
 
 | Poder | O que cada ponto dá |
 |---|---|
