@@ -62,7 +62,14 @@ const once = (o: Omit<LooseGlyphsOptions, 'once' | 'paths' | 'steps'> & { at: Pa
 const out = (t: number, k = 3) => (1 - Math.exp(-k * t)) / (1 - Math.exp(-k));
 
 const BLUE = ['#f3f8ff', '#a9ccff', '#6f9bff', '#4a86ff'], COLD = ['#f4fdff', '#bfeaff', '#6fd8ff'];
+/** Sobe em volta do corpo, girando, e some acima da cabeça: o que ele bebeu ou comeu fazendo efeito. */
+const rise = (colors: readonly string[], glyphs: string, count: number) => ({ pool: 2, make: once({ count, period: 1.25, steps: 22, glyphs, colors, size: [1.1, 1.8], at: (q, t) => { const late = (t - q(4) * 0.45) / 0.55, k = Math.min(1, Math.max(0, late)), a = q(1) * 6.28 + 3.4 * k, r = 0.72 + 0.3 * q(2) - 0.3 * k; return [Math.cos(a) * r, 0.1 + 0.5 * q(3) + 2.1 * k, Math.sin(a) * r, late <= 0 || late >= 1 ? 0 : Math.min(1, k * 6) * (1 - k ** 3)]; } }) });
+/** Um fio que cai do gargalo, gota atrás de gota. */
+const pour = (colors: readonly string[]) => ({ pool: 2, make: once({ count: 26, period: 0.55, steps: 20, glyphs: "o*'.:", colors, size: [0.8, 1.3], at: (q, t) => { const k = (t - q(4) * 0.6) / 0.4; return [(q(1) - 0.5) * 0.07, -0.62 * k * k, (q(2) - 0.5) * 0.07, k <= 0 || k >= 1 ? 0 : 1]; } }) });
 const BURSTS = {
+  'verte-lua': pour(BLUE), 'verte-ouro': pour(['#fff3c4', '#ffd98a', '#ffb648']), 'verte-cinza': pour(['#f4f6fb', '#c3cad8']), 'verte-corvo': pour(['#e4dcff', '#a894ff', '#6f58d8']),
+  // Poções e comidas: a cura em ouro, a cinza que sobe, as penas do café, o calor do prato.
+  sara: rise(['#fff3c4', '#ffd98a', '#ffb648', '#e8892a'], '++*x.', 110), cinzas: rise(['#f4f6fb', '#c3cad8', '#8f98ac'], ".:'o,", 96), penas: rise(['#e4dcff', '#a894ff', '#6f58d8'], "^v*'.", 96), sacia: rise(['#fff0d2', '#ffc890', '#f09a5a'], "o*'.:", 90),
   // Lascas para onde a lâmina ia, num leque: poucas e rápidas.
   corte: { pool: 8, make: once({ count: 20, period: 0.34, glyphs: "*+x'.", colors: BLUE, size: [0.7, 1.15], turn: 0.6, at: (q, t) => { const a = (q(1) - 0.5) * 1.7, far = (0.5 + 1.7 * q(2)) * out(t); return [Math.sin(a) * far, (q(3) - 0.3) * 0.9 * out(t) - 0.6 * t * t, Math.cos(a) * far, 1 - t ** 3]; } }) },
   forte: { pool: 5, make: once({ count: 46, period: 0.55, glyphs: "*+x8o'.", colors: BLUE, size: [0.8, 1.4], turn: 0.8, at: (q, t) => { const a = (q(1) - 0.5) * 3.6, far = (0.7 + 2.5 * q(2) ** 1.5) * out(t, 4); return [Math.sin(a) * far, (0.2 + 1.5 * q(3)) * out(t, 4) - 2.2 * t * t, Math.cos(a) * far, 1 - t ** 3]; } }) },

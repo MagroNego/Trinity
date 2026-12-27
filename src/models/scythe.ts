@@ -143,6 +143,8 @@ export interface ScytheMoves {
   sit: AnimationClip;
   /** Parado há um tempo: olha em volta, levanta a lanterna, planta a foice, gira a foice. Começam e acabam na pose de sempre. */
   pastimes: readonly AnimationClip[];
+  /** A mão esquerda na boca e a cabeça para trás: bebe. Para tocar só do ombro esquerdo e do pescoço para cima. */
+  sip: AnimationClip;
   /** A lanterna erguida até o rosto, e o olhar na chama. Dá a volta em si mesmo, sem emenda. */
   muse: AnimationClip;
   /** A lanterna estendida, baixa, e erguida até o peito: puxa o que está no chão. */
@@ -284,6 +286,7 @@ export function scytheMoves(humanoid: Object3D, idle: AnimationClip, fist: Anima
     },
     kick: clip('Chute', [[0, coil24], [0.05, coil24], [0.1, kick24], [0.16, kick24], [0.3, { ...coil24, hips: [0, -0.16, 0.08] }], [0.4, rest1]]),
     hunt: clip('Caça às Bruxas', [[0, coil12], [0.2, hold25], [0.7, { ...hold25, free: [0.38, 0.89, 0.41], hips: [0, -0.5, -0.05] }], [1.28, deep25], [1.42, draw25], [1.48, draw25], [1.54, mid12], [1.6, { ...end12, hips: [0.05, -0.4, 0.26] }], [1.8, gone23], [2.05, end12]]),
+    sip: clip('Bebe', [[0, { ...calm17, free: [0.085, 1.6, 0.27], look: [-0.42, 0.05, 0], bend: [-0.1, 0.04, 0] }]]),
     muse: clip('Encara a lanterna', [[0, muse17], [2.1, muse17b], [4.2, muse17]], 24),
     gather: clip('Colhe', [[0, reach15], [0.12, reach15], [0.4, draw15], [0.7, draw15]]),
     guard: clip('Guarda', [[0, ward11], [0.08, brace11], [0.24, brace11], [0.46, ward11]]),
