@@ -20,8 +20,8 @@ export interface FordDef { readonly id: string; readonly at: Uv; readonly half: 
 /** Bloco que ninguém atravessa: uma casa, um morro. `turn` 0 fica de frente para quem olha. */
 export interface BlockDef { readonly at: Uv; readonly half: Uv; readonly turn?: number }
 export interface CampDef { readonly id: string; readonly at: Uv; readonly foes: readonly (readonly [kind: FoeKind, du: number, dv: number])[]; readonly wake?: number }
-/** Um lugar de caça: grupos de pé, cada um no seu posto, que voltam `every` segundos depois de o último deles cair. `life`, `harm` e `gain` são a vida, o dano e o que rendem, perto do resto da terra. */
-export interface RoundDef { readonly id: string; readonly every: number; readonly life: number; readonly harm: number; readonly gain: number; readonly packs: readonly { readonly at: Uv; readonly foes: CampDef['foes'] }[] }
+/** Um lugar de caça: grupos de pé, cada um no seu posto, que voltam `every` segundos depois de o último deles cair. `life`, `harm` e `gain` são a vida, o dano e o que rendem, perto do resto da terra; `level`, para quem ele foi medido. */
+export interface RoundDef { readonly id: string; readonly level: readonly [from: number, to: number]; readonly every: number; readonly life: number; readonly harm: number; readonly gain: number; readonly packs: readonly { readonly at: Uv; readonly foes: CampDef['foes'] }[] }
 /** Raio em volta de um posto onde não nasce árvore nem pedra. */
 const GLADE = 3.9;
 export interface LandDef {
@@ -105,7 +105,7 @@ interface Block extends Point { readonly hx: number; readonly hz: number; readon
 export interface Camp extends Point { /** Já pode acordar? Sem isto, sempre. */ ready?: () => boolean; readonly id: string; readonly wake: number; readonly foes: readonly (readonly [kind: FoeKind, dx: number, dz: number])[] }
 
 export interface Pack extends Point { readonly id: string; readonly foes: Camp['foes'] }
-export interface Round { readonly id: string; readonly every: number; readonly life: number; readonly harm: number; readonly gain: number; readonly packs: readonly Pack[] }
+export interface Round { readonly id: string; readonly level: readonly [from: number, to: number]; readonly every: number; readonly life: number; readonly harm: number; readonly gain: number; readonly packs: readonly Pack[] }
 
 /** Até onde o corpo afunda no vau, em metros: a barra da capa molha, e o joelho não. */
 export const SINK = 0.24;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { layPlace } from '../../src/game/realms/common';
 import { LAYOUT } from '../../src/game/realms/bosque';
-import { calm, Fight, type GameEvent, HERO, ROUND } from '../../src/game/rules';
+import { calm, Fight, FOES, type GameEvent, HERO, ROUND } from '../../src/game/rules';
 import { bosqueLand as land } from '../../src/world/bosque';
 
 const STEP = 1 / 60, STILL = { x: 0, z: 0 }, place = layPlace(LAYOUT), round = land.rounds[0]!, [first, , third] = round.packs as [typeof round.packs[0], typeof round.packs[0], typeof round.packs[0]];
@@ -25,6 +25,16 @@ describe('lugar de caça', () => {
     run(f, 3);
     expect(f.foes.length).toBeGreaterThan(0);
     expect([f.foes.every(calm), f.fighting, f.stage]).toEqual([true, false, 'caminho']);
+  });
+  it('em todos, cada um nasce em chão livre, os grupos não se veem uns aos outros, e o nível sobe de um para o outro', () => {
+    let before = 0;
+    for (const r of land.rounds) {
+      for (const p of r.packs) for (const [kind, dx, dz] of p.foes) { const at = { x: p.x + dx, z: p.z + dz }, to = land.stand(at, FOES[kind].radius); expect(Math.hypot(to.x - at.x, to.z - at.z), `${p.id} ${kind}`).toBeLessThan(0.02); }
+      r.packs.forEach((a, i) => r.packs.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.z - b.z), `${a.id} e ${b.id}`).toBeGreaterThan(9)));
+      expect(r.level[0], r.id).toBeGreaterThanOrEqual(before);
+      before = r.level[1];
+      expect(land.mark(r.id).kind).toBe('ronda');
+    }
   });
   it('esperam no posto sem contar como luta; quando um apanha, o grupo dele vem, e só o dele', () => {
     const f = near();

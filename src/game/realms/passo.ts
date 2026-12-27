@@ -18,7 +18,7 @@ export const LAYOUT: Layout = {
   arena: [-13, 0, 9.2],
   ambush: { at: [4.6, 4], wake: 4.6, foes: [['glacial', -1.4, -0.6], ['glacial', -2.6, 1], ['glacial', -3.8, -0.4]] },
   pillars: [[-17.2, -1.8, 0.6], [-8.6, 3, 0.6]],
-  waves: [['lanceiro', 'glacial', 'guerreiro', 'glacial', 'lanceiro'], ['bruto', 'lanceiro', 'guerreiro', 'lanceiro', 'guerreiro', 'bruto']],
+  waves: [['cervo-neve', 'glacial', 'lanceiro', 'glacial', 'cervo-neve'], ['urso-neve', 'lanceiro', 'guerreiro', 'cervo-neve', 'guerreiro']],
 };
 
 /** Feixe de pontas de gelo saindo do chão. */
