@@ -2,6 +2,7 @@
  * O que o herói junta e em que se torna: moedas, despojos, amuletos, anéis, armaduras, encaixes da foice, nível e poderes.
  * Só contas, sem tela e sem combate: quem luta lê `might`, e quem vende chama `buy`, `sell` e `wear`.
  */
+import { type Move, MOVE_NAMES } from './skills';
 import type { FoeKind } from './place';
 import type { Spell } from './rules';
 
@@ -67,11 +68,14 @@ export const TOP_LEVEL = 30;
 /** Cada poder vai até aqui. O primeiro nível já vem com ele. */
 export const TOP_SKILL = 5;
 /** O que mais se aprende na igreja, além das magias. */
-export type Skill = Spell | 'foice' | 'aparo';
-export const SKILLS: readonly Skill[] = ['foice', 'aparo', 'crescente', 'constelacao', 'eclipse', 'encanto', 'lua'];
+export type Skill = Spell | 'foice' | 'aparo' | Exclude<Move, 'reversa'>;
+export const SKILLS = ['foice', 'aparo', 'encalco', 'chute', 'preamar', 'condensacao', 'colheita', 'caca', 'marca'] as const satisfies readonly Skill[];
+/** As magias de antes das nove skills. Não se aprendem mais: quem gastou pontos nelas os tem de volta. */
+const OLD_SKILLS = ['crescente', 'constelacao', 'eclipse', 'encanto', 'lua'] as const satisfies readonly Skill[];
+const ALL_SKILLS: readonly Skill[] = [...SKILLS, ...OLD_SKILLS];
 /** Quanto cada nível acima do primeiro acrescenta. */
 export const PER_LEVEL = { life: 6, power: 0.04 } as const;
-export const PER_SKILL = { /** Dano de uma magia. */ spell: 0.22, /** Descanso a menos. */ rest: 0.07, /** Dano dos golpes da foice. */ blade: 0.09, /** Segundos a mais na janela de aparar. */ window: 0.02, /** Dano do contra-ataque. */ riposte: 0.18 } as const;
+export const PER_SKILL = { /** Dano de uma magia. */ spell: 0.22, /** Descanso a menos. */ rest: 0.07, /** Dano dos golpes da foice. */ blade: 0.09, /** Segundos a mais na janela de aparar. */ window: 0.02, /** Dano do contra-ataque. */ riposte: 0.18, /** Dano de cada uma das nove skills. */ move: 0.16, /** Recarga a menos: pouca, para a rotação continuar fechando. */ quick: 0.025, /** Tempo da marca. */ long: 0.1, /** Do quarto nível em diante a colheita de volta devolve vida. */ leech: 0.04, leechFrom: 3 } as const;
 /** Centelhas para sair do nível `level`. */
 export const toNext = (level: number): number => Math.round(40 * level ** 1.35);
 
@@ -103,7 +107,7 @@ export interface Journey {
   spot: { id: string; x: number; z: number; heading: number } | null;
 }
 const each = <K extends string, V>(keys: readonly K[], v: V) => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, V>;
-export const freshJourney = (): Journey => ({ coins: 0, sparks: 0, level: 1, skills: each(SKILLS, 1), bag: each(LOOTS, 0), owned: [], worn: [], floor: 1, crowned: false, chests: [], gifts: [], heard: [], seen: [], found: [], goal: null, spot: null });
+export const freshJourney = (): Journey => ({ coins: 0, sparks: 0, level: 1, skills: each(ALL_SKILLS, 1), bag: each(LOOTS, 0), owned: [], worn: [], floor: 1, crowned: false, chests: [], gifts: [], heard: [], seen: [], found: [], goal: null, spot: null });
 /** O que cada dom dá a quem o carrega, além de fazer os caídos renderem mais. */
 export const GIFTS: Readonly<Record<string, { readonly name: string; readonly about: string; readonly life?: number; readonly moon?: number; readonly power?: number }>> = {
   bosque: { name: 'Outono', about: 'vida +20', life: 20 }, chuva: { name: 'Chuva', about: 'a lua enche 20% mais depressa', moon: 0.2 }, neve: { name: 'Calor', about: 'golpes 10% mais fortes', power: 0.1 },
@@ -198,12 +202,18 @@ export interface Might {
   /** Dano e descanso de cada magia. */
   spell: Readonly<Record<Spell, number>>;
   rest: Readonly<Record<Spell, number>>;
+  /** Dano de cada uma das nove skills, e a fração a menos da recarga dela. */
+  move: Readonly<Record<Move, number>>;
+  quick: Readonly<Record<Move, number>>;
+  /** Fração do dano da colheita reversa que volta como vida, e quanto a marca da caçada dura a mais. */
+  leech: number;
+  long: number;
 }
 export const SPELL_NAMES = ['crescente', 'constelacao', 'eclipse', 'encanto', 'lua'] as const satisfies readonly Spell[];
 /** Nem com tudo vestido alguém fica quase imune. */
 export const LEAST_TAKEN = 0.5;
 export function might(j: Journey): Might {
-  const sum = (k: keyof Gift) => j.worn.reduce((n, id) => n + (itemOf(id)[k] ?? 0), 0), up = (s: Skill) => j.skills[s] - 1;
+  const sum = (k: keyof Gift) => j.worn.reduce((n, id) => n + (itemOf(id)[k] ?? 0), 0), up = (s: Skill) => j.skills[s] - 1, own = (m: Move) => up(m === 'reversa' ? 'colheita' : m);
   return {
     life: 100 + (j.level - 1) * PER_LEVEL.life + sum('life') + fromGifts(j, 'life'),
     power: (1 + (j.level - 1) * PER_LEVEL.power) * (1 + sum('power') + fromGifts(j, 'power')),
@@ -212,6 +222,9 @@ export function might(j: Journey): Might {
     riposte: 1 + sum('riposte') + up('aparo') * PER_SKILL.riposte, blade: 1 + up('foice') * PER_SKILL.blade, window: up('aparo') * PER_SKILL.window,
     spell: Object.fromEntries(SPELL_NAMES.map((s) => [s, 1 + up(s) * PER_SKILL.spell])) as Record<Spell, number>,
     rest: Object.fromEntries(SPELL_NAMES.map((s) => [s, 1 - up(s) * PER_SKILL.rest])) as Record<Spell, number>,
+    move: Object.fromEntries(MOVE_NAMES.map((m) => [m, 1 + own(m) * PER_SKILL.move])) as Record<Move, number>,
+    quick: Object.fromEntries(MOVE_NAMES.map((m) => [m, own(m) * PER_SKILL.quick])) as Record<Move, number>,
+    leech: up('colheita') >= PER_SKILL.leechFrom ? PER_SKILL.leech : 0, long: up('marca') * PER_SKILL.long,
   };
 }
 
@@ -254,7 +267,7 @@ export function restoreJourney(text: string | null): Journey {
     if (spot && typeof spot.id === 'string' && [spot.x, spot.z, spot.heading].every((n) => typeof n === 'number' && Number.isFinite(n))) j.spot = { id: spot.id, x: spot.x, z: spot.z, heading: spot.heading };
     for (const k of LOOTS) j.bag[k] = whole(old.bag?.[k], 0, 1e5, 0);
     for (const s of SKILLS) j.skills[s] = whole(old.skills?.[s], 1, TOP_SKILL, 1);
-    if (freePoints(j) < 0) j.skills = each(SKILLS, 1);
+    if (freePoints(j) < 0) j.skills = each(ALL_SKILLS, 1);
     const known = (v: unknown): ItemId[] => (Array.isArray(v) ? ITEMS.map((i) => i.id).filter((id) => v.includes(id)) : []);
     j.owned = known(old.owned);
     for (const id of known(old.worn)) if (j.owned.includes(id) && wornOf(j, itemOf(id).kind).length < SLOTS[itemOf(id).kind]) j.worn.push(id);

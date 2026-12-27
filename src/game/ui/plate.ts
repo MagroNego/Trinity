@@ -14,16 +14,22 @@ const CELL = { w: 0.375, h: 0.625 };
  */
 export const ICONS = {
   investida: 'M3 4l7 8-7 8+M12 4l7 8-7 8',
-  crescente: '!M7 1.5a10.5 10.5 0 1 1 0 21 13 13 0 0 0 0-21z',
-  constelacao: 'M4 19L9 8l7 6 5-11+!M4 16a3 3 0 1 0 .1 0z+!M9 5a3 3 0 1 0 .1 0z+!M16 11a3 3 0 1 0 .1 0z',
-  eclipse: '~M12 1.5a10.5 10.5 0 1 0 .1 0zM13.6 5a7.4 7.4 0 1 1-.1 0z',
-  encanto: '!M1.5 9.5C6 1.5 17 .5 22.5 6.5C16 5 8 6 1.5 9.5z+M20 7L11 22.5',
-  lua: '!M12 1.5a10.5 10.5 0 1 0 .1 0z',
+  encalco: 'M1.5 12h11M8 7l5 5-5 5+!M14 1.5c10 3 11 17 1 21c4-7 4-14-1-21z',
+  colheita: 'M12 2.5a9.5 9.5 0 1 1-9 6.5+M12 8a4.4 4.4 0 1 1-4.2 3',
+  condensacao: '!M12 7.4a4.6 4.6 0 1 0 .1 0z+M12 1v2.6M12 20.4V23M1 12h2.6M20.4 12H23M4.2 4.2l1.9 1.9M17.9 17.9l1.9 1.9M19.8 4.2l-1.9 1.9M6.1 17.9l-1.9 1.9',
+  chute: '!M5 1.5h7v11l8.5 3.2c2.6 1.2 2.6 6.3 0 6.8H5z',
+  marca: 'M12 4a8 8 0 1 0 .1 0z+!M12 9.4a2.7 2.7 0 1 0 .1 0z+M12 .8V5M12 19v4.2M.8 12H5M19 12h4.2',
+  caca: '!M8 1c13 2 15 17 2 22c6-7 5-15-2-22z+M3.5 5v14',
+  preamar: 'M12 22.5V4M6.5 9.5L12 3l5.5 6.5+M2.5 22c2.6-1.4 3.6-4.6 3.8-8+M21.5 22c-2.6-1.4-3.6-4.6-3.8-8',
 } as const;
 export type Power = keyof typeof ICONS;
 export const POWERS = Object.keys(ICONS) as Power[];
 /** Em `rem`: onde começa a fila de sinais, a distância entre eles e o lado de cada um. */
 export const ROW = { x: 15.05, step: 6.4, size: 4.3, up: 15.6 };
+/** O lugar de cada sinal na fila. As skills da tecla de combinar ficam em cima da tecla de que são a outra metade, menores. */
+export const SEATS: Readonly<Record<Power, { readonly at: number; readonly above?: boolean }>> = {
+  investida: { at: 0 }, encalco: { at: 1 }, colheita: { at: 2 }, condensacao: { at: 3 }, chute: { at: 4 }, marca: { at: 5 }, caca: { at: 2, above: true }, preamar: { at: 4, above: true },
+};
 /** Letras e algarismos em pontos de luz, 5 de altura; cada ponto são duas células, para ficar quadrado. Só o que os avisos usam. */
 export const DOTS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(Object.entries({
   0: '### # # # # # # ###', 1: ' #  ##   #   #  ###', 2: '###   # ### #   ###', 3: '###   #  ##   # ###', 4: '# # # # ###   #   #', 5: '### #   ###   # ###', 6: '### #   ### # # ###', 7: '###   #   #  #   # ', 8: '### # # ### # # ###', 9: '### # # ###   # ###',

@@ -90,8 +90,20 @@ export class Ink {
   private line() { return this.fx.take('tinta-corte', () => new Group().add(part(ribbon(24, (t, a, b) => { const w = 0.15 * taper(t); a.set(t - 0.5, -w * 1.5, -0.03); b.set(t - 0.5, w * 0.7, -0.03); }), NIGHT), part(ribbon(24, (t, a, b) => { const w = 0.045 * taper(t); a.set(t - 0.5, -w, 0); b.set(t - 0.5, w, 0); }), LIGHT))); }
   private trace() { return this.fx.take('tinta-fios', () => new Group().add(part(threads(7, 5, 0.13), NIGHT), part(threads(4, 61, 0.055), LIGHT))); }
 
+  /** Lâminas de água que sobem do chão, cada uma num ponto, viradas para quem olha. */
+  private spout() {
+    return this.fx.take('tinta-jorro', () => {
+      const blades = (n: number, seed: number, wide: number, tall: number) => mergeGeometries(Array.from({ length: n }, (_, i) => {
+        const q = (k: number) => wild(seed + i * 4.7 + k), a = TAU * (i + q(0) * 0.7) / n, r = 0.35 + 0.65 * q(1) ** 0.6, x0 = Math.sin(a) * r, z0 = Math.cos(a) * r, h = tall * (0.55 + 0.45 * q(2)) * (1.15 - 0.45 * r), lean = (q(3) - 0.5) * 0.5 + x0 * 0.25;
+        // Em 45 graus entre x e z: a face fica para a câmera, que olha dali.
+        return ribbon(18, (t, p, b) => { const w = wide * (1 - t) ** 0.8 * Math.min(1, t * 7 + 0.25) * 0.5, x = x0 + lean * t * t, y = h * t; p.set(x - w * 0.71, y, z0 + w * 0.71); b.set(x + w * 0.71, y, z0 - w * 0.71); });
+      }));
+      return new Group().add(part(blades(15, 9, 0.2, 1), NIGHT), part(blades(9, 71, 0.07, 1.08), LIGHT));
+    });
+  }
+
   /** Uma de cada, para a placa de vídeo já conhecer. */
-  pieces(): Object3D[] { return [this.crown(), this.storm(), this.wave(), this.line(), this.trace()]; }
+  pieces(): Object3D[] { return [this.crown(), this.storm(), this.wave(), this.line(), this.trace(), this.spout()]; }
 
   /** Um anel de fios que gira, abre e se desfaz. */
   ring(x: number, z: number, radius: number, time = 0.4, spin = 5): void {
@@ -137,14 +149,64 @@ export class Ink {
     this.trail({ x, z }, heading, long);
   }
 
-  /** O redemoinho em volta dele, enquanto durar. */
-  storming(on: boolean, x: number, z: number, dt: number): void {
+  /** A preamar: a maré sobe de uma vez, fica um instante e desce. */
+  tide(x: number, z: number, radius: number): void {
+    const o = this.spout(), y = this.fx.floor(x, z);
+    this.ring(x, z, radius, 0.5, 4);
+    o.rotation.y = 0;
+    this.fx.run(0.62, (k) => {
+      const up = out(k * 4.5, 3) * (1 - 0.35 * smooth((k - 0.5) / 0.5));
+      o.position.set(x, y, z);
+      o.scale.set(radius * (0.75 + 0.2 * k), 3.3 * up + 0.01, radius * (0.75 + 0.2 * k));
+      this.engine.look(o, { vanish: smooth((k - 0.45) / 0.55), color: '#eaf2ff', flash: 0.4 * Math.max(0, 1 - k * 5) });
+    }, () => { o.visible = false; });
+  }
+  /** A condensação junta tudo num ponto: um anel que se fecha. */
+  gatherIn(x: number, z: number, radius: number, time: number): void {
+    const o = this.crown();
+    this.fx.run(time, (k) => { const r = radius * (1 - 0.86 * smooth(k)); o.position.set(x, this.fx.floor(x, z) + 0.1 + 0.6 * k, z); o.rotation.y = -7 * k * k; o.scale.set(r, radius * 0.5, r); this.engine.look(o, { vanish: 0.5 * (1 - smooth(k * 2)) }); }, () => { o.visible = false; });
+  }
+  /** E solta: riscos que saem do meio para todos os lados. */
+  bloom(x: number, z: number, radius: number): void {
+    const y = this.fx.floor(x, z) + 0.75;
+    this.ring(x, z, radius, 0.42, 6);
+    this.face.setFromUnitVectors(FACE, this.fx.toViewer());
+    for (let i = 0; i < 9; i++) {
+      const o = this.line(), a = (i / 9) * TAU + 0.5 * (wild(i + x) - 0.5), look = this.face.clone().multiply(new Quaternion().setFromAxisAngle(FACE, a)), way = new Vector3(1, 0, 0).applyQuaternion(look), long = radius * (0.75 + 0.5 * wild(i * 3 + z));
+      this.fx.run(0.36, (k) => {
+        const go = out(k, 4), size = long * (0.35 + 0.65 * Math.min(1, k * 6));
+        o.position.set(x, y, z).addScaledVector(way, 0.25 + size * 0.5 + long * 0.35 * go);
+        o.quaternion.copy(look);
+        o.scale.set(size, 1.7 * (1 - 0.6 * k), 1);
+        o.children[1]!.visible = k < 0.55;
+        this.engine.look(o, { vanish: smooth((k - 0.35) / 0.65) });
+      }, () => { o.visible = false; });
+    }
+  }
+
+  /** O tranco do chute: três riscos curtos que abrem à frente do pé, e nada mais. */
+  shove(x: number, z: number, heading: number): void {
+    const y = this.fx.floor(x, z) + 0.95, lean = this.lean(heading), X = new Vector3(1, 0, 0);
+    for (const [i, turn] of [-0.42, 0, 0.42].entries()) {
+      const o = this.line(), look = lean.clone().multiply(new Quaternion().setFromAxisAngle(X, turn)).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -Math.PI / 2)), way = new Vector3(0, 0, 1).applyQuaternion(lean.clone().multiply(new Quaternion().setFromAxisAngle(X, turn)));
+      this.fx.run(0.24, (k) => {
+        const size = (i === 1 ? 1.5 : 1.1) * (0.4 + 0.6 * Math.min(1, k * 5));
+        o.position.set(x, y, z).addScaledVector(way, 0.95 + size * 0.5 + 0.7 * out(k, 3));
+        o.quaternion.copy(look);
+        o.scale.set(size, 1.5 * (1 - 0.5 * k), 1);
+        this.engine.look(o, { vanish: smooth((k - 0.3) / 0.7) });
+      }, () => { o.visible = false; });
+    }
+  }
+
+  /** O giro em volta dele, enquanto durar. `size` é o quanto do raio cheio, e `spin`, para que lado e com que pressa. */
+  storming(on: boolean, x: number, z: number, dt: number, size = 1, spin = 1): void {
     if (on && !this.wheel) { this.wheel = this.storm(); this.open = 0; }
     if (!this.wheel) return;
     if (!on) { const o = this.wheel; this.wheel = null; this.fx.run(0.26, (k) => { o.rotation.y += 0.12; o.scale.setScalar(1 + 0.4 * out(k)); this.engine.look(o, { vanish: smooth(k) }); }, () => { o.visible = false; }); return; }
     this.open = Math.min(1, this.open + dt / 0.16);
-    this.turn += dt * 11;
-    const o = this.wheel, wide = 0.3 + 0.7 * smooth(this.open);
+    this.turn += dt * 11 * spin;
+    const o = this.wheel, wide = size * (0.3 + 0.7 * smooth(this.open));
     o.position.set(x, this.fx.floor(x, z) + 0.05, z);
     o.rotation.y = 0;
     o.children[0]!.rotation.y = this.turn;

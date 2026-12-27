@@ -32,6 +32,12 @@ export const SOUNDS = {
   arrebenta(c, o, t, v, p) { swish(c, o, t, v, p, 1); gust(c, o, { t: t + 0.03, type: 'lowpass', f: 2600, to: 160, attack: 0.03, fall: 0.5, peak: 0.6 * v, pan: p }); tone(c, o, { t: t + 0.03, f: 118, to: 34, fall: 0.46, peak: 0.6 * v, pan: p }); shimmer(c, o, t + 0.02, [81, 88], 0.03, 0.04 * v, p, 0.8); },
   /** Voltas no ar, cada uma um pouco mais aguda, de um ouvido ao outro. */
   giro(c, o, t, v) { for (let i = 0; i < 6; i++) gust(c, o, { t: t + i * 0.135, f: 520 + 90 * i, to: 1500 + 190 * i, q: 1.8, attack: 0.05, fall: 0.09, peak: 0.26 * v, pan: i % 2 ? 0.55 : -0.55 }); tone(c, o, { t, f: 62, to: 96, attack: 0.15, hold: 0.4, fall: 0.35, peak: 0.2 * v }); },
+  /** A sola no peito: um tranco surdo e o couro estalando. */
+  chute(c, o, t, v, p) { tone(c, o, { t, f: 150, to: 46, fall: 0.16, peak: 0.7 * v, pan: p }); gust(c, o, { t, f: 1500, to: 340, q: 0.9, fall: 0.08, peak: 0.55 * v, pan: p }); },
+  /** A guarda que se parte: metal que racha, e o ar que sobra. */
+  quebra(c, o, t, v, p) { ring(c, o, { t, f: 392, fall: 0.9, peak: 0.2 * v, pan: p }); ring(c, o, { t: t + 0.03, f: 587, fall: 0.7, peak: 0.14 * v, pan: -p }); gust(c, o, { t, type: 'highpass', f: 2600, fall: 0.16, peak: 0.45 * v, pan: p }); tone(c, o, { t, f: 110, to: 40, fall: 0.4, peak: 0.5 * v, pan: p }); },
+  /** A lâmina enchendo por um segundo e meio. */
+  enche(c, o, t, v) { tone(c, o, { t, f: 58, to: 116, attack: 0.9, hold: 0.45, fall: 0.2, peak: 0.36 * v }); gust(c, o, { t, f: 420, to: 3600, q: 2.2, attack: 1.35, fall: 0.12, peak: 0.24 * v }); shimmer(c, o, t + 0.4, [62, 69, 74, 81, 86], 0.24, 0.035 * v, 0, 0.8); },
   eco(c, o, t, v, p) { gust(c, o, { t, f: 2800, to: 480, q: 1.1, attack: 0.02, fall: 0.24, peak: 0.34 * v, pan: p }); shimmer(c, o, t, [90, 86, 81], 0.045, 0.045 * v, -p, 0.5); },
   /** O fôlego preso antes do fio da noite; e os cortes, que chegam todos juntos. */
   silencio(c, o, t, v) { gust(c, o, { t, f: 2400, to: 260, q: 2.4, attack: 0.04, fall: 0.3, peak: 0.2 * v }); ring(c, o, { t: t + 0.02, f: 2093, fall: 0.6, peak: 0.05 * v, parts: [1, 2.01] }); },

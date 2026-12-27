@@ -34,22 +34,22 @@ npm run bench        # tempo de quadro em 1080p, quintal limpo, quintal completo
 |---|---|---|
 | Andar | WASD ou setas | Alavanca esquerda |
 | Mirar | Mouse | Alavanca direita |
-| Ataque normal | Botão esquerdo ou J | X |
-| Ataque carregado: segure e solte | Botão direito ou K | Y |
-| Arrebentação: andando para o inimigo, com o carregado | W, A, S ou D e botão direito | Alavanca e Y |
-| Redemoinho: andando para longe dele, segure o normal | W, A, S ou D e botão esquerdo | Alavanca e X |
-| Eco: andando para longe dele, com o carregado | W, A, S ou D e botão direito | Alavanca e Y |
-| Fio da Noite: os dois ataques juntos | Botões esquerdo e direito | X e Y |
-| Investida | Espaço ou Shift | A |
-| Aparar: na hora em que o inimigo acende; o golpe seguinte é o contra-ataque | V ou botão do meio | LB |
-| Crescente, constelação, eclipse | Q, E, F | RB, B, LT |
-| Lâmina acesa, lua cheia | C, R | Direcional para cima, RT |
+| Ceifa: cinco cortes, que devolvem lua | Botão esquerdo ou J | X |
+| Encalço: corre até o alvo e corta | Shift + botão esquerdo | RB + X |
+| Colheita; no meio dela, o giro de volta | Q; botão direito | Y; LB |
+| Caça às Bruxas | Shift + Q | RB + Y |
+| Condensação | E | B |
+| Chute Ruptor | F | RT |
+| Preamar | Shift + F | RB + RT |
+| Marca da Caçada | R | LT |
+| Aparar, na hora em que o inimigo acende; segurado, guarda | Botão direito, V ou botão do meio | LB |
+| Investida | Espaço | A |
 | Falar, entrar numa porta, sentar para descansar | T ou Enter | X |
 | Colher espólios com a lanterna | G | Direcional para baixo |
 | Equipamento | I ou Tab | Exibir |
 | Mapa | M | Apertar a alavanca esquerda |
 | Aproximar ou afastar a câmera | Z e a roda do mouse | Direcional para os lados |
-| Pausa, com a lista de combos | Esc ou P | Menu |
+| Pausa, com a página de skills | Esc ou P | Menu |
 
 As teclas se trocam em Opções, Controles. Quem ataca pelo teclado mira para onde anda.
 

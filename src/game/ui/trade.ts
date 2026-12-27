@@ -129,14 +129,18 @@ export function bodyRows({ journey: j, done, deny }: Desk): Row[] {
 }
 
 const SKILL_WORDS: Readonly<Record<Skill, readonly [name: string, about: string]>> = {
-  foice: ['Golpes da foice', 'A lâmina, em qualquer sequência.'], aparo: ['Aparar', 'A janela para desviar e a força do contra-ataque.'], crescente: ['Crescente', 'A lua fina que atravessa a linha.'],
+  foice: ['Ceifa', 'Os cortes da foice, que devolvem a lua.'], aparo: ['Aparar e guardar', 'A janela para desviar e a força do contra-ataque.'],
+  encalco: ['Encalço', 'Corre até o alvo e corta.'], chute: ['Chute Ruptor', 'Corta a volta de um golpe e interrompe o dos outros.'], preamar: ['Preamar', 'O golpe que sobe do chão e ergue quem não é pesado.'],
+  condensacao: ['Condensação', 'A explosão que esmaga quem está no ar.'], colheita: ['Colheita', 'Os giros para a frente, e os de volta.'], caca: ['Caça às Bruxas', 'O golpe que se enche por um segundo e meio.'], marca: ['Marca da Caçada', 'O tiro que enfraquece.'], crescente: ['Crescente', 'A lua fina que atravessa a linha.'],
   constelacao: ['Constelação', 'As marcas que estouram juntas.'], eclipse: ['Eclipse', 'O sol negro que puxa todos.'], encanto: ['Lâmina acesa', 'A foice acesa pela lanterna.'], lua: ['Lua cheia', 'A lua inteira, de uma vez.'],
 };
+const OLD = { crescente: 1, constelacao: 1, eclipse: 1, encanto: 1, lua: 1 };
 /** O que um poder faz no nível `n`. */
 export function skillText(s: Skill, n: number): string {
   const up = n - 1;
   if (s === 'foice') return `dano +${pct(up * PER_SKILL.blade)}`;
   if (s === 'aparo') return `janela +${Math.round(up * PER_SKILL.window * 1000)} ms, contra-ataque +${pct(up * PER_SKILL.riposte)}`;
+  if (!(s in OLD)) return `dano +${pct(up * PER_SKILL.move)}, recarga -${pct(up * PER_SKILL.quick)}${s === 'marca' ? `, dura +${pct(up * PER_SKILL.long)}` : ''}${s === 'colheita' && up >= PER_SKILL.leechFrom ? `, e a de volta devolve ${pct(PER_SKILL.leech)} do dano em vida` : ''}`;
   return `${s === 'encanto' ? 'força' : 'dano'} +${pct(up * PER_SKILL.spell)}, descanso -${pct(up * PER_SKILL.rest)}`;
 }
 /** Subir de nível e repartir os pontos. */

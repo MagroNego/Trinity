@@ -46,7 +46,7 @@ export class Input {
       const a = this.actionOf(e.code);
       if (!a) return;
       e.preventDefault();
-      if (a === 'ataque' || a === 'pesado') this.mouse.aims = false;
+      if (a === 'ataque') this.mouse.aims = false;
       if (!e.repeat) this.down(a);
     });
     on('keyup', (e: KeyboardEvent) => { const a = this.actionOf(e.code); if (a) this.held.delete(a); });
@@ -132,15 +132,18 @@ export class Input {
     const d = ground(x, y), o: Orders = { x: d.x, z: d.z }, p = this.pressed;
     if (this.mouse.aims) o.look = under(this.mouse.x, this.mouse.y);
     else if (this.right.x || this.right.y) { const r = ground(this.right.x, this.right.y); o.look = { x: r.x * 6, z: r.z * 6 }; }
-    o.holding = this.held.has('pesado') || !!this.buttons[PAD.pesado[0]];
-    o.keep = this.held.has('ataque') || !!this.buttons[PAD.ataque[0]];
-    if (p.has('ataque')) o.attack = true;
+    o.guard = this.held.has('aparar') || !!this.buttons[PAD.aparar[0]];
+    // Com a tecla de combinar apertada, o ataque, o chute e a colheita são outras skills.
+    const both = this.held.has('combinar') || !!this.buttons[PAD.combinar[0]];
+    if (p.has('marca')) o.skill = 'marca';
+    if (p.has('condensacao')) o.skill = 'condensacao';
+    if (p.has('chute')) o.skill = both ? 'preamar' : 'chute';
+    if (p.has('colheita')) o.skill = both ? 'caca' : 'colheita';
+    if (p.has('ataque')) { if (both) o.skill = 'encalco'; else o.attack = true; }
     if (p.has('investida')) o.dash = true;
-    if (p.has('pesado')) o.hard = true;
     if (p.has('aparar')) o.parry = true;
     if (p.has('falar')) o.talk = true;
     if (p.has('coletar')) o.gather = true;
-    for (const s of ['crescente', 'constelacao', 'eclipse', 'encanto', 'lua'] as const) if (p.has(s)) o[s] = true;
     p.clear();
     return o;
   }

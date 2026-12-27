@@ -1,5 +1,6 @@
 /** Um jogador de mentira, para as prévias e os testes: segue o caminho, bate, desvia na hora do golpe e usa as magias. */
 import { ARTS } from './arts';
+import { type Move, MOVES } from './skills';
 import { fromCenter, type Spot } from './place';
 import { BOSS, DASH, type Fight, FOES, GATHER, isFoe, lastCut, type Orders, radiusOf, SLASHES, SPELLS } from './rules';
 
@@ -39,6 +40,31 @@ export function createBot(): (fight: Fight) => Orders {
       }
       for (const d of fight.hazards) if (d.fuse - d.t < 0.16 && distance(h, d) < d.radius + 0.4 && h.dash <= 0) return flee(d);
       const to = go(near);
+      if (fight.kit === 'nove') {
+        // A rotação: a marca abre, o encalço chega, a preamar ergue, a condensação esmaga, a colheita vai e volta, a caça fecha; no meio, cortes e chute.
+        const look = { x: near.x - h.x, z: near.z - h.z }, act = h.act, close = fight.target.filter((t) => distance(h, t) - radiusOf(t) < 2.6), can = (m: Move) => !fight.lacking(m), use = (skill: Move): Orders => press({ x: 0, z: 0, look, skill });
+        if (hold) return press({ ...to, look });
+        if (act?.kind === 'skill') {
+          if (act.move === 'colheita' && act.t > 0.88 && h.moon >= MOVES.reversa.cost) return press({ x: 0, z: 0, look, parry: true });
+          if (act.move !== 'preamar') return { ...to, look };
+        }
+        const arming = fight.foes.find((f) => f.state === 'golpe' && !f.struck && f.t < FOES[f.kind].from - 0.1 && distance(h, f) < 2);
+        if (arming && can('chute')) return press({ x: 0, z: 0, look: { x: arming.x - h.x, z: arming.z - h.z }, skill: 'chute' });
+        // Com o chefe armando um golpe, nada que prenda: só cortes, e a perna pronta.
+        const calm = !b || b.state === 'anda' || b.state === 'joelhos' || b.state === 'aparada';
+        if (!calm) return away < 2.1 ? press({ ...to, look, attack: true }) : { ...to, look };
+        if (away < 13 && near.life > 150 && can('marca')) return use('marca');
+        if (away > 2.2 && away < MOVES.encalco.reach && can('encalco')) return use('encalco');
+        const flying = fight.foes.some((f) => f.y > 0.4 && distance(h, f) < 3.4);
+        if ((flying || h.moves.preamar > 2.5) && close.length && can('condensacao')) return use('condensacao');
+        if (close.length && can('preamar') && h.moon > 30) return use('preamar');
+        if (close.length && can('colheita')) return use('colheita');
+        // Um segundo e meio parado: só com o chefe caído, ou com ninguém armando nada por perto.
+        if (close.length && can('caca') && !fight.foes.some((f) => f.state === 'golpe') && (!b || b.state === 'joelhos' || b.state === 'aparada')) return use('caca');
+        if (away < 2.1) { if (act?.kind === 'golpe' && act.t > 0.2 && can('chute')) return use('chute'); return press({ ...to, look, attack: true }); }
+        if (!act && away > 6 && h.dash <= 0) return press({ ...to, dash: true });
+        return { ...to, look };
+      }
       // Os comandos: a direção é a do inimigo, para a frente ou para trás, e a mira fica nele.
       if (h.act?.kind === 'arte' && h.act.art === 'redemoinho' && !h.act.out) return { ...to, look: { x: near.x - h.x, z: near.z - h.z }, keep: h.act.t < 1.1 };
       const past = !h.act || (h.act.kind === 'golpe' && !h.act.held && h.act.t >= lastCut(SLASHES[h.act.index]!)), can = (art: keyof typeof ARTS) => past && !hold && h.arts[art] <= 0 && h.moon >= ARTS[art].cost, look = { x: near.x - h.x, z: near.z - h.z }, back = { x: -to.x, z: -to.z };

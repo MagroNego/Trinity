@@ -163,6 +163,13 @@ export class Sound {
     for (const e of events) switch (e.type) {
       case 'golpe': this.play([2, 3, 5].includes(e.index) ? 'corteForte' : 'corte', 0.8, 0); break;
       case 'contra': this.play('corteForte'); break;
+      case 'skill': { const cry = ({ encalco: 'investida', condensacao: 'silencio', colheita: 'giro', reversa: 'giro', caca: 'enche' } as const)[e.move as 'encalco']; if (cry) this.play(cry, 0.85, side(e)); break; }
+      case 'solta': if (e.n === 0) { const hit = ({ encalco: 'corteForte', chute: 'corte', preamar: 'arrebenta', condensacao: 'colapso', caca: 'noite', marca: 'crescente' } as const)[e.move as 'encalco']; if (hit) this.play(hit, 0.95, side(e)); if (e.move === 'caca') this.play('impactoLua', 0.7); } break;
+      case 'cacado': this.play('uniao', 0.5, side(e.target)); break;
+      case 'interrompeu': this.play('chute', 1, side(e.foe)); break;
+      case 'quebrou': this.play('quebra', 1, side(e.target)); break;
+      case 'segurou': this.play('guarda', 1); this.play('baque', 0.4); break;
+      case 'falta': this.play('nega', 0.8); break;
       case 'arte': if (e.art !== 'arrebenta') this.play(({ redemoinho: 'giro', eco: 'eco', noite: 'silencio' } as const)[e.art], 0.9); break;
       case 'arrebenta': this.play('arrebenta', 0.9 + 0.1 * e.load); break;
       case 'redemoinho': this.play('baque', 0.85, side(e)); this.play('corteForte', 0.8, side(e)); break;
