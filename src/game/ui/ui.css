@@ -94,6 +94,9 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 /* Numa praça não há luta: sobram a bolsa e os recados. */
 #hud.calmo .folha, #hud.calmo .poder, #hud.calmo::before { opacity: 0; } #hud .folha, #hud .poder { transition: opacity .5s; }
 .quem { font-size: 2.6rem; }
+/* Crítico em ouro e grande; pelas costas, claro e menor. */
+#hud .ferida { position: absolute; left: 0; top: 0; font-size: 1.35rem; line-height: 1; text-align: center; color: #cfe0ff; text-shadow: 0 0 .4rem rgb(6 9 21), 0 0 .2rem rgb(6 9 21); will-change: transform; }
+#hud .ferida.critica { font-size: 2.1rem; color: #ffd38a; } #hud .ferida i { display: block; margin-top: .25rem; font-style: normal; font-size: .85rem; letter-spacing: .12em; opacity: .85; }
 #hud .bolsa { position: absolute; right: 2.4rem; top: 1.9rem; font-size: 1.2rem; opacity: 0; transition: opacity .5s; } #hud .bolsa.on { opacity: 1; }
 .moedas, .centelhas { margin-left: 1.8rem; color: var(--claro); } .moedas::before { content: "o"; margin-right: .5rem; color: var(--ouro); } .centelhas::before { content: "*"; margin-right: .5rem; color: var(--lua); }
 #hud .achados { position: absolute; right: 2.4rem; top: 4.3rem; text-align: right; line-height: 1.7; color: #e9d9b0; } .achados div { animation: chega-dir .3s both, some .6s 3s forwards; }

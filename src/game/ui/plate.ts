@@ -20,6 +20,7 @@ export const ICONS = {
   chute: '!M5 1.5h7v11l8.5 3.2c2.6 1.2 2.6 6.3 0 6.8H5z',
   marca: 'M12 4a8 8 0 1 0 .1 0z+!M12 9.4a2.7 2.7 0 1 0 .1 0z+M12 .8V5M12 19v4.2M.8 12H5M19 12h4.2',
   caca: '!M8 1c13 2 15 17 2 22c6-7 5-15-2-22z+M3.5 5v14',
+  vazante: 'M2.500 15.500c.5-6 18.500-6 19 0+M21.500 15.500c-.6 5.500-13 6.500-18 1.500+!M1 11.500c.4 5.500 3.500 8.500 9 9.500c-6.500 1.500-11.500-3.500-9-9.500z+M12 1.500v7M9 5.500l3 3.500 3-3.500',
   preamar: 'M12 22.5V4M6.5 9.5L12 3l5.5 6.5+M2.5 22c2.6-1.4 3.6-4.6 3.8-8+M21.5 22c-2.6-1.4-3.6-4.6-3.8-8',
   frasco: 'M8.6 1.8h6.8M10 2v6.4L4.8 18.6a2.6 2.6 0 0 0 2.4 3.6h9.6a2.6 2.6 0 0 0 2.4-3.6L14 8.400V2+!M7.4 15.200h9.2l1.700 3.600c.4 1-.2 1.800-1.200 1.800H6.900c-1 0-1.600-.8-1.200-1.800z',
 } as const;
@@ -31,6 +32,8 @@ export const ROW = { x: 15.05, step: 6.4, size: 4.3, up: 15.6 };
 export const SEATS: Readonly<Record<Power, { readonly at: number; readonly above?: boolean }>> = {
   // Na ordem em que se emendam: a volta acende da esquerda para a direita.
   investida: { at: 0 }, encalco: { at: 1 }, chute: { at: 2 }, condensacao: { at: 3 }, colheita: { at: 4 }, marca: { at: 5 }, frasco: { at: 5, above: true }, caca: { at: 4, above: true }, preamar: { at: 2, above: true },
+  // As duas do mouse, uma em cima da outra.
+  vazante: { at: 1, above: true },
 };
 /** Letras e algarismos em pontos de luz, 5 de altura; cada ponto são duas células, para ficar quadrado. Só o que os avisos usam. */
 export const DOTS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(Object.entries({

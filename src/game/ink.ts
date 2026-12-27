@@ -171,6 +171,21 @@ export class Ink {
     }, () => { o.visible = false; });
   }
 
+  /** A vazante: a mesma lâmina, mas rente ao chão, dando a volta inteira. */
+  ebb(x: number, z: number, heading: number, reach: number): void {
+    const y = this.fx.floor(x, z);
+    for (const turn of [0, Math.PI]) {
+      const o = this.scythed();
+      this.fx.run(0.4, (k) => {
+        const go = out(k, 3), r = reach * (0.62 + 0.38 * go);
+        o.position.set(x, y + 0.16, z);
+        o.rotation.set(0, heading + turn + 2.6 * go, 0);
+        o.scale.set(r, reach * 0.22, r);
+        this.engine.look(o, { vanish: smooth((k - 0.4) / 0.6), color: '#eaf2ff', flash: 0.45 * Math.max(0, 1 - k * 5) });
+      }, () => { o.visible = false; });
+    }
+  }
+
   /** A preamar: a maré sobe de uma vez, fica um instante e desce. */
   tide(x: number, z: number, radius: number): void {
     const o = this.spout(), y = this.fx.floor(x, z);

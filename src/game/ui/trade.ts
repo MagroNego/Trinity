@@ -39,6 +39,7 @@ export function giftText(g: Gift): string {
   if (g.life) all.push(`vida +${g.life}`);
   if (g.magic) all.push(`skills +${pct(g.magic)}`);
   if (g.heavy) all.push(`quebra de postura +${pct(g.heavy)}`);
+  if (g.crit) all.push(`chance de crítico +${pct(g.crit)}`);
   if (g.riposte) all.push(`contra-ataque +${pct(g.riposte)}`);
   if (g.moon) all.push(`luar +${pct(g.moon)}`);
   if (g.thirst) all.push(`+${g.thirst} de vida por caído`);
@@ -49,7 +50,7 @@ export const KIND_NAMES: Readonly<Record<Kind, string>> = { amuleto: 'Amuleto', 
 /** O herói numa linha: nível, vida, dano e quanto do dano chega. */
 export function sums(j: Journey): string {
   const m = might(j), cut = 1 - m.taken;
-  return [`nível ${j.level}`, `vida ${m.life}`, `dano ${num(m.power)}x`, `dano recebido ${cut ? `-${pct(cut)}` : 'inteiro'}`].map((t) => `<span>${t}</span>`).join('');
+  return [`nível ${j.level}`, `vida ${m.life}`, `dano ${num(m.power)}x`, `crítico ${pct(m.crit)}`, `dano recebido ${cut ? `-${pct(cut)}` : 'inteiro'}`].map((t) => `<span>${t}</span>`).join('');
 }
 
 const KIND_ONE = { amuleto: 'um amuleto', anel: 'dois anéis', armadura: 'uma armadura', encaixe: 'dois encaixes' } as const;
@@ -109,6 +110,7 @@ function change(from: Might, to: Might): string {
   of('dano recebido', from.taken, to.taken, pct);
   of('skills', from.magic, to.magic, (v) => `${num(v)}x`);
   of('quebra de postura', from.heavy, to.heavy, (v) => `${num(v)}x`);
+  of('crítico', from.crit, to.crit, pct);
   of('contra-ataque', from.riposte, to.riposte, (v) => `${num(v)}x`);
   of('luar', from.moon, to.moon, (v) => `${num(v)}x`);
   return list(all);
@@ -143,7 +145,7 @@ export function bodyRows({ journey: j, done, deny }: Desk): Row[] {
 const SKILL_WORDS: Readonly<Record<Skill, readonly [name: string, about: string]>> = {
   foice: ['Ceifa', 'Os cortes da foice, que devolvem a lua.'], aparo: ['Aparar e guardar', 'A janela para desviar e a força do contra-ataque.'],
   encalco: ['Encalço', 'Corre até o alvo e corta.'], chute: ['Chute Ruptor', 'Corta a volta de um golpe e interrompe o dos outros.'], preamar: ['Preamar', 'O golpe que sobe do chão e ergue quem não é pesado.'],
-  condensacao: ['Condensação', 'A explosão que esmaga quem está no ar.'], colheita: ['Colheita', 'Os giros para a frente, e os de volta.'], caca: ['Caça às Bruxas', 'O golpe que se enche por um segundo e meio.'], marca: ['Marca da Caçada', 'O tiro que enfraquece.'], crescente: ['Crescente', 'A lua fina que atravessa a linha.'],
+  condensacao: ['Condensação', 'A explosão que esmaga quem está no ar.'], colheita: ['Colheita', 'Os giros para a frente, e os de volta.'], caca: ['Caça às Bruxas', 'O golpe que se enche por um segundo e meio.'], marca: ['Marca da Caçada', 'O tiro que enfraquece.'], vazante: ['Vazante', 'O giro e a rasteira que derruba.'], crescente: ['Crescente', 'A lua fina que atravessa a linha.'],
   constelacao: ['Constelação', 'As marcas que estouram juntas.'], eclipse: ['Eclipse', 'O sol negro que puxa todos.'], encanto: ['Lâmina acesa', 'A foice acesa pela lanterna.'], lua: ['Lua cheia', 'A lua inteira, de uma vez.'],
 };
 const OLD = { crescente: 1, constelacao: 1, eclipse: 1, encanto: 1, lua: 1 };

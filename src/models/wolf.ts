@@ -49,7 +49,7 @@ const FORE = [0.41, 0.42] as const, HIND = [0.38, 0.38] as const, HOCK = { up: 0
 interface Leg { side: number; hind: boolean; hip: Vector3; bones: Object3D[]; paw: Object3D; /** Onde a pata descansa. */ rest: Vector3; trot: number; run: number; foot: Vector3 }
 
 /** O que a pose lê de quem luta. */
-export interface Prey { state: string; t: number; x: number; z: number; heading: number; side: number }
+export interface Prey { state: string; t: number; x: number; z: number; heading: number; side: number; /** Quanto ele fica caído, se derrubado. */ down: number }
 export interface Wolf { root: Group; /** De que terra ele é: só os olhos trocam aqui; o pelo é do material. */ wear(coat: Coat): void; update(f: Prey, dt: number, look: { x: number; z: number }): void; reset(f: Prey): void }
 
 export function wolf(): Wolf {
@@ -171,6 +171,8 @@ export function wolf(): Wolf {
       } else if (state === 'ferido') { quick = 20; Object.assign(goal, { low: 0.16, roll: 0.22 * f.side, neck: -0.45, head: -0.25, jaw: 0.5, tail: -0.4 }); }
       else if (state === 'aparado') { quick = 14; Object.assign(goal, { low: 0.30, pitch: 0.12, roll: 0.08 * Math.sin(t * 7), neck: -0.62, head: -0.20, jaw: 0.25, tail: -0.5 }); }
       else if (state === 'ar') { quick = 12; Object.assign(goal, { low: 0.15, roll: 2.3 * f.side, neck: -0.25, head: -0.1, jaw: 0.6, tail: 0.5, limp: 1 }); }
+      // Caído de lado, esperneando; no fim, junta as patas para levantar.
+      else if (state === 'derrubado') { const up = f.down - t < 0.4; quick = up ? 12 : 14; Object.assign(goal, up ? { low: 0.2, roll: 0.3 * f.side, neck: -0.2, head: -0.1, jaw: 0.4, tail: -0.2 } : { low: STAND - 0.19, roll: 1.42 * f.side, neck: -0.1 + 0.12 * Math.sin(t * 13), head: -0.1, jaw: 0.5, tail: 0.3, limp: 1 }); }
       else if (state === 'morto') { quick = 10; Object.assign(goal, { low: STAND - 0.19, roll: 1.5 * f.side, neck: 0.1, head: -0.1, jaw: 0.3, tail: 0.6, limp: 1 }); }
       const ease = 1 - Math.exp(-dt * quick);
       for (const k of Object.keys(at) as (keyof typeof at)[]) at[k] += (goal[k] - at[k]) * ease;

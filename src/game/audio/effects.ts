@@ -11,6 +11,8 @@ export const SOUNDS = {
   corte: (c, o, t, v, p) => swish(c, o, t, v, p, 0),
   corteForte: (c, o, t, v, p) => { swish(c, o, t, v, p, 1); tone(c, o, { t, f: 90, to: 58, attack: 0.05, fall: 0.25, peak: 0.16 * v }); },
   acerto(c, o, t, v, p) { gust(c, o, { t, f: 1900, to: 420, q: 0.8, fall: 0.09, peak: 0.55 * v, pan: p }); tone(c, o, { t, f: 170, to: 62, fall: 0.13, peak: 0.42 * v, pan: p }); ring(c, o, { t, f: 1180, fall: 0.12, peak: 0.035 * v, pan: p }); },
+  // O crítico: um estalo seco em cima do golpe, e um metal curto que sobe.
+  critico(c, o, t, v, p) { gust(c, o, { t, f: 5200, to: 1500, q: 1.4, fall: 0.06, peak: 0.5 * v, pan: p }); ring(c, o, { t: t + 0.01, f: 1480, fall: 0.32, peak: 0.16 * v, pan: p }); tone(c, o, { t, f: 90, to: 42, fall: 0.2, peak: 0.5 * v, pan: p }); },
   acertoForte(c, o, t, v, p) { gust(c, o, { t, f: 1300, to: 180, q: 0.6, fall: 0.2, peak: 0.7 * v, pan: p }); tone(c, o, { t, f: 140, to: 38, fall: 0.34, peak: 0.72 * v, pan: p }); ring(c, o, { t, f: 620, fall: 0.4, peak: 0.07 * v, pan: p }); },
   acertoMagia(c, o, t, v, p) { tone(c, o, { t, f: 1500, to: 380, type: 'triangle', fall: 0.16, peak: 0.18 * v, pan: p }); gust(c, o, { t, f: 3800, to: 900, q: 1.2, fall: 0.14, peak: 0.22 * v, pan: p }); },
   aparo(c, o, t, v, p) { ring(c, o, { t, f: 1244, fall: 1.1, peak: 0.24 * v, pan: p }); ring(c, o, { t: t + 0.012, f: 1865, fall: 0.8, peak: 0.12 * v, pan: -p }); gust(c, o, { t, type: 'highpass', f: 3500, fall: 0.07, peak: 0.4 * v, pan: p }); tone(c, o, { t, f: 110, to: 55, fall: 0.3, peak: 0.4 * v }); },

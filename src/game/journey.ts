@@ -2,7 +2,7 @@
  * O que o herói junta e em que se torna: moedas, despojos, amuletos, anéis, armaduras, encaixes da foice, nível e poderes.
  * Só contas, sem tela e sem combate: quem luta lê `might`, e quem vende chama `buy`, `sell` e `wear`.
  */
-import { FLASK, type Move, MOVE_NAMES } from './skills';
+import { CRIT, FLASK, type Move, MOVE_NAMES } from './skills';
 import type { FoeKind } from './place';
 import type { Spell } from './rules';
 
@@ -43,6 +43,7 @@ export interface Gift {
   /** Dano das skills. */ magic?: number;
   /** Investidas emendadas a mais. */ links?: number;
   /** Quanto as skills batem a mais na postura. */ heavy?: number;
+  /** Chance de golpe crítico a mais. */ crit?: number;
 }
 export interface Item extends Gift { id: string; kind: Kind; name: string; about: string; price: number; /** Despojos que o artesão pede, além das moedas. */ needs?: Partial<Record<Loot, number>> }
 export const ITEMS = [
@@ -61,6 +62,7 @@ export const ITEMS = [
   { id: 'vendaval', kind: 'encaixe', name: 'Vendaval', about: 'Mais uma investida antes do descanso.', price: 260, needs: { placa: 3 }, links: 1 },
   { id: 'bigorna', kind: 'encaixe', name: 'Bigorna', about: 'A guarda deles se parte antes.', price: 240, needs: { placa: 4 }, heavy: 0.3 },
   { id: 'zenite', kind: 'encaixe', name: 'Zênite', about: 'As skills queimam mais forte.', price: 320, needs: { selo: 2 }, magic: 0.3 },
+  { id: 'pressagio', kind: 'encaixe', name: 'Presságio', about: 'O corvo pousa antes do golpe.', price: 280, needs: { presa: 6, ponta: 4 }, crit: 0.15 },
 ] as const satisfies readonly Item[];
 export type ItemId = (typeof ITEMS)[number]['id'];
 export const itemOf = (id: ItemId): Item => ITEMS.find((i) => i.id === id)!;
@@ -72,7 +74,7 @@ export const TOP_LEVEL = 30;
 export const TOP_SKILL = 5;
 /** O que mais se aprende na igreja, além das magias. */
 export type Skill = Spell | 'foice' | 'aparo' | Exclude<Move, 'reversa'>;
-export const SKILLS = ['foice', 'aparo', 'encalco', 'chute', 'preamar', 'condensacao', 'colheita', 'caca', 'marca'] as const satisfies readonly Skill[];
+export const SKILLS = ['foice', 'aparo', 'encalco', 'chute', 'preamar', 'condensacao', 'colheita', 'caca', 'marca', 'vazante'] as const satisfies readonly Skill[];
 /** As magias de antes das nove skills. Não se aprendem mais: quem gastou pontos nelas os tem de volta. */
 const OLD_SKILLS = ['crescente', 'constelacao', 'eclipse', 'encanto', 'lua'] as const satisfies readonly Skill[];
 const ALL_SKILLS: readonly Skill[] = [...SKILLS, ...OLD_SKILLS];
@@ -210,6 +212,8 @@ export interface Might {
   heavy: number;
   blade: number;
   links: number;
+  /** Chance de golpe crítico, de 0 a 1. */
+  crit: number;
   /** Segundos somados à janela de aparar. */
   window: number;
   /** Dano e descanso de cada magia. */
@@ -231,7 +235,7 @@ export function might(j: Journey): Might {
     life: 100 + (j.level - 1) * PER_LEVEL.life + sum('life') + fromGifts(j, 'life'),
     power: (1 + (j.level - 1) * PER_LEVEL.power) * (1 + sum('power') + fromGifts(j, 'power')),
     gain: gainOf(j), taken: Math.max(LEAST_TAKEN, 1 - sum('guard')),
-    moon: 1 + sum('moon') + fromGifts(j, 'moon'), thirst: sum('thirst'), magic: 1 + sum('magic'), heavy: 1 + sum('heavy'), links: sum('links'),
+    moon: 1 + sum('moon') + fromGifts(j, 'moon'), thirst: sum('thirst'), magic: 1 + sum('magic'), heavy: 1 + sum('heavy'), crit: CRIT.chance + sum('crit'), links: sum('links'),
     riposte: 1 + sum('riposte') + up('aparo') * PER_SKILL.riposte, blade: 1 + up('foice') * PER_SKILL.blade, window: up('aparo') * PER_SKILL.window,
     spell: Object.fromEntries(SPELL_NAMES.map((s) => [s, 1 + up(s) * PER_SKILL.spell])) as Record<Spell, number>,
     rest: Object.fromEntries(SPELL_NAMES.map((s) => [s, 1 - up(s) * PER_SKILL.rest])) as Record<Spell, number>,

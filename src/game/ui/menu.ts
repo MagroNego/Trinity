@@ -1,6 +1,6 @@
 /** Os menus: título, capítulos, opções, controles, pausa e fim. Cada tela é uma lista de linhas; teclado, mouse e controle andam nela do mesmo jeito. */
 import { HERO } from '../rules';
-import { BASIC, FLASK, GUARD, type Move, MOVES } from '../skills';
+import { BACK, BASIC, CRIT, FLASK, GUARD, type Move, MOVES } from '../skills';
 import { FOLK, type NeighborId } from '../folk';
 import { type Graphics, PROFILES, type Quality } from '../graphics';
 import type { Journey } from '../journey';
@@ -74,6 +74,7 @@ const COMBOS: readonly (readonly [keys: string, name: string, about: string])[] 
   ['s+L', 'Encalço', `Corre até quem está sob a mira e corta. Enquanto corre, nada o interrompe. ${price('encalco')}`],
   ['F', 'Chute Ruptor', `Corta a volta de quase todo golpe e interrompe quem ia bater. Acertando, devolve ${MOVES.chute.moon} de lua. ${price('chute')}`],
   ['s+F', 'Preamar', `O golpe sobe do chão e ergue quem não é pesado, por um segundo e meio. ${price('preamar')}`],
+  ['s+A', 'Vazante', `Uma volta inteira da foice e outra rente ao chão, que derruba quem não é pesado por um segundo e meio. No chão, eles levam mais dano. ${price('vazante')}`],
   ['E', 'Condensação', `Encolhe e explode. Quem está no ar é esmagado no chão, com o dobro do dano. Do quinto inimigo em diante, fere metade. ${price('condensacao')}`],
   ['Q', 'Colheita', `Gira avançando, com cinco cortes. ${price('colheita')}`],
   ['QdA', 'Colheita Reversa', `Só de dentro da Colheita: volta girando e traz os inimigos junto. ${price('reversa')}`],
@@ -81,15 +82,16 @@ const COMBOS: readonly (readonly [keys: string, name: string, about: string])[] 
   ['R', 'Marca da Caçada', `Um tiro que enfraquece por ${MOVES.marca.time} segundos: o alvo leva um quarto a mais de dano, e a postura dele quebra mais depressa. ${price('marca')}`],
   ['A', 'Aparar', 'Na hora em que o inimigo acende: desvia o golpe e abre a guarda dele. O corte seguinte é o contra-ataque.'],
   ['gA', 'Guarda', `O que vem da frente fere igual, mas não o interrompe. Cada golpe custa ${GUARD.cost} de lua. Dos lados e das costas, não vale.`],
+  ['c', 'Pelas costas', `Quem apanha por trás leva ${Math.round((BACK.times - 1) * 100)}% a mais. Atravesse o golpe com a investida, ou quebre a guarda e dê a volta. O crítico fere ${String(CRIT.times).replace('.', ',')} vezes, com chance de ${Math.round(CRIT.chance * 100)}% sem item nenhum.`],
   ['1', 'Frasco de luar', `Devolve ${FLASK.moon} de lua na hora, no meio de qualquer golpe. A lanterna bebe sozinha no risco que se marca no painel dela. Noa vende no Refúgio.`],
-  ['s+LFs+FEQA', 'Volta curta', 'Chega, corta a guarda, ergue, esmaga e gira. As cinco têm a mesma recarga: quando a última acaba, a primeira já voltou. Vale em qualquer ordem.'],
+  ['s+LFs+FEQA', 'Volta curta', 'Chega, corta a guarda, ergue, esmaga e gira. As cinco têm a mesma recarga: quando a última acaba, a primeira já voltou. Vale em qualquer ordem, e a Vazante cabe em qualquer lugar dela.'],
   ['Rs+LFs+FEQAs+Q', 'Volta inteira', 'A Marca abre e a Caça fecha. Emenda na próxima sem esperar; quem acaba é a lua, e aí a lanterna bebe.'],
 ];
 const ABOUT: Partial<Record<Action, string>> = {
   ataque: `Cinco cortes em sequência. Cada um que acerta devolve ${BASIC.moon} de lua. Com a tecla de combinar, é o Encalço.`,
-  investida: 'Também sai com a tecla de combinar, sozinha. Três seguidas, depois recarrega. Sair na hora exata de um golpe deixa o mundo lento, devolve a investida e enche a lua.',
-  combinar: 'Sozinha, é a investida: um toque, ou segurada andando. Junto com outra, troca três teclas: o ataque vira Encalço, o Chute vira Preamar e a Colheita vira Caça às Bruxas.',
-  aparar: 'Um toque na hora em que o inimigo acende desvia o golpe e abre a guarda dele. Segurado, é a guarda: o que vem da frente não interrompe. No meio da Colheita, é o giro de volta.',
+  investida: 'Também sai com a tecla de combinar, sozinha. Três seguidas; depois da terceira, uma espera de dois segundos. Sair na hora exata de um golpe deixa o mundo lento, devolve a investida e enche a lua.',
+  combinar: 'Sozinha, é a investida: um toque, ou segurada andando. Junto com outra, troca quatro teclas: o ataque vira Encalço, o aparo vira Vazante, o Chute vira Preamar e a Colheita vira Caça às Bruxas.',
+  aparar: 'Um toque na hora em que o inimigo acende desvia o golpe e abre a guarda dele. Segurado, é a guarda: o que vem da frente não interrompe. No meio da Colheita, é o giro de volta. Com a tecla de combinar, é a Vazante.',
   colheita: `Gira avançando, com cinco cortes. ${price('colheita')} Com a tecla de combinar, é a Caça às Bruxas.`, condensacao: `Encolhe e explode; quem está no ar é esmagado. ${price('condensacao')}`,
   chute: `Corta a volta dos golpes e interrompe quem ia bater. ${price('chute')} Com a tecla de combinar, é a Preamar.`, marca: `Enfraquece um inimigo por ${MOVES.marca.time} segundos. ${price('marca')}`,
   frasco: `Devolve ${FLASK.moon} de lua na hora, no meio de qualquer golpe. A lanterna também bebe sozinha: veja o painel dela.`,
@@ -340,11 +342,11 @@ export class Menu {
     });
     const at = this.at;
     this.at = -1;
-    this.select(at);
-  }
     Object.assign(this.shelf, { room: 99, top: 0 });
-
+    this.select(at);
     this.fit();
+  }
+
   private drawList(s: HTMLElement, name: ScreenName): void {
     const box = el('nav', 'lista');
     this.nodes = this.rows.map((r, i) => { const b = el('button', 'item', `<b class="gotica">${r.name}</b>`); b.style.cssText = `--i:${i};left:${name === 'pausa' ? 0 : LIST_X[i % LIST_X.length]}rem;top:${i * (name === 'pausa' ? HUNG_PITCH : pitch(this.rows.length))}rem`; return b; });
@@ -367,8 +369,6 @@ export class Menu {
     box.addEventListener('wheel', (e) => { const n = this.rows.length, i = this.at + Math.sign(e.deltaY); if (i >= 0 && i < n) this.select(i); }, { passive: true });
     s.append(box);
   }
-  private drawCards(s: HTMLElement): void {
-    this.nodes = REALMS.map((r) => { const b = el('button', 'carta', `<span class="gotica numeral">${r.numeral}</span><span class="gotica nome">${r.name}</span><span class="frase">${r.line}</span>`); b.style.setProperty('--lugar', `rgb(${LOOKS[r.id].accent.map((v) => Math.round(v * 255)).join(' ')})`); return b; });
   /** Quantas linhas cabem de cada vez, e qual é a primeira à vista. A explicação embaixo é sagrada: a lista rola em vez de passar por cima dela. */
   private readonly shelf = { room: 99, top: 0 };
   /** Mede quanto espaço há entre o alto da lista e a explicação mais comprida que ela tem. */
@@ -396,6 +396,8 @@ export class Menu {
     box.classList.toggle('abaixo', shelf.top + shelf.room < n);
     (box.firstElementChild as HTMLElement).style.transform = shelf.top ? `translateY(${-shelf.top * line}px)` : '';
   }
+  private drawCards(s: HTMLElement): void {
+    this.nodes = REALMS.map((r) => { const b = el('button', 'carta', `<span class="gotica numeral">${r.numeral}</span><span class="gotica nome">${r.name}</span><span class="frase">${r.line}</span>`); b.style.setProperty('--lugar', `rgb(${LOOKS[r.id].accent.map((v) => Math.round(v * 255)).join(' ')})`); return b; });
     s.append(...this.nodes);
   }
 
@@ -434,9 +436,9 @@ export class Menu {
     this.live = false;
     this.chosen = performance.now();
     this.tell();
+    this.reveal();
     this.host.look(this.now!, i);
   }
-    this.reveal();
 
   private step(s: Step): void {
     if (!this.now) return;
