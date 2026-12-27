@@ -94,7 +94,7 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 #hud .golpes { position: absolute; text-align: right; letter-spacing: .2em; color: var(--lua); opacity: 0; transition: opacity .3s; } #hud .golpes.on { opacity: 1; }
 .aviso { position: absolute; left: 0; right: 0; bottom: 21%; text-align: center; white-space: pre; line-height: 1.9; opacity: 0; transition: opacity .4s; } .aviso.on { opacity: 1; }
 /* Numa praça não há luta: sobram a bolsa e os recados. */
-#hud.calmo .folha, #hud.calmo .poder, #hud.calmo::before { opacity: 0; } #hud .folha, #hud .poder { transition: opacity .5s; }
+#hud.calmo .folha, #hud.calmo .poder, #hud.calmo::before, #hud.ajuste .poder, #hud.ajuste .aviso { opacity: 0; } #hud .folha, #hud .poder { transition: opacity .5s; }
 .quem { font-size: 2.6rem; }
 /* Crítico em ouro e grande; pelas costas, claro e menor. */
 #hud .ferida { position: absolute; left: 0; top: 0; font-size: 1.35rem; line-height: 1; text-align: center; color: #cfe0ff; text-shadow: 0 0 .4rem rgb(6 9 21), 0 0 .2rem rgb(6 9 21); will-change: transform; }
