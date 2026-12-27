@@ -40,7 +40,7 @@ export class Hud {
   private readonly plate = new Plate();
   private readonly powers = POWERS.map((id: Power) => { const e = el('div', 'poder solta'); e.dataset.poder = id; return { e, id, ready: true, share: 1, /** O clarão de quando fica pronto, e o tranco de quando falta lua ou tempo. */ flash: 0, deny: 0 }; });
   /** As duas teclas rápidas da bolsa, e o que ainda faz efeito. */
-  private readonly quicks = ([0, 1] as const).map((k) => ({ e: el('div', 'poder rapida solta'), key: `rapida${k + 1}` as Quick, sign: 'pocao' as 'pocao' | 'comida', full: false, ready: true, share: 1 }));
+  private readonly quicks = ([0, 1] as const).map((k) => ({ e: el('div', 'poder rapida solta'), key: `rapida${k + 1}` as Quick, sign: 'pocao' as 'pocao' | 'comida', /** Tem algo nela, mesmo que tenha acabado: a poção não some do painel. */ full: false, ready: true, share: 1 }));
   private readonly fed = el('div', 'efeitos solta');
   private readonly lady = el('div', 'dona solta', 'Valquíria do Inverno');
   private readonly chain = el('div', 'golpes solta', 'golpes');
@@ -149,9 +149,9 @@ export class Hud {
     const { sum } = this;
     this.quicks.forEach((q, k) => {
       const id = quick[k] ?? null, n = id ? pantry[id] : 0, sip = id && PANTRY[id].heal ? fight.sip / LARDER.sip : 0;
-      Object.assign(q, { sign: id ? PANTRY[id].dish : 'pocao', full: n > 0, ready: n > 0 && sip <= 0, share: n > 0 ? 1 - sip : 0 });
+      Object.assign(q, { sign: id ? PANTRY[id].dish : 'pocao', full: !!id, ready: n > 0 && sip <= 0, share: n > 0 ? 1 - sip : 0 });
       q.e.classList.toggle('pronto', q.ready);
-      this.write(q.e, `${this.markQuick(k as 0 | 1)} ${id ? `<b${n ? '' : ' class="pouco"'}>x${n}</b>` : ''}`);
+      this.write(q.e, `${this.markQuick(k as 0 | 1)} ${id ? `<b${n ? '' : ' class="pouco"'}>x${n}</b>` : '<i>vazia</i>'}`);
     });
     this.write(this.fed, (['pocao', 'comida'] as const).flatMap((d) => { const t = taken[d]; return t ? [`<div>${PANTRY[t.id].name}<b>${clock(t.left)}</b></div>`] : []; }).join(''));
     if (sum.coins < 0) Object.assign(sum, { coins, sparks });
