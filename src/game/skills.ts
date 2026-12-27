@@ -41,7 +41,7 @@ export const TIDE = 1, EMBER = { low: 18, tide: 2.5 } as const, REAPED = 1;
  * `moon` na hora, sem interromper nada, e o próximo sai em `rest` segundos: juntos, dão conta da rotação inteira sem parar. São feitos para se gastar às
  * centenas. `most` é quantos cabem, e `few`, com quantos o painel avisa.
  */
-export const FLASK = { moon: 40, rest: 2.5, most: 999, price: 4, start: 30, few: 20 } as const;
+export const FLASK = { moon: 40, rest: 2.5, most: 999, price: 5, start: 30, few: 20 } as const;
 /** A guarda: segurado o botão, golpe que venha da frente (`arc` é a meia abertura) fere igual, mas não o interrompe. Cada um custa lua. */
 export const GUARD = { arc: 1.25, cost: 6, walk: 0.34 } as const;
 

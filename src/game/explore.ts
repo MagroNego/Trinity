@@ -1,7 +1,10 @@
 /** O que acontece por andar numa terra aberta: o que se descobre, o que a Lua comenta e para onde o mapa aponta. Sem tela. */
 import { CHUNK, Land, type Mark } from '../world/land';
 import { Router, Trip } from '../world/route';
-import { GIFTS, type Journey } from './journey';
+import { current, felled, meet, openPages, type Page, progress, reached, ready, taskOf, turnPages, whereOf } from './diary';
+import type { NeighborId } from './folk';
+import { GIFTS, type Journey, type Loot } from './journey';
+import type { FoeKind } from './place';
 import { isLine, type MoonLine, MOON_SAYS } from './moon';
 import type { Fight } from './rules';
 
@@ -51,14 +54,25 @@ export class Explorer {
   /** Os dons que a lanterna já carrega e o que cada um dá. */
   gifts(): string { return this.journey.gifts.filter((g) => GIFTS[g]).map((g) => `${GIFTS[g]!.name}: ${GIFTS[g]!.about}`).join('\n'); }
   /** O que há para fazer agora, em uma frase. */
-  task(): string {
-    const { gifts, found } = this.journey;
-    if (gifts.includes('neve') && gifts.includes('bosque') && gifts.includes('chuva')) return 'Três dons na lanterna. Falta a Torre de Babel, no Refúgio: siga a estrada do oeste.';
-    if (gifts.includes('bosque') && gifts.includes('chuva')) return 'O outono e a chuva terminaram. Pela Praça do Portal se sobe ao Passo: ache o único ponto onde a neve derrete.';
-    if (gifts.includes('bosque')) return 'O outono terminou. Siga a estrada do sul até a Vila da Chuva e ache o único lugar que não molha.';
-    if (found.includes('arvore')) return 'Vá até a árvore sem folhas, no sul da mata, e colha o outono.';
-    return 'Ache a única árvore sem folhas do Bosque. Os mineiros chegaram perto: a mina fica a leste.';
+  task(): string { const { journey: j } = this, p = current(j); return !p ? 'Tudo o que pediram está feito. A foice é sua, e a terra também.' : ready(j, p) && p.by !== 'lua' ? `${p.title}: está tudo aí, leve ao Refúgio.` : `${p.title}. ${taskOf(j, p)}`; }
+  /** Uma página abriu, andou, ficou pronta ou fechou. */
+  onPage: (page: Page, how: 'abre' | 'anda' | 'pronta' | 'fecha') => void = () => {};
+  /** Olha o diário depois que algo mudou: vira as páginas da Lua, e diz as dos outros que ficaram prontas. */
+  private readonly told = new Set<string>();
+  leaf(): void {
+    const { journey: j } = this, turned = turnPages(j);
+    for (const { page, how } of turned) this.onPage(page, how);
+    for (const p of openPages(j)) { if (p.by === 'lua') continue; if (!ready(j, p)) this.told.delete(p.id); else if (!this.told.has(p.id)) { this.told.add(p.id); this.onPage(p, 'pronta'); } }
+    if (turned.length) this.keep();
   }
+  /** Alguém caiu, ou um despojo foi colhido: diz em que página isso andou. */
+  slew(kind: FoeKind, round?: string): void { for (const p of felled(this.journey, kind, round)) if (!ready(this.journey, p)) this.onPage(p, 'anda'); this.leaf(); }
+  gathered(loot: Loot): void { for (const p of openPages(this.journey)) if ('bring' in p.goal && p.goal.bring === loot && !ready(this.journey, p)) this.onPage(p, 'anda'); this.leaf(); }
+  arrived(place: string): void { reached(this.journey, place); this.leaf(); }
+  /** Fala com alguém do Refúgio: o que ele pede entra no diário. */
+  meet(who: NeighborId): Page[] { const fresh = meet(this.journey, who); for (const p of fresh) this.onPage(p, 'abre'); if (fresh.length) { this.keep(); this.leaf(); } return fresh; }
+  /** As páginas que levam a um marco do mapa, com quanto falta. */
+  asked(m: Mark): string { return openPages(this.journey).filter((p) => p.by !== 'lua' && whereOf(this.journey, p) === m.id).map((p) => { const [have, need] = progress(this.journey, p); return `${p.title}: ${have} de ${need}`; }).join('\n'); }
   /** Marca no mapa um lugar escondido, e passa a apontar para ele. */
   reveal(id: string): void { if (!this.journey.found.includes(id)) this.journey.found.push(id); this.journey.goal = id; this.keep(); }
 

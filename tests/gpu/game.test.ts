@@ -286,6 +286,41 @@ describe('o que se lê', () => {
     await page.close();
   }, 60_000);
 
+  it('no diário, tudo o que está escrito cabe no papel, em nenhuma página um texto fica em cima de outro, e a folha vira', async () => {
+    const done = ['sino', 'outono', 'chuva', 'calor', 'clareira', 'galhada', 'brasa', 'galope', 'couro'], { page, errors } = await visit('index.html', true, { level: 9, diary: { open: ['babel', 'geada', 'gota', 'sono'], done, tally: { sono: 3 }, follow: 'gota' } }), bad: string[] = [];
+    for (const [width, height] of [[1920, 1080], [1652, 1079], [1280, 720], [1024, 768]] as const) {
+      await page.setViewportSize({ width, height });
+      bad.push(...(await page.evaluate(`(async () => {
+        const { screens: { menu } } = await import('/src/game/main.ts'), { BOOK } = await import('/src/game/ui/paint.ts'), out = new Set(), rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        await document.fonts.load('1rem Fondamento');
+        menu.open('diario');
+        const root = [...document.querySelectorAll('.tela.diario:not(.sai)')].at(-1), notes = root.querySelectorAll('.nota'), mid = innerWidth / 2, foot = BOOK.page.foot * rem, half = BOOK.page.half * rem;
+        const over = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 2 && b.top < a.bottom - 2;
+        for (let at = 0; at < notes.length; at++) {
+          menu.select(at);
+          const shown = [...notes].filter((n) => !n.classList.contains('fora')), right = [...root.querySelectorAll('.direita h2, .direita p, .direita .conta')], name = notes[at].dataset.pagina + ' em ${width}x${height}';
+          if (!shown.includes(notes[at])) out.add(name + ': fora da página aberta');
+          for (const e of [...shown, ...right, root.querySelector('.folio')]) { const b = e.getBoundingClientRect(); if (b.bottom > foot || b.left < mid - half || b.right > mid + half) out.add(name + ': passa do papel: ' + e.textContent.slice(0, 20)); }
+          for (const e of right) { const r = document.createRange(); r.selectNodeContents(e); const b = [...r.getClientRects()], pic = root.querySelector('.rabisco').getBoundingClientRect(); if (e.tagName === 'H2' && b.some((q) => over(q, pic))) out.add(name + ': título sobre o desenho'); }
+          right.forEach((a, i) => { for (const b of right.slice(i + 1)) if (over(a.getBoundingClientRect(), b.getBoundingClientRect())) out.add(name + ': ' + a.textContent.slice(0, 12) + ' sobre ' + b.textContent.slice(0, 12)); });
+          if (over(shown.at(-1).getBoundingClientRect(), root.querySelector('.folio').getBoundingClientRect())) out.add(name + ': lista sobre o número');
+        }
+        return [...out].slice(0, 8);
+      })()`) as string[]));
+    }
+    // As duas metades: o que falta, e o que já foi, em páginas separadas. As setas dos lados viram a folha.
+    const head = () => page.locator('.tela.diario:not(.sai) .esquerda h2').textContent(), lines = () => page.locator('.tela.diario:not(.sai) .nota:not(.fora)').count();
+    await page.evaluate("import('/src/game/main.ts').then(({ screens: { menu } }) => menu.open('diario'))");
+    expect([await head(), await lines()]).toEqual(['O que falta', 4]);
+    await page.keyboard.press('ArrowRight');
+    expect([await head(), await lines()]).toEqual(['O que já foi', 8]);
+    await page.keyboard.press('ArrowRight');
+    expect(await lines()).toBe(1);
+    expect(bad).toEqual([]);
+    expect(errors).toEqual([]);
+    await page.close();
+  }, 60_000);
+
   it('na bolsa, nada fica em cima de nada, em nenhum tamanho de janela, com o item de texto mais comprido', async () => {
     const { page, errors } = await visit('index.html', true, { coins: 640, level: 3, owned: ['dente', 'ambar', 'cobre', 'sal', 'vigilia', 'viagem', 'noturna', 'eco', 'vendaval'], worn: ['dente', 'viagem', 'cobre', 'sal'], pantry: { seiva: 5 }, bag: { retalho: 120 } }), bad: string[] = [];
     for (const [width, height] of [[1920, 1080], [1652, 1079], [1280, 720], [1024, 768]] as const) {
@@ -349,14 +384,16 @@ describe('o refúgio', () => {
     await page.keyboard.press('KeyT');
     await play(page, 1);
     expect(await screen()).toBe('loja');
-    expect(await page.locator('.linha .gotica').first().textContent()).toBe('Frascos de luar');
+    // O pedido dela vem no alto; o que se vende, embaixo.
+    expect(await page.locator('.linha .gotica').allTextContents()).toEqual(expect.arrayContaining(['O que devia ter caído', 'Frascos de luar']));
+    await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await play(page, 0.2);
     expect(await page.locator('.linha.on .gotica').textContent()).toBe('Seiva de bétula');
-    // Setenta moedas dão para duas seivas, de vinte e quatro. A terceira não sai.
+    // Setenta moedas dão para duas seivas, de trinta e duas. A terceira não sai.
     const purse = () => page.evaluate("JSON.parse(localStorage.getItem('trinity.jornada.1')).coins");
     const seats = () => page.evaluate("[...document.querySelectorAll('.linha')].map((e) => Math.round(e.getBoundingClientRect().top))"), still = await seats();
-    for (const left of [46, 22, 22]) { await page.keyboard.press('Enter'); await play(page, 0.3); expect(await purse()).toBe(left); }
+    for (const left of [38, 6, 6]) { await page.keyboard.press('Enter'); await play(page, 0.3); expect(await purse()).toBe(left); }
     // Comprar acende a linha, e não a tira do lugar.
     expect(await seats()).toEqual(still);
     await page.keyboard.press('Escape');
@@ -385,6 +422,37 @@ describe('o refúgio', () => {
     expect(errors).toEqual([]);
     await page.close();
   }, 90_000);
+  it('um pedido vai da conversa à entrega: entra no diário, conta na caçada, e ensina a peça nova', async () => {
+    const { page, errors } = await visit('index.html?capitulo=bosque', true, { level: 5, coins: 9000, bag: { brasa: 2, galhada: 30 }, heard: ['bosque', 'mapa'], diary: { open: ['outono', 'clareira'], done: ['sino', 'galhada'], tally: { clareira: 10 }, follow: null } });
+    const game = (what: string) => page.evaluate(`import('/src/game/main.ts').then(({ game, screens }) => { const f = game.fight, j = () => JSON.parse(localStorage.getItem('trinity.jornada.1')); return ${what}; })`), note = () => page.locator('#hud .aviso').textContent();
+    await play(page, 0.5);
+    // Dois caídos da Clareira fecham a conta; quem cai em outro lugar não conta.
+    const fell = (round: string | null) => game(`(() => { const o = f.spawn('guerreiro', { x: f.hero.x + 9, z: f.hero.z }); o.state = 'anda'; if (${JSON.stringify(round)}) o.post = { x: o.x, z: o.z, pack: 'x', look: 0, round: { id: ${JSON.stringify(round)}, gain: 1 } }; const was = f.update.bind(f); f.update = (...a) => { was(...a); f.wound(o, 1e5, 0, false, false); f.update = was; }; })()`);
+    await fell(null); await play(page, 0.2);
+    await fell('clareira'); await play(page, 0.2);
+    expect(await note()).toBe('Os que não caem: 11 de 12');
+    await fell('clareira'); await play(page, 0.2);
+    expect(await note()).toBe('Os que não caem: pronto, leve a Tobias');
+    // O diário abre e fecha na mesma tecla, e confirmar marca o caminho de volta.
+    await page.keyboard.press('KeyN'); await play(page, 0.3);
+    await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
+    expect([await game("screens.menu.now"), await game("screens.map.host.journey.goal")]).toEqual(['diario', 'saida-refugio']);
+    await page.keyboard.press('KeyN'); await play(page, 0.3);
+    expect(await game('screens.menu.now')).toBeNull();
+    // Mirela pede três brasas; com duas não aceita, com três aprende a peça.
+    await page.keyboard.press('KeyN'); await play(page, 0.3);
+    await game("screens.menu.talk('mirela')");
+    const row = (name: string) => page.locator('.tela.loja:not(.sai) .linha', { hasText: name }).locator('.valor').textContent();
+    expect([await row('Fogo que não queima'), await row('Galho em brasa')]).toEqual(['2 de 3', 'por aprender']);
+    await page.keyboard.press('Enter');
+    expect(await row('Fogo que não queima')).toBe('2 de 3');
+    await game('(screens.map.host.journey.bag.brasa = 9, 0)');
+    await page.keyboard.press('Enter');
+    expect([await row('Fogo que não queima'), await row('Galho em brasa')]).toEqual(['feito', '2100']);
+    expect(await game('[j().diary.done.includes("brasa"), j().bag.brasa, j().coins]')).toEqual([true, 6, 9200]);
+    expect(errors).toEqual([]);
+    await page.close();
+  }, 60_000);
 });
 
 describe('o mapa', () => {

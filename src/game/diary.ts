@@ -1,0 +1,191 @@
+/**
+ * O diário: por que ir a cada lugar, em páginas. Cada uma vem de alguém, abre quando a anterior dele fecha, e leva a uma terra, a um bicho ou a uma
+ * peça nova. A Lua escreve o fio principal; os moradores do Refúgio, o resto. Só dados e contas, sem tela.
+ */
+import { type Clan, FOES } from './foes';
+import type { NeighborId } from './folk';
+import type { ItemId, Journey, Loot } from './journey';
+import type { Good } from './pantry';
+import type { FoeKind } from './place';
+
+/** O que fecha uma página: derrubar, trazer, colher um dom, chegar a um lugar, ou vencer a torre. */
+export type Goal =
+  | { readonly fell: Clan; readonly n: number; /** Só os de um lugar de caça. */ readonly at?: string }
+  | { readonly bring: Loot; readonly n: number }
+  | { readonly gift: string } | { readonly reach: string } | { readonly crown: true };
+export interface Page {
+  readonly id: string;
+  /** O que ele rabisca no canto. */
+  readonly art: Loot | ItemId;
+  readonly title: string;
+  readonly by: NeighborId;
+  /** As páginas que têm de estar fechadas antes. */
+  readonly after?: readonly string[];
+  /** O que a pessoa diz ao pedir, e ao receber. */
+  readonly ask: string;
+  readonly thanks: string;
+  /** O que ele escreve ao abrir a página, e o que acrescenta quando ela fecha: é o caderno dele, na voz dele. */
+  readonly tale: string;
+  readonly close: string;
+  /** O que fazer agora. */
+  readonly task: string | ((j: Journey) => string);
+  readonly goal: Goal;
+  /** O marco do mapa para onde ela aponta. */
+  readonly where: string | ((j: Journey) => string);
+  readonly pay: { readonly coins?: number; readonly sparks?: number; readonly goods?: readonly (readonly [Good, number])[]; /** O que alguém passa a saber fazer. */ readonly opens?: readonly ItemId[] };
+}
+/** O que se guarda: o que está aberto, o que fechou, quantos caíram para cada página, e qual ele segue. */
+export interface Diary { open: string[]; done: string[]; tally: Record<string, number>; follow: string | null }
+export const freshDiary = (): Diary => ({ open: [], done: [], tally: {}, follow: null });
+
+export const PAGES: readonly Page[] = [
+  // O fio principal: quem escreve é a Lua, e ele fecha sozinho.
+  {
+    id: 'sino', art: 'selo', title: 'O sino do Refúgio', by: 'lua', ask: 'Tem um sino a oeste. Toca quando alguém volta.', thanks: 'Tocou por você. Não se acostuma.',
+    tale: 'Um sino, a oeste. A lanterna diz que ele toca quando alguém volta. Faz tempo que não volto para lugar nenhum, mas onde tem sino tem gente, e onde tem gente tem pão.', close: 'Tocou. Ninguém perguntou de quem eu sou filho. Fico por aqui.', task: 'Chegue ao Refúgio, no fim da estrada do oeste. Pelo mapa também dá.',
+    goal: { reach: 'refugio' }, where: 'saida-refugio', pay: { coins: 60, sparks: 60 },
+  },
+  {
+    id: 'outono', art: 'ambar', title: 'A árvore pelada', by: 'lua', ask: 'Acha a árvore pelada.', thanks: 'Um.',
+    tale: 'Uma família segurava o outono para a colheita não se perder. Morreu a última, e ele ficou. Ando há dias, e a mesma folha ainda não terminou de cair. Em algum lugar há uma árvore pelada.', close: 'Achei. A lanterna pesa mais, e as folhas, enfim, chegaram ao chão.', task: (j) => (j.found.includes('arvore') ? 'Vá até a árvore sem folhas, no sul da mata, e colha o outono.' : 'Ache a única árvore sem folhas do Bosque. Os mineiros chegaram perto: a mina fica a leste.'),
+    goal: { gift: 'bosque' }, where: (j) => (j.found.includes('arvore') ? 'arvore' : 'mina'), pay: { coins: 200, sparks: 300 },
+  },
+  {
+    id: 'chuva', art: 'gota', title: 'Quarenta anos de água', by: 'lua', after: ['outono'], ask: 'Agora a chuva.', thanks: 'Dois.',
+    tale: 'Ela segurou a água do céu por quarenta anos. Está caindo tudo de uma vez, e este casaco não foi feito para isso. Dizem que há um canto da vila que não molha.', close: 'Parou. Fiquei ouvindo o silêncio até ele incomodar.', task: 'Siga a estrada do sul até a Vila da Chuva e ache o único lugar que não molha.',
+    goal: { gift: 'chuva' }, where: 'vila', pay: { coins: 400, sparks: 700 },
+  },
+  {
+    id: 'calor', art: 'brasa', title: 'O calor dos outros', by: 'lua', after: ['chuva'], ask: 'Agora sobe.', thanks: 'Três.',
+    tale: 'Cobravam calor de quem passava, um pouco de cada um. Morto o último, foi tudo com ele. Há um ponto, lá em cima, onde a neve derrete.', close: 'Três. Ninguém carrega três. Eu só queria devolver um.', task: 'Pela Praça do Portal se sobe ao Passo: ache o único ponto onde a neve derrete.',
+    goal: { gift: 'neve' }, where: 'saida-vila', pay: { coins: 600, sparks: 1200 },
+  },
+  {
+    id: 'babel', art: 'selo', title: 'Dez andares', by: 'lua', after: ['calor'], ask: 'Falta a parte difícil, e ela é para cima.', thanks: 'Chegou.',
+    tale: 'O lugar de devolver fica no alto. São dez andares, e cada um que subo me deixa melhor justo naquilo de que quero me livrar. Ela deve achar graça.', close: 'Cheguei ao alto. Sobre isso escrevo outro dia.', task: 'Suba a Torre de Babel até o topo. Tobias guarda a porta, no Refúgio.',
+    goal: { crown: true }, where: 'saida-refugio', pay: { coins: 2500 },
+  },
+  // Os moradores.
+  {
+    id: 'clareira', art: 'retalho', title: 'Os que não caem', by: 'tobias', after: ['sino'], ask: 'Na clareira do lago tem soldado que levanta de novo. Deita uns doze por mim. Eu conhecia alguns.', thanks: 'Doze. Uma noite de sono já é alguma coisa.',
+    tale: 'Tobias olhou para a foice antes de olhar para mim. Serviu com gente que hoje está na clareira do lago: caem, e a terra os põe de pé. Pediu que eu deitasse doze. Não disse o nome de nenhum.', close: 'Contei doze. Ele tocou o sino uma vez, baixinho, e entrou.', task: 'Derrube doze caídos na Clareira Insone, ao lado do lago.',
+    goal: { fell: 'gente', n: 12, at: 'clareira' }, where: 'clareira', pay: { coins: 140, sparks: 150, goods: [['seiva', 3]] },
+  },
+  {
+    id: 'galhada', art: 'galhada', title: 'O que devia ter caído', by: 'firmina', after: ['sino'], ask: 'No pasto do moinho velho, cervo não perde a galhada. Me traz oito pontas: moída, engrossa o caldo.', thanks: 'Essa aqui tem vinte outonos. Senta, que hoje tem guisado.',
+    tale: 'Firmina quer oito pontas de galhada para o caldo. Cervo perde a galhada todo outono. Aqui o outono não acaba, e ela só cresce. Perguntei se fazia mal. Ela riu.', close: 'Comi. É bom. Continuo sem saber o que era.', task: 'Traga oito pontas de galhada a Firmina. Os cervos estão no Pasto das Galhadas.',
+    goal: { bring: 'galhada', n: 8 }, where: 'pasto', pay: { coins: 180, sparks: 220, goods: [['caldo', 2], ['guisado', 1]] },
+  },
+  {
+    id: 'brasa', art: 'brasa', title: 'Fogo que não queima', by: 'mirela', after: ['galhada'], ask: 'Firmina disse que tem brasa na ponta daquelas galhadas. Se não queima a mão, eu monto. Três bastam.', thanks: 'Olha isso. Morna, e só. Já sei como prender.',
+    tale: 'Mirela ouviu de Firmina que há brasa na ponta daquelas galhadas. Se não queima a mão, ela monta. A minha queimou.', close: 'A mão dela não queimou. Preciso pensar no que isso quer dizer.', task: 'Traga três brasas mansas a Mirela. Um cervo de brasa em cada seis deixa uma.',
+    goal: { bring: 'brasa', n: 3 }, where: 'pasto', pay: { coins: 200, sparks: 320, opens: ['galho'] },
+  },
+  {
+    id: 'galope', art: 'presa', title: 'O que ainda corre', by: 'noa', after: ['galhada'], ask: 'Pedra que zumbe lembra de correr. Preciso de seis presas de lobo, para afinar.', thanks: 'Escuta. Parece casco, não parece?',
+    tale: 'Noa diz que cada pedra guarda um movimento, e que lhe falta uma que ainda esteja correndo. Quer presas de lobo, para afinar. Não pedi que explicasse.', close: 'Encostei no ouvido. Parece casco.', task: 'Traga seis presas de lobo a Noa. Há uma alcateia na Ponte Grande, e outras seguem os cervos no pasto.',
+    goal: { bring: 'presa', n: 6 }, where: 'pasto', pay: { coins: 160, sparks: 260, opens: ['galope'] },
+  },
+  {
+    id: 'couro', art: 'couro', title: 'Sem inverno para dormir', by: 'bastiao', after: ['clareira'], ask: 'Os ursos da barranca já deviam estar dormindo. Não estão. Traga quatro couros, e volte inteiro.', thanks: 'Pesa como porta. É assim que tem de ser.',
+    tale: 'Urso dorme no inverno, e o inverno não vem. Estão acordados há vinte anos. Bastião quer quatro couros e disse para eu voltar inteiro, nessa ordem.', close: 'Voltei quase inteiro. Ele só olhou o couro.', task: 'Traga quatro couros de urso a Bastião. Eles rondam a Barranca do Musgo, antes da mina.',
+    goal: { bring: 'couro', n: 4 }, where: 'barranca', pay: { coins: 260, sparks: 520, opens: ['musgo'] },
+  },
+  {
+    id: 'sono', art: 'couro', title: 'Vinte anos acordados', by: 'celeste', after: ['couro'], ask: 'Eles não têm raiva. Têm sono. Dê descanso a seis, e eu acendo uma vela por cada um.', thanks: 'Seis velas. Agora dormem.',
+    tale: 'Celeste diz que eles não têm raiva: têm sono. Pediu descanso para seis. É a primeira vez que alguém me pede isso com pena.', close: 'Seis velas acesas. Ela deixou uma sétima, apagada, do meu lado.', task: 'Derrube seis ursos na Barranca do Musgo.',
+    goal: { fell: 'urso', n: 6, at: 'barranca' }, where: 'barranca', pay: { sparks: 1000, goods: [['cinza', 2]] },
+  },
+  {
+    id: 'gota', art: 'gota', title: 'A chuva que parou no pelo', by: 'mirela', after: ['brasa'], ask: 'Na várzea da vila a água para no pelo dos bichos. Para no ar. Quero quatro gotas dessas.', thanks: 'Não escorre. Nem de cabeça para baixo. Que coisa linda.',
+    tale: 'Na várzea da vila a chuva desiste no meio do pelo dos bichos, e fica. Mirela quer quatro gotas num anel. Levei um frasco. Não precisava: elas não escorrem.', close: 'Virei o anel de cabeça para baixo. Nada.', task: 'Traga quatro gotas paradas a Mirela. Os bichos da Várzea Afogada, a oeste da vila, as levam no pelo.',
+    goal: { bring: 'gota', n: 4 }, where: 'varzea', pay: { coins: 380, sparks: 900, opens: ['orvalho'] },
+  },
+  {
+    id: 'geada', art: 'geada', title: 'O couro que não congela', by: 'bastiao', after: ['couro', 'chuva'], ask: 'Lá em cima os ursos são brancos, e o couro deles não endurece. Duas lascas de geada, e eu descubro por quê.', thanks: 'Fica dentro do fio. Entendi. Você vai passar calor com isto.',
+    tale: 'No Passo os ursos são brancos, e o couro deles não endurece. Bastião quer duas lascas de geada para entender por quê. Acho que é simples: de quem lhe tomam o calor, o bicho aprende a esconder.', close: 'Ele entendeu. Eu também, acho.', task: 'Traga duas lascas de geada a Bastião. São dos bichos brancos do Passo da Nevasca.',
+    goal: { bring: 'geada', n: 2 }, where: 'saida-vila', pay: { coins: 520, sparks: 1100, opens: ['inverno'] },
+  },
+];
+export const pageOf = (id: string): Page | undefined => PAGES.find((p) => p.id === id);
+const free = (j: Journey, p: Page) => !j.diary.open.includes(p.id) && !j.diary.done.includes(p.id) && (p.after ?? []).every((a) => j.diary.done.includes(a));
+
+/** Quanto se tem e quanto falta. */
+export function progress(j: Journey, { id, goal: g }: Page): readonly [have: number, need: number] {
+  if ('fell' in g) return [Math.min(g.n, j.diary.tally[id] ?? 0), g.n];
+  if ('bring' in g) return [Math.min(g.n, j.bag[g.bring]), g.n];
+  return ['gift' in g ? +j.gifts.includes(g.gift) : 'crown' in g ? +j.crowned : j.diary.tally[id] ?? 0, 1];
+}
+export const ready = (j: Journey, p: Page): boolean => { const [have, need] = progress(j, p); return have >= need; };
+export const openPages = (j: Journey): Page[] => PAGES.filter((p) => j.diary.open.includes(p.id));
+/** O que fazer agora, por extenso. */
+export const taskOf = (j: Journey, p: Page): string => (typeof p.task === 'string' ? p.task : p.task(j));
+export const whereOf = (j: Journey, p: Page): string => (typeof p.where === 'string' ? p.where : p.where(j));
+/** A página que o mapa mostra: a que ele segue, ou a do fio principal. */
+export const current = (j: Journey): Page | undefined => openPages(j).find((p) => p.id === j.diary.follow) ?? openPages(j)[0];
+/** Quem ensinou a fazer uma peça, e se isso já aconteceu. O que ninguém pediu está sempre à venda. */
+export const teacher = (id: ItemId): Page | undefined => PAGES.find((p) => p.pay.opens?.includes(id));
+export const locked = (j: Journey, id: ItemId): boolean => { const p = teacher(id); return !!p && !j.diary.done.includes(p.id); };
+
+/** Fecha uma página: entrega o que foi pedido e recebe o que foi prometido. */
+export function closePage(j: Journey, id: string): Page | null {
+  const p = pageOf(id), { diary: d } = j;
+  if (!p || !d.open.includes(id) || !ready(j, p)) return null;
+  if ('bring' in p.goal) j.bag[p.goal.bring] -= p.goal.n;
+  const { coins = 0, sparks = 0, goods = [] } = p.pay;
+  j.coins += coins;
+  j.sparks += sparks;
+  for (const [g, n] of goods) j.pantry[g] += n;
+  d.open = d.open.filter((o) => o !== id);
+  d.done.push(id);
+  delete d.tally[id];
+  if (d.follow === id) d.follow = null;
+  return p;
+}
+/** Vira as páginas da Lua: fecha as cumpridas e abre as seguintes. Devolve o que mudou, na ordem. */
+export function turnPages(j: Journey): { page: Page; how: 'abre' | 'fecha' }[] {
+  const out: { page: Page; how: 'abre' | 'fecha' }[] = [];
+  for (let moved = true; moved;) {
+    moved = false;
+    for (const page of PAGES) {
+      if (page.by !== 'lua') continue;
+      if (free(j, page)) { j.diary.open.push(page.id); out.push({ page, how: 'abre' }); moved = true; }
+      if (j.diary.open.includes(page.id) && closePage(j, page.id)) { out.push({ page, how: 'fecha' }); moved = true; }
+    }
+  }
+  return out;
+}
+/** Fala com alguém: o que ele tem a pedir entra no diário. Devolve as páginas novas. */
+export function meet(j: Journey, who: NeighborId): Page[] {
+  const fresh = PAGES.filter((p) => p.by === who && who !== 'lua' && free(j, p));
+  for (const p of fresh) j.diary.open.push(p.id);
+  return fresh;
+}
+/** Alguém caiu: devolve as páginas em que isso contou. `round` é o lugar de caça dele, se era de um. */
+export function felled(j: Journey, kind: FoeKind, round?: string): Page[] {
+  return openPages(j).filter((p) => {
+    const { goal: g, id } = p, was = j.diary.tally[id] ?? 0;
+    if (!('fell' in g) || g.fell !== FOES[kind].clan || (g.at && g.at !== round) || was >= g.n) return false;
+    j.diary.tally[id] = was + 1;
+    return true;
+  });
+}
+/** Chegou a um lugar. */
+export function reached(j: Journey, place: string): void { for (const p of openPages(j)) if ('reach' in p.goal && p.goal.reach === place) j.diary.tally[p.id] = 1; }
+
+/** Lê o que foi guardado, sem confiar nele. Numa jornada de antes do diário, o que já foi feito conta como feito, sem prêmio nem aviso. */
+export function restoreDiary(j: Journey, old: Partial<Diary> | undefined): Diary {
+  const d = freshDiary(), known = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && !!pageOf(x)))] : []);
+  if (!old || typeof old !== 'object') {
+    const { gifts, crowned, level, owned } = j, was = (id: string, yes: boolean) => { if (yes) d.done.push(id); };
+    was('sino', gifts.length > 0 || crowned || level > 1 || owned.length > 0);
+    was('outono', gifts.includes('bosque')); was('chuva', gifts.includes('chuva') && gifts.includes('bosque')); was('calor', ['bosque', 'chuva', 'neve'].every((g) => gifts.includes(g)));
+    was('babel', d.done.includes('calor') && crowned);
+    return d;
+  }
+  d.done = known(old.done);
+  d.open = known(old.open).filter((id) => !d.done.includes(id));
+  for (const id of d.open) { const n = old.tally?.[id]; if (typeof n === 'number' && Number.isFinite(n) && n > 0) d.tally[id] = Math.min(999, Math.floor(n)); }
+  if (typeof old.follow === 'string' && d.open.includes(old.follow)) d.follow = old.follow;
+  return d;
+}

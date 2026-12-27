@@ -1,5 +1,6 @@
 /** O que se junta e o que isso dá: loja, igreja, e o efeito de cada coisa na luta. */
 import { describe, expect, it } from 'vitest';
+import { freshDiary, PAGES } from '../../src/game/diary';
 import { TOWER_GUARDS } from '../../src/game/guardians';
 import { buy, buyFlasks, freePoints, freshJourney, type Gift, itemOf, ITEMS, type ItemId, lacks, LEAST_TAKEN, levelUp, LOOT, LOOTS, might, restoreJourney, sell, SLOTS, SPOILS, toNext, TOP_LEVEL, TOP_SKILL, tune, wear, wornOf } from '../../src/game/journey';
 import { ARENA, fromCenter, keepIn, keepNear, MOON, type Place } from '../../src/game/place';
@@ -13,7 +14,7 @@ import { GATHER, type Boss, DASH, Fight, FOES, type GameEvent, HERO, type Orders
 
 const STILL: Orders = { x: 0, z: 0 }, STEP = 1 / 60;
 const run = (f: Fight, time: number, orders: Orders = STILL): GameEvent[] => { const seen: GameEvent[] = []; for (let t = 0; t < time - 1e-9; t += STEP) { f.update(STEP, t === 0 ? orders : { x: orders.x, z: orders.z }); seen.push(...f.events); } return seen; };
-const rich = () => Object.assign(freshJourney(), { coins: 1e5, sparks: 1e6, bag: Object.fromEntries(LOOTS.map((l) => [l, 99])) as ReturnType<typeof freshJourney>['bag'] });
+const rich = () => Object.assign(freshJourney(), { coins: 1e5, sparks: 1e6, bag: Object.fromEntries(LOOTS.map((l) => [l, 99])) as ReturnType<typeof freshJourney>['bag'], diary: { ...freshDiary(), done: PAGES.map((p) => p.id) } });
 /** Um bruto quieto à frente do herói, no meio da arena. */
 function duel(place: Place = MOON) {
   const f = new Fight(MOON.start, 7, place);

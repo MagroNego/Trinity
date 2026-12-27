@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import { closePage, current, felled, freshDiary, locked, meet, openPages, PAGES, pageOf, progress, reached, ready, teacher, turnPages, whereOf } from '../../src/game/diary';
+import { FOLK } from '../../src/game/folk';
+import { buy, freshJourney, ITEMS, itemOf, type Journey, LOOTS, restoreJourney, SPOILS } from '../../src/game/journey';
+import { MOON_SAYS } from '../../src/game/moon';
+import { bosqueLand } from '../../src/world/bosque';
+
+const start = (more: Partial<Journey> = {}): Journey => { const j = Object.assign(freshJourney(), more); turnPages(j); return j; };
+const ids = (j: Journey) => openPages(j).map((p) => p.id);
+
+describe('o diário', () => {
+  it('toda página leva a um marco que existe, vem de alguém que existe, e só espera por páginas anteriores', () => {
+    const seen = new Set<string>();
+    for (const p of PAGES) {
+      expect(seen.has(p.id), p.id).toBe(false);
+      for (const a of p.after ?? []) expect(seen.has(a), `${p.id} espera ${a}`).toBe(true);
+      seen.add(p.id);
+      expect(FOLK[p.by], p.id).toBeDefined();
+      for (const found of [[], ['arvore']]) expect(() => bosqueLand.mark(whereOf(start({ found }), p)), p.id).not.toThrow();
+      for (const id of p.pay.opens ?? []) expect(teacher(id)).toBe(p);
+      const { goal: g } = p;
+      if ('fell' in g && g.at) expect(bosqueLand.rounds.some((r) => r.id === g.at), p.id).toBe(true);
+      // O que se pede cai de alguém.
+      if ('bring' in g) expect(Object.values(SPOILS).some((s) => s.loot === g.bring || s.rare?.[0] === g.bring), p.id).toBe(true);
+    }
+  });
+  it('jogando do começo ao fim, todas as páginas abrem e fecham', () => {
+    const j = start();
+    for (let turn = 0; turn < 40 && j.diary.done.length < PAGES.length; turn++) {
+      for (const who of ['tobias', 'firmina', 'mirela', 'bastiao', 'noa', 'celeste'] as const) if (j.diary.done.includes('sino')) meet(j, who);
+      for (const p of openPages(j)) {
+        const { goal: g } = p;
+        if ('fell' in g) for (let i = 0; i < g.n; i++) felled(j, g.fell === 'gente' ? 'guerreiro' : g.fell as 'urso', g.at);
+        else if ('bring' in g) j.bag[g.bring] += g.n;
+        else if ('gift' in g) j.gifts.push(g.gift);
+        else if ('reach' in g) reached(j, g.reach);
+        else j.crowned = true;
+        if (p.by !== 'lua') { expect(ready(j, p), p.id).toBe(true); expect(closePage(j, p.id)).toBe(p); }
+      }
+      turnPages(j);
+    }
+    expect(j.diary.done.length).toBe(PAGES.length);
+    expect(LOOTS.every((l) => j.bag[l] === 0)).toBe(true);
+    expect(ITEMS.some((i) => locked(j, i.id))).toBe(false);
+  });
+  it('começa com o sino e a árvore, e os moradores só pedem a quem chegou ao Refúgio', () => {
+    const j = start();
+    expect(ids(j)).toEqual(['sino', 'outono']);
+    expect(meet(j, 'firmina')).toEqual([]);
+    reached(j, 'refugio');
+    expect(turnPages(j).map((t) => [t.page.id, t.how])).toEqual([['sino', 'fecha']]);
+    expect(j.coins).toBe(pageOf('sino')!.pay.coins);
+    expect(meet(j, 'firmina').map((p) => p.id)).toEqual(['galhada']);
+    expect(meet(j, 'firmina')).toEqual([]);
+  });
+  it('só conta quem cai no lugar pedido, e para na conta certa', () => {
+    const j = start({ diary: { ...freshDiary(), done: ['sino'] } });
+    meet(j, 'tobias');
+    const p = pageOf('clareira')!;
+    felled(j, 'guerreiro'); felled(j, 'lobo', 'clareira'); felled(j, 'guerreiro', 'pasto');
+    expect(progress(j, p)).toEqual([0, 12]);
+    for (let i = 0; i < 20; i++) felled(j, 'bruto', 'clareira');
+    expect([progress(j, p), closePage(j, 'clareira')?.id, closePage(j, 'clareira')]).toEqual([[12, 12], 'clareira', null]);
+  });
+  it('a peça ensinada só se compra depois da página, e a entrega leva o que foi pedido', () => {
+    const j = start({ coins: 9999, diary: { ...freshDiary(), done: ['sino', 'galhada'] } });
+    for (const l of LOOTS) j.bag[l] = 99;
+    expect([locked(j, 'galho'), buy(j, 'galho'), locked(j, 'dente'), buy(j, 'dente')]).toEqual([true, false, false, true]);
+    meet(j, 'mirela');
+    expect(closePage(j, 'brasa')?.id).toBe('brasa');
+    expect([j.bag.brasa, buy(j, 'galho')]).toEqual([96, true]);
+    expect(j.bag.brasa).toBe(96 - itemOf('galho').needs!.brasa!);
+  });
+  it('guarda e lê de volta; estragado, não derruba nem dá nada; de antes do diário, o que foi feito conta como feito', () => {
+    const j = start({ diary: { ...freshDiary(), done: ['sino'] } });
+    meet(j, 'tobias'); felled(j, 'guerreiro', 'clareira'); j.diary.follow = 'clareira';
+    expect(restoreJourney(JSON.stringify(j)).diary).toEqual(j.diary);
+    expect(current(restoreJourney(JSON.stringify(j)))?.id).toBe('clareira');
+    const bad = restoreJourney(JSON.stringify({ diary: { open: ['nada', 3, 'sino', 'sino'], done: 'x', tally: { sino: -4, nada: 9 }, follow: 'nada' } })).diary;
+    expect(bad).toEqual({ open: ['sino'], done: [], tally: {}, follow: null });
+    const old = restoreJourney(JSON.stringify({ level: 9, coins: 500, gifts: ['bosque', 'chuva'] }));
+    expect(old.diary.done).toEqual(['sino', 'outono', 'chuva']);
+    turnPages(old);
+    expect([ids(old), old.coins]).toEqual([['calor'], 500]);
+    expect(restoreJourney('{').diary).toEqual(freshDiary());
+  });
+  it('a Lua comenta cada lugar de caça', () => { for (const r of bosqueLand.rounds) expect(MOON_SAYS[`marco:${r.id}` as keyof typeof MOON_SAYS], r.id).toBeDefined(); });
+});

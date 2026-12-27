@@ -40,6 +40,12 @@ Cada uma é de uma dinastia extinta. O objetivo é achar **a única coisa fora d
 
 Os **caídos** são soldados de outras dinastias que vieram buscar esses dons. Num lugar parado, ninguém termina de morrer. A foice termina.
 
+## Os bichos
+
+- **Cervos.** A galhada cai todo outono e nasce outra. No Bosque o outono não acaba: ela nunca caiu, e só cresce. Na ponta mora um fogo manso.
+- **Ursos.** Dormem no inverno, e o inverno não vem. Estão acordados há vinte anos. Não têm raiva: têm sono.
+- **Os da Várzea** apanham chuva há nove anos, e algumas gotas desistiram no meio do pelo. **Os do Passo** aprenderam a não entregar o calor que têm.
+
 ## A valquíria
 
 Foi a escolhida anterior da Lua, até ser largada. "Ela não veio te levar. Veio te impedir." Derrotada, diz: *"Ela me prometeu a mesma coisa."* A Lua, pela

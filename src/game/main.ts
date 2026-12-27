@@ -1,7 +1,8 @@
 /** A página do jogo: relógio, menus e a passagem de um capítulo a outro. `?capitulo=vila` pula o título; `?onda=3` vai direto à valquíria. */
 import mono from '../../assets/fonts/jetbrains-mono-latin-500.woff2?inline';
 import gothic from '../../assets/fonts/pirata-one-latin-400.woff2?inline';
-import type { NeighborId } from './folk';
+import quill from '../../assets/fonts/fondamento-latin-400.woff2?inline';
+import { FOLK, type NeighborId } from './folk';
 import { Pace } from './pace';
 import { PROFILES, type Quality } from './graphics';
 import { createGame, type Game } from './game';
@@ -20,7 +21,8 @@ import { cisterna } from '../world/cisterna';
 import { Land } from '../world/land';
 import { density } from '../models/density';
 import { goodText } from './ui/trade';
-import { calm, isWolf, type Orders, PARRY, tallOf } from './rules';
+import { progress } from './diary';
+import { calm, isBeast, type Orders, PARRY, tallOf } from './rules';
 import { Cinema } from './ui/cinema';
 import { freshTally, Hud } from './ui/hud';
 import { Input } from './ui/input';
@@ -44,7 +46,7 @@ const reached = async (step: 1 | 2 | 3 | 4) => {
 /** Falhou: a tela inteira vira o recado. */
 const broke = (text: string) => { boot.classList.remove('on', 'fim'); boot.classList.add('erro'); boot.textContent = text; };
 const style = document.createElement('style');
-style.textContent = `@font-face { font-family: "Pirata One"; src: url(${gothic}) format("woff2"); }\n@font-face { font-family: "Letra do mundo"; src: url(${mono}) format("woff2"); }\n${css}`;
+style.textContent = `@font-face { font-family: "Pirata One"; src: url(${gothic}) format("woff2"); }\n@font-face { font-family: "Fondamento"; src: url(${quill}) format("woff2"); }\n@font-face { font-family: "Letra do mundo"; src: url(${mono}) format("woff2"); }\n${css}`;
 document.head.append(style);
 
 const settings = load(), journey = loadJourney();
@@ -98,7 +100,7 @@ async function start(): Promise<Game> {
   let walking = false;
   const busy = () => fight.fighting || (!!fight.boss && fight.boss.state !== 'vencida') || fight.stage === 'onda' || fight.stage === 'pausa' || fight.stage === 'derrota';
   const map = new MapView(engine.layers.detail.atlas, {
-    journey, known: (m) => explorer.known(m), sound: (name) => sound.play(name), changed: () => saveJourney(journey), close: () => shutMap(), task: () => explorer.task(), gifts: () => explorer.gifts(),
+    journey, known: (m) => explorer.known(m), sound: (name) => sound.play(name), changed: () => saveJourney(journey), close: () => shutMap(), task: () => explorer.task(), asked: (m) => explorer.asked(m), gifts: () => explorer.gifts(),
     sharp: () => settings.graphics.keen, lit: (m) => explorer.rested(m), path: (a, b) => explorer.path(bosqueLand, a, b),
     // De onde quer que ele esteja, menos no meio de uma luta: até uma fogueira acesa, o Refúgio ou a praça onde já esteve.
     passage(m) {
@@ -125,6 +127,11 @@ async function start(): Promise<Game> {
       return null;
     },
   }, stage, ui);
+  explorer.onPage = (p, how) => {
+    if (how !== 'anda') sound.play(how === 'fecha' ? 'nivel' : 'confirma', how === 'fecha' ? 0.8 : 0.6);
+    const [have, need] = progress(journey, p), who = p.by === 'lua' ? '' : FOLK[p.by].name;
+    hud.tell(how === 'anda' ? `${p.title}: ${have} de ${need}` : how === 'pronta' ? `${p.title}: pronto, leve a ${who}` : how === 'fecha' ? `Diário, página fechada: ${p.title}` : `No diário: ${p.title}`, how === 'anda' ? 1.6 : 3.6);
+  };
   explorer.onFire = (m) => { sound.play('confirma'); hud.tell(`${m.name}: fogueira acesa. Pelo mapa já dá para se teleportar até ela`, 4); };
   explorer.onPoint = (left) => { sound.play('confirma'); if (!left) walking = false; hud.tell(left ? `ponto alcançado, ${left > 1 ? `faltam ${left}` : 'falta 1'}` : 'chegou'); };
   map.resize(skin.width, skin.height, devicePixelRatio || 1);
@@ -186,6 +193,7 @@ async function start(): Promise<Game> {
     cinema.clear();
     // De uma fogueira a outra da mesma terra não há capítulo novo.
     if (!(at && here)) cinema.chapter(cardOf(id));
+    explorer.arrived(id);
     if (id === 'passo' && !journey.gifts.includes('neve')) after(4.6, () => explorer.say('passo'));
     if (id === 'bosque') after(4.6, () => { if (explorer.say('bosque')) explorer.say('mapa'); });
   };
@@ -219,7 +227,7 @@ async function start(): Promise<Game> {
     sound.play('colhe');
     spoils.proclaim(name, { x: tree.x, z: tree.z }, up, game.spot, hud.cell);
     for (const [k, word] of words.entries()) after(0.35 + 0.3 * k, () => { const a = k * 1.9; spoils.pull(word, { x: tree.x + 2.4 * Math.cos(a), z: tree.z + 2.4 * Math.sin(a) }, 1 + 0.8 * (k % 3), game.spot, hud.cell); sound.play('colhe', 0.6); });
-    after(2.3, () => { journey.gifts.push(gift); journey.goal = null; journey.sparks += 80; saveJourney(journey); fight.might = might(journey); sound.play('passagem'); game.effects.flash('#ffd9a0', h.x, 1.4, h.z, 30, 1.4); game.effects.ring('lua', h.x, h.z, 9, 1.6); explorer.say(`dom:${gift}`); hud.tell(`${GIFTS[gift]!.name}: ${GIFTS[gift]!.about}`); });
+    after(2.3, () => { journey.gifts.push(gift); journey.goal = null; journey.sparks += 200; explorer.leaf(); saveJourney(journey); fight.might = might(journey); sound.play('passagem'); game.effects.flash('#ffd9a0', h.x, 1.4, h.z, 30, 1.4); game.effects.ring('lua', h.x, h.z, 9, 1.6); explorer.say(`dom:${gift}`); hud.tell(`${GIFTS[gift]!.name}: ${GIFTS[gift]!.about}`); });
   };
   const pause = () => { if (map.open) shutMap(); if (!playing || cinema.busy || menu.now) return; input.menu = true; input.release(); setLens(1); menu.open('pausa'); };
   /** O herói refeito pelo que veste, sabe e comeu. Vida a mais já vem cheia; vida a menos não o derruba. */
@@ -242,6 +250,7 @@ async function start(): Promise<Game> {
     changed() { saveJourney(journey); fight.might = might(journey); fight.flasks = journey.flasks; if (fight.stage === 'refugio') fight.hero.life = fight.might.life; else fight.hero.life = Math.min(fight.hero.life, fight.might.life); },
     where() { const r = cardOf(game.worlds.id), { stage, wave: n, place } = fight; return `${r.name}  ·  ${fight.boss ? fight.boss.guard.name : stage === 'onda' || stage === 'pausa' ? `onda ${n + 1} de ${place.waves.length}` : stage === 'passagem' ? 'a passagem está aberta' : stage === 'refugio' ? 'ninguém luta aqui' : 'a caminho'}`; },
     use: (id) => { const why = take(id); if (why) hud.tell(why); return why; }, mark: (k) => hud.markQuick(k),
+    meet: (id) => explorer.meet(id), leaf: () => sound.play('folha'),
     hero: () => game.spot(facing ?? undefined), body: () => game.body(), show: (item, x, y) => game.showcase(item, x, y),
     start(id) { void cinema.cross(LOOKS[id], () => { tally = freshTally(); enter(id); }); },
     resume: closeMenu,
@@ -283,6 +292,7 @@ async function start(): Promise<Game> {
   };
   // A mesma tecla abre e fecha.
   input.onBag = () => { if (menu.now === 'equipamento') return closeMenu(); if (!playing || climbing || cinema.busy || menu.now) return; input.menu = true; input.release(); menu.open('equipamento'); };
+  input.onDiary = () => { if (menu.now === 'diario') return closeMenu(); if (!playing || climbing || cinema.busy || menu.now) return; input.menu = true; input.release(); sound.play('folha', 0.8); menu.open('diario'); };
   input.onLantern = () => { if (menu.now === 'lanterna') return closeMenu(); if (!playing || climbing || cinema.busy || menu.now) return; input.menu = true; input.release(); menu.open('lanterna'); };
   input.onZoom = (notches) => {
     settings.zoom = Math.min(ZOOM.near, Math.max(ZOOM.far, settings.zoom * ZOOM.step ** notches));
@@ -298,7 +308,7 @@ async function start(): Promise<Game> {
   addEventListener('resize', () => { applied(); skin.resize(); hud.resize(skin); menu.fit(); map.resize(skin.width, skin.height, devicePixelRatio || 1); });
 
   const query = new URLSearchParams(location.search), wave = query.get('onda'), chapter = (query.get('capitulo') ?? (wave === null ? '' : 'lua')) as RealmId;
-  if (chapter in LOOKS) { game.travel(chapter); wear(chapter); playing = true; closeMenu(); if (wave !== null) game.skipTo(Number(wave)); } else toTitle();
+  if (chapter in LOOKS) { game.travel(chapter); wear(chapter); playing = true; explorer.arrived(chapter); closeMenu(); if (wave !== null) game.skipTo(Number(wave)); } else toTitle();
 
   // ------------------------------------------------------------------------------------------------------- o relógio
   let last = performance.now(), shown = 0, drawn = 1, stats = '';
@@ -334,10 +344,11 @@ async function start(): Promise<Game> {
         }
         else if (e.type === 'senta' && fight.place.land) explorer.sit(fight);
         // Vencer um andar abre o seguinte, mesmo que ele não suba agora.
-        else if (e.type === 'vitoria') { const n = floorOf(game.worlds.id); if (n) { journey.floor = Math.min(FLOORS.length, Math.max(journey.floor, n + 1)); if (n === FLOORS.length) journey.crowned = true; saveJourney(journey); } }
+        else if (e.type === 'vitoria') { const n = floorOf(game.worlds.id); if (n) { journey.floor = Math.min(FLOORS.length, Math.max(journey.floor, n + 1)); if (n === FLOORS.length) journey.crowned = true; explorer.leaf(); saveJourney(journey); } }
+        else if (e.type === 'morte') explorer.slew(e.foe.kind, e.foe.post?.round.id);
         // Guardado a cada queda: fechar a página no meio da luta não perde nada.
         else if (e.type === 'bebeu') { journey.flasks = fight.flasks; saveJourney(journey); }
-        else if (e.type === 'coleta') { for (const d of e.drops) { journey.coins += d.coins; journey.sparks += d.sparks; if (d.loot) journey.bag[d.loot] += d.count; } saveJourney(journey); }
+        else if (e.type === 'coleta') { for (const d of e.drops) { journey.coins += d.coins; journey.sparks += d.sparks; if (d.loot) journey.bag[d.loot] += d.count; } for (const l of new Set(e.drops.flatMap((d) => d.loot ?? []))) explorer.gathered(l); saveJourney(journey); }
       }
       // O que ele comeu e bebeu passa com o tempo de jogo, e não com o dos menus.
       const spent = digest(journey, part);
@@ -367,7 +378,7 @@ async function start(): Promise<Game> {
   /** Quanto a luta aperta: o passeio, a onda, o chefe e o chefe em fúria. */
   const tension = () => (!playing || over ? 0 : fight.boss && fight.boss.state !== 'vencida' ? (fight.boss.phase === 2 ? 3 : 2) : fight.fighting || fight.stage === 'onda' ? 1 : 0);
   /** Se quem ataca é mais bicho do que gente: a música da luta é outra. */
-  const wild = () => { let beasts = 0, all = 0; for (const f of fight.foes) if (f.state !== 'morto' && !calm(f)) { all++; if (isWolf(f.kind)) beasts++; } return beasts * 2 > all; };
+  const wild = () => { let beasts = 0, all = 0; for (const f of fight.foes) if (f.state !== 'morto' && !calm(f)) { all++; if (isBeast(f.kind)) beasts++; } return beasts * 2 > all; };
   const loop = (now: number) => {
     requestAnimationFrame(loop);
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));

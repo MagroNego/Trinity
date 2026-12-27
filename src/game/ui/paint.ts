@@ -283,6 +283,43 @@ export function flame(c: Cells, px: number, base: number, tall: number, wide: nu
   }
 }
 
+/** O diário, em `rem` a partir do meio da tela: meia largura e alturas da capa e do papel. A folha de estilo escreve nestas mesmas medidas. */
+export const BOOK = { cover: { half: 40.4, top: 4.3, foot: 60.7 }, page: { half: 37.8, top: 6.5, foot: 58.4 } } as const;
+const PAPER = rgb('#dccba2'), WORN = rgb('#b7986a'), LEATHER = rgb('#4a261d'), HIDE = rgb('#8a4a38'), BRASS = rgb('#a87830');
+/**
+ * O caderno aberto: capa de couro com cantos de ouro, o miolo em degraus e as duas páginas, que escurecem no vão da lombada e na beira. `open`, de 0 a
+ * 1, é quanto já apareceu; `flip`, também de 0 a 1, é a folha que vira da direita para a esquerda, e -1, nenhuma.
+ */
+export function notebook(c: Cells, mid: number, u: number, open: number, flip: number): void {
+  const { cover, page } = BOOK, X = Math.round(mid / c.w), wide = Math.round((cover.half * u) / c.w), half = Math.round((page.half * u) / c.w), top = Math.round((cover.top * u) / c.h), foot = Math.round((cover.foot * u) / c.h), p0 = Math.round((page.top * u) / c.h), p1 = Math.round((page.foot * u) / c.h), k = open * open * (3 - 2 * open);
+  // Onde está a beira da folha que vira, e quanto ela está de pé.
+  const edge = flip < 0 ? 0 : Math.round(half * Math.cos(Math.PI * flip)), tall = flip < 0 ? 0 : Math.sin(Math.PI * flip);
+  for (let y = top; y <= foot; y++) for (let x = -wide; x <= wide; x++) {
+    const far = Math.abs(x), cx = X + x;
+    if (y < p0 || y > p1 || far > half) {
+      const side = far > half ? far - half : 0, rim = y === top || y === foot || far === wide, down = Math.min(y - top, foot - y), across = wide - far, corner = across * c.w + down * c.h < 5.6 * u;
+      // Entre a capa e o papel, a beira das folhas de baixo.
+      if (!rim && !corner && ((side > 0 && side < 3) || (side < 3 && (y === p1 + 1 || y === p0 - 1)))) { c.tone(cx, y, mix(LEATHER, WORN, 0.62), 0.98 * k); c.ink(cx, y, side ? '|' : '=', mix(WORN, NIGHT, 0.35), k); continue; }
+      const grain = wild(cx, y), color = corner ? mix(GOLD, PALE, 0.35 * grain) : mix(LEATHER, HIDE, grain * 0.7);
+      c.tone(cx, y, mix(NIGHT, corner ? BRASS : LEATHER, corner ? 0.86 : 0.85), 0.98 * k);
+      c.ink(cx, y, rim ? (y === top || y === foot ? '=' : '|') : corner ? (grain > 0.5 ? 'o' : '=') : grain > 0.62 ? 'x' : grain > 0.3 ? '+' : '.', rim ? mix(HIDE, PALE, 0.14) : color, k);
+      continue;
+    }
+    // O papel: sobe da lombada, clareia no alto da barriga e escurece até a beira. As manchas são da idade.
+    const s = far / half, on = flip >= 0 && x * Math.sign(edge || 1) > 0 && far <= Math.abs(edge), blot = noise(cx * 0.05, y * 0.09, 31) * 0.6 + noise(cx * 0.21, y * 0.34, 32) * 0.4;
+    let shade = 0.5 * Math.exp(-s * 11) + 0.2 * s ** 7 + 0.17 * Math.max(0, blot - 0.52) * 2 + 0.1 * Math.max(0, 1 - Math.min(y - p0, p1 - y) / 4);
+    if (on) shade = 0.34 * tall * (1 - far / Math.max(1, Math.abs(edge))) + 0.06;
+    // A folha de pé faz sombra na que está embaixo.
+    else if (flip >= 0 && x * Math.sign(edge || 1) > 0) shade += 0.32 * tall * Math.exp(-(far - Math.abs(edge)) / (0.12 * half));
+    c.tone(cx, y, mix(PAPER, LEATHER, clamp(shade, 0, 0.86)), k);
+    if (on && far === Math.abs(edge)) c.ink(cx, y, '|', mix(WORN, NIGHT, 0.3), k);
+    else if (x === 0) c.ink(cx, y, '|', mix(LEATHER, NIGHT, 0.35), k);
+    else if (wild(cx, y, 7) > 0.93) c.ink(cx, y, wild(cx, y, 8) > 0.5 ? '.' : "'", mix(PAPER, LEATHER, 0.3 + 0.3 * shade), 0.7 * k);
+  }
+  // A fita que marca o lugar, saindo por baixo.
+  for (let i = 0; i < Math.round((4.4 * u) / c.h); i++) for (let j = 0; j < 3; j++) { const x = X + 3 + j + Math.round(0.9 * Math.sin(i * 0.55)), y = p1 + 1 + i; c.tone(x, y, mix(BLOOD, NIGHT, 0.5 + 0.06 * j), 0.97 * k); c.ink(x, y, j === 1 ? 'x' : '+', mix(BLOOD, NIGHT, 0.22), k); }
+}
+
 /** A moldura de um espaço da bolsa: uma volta de letras, com um clarão que corre por ela. `shown` a acende a partir de um canto. */
 export function frame(c: Cells, b: { x: number; y: number; width: number; height: number }, color: Rgb, t: number, k = 1, shown = 1): void {
   const x0 = Math.round(b.x / c.w) - 1, x1 = Math.round((b.x + b.width) / c.w), y0 = Math.round(b.y / c.h) - 1, y1 = Math.round((b.y + b.height) / c.h), wide = x1 - x0, tall = y1 - y0, round = 2 * (wide + tall);
