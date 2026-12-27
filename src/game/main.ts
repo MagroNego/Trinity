@@ -45,6 +45,8 @@ const STILL: Orders = { x: 0, z: 0 };
 /** O título: ele descansa na laje do lago, com a queda atrás. Onde ele fica na tela, e o zoom. */
 const TITLE = { x: 0.745, y: 0.6, zoom: 204 } as const;
 
+/** As telas que estão no ar, para as provas as abrirem direto. */
+export const screens = {} as { menu: Menu; map: MapView };
 async function start(): Promise<Game> {
   density.dense = settings.graphics.dense;
   const [game] = await Promise.all([createGame(canvas, ...size(), settings.figure), document.fonts.load(`40px ${FACE}`), document.fonts.load('16px "Letra do mundo"')]), { engine, fight } = game;
@@ -213,7 +215,7 @@ async function start(): Promise<Game> {
   };
   input.onDevice = (pad) => { hud.pad = pad; menu.setPad(pad); };
   addEventListener('blur', pause);
-  addEventListener('resize', () => { applied(); skin.resize(); hud.resize(skin); map.resize(skin.width, skin.height, devicePixelRatio || 1); });
+  addEventListener('resize', () => { applied(); skin.resize(); hud.resize(skin); menu.fit(); map.resize(skin.width, skin.height, devicePixelRatio || 1); });
 
   const query = new URLSearchParams(location.search), wave = query.get('onda'), chapter = (query.get('capitulo') ?? (wave === null ? '' : 'lua')) as RealmId;
   if (chapter in LOOKS) { game.travel(chapter); wear(chapter); playing = true; closeMenu(); if (wave !== null) game.skipTo(Number(wave)); } else toTitle();
@@ -325,6 +327,7 @@ async function start(): Promise<Game> {
     if (playing) { hud.update(fight, dt, stats, journey); spoils.update(fight, game.spot, hud.mark('coletar'), dt); }
   };
   requestAnimationFrame(loop);
+  Object.assign(screens, { menu, map });
   boot.classList.add('on');
   return game;
 }

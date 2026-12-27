@@ -66,8 +66,8 @@ const ACTIONS: readonly (readonly [Action, string, string])[] = [
 ];
 const PRESS = { L: 'ataque', s: 'combinar', I: 'investida', A: 'aparar', Q: 'colheita', E: 'condensacao', F: 'chute', R: 'marca', '1': 'frasco' } as const satisfies Record<string, Action>;
 /** O que não é botão. */
-const WAYS = { d: 'no meio', g: 'segurar' } as const;
-const price = (m: Move): string => { const { cost, rest } = MOVES[m]; return [cost ? `Gasta ${cost} de lua` : '', rest ? `${cost ? 'v' : 'V'}olta em ${rest} segundos` : ''].filter(Boolean).join(' e ') + '.'; };
+const WAYS = { d: 'no meio', g: 'segurar', c: 'bater por trás' } as const;
+const price = (m: Move): string => { const { cost, rest } = MOVES[m]; return [cost ? `Gasta ${cost} de lua` : '', rest ? `${cost ? 'v' : 'V'}olta em ${String(rest).replace('.', ',')} segundos` : ''].filter(Boolean).join(' e ') + '.'; };
 /** As skills e as rotações, em teclas: as letras são as de fábrica, `L` é o ataque, `s` a tecla de combinar, `A` aparar. */
 const COMBOS: readonly (readonly [keys: string, name: string, about: string])[] = [
   ['LLLLL', 'Ceifa', `Os cinco cortes da foice. Cada um que acerta devolve ${BASIC.moon} de lua: pouco, mas de graça. O grosso vem dos frascos.`],
@@ -245,7 +245,7 @@ export class Menu {
       case 'torre': return towerRows(desk, (n) => host.start(FLOORS[n - 1]!.id));
       case 'opcoes': return this.options();
       case 'controles': return [
-        ...ACTIONS.flatMap(([a, label, pad]): Row[] => [...(a === 'ataque' ? [{ name: 'Mirar', about: 'Golpes e skills vão para onde o cursor aponta. Quem ataca pelo teclado mira para onde anda.\nNo controle: Alavanca direita.', value: () => '<span class="tecla">Mouse</span>' }] : []), ({ name: label, about: `${ABOUT[a] ?? ''}${ABOUT[a] ? '\n' : ''}No controle: ${pad}.`, value: () => settings.keys[a].map((k) => `<span class="tecla">${keyName(k)}</span>`).join(''), go: () => { void this.listen(a); } })]),
+        ...ACTIONS.flatMap(([a, label, pad]): Row[] => [...(a === 'ataque' ? [{ name: 'Mirar', about: 'Golpes e skills vão para onde o cursor aponta. Quem ataca pelo teclado mira para onde anda.\nNo controle: Alavanca direita.', value: () => '<span class="tecla">Mouse</span>' }] : []), ({ name: label, about: `${ABOUT[a] ?? ''}${ABOUT[a] ? '\n' : ''}No controle: ${pad}${pad.endsWith('.') ? '' : '.'}`, value: () => settings.keys[a].map((k) => `<span class="tecla">${keyName(k)}</span>`).join(''), go: () => { void this.listen(a); } })]),
         { name: 'Restaurar o padrão', about: 'Volta todas as teclas ao que eram.', value: () => '', go: () => { for (const [a] of ACTIONS) settings.keys[a] = [...DEFAULT_KEYS[a]]; save(settings); this.refresh(); } }];
     }
   }
@@ -342,7 +342,9 @@ export class Menu {
     this.at = -1;
     this.select(at);
   }
+    Object.assign(this.shelf, { room: 99, top: 0 });
 
+    this.fit();
   private drawList(s: HTMLElement, name: ScreenName): void {
     const box = el('nav', 'lista');
     this.nodes = this.rows.map((r, i) => { const b = el('button', 'item', `<b class="gotica">${r.name}</b>`); b.style.cssText = `--i:${i};left:${name === 'pausa' ? 0 : LIST_X[i % LIST_X.length]}rem;top:${i * (name === 'pausa' ? HUNG_PITCH : pitch(this.rows.length))}rem`; return b; });
@@ -358,11 +360,42 @@ export class Menu {
   private drawTable(s: HTMLElement): void {
     const box = el('nav', 'tabela');
     this.nodes = this.rows.map((r, i) => { const b = el('button', 'linha', `<span class="gotica">${r.name}</span>${r.mid ? '<span class="meio"></span>' : ''}<span class="valor"></span>`); b.style.setProperty('--i', String(i)); return b; });
-    box.append(...this.nodes);
+    const roll = el('div', 'rolo');
+    roll.append(...this.nodes);
+    box.append(roll);
+    // A roda anda pela lista, linha a linha.
+    box.addEventListener('wheel', (e) => { const n = this.rows.length, i = this.at + Math.sign(e.deltaY); if (i >= 0 && i < n) this.select(i); }, { passive: true });
     s.append(box);
   }
   private drawCards(s: HTMLElement): void {
     this.nodes = REALMS.map((r) => { const b = el('button', 'carta', `<span class="gotica numeral">${r.numeral}</span><span class="gotica nome">${r.name}</span><span class="frase">${r.line}</span>`); b.style.setProperty('--lugar', `rgb(${LOOKS[r.id].accent.map((v) => Math.round(v * 255)).join(' ')})`); return b; });
+  /** Quantas linhas cabem de cada vez, e qual é a primeira à vista. A explicação embaixo é sagrada: a lista rola em vez de passar por cima dela. */
+  private readonly shelf = { room: 99, top: 0 };
+  /** Mede quanto espaço há entre o alto da lista e a explicação mais comprida que ela tem. */
+  fit(): void {
+    const box = this.screen?.querySelector<HTMLElement>('.tabela'), { about } = this, first = this.nodes[0];
+    if (!box || !about || !first || this.now === 'lanterna') return;
+    const was = about.textContent, line = first.offsetHeight;
+    let top = Infinity;
+    for (const r of this.rows) { about.textContent = typeof r.about === 'string' ? r.about : r.about(); top = Math.min(top, about.offsetTop); }
+    about.textContent = was;
+    const n = this.rows.length, free = top - box.offsetTop - 1.1 * REM(), all = Math.floor(free / line);
+    // Rolando, uma linha a menos: é onde fica o aviso de que há mais.
+    this.shelf.room = all >= n ? n : Math.max(3, Math.floor((free - 1.2 * REM()) / line));
+    box.style.height = `${this.shelf.room * line}px`;
+    this.reveal();
+  }
+  /** Rola o bastante para a linha escolhida ficar à vista, com a vizinha dela. */
+  private reveal(): void {
+    const box = this.screen?.querySelector<HTMLElement>('.tabela'), { shelf } = this, n = this.rows.length, line = this.nodes[0]?.offsetHeight ?? 0;
+    if (!box || shelf.room >= n) shelf.top = 0;
+    else shelf.top = Math.max(0, Math.min(n - shelf.room, Math.max(this.at - shelf.room + 2, Math.min(shelf.top, this.at - 1))));
+    if (!box) return;
+    this.nodes.forEach((e, i) => e.classList.toggle('longe', i < shelf.top || i >= shelf.top + shelf.room));
+    box.classList.toggle('acima', shelf.top > 0);
+    box.classList.toggle('abaixo', shelf.top + shelf.room < n);
+    (box.firstElementChild as HTMLElement).style.transform = shelf.top ? `translateY(${-shelf.top * line}px)` : '';
+  }
     s.append(...this.nodes);
   }
 
@@ -403,6 +436,7 @@ export class Menu {
     this.tell();
     this.host.look(this.now!, i);
   }
+    this.reveal();
 
   private step(s: Step): void {
     if (!this.now) return;
