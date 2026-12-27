@@ -1,7 +1,8 @@
 /** As linhas das telas de compra, venda, equipamento, igreja e torre: o que cada uma diz e o que faz. Só contas e texto, sem página. */
+import { FLASK } from '../skills';
 import { FOLK, type NeighborId } from '../folk';
 import {
-  BODY, buy, choices, equip, freePoints, type Gift, type Item, type ItemId, itemOf, ITEMS, type Journey, type Kind, lacks, levelUp, type Loot, LOOT, LOOTS, type Might, might, PER_LEVEL, PER_SKILL, sell, type Skill, SKILLS, SLOTS, TOP_LEVEL, TOP_SKILL, toNext, tune, wear, wornOf,
+  BODY, buy, buyFlasks, choices, equip, freePoints, type Gift, type Item, type ItemId, itemOf, ITEMS, type Journey, type Kind, lacks, levelUp, type Loot, LOOT, LOOTS, type Might, might, PER_LEVEL, PER_SKILL, sell, type Skill, SKILLS, SLOTS, TOP_LEVEL, TOP_SKILL, toNext, tune, wear, wornOf,
 } from '../journey';
 import { FLOORS } from '../tower';
 
@@ -36,8 +37,8 @@ export function giftText(g: Gift): string {
   if (g.power) all.push(`dano +${pct(g.power)}`);
   if (g.guard) all.push(`dano recebido -${pct(g.guard)}`);
   if (g.life) all.push(`vida +${g.life}`);
-  if (g.magic) all.push(`magias +${pct(g.magic)}`);
-  if (g.heavy) all.push(`golpes pesados +${pct(g.heavy)}`);
+  if (g.magic) all.push(`skills +${pct(g.magic)}`);
+  if (g.heavy) all.push(`quebra de postura +${pct(g.heavy)}`);
   if (g.riposte) all.push(`contra-ataque +${pct(g.riposte)}`);
   if (g.moon) all.push(`luar +${pct(g.moon)}`);
   if (g.thirst) all.push(`+${g.thirst} de vida por caído`);
@@ -66,10 +67,20 @@ function itemRow({ journey: j, done, deny }: Desk, item: Item & { id: ItemId }):
     go() { if (mine()) { wear(j, id); done(); } else if (buy(j, id)) done(); else deny(); },
   };
 }
+/** Frascos de luar, de um em um ou de cinco em cinco. */
+function flaskRow({ journey: j, done, deny }: Desk, n: number): Row {
+  const price = n * FLASK.price, full = () => j.flasks + n > FLASK.most;
+  return {
+    name: n > 1 ? 'Cinco frascos' : 'Frasco de luar', off: () => full() || j.coins < price, value: () => coins(price),
+    about: () => `Devolve ${FLASK.moon} de lua na hora, no meio de qualquer golpe. O próximo, só ${FLASK.rest} segundos depois.\n${full() ? `Não cabem mais: leva ${j.flasks} de ${FLASK.most}.` : j.coins < price ? `Leva ${j.flasks}. Falta: ${price - j.coins} moedas.` : `Leva ${j.flasks}. Confirme para comprar.`}`,
+    go() { if (buyFlasks(j, n)) done(); else deny(); },
+  };
+}
 /** Tudo o que alguém vende, e a porta para vender. */
 export function shopRows(desk: Desk, who: NeighborId, toSell: () => void): Row[] {
   const kinds = FOLK[who].sells ?? [];
   return [
+    ...(FOLK[who].flasks ? [1, 5].map((n) => flaskRow(desk, n)) : []),
     ...ITEMS.filter((i) => (kinds as readonly string[]).includes(i.kind)).map((i) => itemRow(desk, i)),
     { name: 'Vender despojos', about: 'O que os caídos deixaram vira moeda aqui.', value: () => { const n = worth(desk.journey); return n ? `vale ${coins(n)}` : 'bolsa vazia'; }, go: toSell },
   ];
@@ -88,7 +99,7 @@ export function sellRows({ journey: j, done, deny }: Desk): Row[] {
 }
 const PLACES: Readonly<Record<Kind, readonly [names: readonly string[], maker: string]>> = {
   amuleto: [['Pescoço'], 'Mirela faz amuletos no refúgio.'], armadura: [['Peito'], 'Bastião faz armaduras no refúgio.'],
-  anel: [['Mão da lanterna', 'Mão da foice'], 'Mirela faz anéis no refúgio.'], encaixe: [['Lâmina', 'Cabo'], 'Noa faz encaixes para a foice no refúgio.'],
+  anel: [['Anel da lanterna', 'Anel da foice'], 'Mirela faz anéis no refúgio.'], encaixe: [['Encaixe da lâmina', 'Encaixe do cabo'], 'Noa faz encaixes para a foice no refúgio.'],
 };
 /** O que muda nas contas do herói ao trocar uma coisa por outra; vazio, nada. */
 function change(from: Might, to: Might): string {
@@ -96,8 +107,8 @@ function change(from: Might, to: Might): string {
   of('dano', from.power, to.power, (v) => `${num(v)}x`);
   of('vida', from.life, to.life, String);
   of('dano recebido', from.taken, to.taken, pct);
-  of('magias', from.magic, to.magic, (v) => `${num(v)}x`);
-  of('golpes pesados', from.heavy, to.heavy, (v) => `${num(v)}x`);
+  of('skills', from.magic, to.magic, (v) => `${num(v)}x`);
+  of('quebra de postura', from.heavy, to.heavy, (v) => `${num(v)}x`);
   of('contra-ataque', from.riposte, to.riposte, (v) => `${num(v)}x`);
   of('luar', from.moon, to.moon, (v) => `${num(v)}x`);
   return list(all);
@@ -113,7 +124,8 @@ export function bodyRows({ journey: j, done, deny }: Desk): Row[] {
       value: () => { const id = now(), more = all().length > 1; return `${more ? '<i>&lt; </i>' : ''}${id ? `<b class="usa">${itemOf(id).name}</b>` : 'vazio'}${more ? '<i> &gt;</i>' : ''}`; },
       about() {
         const id = now(), c = all();
-        if (c.length < 2) return `Nada para usar aqui ainda.\n${PLACES[kind][1]}`;
+        // Dois lugares do mesmo tipo: quem só tem um item não teria como saber que cabe outro.
+        if (c.length < 2) return `${SLOTS[kind] > 1 ? `Cabem ${KIND_ONE[kind]} ao mesmo tempo, e este lugar está livre.` : 'Nada para usar aqui ainda.'}\n${PLACES[kind][1]}`;
         const next = after(1), trial: Journey = { ...j, worn: [...j.worn] };
         equip(trial, kind, slot, next);
         const text = change(might(j), might(trial));

@@ -34,7 +34,7 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 .dica kbd, .tecla { font: inherit; color: var(--claro); } .dica kbd { margin-right: .6rem; }
 .dica kbd::before, .tecla::before { content: "["; color: var(--apagado); } .dica kbd::after, .tecla::after { content: "]"; color: var(--apagado); }
 
-.tabela { position: absolute; left: 7.6rem; top: 14rem; width: 50rem; } .combos .tabela { width: 46rem; }
+.tabela { position: absolute; left: 7.6rem; top: 14rem; width: 50rem; } .combos .tabela { width: 58rem; }
 .tabela + .sobre { bottom: 7rem; width: 50rem; min-height: 4.7rem; }
 .linha { display: grid; grid-template-columns: 1fr auto; align-items: center; width: 100%; height: 3.35rem; border: 0; padding: 0; background: none; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; transition: translate .14s; animation: chega .35s calc(.04s + var(--i) * .02s) cubic-bezier(.16, 1, .3, 1) both; }
 .linha .gotica { font-size: 2.05rem; }
@@ -84,7 +84,7 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 /* Só noite, sem moldura: o chão claro não pode disputar com as letras. */
 #hud::before { content: ""; position: absolute; inset: auto 0 0; height: 17rem; background: radial-gradient(56rem 17rem at 0 100%, rgb(6 9 21 / .85), transparent); }
 /* O desenho do painel é a folha de células; aqui ficam só as palavras, na letra do mundo. */
-#hud .poder { position: absolute; text-align: center; font-size: .95rem; line-height: 1.4; white-space: nowrap; color: var(--apagado); transition: color .15s; } #hud .poder.pronto { color: var(--claro); }
+#hud .poder { position: absolute; text-align: center; font-size: .95rem; line-height: 1.4; white-space: nowrap; color: var(--apagado); transition: color .15s; } #hud .poder.pronto { color: var(--claro); } #hud .poder b { font-weight: inherit; color: var(--ouro); }
 #hud .dona { position: absolute; left: 0; right: 0; top: 2.9rem; text-align: center; font-size: 1.1rem; letter-spacing: .5em; text-indent: .5em; text-transform: uppercase; color: var(--gelo); opacity: 0; transition: opacity .6s; } #hud .dona.on { opacity: 1; }
 #hud .golpes { position: absolute; text-align: right; letter-spacing: .2em; color: var(--lua); opacity: 0; transition: opacity .3s; } #hud .golpes.on { opacity: 1; }
 .aviso { position: absolute; left: 0; right: 0; bottom: 21%; text-align: center; white-space: pre; line-height: 1.9; opacity: 0; transition: opacity .4s; } .aviso.on { opacity: 1; }

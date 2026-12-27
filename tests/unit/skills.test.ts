@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ARENA } from '../../src/game/place';
 import { Fight, type Foe, FOES, type GameEvent, HERO, type Orders } from '../../src/game/rules';
-import { BASIC, CYCLE, GUARD, HARSH, type Move, MOVE_NAMES, MOVES, POSTURE } from '../../src/game/skills';
+import { BASIC, BEAT, FLASK, GUARD, HARSH, type Move, MOVE_NAMES, MOVES, POSTURE, TIDE } from '../../src/game/skills';
 
 const STEP = 1 / 60, LOOK = { look: { x: 0, z: 6 } }, STILL: Orders = { x: 0, z: 0, ...LOOK };
 /** Herói no meio da arena, mirando para +z, com inimigos em volta que não atacam. */
@@ -47,9 +47,8 @@ describe('custo e recarga', () => {
     expect(seen.find((e) => e.type === 'falta')).toEqual({ type: 'falta', move: 'caca', why: 'lua' });
   });
   it('os cortes devolvem lua: por golpe, com pouco a mais por inimigo', () => {
-    const gain = (n: number) => { const f = field(...Array.from({ length: n }, (_, i) => [(i - n / 2) * 0.5, 1.7] as const)); f.hero.moon = 10; play(f, { attack: true }, 0.3); return f.hero.moon - 10; };
-    expect(gain(1)).toBeGreaterThan(BASIC.moon);
-    expect(gain(1)).toBeLessThan(BASIC.moon + 1);
+    const gain = (n: number) => { const f = field(...Array.from({ length: n }, (_, i) => [(i - n / 2) * 0.5, 1.7] as const)); f.hero.moon = 10; play(f, { attack: true }, 0.3); return f.hero.moon - 10 - TIDE * 0.3; };
+    expect(gain(1)).toBeCloseTo(BASIC.moon, 5);
     expect(gain(6) - gain(1)).toBeCloseTo(BASIC.extra * BASIC.most, 5);
   });
 });
@@ -67,7 +66,7 @@ describe('o que cada uma faz', () => {
     const seen = play(f, { skill: 'chute' }, 0.4);
     expect(has(seen, 'interrompeu')).toBe(true);
     expect(has(seen, 'ferido')).toBe(false);
-    expect(f.hero.moon).toBeGreaterThan(29);
+    expect(f.hero.moon).toBeGreaterThan(20 + MOVES.chute.moon - 0.1);
     const g = field([0, 8]);
     g.hero.moon = 20;
     play(g, { skill: 'chute' }, 0.4);
@@ -111,13 +110,14 @@ describe('o que cada uma faz', () => {
     expect(used(play(alone, { parry: true }, 0.3))).toEqual([]);
   });
   it('caça: apanha enchendo a lâmina, leva o dano, e o golpe sai mesmo assim', () => {
-    const f = field([0, 5], [0.4, -1.3, 'guerreiro']), rude = f.foes[1]!;
+    const f = field([0, 5], [0.4, -1.3, 'guerreiro'], [-4.4, 1.8], [4.4, 1.8], [0, -4]), rude = f.foes[1]!;
     play(f, { skill: 'caca' }, 0.5);
     Object.assign(rude, { state: 'golpe', t: FOES.guerreiro.from - 0.05, struck: false, heading: 0 });
     const life = f.hero.life, seen = play(f, {}, 1.3);
     expect(life - f.hero.life).toBe(Math.round(FOES.guerreiro.damage * HARSH.foe));
     expect(has(seen, 'segurou')).toBe(true);
-    expect(hits(seen, f.foes[0]!)).toBe(1);
+    // Um corte deitado: pega de um lado ao outro, e não atrás.
+    expect([0, 2, 3, 4].map((i) => hits(seen, f.foes[i]!))).toEqual([1, 1, 1, 0]);
   });
   it('marca: enfraquece o alvo por oito segundos', () => {
     const f = field([0, 7]), foe = f.foes[0]!, seen = play(f, { skill: 'marca' }, 0.8);
@@ -168,40 +168,126 @@ describe('postura e guarda', () => {
   });
 });
 
-/** Joga a rotação por prioridade, sem nenhuma informação que o jogador não tenha. */
-export function rotate(seconds: number, only: 'tudo' | 'cortes') {
-  const f = field([0, 1.6]), foe = f.foes[0]!, log: { t: number; move: Move }[] = [];
+/**
+ * Alguém que repete `order` sem pensar: pede a próxima `gap` segundos depois de a anterior sair, e corta enquanto espera. Devolve a volta média, a
+ * parte do tempo parado à espera de recarga, a pior espera, o dano por segundo e em que segundo faltou lua. Só com `pays` a lua se gasta.
+ */
+export function human(order: readonly Move[], seconds: number, gap = 0.16, pays = false) {
+  const f = field([0, 1.6]), foe = f.foes[0]!, casts: { t: number; move: Move }[] = [], waits: number[] = [];
   Object.assign(foe, { life: 1e9, state: 'anda', t: 0 });
-  let low = 100, press = false;
-  const order: readonly Move[] = ['marca', 'encalco', 'preamar', 'condensacao', 'colheita', 'caca'];
+  let i = 0, since = 9, tap = false, dry = Infinity, blocked = 0, wait = 0;
   for (let t = 0; t < seconds; t += STEP) {
-    const h = f.hero, act = h.act;
-    Object.assign(foe, { x: h.x, z: h.z + 1.6, rest: 99 });
-    press = !press;
+    const h = f.hero, { act } = h, next = order[i % order.length], spin = act?.kind === 'skill' && act.move === 'colheita', over = !act || act.kind !== 'skill' || act.t >= act.run + MOVES[act.move].next - 0.02;
+    // Aqui só interessa a volta: o que ele apanha não conta.
+    h.life = 100;
+    if (!pays) h.moon = HERO.moon;
+    since += STEP;
+    tap = !tap;
+    Object.assign(foe, { x: h.x, z: h.z + 1.6, rest: 99, posture: 0 });
     let o: Partial<Orders> = {};
-    if (press) {
-      const ready = only === 'tudo' ? order.find((m) => !f.lacking(m)) : undefined;
-      if (only === 'tudo' && act?.kind === 'skill' && act.move === 'colheita') { if (act.t > 0.9 && h.moon >= MOVES.reversa.cost) o = { parry: true }; }
-      else if (ready) o = { skill: ready };
-      else if (only === 'tudo' && !f.lacking('chute') && act?.kind === 'golpe') o = { skill: 'chute' };
-      else o = { attack: true };
-    }
+    if (tap && next === 'reversa') { if (spin && act.t > 0.6) o = { parry: true }; else if (!spin) i++; }
+    else if (tap && next && since > gap && !f.lacking(next)) o = { skill: next };
+    else if (tap && over) o = { attack: true };
+    if (next && over && since > gap && f.lacking(next)) { blocked += STEP; wait += STEP; }
     f.update(STEP, { ...STILL, ...o });
-    for (const e of f.events) if (e.type === 'skill') log.push({ t, move: e.move });
-    low = Math.min(low, h.moon);
+    for (const e of f.events) if (e.type === 'skill') { casts.push({ t, move: e.move }); waits.push(wait); wait = 0; i++; since = 0; }
+    if (next && f.lacking(next) === 'lua') dry = Math.min(dry, t);
   }
-  return { dps: (1e9 - foe.life) / seconds, log, low };
+  const at = casts.filter((c) => c.move === order[0]).map((c) => c.t), laps = at.slice(2).map((t, k) => t - at[k + 1]!);
+  return { dps: (1e9 - foe.life) / seconds, lap: laps.reduce((a, b) => a + b, 0) / laps.length, idle: blocked / seconds, worst: Math.max(0, ...waits.slice(order.length)), dry, used: new Set(casts.map((c) => c.move)) };
 }
-describe('a rotação', () => {
-  it(`fecha em ${CYCLE} segundos: a marca volta sempre na hora, e tudo é usado em cada volta`, () => {
-    const { log } = rotate(61, 'tudo'), marks = log.filter((l) => l.move === 'marca').map((l) => l.t);
-    expect(marks.length).toBe(5);
-    for (let i = 1; i < marks.length; i++) { expect(marks[i]! - marks[i - 1]!).toBeGreaterThan(CYCLE - 0.1); expect(marks[i]! - marks[i - 1]!).toBeLessThan(CYCLE + 2); }
-    for (let i = 1; i < marks.length; i++) { const lap = new Set(log.filter((l) => l.t >= marks[i - 1]! && l.t < marks[i]!).map((l) => l.move)); expect([...lap].sort(), `volta ${i}`).toEqual([...MOVE_NAMES].sort()); }
+const perms = <T,>(a: readonly T[]): T[][] => (a.length < 2 ? [[...a]] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((r) => [x, ...r])));
+const SHORT: readonly Move[] = ['encalco', 'chute', 'preamar', 'condensacao', 'colheita'], WHOLE: readonly Move[] = ['marca', ...SHORT, 'reversa', 'caca'];
+describe('a mesma tecla para esquivar e combinar', () => {
+  /** Um guerreiro com o golpe a um instante de pegar, e a tecla recém-apertada. */
+  const caught = (brace: boolean) => { const f = field([0, 1.4, 'guerreiro']), foe = f.foes[0]!; Object.assign(f.hero, { life: 100, safe: 0, dash: 0 }); Object.assign(foe, { state: 'golpe', t: FOES.guerreiro.from - 0.03, struck: false, heading: Math.PI, open: 1.15 }); return { f, seen: play(f, { brace }, 0.12, { brace }) }; };
+  it('um golpe que chega antes de ela dizer para que serve vira esquiva na hora exata', () => {
+    expect(has(caught(false).seen, 'ferido')).toBe(true);
+    const { f, seen } = caught(true);
+    expect([has(seen, 'ferido'), has(seen, 'esquiva'), f.hero.act?.kind]).toEqual([false, true, 'investida']);
   });
-  it('rende pelo menos o dobro de só cortar, e sem cortar a lua acaba', () => {
-    expect(rotate(60, 'tudo').dps).toBeGreaterThan(rotate(60, 'cortes').dps * 2);
-    expect(rotate(60, 'tudo').low).toBeGreaterThan(0);
-    expect(HERO.moon + 12 * 2).toBeLessThan(MOVE_NAMES.reduce((n, m) => n + MOVES[m].cost * Math.max(1, Math.floor(CYCLE / Math.max(1, MOVES[m].rest || CYCLE))), 0) + 30);
+  it('e soltá-la depois disso não gasta outra investida', () => {
+    const { f } = caught(true), seen = play(f, { dash: true }, 0.6);
+    expect(has(seen, 'investida')).toBe(false);
+  });
+});
+describe('o giro da colheita', () => {
+  const travel = (kind: Foe['kind'] | null) => { const f = awake(field(...(kind ? [[0, 1.3, kind], [0.7, 1.6, kind], [-0.7, 1.6, kind]] as const : []))), z = f.hero.z; for (const o of f.foes) o.rest = 99; play(f, { skill: 'colheita' }, 1); return f.hero.z - z; };
+  it('avança longe, e no meio dos leves também: ele os empurra. Quem é pesado o segura', () => {
+    expect(travel(null)).toBeGreaterThan(4);
+    expect(travel('guerreiro')).toBeGreaterThan(3.4);
+    expect(travel('bruto')).toBeLessThan(2);
+  });
+  it('a mira o conduz enquanto gira', () => {
+    const f = field(), h = f.hero;
+    play(f, { skill: 'colheita' }, 0.9, { look: { x: 6, z: 0 } });
+    expect(h.heading).toBeGreaterThan(1.2);
+    expect(h.x - ARENA.x).toBeGreaterThan(1);
+  });
+});
+describe('a volta', () => {
+  it('as cinco da volta curta têm a mesma recarga: voltam na ordem em que saíram', () => {
+    expect(SHORT.filter((m) => m !== 'chute').map((m) => MOVES[m].rest)).toEqual([BEAT, BEAT, BEAT, BEAT]);
+    expect(MOVES.chute.rest).toBe(BEAT / 2);
+  });
+  it('em qualquer ordem a volta fecha: quem usa as cinco nunca espera mais do que dois ou três cortes', () => {
+    for (const order of perms(SHORT)) {
+      const r = human(order, 24);
+      // O chute logo depois da colheita a corta no segundo giro: a volta fica mais curta porque ele quis.
+      const cut = order.some((m, i) => m === 'colheita' && order[(i + 1) % order.length] === 'chute');
+      expect(r.worst, order.join(' ')).toBeLessThan(cut ? 1.65 : 1.15);
+      expect(r.lap, order.join(' ')).toBeLessThan(BEAT + 0.35);
+    }
+  }, 60_000);
+  it('com o tempo de mão de quem joga de verdade, não se espera nada', () => { expect(human([...SHORT, 'reversa'], 40, 0.42).worst).toBeLessThan(0.3); });
+  it('a volta inteira usa as nove e emenda na próxima sem esperar', () => {
+    const r = human(WHOLE, 60);
+    expect([...r.used].sort()).toEqual([...MOVE_NAMES].sort());
+    expect(r.worst).toBeLessThan(0.45);
+  });
+  it('rende bem mais do que só cortar', () => {
+    const cuts = human([], 40).dps;
+    expect(human([...SHORT, 'reversa'], 40).dps).toBeGreaterThan(cuts * 1.7);
+    expect(human(WHOLE, 60).dps).toBeGreaterThan(cuts * 2);
+  });
+  it('quem a segura é a lua: cheia, paga a volta curta por uns vinte segundos, e a inteira por uns doze', () => {
+    const short = human([...SHORT, 'reversa'], 60, 0.16, true).dry, whole = human(WHOLE, 60, 0.16, true).dry;
+    expect(short).toBeGreaterThan(14);
+    expect(short).toBeLessThan(28);
+    expect(whole).toBeGreaterThan(9);
+    expect(whole).toBeLessThan(short);
+  });
+});
+describe('o que os itens dão às skills', () => {
+  const blow = (gift: Partial<Fight['might']>, move: Move) => { const f = awake(field([0, 1.6])), foe = f.foes[0]!; foe.rest = 99; f.might = { ...f.might, ...gift }; play(f, { skill: move }, 1); return { hurt: 90000 - foe.life, crack: foe.posture }; };
+  it('o dano a mais das skills chega às nove, e a quebra de postura também', () => {
+    for (const move of ['encalco', 'chute', 'condensacao'] as const) {
+      const bare = blow({}, move);
+      expect(blow({ magic: 1.3 }, move).hurt / bare.hurt, move).toBeCloseTo(1.3, 1);
+      expect(blow({ heavy: 1.3 }, move).crack / bare.crack, move).toBeCloseTo(1.3, 1);
+    }
+  });
+});
+describe('o frasco de luar', () => {
+  const thirsty = (flasks: number) => { const f = field(); f.hero.moon = 10; f.flasks = flasks; return f; };
+  it('devolve lua na hora, sem interromper nada, e gasta um', () => {
+    const f = thirsty(2);
+    f.hero.moon = 30;
+    play(f, { skill: 'colheita' }, 0.3);
+    const { act, moon } = f.hero, seen = play(f, { drink: true }, STEP);
+    expect(has(seen, 'bebeu')).toBe(true);
+    expect([f.hero.act === act, f.flasks]).toEqual([true, 1]);
+    expect(f.hero.moon - moon).toBeGreaterThan(FLASK.moon - 1);
+  });
+  it('não sai outro antes da hora, nem sem ter, nem de lua cheia: e nenhum se perde', () => {
+    const f = thirsty(3), why = (g: Fight) => play(g, { drink: true }, STEP).flatMap((e) => (e.type === 'naoBebeu' ? [e.why] : []));
+    play(f, { drink: true }, STEP);
+    f.hero.moon = 5;
+    expect(why(f)).toEqual(['tempo']);
+    play(f, {}, FLASK.rest);
+    f.hero.moon = HERO.moon;
+    expect(why(f)).toEqual(['cheia']);
+    expect(f.flasks).toBe(2);
+    expect(why(thirsty(0))).toEqual(['vazio']);
   });
 });

@@ -8,10 +8,11 @@ let session: { browser: { newPage(o: object): Promise<Page> }; url: string; clos
 beforeAll(async () => { session = await open(); }, 60_000);
 afterAll(() => session?.close());
 
-const visit = async (path: string, frozen: boolean) => {
+const visit = async (path: string, frozen: boolean, saved?: object) => {
   const page = await session.browser.newPage({ viewport: { width: 320, height: 180 } }), errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text())) errors.push(m.text()); });
+  if (saved) await page.addInitScript((t) => localStorage.setItem('trinity.jornada.1', t), JSON.stringify(saved));
   if (frozen) await page.clock.install({ time: 0 });
   await page.goto(session.url + path);
   if (frozen) await page.clock.pauseAt(60_000);
@@ -107,6 +108,30 @@ describe('index.html', () => {
     expect([await cast(key('KeyQ')), await cast(key('KeyE')), await cast(key('KeyF')), await cast(key('KeyR'))]).toEqual(['colheita', 'condensacao', 'chute', 'marca']);
     expect([await cast(key('KeyQ'), true), await cast(key('KeyF'), true), await cast(click, true)]).toEqual(['caca', 'preamar', 'encalco']);
     await page.evaluate("import('/src/game/main.ts').then(({ game }) => { game.fight.hero.act = null; })");
+    // Shift sozinho é a investida, num toque; com outra tecla, só a skill.
+    const ready = "import('/src/game/main.ts').then(({ game }) => { Object.assign(game.fight.hero, { act: null, dash: 0, moon: 20, flask: 0 }); })", act = "import('/src/game/main.ts').then(({ game }) => game.fight.hero.act?.kind)";
+    await play(page, 0.4);
+    await page.evaluate(ready);
+    await page.keyboard.press('ShiftLeft');
+    await play(page, 0.08);
+    expect(await page.evaluate(act)).toBe('investida');
+    await play(page, 0.6);
+    // Segurado andando, também, sem esperar soltar.
+    await page.evaluate(ready);
+    await page.keyboard.down('KeyD');
+    await page.keyboard.down('ShiftLeft');
+    await play(page, 0.2);
+    expect(await page.evaluate(act)).toBe('investida');
+    await page.keyboard.up('ShiftLeft');
+    await page.keyboard.up('KeyD');
+    await play(page, 0.6);
+    // O frasco: devolve lua, e o painel conta quantos restam.
+    await page.evaluate(ready);
+    await page.keyboard.press('Digit1');
+    await play(page, 0.1);
+    expect(await page.evaluate("import('/src/game/main.ts').then(({ game }) => [game.fight.hero.moon > 79, game.fight.flasks])")).toEqual([true, 2]);
+    expect(await page.locator('.poder[data-poder=frasco] b').textContent()).toBe('x2');
+    await page.evaluate("import('/src/game/main.ts').then(({ game }) => { game.fight.hero.act = null; })");
     // Quem ataca pelo teclado volta a mirar para onde anda.
     await page.keyboard.press('KeyJ');
     await play(page, 0.1);
@@ -180,6 +205,36 @@ describe('menus', () => {
     expect(await screen()).toBe(null);
     expect(errors.filter((e) => !/: 1 luz\(es\) além do limite/.test(e))).toEqual([]);
   }, 60_000);
+});
+
+describe('o refúgio', () => {
+  it('Noa vende frascos de luar, e o equipamento diz que cabem dois anéis', async () => {
+    const { page, errors } = await visit('index.html?capitulo=refugio', true, { coins: 20, level: 3 });
+    const screen = () => page.evaluate("document.querySelector('.tela:not(#hud):not(.sai)')?.classList[1] ?? null"), game = (what: string) => page.evaluate(`import('/src/game/main.ts').then(({ game }) => { const f = game.fight; return ${what}; })`);
+    await play(page, 6);
+    expect(await game('f.place.id')).toBe('refugio');
+    // Entre a barraca e a fonte.
+    await game("(() => { const n = f.place.folk.find((k) => k.id === 'noa'), a = f.place.arena, d = Math.hypot(a.x - n.x, a.z - n.z); Object.assign(f.hero, { x: n.x + ((a.x - n.x) / d) * 1.4, z: n.z + ((a.z - n.z) / d) * 1.4, act: null }); })()");
+    await play(page, 0.3);
+    expect(await game('f.near')).toBe('noa');
+    await page.keyboard.press('KeyT');
+    await play(page, 1);
+    expect(await screen()).toBe('loja');
+    expect(await page.locator('.linha .gotica').first().textContent()).toBe('Frasco de luar');
+    // Vinte moedas dão para um, de doze. O segundo não sai.
+    const purse = () => page.evaluate("JSON.parse(localStorage.getItem('trinity.jornada.1')).coins");
+    for (let i = 0; i < 2; i++) { await page.keyboard.press('Enter'); await play(page, 0.3); expect([await game('f.flasks'), await purse()]).toEqual([4, 8]); }
+    await page.keyboard.press('Escape');
+    await play(page, 0.5);
+    await page.keyboard.press('KeyI');
+    await play(page, 1);
+    expect(await screen()).toBe('equipamento');
+    expect((await page.locator('.linha .gotica').allTextContents()).filter((t) => t.startsWith('Anel'))).toEqual(['Anel da lanterna', 'Anel da foice']);
+    for (let i = 0; i < 3; i++) { await page.keyboard.press('ArrowDown'); await play(page, 0.2); }
+    expect(await page.locator('.equipamento').textContent()).toContain('Cabem dois anéis ao mesmo tempo');
+    expect(errors).toEqual([]);
+    await page.close();
+  }, 90_000);
 });
 
 describe('a luta desenhada', () => {

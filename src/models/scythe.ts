@@ -150,6 +150,8 @@ export interface ScytheMoves {
   deflect: AnimationClip;
   /** Os comandos. `redemoinho` é uma volta só, sem emenda, e `pouso`, o fim dela. */
   arts: Readonly<Record<'arrebenta' | 'redemoinho' | 'pouso' | 'eco' | 'noite', AnimationClip>>;
+  /** A caça às bruxas, inteira, no tempo da regra: encolhe, condensa com a mão na lâmina, recua e corta deitado. */
+  hunt: AnimationClip;
   /** O chute: a perna sobe reta à frente, com a foice recuada para fazer peso. */
   kick: AnimationClip;
 }
@@ -241,6 +243,11 @@ export function scytheMoves(humanoid: Object3D, idle: AnimationClip, fist: Anima
   // O chute: joelho no peito, e a sola que vai reta, com o tronco para trás e a foice de contrapeso.
   const coil24: Stance = { grip: [-0.44, 1.16, -0.02], ...sweep(-2.3, 0.14, 1), low: 0.42, spin: -0.2, hips: [-0.02, -0.14, -0.04], turn: [-0.1, -0.3, 0], bend: [0.06, -0.3, 0], left: [0.15, 0, 0.04, 0.2], right: [-0.12, 0.62, 0.3, 0] };
   const kick24: Stance = { ...coil24, grip: [-0.5, 1.12, -0.2], ...sweep(-2.7, 0.06, 1), hips: [0.02, -0.12, 0.12], turn: [-0.42, -0.35, 0], bend: [-0.05, -0.35, 0], look: [0.25, 0.3, 0], left: [0.14, 0, -0.06, 0.3], right: [-0.1, 0.92, 0.98, 0] };
+  // A caça: encolhido, a foice deitada à frente do peito e a mão esquerda na lâmina, que vai do pé dela até o meio enquanto a luz se junta. Então
+  // ele recua a lâmina, e o corte sai deitado.
+  const hold25: Stance = { grip: [-0.6, 0.86, -0.04], way: [0.974, 0.03, 0.22], edge: [-0.22, 0, 0.975], free: [0.31, 0.93, 0.3], hips: [0, -0.44, -0.04], turn: [0.26, 0.05, 0], bend: [0.34, 0.05, 0], look: [0.15, 0.1, 0], left: [0.25, 0, 0.36, 0.25], right: [-0.27, 0, -0.32, -0.7] };
+  const deep25: Stance = { ...hold25, grip: [-0.58, 0.76, -0.04], free: [0.44, 0.84, 0.5], hips: [0, -0.56, -0.06], turn: [0.34, 0.05, 0], bend: [0.42, 0.08, 0] };
+  const draw25: Stance = { ...coil12, grip: [-0.48, 0.98, -0.12], ...sweep(-2.7, 0.03, 1), spin: -0.4, hips: [-0.03, -0.5, 0], turn: [0.3, -0.55, 0], left: [0.24, 0, 0.5, 0.1], right: [-0.27, 0, -0.46, -0.9] };
   // Colher: a foice em pé, ao lado, e a lanterna que vai baixa à frente e sobe devagar, trazendo tudo.
   const reach15: Stance = { grip: [-0.4, 1.2, 0.12], way: [-0.12, 1, 0.04], edge: [1, 0, 0.1], free: [0.2, 0.92, 0.66], hips: [0, -0.24, 0.14], turn: [0.16, 0.12, 0], bend: [0.24, 0.12, 0], look: [0.12, 0, 0], left: [0.18, 0, 0.46, 0.1], right: [-0.22, 0, -0.3, -0.6] };
   const draw15: Stance = { ...reach15, free: [0.24, 1.52, 0.5], hips: [0, -0.08, 0.04], turn: [0, 0.05, 0], bend: [-0.08, 0.06, 0], look: [-0.12, 0, 0] };
@@ -273,6 +280,7 @@ export function scytheMoves(humanoid: Object3D, idle: AnimationClip, fist: Anima
       noite: clip('Fio da noite', [[0, coil12], [0.1, hush23], [0.33, { ...hush23, hips: [-0.04, -0.48, 0] }], [0.38, mid12], [0.42, gone23], [0.72, gone23], [0.92, end12]]),
     },
     kick: clip('Chute', [[0, coil24], [0.05, coil24], [0.1, kick24], [0.16, kick24], [0.3, { ...coil24, hips: [0, -0.16, 0.08] }], [0.4, rest1]]),
+    hunt: clip('Caça às Bruxas', [[0, coil12], [0.2, hold25], [0.7, { ...hold25, free: [0.38, 0.89, 0.41], hips: [0, -0.5, -0.05] }], [1.28, deep25], [1.42, draw25], [1.48, draw25], [1.54, mid12], [1.6, { ...end12, hips: [0.05, -0.4, 0.26] }], [1.8, gone23], [2.05, end12]]),
     gather: clip('Colhe', [[0, reach15], [0.12, reach15], [0.4, draw15], [0.7, draw15]]),
     guard: clip('Guarda', [[0, ward11], [0.08, brace11], [0.24, brace11], [0.46, ward11]]),
     deflect: clip('Desvia', [[0, brace11], [0.07, push11], [0.2, cock11], [0.4, cock11]]),
