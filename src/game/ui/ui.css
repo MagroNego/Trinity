@@ -85,18 +85,24 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 
 #hud { pointer-events: none; animation: none; transition: opacity .3s; } #hud.fora { opacity: 0; }
 /* Só noite, sem moldura: o chão claro não pode disputar com as letras. */
-#hud::before { content: ""; position: absolute; inset: auto 0 0; height: 17rem; background: radial-gradient(56rem 17rem at 0 100%, rgb(6 9 21 / .85), transparent); }
-/* O desenho do painel é a folha de células; aqui ficam só as palavras, na letra do mundo. */
-#hud .poder { position: absolute; text-align: center; font-size: .95rem; line-height: 1.4; white-space: nowrap; color: var(--apagado); transition: color .15s; } #hud .poder.pronto { color: var(--claro); } #hud .poder b { font-weight: inherit; color: var(--ouro); } #hud .poder b.pouco { color: #ff8a74; }
-#hud .dona { position: absolute; left: 0; right: 0; top: 2.9rem; text-align: center; font-size: 1.1rem; letter-spacing: .5em; text-indent: .5em; text-transform: uppercase; color: var(--gelo); opacity: 0; transition: opacity .6s; } #hud .dona.on { opacity: 1; }
-/* Sem frasco, a lanterna não bebe: dito com palavras, embaixo da chama. */
-#hud .seca { position: absolute; left: 2.4rem; width: 11.2rem; bottom: .9rem; text-align: center; font-size: .95rem; color: #ff9a8a; opacity: 0; transition: opacity .3s; } #hud .seca.on { opacity: 1; } #hud.calmo .seca { opacity: 0; }
-/* O que ele comeu e bebeu, e por quanto tempo ainda vale: acima da chama. */
-#hud .efeitos { position: absolute; left: 2.4rem; bottom: 21.5rem; font-size: .95rem; line-height: 1.6; color: #f0dcae; text-shadow: 0 0 .4rem rgb(6 9 21), 0 0 .2rem rgb(6 9 21); } #hud .efeitos b { font-weight: 500; margin-left: .8rem; color: var(--claro); } #hud.ajuste .efeitos { opacity: 0; }
+#hud::before { content: ""; position: absolute; inset: auto 0 0; height: 19rem; background: radial-gradient(50rem 15.500rem at 50.500% 104%, rgb(6 9 21 / .86), rgb(6 9 21 / .55) 55%, transparent); }
+/* O desenho do painel é a folha de células; aqui ficam só os números e as teclas, na letra do mundo. */
+#hud .poder { position: absolute; width: 4.55rem; height: 4.5rem; color: var(--apagado); opacity: var(--fila, 1); transition: color .15s; } #hud .poder.pronto { color: var(--claro); }
+#hud .poder b { position: absolute; right: -.1rem; bottom: -.15rem; font-weight: 500; font-size: 1rem; line-height: 1.2; color: var(--claro); } #hud .poder b.pouco { color: #ff8a74; } #hud .poder b.vezes { left: 0; right: 0; bottom: -.5rem; text-align: center; font-size: 1.9rem; line-height: 1; letter-spacing: .02em; color: var(--ouro); }
+#hud .poder em { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: 2.1rem; color: #fff; } #hud .poder:has(b:not(.vezes)) em { inset: -.2rem .9rem 1.2rem 0; font-size: 1.8rem; }
+#hud .tecla-de { position: absolute; left: 50%; top: 4.75rem; translate: -50% 0; display: flex; align-items: center; gap: .3rem; white-space: nowrap; font-size: .98rem; line-height: 1.3; }
+.maiuscula { width: .95rem; height: .95rem; } .maiuscula path { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; } #hud .tecla-de .rato { height: 1.15rem; }
+/* A vida em número, no vão do arco; o luar, no pé da chama. */
+#hud .vida { position: absolute; translate: -50% 0; white-space: nowrap; line-height: 1; color: var(--claro); } #hud .vida b { font-weight: 500; font-size: 1.65rem; } #hud .vida i { font-style: normal; font-size: 1rem; margin-left: .55rem; color: var(--apagado); } #hud .vida.pouco b { color: #ff8f9d; }
+#hud .luar { position: absolute; translate: -50% 0; font-size: 1.15rem; line-height: 1.3; color: #bcd2ff; white-space: nowrap; } #hud .luar em { font-style: normal; font-size: .95rem; color: #ff9a8a; }
+.perigo { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; background: radial-gradient(closest-side at 50% 50%, transparent 78%, rgb(150 16 40 / .34) 135%); } .perigo.on { opacity: 1; animation: sangra 1.1s ease-in-out infinite; } @keyframes sangra { 50% { opacity: .5; } }
+#hud .dona { position: absolute; left: 0; right: 0; top: 1.5rem; text-align: center; font: 400 2.9rem/1.1 "Pirata One", serif; color: var(--gelo); opacity: 0; transition: opacity .6s; } #hud .dona.on { opacity: 1; }
+/* O que ele comeu e bebeu, e por quanto tempo ainda vale: acima da ponta da lâmina. */
+#hud .efeitos { position: absolute; right: 20.8rem; bottom: 9.9rem; display: flex; gap: 1.3rem; font-size: 1rem; opacity: var(--fila, 1); } #hud .efeitos div { display: flex; align-items: center; gap: .5rem; } #hud .efeitos .desenho { position: static; } #hud .efeitos b { font-weight: 500; color: #f0dcae; } #hud.ajuste .efeitos { opacity: 0; }
 #hud .golpes { position: absolute; text-align: right; letter-spacing: .2em; color: var(--lua); opacity: 0; transition: opacity .3s; } #hud .golpes.on { opacity: 1; }
 .aviso { position: absolute; left: 0; right: 0; bottom: 21%; text-align: center; white-space: pre; line-height: 1.9; opacity: 0; transition: opacity .4s; } .aviso.on { opacity: 1; }
 /* Numa praça não há luta: sobram a bolsa e os recados. */
-#hud.calmo .folha, #hud.calmo .poder, #hud.calmo::before, #hud.ajuste .poder, #hud.ajuste .aviso { opacity: 0; } #hud .folha, #hud .poder { transition: opacity .5s; }
+#hud.calmo .folha, #hud.calmo .poder, #hud.calmo .vida, #hud.calmo .luar, #hud.calmo .efeitos, #hud.calmo::before, #hud.ajuste .poder, #hud.ajuste .vida, #hud.ajuste .luar, #hud.ajuste .aviso { opacity: 0; } #hud .folha { transition: opacity .5s; }
 .quem { font-size: 2.6rem; }
 /* Crítico em ouro e grande; pelas costas, claro e menor. */
 #hud .ferida { position: absolute; left: 0; top: 0; font-size: 1.35rem; line-height: 1; text-align: center; color: #cfe0ff; text-shadow: 0 0 .4rem rgb(6 9 21), 0 0 .2rem rgb(6 9 21); will-change: transform; }
@@ -145,10 +151,10 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 /* A voz da lanterna: no alto, na cor do luar. */
 .voz { position: absolute; left: 0; right: 0; top: 7.2rem; text-align: center; pointer-events: none; }
 .voz.fora { opacity: 0; }
-.voz .fala { display: inline-block; max-width: 62rem; font-size: 1.32rem; line-height: 1.6; padding: .15rem 1.2rem; background: rgb(6 9 21 / .7); color: #c6d6ff; opacity: 0; transition: opacity .35s; } .voz .fala.on { opacity: 1; }
+.voz .fala { display: inline-block; max-width: 62rem; font-size: 1.32rem; line-height: 1.6; padding: .35rem 4rem; background: linear-gradient(90deg, transparent, rgb(6 9 21 / .78) 18%, rgb(6 9 21 / .78) 82%, transparent); color: #c6d6ff; opacity: 0; transition: opacity .35s; } .voz .fala.on { opacity: 1; }
 .voz .fala::before { content: "*"; color: #7ea6ff; margin-right: .8rem; } .voz .fala i { visibility: hidden; font-style: normal; }
 /* O rumo do lugar marcado. */
-#hud .rumo { position: absolute; left: 50%; translate: -50% 0; top: 2rem; padding: .2rem 1.2rem; background: rgb(6 9 21 / .7); white-space: nowrap; font-size: 1.05rem; color: var(--claro); opacity: 0; transition: opacity .4s; } #hud .rumo.on { opacity: .95; }
+#hud .rumo { position: absolute; left: 50%; translate: -50% 0; top: 2rem; padding: .3rem 3.4rem; background: linear-gradient(90deg, transparent, rgb(6 9 21 / .78) 18%, rgb(6 9 21 / .78) 82%, transparent); white-space: nowrap; font-size: 1.05rem; color: var(--claro); opacity: 0; transition: opacity .4s; } #hud .rumo.on { opacity: .95; }
 #hud .rumo b { display: inline-block; font-size: 1.7rem; line-height: 1; margin-right: .9rem; color: var(--lua); vertical-align: -.12em; } #hud .rumo i { font-style: normal; margin-left: .9rem; color: var(--apagado); }
 /* O mapa: a maquete ao fundo, a lista à esquerda, o cartão do lugar embaixo à direita. */
 .mapa { cursor: crosshair; touch-action: none; } .mapa.aponta { cursor: pointer; } .mapa.leva { cursor: grabbing; }
@@ -172,8 +178,8 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 .mapa .legenda { position: absolute; left: 3rem; bottom: 1.7rem; padding: .35rem .8rem; background: rgb(6 9 21 / .86); font-size: .92rem; color: var(--apagado); pointer-events: none; white-space: nowrap; } .mapa .legenda span { margin-right: 1.7rem; } .mapa .legenda kbd { color: var(--claro); margin-right: .5rem; }
 /* O recado comprido, das teclas, fica embaixo à direita: no meio ele taparia o herói. */
 /* Com as skills na tela, o recado curto fica acima delas. */
-#hud:not(.calmo) .aviso:not(.longo) { bottom: 25.4rem; }
-#hud .aviso.longo { left: auto; right: 2.4rem; bottom: 2rem; text-align: right; font-size: .92rem; }
+#hud:not(.calmo) .aviso:not(.longo) { bottom: 17.6rem; }
+#hud .aviso.longo { left: auto; right: 2.4rem; bottom: 19rem; text-align: right; font-size: .92rem; }
 
 /* O painel da lanterna: pequeno, por cima do jogo parado, logo acima da chama que ele ajusta. */
 .lanterna::before { content: ""; position: absolute; left: 4.6rem; bottom: 26rem; width: 45rem; height: 23.6rem; background: rgb(6 9 21 / .88); border: 1px solid rgb(150 170 226 / .3); animation: chega .3s both; }

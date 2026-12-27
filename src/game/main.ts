@@ -64,7 +64,7 @@ const STILL: Orders = { x: 0, z: 0 };
 const TITLE = { x: 0.745, y: 0.6, zoom: 204 } as const;
 
 /** As telas que estão no ar, para as provas as abrirem direto. */
-export const screens = {} as { menu: Menu; map: MapView };
+export const screens = {} as { menu: Menu; map: MapView; hud: Hud };
 async function start(): Promise<Game> {
   density.dense = settings.graphics.dense;
   await reached(1);
@@ -423,7 +423,7 @@ async function start(): Promise<Game> {
     }
     if (playing) { hud.update(fight, dt, stats, journey); spoils.update(fight, game.spot, hud.mark('coletar'), dt); }
   };
-  Object.assign(screens, { menu, map });
+  Object.assign(screens, { menu, map, hud });
   await reached(4);
   // O primeiro quadro monta todos os shaders: sai ainda por trás da chama.
   loop(performance.now());

@@ -195,33 +195,6 @@ export function shade(c: Cells, px: number, py: number, rx: number, ry: number, 
   }
 }
 
-/** Uma lança de vida: afina nas duas pontas, arrematadas em ouro. */
-export function spear(c: Cells, px: number, py: number, long: number, share: number, ghost: number, color: Rgb, t: number): void {
-  const n = Math.round(long / c.w), x0 = Math.round((px - long / 2) / c.w), y0 = Math.round(py / c.h);
-  for (let i = -3; i < n + 3; i++) for (let j = 0; j < 2; j++) {
-    const s = (i + 0.5) / n, end = i < 0 ? -i : i >= n ? i - n + 1 : 0;
-    if (end) { if (end < 3 || j === 0) { c.tone(x0 + i, y0 + j, NIGHT, 0.85); c.ink(x0 + i, y0 + j, end === 3 ? 'o' : '#', GOLD); } continue; }
-    const half = Math.abs(s - 0.5) < 0.5 / n + 0.001, wave = Math.exp(-(((s - ((t * 0.3) % 1.6)) / 0.05) ** 2));
-    c.tone(x0 + i, y0 + j, s < share ? mix(NIGHT, color, 0.42) : s < ghost ? mix(NIGHT, BLOOD, 0.5) : NIGHT, 0.9);
-    if (half) c.ink(x0 + i, y0 + j, '#', GOLD);
-    else if (s < share) c.ink(x0 + i, y0 + j, '8@&8%8'[Math.floor(wild(i, j) * 6)]!, mix(color, PALE, 0.25 + 0.5 * (1 - j) + wave));
-    else if (s < ghost) c.ink(x0 + i, y0 + j, '%', BLOOD);
-    else if (j) c.ink(x0 + i, y0 + j, '.', mix(NIGHT, color, 0.5));
-  }
-}
-
-/** Um sinal gravado, com um halo de noite atrás, aceso de baixo para cima até `share`. */
-export function sign(c: Cells, e: Engraving, px: number, py: number, share: number, flash: number): void {
-  const x0 = Math.round(px / c.w), y0 = Math.round(py / c.h);
-  for (let y = -1; y <= e.rows; y++) for (let x = -1; x <= e.cols; x++) {
-    const d = Math.hypot((x + 0.5) / e.cols - 0.5, (y + 0.5) / e.rows - 0.5) * 1.75, i = y * e.cols + x;
-    if (d < 1.12) c.tone(x0 + x, y0 + y, mix(NIGHT, MOONLIGHT, (share >= 1 ? 0.2 : 0.04) + 0.6 * flash), 0.86 * clamp((1.12 - d) * 5));
-    if (x < 0 || y < 0 || x >= e.cols || y >= e.rows || !e.cover[i]) continue;
-    const on = share >= 1 || 1 - (y + 0.5) / e.rows < share;
-    c.ink(x0 + x, y0 + y, e.glyphs[i]!, mix(on ? (share >= 1 ? PALE : MOONLIGHT) : mix(NIGHT, MOONLIGHT, 0.4), PALE, flash), 1);
-  }
-}
-
 const VIOLET = rgb('#5b3fe0'), INDIGO = rgb('#2346d8'), AZURE = rgb('#4b8cff'), FROST = rgb('#b4e2ff');
 /** Da ponta ao miolo: violeta, azul de noite, azul claro, gelo e branco. */
 const fire = (v: number): Rgb => (v < 0.22 ? mix(VIOLET, INDIGO, v / 0.22) : v < 0.5 ? mix(INDIGO, AZURE, (v - 0.22) / 0.28) : v < 0.78 ? mix(AZURE, FROST, (v - 0.5) / 0.28) : mix(FROST, PALE, (v - 0.78) / 0.22));

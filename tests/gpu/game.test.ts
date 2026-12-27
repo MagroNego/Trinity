@@ -308,6 +308,32 @@ describe('o que se lê', () => {
     expect(errors).toEqual([]);
     await page.close();
   }, 60_000);
+  it('no painel da luta, com tudo ligado, nenhum texto fica em cima de outro nem sai da janela, no teclado e no controle', async () => {
+    const { page, errors } = await visit('index.html?capitulo=lua', true, { coins: 640, sparks: 120, level: 3, flasks: 60, pantry: { seiva: 5, caldo: 2, torta: 1 }, quick: ['seiva', 'caldo'], taken: { comida: { id: 'torta', left: 492 }, pocao: { id: 'seiva', left: 92 } } }), bad: string[] = [];
+    await page.evaluate("import('/src/game/main.ts').then(({ game }) => { game.skipTo(9); for (let i = 0; i < 3000 && !(game.fight.boss && game.fight.boss.state !== 'desce'); i++) game.step(1 / 60, { x: 0, z: 0 }); })");
+    for (const [width, height] of [[1920, 1080], [1652, 1079], [1280, 720], [1024, 768]] as const) for (const pad of [false, true]) {
+      await page.setViewportSize({ width, height });
+      // O pior caso: tudo em recarga de dois algarismos, três algarismos de sequência e de luar, vida baixa, recado na tela.
+      await page.evaluate(`import('/src/game/main.ts').then(({ game: { fight: f }, screens: { hud } }) => { for (const k in f.hero.moves) f.hero.moves[k] = 12; Object.assign(f.hero, { life: f.might.life * 0.22, moon: 100, dash: 1, flask: 3 }); Object.assign(f.streak, { n: 128, left: 2 }); hud.pad = ${pad}; hud.tell('acabaram os frascos: Firmina vende no Refúgio', 9); })`);
+      await play(page, 0.1);
+      const { alive, key, texts, blade, over } = await page.evaluate(`import('/src/game/main.ts').then(({ game: { fight }, screens: { menu, hud: { cold, sheet, size } } }) => {
+        const hud = document.querySelector('#hud'), over = [], texts = [...hud.querySelectorAll('.poder em, .poder b:not(.vezes), .tecla-de, .vida, .luar, .efeitos b, .dona, .golpes, .aviso, .bolsa'), ...document.querySelectorAll('.voz .fala.on')].map((e) => {
+          const r = document.createRange(); r.selectNodeContents(e);
+          const boxes = [...r.getClientRects()].filter((b) => b.width > 1), of = (k, f) => f(...boxes.map((b) => b[k]));
+          return boxes.length ? { name: [e.closest('.poder')?.dataset.poder, e.className || e.tagName, e.textContent.slice(0, 20)].filter(Boolean).join(' '), l: of('left', Math.min), r: of('right', Math.max), t: of('top', Math.min), b: of('bottom', Math.max) } : null;
+        }).filter(Boolean);
+        texts.forEach((a, i) => { if (a.l < 0 || a.t < 0 || a.r > innerWidth || a.b > innerHeight) over.push(a.name + ' fora da janela'); for (const b of texts.slice(i + 1)) if (a.l < b.r + 3 && b.l < a.r + 3 && a.t < b.b - 2 && b.t < a.b - 2) over.push(a.name + ' sobre ' + b.name); });
+        return { alive: !menu.now && fight.hero.life > 0, key: document.querySelector('.poder[data-poder=chute] .tecla-de').textContent, texts: texts.length, blade: (cold.cols * sheet.w) / size.u, over };
+      })`) as { alive: boolean; key: string; texts: number; blade: number; over: string[] };
+      expect([alive, key === 'F', texts > 27], `${width}x${height}`).toEqual([true, !pad, true]);
+      // A lâmina da vida tem o mesmo tamanho aparente em toda tela: ela não pode crescer por cima das poções.
+      expect(Math.abs(blade - 57), `lâmina em ${width}x${height}`).toBeLessThan(0.5);
+      bad.push(...over.map((o) => `${width}x${height} ${pad ? 'controle' : 'teclado'}: ${o}`));
+    }
+    expect(bad).toEqual([]);
+    expect(errors).toEqual([]);
+    await page.close();
+  }, 60_000);
 });
 
 describe('o refúgio', () => {
