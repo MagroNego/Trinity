@@ -272,6 +272,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         b.root.position.set(e.foe.x, 0, e.foe.z);
         b.root.rotation.y = e.foe.heading;
         b.puppet?.reset();
+        b.beast?.wear(coat);
         b.beast?.reset(e.foe);
         effects.burst('poeira', e.foe.x, 0, e.foe.z);
         break;

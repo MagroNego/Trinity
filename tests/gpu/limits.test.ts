@@ -38,3 +38,19 @@ it.each(['vila', 'lua&onda=9', 'andar4&onda=1'])('nenhum shader passa dos limite
   expect(all.filter((p) => !p.linked || p.textures > DIRECT3D.textures || p.vectors > DIRECT3D.fragmentVectors)).toEqual([]);
   await page.close();
 }, 90_000);
+
+/** O número do material cabe em 8 bits na imagem que o segundo passe lê. Quem passa do limite só aparece quando a última terra é montada. */
+it('todas as terras, com chuva, cabem em 256 materiais', async () => {
+  const page = await session.browser.newPage({ viewport: { width: 320, height: 180 } }), errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${session.url}index.html?capitulo=bosque`);
+  await page.waitForFunction(() => document.querySelector('#boot')!.classList.contains('on'), null, { timeout: 60_000 });
+  const count = await page.evaluate(`(async () => {
+    const { game } = await import('/src/game/main.ts'), { REALMS } = await import('/src/game/realms/index.ts'), { FLOORS } = await import('/src/game/tower.ts'), { materials } = game.engine;
+    for (const { id } of [...REALMS, ...FLOORS]) game.travel(id);
+    return materials.records.length + ['chuva', 'respingo'].filter((n) => !materials.records.some((r) => r.name === n)).length;
+  })()`);
+  expect(count).toBeLessThanOrEqual(256);
+  expect(errors).toEqual([]);
+  await page.close();
+}, 90_000);
