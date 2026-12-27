@@ -52,7 +52,17 @@ primeira vez, não responde.
 - Para eles, o monstro enviado é o ceifador.
 - Falam em letras embaralhadas, e a lanterna traduz. Quem traduz é a Lua, **e nem sempre certo**.
 
+## A cidade do décimo andar
+
+Decidido; **ainda não está no jogo**.
+
+- No alto da torre não há Deus nem céu: há uma **cidade em ruínas**, de ferro, vidro e vapor, mais velha que a torre. Os homens subiam atrás de Deus e
+  bateram numa cidade morta.
+- **A lanterna é um lampião dela.** A Lua sempre falou por uma máquina. A técnica estava na mão do ceifador desde o começo, e ele não sabia.
+- É lá que ele acha a **lança mecânica**, que tem um foguete para dar impulso aos golpes.
+- Daí em diante o místico e o técnico se misturam aos poucos. Antes disso, só pistas pequenas nas terras de baixo.
+
 ## Em aberto
 
-Quem matou o pai. Quem ficou com o dom, e qual é ele. O que é a Lua e o que ela quer. Quem respondeu à torre. O que há no décimo andar. Se ela aceita mesmo a
+Quem matou o pai. Quem ficou com o dom, e qual é ele. O que é a Lua e o que ela quer. Quem respondeu à torre. Quem morou na cidade, o que a matou e o que ela tem com a Lua. Se ela aceita mesmo a
 devolução. O nome Trinity ganha só uma pista: três dons numa lanterna, num mundo em que cada pessoa carrega um.
