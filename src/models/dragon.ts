@@ -1,23 +1,25 @@
 /**
- * O Dragão de Adamantita: uma serpe, que anda apoiada nas asas, com o cotovelo mais alto que o dorso e o pano rasgado pendurado. Dormiu tanto encostado no veio que a pedra cresceu nele: seis cachos de cristal no corpo. Os
+ * O Dragão de Adamantita: uma serpe, que anda apoiada nas asas, com o cotovelo mais alto que o dorso e o pano rasgado pendurado. Dormiu tanto encostado no veio que a pedra cresceu nele: seis fileiras de espinhos de cristal no corpo. Os
  * lugares deles são os de `FOES.dragao.gems`; quando um se parte nas regras, some daqui e fica o toco.
  */
-import { type BufferGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, Group, MathUtils, OctahedronGeometry, TubeGeometry, Vector3 } from 'three';
+import { type BufferGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, Group, MathUtils, OctahedronGeometry, PointLight, Quaternion, TubeGeometry, Vector3 } from 'three';
 import { BufferAttribute, BufferGeometry as Geometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { AsciiMaterialDef } from 'glifo3d';
 import { part } from './lamps';
 import { ball, bare, type Beast, calmStates, hull, type Plan, quadruped, skin, tuft } from './quadruped';
 
-const TEAL = '#46dcbc';
+const TEAL = '#1fd0a8';
 export const DRAGON_MATERIALS: Record<string, AsciiMaterialDef> = {
-  // Escama grande e desenhada, para o corpo não virar uma mancha só: aço escuro, com o fio de cada uma mais claro.
-  'dragao-escama': { glyphs: ':vVY8', color: '#8591b2', ink: [0.28, 1], gamma: 1.15, variety: 0.2, contour: 1, crease: 0.55, pattern: { kind: 'tiles', size: [0.24, 0.2], strength: 0.85, relief: 0.9, grain: 0.2, tint: '#3b4568' } },
-  'dragao-dorso': { glyphs: '+xX%', color: '#4b5575', ink: [0.3, 0.95], gamma: 1.1, variety: 0, contour: 1, crease: 0.5 },
-  'dragao-ventre': { glyphs: '=o0', color: '#cdb283', ink: [0.34, 1], variety: 0, contour: 0.7, crease: 0.8 },
-  'dragao-chifre': { glyphs: '=o8', color: '#d5cbb4', ink: [0.5, 1], variety: 0, contour: 1, crease: 0.5 },
-  'dragao-asa': { glyphs: '.:+x', color: '#a83e50', ink: [0.28, 0.95], gamma: 1.2, variety: 0, contour: 1, crease: 0.6 },
-  adamantita: { glyphs: 'xX8', color: TEAL, core: '#effffa', ink: [0.75, 1], variety: 0, contour: 1, crease: 0.5, glow: 1.5 },
+  // Bicho quente numa caverna fria: braço claro, corpo de tijolo e vela vermelha, tudo de letra limpa, para se ler inteiro de longe. O verde fica só nos cristais.
+  // A forma vem do preenchimento, claro em cima e quase preto embaixo: contorno, só um fio.
+  'dragao-escama': { glyphs: ':=xX8', color: '#cf7552', ink: [0.26, 1], gamma: 0.95, variety: 0, contour: 0.3, crease: 0.15 },
+  'dragao-braco': { glyphs: ':=o8', color: '#f0c896', ink: [0.3, 1], gamma: 0.95, variety: 0, contour: 0.3, crease: 0.15 },
+  'dragao-dorso': { glyphs: ':+xX', color: '#96523f', ink: [0.28, 0.98], gamma: 1, variety: 0, contour: 0.3, crease: 0.15 },
+  'dragao-ventre': { glyphs: ':=o0', color: '#f2d3a4', ink: [0.3, 1], gamma: 1, variety: 0, contour: 0.25, crease: 0.4 },
+  'dragao-chifre': { glyphs: '=o8', color: '#f0dfbe', ink: [0.45, 1], variety: 0, contour: 0.6, crease: 0.2 },
+  'dragao-asa': { glyphs: ':=x', color: '#d0492f', ink: [0.42, 0.98], gamma: 0.85, variety: 0, contour: 0.35, crease: 0.1, glow: 0.12 },
+  adamantita: { glyphs: 'xX8', color: TEAL, core: '#a8ffe8', ink: [0.62, 1], variety: 0, contour: 0.8, crease: 0.6, glow: 0.95 },
   'dragao-olho': { glyphs: '#@', color: '#7ff5d8', core: '#ffffff', ink: [1, 1], variety: 0, contour: 0, crease: 0, glow: 2.2 },
 };
 
@@ -45,41 +47,62 @@ const spike = (x: number, y: number, z: number, tall: number, side = 0): BufferG
 /** A mesma linha, com gomos: é a couraça da garganta e do peito. */
 const gomo = (r: readonly number[], n: number): number[] => Array.from({ length: n }, (_, i) => { const k = (i / (n - 1)) * (r.length - 1), a = Math.min(r.length - 2, Math.floor(k)); return MathUtils.lerp(r[a]!, r[a + 1]!, k - a) * (i % 2 ? 0.84 : 1); });
 
+/** Um espinho de cristal: lasca comprida, facetada, que nasce em `at` e aponta para `way`. Partido, fica o toco. */
+const thorn = (at: readonly [number, number, number], way: readonly [number, number, number], long: number, wide = 0.1): BufferGeometry => {
+  const dir = v(...way).normalize(), g = new ConeGeometry(1, 1, 5, 1).translate(0, 0.42, 0);
+  return bare(g.scale(wide, long, wide).applyQuaternion(new Quaternion().setFromUnitVectors(v(0, 1, 0), dir)).translate(...at));
+};
 /**
- * A vela de um braço: os dedos da asa e o pano entre eles. No chão ele se apoia no punho, os dedos sobem do cotovelo como espinhos e o pano pende até o chão, rasgado. Aberta, os
- * dedos saem da mão. `rest` é medido do cotovelo e `wide`, da mão: para fora, para cima e para a frente.
+ * Os espinhos de cada cristal das regras, na ordem de `FOES.dragao.gems`: ombros, quadris, peito e raiz da cauda. Cada fileira é uma proteção inteira, e some inteira. Os primeiros
+ * ficam na metade do corpo dela; os de `tail`, na cauda.
+ */
+type Thorn = readonly [at: readonly [number, number, number], way: readonly [number, number, number], long: number];
+const ROWS = (i: number): { body: readonly Thorn[]; tail: readonly Thorn[] } => {
+  const s = i % 2 ? -1 : 1;
+  if (i < 2) return { body: [[[s * 0.44, 0.8, 0.34], [s * 0.6, 1, -0.3], 1.25], [[s * 0.62, 0.6, -0.02], [s * 0.95, 1, -0.55], 1.5], [[s * 0.54, 0.44, -0.42], [s * 0.95, 0.85, -0.9], 1.1]], tail: [] };
+  if (i < 4) return { body: [[[s * 0.4, 0.4, 0.3], [s * 0.8, 1, -0.6], 1.0], [[s * 0.44, 0.34, -0.14], [s * 0.95, 1, -0.9], 1.2]], tail: [] };
+  if (i === 4) return { body: [[[0, -0.1, 0.84], [0, -0.35, 1], 0.95], [[0.26, -0.26, 0.6], [0.5, -0.5, 1], 0.8], [[-0.26, -0.26, 0.6], [-0.5, -0.5, 1], 0.8], [[0, 0.84, 0.2], [0, 1, -0.45], 1.4], [[0, 0.7, -0.34], [0, 1, -0.65], 1.3]], tail: [] };
+  return { body: [[[0, 0.48, 0.3], [0, 1, -0.75], 1.2], [[0, 0.5, -0.14], [0, 1, -0.85], 1.2], [[0, 0.4, -0.56], [0, 1, -0.95], 1.05]], tail: [[[0, 0.24, -0.35], [0, 1, -1.05], 0.9], [[0, 0.17, -0.95], [0, 1, -1.15], 0.7]] };
+};
+
+/**
+ * A asa de um braço, com a anatomia de quem voa com a mão: os quatro dedos nascem no punho. No chão ele pisa com o punho, e os dedos sobem dobrados para fora e para trás, com a
+ * vela entre eles e o antebraço; no ar, o braço se estica e eles se abrem em leque. `rest` e `wide` são medidos do punho: para fora, para cima e para a frente.
  */
 const FINGERS = [
-  { rest: [0.55, 1.6, -0.45], wide: [2.3, 1.7, -0.4], r: 0.1 }, { rest: [1.2, 1.0, -0.95], wide: [2.7, 0.2, -1.2], r: 0.09 },
-  { rest: [1.45, -0.05, -1.35], wide: [1.9, -1.5, -1.8], r: 0.08 }, { rest: [1.05, -1.2, -1.25], wide: [0.1, -2.2, -2.1], r: 0.07 },
-] as const, FOLDS = 9;
+  { rest: [0.35, 4.55, -0.85], wide: [3.0, 1.5, -0.3], r: 0.12 }, { rest: [1.45, 3.45, -1.35], wide: [3.1, -0.5, -1.2], r: 0.095 },
+  { rest: [2.15, 1.95, -1.6], wide: [1.9, -2.0, -1.8], r: 0.085 }, { rest: [1.95, 0.5, -1.5], wide: [0.1, -2.7, -2.1], r: 0.075 },
+] as const, FOLDS = 10;
 interface Sail { object: Group; set(shoulder: Vector3, elbow: Vector3, hand: Vector3, open: number): void }
 function sail(side: number): Sail {
-  const object = new Group(), tips = FINGERS.map(() => new Vector3()), root = new Vector3(), hem = new Vector3(), flank = new Vector3(), mid = new Vector3(), a = new Vector3(), b = new Vector3(), way = new Vector3(), UP = v(0, 1, 0);
-  // Cada dedo é um osso que afina até virar garra, e passa da beira do pano.
-  const bones = FINGERS.map(({ r }) => { const o = new Group(); o.add(skin([bare(new CylinderGeometry(r * 0.42, r, 1, 7).translate(0, 0.5, 0))], 'dragao-dorso'), skin([bare(new ConeGeometry(r * 0.62, 0.24, 6).translate(0, 1.1, 0))], 'dragao-chifre')); object.add(o); return o; });
-  const count = (4 * FOLDS + FOLDS) * 6, cloth = new Geometry().setAttribute('position', new BufferAttribute(new Float32Array(count * 3), 3)).setAttribute('normal', new BufferAttribute(new Float32Array(count * 3), 3)), veil = part(cloth, 'dragao-asa');
+  const object = new Group(), tips = FINGERS.map(() => new Vector3()), knuckle = new Vector3(), flank = new Vector3(), a = new Vector3(), b = new Vector3(), way = new Vector3(), UP = v(0, 1, 0);
+  // Cada dedo afina até virar garra, e passa da beira da vela.
+  const bones = FINGERS.map(({ r }) => { const o = new Group(); o.add(skin([bare(new CylinderGeometry(r * 0.32, r, 1, 7).translate(0, 0.5, 0))], 'dragao-escama'), skin([bare(new ConeGeometry(r * 0.55, 0.12, 6).translate(0, 1.05, 0))], 'dragao-chifre')); object.add(o); return o; });
+  // A garra do polegar, no cotovelo: é a ponta do arco.
+  const peak = new Group().add(skin([sinew([v(0, -0.1, 0), v(side * 0.06, 0.34, -0.08), v(side * 0.02, 0.78, -0.4)], [0.2, 0.12, 0.012], 7)], 'dragao-chifre'));
+  const count = 6 * FOLDS * 6, cloth = new Geometry().setAttribute('position', new BufferAttribute(new Float32Array(count * 3), 3)).setAttribute('normal', new BufferAttribute(new Float32Array(count * 3), 3)), veil = part(cloth, 'dragao-asa');
   veil.frustumCulled = false;
-  object.add(veil);
-  /** A beira entre duas pontas: entra em curva, e a cada dobra um rasgo. */
-  const edge = (from: Vector3, to: Vector3, k: number, tear: number, out: Vector3) => out.lerpVectors(from, to, k / FOLDS).lerp(root, 0.2 * Math.sin((Math.PI * k) / FOLDS) + (k % FOLDS && k % 2 ? 0.1 + 0.16 * wild(k * 3 + tear) : 0));
+  object.add(veil, peak);
+  /** A beira da vela entre duas pontas: entra em curva para o punho, com um rasgo aqui e ali. */
+  const edge = (from: Vector3, to: Vector3, root: Vector3, k: number, tear: number, sag: number, out: Vector3) => out.lerpVectors(from, to, k / FOLDS).lerp(root, sag * Math.sin((Math.PI * k) / FOLDS) + (k % FOLDS && wild(k * 3 + tear) < 0.3 ? 0.05 + 0.13 * wild(k * 5 + tear) : 0));
   return {
     object,
     set(shoulder, elbow, hand, open) {
-      FINGERS.forEach(({ rest: r, wide: w }, i) => tips[i]!.set(MathUtils.lerp(elbow.x + r[0] * side, hand.x + w[0] * side, open), Math.max(0.12, MathUtils.lerp(elbow.y + r[1], hand.y + w[1], open)), MathUtils.lerp(elbow.z + r[2], hand.z + w[2], open)));
-      root.lerpVectors(elbow, hand, open);
-      bones.forEach((o, i) => { way.subVectors(tips[i]!, root); o.position.copy(root); o.scale.set(1, way.length(), 1); o.quaternion.setFromUnitVectors(UP, way.normalize()); });
-      flank.set(shoulder.x * 0.72, shoulder.y - 0.35, shoulder.z - 1.5);
-      hem.copy(hand).add(a.set(0.25 * side, 0.1, -0.55)).lerp(flank, open);
+      knuckle.copy(hand).y += 0.12;
+      FINGERS.forEach(({ rest: r, wide: w }, i) => tips[i]!.set(knuckle.x + MathUtils.lerp(r[0], w[0], open) * side, Math.max(0.15, knuckle.y + MathUtils.lerp(r[1], w[1], open)), knuckle.z + MathUtils.lerp(r[2], w[2], open)));
+      bones.forEach((o, i) => { way.subVectors(tips[i]!, knuckle); o.position.copy(knuckle); o.scale.set(1, way.length(), 1); o.quaternion.setFromUnitVectors(UP, way.normalize()); });
+      peak.position.copy(elbow);
+      flank.set(shoulder.x * 0.7, shoulder.y - 0.55, shoulder.z - 1.7);
       const p = cloth.getAttribute('position') as BufferAttribute;
       let n = 0;
       const tri = (x: Vector3, y: Vector3, z: Vector3) => { for (const q of [x, y, z, x, z, y]) p.setXYZ(n++, q.x, q.y, q.z); };
-      const line = [...tips, hem];
-      for (let i = 0; i < 4; i++) { if (i === 3) root.lerpVectors(elbow, hand, 0.35 * (1 - open)); for (let f = 0; f < FOLDS; f++) tri(root, edge(line[i]!, line[i + 1]!, f, i * 7 + side, a), edge(line[i]!, line[i + 1]!, f + 1, i * 7 + side, b)); }
-      // O pano de dentro, do braço ao corpo: um arco, e não uma parede.
-      root.copy(shoulder);
-      mid.lerpVectors(shoulder, elbow, 0.94);
-      for (let f = 0; f < FOLDS; f++) tri(shoulder, edge(mid, flank, f, 40 + side, a), edge(mid, flank, f + 1, 40 + side, b));
+      const fan = (root: Vector3, from: Vector3, to: Vector3, tear: number, sag: number) => { for (let f = 0; f < FOLDS; f++) tri(root, edge(from, to, root, f, tear, sag, a), edge(from, to, root, f + 1, tear, sag, b)); };
+      // Do antebraço ao primeiro dedo, e de dedo em dedo.
+      fan(knuckle, elbow, tips[0]!, 60 + side, 0.06);
+      for (let i = 0; i < 3; i++) fan(knuckle, tips[i]!, tips[i + 1]!, i * 7 + side, 0.17);
+      // Do último dedo ao corpo só há vela com o braço aberto; no chão ela se recolhe na axila, em arco.
+      fan(elbow, way.lerpVectors(shoulder, tips[3]!, open), flank, 40 + side, 0.3);
+      fan(knuckle, way.lerpVectors(knuckle, tips[3]!, open), way.clone().lerpVectors(knuckle, elbow, 0.9 * open), 80 + side, 0.1);
       p.needsUpdate = true;
       cloth.computeVertexNormals();
     },
@@ -89,33 +112,33 @@ function sail(side: number): Sail {
 const STAND = 2.05;
 /** `gems` são os lugares dos cristais, medidos do chão: para o lado, para cima e para a frente. */
 export function dragon(gems: readonly (readonly [number, number, number])[]): Beast {
-  const live: Group[] = [], stumps: Group[] = [], sails = new Map([1, -1].map((s) => [s, sail(s)])), CHEST = 0.66, HIPS = -0.82;
-  const spines = (long: number, n: number, size: number, side: number, from = 0.12) => skin(Array.from({ length: n }, (_, i) => { const k = from + ((i + 0.5) / n) * (1 - from), t = size * (0.65 + 0.6 * wild(i * 3 + n)); return sinew([v(side * 0.1, -long * k, -0.08), v(side * 0.2, -long * k + 0.1 * t, -0.08 - t * 0.6), v(side * 0.16, -long * k - 0.12 * t, -0.08 - t * 1.15)], [0.075 * size * 1.4, 0.05 * size * 1.4, 0.006], 5); }), 'dragao-dorso');
+  const live: Group[][] = [], stumps: Group[][] = [], sails = new Map([1, -1].map((s) => [s, sail(s)])), CHEST = 0.66, HIPS = -0.82;
   const plan: Plan = {
     // Serpe: as asas são os braços. O ombro é alto, o cotovelo passa dele, e o punho é que pisa.
-    stand: STAND, fore: [1.72, 2.25], hind: [1.05, 0.98], hock: { up: 0.56, back: 0.42 }, elbow: [0.86, 0.62, -0.28], soar: [2.9, 2.2, 0.1],
-    shoulder: [0.56, 0.2, 0.22], hip: [0.5, -0.06, -0.02], rest: { x: 1.62, fore: 1.5, hind: -0.66 }, chest: CHEST, hips: HIPS,
-    foreLimb: [[0.36, 0.23], [0.24, 0.13]], hindLimb: [[0.58, 0.27], [0.28, 0.14], [0.15, 0.15]], paw: () => mergeGeometries([ball(0, 0.12, 0.02, 0.24, 0.15, 0.26), ...[-0.16, 0, 0.16].map((x) => ball(x, 0.1, 0.26, 0.085, 0.1, 0.17))]),
+    big: 1.42, whip: 2.3, arms: 'dragao-braco', stand: STAND, fore: [1.56, 3.5], hind: [1.16, 1.08], hock: { up: 0.6, back: 0.46 }, elbow: [0.6, 0.95, -0.25], soar: [3.7, 2.7, 0.1],
+    shoulder: [0.56, 0.2, 0.22], hip: [0.56, -0.02, -0.02], rest: { x: 1.72, fore: 1.35, hind: -0.5, back: 0.92 }, chest: CHEST, hips: HIPS,
+    foreLimb: [[0.42, 0.25], [0.27, 0.12]], hindLimb: [[0.62, 0.3], [0.31, 0.15], [0.16, 0.16]], paw: () => mergeGeometries([ball(0, 0.12, 0.02, 0.24, 0.15, 0.26), ...[-0.16, 0, 0.16].map((x) => ball(x, 0.1, 0.26, 0.085, 0.1, 0.17))]),
     claw: () => mergeGeometries([-0.18, 0, 0.18].map((x) => sinew([v(x, 0.12, 0.34), v(x * 1.2, 0.19, 0.58), v(x * 1.25, 0, 0.8)], [0.075, 0.055, 0.008], 6))),
-    thigh: 'dragao-escama', shin: 'dragao-escama', foot: 'dragao-dorso', stride: [2.4, 0.36], gallop: [40, 60], idle: { low: 0.1, pitch: -0.2, neck: 0.02, head: -0.2, jaw: 0.24, tail: 0.18 },
-    trim: (hind, bone, side, long) => (hind ? (bone === 0 ? [spines(long, 4, 0.5, side)] : []) : bone === 0 ? [spines(long, 6, 0.62, side)] : [spines(long, 9, 0.8, side, 0)]),
-    arm: (side, shoulder, elbow, hand, open) => sails.get(side)!.set(shoulder, elbow, hand, open),
+    thigh: 'dragao-escama', shin: 'dragao-escama', foot: 'dragao-dorso', stride: [2.4, 0.36], gallop: [40, 60], idle: { low: 0.06, pitch: -0.24, neck: -0.12, head: -0.22, jaw: 0.24, tail: 0.18 },
+        arm: (side, shoulder, elbow, hand, open) => sails.get(side)!.set(shoulder, elbow, hand, open),
     dress({ root, chest, hips, neck, head, jaw, tails }) {
       for (const w of sails.values()) root.add(w.object);
+      // O fogo dele aparece por fora: uma luz quente na frente do peito, que acende a cara, os braços e quem está perto.
+      const ember = new PointLight('#ffb884', 19, 10.5, 1.1);
+      ember.position.set(0, 2.9, 3.1);
+      root.add(ember);
       /** Escama eriçada em volta de um anel do pescoço: a juba dele. */
       const mane = (y: number, z: number, r: number, n: number, size: number, lean: number) => Array.from({ length: n }, (_, i) => { const a = -2.2 + (i / (n - 1)) * 4.4, t = size * (0.75 + 0.5 * wild(i * 5 + n)), sx = Math.sin(a), cy = Math.cos(a); return sinew([v(sx * r * 0.9, y + cy * r * 0.9, z), v(sx * (r + t * 0.34), y + cy * (r + t * 0.34), z - t * lean * 0.5), v(sx * (r + t * 0.42), y + cy * (r + t * 0.42), z - t * lean)], [0.075 * size + 0.02, 0.05 * size + 0.01, 0.006], 5); });
       // Peito alto e largo, onde o voo mora; daí para trás tudo afina.
       chest.add(skin([hull([[-0.9, -0.02, 0.42, 0.44], [-0.45, 0, 0.58, 0.64], [0, 0.04, 0.7, 0.84], [0.4, 0.1, 0.64, 0.8], [0.7, 0.2, 0.46, 0.58], [0.88, 0.28, 0.3, 0.38]], 22), ball(0.52, 0.24, 0.16, 0.36, 0.42, 0.46), ball(-0.52, 0.24, 0.16, 0.36, 0.42, 0.46)], 'dragao-escama'),
         skin([sinew([v(0, -0.22, -0.9), v(0, -0.4, -0.35), v(0, -0.4, 0.2), v(0, -0.08, 0.66), v(0, 0.28, 0.86)], gomo([0.32, 0.46, 0.52, 0.46, 0.34], 15), 16)], 'dragao-ventre'),
-        skin([[-0.74, 0.44, 0.36], [-0.42, 0.62, 0.46], [-0.1, 0.8, 0.54], [0.22, 0.88, 0.56], [0.5, 0.82, 0.5]].map(([z, y, tall]) => spike(0, y!, z!, tall!)), 'dragao-chifre'),
-        skin([...mane(0.16, 0.42, 0.72, 13, 0.52, 1.1), ...mane(0.06, 0.02, 0.76, 11, 0.44, 1.2)], 'dragao-dorso'));
-      hips.add(skin([hull([[0.78, 0, 0.42, 0.44], [0.35, 0.03, 0.48, 0.48], [-0.05, 0.05, 0.54, 0.52], [-0.48, 0.05, 0.42, 0.42], [-0.85, 0.04, 0.31, 0.32]], 20)], 'dragao-escama'),
-        skin([[0.44, 0.46, 0.36], [0.1, 0.54, 0.38], [-0.26, 0.52, 0.38], [-0.6, 0.42, 0.36]].map(([z, y, tall]) => spike(0, y!, z!, tall!)), 'dragao-chifre'));
+        skin([...mane(0.16, 0.42, 0.7, 11, 0.36, 1.2)], 'dragao-dorso'));
+      hips.add(skin([hull([[0.78, 0, 0.42, 0.44], [0.35, 0.03, 0.48, 0.48], [-0.05, 0.05, 0.54, 0.52], [-0.48, 0.05, 0.48, 0.47], [-0.85, 0.04, 0.4, 0.41]], 20)], 'dragao-escama'));
       // O pescoço sai do alto do peito, sobe em arco e leva a cabeça para a frente.
       neck.position.set(0, 0.36, 0.58);
       const line = [v(0, -0.12, -0.3), v(0, 0.28, 0.16), v(0, 0.76, 0.42), v(0, 1.16, 0.62), v(0, 1.3, 0.98)], girth = [0.52, 0.42, 0.33, 0.28, 0.26];
       neck.add(skin([sinew(line, girth, 14)], 'dragao-escama'), skin([sinew(line.map((p, i) => p.clone().add(v(0, [-0.1, -0.1, -0.08, -0.08, -0.08][i]!, [0.1, 0.1, 0.09, 0.05, 0][i]!))), gomo(girth.map((g) => g * 0.86), 15), 12, 0.8)], 'dragao-ventre'),
-        skin([...mane(0.3, 0.14, 0.42, 11, 0.42, 1), ...mane(0.74, 0.38, 0.33, 10, 0.38, 1), ...mane(1.1, 0.56, 0.28, 9, 0.36, 1.1)], 'dragao-dorso'),
+        skin([...mane(0.74, 0.38, 0.33, 9, 0.32, 1.1), ...mane(1.1, 0.56, 0.28, 9, 0.34, 1.1)], 'dragao-dorso'),
         skin([[0.56, -0.02, 0.42], [0.96, 0.2, 0.42], [1.34, 0.42, 0.4]].map(([y, z, tall]) => spike(0, y!, z!, tall!)), 'dragao-chifre'));
       head.position.set(0, 1.34, 1.04);
       head.scale.setScalar(1.5);
@@ -132,26 +155,28 @@ export function dragon(gems: readonly (readonly [number, number, number])[]): Be
       jaw.add(skin([hull([[-0.1, -0.05, 0.23, 0.09], [0.32, -0.08, 0.16, 0.075], [0.78, -0.06, 0.085, 0.045]], 12)], 'dragao-dorso'), skin([ball(0, 0.02, 0.3, 0.1, 0.035, 0.32)], 'dragao-olho'),
         skin([...[0.38, 0.52, 0.64, 0.74].flatMap((z, i) => [1, -1].map((s) => tuft([s * (0.14 - 0.14 * (z - 0.38)), -0.01, z], [0, 1, 0.1], i === 3 ? 0.2 : 0.12, 0.026))), ...[0.1, 0.32, 0.54].map((z) => sinew([v(0, -0.1, z), v(0, -0.24, z - 0.08), v(0, -0.28, z - 0.24)], [0.045, 0.03, 0.006], 6))], 'osso'));
       // A cauda: comprida, fina no fim, com espinhos dos dois lados.
-      const parts = [[0.33, 0.21, 1.35], [0.21, 0.12, 1.45], [0.12, 0.04, 1.6]] as const;
+      const parts = [[0.42, 0.29, 1.45], [0.29, 0.17, 1.6], [0.17, 0.045, 1.8]] as const;
       parts.forEach(([a, b, long], i) => {
         const t = tails[i]!;
         t.position.set(0, i ? 0 : 0.04, i ? -parts[i - 1]![2] : -0.8);
         (i ? tails[i - 1]! : hips).add(t);
         t.add(skin([hull([[0.12, 0, a, a * 1.04], [-long / 2, 0, (a + b) / 2, (a + b) / 2], [-long, 0, b, b]], 12)], 'dragao-escama'), skin([0.08, 0.36, 0.64, 0.9].flatMap((k) => { const r = MathUtils.lerp(a, b, k) * 0.9, tall = 0.36 - 0.08 * i - 0.04 * k; return [spike(0, r, -long * k, tall), ...[1, -1].map((s) => spike(s * r * 0.8, r * 0.3, -long * k - 0.12, tall * 0.8, s))]; }), 'dragao-chifre'));
       });
-      gems.forEach(([x, y, z], i) => {
-        // Cada cacho vai com a metade do corpo em que está, virado para fora dela.
-        const front = z > 0, on = front ? chest : hips, g = new Group(), stump = new Group();
-        for (const o of [g, stump]) { o.position.set(x * 0.74, y - STAND - 0.1, z - (front ? CHEST : HIPS)); o.rotation.set(Math.abs(x) < 0.1 ? (front ? 1.2 : -0.7) : 0, 0, -Math.sign(x) * 0.95); }
-        g.add(skin(cluster(1.0, i * 1.7 + 0.4), 'adamantita'));
-        stump.add(skin(cluster(0.26, i * 2.3 + 1, 5), 'dragao-dorso'));
-        stump.visible = false;
-        live.push(g); stumps.push(stump);
-        on.add(g, stump);
+      gems.forEach(([, , z], i) => {
+        // Os espinhos da frente vão com o peito; os de trás, com os quadris; e os da cauda, com ela.
+        const { body, tail } = ROWS(i), on = z > 0 ? chest : hips, whole: Group[] = [], broken: Group[] = [];
+        for (const [list, parent] of [[body, on], [tail, tails[0]!]] as const) {
+          if (!list.length) continue;
+          const g = new Group().add(skin(list.map(([at, way, long]) => thorn(at, way, long * 1.12, 0.12 + 0.06 * long)), 'adamantita')), stump = new Group().add(skin(list.map(([at, way, long]) => thorn(at, way, 0.24, 0.11 + 0.05 * long)), 'dragao-dorso'));
+          stump.visible = false;
+          whole.push(g); broken.push(stump);
+          parent.add(g, stump);
+        }
+        live.push(whole); stumps.push(broken);
       });
     },
     grounded: (f) => calmStates.has(f.state) || (f.state === 'golpe' && f.blow === 4 && f.t > 1.05 && f.t < 1.95),
-    live(f) { f.gems?.forEach((left, i) => { live[i]!.visible = left > 0; stumps[i]!.visible = left <= 0; }); },
+    live(f) { f.gems?.forEach((left, i) => { for (const g of live[i]!) g.visible = left > 0; for (const g of stumps[i]!) g.visible = left <= 0; }); },
     pose(f, goal, clock) {
       const { state, t } = f;
       // Dormindo, é um monte de pedra: barriga no chão, as asas por cima e a cabeça de lado.

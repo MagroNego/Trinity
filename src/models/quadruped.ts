@@ -45,10 +45,13 @@ export const REST = { low: 0, pitch: 0, roll: 0, neck: 0.25, head: -0.2, jaw: 0,
 export type Pose = typeof REST;
 export interface Parts { root: Group; chest: Group; hips: Group; neck: Group; head: Group; jaw: Group; tails: readonly Group[] }
 export interface Plan {
+  /** Quantas vezes maior que o desenho ele é no mundo. */ readonly big?: number;
+  /** Quanto a cauda serpenteia, em vezes a dos outros: a de um bicho grande é larga e lenta. */ readonly whip?: number;
+  /** De que é feito o braço da frente, quando não é da pele do resto. */ readonly arms?: string;
   /** Altura do dorso, e o comprimento dos ossos: dois na frente; dois e o jarrete atrás. */
   readonly stand: number; readonly fore: readonly [number, number]; readonly hind: readonly [number, number]; readonly hock: { readonly up: number; readonly back: number };
   /** Onde as pernas saem do peito e dos quadris, e onde as patas descansam. */
-  readonly shoulder: readonly [number, number, number]; readonly hip: readonly [number, number, number]; readonly rest: { readonly x: number; readonly fore: number; readonly hind: number };
+  readonly shoulder: readonly [number, number, number]; readonly hip: readonly [number, number, number]; readonly rest: { readonly x: number; readonly fore: number; readonly hind: number; /** Se as de trás pisam noutra largura. */ readonly back?: number };
   /** Onde ficam o peito e os quadris, ao longo do corpo. */
   readonly chest: number; readonly hips: number;
   readonly foreLimb: readonly [Size, Size]; readonly hindLimb: readonly [Size, Size, Size]; readonly paw: () => BufferGeometry; /** As garras, de osso, se ele as tem à mostra. */ readonly claw?: () => BufferGeometry;
@@ -79,16 +82,18 @@ export const calmStates = new Set(['anda', 'nasce', 'vigia', 'avisa', 'retorna']
 
 export function quadruped(plan: Plan): Beast {
   const root = new Group(), body = new Group(), chest = new Group(), hips = new Group(), neck = new Group(), head = new Group(), jaw = new Group(), tails = [new Group(), new Group(), new Group()], { fore: FORE, hind: HIND, hock: HOCK, stand: STAND } = plan;
+  const BIG = plan.big ?? 1;
+  root.scale.setScalar(BIG);
   root.add(body); body.add(chest, hips); chest.add(neck); neck.add(head); head.add(jaw);
 
   plan.dress({ root, chest, hips, neck, head, jaw, tails });
   const legs: Leg[] = [[1, false, 0, 0], [-1, false, 0.5, 0.13], [1, true, 0.5, 0.52], [-1, true, 0, 0.64]].map(([side, hind, trot, run]) => {
     const s = side as number, back = hind as boolean, at = back ? plan.hip : plan.shoulder, hip = new Vector3(s * at[0], at[1], at[2]), paw = new Group(), sizes = back ? [[HIND[0], ...plan.hindLimb[0]], [HIND[1], ...plan.hindLimb[1]], [Math.hypot(HOCK.up, HOCK.back), ...plan.hindLimb[2]]] : [[FORE[0], ...plan.foreLimb[0]], [FORE[1], ...plan.foreLimb[1]]];
-    const bones = sizes.map(([long, top, low], i) => { const b = new Group(); b.add(skin([limb(long!, top!, low!)], i ? plan.shin : plan.thigh)); const extra = plan.trim?.(back, i, s, long!); if (extra?.length) b.add(...extra); root.add(b); return b; });
+    const bones = sizes.map(([long, top, low], i) => { const b = new Group(); b.add(skin([limb(long!, top!, low!)], !back && plan.arms ? plan.arms : i ? plan.shin : plan.thigh)); const extra = plan.trim?.(back, i, s, long!); if (extra?.length) b.add(...extra); root.add(b); return b; });
     paw.add(skin([plan.paw()], plan.foot));
     if (plan.claw) paw.add(skin([plan.claw()], 'osso'));
     root.add(paw);
-    return { side: s, hind: back, hip, bones, paw, rest: new Vector3(s * plan.rest.x, 0, back ? plan.rest.hind : plan.rest.fore), trot: trot as number, run: run as number, foot: new Vector3() };
+    return { side: s, hind: back, hip, bones, paw, rest: new Vector3(s * (back ? plan.rest.back ?? plan.rest.x : plan.rest.x), 0, back ? plan.rest.hind : plan.rest.fore), trot: trot as number, run: run as number, foot: new Vector3() };
   });
 
   // ------------------------------------------------------------------------------------------------------------ pose
@@ -122,7 +127,7 @@ export function quadruped(plan: Plan): Beast {
     neck.rotation.set(-at.neck - 0.4 * at.pitch + 0.45 * up - 0.35 * run * move * 0.6, turn * 0.55, 0);
     head.rotation.set(-at.head + 0.5 * at.neck * 0.4 + 0.4 * up + 0.25 * run * move, turn * 0.45, 0);
     jaw.rotation.x = Math.max(0, at.jaw);
-    tails.forEach((t, i) => t.rotation.set((i ? 0.10 : -0.62 + 0.50 * run * move + at.tail) - (i ? 0.12 * at.tail : 0), Math.sin(clock * 2.1 - i * 0.8) * (0.16 + 0.05 * i) * (1 - 0.6 * run) + at.lash * (0.35 + 0.2 * i), 0));
+    tails.forEach((t, i) => t.rotation.set((i ? 0.10 : -0.62 + 0.50 * run * move + at.tail) - (i ? 0.12 * at.tail : 0), Math.sin(clock * (plan.whip ? 1.1 : 2.1) - i * (plan.whip ? 1.25 : 0.8)) * (0.16 + 0.05 * i) * (1 - 0.6 * run) * (plan.whip ?? 1) + at.lash * (0.35 + 0.2 * i), 0));
     for (const o of [body, chest, hips]) o.updateMatrix();
     const duty = MathUtils.lerp(0.62, 0.38, run), stride = Math.min(plan.stride[0] * 0.97, (plan.stride[0] + plan.stride[1] * speed) * duty);
     for (const leg of legs) {
@@ -157,7 +162,7 @@ export function quadruped(plan: Plan): Beast {
     update(f, dt, look) {
       if (dt <= 0) return;
       clock += dt;
-      const { state } = f, dx = f.x - was.x, dz = f.z - was.z, moved = Math.min(0.5, Math.hypot(dx, dz)), v = moved / dt;
+      const { state } = f, dx = f.x - was.x, dz = f.z - was.z, moved = Math.min(0.5, Math.hypot(dx, dz)) / BIG, v = moved / dt;
       Object.assign(was, { x: f.x, z: f.z });
       const grounded = plan.grounded(f);
       speed += ((grounded ? v : 0) - speed) * (1 - Math.exp(-dt * 10));

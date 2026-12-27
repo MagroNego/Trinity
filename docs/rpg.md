@@ -104,11 +104,11 @@ os números de cada bicho em `src/game/foes.ts`.
 - **A árvore** anda devagar, bate largo e se deixa cair com o corpo inteiro. Fica no caminho entre o herói e o druida. **O elo:** enquanto um druida do grupo vive, ela
   leva metade do dano e fere 35% a mais, e se vê um fio de seiva entre os dois. Morto o druida, as folhas caem, ela fica 1,9 s de guarda aberta, e o que sobra é a força
   dela mesma: ainda a que mais bate no Bosque. Os números estão em `BOND`, `SONG` e `SNARE` (`src/game/foes.ts`), e as provas em `tests/unit/grove.test.ts`.
-- **O Dragão de Adamantita** tem seis cristais no corpo: um no peito, dois nos ombros, dois nos quadris e um na raiz da cauda. **Enquanto sobra um**, o corpo leva 12% do dano, e o
+- **O Dragão de Adamantita** é uma serpe: as asas são os braços, e ele anda apoiado nos punhos. Tem seis cristais no corpo, cada um uma fileira de espinhos: no peito, nos dois ombros, nos dois quadris e na raiz da cauda. **Enquanto sobra um**, o corpo leva 12% do dano, e o
   golpe vai para o cristal do lado em que se está. Partido um, ele cambaleia; partido o último, cai aberto por 5 s, e daí em diante leva o dano inteiro e descansa menos. Vira-se
   devagar: quem dá a volta chega aos cristais de trás, e leva a cauda. De longe sopra ou vem correndo, e se bate de cabeça na parede perde um cristal. Os números estão em
   `DRAGON` e `gems` (`src/game/foes.ts`), e as provas em `tests/unit/dragon.test.ts`. O **urso do veio** tem um cristal só, nas costas: é nele que se aprende.
-- **O que se mediu dele**, com o jogador que erra metade das esquivas e toma uma poção a cada 12 s: no nível 18 vence 4 vezes em 12; no 20, 8; no 23, 10. A luta dura de 87 a 101 s, e
+- **O que se mediu dele**, com o jogador que erra metade das esquivas e toma uma poção a cada 12 s: no nível 18 vence 3 vezes em 12; no 20, 10; no 23, 11. A luta dura de 87 a 105 s, e
   os cristais acabam perto da metade dela.
 - **Molhados**, os três levam 22 de lua a cada golpe. No Passo há cervos e um urso brancos, que prendem o passo.
 - **O que se mediu**, com um jogador simulado que erra metade das esquivas, hesita e não usa poção, 15 minutos em cada lugar. No nível de entrada ele caiu 4 vezes na
