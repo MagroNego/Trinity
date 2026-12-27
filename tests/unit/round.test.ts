@@ -83,4 +83,29 @@ describe('lugar de caça', () => {
     expect(f.stage).toBe('caminho');
     void third;
   });
+  it('vencido o templo e aberta a passagem, os grupos seguem voltando, e o resto do Bosque também acorda', () => {
+    const f = near();
+    (f as unknown as { leave(): void }).leave();
+    expect([f.stage, f.passage]).toEqual(['passagem', 'nova']);
+    slay(f, first.id);
+    run(f, round.every + 1.5);
+    expect(of(f, first.id).length).toBe(first.foes.length);
+    // Um grupo da estrada: acorda, e quando cai a passagem continua aberta, sem a arena fechar de novo.
+    const camp = land.camps.find((c) => c.id === 'curva')!;
+    f.foes = [];
+    Object.assign(f.hero, { x: camp.x, z: camp.z });
+    run(f, 0.2);
+    expect([f.stage, f.passage]).toEqual(['emboscada', 'aberta']);
+    f.foes = [];
+    run(f, 0.1);
+    expect(f.stage).toBe('passagem');
+    Object.assign(f.hero, { x: place.arena.x + 4, z: place.arena.z });
+    run(f, 0.5);
+    expect([f.closed, f.stage]).toEqual([false, 'passagem']);
+    // E quem cai depois disso acorda no pouso, e não na arena.
+    f.wakeAt({ x: place.start.x, z: place.start.z, heading: 0 });
+    f.hero.life = 0;
+    expect(f.revive()).toBe(true);
+    expect([f.stage, f.hero.x]).toEqual(['passagem', place.start.x]);
+  });
 });

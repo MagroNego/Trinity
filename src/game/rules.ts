@@ -320,6 +320,10 @@ export class Fight {
   stage: Stage = 'caminho';
   wave = -1;
   closed = false;
+  /** A passagem deste lugar. Numa terra aberta ela fica lá, e a vida em volta segue: os bichos voltam, os grupos esperam. `nova` é até a primeira briga depois dela. */
+  passage: 'fechada' | 'nova' | 'aberta' = 'fechada';
+  /** Andando solto: nada o prende numa arena, e quem espera pelo caminho pode acordar. */
+  get roaming(): boolean { return this.stage === 'caminho' || (this.stage === 'passagem' && !!this.place.land); }
   /** O que aconteceu no último `update`. */
   readonly events: GameEvent[] = [];
   /** Tempo na etapa atual. */
@@ -456,16 +460,18 @@ export class Fight {
     this.begun.clear();
     this.camp = this.hearth = null;
     this.closed = !!place.safe;
+    this.passage = 'fechada';
     this.wave = -1;
     this.enter(place.safe ? 'refugio' : 'caminho');
   }
 
   /** O que ficou do lado de fora enquanto ele está numa sala. */
-  private outside: { place: Place; door: Door; foes: Foe[]; drops: Drop[]; ambushed: boolean; closed: boolean; wave: number; stage: Stage } | null = null;
+  private outside: { place: Place; door: Door; foes: Foe[]; drops: Drop[]; ambushed: boolean; closed: boolean; passage: Fight['passage']; wave: number; stage: Stage } | null = null;
   /** Entra numa sala. Lá fora tudo para como estava. */
   visit(room: Place, door: Door): void {
-    const { place, foes, drops, ambushed, closed, wave, stage } = this;
-    this.outside = { place, door, foes, drops, ambushed, closed, wave, stage };
+    const { place, foes, drops, ambushed, closed, passage, wave, stage } = this;
+    this.outside = { place, door, foes, drops, ambushed, closed, passage, wave, stage };
+    this.passage = 'fechada';
     this.clear();
     this.drops = [];
     this.place = room;
@@ -479,9 +485,9 @@ export class Fight {
   comeOut(): void {
     const out = this.outside;
     if (!out) return;
-    const { place, door, foes, drops, ambushed, closed, wave, stage } = out;
+    const { place, door, foes, drops, ambushed, closed, passage, wave, stage } = out;
     this.clear();
-    Object.assign(this, { place, foes, drops, ambushed, closed, wave });
+    Object.assign(this, { place, foes, drops, ambushed, closed, passage, wave });
     Object.assign(this.hero, { x: door.x, z: door.z, heading: door.heading, speed: 0, act: null, look: null, safe: 1 });
     this.outside = null;
     this.enter(stage);
@@ -505,7 +511,7 @@ export class Fight {
     this.camp = null;
     this.closed = false;
     Object.assign(this.hero, { x, z, heading, speed: 0, life: this.might.life, moon: 40, act: null, chill: 0, flask: 0, safe: 1, dash: 0, rest: rested(), arts: idle(), moves: restedMoves(), lit: 0, look: null, opening: null });
-    this.enter('caminho');
+    this.enter(this.passage === 'fechada' ? 'caminho' : 'passagem');
     return true;
   }
   /** Volta à entrada da arena, com vida cheia, na onda em que caiu. */
@@ -544,7 +550,7 @@ export class Fight {
   /** Com quem dá para falar daqui, num lugar de descanso. */
   get near(): string | null {
     let best: string | null = null, far = 2.3;
-    for (const p of this.stage === 'refugio' || this.stage === 'caminho' ? this.place.folk ?? [] : []) { const d = distance(p, this.hero) - (p.id === 'arvore' ? 1.6 : 0); if (d < far) { far = d; best = p.id; } }
+    for (const p of this.stage === 'refugio' || this.roaming ? this.place.folk ?? [] : []) { const d = distance(p, this.hero) - (p.id === 'arvore' ? 1.6 : 0); if (d < far) { far = d; best = p.id; } }
     return best;
   }
   /** O pouso ao alcance, se há calma para sentar. */
@@ -1111,7 +1117,7 @@ export class Fight {
     const h = this.hero, { act } = h, seat = orders.talk && !act && !this.near ? this.seat : null;
     if (orders.talk && !act && !this.near && this.door) { this.events.push({ type: 'porta', to: this.door.to }); return; }
     if (seat) { h.act = { kind: 'descanso', t: 0, from: { x: h.x, z: h.z }, at: seat }; if (this.place.land && !this.outside) this.hearth = { ...seat }; this.events.push({ type: 'senta' }); return; }
-    if (orders.talk && !act && this.stage === 'caminho' && this.near) { this.events.push({ type: 'conversa', id: this.near }); return; }
+    if (orders.talk && !act && this.roaming && this.near) { this.events.push({ type: 'conversa', id: this.near }); return; }
     if (this.stage === 'refugio') {
       // Num lugar de descanso a foice não sai do ombro.
       this.pressed.attack = this.pressed.hard = this.pressed.parry = this.tap.attack = this.tap.hard = 9;
@@ -1892,12 +1898,12 @@ export class Fight {
       const { kind } = this.queue.shift()!, i = this.foes.length, a = toward(h, arena) + (away < 1 ? i : 0) + (((i * 2) % 5) - 2) * 0.55, d = arena.r - 1.7;
       this.spawn(kind, { x: arena.x + Math.sin(a) * d, z: arena.z + Math.cos(a) * d });
     }
-    if (this.stage === 'passagem') { if (this.since > 0.8 && distance(h, throne) < 1.35) { this.events.push({ type: 'travessia' }); this.enter('travessia'); } return; }
+    if (this.stage === 'passagem') { if (this.since > 0.8 && distance(h, throne) < 1.35) { this.events.push({ type: 'travessia' }); this.enter('travessia'); return; } if (!this.place.land) return; }
     if (this.stage === 'vencido') { if (this.since > 3.6) { this.boss = null; h.life = this.might.life; this.leave(); } return; }
-    if (this.stage === 'caminho' || this.stage === 'emboscada') this.tend();
+    if (this.roaming || this.stage === 'emboscada') this.tend();
     // Quem é de um lugar de caça não conta: esses nunca acabam.
     const clear = !this.queue.length && this.foes.every((f) => f.state === 'morto' || f.post);
-    if (this.stage === 'caminho') {
+    if (this.roaming) {
       const { camps } = this.place, camp = camps?.find((c) => !this.woken.has(c.id) && distance(h, c) < c.wake && (c.ready?.() ?? true));
       if (camp) {
         this.woken.add(camp.id);
@@ -1908,13 +1914,15 @@ export class Fight {
         this.ambushed = true;
         for (const [kind, dx, dz] of ambush.foes) this.spawn(kind, { x: ambush.x + dx, z: ambush.z + dz });
         this.enter('emboscada');
-      } else if (away < arena.r - 1.6) this.close();
+      } else if (this.passage === 'fechada' && away < arena.r - 1.6) this.close();
+      if (this.stage as Stage === 'emboscada' && this.passage === 'nova') this.passage = 'aberta';
     } else if (this.stage === 'emboscada') {
-      if (clear) { this.camp = null; this.enter('caminho'); }
+      const back: Stage = this.passage === 'fechada' ? 'caminho' : 'passagem';
+      if (clear) { this.camp = null; this.enter(back); }
       // Numa terra aberta dá para largar a briga: de longe eles desistem, e voltam para onde estavam.
-      else if (this.camp && distance(h, this.camp) > LOST && this.foes.every((f) => f.post || distance(h, f) > LOST / 2)) { this.foes = this.foes.filter((f) => f.post); this.woken.delete(this.camp.id); this.camp = null; this.enter('caminho'); }
+      else if (this.camp && distance(h, this.camp) > LOST && this.foes.every((f) => f.post || distance(h, f) > LOST / 2)) { this.foes = this.foes.filter((f) => f.post); this.woken.delete(this.camp.id); this.camp = null; this.enter(back); }
       // Dá para passar correndo por eles: aí eles ficam para trás.
-      else if (away < arena.r - 1.6) { this.foes = []; this.close(); }
+      else if (this.passage === 'fechada' && away < arena.r - 1.6) { this.foes = []; this.close(); }
     } else if (this.stage === 'entrada' && this.since > 1.3) this.start(0);
     else if (this.stage === 'onda' && clear) { h.life = Math.min(this.might.life, h.life + 0.35 * this.might.life); this.enter('pausa'); }
     else if (this.stage === 'pausa' && this.since > 2) {
@@ -1931,9 +1939,11 @@ export class Fight {
 
   /** Abre a passagem do fundo. */
   private leave(): void {
-    const { waves, throne } = this.place;
-    this.wave = waves.length;
+    const { waves, throne, land } = this.place;
+    // Numa terra aberta a arena acabou de vez: quem cair depois acorda no pouso, e não nela.
+    this.wave = land ? -1 : waves.length;
     this.closed = false;
+    this.passage = 'nova';
     this.events.push({ type: 'portao', closed: false }, { type: 'passagem', x: throne.x, z: throne.z });
     this.enter('passagem');
   }
