@@ -26,11 +26,11 @@ export function dice(seed: number): () => number {
 export const HERO = { radius: 0.36, life: 100, speed: 5.1, gain: 28, turn: 15, moon: 100 } as const;
 /**
  * `safe` é quanto da investida ninguém acerta. Saem até `links` emendadas, uma a cada `link` segundos; depois da última é
- * preciso esperar `rest`. Tempos contados do começo de cada uma.
+ * preciso esperar `rest`. Quem esquiva uma por vez, no tempo dos golpes, nunca chega nela. Tempos contados do começo de cada uma.
  */
 /** Quanto se anda com a água na canela. */
 export const WADE = 0.6;
-export const DASH = { time: 0.23, distance: 3.9, safe: 0.2, links: 3, link: 0.27, rest: 1 } as const;
+export const DASH = { time: 0.23, distance: 3.9, safe: 0.2, links: 3, link: 0.27, /** Parou antes da última: passado isto, as três voltam. */ lull: 1, /** Gastou a última. */ rest: 2 } as const;
 /** Atacar durante a investida: a lâmina vai aberta e corta quem estiver a menos de `reach` do caminho. */
 export const RIP = { reach: 1.15, damage: 65 } as const;
 /** Sair na hora exata de um golpe: o mundo inteiro anda a `pace` por `time` segundos, e a investida volta na hora. */
@@ -1036,6 +1036,8 @@ export class Fight {
     return fromCenter(to.x, to.z, this.place) > this.place.arena.r + 0.5 ? keepNear(to, HERO.radius, this.place, this.hero.act?.kind === 'investida') : to;
   }
 
+  /** Quantas investidas ainda saem emendadas. Voltam todas juntas: logo, se ele parou antes da última; depois da espera, se gastou todas. */
+  get dashes(): number { const most = DASH.links + this.might.links, { count, since } = this.chain; return since >= (count < most ? DASH.lull : DASH.rest) ? most : Math.max(0, most - count); }
   /** Começa a investida, para onde ele anda; parado, para onde olha. */
   private slip(to: Spot): void {
     const h = this.hero, { act } = h;
@@ -1045,7 +1047,7 @@ export class Fight {
     h.act = { kind: 'investida', t: 0, x, z, rip: null, evaded: false };
     h.heading = a;
     const links = DASH.links + this.might.links;
-    this.chain = { count: this.chain.since < DASH.rest && this.chain.count < links ? this.chain.count + 1 : 1, since: 0 };
+    this.chain = { count: this.dashes < links && this.chain.count < links ? this.chain.count + 1 : 1, since: 0 };
     h.dash = this.chain.count < links ? DASH.link : DASH.rest;
     h.safe = Math.max(h.safe, DASH.safe);
     this.events.push({ type: 'investida', from: { x: h.x, z: h.z }, to: { x: h.x + x * DASH.distance, z: h.z + z * DASH.distance } });
