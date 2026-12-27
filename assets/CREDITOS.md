@@ -14,8 +14,7 @@ Nenhum código, arte ou asset veio de projetos anteriores do autor.
 
 **Feito por código.** Árvores, pedras, plantas, tochas, lampiões, cristal, cajado, lago, rio, cachoeira, ponte,
 folhas, vagalume, arena, foice, machado, armaduras, elmos, capas, penacho, cabelo, golpes e efeitos de magia saem de
-`src/models`, `src/game` e `src/demo/props.ts`; não há modelo de terceiros neles. O retrato da tela de início
-(`retrato.webp`) também: é uma escultura descrita em `tools/retrato/retrato.glsl`, sem foto nem imagem de ninguém.
+`src/models`, `src/game` e `src/demo/props.ts`; não há modelo de terceiros neles.
 
 Bibliotecas: three.js (MIT) em execução; Vite, Vitest, TypeScript, Playwright, glTF-Transform e
 opentype.js só no desenvolvimento.
