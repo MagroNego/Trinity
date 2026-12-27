@@ -128,3 +128,9 @@ describe('a mina', () => {
     expect(f.place.id).toBe('bosque');
   });
 });
+
+it('debaixo do pé: tábua na ponte, terra na estrada, calçada na vila e folha na mata', () => {
+  const on = (u: number, v: number) => { const p = land.at(u, v); return land.underfoot(p.x, p.z); }, [bridge] = land.bridges;
+  expect(land.underfoot(bridge!.x, bridge!.z)).toBe('madeira');
+  expect([on(24, 90), on(98, 288), on(-60, 60)]).toEqual(['relva', 'pedra', 'folha']);
+});

@@ -17,6 +17,8 @@ de 50 ms soam; os outros só engrossariam o ruído. Abaixo de 28% da vida ouve-s
 
 Cada som tem de uma a seis tomadas, nunca a mesma duas vezes seguidas, e a altura varia 6% para cima ou para baixo.
 
+Os passos são gravados, sete tomadas de cada chão (`passo-folha`, `passo-relva`, `passo-pedra`, `passo-madeira`, `passo-neve`, `passo-agua`). No Bosque o chão é o que está
+debaixo do pé (`Land.underfoot`): folha na mata, terra na estrada, pedra na calçada da vila, tábua nas pontes. Tocam abafados e uns 17 dB abaixo de um golpe.
 O passo sai quando o pé bate, e não por metro andado: o animador mede nos clipes a hora em que o calcanhar ou a ponta chega ao chão, e avisa (`onStep`,
 em `src/engine/animation/walk-animator.ts`).
 
@@ -49,7 +51,7 @@ no jogo, e não distribuí-los soltos (`assets/licenses/ElevenLabs-uso.txt`).
 
 ## Medido
 
-- 128 trechos em 13,7 MB. Os sons curtos abrem todos no começo, fora do caminho do jogo; das músicas ficam abertas as três últimas.
+- 170 trechos em 13,8 MB. Os sons curtos abrem todos no começo, fora do caminho do jogo; das músicas ficam abertas as três últimas.
 - Emendas das 11 músicas: o que vem depois do fim do laço é igual ao começo dele, com atraso de zero amostras e semelhança de 0,98 a 1.
 - Numa luta gravada do próprio jogo, os golpes ficam de 13 a 18 dB acima da música, sem uma amostra no teto e sem silêncio no meio.
 

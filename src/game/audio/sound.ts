@@ -10,6 +10,8 @@ import { notesAt, stepTime, type Tension, themeOf } from './score';
 export interface Volumes { efeitos: number; musica: number; ambiente: number }
 /** Quanto as gravações sobem no canal dos golpes: saem do pacote com folga, para não estourar. */
 const TAPE = 0.85;
+/** Quanto um passo pesa perto das outras gravações, e até que altura cada chão soa. */
+const TREAD = 0.5, DULL: Readonly<Record<Ground, number>> = { folha: 5200, relva: 3600, pedra: 3800, madeira: 3000, neve: 4600, agua: 6000 };
 /** O que se ouve de fundo, de 0 a 1: chuva, vento, água, fogo e o vão de uma torre. Os quatro últimos só existem gravados: folhas, vento de neve, vento de altura e água funda. */
 export interface Ambience { rain?: number; wind?: number; water?: number; fire?: number; hollow?: number; leaves?: number; snow?: number; sky?: number; deep?: number; ground: Ground }
 type Bed = Exclude<keyof Ambience, 'ground'>;
@@ -131,7 +133,7 @@ export class Sound {
     if (under > 0) SOUNDS[name](ctx, buses.efeitos, t + 0.002, v * under * (0.92 + 0.16 * Math.random()), Math.max(-0.8, Math.min(0.8, pan)));
   }
   /** Uma gravação: a cada vez outra tomada, e cada uma um pouco mais aguda ou mais grave, para duas pancadas nunca serem a mesma. */
-  private tape([take, gain, rate = 1]: Layer, v: number, pan: number): void {
+  private tape([take, gain, rate = 1]: Layer, v: number, pan: number, low = 0): void {
     const { ctx, buses, pack } = this, all = pack?.of(take);
     if (!ctx || !buses || !all?.length) return;
     const i = all.length < 2 ? 0 : ((this.turn.get(take) ?? Math.floor(Math.random() * all.length)) + 1 + Math.floor(Math.random() * (all.length - 1))) % all.length, src = ctx.createBufferSource(), g = ctx.createGain(), side = ctx.createStereoPanner();
@@ -140,7 +142,8 @@ export class Sound {
     src.playbackRate.value = rate * (0.94 + 0.12 * Math.random());
     g.gain.value = v * gain * TAPE * (0.9 + 0.2 * Math.random());
     side.pan.value = Math.max(-0.8, Math.min(0.8, pan));
-    src.connect(g).connect(side).connect(buses.efeitos);
+    if (low) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = low; f.Q.value = 0.4; src.connect(f).connect(g); } else src.connect(g);
+    g.connect(side).connect(buses.efeitos);
     src.start();
   }
   private bodyOf(who: Foe | Boss): Body { return 'kind' in who ? FOE_BODIES[who.kind] : bossBody(who.guard.id); }
@@ -232,9 +235,11 @@ export class Sound {
   /** O corpo caindo na água: uma investida é 2. */
   splash(force: number, pan: number): void { if (this.ready && this.ctx && this.buses) STEPS_ON.agua(this.ctx, this.buses.efeitos, this.ctx.currentTime, 0.75 * force, pan); }
   /** Um pé no chão. Quem chama sabe a hora; aqui, só do que é o chão e quanto pesa: correndo, mais. */
-  step(speed: number, foot: 0 | 1, wet: boolean, pan: number): void {
+  step(speed: number, foot: 0 | 1, wet: boolean, pan: number, under?: Ground): void {
     if (!this.ready || !this.ctx || !this.buses) return;
-    const ground = wet ? 'agua' : (AMBIENCES[this.place] ?? AMBIENCES['vila']!).ground, weight = speed > 7 ? 1.1 : speed > 3 ? 0.85 : 0.55;
+    const ground = wet ? 'agua' : under ?? (AMBIENCES[this.place] ?? AMBIENCES['vila']!).ground, weight = speed > 7 ? 1.1 : speed > 3 ? 0.85 : 0.55, take = `passo-${ground}`;
+    // Gravado, e abafado conforme o passo: devagar, o pé quase não faz o agudo do atrito. É som de fundo, bem abaixo de qualquer golpe.
+    if (this.pack?.of(take)?.length) { this.tape([take, TREAD * (foot ? 1 : 0.93)], weight, pan + (foot ? 0.06 : -0.06), DULL[ground] * (0.55 + 0.45 * weight)); return; }
     STEPS_ON[ground](this.ctx, this.buses.efeitos, this.ctx.currentTime, weight * (0.88 + 0.24 * Math.random()) * (foot ? 1 : 0.92), pan + (foot ? 0.05 : -0.05));
   }
 
