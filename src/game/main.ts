@@ -260,7 +260,7 @@ async function start(): Promise<Game> {
   input.onPause = pause;
   game.onSplash = (force) => sound.splash(force, 0);
   // O som sai na hora em que o pé bate, e não por metro andado.
-  game.onStep = (foot, wet) => { if (playing) sound.step(fight.hero.speed, foot, wet, side(fight.hero)); };
+  game.onStep = (foot, wet) => { if (playing) sound.step(fight.hero.speed, foot, wet, side(fight.hero), fight.place.land instanceof Land ? fight.place.land.underfoot(fight.hero.x, fight.hero.z) : undefined); };
   const step = input.onStep;
   input.onRaw = (code) => (map.open ? map.raw(code) : menu.raw(code));
   input.onButton = (i) => (map.open ? map.button(i) : menu.button(i));

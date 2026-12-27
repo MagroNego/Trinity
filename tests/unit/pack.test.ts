@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { spot } from '../../src/game/audio/decks';
-import { SOUNDS } from '../../src/game/audio/effects';
+import { SOUNDS, STEPS_ON } from '../../src/game/audio/effects';
 import { BOSS_BODIES, bossBody, FIGHT_SONGS, FOE_BODIES, type Layer, MIXES, songOf } from '../../src/game/audio/layers';
 import { open } from '../../src/game/audio/pack';
 import { AMBIENCES, TAPES } from '../../src/game/audio/sound';
@@ -37,6 +37,7 @@ describe('quem usa as gravações', () => {
     for (const { guard } of FLOORS) expect(BOSS_BODIES, guard.id).toHaveProperty(guard.id);
     for (const [who, b] of [...Object.entries(FOE_BODIES), ...Object.entries(BOSS_BODIES), ['outro', bossBody('outro')] as const]) { expect(index.sons[`golpe-${b.matter}`], who).toBeDefined(); for (const l of [b.under, b.hurt, b.dies, b.roar]) there(l, who); }
   });
+  it('todo chão tem passos gravados, mais de quatro de cada, para dois seguidos nunca serem iguais', () => { for (const g of Object.keys(STEPS_ON)) expect(index.sons[`passo-${g}`]?.length ?? 0, g).toBeGreaterThan(4); });
   it('todo lugar tem música e todo fundo tem gravação', () => {
     for (const place of Object.keys(AMBIENCES)) expect(index.musicas, place).toHaveProperty(songOf(place));
     for (const s of Object.values(FIGHT_SONGS)) expect(index.musicas).toHaveProperty(s);

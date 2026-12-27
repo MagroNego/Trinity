@@ -198,6 +198,12 @@ export class Land {
   private fording(x: number, z: number): boolean {
     return this.def.fords.some((f) => { const p = this.at(...f.at), s = this.streams.near(p.x, p.z); return Math.hypot(x - p.x, z - p.z) < 5 && Math.abs((x - p.x) * s.dx + (z - p.z) * s.dz) < f.half; });
   }
+  /** Do que é o chão ali, para quem pisa: tábua de ponte, calçada, terra batida da estrada ou folha caída. */
+  underfoot(x: number, z: number): 'madeira' | 'pedra' | 'relva' | 'folha' {
+    if (this.onBridge(x, z)) return 'madeira';
+    const road = this.roads.near(x, z);
+    return road.edge < 0 ? (this.def.roads[road.id]?.material === 'calcada' ? 'pedra' : 'relva') : 'folha';
+  }
   /** Altura do chão: no vau se afunda aos poucos, e em volta é tudo plano. */
   floor(x: number, z: number): number { return this.wading(x, z) ? -SINK * Math.min(1, -this.shore(x, z) / 0.5) : 0; }
   /** Para onde a água vai ali, em metros por segundo. */
