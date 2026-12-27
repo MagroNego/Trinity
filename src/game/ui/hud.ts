@@ -213,7 +213,7 @@ export class Hud {
     flame(c, 8 * u, height - 3.2 * u, 13.6 * u, 3.3 * u, moon, time);
     blade(c, 13 * u, height - 5.6 * u, 34 * u, 2.7 * u, 1, mix(PALE, BLOOD, low ? 0.6 + 0.4 * throb : 0), low ? BLOOD : MOONLIGHT, time, 1, (s) => (s < life.now ? 'cheia' : s < life.ghost ? 'perdida' : 'vazia'));
     this.line(c, u, height, moon, time);
-    for (const p of this.powers) { const { at, above } = SEATS[p.id], side = above ? ABOVE.size : ROW.size, shake = p.deny ? 0.35 * p.deny * Math.sin(time * 60) : 0; sign(c, plate.icon(p.id, side * u), (ROW.x + at * ROW.step + (ROW.size - side) / 2 + shake) * u, height - (above ? ABOVE.up : ROW.up) * u, p.ready ? 1 : p.share * 0.98, Math.max(p.flash, 0.6 * p.deny)); }
+    if (!this.tuning) for (const p of this.powers) { const { at, above } = SEATS[p.id], side = above ? ABOVE.size : ROW.size, shake = p.deny ? 0.35 * p.deny * Math.sin(time * 60) : 0; sign(c, plate.icon(p.id, side * u), (ROW.x + at * ROW.step + (ROW.size - side) / 2 + shake) * u, height - (above ? ABOVE.up : ROW.up) * u, p.ready ? 1 : p.share * 0.98, Math.max(p.flash, 0.6 * p.deny)); }
     this.guards(c);
     if (this.seen > 0.5) spear(c, width / 2, 5.4 * u, 62 * u, foe.now, foe.ghost, this.tone, time);
     over(c);

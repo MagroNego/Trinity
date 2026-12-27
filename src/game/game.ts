@@ -32,7 +32,7 @@ import { AIR, type Boss, BOSS, calm, DASH, Fight, type Foe, type FoeKind, FOES, 
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
 /** A câmera da subida: em que ângulo, a partir do meio da tela, ela vira; quanto e em quantos segundos; e o zoom no caminho e na porta. */
 const LEDGE = { corner: 1.1, turn: 2, time: 0.75, zoom: 88, door: 108 } as const;
-const SHOTS = { caminho: 172, arena: 146, chefe: 112, conversa: 236 } as const;
+const SHOTS = { caminho: 172, arena: 146, chefe: 112, conversa: 236, lanterna: 450 } as const;
 /** O que o quadro de um chefe guarda livre, em pixels na altura 1080: a barra de vida em cima, um respiro embaixo. */
 const ROOM = { top: 132, foot: 64 } as const;
 /** Em quantos degraus o quadro se abre quando os dois se afastam. São poucos: a cada mudança de zoom a grade inteira se refaz. */
@@ -72,6 +72,8 @@ export interface Game {
   pose(): void;
   /** Fundo de menu: só o ar e o corpo, sem luta. */
   idle(dt: number): void;
+  /** O painel da lanterna: o mundo parado, ele com ela diante do rosto e a câmera perto. `x` é onde ele fica na tela, de 0 a 1. */
+  muse(dt: number, x: number): void;
   /** Enquadra o herói numa fração da tela: 0,5 e 0,5 é o meio. O passeio da câmera até lá leva uns décimos. */
   frame(x: number, y: number, zoom: number, dt: number): void;
   /** Conversa: a câmera chega perto de alguém e o deixa à direita, para a lista caber ao lado. */
@@ -157,7 +159,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   lantern.light.castShadow = false;
   // O braço da lanterna acompanha um pouco a passada: preso de todo, ele pareceria de outro corpo.
   demo.animator.addOverlay(moves.bear, 'DEF-shoulderL', 0.84);
-  const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.hurl, moves.sling, moves.cast, moves.hook, moves.temper, moves.call, moves.guard, moves.deflect, moves.gather, moves.kick, moves.hunt, ...Object.values(moves.arts), moves.sit, ...moves.pastimes, his.hit, his.fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
+  const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.hurl, moves.sling, moves.cast, moves.hook, moves.temper, moves.call, moves.guard, moves.deflect, moves.gather, moves.muse, moves.kick, moves.hunt, ...Object.values(moves.arts), moves.sit, ...moves.pastimes, his.hit, his.fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
   let haunt = 0, chip = 0, gaze = 0;
   /** A luz no caminho da lanterna à foice, quanto dela já está na lâmina, e quanto a lâmina cresceu. */
   const flow = { head: 0, tail: 0 }, lit = { k: 0, grow: 0 };
@@ -394,7 +396,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     hero.weapon.object.visible = !fight.thrown;
     // Apagada, a foice não gasta uma das luzes da tela: quem ilumina em volta é a lanterna.
     hero.weapon.light.visible = lit.k > 0.05;
-    lantern.update(dt, engine.weather.time, h.moon / HERO.moon, (cast && t < cast) || ((act?.kind === 'golpe' || act?.kind === 'arte') && act.held && act.charge) || act?.kind === 'coleta' ? 1 : act?.kind === 'descanso' ? 0.35 : 0, engine.camera.groundDirection(1, 0, beside));
+    lantern.update(dt, engine.weather.time, MathUtils.lerp(h.moon / HERO.moon, fight.lantern.on ? fight.lantern.at : 0, musing.k), (cast && t < cast) || ((act?.kind === 'golpe' || act?.kind === 'arte') && act.held && act.charge) || act?.kind === 'coleta' ? 1 : act?.kind === 'descanso' ? 0.35 : 0, engine.camera.groundDirection(1, 0, beside));
     effects.pour(lantern, hero.weapon, flow.head, flow.tail);
   };
 
@@ -434,13 +436,18 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     if (act?.kind !== 'descanso') lantern.set = null;
   };
   const hearth = new Vector3();
+  /** Ele encara a lanterna: `on` enquanto o painel dela está aberto, e `k` é quanto a chama na mão já mostra o que se ajusta, em vez da lua que ele tem. */
+  const musing = { on: false, t: 0, k: 0 };
   const moveHero = (dt: number) => {
     tend(dt);
+    musing.k += ((musing.on ? 1 : 0) - musing.k) * (1 - Math.exp(-dt * 6));
+    lantern.near = musing.k;
     if (cape) cape.wind += ((fight.hero.act?.kind === 'descanso' ? 1 : 0) - cape.wind) * (1 - Math.exp(-dt * 1.2));
     const h = fight.hero, { act } = h;
     let cutting = false;
     pass(dt, !act && h.speed < 0.05 && !fight.fighting);
-    if (!act) { if (hobby.now) body.show(hobby.now, hobby.t, 0.35); else body.show(null); }
+    if (musing.on && act?.kind !== 'descanso') body.show(moves.muse, musing.t % moves.muse.duration, 0.4);
+    else if (!act) { if (hobby.now) body.show(hobby.now, hobby.t, 0.35); else body.show(null); }
     else if (act.kind === 'descanso') body.show(moves.sit, act.t % moves.sit.duration, 0.6);
     else if (act.kind === 'golpe') {
       const s = SLASHES[act.index]!, m = moves.slashes[act.index]!;
@@ -477,10 +484,11 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     else if (act.kind === 'magia') body.show(moves[GESTURE[act.spell]], act.t * (PLAYED[act.spell] / SPELLS[act.spell].cast));
     else body.show(act.kind === 'caido' ? his.fall : his.hit, act.t);
     // Em luta, o olhar vai para a mira antes do corpo. Com ela nas costas, ele olha para onde corre. Sem luta, só para a frente.
-    const off = h.look === null || act || !fight.fighting ? 0 : wrapAngle(h.look - yaw.x);
+    const off = h.look === null || act || musing.on || !fight.fighting ? 0 : wrapAngle(h.look - yaw.x);
     gaze += (off * (1 - MathUtils.smoothstep(Math.abs(off), 1.7, 2.5)) - gaze) * (1 - Math.exp(-dt * 9));
     demo.animator.gaze = gaze;
-    yawGoal.x = yaw.x + wrapAngle(h.heading - yaw.x);
+    // Encarando a lanterna, ele se vira para quem olha; as regras não sabem disso, e ao fechar o corpo volta para onde estava.
+    yawGoal.x = yaw.x + wrapAngle((musing.on && act?.kind !== 'descanso' ? FACING + 0.35 : h.heading) - yaw.x);
     chase(yaw, yawSpeed, yawGoal, TURN, dt);
     walker.place(h.x, h.z, yaw.x);
     walker.speed = h.speed;
@@ -631,6 +639,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     for (const b of everyone()) if (b.foe) b.root.position.y += waders.height(b.foe);
   };
   const step = (dt: number, orders: Orders) => {
+    musing.on = false;
     const pace = fight.update(dt, orders);
     for (const e of fight.events) react(e);
     moveHero(pace);
@@ -658,18 +667,19 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   };
 
   // ------------------------------------------------------------------------------------------------------------ câmera
-  const goal = new Vector3(), side = new Vector3(), from = { zoom: SHOTS.caminho as number, zoomTo: SHOTS.caminho as number, now: SHOTS.caminho as number, k: 1 }, aim = new Vector3();
+  const goal = new Vector3(), side = new Vector3(), from = { zoom: SHOTS.caminho as number, zoomTo: SHOTS.caminho as number, now: SHOTS.caminho as number, k: 1, /** Em quantos segundos o quadro chega lá: ao fechar um painel no meio da luta, depressa. */ time: 0.9 }, aim = new Vector3();
   const settled = new Vector3(start.x, 1, start.z);
   /** Leva a câmera a `goal` e ao zoom pedido, sem tranco; `dt` infinito encaixa na hora. */
   const glide = (zoom: number, dt: number) => {
     const { camera } = engine;
     if (zoom !== from.zoomTo) Object.assign(from, { zoom: from.now, zoomTo: zoom, k: 0 });
-    from.k = Math.min(1, from.k + dt / 0.9);
+    from.k = Math.min(1, from.k + dt / from.time);
+    if (from.k === 1) from.time = 0.9;
     from.now = MathUtils.lerp(from.zoom, from.zoomTo, MathUtils.smoothstep(from.k, 0, 1));
     near.now = Number.isFinite(dt) ? near.now + (near.want - near.now) * (1 - Math.exp(-dt * 9)) : near.want;
     if (Math.abs(near.want - near.now) < 0.004) near.now = near.want;
     camera.pixelsPerUnit = Math.round(from.now * near.now * (height / 1080));
-    if (!Number.isFinite(dt)) settled.copy(goal); else settled.lerp(goal, 1 - Math.exp(-dt * 5));
+    if (!Number.isFinite(dt)) settled.copy(goal); else settled.lerp(goal, 1 - Math.exp((-dt * 4.5) / from.time));
     camera.target.copy(settled);
   };
   const follow = (dt: number) => {
@@ -864,6 +874,19 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       for (const m of vitrine.night) m.visible = !!item;
     },
     idle(dt) { present(dt); if (fight.hero.act?.kind === 'descanso') fight.hero.act.t += dt; moveHero(dt); effects.update(dt, [], lantern.heart); sparkle(dt); worlds.update(engine.weather.time, dt, fight.hero); },
+    muse(dt, x) {
+      const { camera } = engine, k = 1 - Math.exp(-4.5 * dt);
+      musing.on = true;
+      musing.t += dt;
+      moveHero(dt);
+      effects.update(dt, [], lantern.heart);
+      sparkle(dt);
+      worlds.update(engine.weather.time, dt, fight.hero);
+      Object.assign(from, { now: from.now + (SHOTS.lanterna / near.now - from.now) * k, zoomTo: NaN, time: fight.fighting ? 0.35 : 0.7 });
+      camera.pixelsPerUnit = Math.round(from.now * near.now * (height / 1080));
+      goal.copy(hero.root.position).setY(hero.root.position.y + (fight.hero.act?.kind === 'descanso' ? 0.9 : 1.62)).sub(camera.groundDirection(1, 0, side).multiplyScalar(((x - 0.5) * engine.renderer.domElement.width) / camera.pixelsPerUnit));
+      camera.target.copy(settled.lerp(goal, k));
+    },
     approach(who, dt) {
       const { camera } = engine, k = 1 - Math.exp(-4.5 * dt);
       // O herói e quem fala com ele cabem os dois; ao sair, `follow` abre o quadro a partir daqui.

@@ -143,6 +143,8 @@ export interface ScytheMoves {
   sit: AnimationClip;
   /** Parado há um tempo: olha em volta, levanta a lanterna, planta a foice, gira a foice. Começam e acabam na pose de sempre. */
   pastimes: readonly AnimationClip[];
+  /** A lanterna erguida até o rosto, e o olhar na chama. Dá a volta em si mesmo, sem emenda. */
+  muse: AnimationClip;
   /** A lanterna estendida, baixa, e erguida até o peito: puxa o que está no chão. */
   gather: AnimationClip;
   /** O cabo atravessado à frente do corpo, e o empurrão que desvia o golpe. */
@@ -261,6 +263,7 @@ export function scytheMoves(humanoid: Object3D, idle: AnimationClip, fist: Anima
   const calm17: Stance = { ...carry, hips: [0, -0.012, 0.02], left: [0.12, 0, 0.05, 0.2], right: [-0.12, 0, 0, -0.25] };
   const left17: Stance = { ...calm17, hips: [0.035, -0.02, 0.02], turn: [0, 0.08, 0], bend: [0, 0.22, 0], look: [0, 0.55, 0] }, right17: Stance = { ...calm17, hips: [-0.03, -0.02, 0.02], turn: [0, -0.08, 0], bend: [0, -0.2, 0], look: [-0.05, -0.6, 0] };
   const lamp17: Stance = { ...calm17, free: [0.2, 1.44, 0.44], bend: [0.05, 0.12, 0], look: [0.05, 0.26, 0] }, lamp17b: Stance = { ...lamp17, free: [0.17, 1.47, 0.42], look: [0.1, 0.2, 0], bend: [0.08, 0.1, 0] };
+  const muse17: Stance = { ...calm17, free: [0.3, 1.8, 0.44], hips: [0.03, -0.03, 0.03], bend: [0.07, 0.16, 0], look: [0.1, 0.3, 0] }, muse17b: Stance = { ...muse17, free: [0.29, 1.82, 0.41], bend: [0.1, 0.17, 0], look: [0.14, 0.26, 0.05] };
   const plant17: Stance = { grip: [-0.36, 1.28, 0.3], way: [0.02, 1, 0.02], edge: [0.9, 0, 0.4], free: [0.28, 0.9, 0.12], hips: [-0.05, -0.03, 0.03], turn: [0, -0.06, 0], bend: [0.04, -0.06, 0], look: [0.04, 0.16, 0], left: [0.13, 0, 0.12, 0.3], right: [-0.12, 0, 0, -0.25] };
   const lean17: Stance = { ...plant17, hips: [-0.07, -0.045, 0.05], bend: [0.1, -0.1, 0], look: [-0.06, 0.3, 0] };
   const wheel = (a: number): Stance => ({ ...calm17, grip: [-0.36, 1.2, 0.4], way: [-0.12, Math.cos(a), Math.sin(a)], edge: [0, -Math.sin(a), Math.cos(a)], bend: [0.02, -0.12, 0], look: [0.02, -0.1, 0] });
@@ -281,6 +284,7 @@ export function scytheMoves(humanoid: Object3D, idle: AnimationClip, fist: Anima
     },
     kick: clip('Chute', [[0, coil24], [0.05, coil24], [0.1, kick24], [0.16, kick24], [0.3, { ...coil24, hips: [0, -0.16, 0.08] }], [0.4, rest1]]),
     hunt: clip('Caça às Bruxas', [[0, coil12], [0.2, hold25], [0.7, { ...hold25, free: [0.38, 0.89, 0.41], hips: [0, -0.5, -0.05] }], [1.28, deep25], [1.42, draw25], [1.48, draw25], [1.54, mid12], [1.6, { ...end12, hips: [0.05, -0.4, 0.26] }], [1.8, gone23], [2.05, end12]]),
+    muse: clip('Encara a lanterna', [[0, muse17], [2.1, muse17b], [4.2, muse17]], 24),
     gather: clip('Colhe', [[0, reach15], [0.12, reach15], [0.4, draw15], [0.7, draw15]]),
     guard: clip('Guarda', [[0, ward11], [0.08, brace11], [0.24, brace11], [0.46, ward11]]),
     deflect: clip('Desvia', [[0, brace11], [0.07, push11], [0.2, cock11], [0.4, cock11]]),

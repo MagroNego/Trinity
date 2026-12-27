@@ -24,6 +24,8 @@ const SIZE = 0.8;
  * silhueta: `ASIDE` metros do peito, na tela. `DROP` é da mão até a argola; `REACH`, até onde a corrente estica.
  */
 const ASIDE = 0.54, DROP = 0.1, REACH = 0.5;
+/** Quanto dessa folga some quando ele a traz para o rosto. */
+const CLOSER = 0.16;
 /** Só troca de lado quando a mão passa bem para o outro: na dúvida, fica. */
 const SWITCH = 0.16;
 /** A mola que a leva até lá, quanto ela freia, e quanto fica para trás quando ele arranca. */
@@ -43,6 +45,8 @@ export interface Lantern {
   readonly heart: Vector3;
   /** Quanto ela clareia em volta quando ninguém a usa, de 0 a 1. A magia derramada brilha sempre inteira. */
   reach: number;
+  /** Quanto ela vem para perto do corpo, de 0 a 1: erguida até o rosto, a folga de sempre a deixaria longe demais do olhar. */
+  near: number;
   /** Pousada: onde a base dela toca o chão, no mundo. Sem lugar, volta para a corrente. */
   set: Vector3 | null;
   /**
@@ -79,7 +83,7 @@ export function lantern(owner: Object3D): Lantern {
   const laid = new Vector3();
   let fresh = true, swell = 0, side = 1, down = 0;
   const lantern: Lantern = {
-    object, light, heart, reach: 1, set: null,
+    object, light, heart, reach: 1, near: 0, set: null,
     update(dt, time, power, pour, right = EAST) {
       hand.updateWorldMatrix(true, false);
       pin.copy(HOLD).applyMatrix4(hand.matrixWorld);
@@ -88,7 +92,7 @@ export function lantern(owner: Object3D): Lantern {
       const mid = step.setFromMatrixPosition(chest.matrixWorld).sub(foot3).dot(right), off = step.copy(pin).sub(foot3).dot(right) - mid;
       if (fresh ? off !== 0 : off * side < -SWITCH) side = Math.sign(off);
       // Pende logo abaixo da mão, e para o lado só o que falta para não tapar o corpo.
-      goal.copy(pin).sub(foot3).addScaledVector(right, side * Math.max(0, ASIDE - Math.abs(off))).setY(pin.y - foot3.y - DROP - HANG + 0.012 * Math.sin(time * 1.7));
+      goal.copy(pin).sub(foot3).addScaledVector(right, side * Math.max(0, ASIDE - CLOSER * lantern.near - Math.abs(off))).setY(pin.y - foot3.y - DROP - HANG + 0.012 * Math.sin(time * 1.7));
       if (fresh || foot3.distanceTo(last) > 4) { from.copy(goal); speed.set(0, 0, 0); flow.set(0, 0, 0); last.copy(foot3); fresh = false; }
       if (dt > 0) {
         pace.copy(foot3).sub(last).divideScalar(dt);
@@ -124,7 +128,7 @@ export function lantern(owner: Object3D): Lantern {
       flame.scale.set(size, size * (1 + 0.16 * swell), size);
       light.intensity = ((1.5 + 1.3 * power) * lantern.reach + 3.4 * swell) * live;
     },
-    reset() { fresh = true; swell = down = 0; },
+    reset() { fresh = true; swell = down = lantern.near = 0; },
   };
   return lantern;
 }

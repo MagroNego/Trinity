@@ -142,9 +142,13 @@ describe('index.html', () => {
     expect(await page.locator('.poder[data-poder=frasco] b').textContent()).toBe('x29');
     // L abre o painel da lanterna por cima do jogo parado, com o painel da luta ainda à vista; o risco muda nas regras na hora.
     const lantern = "import('/src/game/main.ts').then(({ game }) => [game.fight.lantern.on, game.fight.lantern.at])", panel = () => page.evaluate("[document.querySelector('.tela.lanterna:not(.sai)') !== null, document.querySelector('#hud').classList.contains('fora')]");
+    const closeup = () => page.evaluate<number>("import('/src/game/main.ts').then(({ game }) => game.engine.camera.pixelsPerUnit)"), far = await closeup();
     await page.keyboard.press('KeyL');
     await play(page, 0.4);
     expect(await panel()).toEqual([true, false]);
+    // Ele a ergue até o rosto, e a câmera chega perto.
+    await play(page, 1.2);
+    expect(await closeup()).toBeGreaterThan(far * 1.8);
     await page.keyboard.press('ArrowDown');
     for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowLeft');
     expect(await page.evaluate(lantern)).toEqual([true, 0.35]);
@@ -155,6 +159,8 @@ describe('index.html', () => {
     await page.keyboard.press('KeyL');
     await play(page, 0.4);
     expect(await panel()).toEqual([false, false]);
+    await play(page, 1.2);
+    expect(await closeup()).toBeLessThan(far * 1.1);
     await page.evaluate("import('/src/game/main.ts').then(({ game }) => { game.fight.hero.act = null; })");
     // Quem ataca pelo teclado volta a mirar para onde anda.
     await page.keyboard.press('KeyJ');

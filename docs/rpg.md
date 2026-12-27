@@ -32,7 +32,7 @@ O rumo decidido. **Só está no jogo o que diz que está.** Os números são pon
 | Shift sozinho, ou Espaço | Investida | 0,23 | três seguidas, 2 s depois da terceira | 0 |
 | Shift segurado andando, fora de luta | Corrida Lúmen, a 10,4 m/s em vez de 5,1 | | | 0 |
 | 1 | Frasco de luar: +40 de lua, no meio de qualquer golpe | 0 | 2,5 | |
-| L | Painel da lanterna | | | |
+| L | Painel da lanterna: ele a ergue até o rosto, e a chama na mão mostra o risco escolhido | | | |
 
 - **A volta.** As cinco da volta curta têm a mesma recarga. Assim cada uma volta na ordem e no espaço em que saiu, seja qual for a ordem de quem joga. Antes
   as recargas eram 6, 3, 10, 6 e 8 s, e numa gravação de jogo real as cinco saíam em 2,5 s para depois faltar de 8 a 10 s. Medido com jogador simulado

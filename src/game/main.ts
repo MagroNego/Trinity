@@ -338,6 +338,7 @@ async function start(): Promise<Game> {
     else if (playing && facing) { game.idle(dt); game.approach(facing, dt); }
     else if (!playing) {
       since += dt;
+    else if (playing && menu.now === 'lanterna') { engine.weather.time += dt; game.muse(dt, 0.66); }
       game.idle(dt);
       game.frame(view.x, view.y, view.zoom, dt);
     }
@@ -356,7 +357,6 @@ async function start(): Promise<Game> {
       const near = (f: { x: number; z: number }) => Math.hypot(f.x - fight.hero.x, f.z - fight.hero.z);
       hud.foes = fight.foes.filter((f) => f.state !== 'morto' && f.state !== 'nasce' && !calm(f)).sort((a, b) => near(a) - near(b)).slice(0, 14).map((f) => { const [x, y] = game.spot(f, f.y + tallOf(f.kind) + 0.22); return { id: f.id, x, y, life: Math.min(1, Math.max(0, f.life / f.most)), k: Math.min(1, f.posture / fight.holds(f)), open: f.open > PARRY.daze, hunt: f.hunt > 0, big: f.kind === 'bruto' }; });
       hud.drift(game.spot, part);
-      hud.tuning = menu.now === 'lanterna';
       if (playing && (!menu.now || menu.now === 'lanterna') && !map.open) hud.paint(skin.time, (c) => spoils.paint(c, game.flame()));
     }
     hud.root.classList.toggle('fora', !playing || (!!menu.now && menu.now !== 'lanterna') || map.open || cinema.wide);
@@ -369,6 +369,8 @@ async function start(): Promise<Game> {
     document.body.classList.toggle('mira', playing && !menu.now);
     engine.render();
     if (now - shown > 500) {
+    hud.tuning = menu.now === 'lanterna';
+    hud.root.classList.toggle('ajuste', hud.tuning);
       shown = now;
       const f = engine.stats.interval.summary(), g = engine.stats.gpu.samples.summary();
       stats = settings.stats ? `quadro p50 ${f.p50.toFixed(1)}  p95 ${f.p95.toFixed(1)}  p99 ${f.p99.toFixed(1)} ms${g.count ? `\nGPU p50 ${g.p50.toFixed(1)}  p95 ${g.p95.toFixed(1)}  p99 ${g.p99.toFixed(1)} ms` : ''}` : '';
