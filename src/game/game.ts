@@ -31,6 +31,8 @@ import { backdrop, gear, GEAR_MATERIALS } from '../models/gear';
 import { ARTS } from './arts';
 import { MOVES } from './skills';
 import { BEAST_MATERIALS, beastOf } from '../models/beasts';
+import { sculpt } from '../models/dragon';
+import { loadDragon } from '../demo/model';
 import type { Beast } from '../models/quadruped';
 import { FOE_KINDS } from './foes';
 import { AIR, blowOf, type Boss, BOSS, calm, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, LANES, lastCut, tallOf, PLUNGE, type Orders, PARRY, GATHER, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
@@ -151,7 +153,7 @@ const HEAD = 'DEF-head', crownOf = (root: Object3D): number => {
 interface FoeBody { /** Quanto o corpo está tombado, no ar. */ tip: number; puppet: Puppet | null; actor: Actor<FallenMoves> | null; /** Quem não é gente tem corpo próprio. */ beast: Beast | null; root: Object3D; foe: Foe | null; flash: number }
 
 export async function createGame(canvas: HTMLCanvasElement, width: number, height: number, build: Build = 'nobre', reached: (step: 2 | 3) => Promise<void> = async () => {}): Promise<Game> {
-  const demo = await createDemoScene(canvas, width, height, undefined, build), { engine, model, hero, walker, arena } = demo;
+  const [demo] = await Promise.all([createDemoScene(canvas, width, height, undefined, build), loadDragon().then(({ scene }) => sculpt(scene))]), { engine, model, hero, walker, arena } = demo;
   // Tudo que a cena pôs no mundo, menos quem vai junto na viagem: o herói e as três luzes do céu.
   const traveling = new Set<Object3D>([hero.root, demo.sun, demo.sun.target, demo.fill, demo.fill.target, demo.sky]), home = engine.scene.children.filter((o) => !traveling.has(o));
   demo.setMood({ night: true, lamps: true, moon: true, shadows: true, torch: false, fog: false, rain: false });
@@ -406,7 +408,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         else if (b.shape === 'carga') effects.warnLane(f, FOES[f.kind].radius + 0.2, () => b.run!, b.from, alive);
         break;
       }
-      case 'sopro': effects.spark('sopro', e.foe.x + Math.sin(e.foe.heading) * 2.5, demo.ground.y + 1.05, e.foe.z + Math.cos(e.foe.heading) * 2.5, e.foe.heading); effects.shake = Math.max(effects.shake, 0.03); break;
+      case 'sopro': effects.spark('sopro', e.foe.x + Math.sin(e.foe.heading) * 4.3, demo.ground.y + 1.9, e.foe.z + Math.cos(e.foe.heading) * 4.3, e.foe.heading); effects.shake = Math.max(effects.shake, 0.03); break;
       case 'cristal': effects.spark('cristal', e.x, demo.ground.y + e.y, e.z); effects.flash('#7ff5d8', e.x, e.y, e.z, e.left ? 18 : 34, e.left ? 0.35 : 0.8); effects.shake = Math.max(effects.shake, e.left ? 0.11 : 0.2); if (!e.left) effects.ring('lua', e.foe.x, e.foe.z, 6, 0.8); break;
       case 'trombou': effects.burst('poeira', e.foe.x + Math.sin(e.foe.heading) * 1.5, 0, e.foe.z + Math.cos(e.foe.heading) * 1.5, 0, 1.6); effects.shake = Math.max(effects.shake, FOES[e.foe.kind].chief ? 0.2 : 0.07); break;
       case 'pancada': effects.ring('gelo', e.x, e.z, e.radius); effects.burst('estilhaco', e.x, 0.1, e.z, 0, 1.3); effects.burst('poeira', e.x, 0, e.z, 0, 1.5); effects.flash(effects.tone, e.x, 1.2, e.z, 12, 0.35); effects.shake = Math.max(effects.shake, 0.13); break;

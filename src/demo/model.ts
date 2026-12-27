@@ -1,4 +1,5 @@
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import dragonUrl from '../../assets/models/dragao.glb?url';
 import humanoidUrl from '../../assets/models/humanoide.glb?url';
 
 /** O humanoide de que todos os personagens são feitos. No arquivo único ele vem embutido; decodificar aqui dispensa fetch em file://. */
@@ -8,3 +9,5 @@ export function loadModel(url: string = humanoidUrl): Promise<GLTF> {
   const bytes = Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0));
   return loader.parseAsync(bytes.buffer, '');
 }
+/** A escultura do dragão, que ele veste antes de aparecer. */
+export const loadDragon = (): Promise<GLTF> => loadModel(dragonUrl);
