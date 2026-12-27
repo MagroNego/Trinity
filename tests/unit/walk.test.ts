@@ -273,3 +273,28 @@ describe('pose só do braço, por cima da caminhada', () => {
     expect(HUMANOID_LEGS).toHaveLength(2);
   });
 });
+
+describe('a batida de cada pé', () => {
+  it.each([['andando', 1.1], ['no passo do jogo', 5.1], ['na corrida Lúmen', 10.4]] as const)('%s: um aviso por pé, alternados, com o pé no chão', async (_, speed) => {
+    const { WalkAnimator: Animator } = await import('../../src/engine/animation/walk-animator'), { clip, animator: { root } } = await loadModel();
+    const a = new Animator(root, { idle: clip('Idle_Loop'), walk: clip('Walk_Loop'), run: clip('Jog_Fwd_Loop'), legs: HUMANOID_LEGS, torso: HUMANOID_TORSO }), at = new Vector3(), dt = 1 / 120;
+    if (speed > 8) a.stride = 1.75;
+    const said: { t: number; foot: number; high: number }[] = [], heel = (i: 0 | 1) => Math.min(...[a.feet[i].bones.foot, a.feet[i].bones.toe].map((b, k) => at.setFromMatrixPosition(b.matrixWorld).y - low[k]!)), low = [9, 9];
+    // Os pés em repouso dizem onde é o chão para o calcanhar e para a ponta.
+    a.update(0); for (let i = 0; i < 30; i++) { root.position.z += 1.1 * dt; a.update(dt); [a.feet[0].bones.foot, a.feet[0].bones.toe].forEach((b, k) => { low[k] = Math.min(low[k]!, at.setFromMatrixPosition(b.matrixWorld).y); }); }
+    let t = 0;
+    a.onStep = (foot) => said.push({ t, foot, high: heel(foot) });
+    for (; t < 5; t += dt) { root.position.z += speed * dt; root.updateMatrixWorld(true); a.update(dt); }
+    const run = said.filter((s) => s.t > 1.2), gaps = run.slice(1).map((s, i) => s.t - run[i]!.t), mean = gaps.reduce((x, y) => x + y, 0) / gaps.length;
+    expect(run.length).toBeGreaterThan(5);
+    expect(run.every((s, i) => !i || s.foot !== run[i - 1]!.foot), 'um pé e depois o outro').toBe(true);
+    for (const g of gaps) expect(Math.abs(g - mean) / mean, 'ritmo parelho').toBeLessThan(0.15);
+    for (const s of run) expect(s.high, `pé ${s.foot} em ${s.t.toFixed(2)} s`).toBeLessThan(0.09);
+  });
+  it('parado, ou no meio de um golpe, ninguém bate o pé', async () => {
+    const a = await loadHumanoid(), said: number[] = [];
+    a.onStep = (foot) => said.push(foot);
+    for (let i = 0; i < 240; i++) a.update(1 / 60);
+    expect(said).toEqual([]);
+  });
+});

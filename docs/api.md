@@ -480,6 +480,7 @@ o tronco segue e se inclina um pouco para dentro. Sem ele, o corpo gira inteiro 
 | `naturalSpeed` | Velocidade em que o clipe de andar não desliza. Boa para a velocidade máxima |
 | `runSpeed` | O mesmo para `run`. Sem corrida, é igual a `naturalSpeed` |
 | `reset()` | Volta à pose parada. Use depois de teletransportar |
+| `onStep` | Função chamada na hora em que um pé bate no chão andando, com 0 ou 1 para o pé. Serve para o som do passo cair junto com ele |
 | `addOverlay(clipe, osso, peso?)` | Toca outro clipe só daquele osso para baixo, como o braço que segura a tocha. Devolve um `PoseOverlay`, com `weight` de 0 a 1 |
 | `addAction(clipe)` | Toca um clipe no corpo todo, como um golpe. Devolve uma `BodyAction`: a cada quadro, antes de `update`, o jogo põe `weight` (de 0 a 1) e `time` (segundos dentro do clipe); `duration` é quanto ele dura. Enquanto ela vale, os pés seguem o clipe; no fim, voltam a se prender no chão |
 | `phase`, `weight`, `running` | Ponto da passada, quanto está andando e quanto disso é corrida, de 0 a 1 |

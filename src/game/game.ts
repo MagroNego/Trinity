@@ -69,6 +69,8 @@ export interface Game {
   /** O pé do herói bateu na água: 1 é um passo; 2, uma investida. */
   onSplash: (force: number) => void;
   /** Fundo de menu: põe o herói parado no melhor ponto do lugar atual, de frente para quem olha. */
+  /** Um pé do herói bateu no chão, na hora em que a animação o põe lá. `wet`, se foi dentro d'água. */
+  onStep: (foot: 0 | 1, wet: boolean) => void;
   pose(): void;
   /** Fundo de menu: só o ar e o corpo, sem luta. */
   idle(dt: number): void;
@@ -164,6 +166,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.hurl, moves.sling, moves.cast, moves.hook, moves.temper, moves.call, moves.guard, moves.deflect, moves.gather, moves.muse, moves.kick, moves.hunt, ...Object.values(moves.arts), moves.sit, ...moves.pastimes, his.hit, his.fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
   let haunt = 0, chip = 0, gaze = 0;
   /** A luz no caminho da lanterna à foice, quanto dela já está na lâmina, e quanto a lâmina cresceu. */
+  demo.animator.onStep = (foot) => { const h = fight.hero; if (!h.act) game.onStep(foot, !!fight.place.land?.wading?.(h.x, h.z)); };
   const flow = { head: 0, tail: 0 }, lit = { k: 0, grow: 0 };
   // Correndo, ele se joga para a frente, e a foice desce do ombro e vai arrastada atrás.
   Object.assign(demo.animator, { lean: 0.12, sway: 1, grip: 0.25 });
@@ -632,7 +635,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   const wade = (dt: number) => {
     waders.update(dt, fight.place.land, [fight.hero, ...fight.foes.filter((f) => f.state !== 'morto' && f.state !== 'nasce' && f.y < 0.05)], {
       ring: (x, z, force, vx, vz) => ripples.drop(engine.weather.time, x, z, force, vx, vz),
-      splash: (x, z, force, who) => { effects.spark('respingo', x, fight.place.land?.surface ?? 0, z, 0, force > 1 ? 1.7 : 1); if (who === fight.hero) game.onSplash(force); },
+      splash: (x, z, force, who) => { effects.spark('respingo', x, fight.place.land?.surface ?? 0, z, 0, force > 1 ? 1.7 : 1); if (who === fight.hero && fight.hero.act?.kind === 'investida') game.onSplash(force); },
     });
     ripples.bodies(waders.wet);
     if (!fight.place.land) return;
@@ -794,7 +797,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     get graphics() { return graphics; },
     get next() { const i = REALMS.findIndex((r) => r.id === worlds.id), n = floorOf(worlds.id); return n ? FLOORS[n]?.id ?? null : i < 0 ? null : REALMS[i + 1]?.id ?? null; },
     onCross: (to) => game.travel(to),
-    onSplash: () => {},
+    onSplash: () => {}, onStep: () => {},
     setGraphics(g, open = 0) { graphics = g; lens = open; demo.sun.castShadow = g.shadows; applyGraphics(engine, g, worlds.now.air, open, near.want); },
     ascend(n) {
       const realm = worlds.stairs(n), { camera } = engine;

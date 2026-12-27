@@ -62,7 +62,6 @@ export class Sound {
   private readonly last = new Map<string, number>();
   /** Quando a última matilha uivou: uma voz por matilha, e não uma por lobo. */
   private howled = -1e9;
-  private walked = 0;
   private crackle = 0;
   private hushed = false;
 
@@ -230,17 +229,13 @@ export class Sound {
       }
     }
   }
-  /** O pé batendo na água: um passo é 1, uma investida é 2. */
-  splash(force: number, pan: number): void {
-    this.walked = 0;
-    if (this.ready && this.ctx && this.buses) STEPS_ON.agua(this.ctx, this.buses.efeitos, this.ctx.currentTime, 0.75 * force, pan);
-  }
-  /** O passo do herói: um som a cada quase um metro. */
-  walk(metres: number, speed: number, pan: number): void {
-    this.walked += metres;
-    if (!this.ctx || !this.buses || this.walked < (speed > 7 ? 2.1 : speed > 3.4 ? 1.25 : 0.78)) return;
-    this.walked = 0;
-    if (this.ready) STEPS_ON[(AMBIENCES[this.place] ?? AMBIENCES['vila']!).ground](this.ctx, this.buses.efeitos, this.ctx.currentTime, 0.7 + 0.3 * Math.random(), pan);
+  /** O corpo caindo na água: uma investida é 2. */
+  splash(force: number, pan: number): void { if (this.ready && this.ctx && this.buses) STEPS_ON.agua(this.ctx, this.buses.efeitos, this.ctx.currentTime, 0.75 * force, pan); }
+  /** Um pé no chão. Quem chama sabe a hora; aqui, só do que é o chão e quanto pesa: correndo, mais. */
+  step(speed: number, foot: 0 | 1, wet: boolean, pan: number): void {
+    if (!this.ready || !this.ctx || !this.buses) return;
+    const ground = wet ? 'agua' : (AMBIENCES[this.place] ?? AMBIENCES['vila']!).ground, weight = speed > 7 ? 1.1 : speed > 3 ? 0.85 : 0.55;
+    STEPS_ON[ground](this.ctx, this.buses.efeitos, this.ctx.currentTime, weight * (0.88 + 0.24 * Math.random()) * (foot ? 1 : 0.92), pan + (foot ? 0.05 : -0.05));
   }
 
   // -------------------------------------------------------------------------------------------------------------- música

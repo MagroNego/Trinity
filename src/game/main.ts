@@ -259,6 +259,8 @@ async function start(): Promise<Game> {
   // A mesma tecla abre e fecha.
   input.onBag = () => { if (menu.now === 'equipamento') return closeMenu(); if (!playing || climbing || cinema.busy || menu.now) return; input.menu = true; input.release(); menu.open('equipamento'); };
   input.onLantern = () => { if (menu.now === 'lanterna') return closeMenu(); if (!playing || climbing || cinema.busy || menu.now) return; input.menu = true; input.release(); menu.open('lanterna'); };
+  // O som sai na hora em que o pé bate, e não por metro andado.
+  game.onStep = (foot, wet) => { if (playing) sound.step(fight.hero.speed, foot, wet, side(fight.hero)); };
   input.onZoom = (notches) => {
     settings.zoom = Math.min(ZOOM.near, Math.max(ZOOM.far, settings.zoom * ZOOM.step ** notches));
     if (Math.abs(settings.zoom - 1) < 0.035) settings.zoom = 1;
@@ -334,16 +336,11 @@ async function start(): Promise<Game> {
   const tension = () => (!playing || over ? 0 : fight.boss && fight.boss.state !== 'vencida' ? (fight.boss.phase === 2 ? 3 : 2) : fight.fighting || fight.stage === 'onda' ? 1 : 0);
   /** Se quem ataca é mais bicho do que gente: a música da luta é outra. */
   const wild = () => { let beasts = 0, all = 0; for (const f of fight.foes) if (f.state !== 'morto' && !calm(f)) { all++; if (isWolf(f.kind)) beasts++; } return beasts * 2 > all; };
-  const from = { x: 0, z: 0 };
   const loop = (now: number) => {
     requestAnimationFrame(loop);
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
     sound.update(dt, tension(), !!menu.now && playing, { wild: wild(), life: playing ? Math.max(0, fight.hero.life / fight.might.life) : 1 });
-    const { hero } = fight, step = Math.hypot(hero.x - from.x, hero.z - from.z);
-    // Andando, e não numa investida nem num salto de um lugar a outro.
-    if (playing && !hero.act && hero.speed > 0.5 && step < 1) sound.walk(step, hero.speed, side(hero));
-    Object.assign(from, { x: hero.x, z: hero.z });
     input.poll(dt);
     // Com a cortina fechada, a luta espera.
     if (playing && !map.open && (!menu.now || over)) play(cinema.busy && fight.stage !== 'travessia' ? 0.001 : dt);
