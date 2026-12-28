@@ -8,11 +8,12 @@ import type { AsciiEngine } from '../../engine';
 import { trail } from '../../demo/props';
 import { waterLayer } from '../../demo/scene';
 import { BANK, BOTTOM, drift, LEVEL } from '../../models/river';
-import { crag, stockUp, TURF } from '../../models/crag';
+import { crag, stockUp } from '../../models/crag';
 import { natureLayer } from '../../models/nature';
+import { spans } from '../../world/crags';
 import { CHUNK, hash, type Land, type Plant, type PlantKind, STONY } from '../../world/land';
 import { byName, FACING } from './common';
-import { drape } from './drape';
+import { drape, HILLSHADE } from './drape';
 
 /** Do que cada coisa que nasce é feita: um modelo é sorteado pela semente da planta. */
 export type Nursery = Readonly<Record<PlantKind, readonly Object3D[]>>;
@@ -71,7 +72,7 @@ function* laying(land: Land, all: readonly number[] | Float32Array): Generator<v
     if (k % 260 === 259) yield;
     const x = position[k * 3]!, z = position[k * 3 + 2]!, key = Math.round(x * 64) * 1048573 + Math.round(z * 64);
     let e = known.get(key);
-    if (!e) { const s = land.slope(x, z), l = Math.hypot(s.x, 1, s.z); known.set(key, (e = [land.rise(x, z), -s.x / l, 1 / l, -s.z / l])); }
+    if (!e) { const s = land.slope(x, z), sx = s.x * HILLSHADE, sz = s.z * HILLSHADE, l = Math.hypot(sx, 1, sz); known.set(key, (e = [land.rise(x, z), -sx / l, 1 / l, -sz / l])); }
     position[k * 3 + 1] = e[0];
     normal.set([e[1], e[2], e[3]], k * 3);
   }
@@ -194,7 +195,9 @@ export class Terrain {
     // No barranco e no paredão a terra não para: ali se vê a pedra, em faces.
     const hilly = !!land.relief && !land.relief.plain(i, j);
     if (hilly) {
-      const [grass, bare] = yield* cleave(ground.getAttribute('position').array as Float32Array, (x, z) => land.steep(x, z) - STONY + 0.12 * Math.sin(x * 2.3 + z * 1.1) * Math.sin(z * 2.9 - x * 0.7));
+      // Debaixo das pedras de um morro o chão sobe escondido: ali ele continua sendo relva, e não rocha lisa.
+      const at = land.from((i + 0.5) * CHUNK, (j + 0.5) * CHUNK), crags = land.crags.filter((c) => spans(c, at.u, at.v, CHUNK));
+      const [grass, bare] = yield* cleave(ground.getAttribute('position').array as Float32Array, (x, z) => (crags.length && crags.some((c) => { const p = land.from(x, z); return spans(c, p.u, p.v, 1); }) ? -9 : land.steep(x, z) - STONY + 0.12 * Math.sin(x * 2.3 + z * 1.1) * Math.sin(z * 2.9 - x * 0.7)));
       if (bare.length) { const g = (yield* laying(land, bare)).deleteAttribute('normal'); g.computeVertexNormals(); add(g, look.stone[land.snow((i + 0.5) * CHUNK, (j + 0.5) * CHUNK) > 0 ? 1 : 0], { material: byName, castShadow: true }); }
       ground.dispose();
       soil = white && Math.abs(mid) <= CHUNK * 1.4 ? loose(grass) : yield* laying(land, grass);
@@ -246,10 +249,10 @@ const cold = land.snow(p.x, p.z) > 0, whole = yield* crag(c), base = new Matrix4
       const meshes: Mesh[] = [];
       whole.traverse((o) => { if ((o as Mesh).isMesh) meshes.push(o as Mesh); });
       for (const m of meshes) {
-        const own = (m.material as MeshBasicMaterial).name, rock = own === 'penhasco' || own === TURF;
+        const own = (m.material as MeshBasicMaterial).name, rock = own === 'penhasco';
         // Na neve não há mato nem relva: em cima da rocha fica a neve.
         if (cold && !rock) continue;
-        const name = `1|${own === TURF ? (cold ? white!.ground : look.ground) : rock ? look.stone[cold ? 1 : 0] : own === 'arbusto' ? 'folha-outono' : own}`, list = small.get(name) ?? [];
+        const name = `1|${rock ? look.stone[cold ? 1 : 0] : own === 'arbusto' ? 'folha-outono' : own}`, list = small.get(name) ?? [];
         list.push((m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrixWorld).applyMatrix4(base));
         small.set(name, list);
         yield;

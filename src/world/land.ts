@@ -156,7 +156,7 @@ const RUN = 0.8;
 /** Lado de um pedaço de terreno, em metros: é a unidade do que se monta, se desmonta e se descobre no mapa. */
 export const CHUNK = 20;
 /** Daqui para cima a ladeira não segura terra, e o que se vê é pedra. */
-export const STONY = 1;
+export const STONY = 1.75;
 /** Altura de uma árvore adulta, para saber o que ela tapa. */
 const TREE = 4.4;
 
@@ -416,7 +416,7 @@ export class Land {
       yield* sow(3.4, 10, (x, z, q, wood) => { const shut = this.shut(x, z) > 0.4; if (q(3) < (shut ? 0.94 : 0.06 + 0.86 * wood) && this.room(x, z, TREE, 1.25) && this.steep(x, z) < 0.75) { const size = 0.86 + 0.42 * q(4); out.push({ ...base, kind: 'arvore', x, z, turn: q(5) * 6.28, size, seed: Math.floor(q(6) * 997), solid: 0.24 * size }); } });
       const clear = (x: number, z: number, d: number) => out.every((p) => p.kind !== 'arvore' || Math.hypot(p.x - x, p.z - z) > d);
       yield* sow(4, 40, (x, z, q, wood) => { if (q(3) > 0.3 + 0.34 * wood || !this.room(x, z, 0.6, 0.55) || this.steep(x, z) > 1.1 || !clear(x, z, 0.9)) return; const rock = q(7) < 0.36, size = rock ? 0.36 + 0.34 * q(4) : 0.42 + 0.16 * q(4); out.push({ ...base, kind: rock ? 'pedra' : 'moita', x, z, turn: q(5) * 6.28, size, seed: Math.floor(q(6) * 997), solid: rock ? size * 0.95 : 0 }); });
-      yield* sow(2.5, 70, (x, z, q) => { if (q(3) > 0.46 || !this.room(x, z, 0.2, 0.15) || this.steep(x, z) > STONY) return; const k = q(7); out.push({ ...base, kind: k < 0.16 ? 'flor' : k < 0.3 ? 'seixo' : 'capim', x, z, turn: q(5) * 6.28, size: 0.26 + 0.14 * q(4), seed: Math.floor(q(6) * 997) }); });
+      yield* sow(2.5, 70, (x, z, q) => { if (q(3) > 0.46 || !this.room(x, z, 0.2, 0.15) || this.steep(x, z) > 1) return; const k = q(7); out.push({ ...base, kind: k < 0.16 ? 'flor' : k < 0.3 ? 'seixo' : 'capim', x, z, turn: q(5) * 6.28, size: 0.26 + 0.14 * q(4), seed: Math.floor(q(6) * 997) }); });
     }
     this.plants.set(key, out);
     return out;

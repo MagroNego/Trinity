@@ -3,6 +3,11 @@ import { BufferAttribute, type BufferGeometry, BufferGeometry as Geometry } from
 
 /** Altura e inclinação do chão num ponto do mundo. */
 export interface Slope { rise(x: number, z: number): number; slope(x: number, z: number): { x: number; z: number } }
+/**
+ * Para a luz, a ladeira é mais inclinada do que é para o pé: a encosta que olha para o sol clareia e a outra escurece, como num mapa de relevo. Sem isto um morro de
+ * vinte graus tem quase as mesmas letras do plano, e não se vê que se está subindo.
+ */
+export const HILLSHADE = 1.75;
 /** Lado máximo de um triângulo, em metros: o chão de baixo é uma grade de um metro. */
 const LONG = 1.05;
 
@@ -19,10 +24,10 @@ export function drape(flat: BufferGeometry, land: Slope, at: { x: number; y: num
   }
   const n = out.length / 2, position = new Float32Array(n * 3), normal = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
-    const x = out[i * 2]!, z = out[i * 2 + 1]!, s = land.slope(x, z), l = Math.hypot(s.x, 1, s.z), dx = x - at.x, dz = z - at.z;
+    const x = out[i * 2]!, z = out[i * 2 + 1]!, s = land.slope(x, z), hx = s.x * HILLSHADE, hz = s.z * HILLSHADE, l = Math.hypot(hx, 1, hz), dx = x - at.x, dz = z - at.z;
     // No plano ela fica onde estava; só na ladeira é que sobe um dedo, para o chão não a furar.
     position.set([dx * cos - dz * sin, base + lift * Math.min(1, Math.hypot(s.x, s.z) * 40) + land.rise(x, z) - at.y, dx * sin + dz * cos], i * 3);
-    normal.set([(-s.x * cos + s.z * sin) / l, 1 / l, (-s.x * sin - s.z * cos) / l], i * 3);
+    normal.set([(-hx * cos + hz * sin) / l, 1 / l, (-hx * sin - hz * cos) / l], i * 3);
   }
   return new Geometry().setAttribute('position', new BufferAttribute(position, 3)).setAttribute('normal', new BufferAttribute(normal, 3));
 }

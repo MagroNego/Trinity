@@ -37,7 +37,7 @@ const SIGHT = 0.27;
 /** A rampa mais comprida em volta de um patamar, em metros. */
 const LONGEST = 27;
 /** Altura de um degrau do morro, em metros, e que parte da subida é barranco. Mais alto que isto, taparia quem está ao pé dele. */
-const LEDGE = 1.7, BREAK = 0.2;
+const LEDGE = 1.7, BREAK = 0.36;
 /** A água tem margem plana até aqui, e daqui em diante o chão começa a subir, até não a sentir mais. */
 const BANK = 0.9, VALLEY = 23;
 
