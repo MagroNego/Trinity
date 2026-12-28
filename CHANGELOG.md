@@ -2,6 +2,15 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.14.1
+- **Corrigido: quinze fogueiras estavam enterradas.** O relevo levantou o chão, e elas continuaram na altura antiga. Agora ficam em cima dele, e um teste confere.
+- **Fogueira fácil de achar:** um mastro com um lampião azul, um fio de fumaça que passa das copas, e o fogo que continua aceso depois de achado. Fora da vista, uma chama pequena na beira da tela diz para que lado está a mais perto, e a quantos metros.
+- **A investida é só do Espaço.** Shift, sozinho, não esquiva mais: combina com as outras teclas e, segurado fora de luta, corre. No controle, o RB idem.
+- **Conversas:** as respostas ficam embaixo da fala, longe da beira da tela, e nunca passam de quatro. Pergunta que depende de outra só aparece depois dela, e seis conversas de Montferraz foram reescritas por isso.
+- **Sinais de missão:** a lanterna é a campanha, a carta com lacre é o pedido de alguém. Aparecem em cima de quem tem algo para ele, no canto da tela e no diário. Com um visto verde, é hora de entregar; cinza, falta nível, e de perto diz qual.
+- **Pedidos com nível:** trinta e uma das missões paralelas só aparecem para quem já chegou perto do nível do lugar para onde mandam. A campanha nunca espera por nível, e nenhuma área se tranca.
+- **Relevo refeito onde estava estranho:** os morros de pedra são rochedos amontoados, e não mais blocos que pareciam ruína; a ladeira clareia do lado do sol e escurece do outro; e sumiram as manchas de pedra lisa nas encostas.
+
 ## 0.14.0
 - **A terra tem relevo.** Os riachos correm no fundo dos vales, as matas fechadas viraram serra, há bacias fundas e morros em degraus. Cidade, vila, Refúgio, arenas e lugares de caça ficam em chão plano. No mapa, a maquete mostra a mesma terra.
 - **Vinte e seis morros de pedra:** relva por trás e pelos lados, por onde se sobe, e na frente uma encosta de rocha que barra o passo. Golpe nenhum, dele ou de inimigo, atravessa a rocha.

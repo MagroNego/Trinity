@@ -118,20 +118,23 @@ describe('index.html', () => {
     expect([await cast(key('KeyQ')), await cast(key('KeyE')), await cast(key('KeyF')), await cast(key('KeyR'))]).toEqual(['colheita', 'condensacao', 'chute', 'marca']);
     expect([await cast(key('KeyQ'), true), await cast(key('KeyF'), true), await cast(click, true), await cast(right, true)]).toEqual(['caca', 'preamar', 'encalco', 'vazante']);
     await page.evaluate("import('/src/game/main.ts').then(({ game }) => { game.fight.hero.act = null; })");
-    // Shift sozinho é a investida, num toque; com outra tecla, só a skill.
+    // Só o Espaço investe. Shift sozinho não faz nada num toque; com outra tecla, é a skill.
     const ready = "import('/src/game/main.ts').then(({ game }) => { Object.assign(game.fight.hero, { act: null, dash: 0, moon: 20, flask: 0 }); game.fight.flasks = 30; })", act = "import('/src/game/main.ts').then(({ game }) => game.fight.hero.act?.kind)";
     await play(page, 0.4);
     await page.evaluate(ready);
     await page.keyboard.press('ShiftLeft');
     await play(page, 0.08);
+    expect(await page.evaluate(act)).toBeUndefined();
+    await page.keyboard.press('Space');
+    await play(page, 0.08);
     expect(await page.evaluate(act)).toBe('investida');
     await play(page, 0.6);
-    // Segurado andando, também, sem esperar soltar.
+    // Segurado andando, corre, sem investir antes.
     await page.evaluate(ready);
     await page.keyboard.down('KeyD');
     await page.keyboard.down('ShiftLeft');
     await play(page, 0.2);
-    expect(await page.evaluate(act)).toBe('investida');
+    expect(await page.evaluate(act)).toBeUndefined();
     await page.keyboard.up('ShiftLeft');
     await page.keyboard.up('KeyD');
     await play(page, 0.6);
@@ -169,7 +172,7 @@ describe('index.html', () => {
     expect((await hero()).look).toBeNull();
     await play(page, 1);
   }, 60_000);
-  it('Shift segurado andando emenda a investida na corrida, e ela segue depois de soltar', async () => {
+  it('Shift segurado andando corre, e a corrida segue depois de soltar', async () => {
     const run = () => page.evaluate("import('/src/game/main.ts').then(({ game: { fight } }) => [fight.running, fight.hero.speed])") as Promise<[boolean, number]>;
     await page.keyboard.down('KeyD');
     await page.keyboard.down('ShiftLeft');
@@ -591,9 +594,6 @@ describe('os modos de imagem', () => {
 });
 
 describe('o mapa', () => {
-  it('um clique põe um ponto, F leva ele até lá correndo, e Enter numa fogueira acesa o teleporta', async () => {
-    const { page, errors } = await visit('index.html?capitulo=bosque', true, { coins: 0, sparks: 0, level: 5, seen: [], found: ['fogo:pouso-campo'], gifts: [] });
-    await page.setViewportSize({ width: 960, height: 540 });
   it('a fogueira fica em cima do chão, na altura em que ele está ali, com a chama à vista', async () => {
     const { page, errors } = await visit('index.html?capitulo=bosque', true, { coins: 0, sparks: 0, level: 5, seen: [], found: [], gifts: [] });
     // As cinco dos lugares mais altos: na 0.14.0 estavam debaixo da terra.
@@ -616,6 +616,9 @@ describe('o mapa', () => {
     expect(errors).toEqual([]);
     await page.close();
   }, 90_000);
+  it('um clique põe um ponto, F leva ele até lá correndo, e Enter numa fogueira acesa o teleporta', async () => {
+    const { page, errors } = await visit('index.html?capitulo=bosque', true, { coins: 0, sparks: 0, level: 5, seen: [], found: ['fogo:pouso-campo'], gifts: [] });
+    await page.setViewportSize({ width: 960, height: 540 });
     const run = <T>(code: string) => page.evaluate(`(async () => { const { game, screens: { map } } = await import('/src/game/main.ts'), { bosqueLand: land } = await import('/src/world/bosque.ts'), { fight } = game, h = fight.hero, saved = () => JSON.parse(localStorage.getItem('trinity.jornada.1') ?? '{}'); ${code} })()`) as Promise<T>;
     // Sem placa de vídeo, desenhar tudo levaria minutos: um quadro do jogo e um do mapa bastam para achar erro de shader.
     const draw = (n: number) => run(`const e = game.engine; e.draw ??= e.render.bind(e); let left = ${n}; e.render = () => { if (left-- > 0) e.draw(); }`);

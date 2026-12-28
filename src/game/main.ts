@@ -588,7 +588,7 @@ async function start(): Promise<Game> {
       explorer.update(part, fight);
       if (region && fight.place.land === bosqueLand) { const to = regionAt(fight.hero.x, fight.hero.z); if (to !== region && !fight.fighting) cross(to); }
       for (const name of game.worlds.now.heard?.splice(0) ?? []) sound.play(name);
-      first = { x: first.x, z: first.z, run: first.run, holding: first.holding, keep: first.keep, guard: first.guard, brace: first.brace, look: first.look };
+      first = { x: first.x, z: first.z, run: first.run, holding: first.holding, keep: first.keep, guard: first.guard, look: first.look };
       dt -= part;
       if (!climbing) game.follow(part);
       if (fight.stage !== 'vitoria' && fight.stage !== 'derrota') tally.time += part;

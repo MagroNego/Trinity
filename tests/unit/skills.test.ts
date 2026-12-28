@@ -248,19 +248,6 @@ export function human(order: readonly Move[], seconds: number, gap = 0.16, pays 
 }
 const perms = <T,>(a: readonly T[]): T[][] => (a.length < 2 ? [[...a]] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((r) => [x, ...r])));
 const SHORT: readonly Move[] = ['encalco', 'chute', 'preamar', 'condensacao', 'colheita'], WHOLE: readonly Move[] = ['marca', ...SHORT, 'reversa', 'vazante', 'caca'];
-describe('a mesma tecla para esquivar e combinar', () => {
-  /** Um guerreiro com o golpe a um instante de pegar, e a tecla recém-apertada. */
-  const caught = (brace: boolean) => { const f = field([0, 1.4, 'guerreiro']), foe = f.foes[0]!; Object.assign(f.hero, { life: 100, safe: 0, dash: 0 }); Object.assign(foe, { state: 'golpe', t: FOES.guerreiro.from - 0.03, struck: false, heading: Math.PI, open: 1.15 }); return { f, seen: play(f, { brace }, 0.12, { brace }) }; };
-  it('um golpe que chega antes de ela dizer para que serve vira esquiva na hora exata', () => {
-    expect(has(caught(false).seen, 'ferido')).toBe(true);
-    const { f, seen } = caught(true);
-    expect([has(seen, 'ferido'), has(seen, 'esquiva'), f.hero.act?.kind]).toEqual([false, true, 'investida']);
-  });
-  it('e soltá-la depois disso não gasta outra investida', () => {
-    const { f } = caught(true), seen = play(f, { dash: true }, 0.6);
-    expect(has(seen, 'investida')).toBe(false);
-  });
-});
 describe('o giro da colheita', () => {
   const travel = (kind: Foe['kind'] | null) => { const f = awake(field(...(kind ? [[0, 1.3, kind], [0.7, 1.6, kind], [-0.7, 1.6, kind]] as const : []))), z = f.hero.z; for (const o of f.foes) o.rest = 99; play(f, { skill: 'colheita' }, 1); return f.hero.z - z; };
   it('avança longe, e no meio dos leves também: ele os empurra. Quem é pesado o segura', () => {

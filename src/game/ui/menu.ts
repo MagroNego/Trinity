@@ -86,7 +86,7 @@ const QUALITY = { fraco: 'PC fraco', leve: 'leve', equilibrado: 'equilibrado', c
 const LETTERS: readonly (readonly [name: string, scale: number, fine: boolean, tiny: boolean])[] = [['finas', 1, true, false], ['pequenas', 1, false, false], ['médias', 0.75, true, false], ['em ponto grande', 0.5, true, true], ['grandes', 0.75, false, false], ['enormes', 0.6, false, false]];
 const ACTIONS: readonly (readonly [Action, string, string])[] = [
   ['cima', 'Andar para cima', 'Alavanca esquerda'], ['baixo', 'Andar para baixo', 'Alavanca esquerda'], ['esquerda', 'Andar para a esquerda', 'Alavanca esquerda'], ['direita', 'Andar para a direita', 'Alavanca esquerda'],
-  ...([['ataque', 'Ataque normal'], ['investida', 'Investida'], ['combinar', 'Investida; com outra tecla, combina'], ['aparar', 'Aparar e guardar'], ['colheita', 'Colheita'], ['condensacao', 'Condensação'], ['chute', 'Chute Ruptor'], ['marca', 'Marca da Caçada'], ['frasco', 'Beber um frasco de luar']] as const).map(([a, name]) => [a, name, PAD[a][1]] as const),
+  ...([['ataque', 'Ataque normal'], ['investida', 'Investida'], ['combinar', 'Correr; com outra tecla, combina'], ['aparar', 'Aparar e guardar'], ['colheita', 'Colheita'], ['condensacao', 'Condensação'], ['chute', 'Chute Ruptor'], ['marca', 'Marca da Caçada'], ['frasco', 'Beber um frasco de luar']] as const).map(([a, name]) => [a, name, PAD[a][1]] as const),
   ['rapida1', 'Primeira tecla rápida', PAD_QUICK.rapida1], ['rapida2', 'Segunda tecla rápida', PAD_QUICK.rapida2],
   ['coletar', 'Colher com a lanterna', PAD.coletar[1]], ['equipamento', 'Bolsa e equipamento', PAD.equipamento[1]], ['lanterna', 'Painel da lanterna', PAD.lanterna[1]], ['mapa', 'Mapa', PAD.mapa[1]], ['diario', 'Diário', 'pela pausa'], ['skills', 'Skills', 'pela pausa'], ['falar', 'Falar', PAD.falar[1]], ['capuz', 'Pôr e tirar o capuz', PAD_HOOD], ['camera', 'Câmera: segure e gire a roda do mouse', PAD.camera[1]], ['pausa', 'Pausa', 'Menu'],
 ];
@@ -116,8 +116,8 @@ const COMBOS: readonly (readonly [keys: string, name: string, about: string])[] 
 ];
 const ABOUT: Partial<Record<Action, string>> = {
   ataque: `Cinco cortes em sequência. Cada um que acerta devolve ${BASIC.moon} de lua. Com a tecla de combinar, é o Encalço.`,
-  investida: 'Também sai com a tecla de combinar, sozinha. Três seguidas; depois da terceira, uma espera de dois segundos. Sair na hora exata de um golpe deixa o mundo lento, devolve a investida e enche a lua.',
-  combinar: 'Sozinha, é a investida: um toque, ou segurada andando. Fora de luta, continue segurando e ele corre, até você parar. Junto com outra, troca quatro teclas: o ataque vira Encalço, o aparo vira Vazante, o Chute vira Preamar e a Colheita vira Caça às Bruxas.',
+  investida: 'Três seguidas; depois da terceira, uma espera de dois segundos. Sair na hora exata de um golpe deixa o mundo lento, devolve a investida e enche a lua.',
+  combinar: 'Fora de luta, segure andando e ele corre, até você parar. Sozinha, ela não esquiva. Junto com outra, troca quatro teclas: o ataque vira Encalço, o aparo vira Vazante, o Chute vira Preamar e a Colheita vira Caça às Bruxas.',
   aparar: 'Um toque na hora em que o inimigo acende desvia o golpe e abre a guarda dele. Segurado, é a guarda: o que vem da frente não interrompe. No meio da Colheita, é o giro de volta. Com a tecla de combinar, é a Vazante.',
   colheita: `Gira avançando, com cinco cortes. ${price('colheita')} Com a tecla de combinar, é a Caça às Bruxas.`, condensacao: `Encolhe e explode; quem está no ar é esmagado. ${price('condensacao')}`,
   chute: `Corta a volta dos golpes, interrompe quem ia bater e, acertando, dá mais crítico por ${MOVES.chute.keen} segundos. ${price('chute')} Com a tecla de combinar, é a Preamar.`, marca: `Enfraquece um inimigo por ${MOVES.marca.time} segundos. ${price('marca')}`,

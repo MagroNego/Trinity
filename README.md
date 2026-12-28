@@ -44,7 +44,7 @@ Não precisa instalar nada. O jogo está em desenvolvimento: dá para jogar a hi
 
 ## Controles
 
-As teclas se trocam em Opções, Controles. Os principais: **WASD** anda, o **mouse** mira, **botão esquerdo** ataca, **botão direito** apara, **Shift** investe,
+As teclas se trocam em Opções, Controles. Os principais: **WASD** anda, o **mouse** mira, **botão esquerdo** ataca, **botão direito** apara, **Espaço** investe,
 **T** fala, **M** abre o mapa.
 
 <details>
@@ -64,7 +64,7 @@ As teclas se trocam em Opções, Controles. Os principais: **WASD** anda, o **mo
 | Vazante: gira e derruba com uma rasteira | Shift + botão direito | RB + LB |
 | Marca da Caçada | R | LT |
 | Aparar, na hora em que o inimigo acende; segurado, guarda | Botão direito, V ou botão do meio | LB |
-| Investida | Shift sozinho, ou Espaço | A |
+| Investida | Espaço | A |
 | Corrida Lúmen, fora de luta | Shift segurado enquanto anda; depois de acesa, pode soltar | RB ou A segurado |
 | Beber um frasco de luar | 1 ou C | Direcional ↑ |
 | Bolsa: equipamento, poções e comidas, despojos | I ou Tab | Exibir |

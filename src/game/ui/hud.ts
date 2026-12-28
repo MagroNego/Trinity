@@ -35,9 +35,9 @@ const ENTER: Readonly<Record<Door['to'], string>> = { capela: 'entrar na igreja'
 const SHIFTED: Readonly<Partial<Record<Power, Fighting>>> = { encalco: 'ataque', caca: 'colheita', preamar: 'chute', vazante: 'aparar' };
 /** Quanto um número de crítico fica na tela. */
 const WOUND = 0.9;
-/** A seta da tecla Shift, como está escrita nela. */
 /** Uma chama, para apontar fogueira. */
 const FLAME = '<svg viewBox="0 0 20 26"><path d="M10 1c1 5 7 8 7 15a7 8.500 0 0 1-14 0c0-4 2.500-6 3.500-9 1 1.500 1.500 2.500 1.500 4C9.500 8.500 10.500 5 10 1z"/><path class="miolo" d="M10 13c.6 2.400 3 3.600 3 6.300a3 3.700 0 0 1-6 0c0-2.200 2.200-3.600 3-6.300z"/></svg>';
+/** A seta da tecla Shift, como está escrita nela. */
 const UP = '<svg class="maiuscula" viewBox="0 0 16 16"><path d="M8 1.5L14.6 8.6H11V14.5H5V8.6H1.4z"/></svg>';
 /** Quantos segundos sem luta nenhuma até a fila recuar, e quanto dela continua à vista. */
 const QUIET = { after: 4, left: 0.42 } as const;
@@ -82,12 +82,12 @@ export class Hud {
   private readonly purse = el('div', 'bolsa solta');
   private readonly finds = el('div', 'achados solta');
   private readonly way = el('div', 'rumo solta');
-  /** O que a bolsa mostra, contando até o que ele tem de verdade, e há quanto tempo mudou. */
   /** Em cima de quem tem alguma coisa para ele: a campanha, um pedido, ou a espera do que ele foi buscar. */
   private readonly badges = el('div', 'emblemas');
   private readonly emblems = new Emblems();
   /** A fogueira mais perto, na beira da tela, do lado em que ela está. */
   private readonly hearth = el('div', 'fogo solta');
+  /** O que a bolsa mostra, contando até o que ele tem de verdade, e há quanto tempo mudou. */
   private readonly sum = { coins: -1, sparks: -1, t: 9 };
   private combo = 0;
   /** O que cada barra mostra, e o rastro do que acabou de perder. */
@@ -127,7 +127,6 @@ export class Hud {
     if (name === null) return;
     this.write(this.way, `<b style="rotate:${Math.round((angle * 180) / Math.PI / 5) * 5}deg">&gt;</b>${name}<i>${Math.round(away)} m</i>`);
   }
-  /** A missão que ele segue. Sem nenhuma, o canto fica limpo. */
   /** Os sinais em cima das pessoas à vista: `x` e `y` em fração da tela, no alto da cabeça. */
   people(list: readonly { readonly id: string; readonly x: number; readonly y: number; readonly mark: Emblem; readonly level?: number; readonly near: boolean }[]): void {
     const { badges } = this;
@@ -146,13 +145,14 @@ export class Hud {
     e.classList.toggle('on', !!at && !seen);
     if (!at || seen) return;
     // Do meio da tela na direção dela, até a primeira beira livre: em cima passa o rumo e a voz; embaixo, o painel; à direita, a missão e os achados.
-    const dx = at.x - 0.5, dy = at.y - 0.5, k = Math.min(0.455 / Math.max(1e-6, Math.abs(dx)), (dy < 0 ? 0.28 : 0.2) / Math.max(1e-6, Math.abs(dy)));
+    const dx = at.x - 0.5, dy = at.y - 0.5, k = Math.min(0.445 / Math.max(1e-6, Math.abs(dx)), (dy < 0 ? 0.28 : 0.2) / Math.max(1e-6, Math.abs(dy)));
     const x = 0.5 + dx * k, y = Math.max(x > 0.8 ? 0.42 : x < 0.2 ? 0.32 : 0, 0.5 + dy * k);
     e.style.left = `${(x * 100).toFixed(1)}%`;
     e.style.top = `${(y * 100).toFixed(1)}%`;
     e.classList.toggle('acesa', at.lit);
     this.write(e, `${FLAME}<span>${Math.round(at.away)} m</span>`);
   }
+  /** A missão que ele segue. Sem nenhuma, o canto fica limpo. */
   mission(now: ReturnType<typeof brief>, dt: number): void {
     const { errand, quest } = this, key = now ? `${now.id} ${now.text} ${now.count?.[0] ?? ''}` : '';
     // A primeira vez que aparece não é novidade: ele acabou de abrir o jogo.
@@ -267,8 +267,7 @@ export class Hud {
       Object.assign(p, { ready, share, poor: poor > 0 && rest <= 0 });
       p.e.classList.toggle('pronto', ready);
       const twin = SHIFTED[p.id], shift = this.pad ? `${this.mark('combinar')} ` : UP;
-      // A tecla de combinar, sozinha, também esquiva; e é ela que fica à mão.
-      const key = p.id === 'investida' ? (this.pad ? this.mark('investida') : this.mark('combinar')) : twin ? shift + this.mark(twin) : this.mark(p.id as Fighting);
+      const key = twin ? shift + this.mark(twin) : this.mark(p.id as Fighting);
       const count = p.id === 'investida' ? `<b class="vezes">${'·'.repeat(fight.dashes)}</b>` : p.id === 'chute' && h.keen > 0 ? `<b class="vezes">${'·'.repeat(Math.ceil(h.keen / 2))}</b>` : p.id === 'frasco' ? `<b${fight.flasks <= FLASK.few ? ' class="pouco"' : ''}>x${fight.flasks}</b>` : '';
       this.write(p.e, `${rest > 0 && left > 0.35 ? `<em>${Math.ceil(left)}</em>` : ''}${count}<span class="tecla-de">${this.brief(key)}</span>`);
     }

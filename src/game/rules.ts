@@ -281,8 +281,6 @@ export interface Orders { x: number; z: number; attack?: boolean; hard?: boolean
   keep?: boolean;
   /** Uma das nove skills. */
   skill?: Move;
-  /** A tecla de combinar acabou de descer, e ainda pode ser uma esquiva. */
-  brace?: boolean;
   /** Beber um frasco de luar. */
   drink?: boolean;
   /** Usa o que está numa das teclas rápidas. */
@@ -400,12 +398,6 @@ export class Fight {
   /** Quando cada grupo caído volta, e quando a briga com cada um começou. */
   private readonly fallen = new Map<string, number>();
   private readonly begun = new Map<string, number>();
-  /** A investida pode sair agora? E a tecla que serve para ela e para combinar, desceu há um instante sem dizer para quê? */
-  private limber = false;
-  private braced = false;
-  /** Essa mesma tecla já virou investida sozinha, num golpe que chegou: soltá-la não pede outra. */
-  private spared = false;
-  private steer: Spot = { x: 0, z: 0 };
   private camp: Camp | null = null;
   /** O último pouso em que ele sentou: é onde acorda se cair numa terra aberta. */
   private hearth: (Spot & { heading: number }) | null = null;
@@ -620,10 +612,7 @@ export class Fight {
     if (orders.skill && this.nine) this.ask(orders.skill);
     this.tap.attack = orders.attack ? 0 : this.tap.attack + dt;
     this.tap.hard = orders.hard ? 0 : this.tap.hard + dt;
-    this.pressed.dash = orders.dash && !this.spared ? 0 : this.pressed.dash + dt;
-    if (!orders.brace) this.spared = false;
-    this.braced = !!orders.brace;
-    this.steer = { x: orders.x, z: orders.z };
+    this.pressed.dash = orders.dash ? 0 : this.pressed.dash + dt;
     this.pressed.parry = orders.parry ? 0 : this.pressed.parry + dt;
     this.pressed.gather = orders.gather ? 0 : this.pressed.gather + dt;
   }
@@ -1202,7 +1191,6 @@ export class Fight {
       this.events.push({ type: 'guarda' });
       return;
     }
-    this.limber = loose;
     if (this.pressed.dash < PATIENCE && h.dash <= 0 && loose) {
       this.pressed.dash = 9;
       this.slip(orders);
@@ -1493,8 +1481,6 @@ export class Fight {
     // Nem golpe nem mordida passa por dentro de um penhasco.
     if (by && this.place.land?.parted?.(by, h)) return;
     if (by && !sure && h.life > 0 && h.act?.kind === 'aparo' && (h.act.done || h.act.t < h.act.window) && Math.abs(wrapAngle(toward(h, by) - h.heading)) < PARRY.arc) { this.deflect(h.act, by); return; }
-    // O golpe chegou enquanto a tecla ainda não disse se era esquiva ou skill: era esquiva.
-    if (this.braced && !this.spared && this.limber && h.dash <= 0 && h.safe <= 0 && h.life > 0 && this.stage !== 'refugio') { this.spared = true; this.slip(this.steer); }
     if (h.act?.kind === 'investida' && h.safe > 0 && !h.act.evaded && h.life > 0) {
       h.act.evaded = true;
       this.slow = EVADE.time;

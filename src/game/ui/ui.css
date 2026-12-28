@@ -176,15 +176,15 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 /* O rumo do lugar marcado. */
 #hud .rumo { position: absolute; left: 50%; translate: -50% 0; top: 2rem; padding: .3rem 3.4rem; background: linear-gradient(90deg, transparent, rgb(6 9 21 / .78) 18%, rgb(6 9 21 / .78) 82%, transparent); white-space: nowrap; font-size: 1.05rem; color: var(--claro); opacity: 0; transition: opacity .4s; } #hud .rumo.on { opacity: .95; }
 #hud .rumo b { display: inline-block; font-size: 1.7rem; line-height: 1; margin-right: .9rem; color: var(--lua); vertical-align: -.12em; } #hud .rumo i { font-style: normal; margin-left: .9rem; color: var(--apagado); }
-/* O mapa: a maquete ao fundo, a lista à esquerda, o cartão do lugar embaixo à direita. */
 /* O sinal em cima de quem tem alguma coisa para ele. */
 #hud .emblemas { position: absolute; inset: 0; } #hud .emblema { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .3s; } #hud .emblema.on { opacity: 1; }
 #hud .emblema img { position: absolute; left: -1.7rem; top: -3.5rem; width: 3.4rem; height: 3.4rem; filter: drop-shadow(0 0 .3rem rgb(6 9 21 / .9)) drop-shadow(0 0 .7rem rgb(6 9 21 / .7)); animation: acena 2.4s ease-in-out infinite; } @keyframes acena { 50% { translate: 0 -.28rem; } }
 #hud .emblema span { position: absolute; left: 0; top: -4.9rem; translate: -50% 0; white-space: nowrap; font-size: .95rem; color: #aeb8d8; }
 #hud .missao img { position: absolute; left: 1.5rem; top: .45rem; width: 3rem; height: 3rem; }
 /* A fogueira mais perto: apagada, cinza; acesa, azul. */
-#hud .fogo { position: absolute; translate: -50% -50%; display: flex; align-items: center; gap: .5rem; font-size: .98rem; color: var(--claro); white-space: nowrap; opacity: 0; transition: opacity .4s; } #hud .fogo.on { opacity: .82; }
-#hud .fogo svg { width: 1.15rem; height: 1.5rem; fill: #8d97b8; } #hud .fogo .miolo { fill: #dfe6fa; } #hud .fogo.acesa svg { fill: #5f93ff; filter: drop-shadow(0 0 .4rem rgb(95 147 255 / .7)); } #hud .fogo.acesa .miolo { fill: #f4f9ff; }
+#hud .fogo { position: absolute; translate: -50% -50%; display: flex; align-items: center; gap: .7rem; padding: .5rem 1rem .5rem .8rem; background: radial-gradient(closest-side, rgb(6 9 21 / .82), rgb(6 9 21 / .6) 60%, transparent); font-size: 1.2rem; color: #fff; white-space: nowrap; opacity: 0; transition: opacity .4s; } #hud .fogo.on { opacity: 1; }
+#hud .fogo svg { width: 2.1rem; height: 2.7rem; fill: #a9b4d6; } #hud .fogo .miolo { fill: #f1f5ff; } #hud .fogo.acesa svg { fill: #5f93ff; filter: drop-shadow(0 0 .4rem rgb(95 147 255 / .7)); } #hud .fogo.acesa .miolo { fill: #f4f9ff; }
+/* O mapa: a maquete ao fundo, a lista à esquerda, o cartão do lugar embaixo à direita. */
 .mapa { cursor: crosshair; touch-action: none; } .mapa.aponta { cursor: pointer; } .mapa.leva { cursor: grabbing; }
 .mapa .nevoa { position: absolute; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; }
 .mapa .folha { pointer-events: none; }

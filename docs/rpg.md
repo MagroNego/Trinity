@@ -29,7 +29,7 @@ O rumo decidido. **Só está no jogo o que diz que está.** Os números são pon
 | Direito durante Q | Colheita Reversa: o giro de volta | 0,65 | 3,5 | 10 |
 | Shift + Q | Caça às Bruxas: encolhe com a mão na lâmina 1,5 s, sem ser interrompido, e corta deitado, em leque | 1,8 | 5 | 26 |
 | R | Marca da Caçada: projétil que baixa a resistência | 0,35 | 5 | 8 |
-| Shift sozinho, ou Espaço | Investida | 0,23 | três seguidas, 2 s depois da terceira | 0 |
+| Espaço | Investida | 0,23 | três seguidas, 2 s depois da terceira | 0 |
 | Shift segurado andando, fora de luta | Corrida Lúmen, a 10,4 m/s em vez de 5,1 | | | 0 |
 | 1 | Frasco de luar: +40 de lua, no meio de qualquer golpe | 0 | 2,5 | |
 | L | Painel da lanterna: ele a ergue até o rosto, e a chama na mão mostra o risco escolhido | | | |
@@ -45,8 +45,7 @@ O rumo decidido. **Só está no jogo o que diz que está.** Os números são pon
 - **O que se mediu**, com jogador simulado. Um herói de nível 13 com Maré e Zênite gasta uns 7 frascos por minuto de caça na Clareira, uns 22 das 86 moedas que
   ganha; um de nível 1 sem itens, uns 14. Sem frascos, a mina custa 32 de vida por luta em vez de 14, e o nono andar da torre cai de 8 vitórias em 8 para 3.
   Antes desta conta, aquele mesmo herói nunca ficava com menos de 40 de lua, e o frasco não servia para nada.
-- **Shift faz duas coisas.** Um toque é a investida; segurado enquanto se anda, também, depois de 0,12 s; com outra tecla, é a skill. Se um golpe chega nesse
-  instante de dúvida, a investida sai sozinha, na hora exata.
+- **Shift combina e corre.** Com outra tecla, é a skill; segurado enquanto se anda, fora de luta, é a corrida. Não esquiva: a investida é só do Espaço.
 - **Cancelamentos.** Cada skill diz quando solta (`next`) e quem pode cortá-la antes (`YIELD`). O chute corta a volta de quase todas; a Condensação entra
   mais cedo na Preamar. Ninguém corta a preparação. O pedido espera meio segundo pela vez.
 - **O painel da luta.** A vida é a brasa na lâmina da foice: arde do encaixe até onde ela chega, e o que se perde fica branco, esfria e volta a ser aço. Os três
@@ -75,6 +74,7 @@ O rumo decidido. **Só está no jogo o que diz que está.** Os números são pon
 - **Andar por ele.** Arrastar move, a roda aproxima de onde está o cursor, as setas pulam de lugar em lugar. O que não se explorou fica sob uma névoa.
 - **Pontos.** Um clique põe um, até doze; o botão direito tira. A rota sai pelas estradas, pontes e vaus (`src/world/route.ts`), com distância e tempo. `F` manda ir
   andando: ele corre até o fim, e qualquer tecla ou inimigo devolve o controle. No chão, marcas de luz levam ao próximo ponto.
+- **Fogueiras.** Mastro com lampião azul e um fio de fumaça que passa das copas. Fora da tela, uma chama na beira aponta a mais perto, a até 110 m.
 - **Teleporte.** De qualquer lugar fora de luta, até uma fogueira acesa ou o Refúgio, se já esteve lá. A fogueira acende ao passar a 8 m dela,
   e as de onde se andou antes disso contam. Até a 0.5.3 só valia sentado, e só entre fogueiras em que se tivesse sentado.
 - **Um chão só.** O Refúgio, a mata, a vila, o Portão do Sul e o Passo são a mesma terra: anda-se de um ao outro sem cortina. O outono vira chuva na estrada, e a chuva vira neve na subida.
@@ -260,6 +260,8 @@ O Anel do capataz e a Ponta de picareta não se vendem em loja nenhuma. O mapa d
 **N**, ou pela pausa. É o caderno dele, na voz dele: à esquerda os títulos, à direita o que anotou, com a contagem em riscos de pena. As setas dos lados viram a folha,
 de *O que falta* para *O que já foi*. **Enter** marca o lugar no mapa.
 
+- **Sinais.** A lanterna marca a campanha, e a carta com lacre, o pedido de alguém: em cima de quem tem algo para ele, no canto da tela e na margem de cada página. Com um visto, dá para entregar; cinza, falta nível.
+- **Nível.** Trinta e um pedidos só aparecem um pouco antes do nível do lugar para onde mandam (`level`, em `diary.ts`). A campanha nunca espera por nível, e o lugar continua aberto para quem quiser ir cedo.
 - **Quem escreve.** A Lua puxa o fio principal: o sino do Refúgio, os três dons e a torre. O resto são pedidos dos moradores, que entram no diário quando se fala com
   eles; um abre o seguinte. Cada pedido leva a um lugar, a um bicho e, quase sempre, a uma peça que alguém aprende a fazer.
 - **Entregar** é com quem pediu, na primeira linha da lista dele.
