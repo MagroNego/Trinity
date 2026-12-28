@@ -66,6 +66,8 @@ export function restore(text: string | null): Settings {
 }
 /** De uma versão com outras teclas volta tudo, menos elas. */
 export function withoutKeys(text: string | null): string | null { try { const { keys: _, ...rest } = JSON.parse(text ?? '{}') as Partial<Settings>; return JSON.stringify(rest); } catch { return null; } }
+/** Já se guardou alguma escolha nesta máquina? */
+export function remembered(): boolean { try { return localStorage.getItem(PLACE) !== null; } catch { return false; } }
 export function load(): Settings { try { return restore(localStorage.getItem(PLACE) ?? withoutKeys(localStorage.getItem(BEFORE))); } catch { return fresh(); } }
 export function save(s: Settings): void { try { localStorage.setItem(PLACE, JSON.stringify(s)); } catch { /* sem permissão: vale só agora */ } }
 

@@ -78,4 +78,34 @@ Vale a pena em tela de 120 Hz ou mais. A 60 Hz, se o jogo já faz 60, ele só at
 
 "Contador de FPS" mostra, no canto de cima, quantos quadros chegam à tela e quantos deles são gerados. "Tempo de quadro" mostra quanto levam a metade,
 95% e 99% deles, separando o jogo, o desenho no processador e a placa. Embaixo vem o peso de cada etapa na placa, em milissegundos, e o pico
-dela (p95): a placa só aceita um cronômetro por vez, então cada quadro mede uma. Com "Tela rápida", "mundo" e "letras" caem em quadros diferentes.
+dela (p95): a placa só aceita um cronômetro por vez, então cada quadro mede uma. Com "Revezamento", "mundo" e "letras" caem em quadros diferentes.
+
+## Os modos de imagem
+
+Os cinco têm o mundo em letra miúda. Um modo leve que a tirasse, como eram o Leve e o Equilibrado até a 0.11.0, parecia outro jogo e nem era tão leve: o
+que pesa não é a letra, e sim quantas vezes a cena é olhada para escolher cada uma, os efeitos de lente e os pontos da tela.
+
+| Modo | Pontos da tela | Contas por letra | Reflexo e feixes | Foco e rastro | Revezamento |
+|---|---|---|---|---|---|
+| PC fraco | metade de cada lado, ampliados em 2 vezes exatas | poucas | não | não | sim |
+| Leve | 75% de cada lado | poucas | não | não | sim |
+| Equilibrado | todos | poucas | sim | não | não |
+| Cinema | todos | todas | sim | sim | não |
+| 144 Hz | todos | todas | sim | só o foco | sim |
+
+Tempo de um quadro em 1920 x 1080 no desenho por software (SwiftShader, quatro núcleos, dois testes ao mesmo tempo), em milissegundos. Serve para comparar
+um modo com o outro, e não para dizer quantos quadros uma placa de verdade faz.
+
+| | Praça | Lago | Vila | Passo | Torre |
+|---|---|---|---|---|---|
+| Cinema | 995 | 863 | 993 | 773 | 727 |
+| Equilibrado, antes | 617 | 660 | 622 | 506 | 468 |
+| Equilibrado | 588 | 558 | 591 | 461 | 454 |
+| Leve, antes | 304 | 357 | 319 | 266 | 215 |
+| Leve | 247 | 256 | 257 | 218 | 183 |
+| PC fraco | 164 | 161 | 161 | 148 | 115 |
+
+Letras do mundo que trocam de um quadro para o outro com ele andando: Cinema 0,14%, Equilibrado 0,21%, Leve 0,19%, PC fraco 0,18%.
+
+O conselho de qual modo cabe na placa (`src/game/advice.ts`) sai do nome dela e do tamanho da tela. É estimativa, ainda sem medida em placa integrada. Ele só
+escolhe por conta própria na primeira vez que o programa abre, à vista, na janela de entrada; depois disso a imagem é sempre a que o jogador deixou.

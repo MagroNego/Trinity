@@ -5,7 +5,7 @@ import gothic from '../../assets/fonts/pirata-one-latin-400.woff2?inline';
 import quill from '../../assets/fonts/fondamento-latin-400.woff2?inline';
 import { FOLK, type NeighborId } from './folk';
 import { Meter } from './ui/meter';
-import { prepareLetters, PROFILES, type Quality } from './graphics';
+import { crisp, prepareLetters, PROFILES, type Quality } from './graphics';
 import { createGame, type Game } from './game';
 import { Lessons } from './lessons';
 import { saves } from './saves';
@@ -42,7 +42,8 @@ import { freshTally, Hud } from './ui/hud';
 import { Input } from './ui/input';
 import { archCenter, BAG, Menu, type ScreenName } from './ui/menu';
 import { LOOKS } from './ui/paint';
-import { load, save, ZOOM } from './ui/settings';
+import { load, remembered, save, ZOOM } from './ui/settings';
+import { advise } from './advice';
 import { FACE, Skin } from './ui/skin';
 import { Spoils } from './ui/spoils';
 import css from './ui/ui.css?inline';
@@ -65,13 +66,19 @@ document.head.append(style);
 
 const settings = load(), journey = saves.load();
 const NEXT = 'trinity.entra', again = (how: 'segue' | 'nova') => { try { sessionStorage.setItem(NEXT, how); } catch { /* fica no título */ } location.reload(); };
-/** O que o programa pede ao abrir: rodar fora do navegador e com que perfil de imagem. */
+/**
+ * O que o programa pede ao abrir: rodar fora do navegador, e a imagem que se escolheu na janela de entrada. Ela só passa por cima da que está guardada
+ * aqui se foi trocada agora, ou na primeira vez: a que se escolhe dentro do jogo continua valendo na próxima.
+ */
 const asked = new URLSearchParams(location.search), profile = asked.get('perfil');
-if (profile && profile in PROFILES && (settings.quality === 'sua' ? false : settings.quality !== profile)) { settings.quality = profile as Quality; settings.graphics = { ...PROFILES[profile as Quality] }; }
+if (profile && profile in PROFILES && (asked.has('trocou') || !remembered())) { settings.quality = profile as Quality; settings.graphics = { ...PROFILES[profile as Quality] }; save(settings); }
+/** O programa por trás da página, se há um: a janela de entrada mostra a imagem que está valendo. */
+const program = (window as unknown as { trinity?: { imagem?(q: string): Promise<void> } }).trinity;
 const size = () => {
   const r = (devicePixelRatio || 1) * settings.graphics.scale;
   canvas.style.width = `${innerWidth}px`;
   canvas.style.height = `${innerHeight}px`;
+  canvas.style.imageRendering = crisp(settings.graphics) ? 'pixelated' : '';
   return [Math.max(2, Math.round(innerWidth * r)), Math.max(2, Math.round(innerHeight * r))] as const;
 };
 const STILL: Orders = { x: 0, z: 0 };
@@ -171,7 +178,7 @@ async function start(): Promise<Game> {
   const side = (at: { x: number; z: number }) => (game.spot(at)[0] - 0.5) * 1.6;
   const meter = new Meter(document.body);
   // A imagem é sempre a que o jogador escolheu: nada aqui a troca por outra mais simples, por mais que o quadro demore.
-  const applied = () => { sound.level(settings.sound); engine.generate = settings.between; meter.show(settings.fps); engine.stats.gpu.split = settings.stats; game.closeness = settings.zoom; game.setGraphics(settings.graphics, lens); const s = size(); if (s.join() !== shape) { shape = s.join(); game.resize(...s); } prepareLetters(engine, settings.graphics); };
+  const applied = () => { void program?.imagem?.(settings.quality); sound.level(settings.sound); engine.generate = settings.between; meter.show(settings.fps); engine.stats.gpu.split = settings.stats; game.closeness = settings.zoom; game.setGraphics(settings.graphics, lens); const s = size(); if (s.join() !== shape) { shape = s.join(); game.resize(...s); } prepareLetters(engine, settings.graphics); };
   const setLens = (v: number) => { lens = v; applied(); };
 
   // ----------------------------------------------------------------------------------------------- o fundo dos menus
@@ -386,6 +393,8 @@ async function start(): Promise<Game> {
     void cinema.cross(LOOKS.bosque, () => roll(ENDINGS[journey.found.includes('fim-volta') ? 'fim-volta' : 'fim-poste'], () => { void cinema.cross(LOOKS.refugio, () => { game.shoot(null); tally = freshTally(); enter('refugio'); }); }));
   };
   const start = (id: RealmId, fresh = false) => { void cinema.cross(LOOKS[id], () => { tally = freshTally(); enter(id, null, fresh); }); };
+  /** A imagem que se aconselha para esta placa. */
+  const best = (() => { const gl = engine.renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return advise(String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), screen.width * screen.height * (devicePixelRatio || 1) ** 2); })();
   const menu = new Menu(ui, settings, input, {
     look, apply: applied, sound: (name) => sound.play(name), tally: () => tally, journey, ending: () => (floorOf(game.worlds.id) ? 'O topo é seu' : 'A lua venceu'), resting: () => fight.stage === 'refugio',
     changed() { saves.save(journey); fight.might = might(journey); fight.flasks = journey.flasks; if (fight.stage === 'refugio') fight.hero.life = fight.might.life; else fight.hero.life = Math.min(fight.hero.life, fight.might.life); },
@@ -394,7 +403,7 @@ async function start(): Promise<Game> {
     leaf: () => sound.play('folha'),
     hero: () => game.spot(facing ?? undefined), body: () => game.body(), show: (item, x, y) => game.showcase(item, x, y),
     start, place: (j) => cardOf(j.spot ? regionAt(j.spot.x, j.spot.z) : 'bosque').name,
-    resume: closeMenu,
+    resume: closeMenu, fits: () => best,
     // Outra jornada é outro começo: a página recarrega e entra direto nela.
     load(slot) { if (slot === saves.now) { start('bosque'); return; } saves.take(slot); again('segue'); },
     begin(slot) { saves.begin(slot); settings.reached = null; save(settings); again('nova'); },

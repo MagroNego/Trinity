@@ -2,6 +2,12 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.11.1
+- **Modos de imagem refeitos para PC mais fraco:** todos têm agora o mundo em letra miúda, como o Cinema. O Equilibrado é quase o Cinema com pouco mais da metade do trabalho; o Leve ficou mais bonito e mais leve do que era; e há um novo, **PC fraco**, com metade do peso do Leve antigo. O Cinema e o 144 Hz não mudaram nenhum pixel.
+- A janela de entrada e as opções dizem que modo cabe na placa do computador. Na primeira vez ele já vem escolhido; depois, a imagem é sempre a que se deixou.
+- Trocar o modo dentro do jogo passa a valer também na próxima vez que o programa abre.
+- Opção nova, "Letra econômica": a mesma letra com menos contas. "Tela rápida" agora se chama "Revezamento".
+
 ## 0.11.0
 - **Abertura:** jornada nova começa com um minuto de cinema, no próprio jogo, contado pela Lua: quem ele é, o que aconteceu com as terras e como ele achou a lanterna. **Enter** adianta, **Esc** pula.
 - **A história tem começo, meio e fim:** oito conversas entre os dois, em horas certas, dizem o que está acontecendo e aonde ir depois, e a seta já aponta. Há uma verdade a descobrir, uma conversa com Berta, a Valquíria, e uma escolha no alto da torre, com um final para cada resposta.

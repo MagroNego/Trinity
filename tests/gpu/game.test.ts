@@ -558,6 +558,34 @@ describe('o refúgio', () => {
   }, 60_000);
 });
 
+describe('os modos de imagem', () => {
+  it('os cinco desenham o mundo inteiro, na letra de cada um, e trocar de um para outro no meio do jogo não quebra nada', async () => {
+    const { page, errors } = await visit('index.html?capitulo=bosque', true);
+    const seen = await page.evaluate(`(async () => {
+      const { game } = await import('/src/game/main.ts'), { PROFILES } = await import('/src/game/graphics.ts'), { engine } = game, gl = engine.renderer.getContext(), out = {};
+      for (const name of ['cinema', 'fraco', 'leve', 'equilibrado', 'fluido', 'cinema']) {
+        const g = PROFILES[name], w = Math.round(960 * g.scale), h = Math.round(540 * g.scale);
+        game.setGraphics(g); game.resize(w, h);
+        for (let i = 0; i < 5; i++) { game.step(1 / 60, { x: 0.5, z: 0 }); engine.render(); }
+        const px = new Uint8Array(w * h * 4), tones = new Set(); let lit = 0;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        for (let i = 0; i < px.length; i += 28) { const l = (px[i] + px[i + 1] + px[i + 2]) / 3; tones.add(l >> 3); if (l > 24) lit++; }
+        out[name] = { letter: engine.layers.detail.options.cellWidth, effort: engine.effort, samples: engine.layers.detail.options.samplesX * engine.layers.detail.options.samplesY, tones: tones.size, lit: lit / (px.length / 28), error: gl.getError() };
+      }
+      return out;
+    })()`) as Record<string, { letter: number; effort: string; samples: number; tones: number; lit: number; error: number }>;
+    expect(Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, [v.letter, v.effort, v.samples]]))).toEqual({ cinema: [5, 'full', 15], fluido: [5, 'full', 15], equilibrado: [5, 'lean', 6], leve: [5, 'lean', 6], fraco: [4, 'lean', 6] });
+    for (const [name, { tones, lit, error }] of Object.entries(seen)) {
+      expect(error, name).toBe(0);
+      expect(tones, name).toBeGreaterThan(14);
+      // Nem mais claro nem mais escuro que o Cinema: a direção de arte é a mesma.
+      expect(Math.abs(lit / seen['cinema']!.lit - 1), name).toBeLessThan(0.3);
+    }
+    expect(errors).toEqual([]);
+    await page.close();
+  }, 60_000);
+});
+
 describe('o mapa', () => {
   it('um clique põe um ponto, F leva ele até lá correndo, e Enter numa fogueira acesa o teleporta', async () => {
     const { page, errors } = await visit('index.html?capitulo=bosque', true, { coins: 0, sparks: 0, level: 5, seen: [], found: ['fogo:pouso-campo'], gifts: [] });

@@ -18,7 +18,7 @@ describe('a imagem é a que o jogador escolheu', () => {
   });
   it('quem ficou com o herói em letra maior, do perfil antigo, recebe a letra certa', () => {
     expect(restore(JSON.stringify({ quality: 'sua', graphics: { ...PROFILES.cinema, body: 1, pace: 144 } })).graphics).toMatchObject({ body: 2, pace: 144, scale: 1 });
-    expect(restore(JSON.stringify({ quality: 'sua', graphics: { ...PROFILES.equilibrado } })).graphics.body).toBe(1);
+    expect(restore(JSON.stringify({ quality: 'sua', graphics: { ...PROFILES.cinema, fine: false, body: 1 } })).graphics.body).toBe(1);
   });
 });
 

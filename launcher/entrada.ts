@@ -6,9 +6,10 @@ import { GlyphAtlas } from '../src/engine/atlas/glyph-atlas';
 import { MOONLIGHT, PALE, wild } from '../src/game/ui/cells';
 import { blade, flame, letters, LOOKS, star } from '../src/game/ui/paint';
 import { FACE, Skin } from '../src/game/ui/skin';
+import { advise } from '../src/game/advice';
 
 interface Choice { quality: string; screen: string }
-interface Bridge { estado(): Promise<Choice & { version: string }>; placa(): Promise<{ name: string; software: boolean }>; jogar(c: Choice): Promise<void>; sair(): Promise<void> }
+interface Bridge { estado(): Promise<Choice & { version: string; /** Nunca se escolheu nada aqui. */ first?: boolean }>; placa(): Promise<{ name: string; software: boolean }>; jogar(c: Choice & { turned: boolean }): Promise<void>; sair(): Promise<void> }
 /** Aberta num navegador, para desenhar esta página, não há programa por trás. */
 const bridge: Bridge = (window as unknown as { trinity?: Bridge }).trinity ?? { estado: async () => ({ quality: 'cinema', screen: 'cheia', version: '0' }), placa: async () => ({ name: 'nenhuma, é só uma prévia', software: false }), jogar: async () => {}, sair: async () => {} };
 const CSS = `
@@ -22,8 +23,8 @@ button b { font: 400 4.2rem/1.15 "Pirata One", serif; } button:focus { color: #f
 const style = document.createElement('style');
 style.textContent = CSS;
 document.head.append(style);
-const NAMES: Readonly<Record<string, string>> = { cinema: 'cinema', fluido: '144 Hz', equilibrado: 'equilibrado', leve: 'leve', cheia: 'tela cheia', janela: 'janela' };
-const SETS = { quality: ['cinema', 'fluido', 'equilibrado', 'leve'], screen: ['cheia', 'janela'] } as const;
+const NAMES: Readonly<Record<string, string>> = { fraco: 'PC fraco', cinema: 'cinema', fluido: '144 Hz', equilibrado: 'equilibrado', leve: 'leve', sua: 'a sua, feita no jogo', cheia: 'tela cheia', janela: 'janela' };
+const SETS: { quality: string[]; screen: string[] } = { quality: ['cinema', 'fluido', 'equilibrado', 'leve', 'fraco'], screen: ['cheia', 'janela'] };
 
 void Promise.all([bridge.estado(), document.fonts.load(`40px ${FACE}`), document.fonts.load('16px "Letra do mundo"')]).then(([state]) => {
   const chosen: Choice = { quality: state.quality, screen: state.screen }, nav = document.querySelector('nav')!, card = document.querySelector('.placa')!;
@@ -41,9 +42,10 @@ void Promise.all([bridge.estado(), document.fonts.load(`40px ${FACE}`), document
   };
   const turn = (k: keyof Choice) => (d: 1 | -1) => { const all: readonly string[] = SETS[k]; chosen[k] = all[(all.indexOf(chosen[k]) + d + all.length) % all.length]!; };
   const pick = (k: keyof Choice) => () => `<i>&lt; </i>${NAMES[chosen[k]]}<i> &gt;</i>`;
-  let leaving = 0;
-  const first = row('Jogar', () => '', () => { if (!leaving) { leaving = 0.001; void bridge.jogar(chosen); } });
-  row('Imagem', pick('quality'), turn('quality'));
+  let leaving = 0, touched = false;
+  const first = row('Jogar', () => '', () => { if (!leaving) { leaving = 0.001; void bridge.jogar({ ...chosen, turned: chosen.quality !== state.quality || !!state.first }); } });
+  if (state.quality === 'sua') SETS.quality.push('sua');
+  const image = row('Imagem', pick('quality'), (d) => { touched = true; turn('quality')(d); });
   row('Tela', pick('screen'), turn('screen'));
   row('Sair', () => '', () => void bridge.sair());
   first.focus();
@@ -53,9 +55,12 @@ void Promise.all([bridge.estado(), document.fonts.load(`40px ${FACE}`), document
     else if (e.key === 'Escape') void bridge.sair();
   });
   void bridge.placa().then(({ name, software }) => {
-    const clean = /ANGLE \([^,]*, ([^,(]*)/.exec(name)?.[1]?.trim() || name;
+    const plain = name.replace(/\((R|TM)\)/gi, ''), clean = /ANGLE \([^,]*, ([^,(]*)/.exec(plain)?.[1]?.trim() || plain;
     card.classList.toggle('ruim', software);
-    card.textContent = software ? 'Placa de vídeo não encontrada: o jogo vai rodar pelo processador, bem lento.\nAtualize o driver dela e abra de novo.' : `${clean || 'placa de vídeo pronta'}   versão ${state.version}   F11 troca entre janela e tela cheia`;
+    // Na primeira vez a escolha já vem na que cabe na placa, à vista de quem vai jogar. Depois, a dele nunca muda: só se diz qual seria.
+    const best = advise(name, screen.width * screen.height * (devicePixelRatio || 1) ** 2);
+    if (best && state.first && !touched) { chosen.quality = best; image.querySelector('span')!.innerHTML = pick('quality')(); }
+    card.textContent = software ? 'Placa de vídeo não encontrada: o jogo vai rodar pelo processador, bem lento.\nAtualize o driver dela e abra de novo.' : [clean || 'placa de vídeo pronta', ...(best ? [`imagem que cabe nela: ${NAMES[best]}`] : []), `versão ${state.version}`, 'F11 troca entre janela e tela cheia'].join('  ·  ');
   });
   let last = performance.now(), born = last;
   const draw = (now: number) => {
