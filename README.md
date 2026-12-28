@@ -28,17 +28,19 @@ Não precisa instalar nada. O jogo está em desenvolvimento: dá para jogar a hi
 
 ## O que tem
 
-- **Uma terra só, sem telas de carregamento** entre o Refúgio, o Bosque, a Vila da Chuva e o Passo de neve, com mapa, rotas e fogueiras para viajar.
+- **Uma terra só, sem telas de carregamento** entre o Refúgio, o Bosque, a Vila da Chuva, o Passo de neve e a Cidade do Vapor, com mapa, rotas e fogueiras para viajar.
 - **Combate de combo:** nove skills de foice que se encadeiam, aparo na hora certa, golpe pelas costas, e inimigos que cercam e fintam.
 - **Três masmorras com fundo e chefe:** a mina do Dragão de Adamantita, a cisterna do Leviatã, que só se vence sem água, e o pomar suspenso do Pomareiro.
 - **A Torre de Babel,** de dez andares, que se sobe por fora.
-- **A Lua,** a voz da lanterna, com 168 falas gravadas e legenda em português.
+- **A Lua,** a voz da lanterna, com 243 falas gravadas e legenda em português.
+- **Uma cidade vitoriana viva,** com casas de tijolo, lampiões a gás, gente na rua e uma história só dela.
 - **Gente com assunto:** o Refúgio conversa, faz pedidos e lembra do que você respondeu.
 
 | | |
 |---|---|
 | ![Luta no Bosque](docs/img/luta.jpg) | ![Vila da Chuva](docs/img/vila.jpg) |
 | ![Refúgio](docs/img/refugio.jpg) | ![Passo de neve](docs/img/passo.jpg) |
+| ![Avenida da Cidade do Vapor](docs/img/cidade.jpg) | ![Casa das Caldeiras](docs/img/caldeiras.jpg) |
 
 ## Controles
 
