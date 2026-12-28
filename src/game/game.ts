@@ -35,6 +35,7 @@ import { backdrop, gear, GEAR_MATERIALS } from '../models/gear';
 import { ARTS } from './arts';
 import { MOVES } from './skills';
 import { BEAST_MATERIALS, beastOf } from '../models/beasts';
+import { CRAG_MATERIALS } from '../models/crag';
 import { EASTERN_MATERIALS } from '../models/eastern';
 import { sculpt } from '../models/dragon';
 import { sculptLeviathan } from '../models/leviathan';
@@ -166,6 +167,8 @@ const HEAD = 'DEF-head', crownOf = (root: Object3D): number => {
 };
 interface FoeBody { /** Quanto o corpo está tombado, no ar. */ tip: number; puppet: Puppet | null; actor: Actor<FallenMoves> | null; /** Quem não é gente tem corpo próprio. */ beast: Beast | null; root: Object3D; foe: Foe | null; flash: number }
 
+/** Os de quatro patas. */
+const LONG_BODIES = /^(lobo|encharcado|glacial|cervo|urso|javali|mula)/;
 export async function createGame(canvas: HTMLCanvasElement, width: number, height: number, build: Build = 'nobre', reached: (step: 2 | 3) => Promise<void> = async () => {}): Promise<Game> {
   const [demo] = await Promise.all([createDemoScene(canvas, width, height, undefined, build), loadDragon().then(({ scene }) => sculpt(scene)), loadLeviathan().then(({ scene }) => sculptLeviathan(scene))]), { engine, model, hero, walker, arena } = demo;
   // Tudo que a cena pôs no mundo, menos quem vai junto na viagem: o herói e as três luzes do céu.
@@ -282,6 +285,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   queen.root.position.set(THRONE.x, 0, THRONE.z);
 
   // ------------------------------------------------------------------------------------------------------- o que houve
+  /** A altura do chão num ponto, contada a partir da dele: no plano dá na mesma, no morro não. */
+  const base = ({ x, z }: { x: number; z: number }): number => { const { land } = fight.place, h = fight.hero; return demo.ground.y + (land?.rise ? land.rise(x, z) - land.rise(h.x, h.z) : 0); };
   const react = (e: GameEvent) => {
     const h = fight.hero;
     switch (e.type) {
@@ -443,8 +448,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         else if (b.shape === 'carga') effects.warnLane(f, FOES[f.kind].radius + 0.2, () => b.run!, b.from, alive);
         break;
       }
-      case 'sopro': if (e.foe.kind === 'mula') { effects.spark('vapor', e.foe.x + Math.sin(e.foe.heading) * 1.7, demo.ground.y + 1.15, e.foe.z + Math.cos(e.foe.heading) * 1.7, e.foe.heading); break; } { const jet = e.foe.kind === 'leviata', far = jet ? 3.2 : 4.3; effects.spark(jet ? 'jato' : 'sopro', e.foe.x + Math.sin(e.foe.heading) * far, demo.ground.y + (jet ? 2.1 : 1.9), e.foe.z + Math.cos(e.foe.heading) * far, e.foe.heading); effects.shake = Math.max(effects.shake, 0.03); break; }
-      case 'cristal': effects.spark('cristal', e.x, demo.ground.y + e.y, e.z); effects.flash('#7ff5d8', e.x, e.y, e.z, e.left ? 18 : 34, e.left ? 0.35 : 0.8); effects.shake = Math.max(effects.shake, e.left ? 0.11 : 0.2); if (!e.left) effects.ring('lua', e.foe.x, e.foe.z, 6, 0.8); break;
+      case 'sopro': if (e.foe.kind === 'mula') { effects.spark('vapor', e.foe.x + Math.sin(e.foe.heading) * 1.7, base(e.foe) + 1.15, e.foe.z + Math.cos(e.foe.heading) * 1.7, e.foe.heading); break; } { const jet = e.foe.kind === 'leviata', far = jet ? 3.2 : 4.3; effects.spark(jet ? 'jato' : 'sopro', e.foe.x + Math.sin(e.foe.heading) * far, base(e.foe) + (jet ? 2.1 : 1.9), e.foe.z + Math.cos(e.foe.heading) * far, e.foe.heading); effects.shake = Math.max(effects.shake, 0.03); break; }
+      case 'cristal': effects.spark('cristal', e.x, base(e) + e.y, e.z); effects.flash('#7ff5d8', e.x, e.y, e.z, e.left ? 18 : 34, e.left ? 0.35 : 0.8); effects.shake = Math.max(effects.shake, e.left ? 0.11 : 0.2); if (!e.left) effects.ring('lua', e.foe.x, e.foe.z, 6, 0.8); break;
       case 'trombou': effects.burst('poeira', e.foe.x + Math.sin(e.foe.heading) * 1.5, 0, e.foe.z + Math.cos(e.foe.heading) * 1.5, 0, 1.6); effects.shake = Math.max(effects.shake, FOES[e.foe.kind].chief ? 0.2 : 0.07); break;
       case 'pancada': effects.ring('gelo', e.x, e.z, e.radius); effects.burst('estilhaco', e.x, 0.1, e.z, 0, 1.3); effects.burst('poeira', e.x, 0, e.z, 0, 1.5); effects.flash(effects.tone, e.x, 1.2, e.z, 12, 0.35); effects.shake = Math.max(effects.shake, 0.13); break;
       case 'pouso': effects.ring('gelo', e.x, e.z, 5, 0.7); effects.burst('nevasca', e.x, 0, e.z, 0, 1.4); effects.flash(effects.tone, e.x, 2, e.z, 24, 0.9); effects.shake = Math.max(effects.shake, 0.22); break;
@@ -647,7 +652,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       if (!by || !body) return [];
       const at = seed.clone(), staff = body.root.getObjectByName('arma');
       if (staff) { staff.updateWorldMatrix(true, false); staff.localToWorld(at); } else at.set(by.x, 2, by.z);
-      return [{ owner: f, from: at, to: { x: f.x + Math.sin(f.heading) * 0.35, y: demo.ground.y + 1.75, z: f.z + Math.cos(f.heading) * 0.35 } }];
+      return [{ owner: f, from: at, to: { x: f.x + Math.sin(f.heading) * 0.35, y: base(f) + 1.75, z: f.z + Math.cos(f.heading) * 0.35 } }];
     });
     vines.update(ties, effects.toViewer(), dt, engine.weather.time);
   };
@@ -745,7 +750,14 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     if (!fight.place.land) return;
     const { act } = fight.hero, fell = act?.kind === 'despenca' ? act.t : 0;
     demo.ground.y = waders.height(fight.hero) - 13 * fell * fell;
-    for (const b of everyone()) if (b.foe) b.root.position.y += waders.height(b.foe);
+    const { slope } = fight.place.land;
+    for (const b of everyone()) if (b.foe) {
+      b.root.position.y += waders.height(b.foe);
+      // Quem tem quatro patas acompanha a ladeira com o corpo; quem tem duas fica em pé.
+      if (!slope || !LONG_BODIES.test(b.foe.kind) || b.tip) continue;
+      const s = slope.call(fight.place.land, b.foe.x, b.foe.z), yaw = b.root.rotation.y, up = s.x * Math.sin(yaw) + s.z * Math.cos(yaw);
+      b.root.rotation.set(-0.85 * Math.atan(up), yaw, 0, 'YXZ');
+    }
   };
   const step = (dt: number, orders: Orders) => {
     musing.on = false;
@@ -810,7 +822,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     const h = fight.hero, { camera } = engine, b = fight.boss, lord = b ? undefined : fight.lord ?? rising() ?? loom();
     shade((lord && bodyOf(lord)?.root) ?? null);
     // Barranco não balança o quadro; ilha alta, ou fundo de poço, ele acompanha inteiro.
-    const rise = demo.ground.y, level = rise - 0.4 * MathUtils.clamp(rise, -2.2, 2.2), under = lord ? (fight.place.land?.floor?.(lord.x, lord.z) ?? 0) + aloft(lord) : 0;
+    // O morro ele sobe junto: só o degrau e o vau é que não o balançam.
+    const rise = demo.ground.y, hill = fight.place.land?.rise?.(h.x, h.z) ?? 0, level = rise - 0.4 * MathUtils.clamp(rise - hill, -2.2, 2.2), under = lord ? (fight.place.land?.floor?.(lord.x, lord.z) ?? 0) + aloft(lord) : 0;
     goal.set(h.x, 1 + level, h.z);
     // O quadro abre para onde a luta está, sem nunca perder o herói.
     if (b) { goal.lerp(aim.set(b.x, 3.6 * b.guard.size + b.y * (b.state === 'desce' ? 0 : 0.5), b.z), b.state === 'desce' ? 0.62 : 0.45); }
@@ -895,7 +908,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     glide(ascent.a > CLIMB.to - 0.75 ? LEDGE.door : LEDGE.zoom, dt);
   };
   // A vitrine: o item da vez, virado para a câmera, à frente de tudo e com luz própria.
-  for (const [name, def] of Object.entries({ ...GEAR_MATERIALS, ...EASTERN_MATERIALS })) engine.materials.define(name, def);
+  for (const [name, def] of Object.entries({ ...GEAR_MATERIALS, ...EASTERN_MATERIALS, ...CRAG_MATERIALS })) engine.materials.define(name, def);
   const gears = new Map<ItemId | Good | Loot | 'luar', Object3D>(), vitrine = { item: null as ItemId | Good | Loot | 'luar' | null, o: null as Object3D | null, x: 0.5, y: 0.4, size: 1, t: 0, night: backdrop(), light: new PointLight('#e8eeff', 16, 9, 1.2) };
   vitrine.light.visible = false;
   vitrine.night.forEach((m, i) => { m.visible = false; engine.add(m, { layer: 'character', material: byName, castShadow: false }); engine.look(m, { vanish: i / 6 }); });

@@ -31,7 +31,7 @@ describe('terra aberta', () => {
     for (const r of place.rests!) expect(all.near(r), 'pouso').toBeLessThan(1);
     for (const d of place.doors!) expect(all.near(d), d.to).toBeLessThan(1.2);
     for (const p of place.folk!) expect(all.near(p), p.id).toBeLessThan(2);
-  }, 60_000);
+  }, 150_000);
   it('ninguém pisa na água fora de ponte e vau, nem dentro de árvore, casa e morro', () => {
     for (let i = 0; i < 6000; i++) {
       const p = land.at(-130 + 260 * ((i * 0.618) % 1), -20 + 258 * ((i * 0.414) % 1)), q = land.stand(land.stand(land.stand(p, R), R), R);

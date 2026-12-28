@@ -17,6 +17,8 @@ import { pillar } from './tower';
 
 /** Um metro da terra, em unidades da maquete. A terra inteira cabe na tela com a mesma escala de letras do jogo. */
 export const TINY = 0.06;
+/** Quanto o relevo é exagerado na maquete: visto de tão longe, na medida certa ele sumiria. */
+const LOFT = 1.5;
 /** Lado de um quadradinho do chão, em metros. */
 const STEP = 1.5;
 /** Quanto a beirada desce, e quanto o morro mais alto sobe, em unidades da maquete. */
@@ -60,7 +62,7 @@ export function diorama(land: Land): Diorama {
   const rise = (u: number, v: number): number => {
     const p = land.at(u, v), shore = land.shore(p.x, p.z), rock = land.rock(u, v).away, hill = 0.2 * haze(u * 0.032, v * 0.032, 9) + 0.07 * haze(u * 0.1, v * 0.1, 10), dip = 0.085 * smooth(1.4, -0.4, shore);
     const cliff = rock < 0 ? PEAK * (0.45 + 0.55 * smooth(0, 16, -rock)) * smooth(0, 2.4, -rock) * (0.72 + 0.5 * haze(u * 0.16, v * 0.16, 5)) : 0;
-    return hill - dip + cliff + 0.5 * block(u, v) * (0.75 + 0.5 * haze(u * 0.3, v * 0.3, 6));
+    return hill + LOFT * TINY * (land.relief?.rough(p.x, p.z) ?? 0) - dip + cliff + 0.5 * block(u, v) * (0.75 + 0.5 * haze(u * 0.3, v * 0.3, 6));
   };
 
   // ---------------------------------------------------------------------------------------------------------- o chão

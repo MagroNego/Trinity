@@ -9,6 +9,7 @@ import { LINE, MIRE, SCRAP } from '../../world/leste';
 import { type BufferGeometry, Shape, ShapeGeometry, Vector2 } from 'three';
 import { bosqueLand } from '../../world/bosque';
 import { bare } from '../arena';
+import { drape } from './drape';
 import { type Air, FACING, type Site } from './common';
 
 /** O ar do brejo: abafado, dourado, com a neblina baixa que sai da água morna. */
@@ -23,12 +24,12 @@ export function eastside(site: Site, disc: (r: number, seed: number) => BufferGe
   // O barro acaba onde a água começa: cada mancha cresce do meio para fora e para na margem.
   MIRE.mud.forEach(([u, v, r], i) => {
     const c = site.at(u, v), edge = Array.from({ length: 88 }, (_, k) => { const a = (k / 88) * Math.PI * 2, most = r * (1 + 0.1 * Math.sin(a * 5 + i) + 0.06 * Math.sin(a * 11 + i * 2)); let d = 0; while (d < most && bosqueLand.shore(c.x + Math.cos(a) * (d + 0.1), c.z - Math.sin(a) * (d + 0.1)) > 0.12) d += 0.1; return new Vector2(Math.cos(a) * d, Math.sin(a) * d); });
-    const m = part(bare(new ShapeGeometry(new Shape(edge)).rotateX(-Math.PI / 2)), 'terra');
+    const m = part(drape(bare(new ShapeGeometry(new Shape(edge)).rotateX(-Math.PI / 2)), bosqueLand, { x: c.x, y: 0, z: c.z, turn: 0 }, 0.012), 'terra');
     m.position.set(c.x, 0.004 + 0.0007 * i, c.z);
     site.raw(m, { material: 'terra', layer: 'scenery', castShadow: false });
   });
   patch('terra', SCRAP.soil, 0.004);
-  const at = ([u, v]: readonly [number, number], y: number, power: number) => { const p = site.at(u, v); return [p.x, y, p.z, power] as const; };
+  const at = ([u, v]: readonly [number, number], y: number, power: number) => { const p = site.at(u, v); return [p.x, y + site.rise(p.x, p.z), p.z, power] as const; };
   // O brejo: o cano, junco nas margens, o barco de alguém, e o vapor que sobe do barro.
   { const [u, v, turn] = MIRE.outfall; site.screen(site.build(outfall(), u, v, FACING + turn), u, v, 4, 3, 2.8); }
   MIRE.reeds.forEach(([u, v], i) => site.plant(reeds(i * 5 + 41, 0.86, 5), u, v));
@@ -37,7 +38,7 @@ export function eastside(site: Site, disc: (r: number, seed: number) => BufferGe
   // O ferro-velho.
   SCRAP.heaps.forEach(([u, v, r], i) => { site.screen(site.build(scrapHeap(r, i + 1), u, v, FACING + i * 1.3), u, v, r * 2, r * 2, r * 1.5); });
   site.screen(site.build(crane(), ...SCRAP.crane, FACING + 0.5), SCRAP.crane[0], SCRAP.crane[1], 3, 1.6, 6);
-  { const [u, v, turn] = SCRAP.wreck, { object } = steamCar(); object.rotation.x = -1.32; object.position.y = 0.66; site.build(object, u, v, FACING + turn); }
+  { const [u, v, turn] = SCRAP.wreck, { object } = steamCar(); object.rotation.x = -1.32; const lying = site.build(object, u, v, FACING + turn); lying.position.y += 0.66; }
   for (const [u, v, long, turn] of [[264, 190.4, 9.8, 1.35], [267.4, 170.6, 7, 0.9]] as const) site.build(rails(long), u, v, FACING + turn);
   for (const [u, v] of SCRAP.lamps) site.light(lamp(1.7, 'vidro-quente', '#ffb066', 7, 7), u, v, FACING);
   site.float(steam(SCRAP.vents.map((p) => at(p, 0.1, 1.6)), 16));

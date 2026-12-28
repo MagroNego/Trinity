@@ -84,6 +84,11 @@ export interface Ground {
   stand(to: Spot, r: number, leap?: boolean): Spot;
   /** Altura do chão ali; sem isto, tudo é plano. */
   floor?(x: number, z: number): number;
+  /** Só a do chão seco, sem o quanto se afunda na água; e para onde ele sobe. */
+  rise?(x: number, z: number): number;
+  slope?(x: number, z: number): { x: number; z: number };
+  /** Há um penhasco entre os dois pontos? */
+  parted?(a: Spot, b: Spot): boolean;
   /** Há água na altura do pé? E quanto falta para a margem, negativo dentro dela; para onde ela vai; e a altura dela. */
   wading?(x: number, z: number): boolean;
   shore?(x: number, z: number): number;

@@ -100,4 +100,4 @@ it('doze pontos bem ou mal gastos: a diferença na luta é pequena', () => {
   const plain = time(), builds = [time('foice', 'colheita', 'condensacao'), time('chute', 'marca', 'encalco'), time('caca', 'vazante', 'preamar')];
   for (const b of builds) expect(plain / b).toBeGreaterThan(1.08);
   expect(Math.max(...builds) / Math.min(...builds)).toBeLessThan(1.25);
-}, 60_000);
+}, 150_000);

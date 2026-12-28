@@ -1398,6 +1398,7 @@ export class Fight {
   /** Ele está nas costas de `t`? No ar e no chão não há costas. */
   behind(t: Foe | Boss): boolean { return !(isFoe(t) && (t.y > 0.05 || t.state === 'derrubado')) && Math.abs(wrapAngle(toward(t, this.hero) - t.heading)) > BACK.from; }
   private wound(t: Foe | Boss, amount: number, heading: number, heavy: boolean, magic: boolean, stop = true): void {
+    if (this.place.land?.parted?.(this.hero, t)) return;
     const open = !isFoe(t) && t.state === 'joelhos' ? BOSS.open : isFoe(t) && t.state === 'ar' ? AIR.bonus + (this.nine ? this.might.air : 0) : this.nine && isFoe(t) && t.state === 'aparado' ? POSTURE.bonus : isFoe(t) && t.state === 'derrubado' ? FELLED : 1, crit = this.nine && this.fate() < this.might.crit + (this.hero.keen > 0 ? MOVES.chute.crit + this.might.keen : 0), back = this.nine && this.behind(t), damage = Math.round(amount * open * (crit ? CRIT.times : 1) * (back ? BACK.times : 1) * (this.nine && t.hunt > 0 ? MOVES.marca.weak + this.might.weak : 1) * (isFoe(t) && t.bond ? BOND.take : 1) * this.might.power), before = this.fervor;
     t.life -= isFoe(t) ? this.chip(t, damage) : damage;
     this.streak.n++;
@@ -1489,6 +1490,8 @@ export class Fight {
   /** Tenta ferir o herói. Na investida e logo depois de um golpe levado, não pega. `by` é quem deu o golpe; `sure`, se nem aparar nem a guarda o seguram. */
   private strike(damage: number, heading: number, by?: Foe | Boss, sure = false): void {
     const h = this.hero;
+    // Nem golpe nem mordida passa por dentro de um penhasco.
+    if (by && this.place.land?.parted?.(by, h)) return;
     if (by && !sure && h.life > 0 && h.act?.kind === 'aparo' && (h.act.done || h.act.t < h.act.window) && Math.abs(wrapAngle(toward(h, by) - h.heading)) < PARRY.arc) { this.deflect(h.act, by); return; }
     // O golpe chegou enquanto a tecla ainda não disse se era esquiva ou skill: era esquiva.
     if (this.braced && !this.spared && this.limber && h.dash <= 0 && h.safe <= 0 && h.life > 0 && this.stage !== 'refugio') { this.spared = true; this.slip(this.steer); }

@@ -20,17 +20,20 @@ export class Waders {
   readonly wet: Wader[] = [];
 
   /** Altura do pé deste corpo: zero no plano, negativa em quem afunda ou desce. */
-  height(who: Soaked): number { return this.tracks.get(who)?.y ?? 0; }
+  height(who: Soaked): number { return (this.land?.rise?.(who.x, who.z) ?? 0) + (this.tracks.get(who)?.y ?? 0); }
   clear(): void { this.tracks.clear(); this.wet.length = 0; }
+  /** O chão de agora. No morro a altura é a exata, sempre; o que se amacia é só entrar e sair da água, ou descer um degrau. */
+  private land: Ground | undefined;
 
   /** `dry` diz quem não toca a água agora, porque está no ar, nascendo ou caído: a altura do chão dele vale do mesmo jeito. */
   update(dt: number, land: Ground | undefined, all: readonly Soaked[], out: Stir, dry: (who: Soaked) => boolean = () => false): void {
     this.turn++;
     this.wet.length = 0;
+    this.land = land;
     if (!land?.floor) { this.clear(); return; }
     if (dt <= 0) return;
     for (const who of all) {
-      const goal = land.floor(who.x, who.z), inside = !dry(who) && !!land.wading?.(who.x, who.z);
+      const goal = land.floor(who.x, who.z) - (land.rise?.(who.x, who.z) ?? 0), inside = !dry(who) && !!land.wading?.(who.x, who.z);
       let t = this.tracks.get(who);
       if (!t) { if (goal === 0 && !inside) continue; this.tracks.set(who, (t = { x: who.x, z: who.z, far: 0, step: 0, rest: 0, seen: 0, y: goal })); }
       t.seen = this.turn;

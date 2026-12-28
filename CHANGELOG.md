@@ -2,6 +2,13 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.14.0
+- **A terra tem relevo.** Os riachos correm no fundo dos vales, as matas fechadas viraram serra, há bacias fundas e morros em degraus. Cidade, vila, Refúgio, arenas e lugares de caça ficam em chão plano. No mapa, a maquete mostra a mesma terra.
+- **Vinte e seis morros de pedra:** relva por trás e pelos lados, por onde se sobe, e na frente uma encosta de rocha que barra o passo. Golpe nenhum, dele ou de inimigo, atravessa a rocha.
+- A câmera sobe e desce com ele, e nada do relevo o esconde. Bicho de quatro patas acompanha a ladeira com o corpo.
+- **A corrente da lanterna refeita:** ela pende da mão como um pêndulo, sem esticar nem pular, e se vê em toda pose.
+- **A cidade do leste se chama Montferraz**, no jogo inteiro e na voz da lanterna.
+
 ## 0.13.0
 - **A missão que se segue fica no canto de cima, à direita:** o nome, o que falta em poucas palavras e a conta. Pronta, diz com quem falar. A bolsa de moedas e os achados ficam embaixo dela.
 - **Skills fora da igreja:** a tecla **K**, ou a pausa, mostra o que cada skill faz, com quantas velas está, com que tecla sai e quanto falta para o próximo nível. Só para olhar: subir de nível e acender vela continuam com a irmã Celeste.

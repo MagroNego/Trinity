@@ -1,4 +1,5 @@
 /** O que os lugares novos têm em comum: medidas na direção da tela, chão, ar, passagem e enxames que acompanham a câmera. */
+import { drape, level, type Slope } from './drape';
 import { Group, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry, PointLight, RingGeometry, ExtrudeGeometry, Shape, ShapeGeometry, Vector2, Vector3, Path } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type AddOptions, type AsciiEngine, type AsciiMaterialDef, type LayerName, LooseGlyphs, type LooseGlyphsOptions } from '../../engine';
@@ -134,6 +135,8 @@ export class Site {
   /** O contrário de `at`: do mundo para a tela. */
   from(x: number, z: number): { u: number; v: number } { const { origin: o } = this.layout, dx = x - o.x, dz = z - o.z; return { u: (dx - dz) * HALF, v: (dx + dz) * HALF }; }
   readonly roots: Object3D[] = [];
+  /** Altura do chão ali: o que se põe num morro sobe com ele. */
+  rise(x: number, z: number): number { return this.place.land?.rise?.(x, z) ?? 0; }
   readonly gate: Gate;
   readonly fires: LightSource[] = [];
   readonly houses: House[] = [];
@@ -195,14 +198,14 @@ export class Site {
     for (const f of this.fires) f.burn(time);
     for (const h of this.houses) h.smoke(time);
     for (const l of this.loops) l.update(dt, hero.x, hero.z, hero.speed);
-    for (const t of this.tiles) t.follow(this.engine.camera.target);
+    { const { target } = this.engine.camera, y = this.rise(target.x, target.z); for (const t of this.tiles) t.follow(target, y); }
     this.unveil(hero, dt);
   }
   finish(air: Air, shots: Realm['shots']): Realm { return { zoom: [172, 146], place: this.place, air, roots: this.roots, gate: this.gate, shots, update: (t, dt, hero) => this.update(t, dt, hero) }; }
 
   private put<T extends Object3D>(o: T, u: number, v: number, turn: number, y = 0): T {
     const { x, z } = this.at(u, v);
-    o.position.set(x, y, z);
+    o.position.set(x, y + this.rise(x, z), z);
     o.rotation.y = turn;
     this.roots.push(o);
     return o;
@@ -227,6 +230,9 @@ export class Site {
   /** Peça que não projeta sombra: chão, água, brilho. */
   lay<T extends Object3D>(o: T, u: number, v: number, turn = 0, layer: LayerName = 'scenery', y = 0): T {
     this.put(o, u, v, turn, y);
+    const { land } = this.place;
+    // Mancha de chão em ladeira: deita sobre ela, em vez de cortar o morro.
+    if (land?.rise && land.slope) o.traverse((c) => { const m = c as Mesh; if (!m.isMesh) return; m.geometry.computeBoundingSphere(); const r = m.geometry.boundingSphere!.radius; if (r > 0.8 && !level(land as Slope, o.position.x, o.position.z, r)) m.geometry = drape(m.geometry, land as Slope, { x: o.position.x, y: o.position.y - y, z: o.position.z, turn }, 0.012); });
     return this.engine.add(o, { material: byName, layer, castShadow: false });
   }
   light(source: LightSource, u: number, v: number, turn = 0, shadow = false): LightSource {
@@ -344,11 +350,11 @@ export class Tiles {
     }
     this.tiles = [0, 1, 2, 3].map(() => new LooseGlyphs({ ...options, paths }));
   }
-  follow({ x, z }: Spot): void {
+  follow({ x, z }: Spot, y = 0): void {
     const s = this.side;
     this.tiles.forEach((t, i) => {
       const ox = i & 1 ? s : 0, oz = i >> 1 ? s : 0;
-      t.position.set(Math.round((x - ox) / (2 * s)) * 2 * s + ox, 0, Math.round((z - oz) / (2 * s)) * 2 * s + oz);
+      t.position.set(Math.round((x - ox) / (2 * s)) * 2 * s + ox, y, Math.round((z - oz) / (2 * s)) * 2 * s + oz);
       t.updateMatrixWorld();
       t.share = this.share(t.position);
     });

@@ -90,7 +90,7 @@ export function bosque(engine: AsciiEngine, model: Model): Realm {
   const frost = (o: Object3D) => dress(o, { pedra: 'pedra-neve', seixo: 'pedra-neve' }), winter: Nursery = {
     arvore: [snowyPine(31, 4.4), snowyPine(43, 3.6), snowyPine(57, 5), snowyPine(63, 3.1), snowyPine(71, 4.7)], moita: [7, 9, 13].map((i) => frost(rocks(i, 0.8))), pedra: [5, 8, 15].map((i) => frost(rocks(i, 1))), capim: [], flor: [], seixo: [3, 9].map((i) => frost(pebbles(i, 5, 1.6))),
   };
-  const terrain = new Terrain(engine, bosqueLand, { ground: 'grama-outono', water: 'riacho', nursery, foam: fall.foam, white: { ground: 'nevado', nursery: winter } }, site.roots);
+  const terrain = new Terrain(engine, bosqueLand, { ground: 'grama-outono', stone: ['penhasco', 'penhasco-neve'], water: 'riacho', nursery, foam: fall.foam, white: { ground: 'nevado', nursery: winter } }, site.roots);
   site.lay(part(disc(r + 0.3, 3), 'ruina'), au, av, 0, 'scenery', 0.006);
 
   // A clareira já foi um templo: colunas tombadas e um muro baixo, tudo no fundo.
@@ -131,7 +131,7 @@ export function bosque(engine: AsciiEngine, model: Model): Realm {
   // O que as pessoas deixaram, e quem ficou com o lugar.
   const made = { espantalho: scarecrow, feno: haystack, carroca: cart, nicho: shrine, barco: boat } as const;
   for (const [kind, u, v, turn] of LEAVINGS) { site.build(made[kind](), u, v, FACING + turn, kind === 'feno' ? 'scenery' : 'detail'); if (kind === 'nicho') site.light(lamp(0.42, 'vidro-quente', '#ffb066', 3.4, 5), u + 0.62, v + 0.2, FACING + turn); }
-  const flocks = FLOCKS.map(([u, v, count], i) => new Crows(site.at(u, v), count, i * 13 + 5));
+  const flocks = FLOCKS.map(([u, v, count], i) => { const p = site.at(u, v); return new Crows(p, count, i * 13 + 5, site.rise(p.x, p.z)); });
   for (const f of flocks) site.raw(f.object, { material: 'corvo', layer: 'detail', castShadow: false });
   // A boca da mina.
   site.build(mineMouth(), 99, 59.4, FACING, null);
@@ -156,7 +156,7 @@ export function bosque(engine: AsciiEngine, model: Model): Realm {
   // A árvore que se procura: a única sem folhas, num chão que as outras não tocam.
   const [tu, tv] = spot('arvore');
   site.lay(part(disc(6.6, 9), 'terra'), tu, tv - 1.4, 0, 'scenery', 0.005);
-  site.raw(place(bareTree(), site.at(tu, tv - 1.6)), { material: 'casca-nua', layer: 'scenery' });
+  site.raw(place(bareTree(), site.at(tu, tv - 1.6), FACING, site.rise(site.at(tu, tv).x, site.at(tu, tv).z)), { material: 'casca-nua', layer: 'scenery' });
   // Folhas ao vento, poucas e devagar: balançam de um lado para o outro enquanto descem.
   let free = 0;
   const drop = new Tiles(16, { count: 34, period: 11, steps: 26, glyphs: "*o+~'", colors: ['#e0a04f', '#c9723c', '#b5523d', '#e6c06a'], size: [1.3, 2.1], turn: 0.7, glow: 0.8, tint: 0.3, plate: 0.2, full: 90 },
@@ -218,4 +218,4 @@ function disc(r: number, seed: number) {
   const edge = new Shape(Array.from({ length: 80 }, (_, k) => { const a = (k / 80) * Math.PI * 2, d = r * (1 + 0.045 * Math.sin(a * 5 + seed) + 0.03 * Math.sin(a * 11 + seed * 2)); return new Vector2(Math.cos(a) * d, Math.sin(a) * d); }));
   return bare(new ShapeGeometry(edge).rotateX(-Math.PI / 2));
 }
-const place = <T extends Object3D>(o: T, { x, z }: { x: number; z: number }, turn = FACING): T => { o.position.set(x, 0, z); o.rotation.y = turn; return o; };
+const place = <T extends Object3D>(o: T, { x, z }: { x: number; z: number }, turn = FACING, y = 0): T => { o.position.set(x, y, z); o.rotation.y = turn; return o; };
