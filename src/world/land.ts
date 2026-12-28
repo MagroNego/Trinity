@@ -373,9 +373,14 @@ export class Land {
     // Uma copa não pode tapar a estrada que passa atrás dela.
     if (h > 1.5) for (let k = 1; k <= h * 1.35; k += 0.9) if (this.roads.near(x - k * HALF, z - k * HALF).edge < 0.2) return false;
     // E no alto de um morro ela aparece mais em cima na tela: tapa mais longe, e o que não pode sumir é também o lugar com nome.
-    if (h > 1.5 && this.relief) for (let k = 1, foot = this.rise(x, z); k <= (h + 9) * 1.35; k += 0.9) {
-      const px = x - k * HALF, pz = z - k * HALF, up = foot - this.rise(px, pz);
-      if (up > 0.4 && k <= (h + up) * 1.35 && (this.roads.near(px, pz).edge < 0.2 || this.marks.some((m) => m.clear > 0 && Math.hypot(px - m.x, pz - m.z) < m.clear * 0.8))) return false;
+    if (h > 1.5 && this.relief) {
+      const foot = this.rise(x, z), named = this.marks.filter((m) => m.clear > 0 && Math.abs(m.x - x) + Math.abs(m.z - z) < 32);
+      for (let k = 1; k <= (h + 9) * 1.35; k += 1.2) {
+        const px = x - k * HALF, pz = z - k * HALF;
+        if (!(this.roads.near(px, pz).edge < 0.2) && !named.some((m) => Math.hypot(px - m.x, pz - m.z) < m.clear * 0.8)) continue;
+        const up = foot - this.rise(px, pz);
+        if (up > 0.4 && k <= (h + up) * 1.35) return false;
+      }
     }
     return true;
   }
@@ -383,23 +388,35 @@ export class Land {
   shut(x: number, z: number): number { const { u, v } = this.from(x, z), b = this.def.bounds; return Math.max(b.u0 - u, u - b.u1, b.v0 - v, v - b.v1, this.thickets.length ? -nearest(this.thickets, u, v).away : -99); }
   /** Tudo o que nasce num pedaço. A mesma conta dá sempre a mesma mata. */
   flora(i: number, j: number): readonly Plant[] {
+    const known = this.plants.get(`${i},${j}`);
+    if (known) return known;
+    for (const job = this.sowing(i, j); ; ) { const step = job.next(); if (step.done) return step.value; }
+  }
+  /** Já se sabe o que nasce neste pedaço? */
+  sown(i: number, j: number): boolean { return this.plants.has(`${i},${j}`); }
+  /** O mesmo, com uma pausa a cada fila: quem monta o terreno andando não pode parar o quadro para plantar uma mata. */
+  *sowing(i: number, j: number): Generator<void, readonly Plant[]> {
     const key = `${i},${j}`, known = this.plants.get(key);
     if (known) return known;
     const out: Plant[] = [], x0 = i * CHUNK, z0 = j * CHUNK, mid = this.from(x0 + CHUNK / 2, z0 + CHUNK / 2), { bounds: b } = this.def;
     if (mid.u > b.u0 - CHUNK * 1.8 && mid.u < b.u1 + CHUNK * 1.8 && mid.v > b.v0 - CHUNK * 1.8 && mid.v < b.v1 + CHUNK * 1.8) {
       // Uma chance por quadrado de uma grade, deslocada ao acaso: espalha sem amontoar.
-      const sow = (side: number, salt: number, put: (x: number, z: number, luck: (k: number) => number, wood: number) => void) => {
+      const { def } = this, from = (x: number, z: number) => this.from(x, z);
+      function* sow(side: number, salt: number, put: (x: number, z: number, luck: (k: number) => number, wood: number) => void): Generator<void, void> {
         const n = Math.round(CHUNK / side), s = CHUNK / n;
-        for (let a = 0; a < n; a++) for (let c = 0; c < n; c++) {
-          const ga = i * n + a, gc = j * n + c, luck = (k: number) => hash(ga, gc, salt + k), x = (ga + 0.15 + 0.7 * luck(1)) * s, z = (gc + 0.15 + 0.7 * luck(2)) * s, p = this.from(x, z);
-          put(x, z, luck, Math.min(1, Math.max(0, this.def.wood(p.u, p.v))));
+        for (let a = 0; a < n; a++) {
+          for (let c = 0; c < n; c++) {
+            const ga = i * n + a, gc = j * n + c, luck = (k: number) => hash(ga, gc, salt + k), x = (ga + 0.15 + 0.7 * luck(1)) * s, z = (gc + 0.15 + 0.7 * luck(2)) * s, p = from(x, z);
+            put(x, z, luck, Math.min(1, Math.max(0, def.wood(p.u, p.v))));
+          }
+          yield;
         }
-      };
+      }
       const base = { turn: 0, size: 1, seed: 0, solid: 0 };
-      sow(3.4, 10, (x, z, q, wood) => { const shut = this.shut(x, z) > 0.4; if (q(3) < (shut ? 0.94 : 0.06 + 0.86 * wood) && this.room(x, z, TREE, 1.25) && this.steep(x, z) < 0.75) { const size = 0.86 + 0.42 * q(4); out.push({ ...base, kind: 'arvore', x, z, turn: q(5) * 6.28, size, seed: Math.floor(q(6) * 997), solid: 0.24 * size }); } });
+      yield* sow(3.4, 10, (x, z, q, wood) => { const shut = this.shut(x, z) > 0.4; if (q(3) < (shut ? 0.94 : 0.06 + 0.86 * wood) && this.room(x, z, TREE, 1.25) && this.steep(x, z) < 0.75) { const size = 0.86 + 0.42 * q(4); out.push({ ...base, kind: 'arvore', x, z, turn: q(5) * 6.28, size, seed: Math.floor(q(6) * 997), solid: 0.24 * size }); } });
       const clear = (x: number, z: number, d: number) => out.every((p) => p.kind !== 'arvore' || Math.hypot(p.x - x, p.z - z) > d);
-      sow(4, 40, (x, z, q, wood) => { if (q(3) > 0.3 + 0.34 * wood || !this.room(x, z, 0.6, 0.55) || this.steep(x, z) > 1.1 || !clear(x, z, 0.9)) return; const rock = q(7) < 0.36, size = rock ? 0.36 + 0.34 * q(4) : 0.42 + 0.16 * q(4); out.push({ ...base, kind: rock ? 'pedra' : 'moita', x, z, turn: q(5) * 6.28, size, seed: Math.floor(q(6) * 997), solid: rock ? size * 0.95 : 0 }); });
-      sow(2.5, 70, (x, z, q) => { if (q(3) > 0.46 || !this.room(x, z, 0.2, 0.15) || this.steep(x, z) > STONY) return; const k = q(7); out.push({ ...base, kind: k < 0.16 ? 'flor' : k < 0.3 ? 'seixo' : 'capim', x, z, turn: q(5) * 6.28, size: 0.26 + 0.14 * q(4), seed: Math.floor(q(6) * 997) }); });
+      yield* sow(4, 40, (x, z, q, wood) => { if (q(3) > 0.3 + 0.34 * wood || !this.room(x, z, 0.6, 0.55) || this.steep(x, z) > 1.1 || !clear(x, z, 0.9)) return; const rock = q(7) < 0.36, size = rock ? 0.36 + 0.34 * q(4) : 0.42 + 0.16 * q(4); out.push({ ...base, kind: rock ? 'pedra' : 'moita', x, z, turn: q(5) * 6.28, size, seed: Math.floor(q(6) * 997), solid: rock ? size * 0.95 : 0 }); });
+      yield* sow(2.5, 70, (x, z, q) => { if (q(3) > 0.46 || !this.room(x, z, 0.2, 0.15) || this.steep(x, z) > STONY) return; const k = q(7); out.push({ ...base, kind: k < 0.16 ? 'flor' : k < 0.3 ? 'seixo' : 'capim', x, z, turn: q(5) * 6.28, size: 0.26 + 0.14 * q(4), seed: Math.floor(q(6) * 997) }); });
     }
     this.plants.set(key, out);
     return out;

@@ -8,7 +8,7 @@ import type { AsciiEngine } from '../../engine';
 import { trail } from '../../demo/props';
 import { waterLayer } from '../../demo/scene';
 import { BANK, BOTTOM, drift, LEVEL } from '../../models/river';
-import { crag, TURF } from '../../models/crag';
+import { crag, stockUp, TURF } from '../../models/crag';
 import { natureLayer } from '../../models/nature';
 import { CHUNK, hash, type Land, type Plant, type PlantKind, STONY } from '../../world/land';
 import { byName, FACING } from './common';
@@ -29,6 +29,8 @@ const LEAF = /folha|pinheiro/;
 const BARE = 0.64;
 /** Até onde se monta e a partir de onde se desmonta, do meio da tela, em metros. */
 export const LOAD = 27, DROP = 46;
+/** Até onde o morro e a mata já ficam calculados, sem montar nada: é onde nascem os bichos que ainda não se veem, e eles também esbarram em árvore. */
+const SCOUT = 58;
 
 /** Quanto de um quadro a montagem do terreno pode gastar, em milésimos de segundo. */
 const SLICE = 1.6;
@@ -60,10 +62,13 @@ export function* cleave(soil: Float32Array, field: (x: number, z: number) => num
   }
   return [near, far];
 }
+/** Só os pontos, ainda no plano: para quem ainda vai recortar antes de deitar. */
+const loose = (all: readonly number[]): BufferGeometry => new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(all), 3));
 /** O chão deitado no morro: a altura e a luz de cada ponta. As pontas inteiras se repetem em quatro quadrados, e são contadas uma vez só. */
-function lying(land: Land, all: readonly number[] | Float32Array): BufferGeometry {
+function* laying(land: Land, all: readonly number[] | Float32Array): Generator<void, BufferGeometry> {
   const n = all.length / 3, position = new Float32Array(all), normal = new Float32Array(all.length), known = new Map<number, readonly [number, number, number, number]>();
   for (let k = 0; k < n; k++) {
+    if (k % 260 === 259) yield;
     const x = position[k * 3]!, z = position[k * 3 + 2]!, key = Math.round(x * 64) * 1048573 + Math.round(z * 64);
     let e = known.get(key);
     if (!e) { const s = land.slope(x, z), l = Math.hypot(s.x, 1, s.z); known.set(key, (e = [land.rise(x, z), -s.x / l, 1 / l, -s.z / l])); }
@@ -73,7 +78,7 @@ function lying(land: Land, all: readonly number[] | Float32Array): BufferGeometr
   return new BufferGeometry().setAttribute('position', new BufferAttribute(position, 3)).setAttribute('normal', new BufferAttribute(normal, 3));
 }
 /** O mesmo trabalho, com pausas: perto da água ele não cabe num quadro. */
-function* carving(land: Land, i: number, j: number, foam: (x: number, z: number) => number = () => 0): Generator<void, Cut> {
+export function* carving(land: Land, i: number, j: number, foam: (x: number, z: number) => number = () => 0, raw = false): Generator<void, Cut> {
   const x0 = i * CHUNK, z0 = j * CHUNK, soil: number[] = [], wet: number[] = [], flow: number[] = [], shoal: number[] = [], index: number[] = [], side: number[] = [], ids = new Map<number, number>();
   const slab = (a: number, b: number, c: number, d: number) => soil.push(a, 0, b, a, 0, d, c, 0, d, a, 0, b, c, 0, d, c, 0, b);
   const tiles = CHUNK / TILE, coarse = new Float32Array((tiles + 1) ** 2);
@@ -81,7 +86,7 @@ function* carving(land: Land, i: number, j: number, foam: (x: number, z: number)
   for (let b = 0; b <= tiles; b++) for (let a = 0; a <= tiles; a++) near = Math.min(near, (coarse[b * (tiles + 1) + a] = land.shore(x0 + a * TILE, z0 + b * TILE)));
   const { relief } = land, hilly = !!relief && !relief.plain(i, j);
   // No morro cada metro tem a sua altura: o quadrado grande é partido, e cada ponta sobe para onde o chão está.
-  if (near > 1.1 && hilly) { for (let b = 0; b < tiles; b++) { for (let a = 0; a < tiles; a++) slab(x0 + a * TILE, z0 + b * TILE, x0 + (a + 1) * TILE, z0 + (b + 1) * TILE); if (b % 5 === 4) yield; } const ground = lying(land, soil); return { ground, water: null, bank: null }; }
+  if (near > 1.1 && hilly) { for (let b = 0; b < tiles; b++) { for (let a = 0; a < tiles; a++) slab(x0 + a * TILE, z0 + b * TILE, x0 + (a + 1) * TILE, z0 + (b + 1) * TILE); if (b % 5 === 4) yield; } return { ground: raw ? loose(soil) : yield* laying(land, soil), water: null, bank: null }; }
   const flat = (all: readonly number[]) => new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(all), 3)).setAttribute('normal', new BufferAttribute(new Float32Array(all.length).map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
   if (near > 1.1) { slab(x0, z0, x0 + CHUNK, z0 + CHUNK); return { ground: flat(soil), water: null, bank: null }; }
 
@@ -134,7 +139,7 @@ function* carving(land: Land, i: number, j: number, foam: (x: number, z: number)
   const water = wet.length ? flat(wet).setIndex(index).setAttribute('flow', new BufferAttribute(new Float32Array(flow), 4)).setAttribute('shoal', new BufferAttribute(new Float32Array(shoal), 1)) : null;
   const bank = side.length ? new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(side), 3)) : null;
   bank?.computeVertexNormals();
-  return { ground: hilly ? lying(land, soil) : flat(soil), water, bank };
+  return { ground: !hilly ? flat(soil) : raw ? loose(soil) : yield* laying(land, soil), water, bank };
 }
 
 /** Só a copa é um objeto à parte; o tronco entra na malha do pedaço. */
@@ -147,6 +152,7 @@ export class Terrain {
   /** O pedaço que está sendo montado. */
   private job: Generator<void, void> | null = null;
   constructor(private readonly engine: AsciiEngine, readonly land: Land, private readonly look: TerrainOptions, private readonly roots: Object3D[]) {
+    if (land.crags.length) stockUp();
     // As estradas são finas e não pesam: entram inteiras, cada trecho com o seu contorno.
     land.def.roads.forEach((r, i) => {
       const points = r.points.map(([u, v, half]) => { const p = land.at(u, v); return [p.x, p.z, half] as const; }), [ox, oz] = points[0]!;
@@ -179,30 +185,33 @@ export class Terrain {
   private *build(i: number, j: number): Generator<void, void> {
     // A inclinação na beira olha para os vizinhos: o morro deles também é calculado antes, em fatias.
     if (this.land.relief) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) yield* this.land.relief.warm(i + a, j + b);
-    const { land, look, engine } = this, piece: Piece = { objects: [], own: [], trees: [] }, { ground, water, bank } = yield* carving(land, i, j, look.foam);
+    const { land, look, engine } = this, piece: Piece = { objects: [], own: [], trees: [] }, { ground, water, bank } = yield* carving(land, i, j, look.foam, true);
     let soil = ground;
     yield;
     const add = (g: BufferGeometry, material: string, options: Parameters<AsciiEngine['add']>[1]) => { piece.own.push(g); piece.objects.push(engine.add(new Mesh(g, plain(material)), options)); };
     // Onde a neve começa, o chão do pedaço é de dois tipos, com a beira rasgada; no resto, de um só.
     const { white } = look, mid = land.snow((i + 0.5) * CHUNK, (j + 0.5) * CHUNK);
     // No barranco e no paredão a terra não para: ali se vê a pedra, em faces.
-    if (land.relief && !land.relief.plain(i, j)) {
-      const parts = yield* cleave(ground.getAttribute('position').array as Float32Array, (x, z) => land.steep(x, z) - STONY + 0.12 * Math.sin(x * 2.3 + z * 1.1) * Math.sin(z * 2.9 - x * 0.7));
-      if (parts[1].length) { const bare = lying(land, parts[1]).deleteAttribute('normal'); bare.computeVertexNormals(); add(bare, look.stone[land.snow((i + 0.5) * CHUNK, (j + 0.5) * CHUNK) > 0 ? 1 : 0], { material: byName, castShadow: true }); ground.dispose(); soil = lying(land, parts[0]); }
+    const hilly = !!land.relief && !land.relief.plain(i, j);
+    if (hilly) {
+      const [grass, bare] = yield* cleave(ground.getAttribute('position').array as Float32Array, (x, z) => land.steep(x, z) - STONY + 0.12 * Math.sin(x * 2.3 + z * 1.1) * Math.sin(z * 2.9 - x * 0.7));
+      if (bare.length) { const g = (yield* laying(land, bare)).deleteAttribute('normal'); g.computeVertexNormals(); add(g, look.stone[land.snow((i + 0.5) * CHUNK, (j + 0.5) * CHUNK) > 0 ? 1 : 0], { material: byName, castShadow: true }); }
+      ground.dispose();
+      soil = white && Math.abs(mid) <= CHUNK * 1.4 ? loose(grass) : yield* laying(land, grass);
     }
     if (!white || mid < -CHUNK * 1.4) add(soil, look.ground, { material: byName, castShadow: false });
     else if (mid > CHUNK * 1.4) add(soil, white.ground, { material: byName, castShadow: false });
     else {
-      const parts = yield* cleave(soil.getAttribute('position').array as Float32Array, (x, z) => land.snow(x, z)), flat = land.relief && !land.relief.plain(i, j) ? (all: number[]) => lying(land, all) : (all: number[]) => new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(all), 3)).setAttribute('normal', new BufferAttribute(new Float32Array(all.length).map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
+      const parts = yield* cleave(soil.getAttribute('position').array as Float32Array, (x, z) => land.snow(x, z)), flat = (all: number[]) => new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(all), 3)).setAttribute('normal', new BufferAttribute(new Float32Array(all.length).map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
       soil.dispose();
-      parts.forEach((p, k) => { if (p.length) add(flat(p), k ? white.ground : look.ground, { material: byName, castShadow: false }); });
+      for (const [k, p] of parts.entries()) if (p.length) add(hilly ? yield* laying(land, p) : flat(p), k ? white.ground : look.ground, { material: byName, castShadow: false });
     }
     if (water) add(water, look.water, { material: byName, castShadow: false, layer: 'detail' });
     if (bank) add(bank, 'margem', { material: byName, castShadow: false, layer: waterLayer });
     // A copa é um objeto só dela, porque some quando tapa o jogador. O resto vira uma malha por material.
     const small = new Map<string, BufferGeometry[]>(), at = new Matrix4(), turn = new Matrix4();
     yield;
-    const plants = land.flora(i, j);
+    const plants = yield* land.sowing(i, j);
     yield;
     let n = 0;
     for (const p of plants) {
@@ -232,23 +241,36 @@ export class Terrain {
       const p = land.at(c.u, c.v);
       if (Math.floor(p.x / CHUNK) !== i || Math.floor(p.z / CHUNK) !== j) continue;
       yield;
-const cold = land.snow(p.x, p.z) > 0, whole = crag(c), base = new Matrix4().makeTranslation(p.x, land.rise(p.x, p.z), p.z).multiply(turn.makeRotationY(FACING));
+const cold = land.snow(p.x, p.z) > 0, whole = yield* crag(c), base = new Matrix4().makeTranslation(p.x, land.rise(p.x, p.z), p.z).multiply(turn.makeRotationY(FACING));
       whole.updateMatrixWorld(true);
-      whole.traverse((o) => {
-        const m = o as Mesh;
-        if (!m.isMesh) return;
+      const meshes: Mesh[] = [];
+      whole.traverse((o) => { if ((o as Mesh).isMesh) meshes.push(o as Mesh); });
+      for (const m of meshes) {
         const own = (m.material as MeshBasicMaterial).name, rock = own === 'penhasco' || own === TURF;
         // Na neve não há mato nem relva: em cima da rocha fica a neve.
-        if (cold && !rock) return;
+        if (cold && !rock) continue;
         const name = `1|${own === TURF ? (cold ? white!.ground : look.ground) : rock ? look.stone[cold ? 1 : 0] : own === 'arbusto' ? 'folha-outono' : own}`, list = small.get(name) ?? [];
         list.push((m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrixWorld).applyMatrix4(base));
         small.set(name, list);
-      });
+        yield;
+      }
     }
     for (const [name, list] of small) { yield; const [casts, material] = name.split('|') as [string, string]; add(mergeGeometries(list), material, { material: byName, layer: natureLayer, castShadow: casts === '1' }); for (const g of list) g.dispose(); }
     this.pieces.set(`${i},${j}`, piece);
     this.roots.push(...piece.objects);
   }
+  /** O pedaço mais perto que ainda não foi calculado, se houver. */
+  private scout(ci: number, cj: number, far: (i: number, j: number) => number): Generator<void, void> | null {
+    if (this.known === `${ci},${cj}`) return null;
+    const { land } = this, span = Math.ceil(SCOUT / CHUNK);
+    let best: { i: number; j: number; d: number } | null = null;
+    for (let i = ci - span; i <= ci + span; i++) for (let j = cj - span; j <= cj + span; j++) { const d = far(i, j); if (d < SCOUT && (!best || d < best.d) && !land.sown(i, j)) best = { i, j, d }; }
+    // Tudo sabido em volta: só volta a procurar quando ele mudar de pedaço.
+    if (!best) { this.known = `${ci},${cj}`; return null; }
+    const { i, j } = best;
+    return (function* () { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) yield* land.relief!.warm(i + a, j + b); yield* land.sowing(i, j); })();
+  }
+  private known = '';
   private drop(key: string, piece: Piece): void {
     for (const o of piece.objects) this.engine.remove(o);
     for (const g of piece.own) g.dispose();
@@ -270,6 +292,7 @@ const cold = land.snow(p.x, p.z) > 0, whole = crag(c), base = new Matrix4().make
     } else {
       // Andando, um pedaço por vez e uma fatia por quadro: ele fica pronto bem antes de aparecer na tela.
       if (!this.job && missing[0]) this.job = this.build(missing[0].i, missing[0].j);
+      if (!this.job && this.land.relief) this.job = this.scout(ci, cj, far);
       for (const until = performance.now() + SLICE; this.job && performance.now() < until; ) if (this.job.next().done) this.job = null;
     }
     for (const [key, piece] of this.pieces) { const [i, j] = key.split(',').map(Number) as [number, number]; if (far(i, j) > DROP) this.drop(key, piece); }

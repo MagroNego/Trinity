@@ -39,7 +39,7 @@ O Trinity passa a ser um jogo de mundo aberto. Este documento separa o que já e
 - **A água** é transparente, reflete o que está na margem e sente quem passa: anéis, rastro em V, espuma nas pernas e respingo.
 - **Trechos rasos** (`shallows`): vinte e um pontos dos riachos em que se anda por dentro d'água. O pé e o olho usam a mesma conta: onde a água mostra o fundo claro, dá
   para pisar. Nenhum fica perto de ponte quebrada, que só se passa investindo.
-- **Relevo** (`src/world/relief.ts`): a água fica na cota zero e a terra sobe a partir das margens. A altura é calculada numa grade de um metro, um pedaço por vez, em fatias, e o pé, a malha, a sombra e
+- **Relevo** (`src/world/relief.ts`): a água fica na cota zero e a terra sobe a partir das margens. A altura é calculada numa grade de um metro, um pedaço por vez, em fatias de menos de 1,5 ms e já para os pedaços que ainda não se veem; o pé, a malha, a sombra e
   os efeitos leem a mesma grade. O que se constrói pede um patamar (`pads`); a rampa em volta dele cresce com o desnível.
 - **Nada tapa quem anda.** A câmera desce 0,7 m por metro de chão. Por isso a serra sobe devagar a partir do chão aberto que há atrás dela, e só vira paredão do lado em que fica atrás de quem passa. `tests/unit/relief.test.ts` percorre a
   terra inteira e cobra isso.
