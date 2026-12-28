@@ -23,15 +23,16 @@ export class Waders {
   height(who: Soaked): number { return this.tracks.get(who)?.y ?? 0; }
   clear(): void { this.tracks.clear(); this.wet.length = 0; }
 
-  update(dt: number, land: Ground | undefined, all: readonly Soaked[], out: Stir): void {
+  /** `dry` diz quem não toca a água agora, porque está no ar, nascendo ou caído: a altura do chão dele vale do mesmo jeito. */
+  update(dt: number, land: Ground | undefined, all: readonly Soaked[], out: Stir, dry: (who: Soaked) => boolean = () => false): void {
     this.turn++;
     this.wet.length = 0;
     if (!land?.floor) { this.clear(); return; }
     if (dt <= 0) return;
     for (const who of all) {
-      const goal = land.floor(who.x, who.z), inside = !!land.wading?.(who.x, who.z);
+      const goal = land.floor(who.x, who.z), inside = !dry(who) && !!land.wading?.(who.x, who.z);
       let t = this.tracks.get(who);
-      if (!t) { if (!inside && goal === 0) continue; this.tracks.set(who, (t = { x: who.x, z: who.z, far: 0, step: 0, rest: 0, seen: 0, y: goal })); }
+      if (!t) { if (goal === 0 && !inside) continue; this.tracks.set(who, (t = { x: who.x, z: who.z, far: 0, step: 0, rest: 0, seen: 0, y: goal })); }
       t.seen = this.turn;
       const dx = who.x - t.x, dz = who.z - t.z, gone = Math.hypot(dx, dz), vx = dx / dt, vz = dz / dt;
       t.x = who.x; t.z = who.z;

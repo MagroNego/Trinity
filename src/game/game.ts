@@ -341,7 +341,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       case 'apaga': hero.weapon.object.localToWorld(at.copy(hero.weapon.crown)); effects.spark('derrama', at.x, at.y, at.z); break;
       case 'eclipse': effects.eclipse(e.well); effects.flash(BLUE_MOON, e.well.x, 1.8, e.well.z, 12, 1.2); break;
       case 'colapso': effects.collapse(e.well); break;
-      case 'carregado': hero.weapon.object.localToWorld(at.copy(hero.weapon.crown)); effects.spark('derrama', at.x, at.y, at.z); effects.flash('#c6d8ff', at.x, at.y, at.z, 12, 0.35); effects.ring('lua', h.x, h.z, 1.7, 0.35); break;
+      case 'carregado': hero.weapon.object.localToWorld(at.copy(hero.weapon.crown)); effects.spark('derrama', at.x, at.y, at.z); effects.flash('#c6d8ff', at.x, at.y - demo.ground.y, at.z, 12, 0.35); effects.ring('lua', h.x, h.z, 1.7, 0.35); break;
       case 'arremesso': effects.burst('lasca', h.x, 1.2, h.z, e.thrown.heading); break;
       case 'volta': effects.burst('chegada', h.x, 0.2, h.z); effects.flash(BLUE_MOON, h.x, 1.4, h.z, 7, 0.2); break;
       case 'fenda': effects.crack(e.x, e.z, e.heading); break;
@@ -368,7 +368,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       }
       case 'cacado': effects.ring('lua', e.target.x, e.target.z, 1.7, 0.35); effects.burst('corte', e.target.x, 1.2, e.target.z); break;
       case 'quebrou': effects.ink.ring(e.target.x, e.target.z, 1.9, 0.45, 8); effects.ring('lua', e.target.x, e.target.z, 2.3, 0.4); effects.burst('faisca', e.target.x, 1.4, e.target.z, 0, 1.4); effects.flash('#ffe9c4', e.target.x, 1.8, e.target.z, 18, 0.35); effects.shake = Math.max(effects.shake, 0.11); break;
-      case 'afiou': { const w = hero.weapon; w.object.localToWorld(at.copy(w.crown)); effects.spark('firme', at.x, at.y, at.z, 0, 1.6); effects.flash('#ffdf9a', at.x, at.y, at.z, 9, 0.3); break; }
+      case 'afiou': { const w = hero.weapon; w.object.localToWorld(at.copy(w.crown)); effects.spark('firme', at.x, at.y, at.z, 0, 1.6); effects.flash('#ffdf9a', at.x, at.y - demo.ground.y, at.z, 9, 0.3); break; }
       case 'interrompeu': effects.burst('faisca', e.foe.x, 1.35, e.foe.z, 0, 1.1); effects.flash('#ffe9c4', e.foe.x, 1.5, e.foe.z, 14, 0.25); break;
       case 'segurou': effects.burst('faisca', h.x + Math.sin(h.heading) * 0.6, 1.2, h.z + Math.cos(h.heading) * 0.6, h.heading, 0.9); effects.shake = Math.max(effects.shake, 0.07); break;
       case 'arte':
@@ -560,6 +560,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     const tug = hood && !act ? hood.reach * (1 - sips.reach) : 0;
     hooding.forEach((pair, i) => { for (const o of pair) o.weight = tug * (i ? hood!.up : 1 - hood!.up); });
     body.blend(dt);
+    demo.animator.ride(fight.ridden.x, fight.ridden.z);
     demo.advance(dt);
     sips.update(dt, { mouth: mouth.set(0.02, 0.07, 0.2).applyMatrix4(skull.matrixWorld), belt: belt.set(0.24, 1, 0.1).applyMatrix4(hero.root.matrixWorld), flame: lantern.heart }, engine.camera.groundDirection(1, 0, beside));
     // Desce depressa; ao parar, espera baixa um instante e só então volta ao ombro, sem pressa. Uma parada curta não a balança.
@@ -582,7 +583,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     effects.ink.storming(!!reaping || (act?.kind === 'arte' && act.art === 'redemoinho' && !act.out), h.x, h.z, dt, reaping ? 0.8 : 1, reaping === 'reversa' ? -1.3 : 1);
     // Enchendo a lâmina, a luz vem de volta dele e entra pela mão.
     if (act?.kind === 'skill' && act.move === 'caca' && act.t < MOVES.caca.wind - 0.2) {
-      if (Math.floor(act.t / 0.3) !== Math.floor((act.t - dt) / 0.3)) { const w = hero.weapon; w.object.localToWorld(at.lerpVectors(w.heel, w.crown, 0.5)); effects.burst('sorve', at.x, at.y, at.z, 0, 0.42); }
+      if (Math.floor(act.t / 0.3) !== Math.floor((act.t - dt) / 0.3)) { const w = hero.weapon; w.object.localToWorld(at.lerpVectors(w.heel, w.crown, 0.5)); effects.spark('sorve', at.x, at.y, at.z, 0, 0.42); }
     }
     // A corrida Lúmen: a luz desce para as pernas, a passada se estica, e o caminho fica riscado atrás dele.
     const glow = fight.lumen, eased = glow * glow * (3 - 2 * glow);
@@ -715,10 +716,10 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   const waders = new Waders(), { ripples } = engine.weather;
   effects.floor = (x, z) => fight.place.land?.floor?.(x, z) ?? 0;
   const wade = (dt: number) => {
-    waders.update(dt, fight.place.land, [fight.hero, ...fight.foes.filter((f) => f.state !== 'morto' && f.state !== 'nasce' && f.y < 0.05)], {
+    waders.update(dt, fight.place.land, [fight.hero, ...fight.foes], {
       ring: (x, z, force, vx, vz) => ripples.drop(engine.weather.time, x, z, force, vx, vz),
       splash: (x, z, force, who) => { effects.spark('respingo', x, fight.place.land?.surface ?? 0, z, 0, force > 1 ? 1.7 : 1); if (who === fight.hero && fight.hero.act?.kind === 'investida') game.onSplash(force); },
-    });
+    }, (who) => who !== fight.hero && ((who as Foe).state === 'morto' || (who as Foe).state === 'nasce' || (who as Foe).y >= 0.05));
     ripples.bodies(waders.wet);
     if (!fight.place.land) return;
     const { act } = fight.hero, fell = act?.kind === 'despenca' ? act.t : 0;
@@ -1028,13 +1029,14 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       return [bone('DEF-neck'), bone('DEF-spine003'), bone('DEF-handL'), bone('DEF-handR'), (object.localToWorld(at.copy(crown)), seen()), (object.localToWorld(at.copy(heel).multiplyScalar(-0.35)), seen())];
     },
     flame() { at.copy(lantern.heart).project(engine.camera.object); return [(at.x + 1) / 2, (1 - at.y) / 2]; },
-    spot(who = hero.root.position, up = 1.1) { at.set(who.x, up, who.z).project(engine.camera.object); return [(at.x + 1) / 2, (1 - at.y) / 2]; },
+    spot(who = hero.root.position, up = 1.1) { at.set(who.x, up + (who === hero.root.position ? demo.ground.y : effects.floor(who.x, who.z)), who.z).project(engine.camera.object); return [(at.x + 1) / 2, (1 - at.y) / 2]; },
     under(x, y) {
       // Na altura do peito, e não no chão: quem mira põe o cursor no corpo do inimigo.
       const { camera } = engine, h = fight.hero;
       camera.groundDirection(0, -1, way).multiplyScalar(Math.cos(camera.pitch)).y = Math.sin(camera.pitch);
       at.set(x * 2 - 1, 1 - y * 2, 0).unproject(camera.object);
-      at.addScaledVector(way, (AIM - at.y) / way.y);
+      // E a partir do chão em que ele está: numa ilha, a oito metros de altura, a mira cairia longe do cursor.
+      at.addScaledVector(way, (AIM + demo.ground.y - at.y) / way.y);
       return { x: at.x - h.x, z: at.z - h.z };
     },
     frame(x, y, zoom, dt) {

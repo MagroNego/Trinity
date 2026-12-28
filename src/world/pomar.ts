@@ -27,7 +27,7 @@ export const ORCHARD = {
     { from: [-3.9, -44.6], to: [1.7, -47.4], y0: 2.2, y1: 3.4, gap: 0 }, { from: [7.9, -51.2], to: [10, -52.8], y0: 3.4, y1: 4.4, gap: 0 }, { from: [9.6, -60.6], to: [7.4, -62], y0: 4.4, y1: 5.4, gap: 0 }, { from: [7.4, -70], to: [11.2, -72.4], y0: 5.4, y1: 6.4, gap: 0 },
     { from: [-6, -87.2], to: [-6, -90.2], y0: 7.2, y1: 7.8, gap: 0 }, { from: [-6, -107], to: [-6, -109.6], y0: 7.8, y1: 8.2, gap: 0 }, { from: [-6.4, -67.4], to: [-11.6, -69], y0: 5.4, y1: 5, gap: 0, knot: 'pom-raiz' },
   ],
-  drifts: [{ from: [-4.7, -21.4], to: [-8.2, -23.3], y: 1.15, r: 1.35, period: 7, late: 0 }, { from: [19.5, -16.8], to: [22.5, -18], y: 1.1, r: 1.15, period: 5.4, late: 2 }, { from: [8.4, -78.7], to: [-0.5, -81.7], y: 6.8, r: 1.6, period: 9, late: 0 }, { from: [24.2, -58.6], to: [29.4, -61.4], y: 4.5, r: 1.35, period: 7, late: 0, waits: true }],
+  drifts: [{ from: [-4.56, -21.36], to: [-8.68, -23.49], y: 1.15, r: 1.35, period: 7, late: 0 }, { from: [18.93, -16.61], to: [23.18, -18.42], y: 1.1, r: 1.15, period: 5.4, late: 2 }, { from: [8.42, -78.69], to: [-0.5, -81.7], y: 6.8, r: 1.6, period: 9, late: 0 }, { from: [23.92, -58.58], to: [29.57, -61.5], y: 4.5, r: 1.35, period: 7, late: 0, waits: true }],
   trees: [[-2.6, -1.4, 1], [2.9, 0.6, 0.8], [12.4, -12.6, 1.1], [13.4, -8.4, 0.8], [-1.6, -21.8, 0.9], [-19, -27.6, 1.15], [-17.4, -22.4, 0.95], [-12, -28.6, 0.9], [25.2, -21.6, 0.8], [-14.4, -44.6, 1.1], [-5.4, -44.4, 1.2], [-12.6, -46.4, 0.9],
     [3, -51.2, 0.9], [19.6, -60.6, 1.2], [11.6, -60, 0.9], [20.6, -53.6, 0.8], [-3.4, -70.4, 1.25], [5.6, -70.8, 0.9], [-4.4, -61.6, 0.85], [21.4, -79.6, 1.2], [13, -80.4, 0.9], [22.4, -73.4, 0.85], [-9, -84.6, 0.9], [-3, -84.8, 0.8], [-8.2, -114, 1], [-16.2, -71.2, 1], [35.8, -64.6, 0.9]],
   /** Onde se bate para o nó de raiz ceder, e o que há em cada arca de cima. */
@@ -48,6 +48,8 @@ export const ORCHARD = {
 
 /** Quanto da beira ainda segura quem ia cair, em metros, e a margem em que não se pisa. */
 const LEDGE = 0.6, RIM = 0.16;
+/** Encostada, a pedra se passa andando: a que distância da ponta ela já conta como encostada, quanto o passo alcança além dela, e a meia largura da passagem. */
+const DOCK = { near: 0.05, step: 0.5, half: 0.75 } as const;
 /** Raio de uma ilha numa direção: a beira é mordida, e não um círculo. */
 export const edgeOf = (isle: { readonly r: number; readonly at: readonly [number, number] }, a: number): number => isle.r * (1 + 0.05 * Math.sin(a * 3 + isle.at[0]) + 0.035 * Math.sin(a * 5 + isle.at[1]) + 0.02 * Math.sin(a * 9));
 
@@ -79,6 +81,8 @@ export class Isles {
   private seen: { u: number; v: number } | null = null;
   /** Onde cada pedra está, e quanto andou no último passo. */
   readonly drifts = (ORCHARD.drifts as readonly DriftDef[]).map((d) => ({ ...d, u: d.from[0], v: d.from[1], du: 0, dv: 0, k: 0, idle: 0, goal: 0, wait: 0, fresh: true }));
+  /** De cada ponta de cada pedra, para que lado fica a ilha. */
+  private readonly docks: readonly (readonly { readonly at: readonly [number, number]; readonly to: readonly [number, number] }[])[];
   private time = 0;
   constructor() {
     this.camps = ORCHARD.camps.map((c) => ({ id: c.id, ...this.at(c.at[0], c.at[1]), wake: c.wake, foes: c.foes }));
@@ -100,6 +104,15 @@ export class Isles {
       if (!s.gap) return [s];
       const l = Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]), cut = (k: number) => [s.from[0] + (s.to[0] - s.from[0]) * k, s.from[1] + (s.to[1] - s.from[1]) * k] as const, a = 0.5 - s.gap / 2 / l, b = 0.5 + s.gap / 2 / l, rise = (k: number) => s.y0 + (s.y1 - s.y0) * k;
       return [{ from: s.from, to: cut(a), y0: s.y0, y1: rise(a) }, { from: cut(b), to: s.to, y0: rise(b), y1: s.y1 }];
+    });
+    this.docks = this.drifts.map((d) => this.moor(d));
+  }
+  /** O chão parado mais perto de cada ponta: é para lá que se sai da pedra. */
+  private moor(d: DriftDef): { at: readonly [number, number]; to: readonly [number, number] }[] {
+    return [d.from, d.to].map((at) => {
+      let best = { away: Infinity, u: 1, v: 0 };
+      for (let k = 0; k < 72; k++) { const u = Math.cos((k * Math.PI) / 36), v = Math.sin((k * Math.PI) / 36), { away } = this.nearest({ u: at[0] + u * d.r, v: at[1] + v * d.r }, false); if (away < best.away) best = { away, u, v }; }
+      return { at, to: [at[0] + best.u * (d.r + DOCK.step), at[1] + best.v * (d.r + DOCK.step)] as const };
     });
   }
   at(u: number, v: number): Point { return { x: ORCHARD.origin.x + (u + v) * HALF, z: ORCHARD.origin.z + (v - u) * HALF }; }
@@ -180,10 +193,17 @@ export class Isles {
     return d && n.away <= 0 ? { x: (d.du + d.dv) * HALF, z: (d.dv - d.du) * HALF } : { x: 0, z: 0 };
   }
   /** O chão mais perto. `away` é negativo em cima dele. */
-  private nearest({ u, v }: { u: number; v: number }): Near {
+  private nearest({ u, v }: { u: number; v: number }, moving = true): Near {
     let best: Near = { away: Infinity, u, v, y: 0, drift: -1, slab: -1 };
     const disc = (cu: number, cv: number, r: number, y: number, drift: number) => { const d = Math.hypot(u - cu, v - cv), away = d - (r - RIM); if (away < best.away) { const k = d > 1e-6 ? (r - RIM) / d : 0; best = { away, u: cu + (u - cu) * k, v: cv + (v - cv) * k, y, drift, slab: -1 }; } };
-    this.drifts.forEach((d, i) => disc(d.u, d.v, d.r, d.y, i));
+    if (moving) this.drifts.forEach((d, i) => {
+      disc(d.u, d.v, d.r, d.y, i);
+      for (const { at, to } of this.docks[i]!) {
+        if (Math.hypot(d.u - at[0], d.v - at[1]) > DOCK.near) continue;
+        const du = to[0] - d.u, dv = to[1] - d.v, t = Math.min(1, Math.max(0, ((u - d.u) * du + (v - d.v) * dv) / (du * du + dv * dv))), pu = d.u + du * t, pv = d.v + dv * t, l = Math.hypot(u - pu, v - pv), away = l - DOCK.half;
+        if (away < best.away) { const k = l > 1e-6 ? DOCK.half / l : 0; best = { away, u: pu + (u - pu) * k, v: pv + (v - pv) * k, y: d.y, drift: i, slab: -1 }; }
+      }
+    });
     for (const i of ORCHARD.isles) disc(i.at[0], i.at[1], edgeOf(i, Math.atan2(v - i.at[1], u - i.at[0])), i.y, -1);
     for (const s of this.spans) {
       if (s.knot && !this.broken.has(s.knot)) continue;

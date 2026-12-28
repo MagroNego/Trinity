@@ -486,6 +486,7 @@ o tronco segue e se inclina um pouco para dentro. Sem ele, o corpo gira inteiro 
 | `update(dt)` | Avança a animação. `dt` em segundos |
 | `naturalSpeed` | Velocidade em que o clipe de andar não desliza. Boa para a velocidade máxima |
 | `runSpeed` | O mesmo para `run`. Sem corrida, é igual a `naturalSpeed` |
+| `ride(dx, dz)` | O chão andou e levou o corpo, como uma balsa: chame antes de `update`, com quanto ele andou, e quem vai parado em cima não anda no lugar |
 | `reset()` | Volta à pose parada. Use depois de teletransportar |
 | `onStep` | Função chamada na hora em que um pé bate no chão andando, com 0 ou 1 para o pé. Serve para o som do passo cair junto com ele |
 | `addOverlay(clipe, osso, peso?)` | Toca outro clipe só daquele osso para baixo, como o braço que segura a tocha. Devolve um `PoseOverlay`, com `weight` de 0 a 1 |

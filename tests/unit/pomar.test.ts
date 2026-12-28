@@ -55,6 +55,26 @@ describe('o Pomar Suspenso', () => {
     for (let i = 0; i < 60 * 9; i++) { f.update(1 / 60, STILL); const p = where(f), d = pomar.drifts[0]!; expect(Math.hypot(p.u - d.u, p.v - d.v)).toBeLessThan(0.2); }
     expect(f.hero.life).toBe(100);
   });
+  it('com a pedra encostada se sobe e se desce andando, sem investir e sem cair; e em cima dela ninguém conta como quem anda', () => {
+    for (const [i, d] of ORCHARD.drifts.entries()) for (const back of [false, true]) {
+      const w = pomar.drifts[i]!, [start, end] = back ? [d.to, d.from] : [d.from, d.to], dock = pomar['docks'][i]![back ? 1 : 0]!, out = pomar['docks'][i]![back ? 0 : 1]!, f = begin(start[0] + (dock.to[0] - start[0]) * 1.35, start[1] + (dock.to[1] - start[1]) * 1.35), types: string[] = [];
+      pomar.reset();
+      if (back && 'waits' in d) Object.assign(w, { k: 1, goal: 1 });
+      const step = (o: { x: number; z: number }) => { f.foes = []; f.update(1 / 60, o); types.push(...f.events.map((e) => e.type)); }, docked = (p: readonly [number, number]) => Math.hypot(w.u - p[0], w.v - p[1]) < 0.02;
+      for (let n = 0; n < 60 * 12 && !docked(start); n++) step(STILL);
+      for (let n = 0; n < 90 && Math.hypot(where(f).u - w.u, where(f).v - w.v) > 0.35; n++) step(toward(f, w.u, w.v));
+      const on = () => Math.hypot(where(f).u - w.u, where(f).v - w.v);
+      expect(on(), `sobe na ${i}`).toBeLessThan(0.5);
+      for (let n = 0; n < 15; n++) step(STILL); // até ele parar de vez
+      let moved = 0;
+      for (let n = 0; n < 60 * 14 && !docked(end); n++) { const p = { x: f.hero.x, z: f.hero.z }; step(STILL); moved += Math.hypot(f.ridden.x, f.ridden.z); expect(Math.hypot(f.hero.x - p.x - f.ridden.x, f.hero.z - p.z - f.ridden.z)).toBeLessThan(0.02); }
+      expect(moved, `anda na ${i}`).toBeGreaterThan(2);
+      for (let n = 0; n < 90; n++) step(toward(f, end[0] + (out.to[0] - end[0]) * 1.35, end[1] + (out.to[1] - end[1]) * 1.35));
+      expect(on(), `desce da ${i}`).toBeGreaterThan(d.r);
+      expect([pomar.hollow(f.hero.x, f.hero.z), types.includes('despenca'), f.hero.life]).toEqual([false, false, 100]);
+    }
+    pomar.reset();
+  });
   it('do começo se chega a tudo: andando pelas pontes, saltando os vãos e indo nas pedras', () => {
     // Um grafo de ilhas: duas se ligam se há ponte, ou se o vão até a outra, ou até a pedra que anda, cabe numa investida.
     const at = (id: string) => ORCHARD.isles.find((k) => k.id === id)!, reach = DASH.distance - 0.7, near = (p: readonly [number, number], id: string) => Math.hypot(p[0] - at(id).at[0], p[1] - at(id).at[1]) - at(id).r, seen = new Set(['chegada']);

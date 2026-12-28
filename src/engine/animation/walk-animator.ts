@@ -273,6 +273,17 @@ export class WalkAnimator {
     this.started = true;
   }
 
+  /**
+   * O chão andou e levou o corpo: uma balsa, um elevador. Chame antes de `update`, com quanto ele andou. Sem isto, quem vai parado em cima dela
+   * pareceria andar no lugar, e os pés ficariam presos onde a balsa estava.
+   */
+  ride(dx: number, dz: number): void {
+    if (!dx && !dz) return;
+    this.lastPosition.x += dx;
+    this.lastPosition.z += dz;
+    for (const f of this.feet) { f.lock.x += dx; f.lock.z += dz; }
+  }
+
   /** Chame uma vez por quadro, depois de mover o objeto raiz. `dt` em segundos. */
   update(dt: number): void {
     this.root.updateWorldMatrix(true, false);

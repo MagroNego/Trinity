@@ -336,6 +336,8 @@ export class Fight {
   closed = false;
   /** As arenas desta terra que já se calaram. Quem as guarda é a jornada. */
   readonly won = new Set<string>();
+  /** Quanto o chão levou o herói neste passo: ele foi junto, sem andar. */
+  ridden: Spot = { x: 0, z: 0 };
   /** A passagem deste lugar. Numa terra aberta ela fica lá, e a vida em volta segue: os bichos voltam, os grupos esperam. `nova` é até a primeira briga depois dela. */
   passage: 'fechada' | 'nova' | 'aberta' = 'fechada';
   /** Andando solto: nada o prende numa arena, e quem espera pelo caminho pode acordar. */
@@ -420,6 +422,7 @@ export class Fight {
 
   /** Avança `dt` segundos e devolve quanto o mundo andou: num acerto, quase nada por um instante. */
   update(dt: number, orders: Orders): number {
+    this.ridden = { x: 0, z: 0 };
     this.events.length = 0;
     this.clock += dt;
     this.hero.flask = Math.max(0, this.hero.flask - dt);
@@ -679,7 +682,7 @@ export class Fight {
     const act = h.act;
     let dx = 0, dz = 0;
     const ride = act?.kind === 'investida' ? null : land?.carry?.(h.x, h.z);
-    if (ride) { h.x += ride.x; h.z += ride.z; before.x += ride.x; before.z += ride.z; }
+    if (ride) { this.ridden = ride; h.x += ride.x; h.z += ride.z; before.x += ride.x; before.z += ride.z; }
     const { rush } = this, moves = orders.x || orders.z;
     rush.idle = moves ? 0 : rush.idle + dt;
     if ((act && act.kind !== 'investida') || rush.idle > LUMEN.pause || h.life <= 0) rush.on = false;

@@ -33,6 +33,14 @@ describe('a água sente quem passa', () => {
     // Parado, a água vem com a velocidade e o rumo do riacho.
     expect(w.wet[0]!.dx * s.dx + w.wet[0]!.dz * s.dz).toBeGreaterThan(0.2);
   });
+  it('no ar, nascendo ou caído, ele continua na altura do chão dali, e não toca a água', () => {
+    const w = new Waders(), high = { ...land, floor: () => 6.4, wading: () => false } as unknown as typeof land, who = { x: 0, z: 0 }, out = listen();
+    let up = false;
+    for (let i = 0; i < 40; i++) { up = i > 10; w.update(1 / 60, high, [who], out, () => up); expect(w.height(who)).toBe(6.4); }
+    const wet = { x: at.x, z: at.z };
+    for (let i = 0; i < 40; i++) w.update(1 / 60, land, [wet], out, () => true);
+    expect([out.rings.length, out.splashes.length, w.wet.length]).toEqual([0, 0, 0]);
+  });
   it('em terra e em cima da ponte ninguém se molha, e fora de terra aberta não há o que molhar', () => {
     const w = new Waders(), out = listen(), dry = { ...land.at(8, 12) }, bridge = { x: land.bridges[0]!.x, z: land.bridges[0]!.z };
     for (let i = 0; i < 30; i++) w.update(1 / 60, land, [dry, bridge], out);
