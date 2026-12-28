@@ -2,6 +2,9 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.17.1
+- **Música de combate nova.** Guitarra pesada, bateria seca e um piano frio que puxa a melodia, a 105 batidas por minuto. Repete a cada 20 compassos, sem emenda audível.
+
 ## 0.17.0
 - **Cinco chefes do seu tamanho na Torre.** Nos andares pares, antes do guardião, vem um mestre de arma, e cada um luta do jeito da arma dele: Iago da Lança, Berenice das Facas, Jacira do Arco, Damião da Corrente e Otávio do Montante. Eles encadeiam golpes, saem da frente do que veem chegando e mudam da metade da vida em diante.
 - **Aparar corta a sequência inteira.** Vale também para flecha e faca no ar: quem fica de guarda aberta é quem atirou.
