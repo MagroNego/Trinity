@@ -14,10 +14,18 @@ export const clamp = (v: number, lo = 0, hi = 1): number => (v < lo ? lo : v > h
 export const smooth = (a: number, b: number, v: number): number => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** Acaso que se repete: o mesmo lugar dá sempre o mesmo número, de 0 a 1. */
 export const wild = (x: number, y = 0, k = 0): number => { const s = Math.sin(x * 12.9898 + y * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
+/** Os últimos sorteios de `wild` em cantos inteiros: o ruído pede os mesmos quatro muitas vezes seguidas, e o seno é o que pesa nele. */
+const KEPT = 1024, corners = { x: new Float64Array(KEPT).fill(NaN), y: new Float64Array(KEPT), k: new Float64Array(KEPT), v: new Float64Array(KEPT) };
+function corner(x: number, y: number, k: number): number {
+  const at = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(k, 83492791)) & (KEPT - 1);
+  if (corners.x[at] === x && corners.y[at] === y && corners.k[at] === k) return corners.v[at]!;
+  corners.x[at] = x; corners.y[at] = y; corners.k[at] = k;
+  return (corners.v[at] = wild(x, y, k));
+}
 /** Ruído macio, de 0 a 1, em unidades de célula. */
 export function noise(x: number, y: number, k = 0): number {
   const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
-  const p = wild(i, j, k), q = wild(i + 1, j, k), r = wild(i, j + 1, k), s = wild(i + 1, j + 1, k);
+  const p = corner(i, j, k), q = corner(i + 1, j, k), r = corner(i, j + 1, k), s = corner(i + 1, j + 1, k);
   return p + (q - p) * a + (r - p + (p - q - r + s) * a) * b;
 }
 /** Do ralo ao cheio, como a cena faz com os volumes. */
@@ -36,6 +44,10 @@ export class Cells {
   /** Glifo e quatro cores por célula, agora e no que já está na tela. */
   private next = new Uint32Array(0);
   private shown = new Uint32Array(0);
+  /** De que coluna a que coluna há desenho em cada linha, agora e no que está na tela: fora disso as duas estão vazias, e não há o que comparar. */
+  private live = { from: new Int32Array(0), to: new Int32Array(0) };
+  private last = { from: new Int32Array(0), to: new Int32Array(0) };
+  private seen = true;
 
   constructor(atlas: Pick<GlyphAtlas, 'cellWidth' | 'cellHeight' | 'bitmaps'>, className: string) {
     this.use(atlas);
@@ -60,17 +72,31 @@ export class Cells {
     this.image = this.ctx.createImageData(canvas.width, canvas.height);
     this.next = new Uint32Array(this.cols * this.rows * 3);
     this.shown = new Uint32Array(this.next.length);
+    const none = () => ({ from: new Int32Array(this.rows).fill(this.cols), to: new Int32Array(this.rows).fill(-1) });
+    this.live = none();
+    this.last = none();
   }
-  clear(): void { this.next.fill(0); }
+  clear(): void {
+    const { live: { from, to }, next, cols } = this;
+    for (let y = 0; y < from.length; y++) {
+      if (to[y]! < 0) continue;
+      next.fill(0, (y * cols + from[y]!) * 3, (y * cols + to[y]! + 1) * 3);
+      from[y] = cols;
+      to[y] = -1;
+    }
+  }
+  private touch(x: number, y: number): void { const { from, to } = this.live; if (x < from[y]!) from[y] = x; if (x > to[y]!) to[y] = x; }
 
   /** Tom do fundo da célula. */
   tone(x: number, y: number, c: Rgb, a: number): void {
     if (x < 0 || y < 0 || x >= this.cols || y >= this.rows) return;
+    this.touch(x, y);
     this.next[(y * this.cols + x) * 3 + 2] = ((byte(c[0]) << 24) | (byte(c[1]) << 16) | (byte(c[2]) << 8) | byte(a)) >>> 0;
   }
   /** Caractere da célula, por cima do tom que já estiver lá. */
   ink(x: number, y: number, ch: string | number, c: Rgb, a = 1): void {
     if (x < 0 || y < 0 || x >= this.cols || y >= this.rows) return;
+    this.touch(x, y);
     const i = (y * this.cols + x) * 3;
     this.next[i] = typeof ch === 'number' ? ch : glyph(ch);
     this.next[i + 1] = ((byte(c[0]) << 24) | (byte(c[1]) << 16) | (byte(c[2]) << 8) | byte(a)) >>> 0;
@@ -78,10 +104,11 @@ export class Cells {
 
   /** Leva à tela o que mudou desde a última vez, em faixas: duas mudanças em cantos opostos não custam a tela inteira. */
   flush(): void {
-    const { cols, rows, w, h, next, shown, bits, image } = this, { data, width } = image;
+    const { cols, rows, w, h, next, shown, bits, image, live, last } = this, { data, width } = image;
     let x0 = cols, x1 = -1, y0 = rows, y1 = -1;
     const push = () => { if (x1 >= 0) this.ctx.putImageData(image, 0, 0, x0 * w, y0 * h, (x1 - x0 + 1) * w, (y1 - y0 + 1) * h); x0 = cols; x1 = -1; y0 = rows; y1 = -1; };
-    for (let y = 0, i = 0; y < rows; y++) { if (y > y1 + 1) push(); for (let x = 0; x < cols; x++, i += 3) {
+    let any = false;
+    for (let y = 0; y < rows; y++) { if (y > y1 + 1) push(); const first = Math.min(live.from[y]!, last.from[y]!), end = Math.max(live.to[y]!, last.to[y]!); last.from[y] = live.from[y]!; last.to[y] = live.to[y]!; any ||= live.to[y]! >= 0; for (let x = first, i = (y * cols + first) * 3; x <= end; x++, i += 3) {
       const g = next[i]!, ink = next[i + 1]!, tone = next[i + 2]!;
       if (g === shown[i] && ink === shown[i + 1] && tone === shown[i + 2]) continue;
       shown[i] = g; shown[i + 1] = ink; shown[i + 2] = tone;
@@ -101,6 +128,8 @@ export class Cells {
       }
     } }
     push();
+    // Folha vazia sai da frente do jogo: transparente ou não, a placa a sobreporia inteira em todo quadro.
+    if (any !== this.seen) { this.seen = any; this.canvas.style.display = any ? '' : 'none'; }
   }
 }
 

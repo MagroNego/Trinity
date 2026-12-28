@@ -287,34 +287,51 @@ export class Hud {
     Object.assign(this.chain.style, { left: `${((cols - 30) * w) / r}px`, top: `${((Math.round(rows * 0.36) + 5.8) * h) / r}px`, width: `${(23 * w) / r}px` });
   }
   /** A parte em células: a chama do luar, a luz da vida que sai dela, os sinais e a lança da valquíria. Anda no passo da interface, e não no da cena. */
-  paint(time: number, over: (c: Cells) => void = () => {}): void {
-    const { plate, life, foe, moon, tale, big, cry } = this, { cells: c } = plate, { cols, rows } = c, { u, width, height } = this.size;
-    c.clear();
-    if (tale.seen > 0) plate.words(String(tale.n), cols - 9, Math.round(rows * 0.36), 1, tale.beat, tale.seen);
-    if (big.alpha > 0) plate.words(big.text, cols / 2, Math.round(rows * 0.17), 0.5, 0, big.alpha, big.t / 0.5);
-    plate.spread();
-    const { sheet: m, signs, quiet } = this, { flame: f, guard, blade, row } = PANEL, low = life.now < 0.3 && life.now > 0 ? 0.5 + 0.5 * Math.sin(time * 8) : 0, dim = 1 - (1 - QUIET.left) * quiet.k;
-    m.clear();
-    if (this.tuning) { flame(m, 8 * u, height - 3.2 * u, 13.6 * u, 3.3 * u, moon, time); this.ruler(m, u, height, moon, time); }
-    else {
-      flame(m, f.x * u, height - f.foot * u, f.tall * u, f.wide * u, moon, time, this.breath);
-      this.notch(m, u, height, moon, time);
-      emberBlade(m, this.cold, blade.x * u, height - blade.up * u, u, life.now, life.ghost, low, time);
-      stamp(m, signs.guard(guard.wide * u, guard.tall * u), guard.x * u, height - guard.up * u, { night: 0 });
-      for (const p of this.powers) stamp(m, p.id === 'frasco' ? signs.thing('luar', row.side * u) : signs.power(p.id, row.side * u), (seat(p.id) + 0.35 * p.deny * Math.sin(time * 60)) * u, height - row.up * u, { share: p.share, poor: p.poor, flash: p.flash, alpha: dim });
-      this.quicks.forEach((q, k) => { if (q.id) stamp(m, signs.thing(q.id, row.side * u), quickSeat(k as 0 | 1) * u, height - row.up * u, { share: q.ready ? 1 : q.share * 0.98, alpha: dim }); });
-      if (tale.seen > 0) this.fuse(m, u, tale.seen);
-    }
-    this.guards(m, time);
-    // O aviso do meio da luta é miúdo e fica acima dela: diz o que houve sem tapar quem luta.
-    if (cry.t < 1) { this.small.words(cry.text, m.cols / 2, Math.round(m.rows * 0.235), 0.5, Math.exp(-cry.t * 6), Math.min(1, (1 - cry.t) * 4), cry.t / 0.18); this.small.spread(); }
-    // Abre do meio para as pontas.
-    if (this.seen > 0) bossBar(m, width / 2, 6.3 * u, 64 * u * (1 - (1 - this.seen) ** 3), 1.9 * u, foe.now, foe.ghost, this.tone, time);
-    // Os cristais dele, embaixo da barra: aceso é o que ainda falta partir.
-    if (this.seen > 0.5) this.gems.forEach((on, i) => { const x = Math.round((width / 2 + (i - (this.gems.length - 1) / 2) * 2.9 * u) / m.w), y = Math.round((8.5 * u) / m.h), pulse = on ? 0.5 + 0.5 * Math.sin(time * 2.4 + i) : 0; for (const [dx, dy, ch] of [[0, -1, '^'], [-1, 0, '<'], [0, 0, on ? '8' : '.'], [1, 0, '>'], [0, 1, 'v']] as const) { m.tone(x + dx, y + dy, on ? mix(NIGHT, ADAMANT, 0.4 + 0.2 * pulse) : NIGHT, 0.85); m.ink(x + dx, y + dy, ch, on ? mix(ADAMANT, PALE, 0.35 * pulse) : mix(NIGHT, PALE, 0.3), this.seen); } });
-    over(c);
-    c.flush();
-    m.flush();
+  paint(time: number, over: (c: Cells) => void = () => {}): void { for (const step of this.steps(time, over)) step(); }
+  /**
+   * A mesma pintura em quatro partes, na ordem. Numa tela rápida cada uma vai num quadro: inteira, ela custa mais do que sobra de um, e um quadro em cada
+   * cinco chegava atrasado. O que se vê só muda na última parte, quando a folha vai à tela.
+   */
+  steps(time: number, over: (c: Cells) => void = () => {}): readonly (() => void)[] {
+    const { plate, life, foe, tale, big, cry, sheet: m, signs, quiet } = this, { cells: c } = plate, { cols, rows } = c, { u, width, height } = this.size, { flame: f, guard, blade, row } = PANEL, tuning = this.tuning;
+    return [
+      () => {
+        c.clear();
+        if (tale.seen > 0) plate.words(String(tale.n), cols - 9, Math.round(rows * 0.36), 1, tale.beat, tale.seen);
+        if (big.alpha > 0) plate.words(big.text, cols / 2, Math.round(rows * 0.17), 0.5, 0, big.alpha, big.t / 0.5);
+        plate.spread();
+        over(c);
+        c.flush();
+      },
+      () => {
+        m.clear();
+        if (tuning) { flame(m, 8 * u, height - 3.2 * u, 13.6 * u, 3.3 * u, this.moon, time); this.ruler(m, u, height, this.moon, time); return; }
+        flame(m, f.x * u, height - f.foot * u, f.tall * u, f.wide * u, this.moon, time, this.breath);
+        this.notch(m, u, height, this.moon, time);
+      },
+      () => {
+        if (tuning) return;
+        const low = life.now < 0.3 && life.now > 0 ? 0.5 + 0.5 * Math.sin(time * 8) : 0;
+        emberBlade(m, this.cold, blade.x * u, height - blade.up * u, u, life.now, life.ghost, low, time);
+        stamp(m, signs.guard(guard.wide * u, guard.tall * u), guard.x * u, height - guard.up * u, { night: 0 });
+      },
+      () => {
+        const dim = 1 - (1 - QUIET.left) * quiet.k;
+        if (!tuning) {
+          for (const p of this.powers) stamp(m, p.id === 'frasco' ? signs.thing('luar', row.side * u) : signs.power(p.id, row.side * u), (seat(p.id) + 0.35 * p.deny * Math.sin(time * 60)) * u, height - row.up * u, { share: p.share, poor: p.poor, flash: p.flash, alpha: dim });
+          this.quicks.forEach((q, k) => { if (q.id) stamp(m, signs.thing(q.id, row.side * u), quickSeat(k as 0 | 1) * u, height - row.up * u, { share: q.ready ? 1 : q.share * 0.98, alpha: dim }); });
+          if (tale.seen > 0) this.fuse(m, u, tale.seen);
+        }
+        this.guards(m, time);
+        // O aviso do meio da luta é miúdo e fica acima dela: diz o que houve sem tapar quem luta.
+        if (cry.t < 1) { this.small.words(cry.text, m.cols / 2, Math.round(m.rows * 0.235), 0.5, Math.exp(-cry.t * 6), Math.min(1, (1 - cry.t) * 4), cry.t / 0.18); this.small.spread(); }
+        // Abre do meio para as pontas.
+        if (this.seen > 0) bossBar(m, width / 2, 6.3 * u, 64 * u * (1 - (1 - this.seen) ** 3), 1.9 * u, foe.now, foe.ghost, this.tone, time);
+        // Os cristais dele, embaixo da barra: aceso é o que ainda falta partir.
+        if (this.seen > 0.5) this.gems.forEach((on, i) => { const x = Math.round((width / 2 + (i - (this.gems.length - 1) / 2) * 2.9 * u) / m.w), y = Math.round((8.5 * u) / m.h), pulse = on ? 0.5 + 0.5 * Math.sin(time * 2.4 + i) : 0; for (const [dx, dy, ch] of [[0, -1, '^'], [-1, 0, '<'], [0, 0, on ? '8' : '.'], [1, 0, '>'], [0, 1, 'v']] as const) { m.tone(x + dx, y + dy, on ? mix(NIGHT, ADAMANT, 0.4 + 0.2 * pulse) : NIGHT, 0.85); m.ink(x + dx, y + dy, ch, on ? mix(ADAMANT, PALE, 0.35 * pulse) : mix(NIGHT, PALE, 0.3), this.seen); } });
+        m.flush();
+      },
+    ];
   }
   /** O pavio da sequência: quanto ainda se pode esperar até o próximo acerto. */
   private streak = 0;

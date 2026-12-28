@@ -515,7 +515,7 @@ async function start(): Promise<Game> {
   /** Se quem ataca é mais bicho do que gente: a música da luta é outra. */
   const wild = () => { let beasts = 0, all = 0; for (const f of fight.foes) if (f.state !== 'morto' && !calm(f)) { all++; if (isBeast(f.kind)) beasts++; } return beasts * 2 > all; };
   // Quadros gerados: um de verdade, um gerado. `stride` é quanto tempo o último de verdade andou.
-  let stride = 0, due = false;
+  let stride = 0, due = false, strokes: (() => void)[] = [];
   /** Quanto o jogo leva por quadro, fora o desenho. */
   const own = new SampleRing();
   const loop = (now: number) => {
@@ -556,8 +556,12 @@ async function start(): Promise<Game> {
       const near = (f: { x: number; z: number }) => Math.hypot(f.x - fight.hero.x, f.z - fight.hero.z);
       hud.foes = fight.foes.filter((f) => f !== fight.lord && f.state !== 'morto' && f.state !== 'nasce' && !calm(f)).sort((a, b) => near(a) - near(b)).slice(0, 14).map((f) => { const [x, y] = game.spot(f, f.y + tallOf(f.kind) + 0.22); return { id: f.id, x, y, life: Math.min(1, Math.max(0, f.life / f.most)), k: Math.min(1, f.posture / fight.holds(f)), open: f.open > PARRY.daze, hunt: f.hunt > 0, big: f.kind === 'bruto' || f.kind === 'urso-veio' }; });
       hud.drift(game.spot, part, spoils.room.boxes);
-      if (playing && (!menu.now || menu.now === 'lanterna') && !map.open) hud.paint(skin.time, (c) => spoils.paint(c, game.flame()));
+      // O que sobrou da pintura anterior termina antes de começar outra.
+      for (const step of strokes) step();
+      strokes = playing && (!menu.now || menu.now === 'lanterna') && !map.open ? [...hud.steps(skin.time, (c) => spoils.paint(c, game.flame()))] : [];
     }
+    // Numa tela rápida, uma parte do painel por quadro. Numa lenta, não há quadros para esperar: vai toda de uma vez.
+    for (let n = dt < 1 / 90 ? 1 : strokes.length; n > 0 && strokes.length; n--) strokes.shift()!();
     hud.root.classList.toggle('fora', !playing || (!!menu.now && menu.now !== 'lanterna') || map.open || cinema.wide);
     const covered = !playing || !!menu.now || map.open || box.open;
     if (covered) voice.wait();
