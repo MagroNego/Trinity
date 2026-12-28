@@ -74,7 +74,7 @@ export class ShadowMap {
   private readonly camera = new OrthographicCamera();
   private readonly target: WebGLRenderTarget;
 
-  constructor(casterLayer: number, size = SHADOW_SIZE) {
+  constructor(casterLayer: number, readonly size = SHADOW_SIZE) {
     const depth = new DepthTexture(size, size, FloatType);
     depth.compareFunction = LessEqualCompare;
     depth.minFilter = depth.magFilter = LinearFilter; // a GPU mistura quatro comparações

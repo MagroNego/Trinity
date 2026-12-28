@@ -79,7 +79,17 @@ interface Drawn { x: number; y: number; step: number; frame: GridFrame; small: G
 /** O que está na tela, em letras, e `next`, a cena já desenhada que ainda não virou letra. */
 interface Held extends Drawn { key: string; of: Record<LayerName, AsciiLayer>; next: Drawn | null; /** O trabalho do último quadro. */ turn: 'tudo' | 'cena' | 'letras' }
 
-const SAMPLES = { scenery: { x: 5, y: 8 }, /** O mundo na letra fina toma a tela toda: com 24 amostras por letra a imagem era a mesma, e o quadro, um quarto mais caro. */ detail: { x: 3, y: 5 }, character: { x: 4, y: 6 } } as const;
+/**
+ * Quanto trabalho vai em cada letra. `lean` olha a cena menos vezes para escolher o mesmo tipo de letra, do mesmo tamanho: perde um pouco do traço fino, e
+ * a cena, as bordas e a escolha custam perto da metade. É para placa fraca; o tamanho da letra é outra conta, a de `setCell`.
+ */
+export type Effort = 'full' | 'lean';
+/** Amostras da cena por letra em cada grade, em quantos pontos se procura a sombra de canto de cada amostra, quantas faces de sombra de lampião se refazem por quadro e o lado do mapa de sombra do sol. */
+const EFFORT = {
+  // O mundo na letra fina toma a tela toda: com 24 amostras por letra a imagem era a mesma, e o quadro, um quarto mais caro.
+  full: { scenery: { x: 5, y: 8 }, detail: { x: 3, y: 5 }, character: { x: 4, y: 6 }, taps: 16, lamps: Infinity, sun: 2048 },
+  lean: { scenery: { x: 3, y: 5 }, detail: { x: 2, y: 3 }, character: { x: 3, y: 4 }, taps: 6, lamps: 6, sun: 1024 },
+} as const;
 
 /** Alcance da sombra de canto, em unidades de mundo. */
 const REACH = { scenery: 0.34, detail: 0.13, character: 0.13 } as const;
@@ -162,6 +172,15 @@ export class AsciiEngine {
    * `render`, `interpose`, `render`… Enquanto está ligado, não há revezamento: cada quadro de verdade é inteiro.
    */
   generate = false;
+  /** Ver `Effort`. Trocar no meio do jogo monta as grades outra vez: `prepareCell` depois da troca evita o tranco. */
+  get effort(): Effort { return this.work; }
+  set effort(to: Effort) {
+    if (to === this.work) return;
+    this.work = to;
+    const { cellWidth: width, cellHeight: height } = this.layers.scenery.options;
+    this.setCell({ width, height });
+  }
+  private work: Effort = 'full';
   /** @internal Onde cada grade caiu no último quadro. */
   frames!: Record<LayerName, GridFrame>;
 
@@ -251,10 +270,11 @@ export class AsciiEngine {
     }
     // Só troca a grade que mudou: a letra do personagem não pode custar o histórico do mundo.
     const { scenery } = this.layers ?? {}, half = { width: w / CHARACTER_RATIO, height: h / CHARACTER_RATIO };
-    if (scenery?.options.cellWidth !== w || scenery.options.cellHeight !== h) { if (this.rainLayer) this.shelve('rain', this.rainLayer); this.rainLayer = null; }
+    const same = (l: AsciiLayer, size: CellSize) => l.options.cellWidth === size.width && l.options.cellHeight === size.height && l.options.effort === this.work;
+    if (!scenery || !same(scenery, cell)) { if (this.rainLayer) this.shelve('rain', this.rainLayer); this.rainLayer = null; }
     const fit = (name: LayerName, size: CellSize) => {
       const l = this.layers?.[name];
-      if (l?.options.cellWidth === size.width && l.options.cellHeight === size.height) return l;
+      if (l && same(l, size)) return l;
       if (l) this.shelve(name, l);
       return this.grid(name, size);
     };
@@ -267,16 +287,17 @@ export class AsciiEngine {
    */
   private readonly shelf = new Map<string, AsciiLayer>();
   private shelve(name: LayerName | 'rain', layer: AsciiLayer): void {
-    const key = `${name}:${layer.options.cellWidth}x${layer.options.cellHeight}`;
+    const key = this.shelfKey(name, { width: layer.options.cellWidth, height: layer.options.cellHeight }, layer.options.effort);
     layer.rest();
     this.shelf.get(key)?.dispose();
     this.shelf.set(key, layer);
   }
+  private shelfKey(name: string, { width, height }: CellSize, effort: Effort = this.work): string { return `${name}:${width}x${height}:${effort}`; }
   private grid(name: LayerName | 'rain', { width, height }: CellSize): AsciiLayer {
-    const key = `${name}:${width}x${height}`, ready = this.shelf.get(key), world = name === 'rain' ? 'scenery' : name;
+    const key = this.shelfKey(name, { width, height }), work = EFFORT[this.work], ready = this.shelf.get(key), world = name === 'rain' ? 'scenery' : name;
     this.shelf.delete(key);
     return ready ?? new AsciiLayer({
-      cellWidth: width, cellHeight: height, samplesX: SAMPLES[world].x, samplesY: SAMPLES[world].y, weight: world === 'scenery' ? this.weight.scenery : this.weight.character,
+      cellWidth: width, cellHeight: height, samplesX: work[world].x, samplesY: work[world].y, taps: work.taps, effort: this.work, weight: world === 'scenery' ? this.weight.scenery : this.weight.character,
       threeLayer: name === 'rain' ? 0 : THREE_LAYER[world], depthThreshold: world === 'scenery' ? 0.14 : 0.06,
     });
   }
@@ -285,7 +306,7 @@ export class AsciiEngine {
     const half = { width: cell.width / CHARACTER_RATIO, height: cell.height / CHARACTER_RATIO };
     for (const [name, size] of [['scenery', cell], ['detail', half], ['character', character ?? half]] as const) {
       const now = this.layers[name].options;
-      if ((now.cellWidth === size.width && now.cellHeight === size.height) || this.shelf.has(`${name}:${size.width}x${size.height}`)) continue;
+      if ((now.cellWidth === size.width && now.cellHeight === size.height) || this.shelf.has(this.shelfKey(name, size))) continue;
       const l = this.grid(name, size);
       l.compile(this.renderer);
       this.shelve(name, l);
@@ -728,11 +749,14 @@ export class AsciiEngine {
     const lamps = u.uPointShadow.value.map((reach, i) => (i < u.uPointCount.value && reach > 0 ? { position: u.uPointPosition.value[i]!, distance: reach } : null));
     if (lamps.some(Boolean)) {
       this.pointShadows ??= new PointShadows(CASTERS, MAX_POINT);
+      this.pointShadows.budget = EFFORT[this.work].lamps;
       this.pointShadows.render(this.renderer, this.casting, lamps, this.casters);
       u.tPointShadow.value = this.pointShadows.texture;
     }
     if (index < 0) return;
-    this.shadow ??= new ShadowMap(CASTERS);
+    const { sun } = EFFORT[this.work];
+    if (this.shadow && this.shadow.size !== sun) { this.shadow.dispose(); this.shadow = null; }
+    this.shadow ??= new ShadowMap(CASTERS, sun);
     this.shadow.render(this.renderer, this.casting, u.uDirDirection.value[index]!, this.camera.view(this.width, this.height));
     u.tShadow.value = this.shadow.texture;
     u.uShadowMatrix.value.copy(this.shadow.matrix);

@@ -11,9 +11,10 @@ import { ID_GLSL } from './ids';
  * Só o lado da frente é marcado; por isso o traço tem uma amostra de espessura e a cor
  * do objeto dono da borda.
  */
-const FRAGMENT = /* glsl */ `
+const fragment = (taps: number) => /* glsl */ `
 precision highp float;
 precision highp int;
+#define TAPS ${taps}
 layout(location = 0) out vec4 oEdge;
 uniform sampler2D tNormalDepth;
 uniform sampler2D tId;
@@ -43,8 +44,8 @@ float shade(ivec2 p, vec4 me) {
   // Giro fixo por lugar na célula: a célula inteira soma direções variadas e nada treme com a câmera.
   ivec2 c = p % uCellSamples;
   float turn = float((c.x * 3 + c.y * 5) & 7) * 0.7854, sum = 0.0;
-  for (int i = 0; i < 16; i++) {
-    float r = sqrt((float(i) + 0.5) / 16.0), a = float(i) * 2.39996 + turn;
+  for (int i = 0; i < TAPS; i++) {
+    float r = sqrt((float(i) + 0.5) / float(TAPS)), a = float(i) * 2.39996 + turn;
     vec2 d = r * uReach * vec2(cos(a), sin(a));
     vec4 other = fetchAt(p + ivec2(round(d / uSampleWorld)));
     if (other.w <= 0.0) continue;
@@ -53,7 +54,7 @@ float shade(ivec2 p, vec4 me) {
     float halo = smoothstep(0.7, 1.6, far / uReach);
     sum += above * mix(1.0 - 0.4 * far / uReach, 0.9 * (1.0 - r), halo);
   }
-  return clamp(sum / 16.0 * 2.6, 0.0, 1.0);
+  return clamp(sum / float(TAPS) * 2.6, 0.0, 1.0);
 }
 
 void main() {
@@ -95,8 +96,9 @@ void main() {
   }
 }`;
 
-export function createEdgePass() {
-  return new FullscreenPass('ascii:edge', FRAGMENT, {
+/** `taps`: em quantos pontos em volta de cada amostra se procura quem a encosta. */
+export function createEdgePass(taps = 16) {
+  return new FullscreenPass('ascii:edge', fragment(taps), {
     tNormalDepth: { value: null as Texture | null },
     tId: { value: null as Texture | null },
     uSampleWorld: { value: new Vector2() },

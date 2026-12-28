@@ -15,6 +15,10 @@ export interface LayerOptions {
   /** Camada do Three.js (Object3D.layers) desenhada aqui. */
   threeLayer: number;
   depthThreshold: number;
+  /** Leituras da sombra de canto, por amostra; ver edge-pass.ts. */
+  taps?: number;
+  /** Com que esforço ela foi montada; ver `Effort` na engine. */
+  effort?: 'full' | 'lean';
 }
 
 /** Sombra de canto (0..1, e o alcance em unidades) e o quanto o fundo se apaga e puxa para `air` além do foco. */
@@ -48,7 +52,7 @@ export class AsciiLayer {
   readonly gbuffer = new GBuffer();
   private readonly edges: WebGLRenderTarget;
   private cells: [WebGLRenderTarget, WebGLRenderTarget];
-  private readonly edgePass = createEdgePass();
+  private readonly edgePass;
   private readonly selectPass;
   /** Tabela de materiais da última passada; ver `MaterialLibrary.toTexture`. */
   materialTexture: DataTexture | null = null;
@@ -64,6 +68,7 @@ export class AsciiLayer {
   constructor(readonly options: LayerOptions) {
     this.atlas = GlyphAtlas.of(options);
     this.selectPass = createSelectPass(this.atlas);
+    this.edgePass = createEdgePass(options.taps);
     this.edges = new WebGLRenderTarget(1, 1, {
       type: UnsignedByteType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false,
     });

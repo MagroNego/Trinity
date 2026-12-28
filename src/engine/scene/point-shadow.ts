@@ -40,6 +40,14 @@ export class PointShadows {
   private readonly sphere = new Sphere();
   /** O que estava em cada face de cada luz da última vez que ela foi desenhada. */
   private readonly drawn: (number[] | null)[][];
+  /** A luz de cada linha, da última vez, e de que luz sai a próxima vez de quem espera; ver `budget`. */
+  private readonly holder: string[] = [];
+  private turn = 0;
+  /**
+   * Quantas faces, no máximo, são refeitas por quadro só porque alguém se mexeu nelas. As outras esperam a vez, em rodízio, e enquanto isso mostram a
+   * sombra de um ou dois quadros atrás. Luz que acabou de chegar não espera: o mapa dela ainda é de outra.
+   */
+  budget = Infinity;
   /** Quantas luzes foram redesenhadas no último quadro, e quantas faces ao todo. */
   redrawn = 0;
   redrawnFaces = 0;
@@ -60,7 +68,7 @@ export class PointShadows {
   get texture() { return this.target.depthTexture; }
 
   /** Esquece os mapas: o próximo quadro redesenha todos. */
-  invalidate(): void { for (const faces of this.drawn) faces.fill(null); }
+  invalidate(): void { for (const faces of this.drawn) faces.fill(null); this.holder.length = 0; }
 
   /** Tudo de que cada face depende; null quando algo nela se deforma e o mapa não pode ser guardado. */
   private contents(light: PointCaster, casters: readonly Mesh[]): (number[] | null)[] {
@@ -88,11 +96,20 @@ export class PointShadows {
   render(renderer: WebGLRenderer, scenes: readonly Scene[], lights: readonly (PointCaster | null)[], casters: readonly Mesh[]): void {
     const { target, camera, size } = this;
     this.redrawn = this.redrawnFaces = 0;
-    lights.forEach((light, row) => {
-      if (!light) return;
+    let left = this.budget;
+    const first = this.turn % lights.length;
+    let next = -1;
+    for (let k = 0; k < lights.length; k++) {
+      const row = (first + k) % lights.length, light = lights[row];
+      if (!light) continue;
       const now = this.contents(light, casters), before = this.drawn[row]!;
       const stale = now.map((n, i) => { const b = before[i]; return !(n && b && n.length === b.length && n.every((v, k) => v === b[k])); });
-      if (!stale.includes(true)) return;
+      if (!stale.includes(true)) continue;
+      const holder = `${light.position.x},${light.position.y},${light.position.z},${light.distance}`, count = stale.filter(Boolean).length;
+      // A primeira da vez sempre passa, mesmo que sozinha estoure a conta: senão ela esperaria para sempre.
+      if (this.holder[row] === holder && left < count && left < this.budget) { if (next < 0) next = row; continue; }
+      this.holder[row] = holder;
+      left -= count;
       this.drawn[row] = now;
       this.redrawn++;
       camera.far = shadowReach(light.distance);
@@ -109,7 +126,8 @@ export class PointShadows {
         renderer.clear(true, true, false);
         for (const scene of scenes) if (scene.children.length) renderer.render(scene, camera);
       });
-    });
+    }
+    this.turn = next < 0 ? 0 : next;
   }
 
   dispose(): void { this.target.dispose(); this.target.depthTexture?.dispose(); }
