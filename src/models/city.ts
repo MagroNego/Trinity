@@ -30,6 +30,7 @@ export const CITY_MATERIALS: Record<string, AsciiMaterialDef> = {
   // Luz de gás: amarela, com o miolo quase branco.
   'vidro-gas': { glyphs: '.:=o08', color: '#ffc45a', core: '#fff6cf', ink: [0.5, 1], fill: 0.7, variety: 0.2, contour: 0, crease: 0, glow: 1.5 },
   mostrador: { glyphs: '.:=o0', color: '#ffe6ae', core: '#fffbe6', ink: [0.3, 0.9], fill: 0.66, variety: 0, contour: 0, crease: 0, glow: 1.1 },
+  lona: { glyphs: '.:=+xo', color: '#a89a80', ink: [0.1, 0.9], gamma: 1.3, fill: 0.5, shade: 1, variety: 0.4, contour: 0.8, crease: 0.4, detail: { size: [0.5, 0.7, 0.5], strength: 0.5 } },
   // O chão: pedra miúda e gasta na rua, laje clara na calçada.
   'calcada-cidade': stone('#77717a', [0.46, 0.36], '#5a5561', 0.46), passeio: stone('#a89e92', [1.3, 0.92], '#8d8379', 0.36), 'praca-cidade': stone('#b0a08c', [0.98, 0.98], '#8f7f70', 0.5), jardim: { glyphs: `.,'\`:;"^vy*`, color: '#6f8a56', ink: [0.06, 0.8], gamma: 2.6, fill: 0.34, shade: 1, variety: 2, contour: 0, pattern: { kind: 'tufts', size: [0.36, 0.25], strength: 0.95, relief: 0.3, grain: 0.85, tint: '#8a8a48' } },
   sebe: { glyphs: '@&%8#S$oxc*v"~+^:;', color: '#5d8a5a', ink: [0.1, 0.86], variety: 1, fill: 0.4, crease: 0, pattern: { kind: 'cells', size: [0.3, 0.26], strength: 0.75, relief: 0.8, grain: 0.5, tint: '#3f6a50' } },
@@ -475,4 +476,37 @@ export function steam(vents: readonly (readonly [x: number, y: number, z: number
     }
   });
   return new LooseGlyphs({ glyphs: '.oO0~o', colors: ['#d8cbbb', '#f1e8da', '#b5aaa6'], size: [1.1, 3.2], turn: 0.5, glow: 0.8, tint: 0.4, plate: 0, full: 90, count, steps: STEPS, period: 5.2, own, paths });
+}
+
+// ------------------------------------------------------------------------------------------------------------------------------ o cerco
+
+/** Barraca de campanha, rasgada de um lado, com a boca aberta para +z. */
+export function tent(seed: number): Group {
+  const k = new Kit(), W = 1.35, D = 2.5, H = 1.9 + 0.2 * wild(seed);
+  k.face('lona', [v(-W, 0, 0), v(0, H, 0), v(0, H, -D), v(-W, 0, -D)]);
+  k.face('lona', [v(W, 0, -D), v(0, H, -D), v(0, H, 0), v(W, 0, 0)]);
+  k.face('lona', [v(W, 0, -D), v(-W, 0, -D), v(0, H, -D)]);
+  k.face('escuro', [v(-W * 0.95, 0.01, -0.3), v(W * 0.95, 0.01, -0.3), v(0, H * 0.95, -0.3)]);
+  // As duas abas da frente: uma presa para trás, a outra caída.
+  k.face('lona', [v(-W, 0, 0.02), v(-W * 0.42, 0, 0.16), v(-0.02, H, 0.02)]);
+  k.face('lona', [v(W * 0.72, 0, 0.1), v(W, 0, 0.02), v(0.02, H, 0.02)]);
+  for (const z of [0.03, -D]) k.box('viga', -0.04, 0, z - 0.04, 0.04, H + 0.22, z + 0.04);
+  k.box('viga', -0.035, H - 0.03, -D, 0.035, H + 0.04, 0.05);
+  return new Group().add(...k.build());
+}
+/** Estandarte de haste comprida, com o pano em tiras. */
+export function banner(seed: number): Group {
+  const k = new Kit();
+  k.box('viga', -0.045, 0, -0.045, 0.045, 3.5, 0.045);
+  k.box('viga', -0.05, 3.12, -0.03, 0.86, 3.2, 0.03);
+  for (let i = 0; i < 4; i++) { const x = 0.06 + i * 0.2, long = 1 + 0.8 * wild(seed * 3 + i); k.face('toldo-vinho', [v(x, 3.14 - long, 0.04), v(x + 0.19, 3.14 - long + 0.14 * (wild(seed + i * 5) - 0.5), 0.06), v(x + 0.19, 3.14, 0), v(x, 3.14, 0)]); }
+  k.taper('ferro-fundido', 0, 0, 3.5, 0.06, 3.82, 0.01);
+  return new Group().add(...k.build());
+}
+/** Cavalete de estacas afiadas, viradas para a cidade. */
+export function stakes(): Group {
+  const k = new Kit();
+  k.box('viga', -1.5, 0.52, -0.06, 1.5, 0.64, 0.06);
+  for (let i = 0; i < 7; i++) { const x = -1.35 + i * 0.45; k.prism('viga', [v(x - 0.05, 0, -0.42), v(x + 0.05, 0, -0.42), v(x + 0.05, 0.08, -0.46), v(x - 0.05, 0.08, -0.46)], [v(x - 0.012, 1.18, 0.62), v(x + 0.012, 1.18, 0.62), v(x + 0.012, 1.2, 0.6), v(x - 0.012, 1.2, 0.6)]); if (i % 2) k.box('viga', x - 0.04, 0, 0.1, x + 0.04, 0.56, 0.18); }
+  return new Group().add(...k.build());
 }

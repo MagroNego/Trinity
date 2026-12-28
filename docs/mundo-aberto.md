@@ -37,6 +37,10 @@ O Trinity passa a ser um jogo de mundo aberto. Este documento separa o que já e
 - **O terceiro dom** fica no Passo: um pedaço de chão onde a neve derrete. Colhido ali, a nevasca para e o céu abre. Com os três, o mapa aponta a Torre.
 - **Cada dom dá uma força**: Outono, vida; Chuva, a lua enche mais depressa; Calor, golpes mais fortes. O mapa lista os que ele carrega.
 - **A água** é transparente, reflete o que está na margem e sente quem passa: anéis, rastro em V, espuma nas pernas e respingo.
+- **Trechos rasos** (`shallows`): vinte e um pontos dos riachos em que se anda por dentro d'água. O pé e o olho usam a mesma conta: onde a água mostra o fundo claro, dá
+  para pisar. Nenhum fica perto de ponte quebrada, que só se passa investindo.
+- **A Cidade do Vapor**, a leste: `src/world/cidade.ts` diz onde fica cada quarteirão, poste, banco e passante; `src/models/city.ts` desenha; `src/game/realms/cidade.ts`
+  monta. As casas do cais são mais baixas que as da avenida, para não a tapar. Iluminam os seis lampiões mais perto de onde se olha; os outros têm só o vidro aceso.
 - **Fogueiras**: sentado numa, o mapa leva a qualquer outra em que ele já sentou. O mapa também diz, em uma frase, o que há para fazer agora.
 - **Vida**: doze bandos de corvos que levantam voo, espantalhos, feno, carroças, nichos com vela, barcos e um segundo moinho, que já estava parado antes.
 - **O tempo muda andando**: a chuva começa na mata e aperta até a vila, sem cortina.

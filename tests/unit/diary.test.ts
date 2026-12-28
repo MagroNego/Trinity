@@ -27,7 +27,7 @@ describe('o diário', () => {
   it('jogando do começo ao fim, todas as páginas abrem e fecham', () => {
     const j = start();
     for (let turn = 0; turn < 40 && j.diary.done.length < PAGES.length; turn++) {
-      for (const who of ['tobias', 'firmina', 'mirela', 'bastiao', 'noa', 'celeste'] as const) if (j.diary.done.includes('sino')) meet(j, who);
+      for (const who of ['tobias', 'firmina', 'mirela', 'bastiao', 'noa', 'celeste', 'quim', 'dalva'] as const) if (j.diary.done.includes('sino')) meet(j, who);
       for (const p of openPages(j)) {
         const { goal: g } = p;
         if ('fell' in g) for (let i = 0; i < g.n; i++) felled(j, g.fell === 'gente' ? 'guerreiro' : g.fell as 'urso', g.at);

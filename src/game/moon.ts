@@ -122,6 +122,13 @@ export const MOON_SAYS = {
     Lua: Eu vi. | [very quietly] I saw it.
     Ele: O que foi?
     Lua: Nada. Limpa o meu vidro, por favor. | [quietly] Nothing. Clean my glass, would you? Please.`),
+  // ------------------------------------------------------------------------------------------------------------------------ a Cidade do Vapor
+  'marco:cidade': lugar(`
+    Lua: Esta é a Cidade do Vapor. Aqui a família ainda está viva. | This is Steam City. The family here is still alive.
+    Ele: Então você não vai pegar a força dela.
+    Lua: Não. De gente viva eu não pego nada. | No. I don't take anything from the living.`),
+  'marco:ponte-ferro': lugar(`Lua: Olha quantos lampiões. Todos acesos. | [softly] Look at all those street lamps. Every one of them lit.`),
+  'marco:cerco': lugar(`Lua: Estes soldados cercaram a cidade para roubar a força dela. Morreram aqui, e o cerco continua. | These soldiers surrounded the city to steal its power. They died out here, and the siege goes on.`),
   // --------------------------------------------------------------------------------------------------------------------------------- o Passo
   'marco:portao-sul': lugar(`Lua: Depois deste portão é só subida e neve. Mas tem uma mulher lavando roupa no meio do caminho. | After this gate it's all uphill, and snow. But there's a woman doing laundry right in our way.`),
   'passo': lugar(`

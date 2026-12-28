@@ -484,9 +484,9 @@ export class Fight {
   }
   /** Dentro do refúgio de uma terra ninguém luta; saindo dele, a estrada volta a ser estrada. */
   private shelter(): void {
-    const { haven } = this.place, rest = this.stage === 'refugio';
-    if (!haven || (!rest && this.stage !== 'caminho') || this.fighting) return;
-    if (distance(this.hero, haven) < haven.r + (rest ? 0.8 : 0) !== rest) { this.enter(rest ? 'caminho' : 'refugio'); if (!rest) this.foes = this.foes.filter((f) => !f.post); }
+    const { havens } = this.place, rest = this.stage === 'refugio';
+    if (!havens || (!rest && this.stage !== 'caminho') || this.fighting) return;
+    if (havens.some((h) => distance(this.hero, h) < h.r + (rest ? 0.8 : 0)) !== rest) { this.enter(rest ? 'caminho' : 'refugio'); if (!rest) this.foes = this.foes.filter((f) => !f.post); }
   }
 
   /** Vai para outro lugar, com vida cheia e do começo do caminho. A lua que ele juntou vai junto. */

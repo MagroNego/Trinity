@@ -69,6 +69,7 @@
  },
  "musicas": {
   "musica-bosque": {"id": "ncow104ewwG7OhQ4u5qq", "a": 5.83, "b": 87.7767, "x": 0.365, "db": -5.2},
+  "musica-cidade": {"id": "38kEMyMhKnuvT3ibjshc", "a": 1.43, "b": 174.7675, "x": 0.415, "db": -4.8},
   "musica-refugio": {"id": "nOAKYqmPzbP0B5HuiPx1", "a": 27.27, "b": 79.1644, "x": 0.405, "db": -6.2},
   "musica-vila": {"id": "w6dXKS1MaNIMsvp6QjAt", "a": 1.35, "b": 69.921, "x": 0.43, "db": -6.1},
   "musica-passo": {"id": "gvSYXo4kgBuMOTHSeSJt", "a": 5.35, "b": 68.4931, "x": 0.395, "db": -5.5},

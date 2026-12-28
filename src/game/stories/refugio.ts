@@ -222,6 +222,27 @@ export const REFUGE_SCENES: readonly Scene[] = [
     Mirela: Eu trabalho com ouro derretido há vinte e seis anos. Não tenho mais nada para queimar nos dedos.
     ...
     Mirela: Aqui está o seu dinheiro. E o amuleto já está na vitrine.`),
+  // A irmã que ficou do outro lado do cerco.
+  ...asked('carta', 'mirela', `
+    Mirela: Você vai para o leste algum dia?
+    Ele: Posso ir. O que tem lá?
+    Mirela: Uma cidade. A Cidade do Vapor. Eu nasci nela.
+    Mirela: Saí para vender numa feira, e naquela semana um exército cercou tudo. Faz trinta anos. A minha irmã ficou lá dentro.
+    Mirela: Eu escrevi uma carta. Você entrega para a Zulmira? A estrada sai da estrada do sul, antes da vila.
+    > E se ela não estiver mais lá?
+      Mirela: Aí você me traz a carta de volta, e eu vendo o papel.
+    > Eu entrego. Quanto você vai me cobrar?
+      Mirela: Nada. Vai logo, antes que eu mude de ideia.`, `
+    Mirela: E então? Você achou a cidade?
+    Ele: Achei. E entreguei a carta. Ela está bem.
+    Ele: Mandou dizer que casou, que ficou viúva e que o jornal vai bem. Nessa ordem.
+    ...
+    Mirela: Ela sempre põe a notícia ruim no meio.
+    > Ela disse que um dia vem.
+      Mirela: Então eu vou guardar o melhor anel. Emprestado, claro.
+    > Você podia ir com o próximo carregamento.
+      Mirela: Trinta anos. Eu nem sei o que se leva para uma irmã depois de trinta anos.
+    Mirela: Obrigada. Toma, e não conta para ninguém que eu dei alguma coisa de graça.`),
   ...asked('gota', 'mirela', `
     Mirela: Um cliente me jurou que, perto da vila, a água da chuva para no pelo dos bichos e não cai mais.
     Ele: É verdade. Eu vi. A gota fica parada no ar.

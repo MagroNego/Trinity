@@ -32,7 +32,7 @@ Ninguém é tratado por "ele" ou "ela" quando é Noa.
 
 ## Em que ordem se conta
 
-Tudo daqui está no jogo. O fio principal fica em `src/game/stories/lua.ts`, e quem só lesse esse arquivo tem de entender a história inteira.
+O fio principal inteiro está no jogo. O fio principal fica em `src/game/stories/lua.ts`, e quem só lesse esse arquivo tem de entender a história inteira.
 
 **A abertura.** Nove vistas da própria terra, contadas pela Lua: o ceifeiro, o outono que não acaba, a chuva, a neve, a torre, a lanterna achada na estrada. Um
 minuto, e se pula. Só no fim se sabe que quem contava era a lanterna.
@@ -58,7 +58,47 @@ ela era a escolhida. "Para mim ela disse que estava escuro."
 **8. A esquina** (`lua:topo`). A cidade está vazia e apagada. "Achei que iam ter deixado uma acesa." Ele escolhe: pô-la no poste, ou levá-la com ele. Cada escolha
 tem o seu fim, e nos dois ela volta ao Refúgio, porque é o que ela sempre faz, e o jogo continua.
 
-*(Planejado: gente no mapa, fora do Refúgio, com pedidos próprios.)*
+## A Cidade do Vapor: uma história à parte
+
+Fica no chão da terra aberta, a leste da estrada do sul, e não no alto da torre. Não depende do fio principal, nem ele dela: dá para fazer antes, depois ou nunca.
+A cidade do topo da torre, a da Lua, continua sendo outra.
+
+**Em uma frase.** Uma mulher de setenta e um anos ferve, com a mão, a água que move uma cidade inteira, e quer dormir uma noite.
+
+**A família.** Os **Ferraz** são a única dinastia viva que ele encontra. A força deles é ferver água encostando a mão. Só uma pessoa a tem por vez; quando morre,
+ela passa na mesma hora para outra da família. Foi em volta dessa mão que a cidade se fez: oito caldeiras, e tudo o mais ligado nelas por cano.
+
+**O cerco.** Há trinta anos um exército cercou a cidade para estar perto quando a dona da força morresse e levar quem ficasse com ela. Morreram do lado de fora,
+no outono que não acaba, e lá fora ninguém termina de morrer. Ninguém entra e ninguém sai desde então. É por isso que no Refúgio não se fala dela.
+
+| Quem | Como fala | O que quer | O que esconde |
+|---|---|---|---|
+| Zulmira, jornaleira | Rápida, transforma tudo em manchete | Uma notícia que preste | Que espera a irmã, a Mirela, há trinta anos |
+| Quim, acendedor de lampiões | Manso, conhece cada poste | Acender os nove da estrada | Que reconheceu a lanterna na hora |
+| Dalva, mecânica | Seca, prática | Uma caldeira que não precise de ninguém | Que já a está construindo |
+| Caetano Ferraz, sobrinho | Educado, fecha portas | Que nada mude | Que a tia está falhando há dois anos |
+| Ofélia Ferraz, dona da força | Calma, faz graça de si mesma | Dormir uma noite inteira | Que foge de madrugada para molhar os pés no rio |
+
+Não há vilão. Caetano mente porque, se souberem lá fora que ela está fraca, vem outro exército, e esse vivo. A pergunta da história é a de quem trabalha: **quem
+cuida de quem segura tudo?** Ele quer voltar a trabalhar, a Lua quer voltar ao posto dela, e Ofélia quer parar.
+
+**Primeiro ato: a cidade que não para.** *(Está no jogo.)* Mirela pede que ele leve uma carta para a irmã. Ele conhece Zulmira, Quim, Dalva e Caetano, abre a
+estrada do cerco, e os nove lampiões acendem. Leva ferro para Dalva e descobre que ela faz uma nona caldeira, a carvão, porque Ofélia está cansada e ninguém diz.
+Quem já sabe o que a Lua é tem mais uma conversa com Quim: ele oferece a ela um poste vazio na ponte.
+
+**Segundo ato: a mulher da escadinha.** *(Proposta.)* De madrugada, na escadinha do cais, uma senhora está com os pés na água e puxa conversa sem dizer quem é.
+"Eu trabalho naquele prédio com o relógio. Faço sempre a mesma coisa." Na segunda noite ele percebe que a água em volta dos pés dela está morna. Ela pergunta à
+Lua se ela poderia levar a força embora. "Posso. Mas aí a cidade para." Ela pensa um pouco e pergunta quanto falta para a caldeira da Dalva.
+
+**Terceiro ato: a noite do teste.** *(Proposta.)* Falta carvão, e o carvão está na Mina das Raízes, do outro lado do cerco. Ele escolta a carroça, segura a estrada, e a
+nona caldeira funciona sozinha uma noite inteira. Ninguém na cidade percebe nada. Ofélia dorme catorze horas. Caetano, que veio brigar, fica sentado do lado da porta
+para ninguém a acordar.
+
+**O fim.** *(Proposta.)* Ela pergunta a ele o que faria: contar para a cidade, ou sair pela porta dos fundos. Nos dois ela para de trabalhar e fica com a força, que um
+dia vai para alguém que não vai precisar dela para nada. Contando, a cidade reclama um dia e no outro faz fila para apertar a mão dela. Sem contar, ela vira a dona
+Lia, do número três do cais, e a cidade inteira finge que não sabe. Depois disso ela está sempre na escadinha, e a água ali é morna.
+
+**O que fica para depois.** Dalva tem uma lança de abrir pedra, com um foguete atrás, que já quebrou o braço dela duas vezes. É por aí que entra a arma nova.
 
 ## Como se escreve
 

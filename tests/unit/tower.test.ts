@@ -10,6 +10,7 @@ import { cardOf, REALMS } from '../../src/game/realms';
 import { layPlace } from '../../src/game/realms/common';
 import { LAYOUT as HAVEN } from '../../src/game/realms/bosque';
 import { arrival, bosqueLand } from '../../src/world/bosque';
+import { CITY_FOLK } from '../../src/world/cidade';
 import { Router } from '../../src/world/route';
 import { ROOM_LAYOUTS } from '../../src/game/realms/salas';
 import { dressing, floorLayout } from '../../src/game/realms/torre';
@@ -90,11 +91,11 @@ describe('torre', () => {
 });
 
 describe('refúgio', () => {
-  const land = layPlace(HAVEN), haven = land.haven!, mine = (id: string) => (FOLK_IDS as readonly string[]).includes(id), place = { ...land, folk: land.folk!.filter((p) => mine(p.id)), start: { ...arrival('refugio') } };
+  const land = layPlace(HAVEN), haven = land.havens![0]!, town = new Set<string>(Object.keys(CITY_FOLK)), mine = (id: string) => (FOLK_IDS as readonly string[]).includes(id) && !town.has(id), place = { ...land, folk: land.folk!.filter((p) => mine(p.id)), start: { ...arrival('refugio') } };
   it('todos os moradores estão lá, ao alcance, e nenhum perto demais do outro', () => {
     // A Irmã Celeste atende dentro da igreja; os outros, na praça.
     const folk = place.folk!, inside = ROOM_LAYOUTS.capela.folk!.map(([id]) => id);
-    expect([...folk.map((p) => p.id), ...inside].sort()).toEqual([...FOLK_IDS].sort());
+    expect([...folk.map((p) => p.id), ...inside].sort()).toEqual(FOLK_IDS.filter((id) => !town.has(id)).sort());
     for (const [i, p] of folk.entries()) {
       expect(Math.hypot(p.x - haven.x, p.z - haven.z), p.id).toBeLessThan(haven.r);
       for (const q of folk.slice(i + 1)) expect(Math.hypot(p.x - q.x, p.z - q.z), `${p.id} e ${q.id}`).toBeGreaterThan(2.4);
@@ -108,6 +109,19 @@ describe('refúgio', () => {
       expect(f.events.filter((e) => e.type === 'conversa'), who.id).toEqual([{ type: 'conversa', id: who.id }]);
       expect(f.foes).toHaveLength(0);
       expect(f.hero.life).toBe(f.might.life);
+    }
+  });
+  it('na cidade é igual: cada um no seu lugar, dentro de onde ninguém luta, e dá para andar até ele e falar', () => {
+    const folk = land.folk!.filter((p) => town.has(p.id)), safe = land.havens![1]!, there = { ...land, folk, start: arrival('cidade') };
+    expect(folk).toHaveLength(town.size);
+    for (const [i, who] of folk.entries()) {
+      expect(Math.hypot(who.x - safe.x, who.z - safe.z), who.id).toBeLessThan(safe.r - 4);
+      for (const q of folk.slice(i + 1)) expect(Math.hypot(who.x - q.x, who.z - q.z), `${who.id} e ${q.id}`).toBeGreaterThan(2.4);
+      const f = new Fight(there.start, 1, there), route = new Router(bosqueLand).find(there.start, who);
+      for (const p of route) for (let k = 0; k < 480 && f.near !== who.id && Math.hypot(p.x - f.hero.x, p.z - f.hero.z) > 0.5; k++) { const h = f.hero, d = Math.hypot(p.x - h.x, p.z - h.z); f.update(STEP, { x: (p.x - h.x) / d, z: (p.z - h.z) / d }); }
+      f.update(STEP, { x: 0, z: 0, talk: true } as Orders);
+      expect(f.events.filter((e) => e.type === 'conversa'), who.id).toEqual([{ type: 'conversa', id: who.id }]);
+      expect(f.foes).toHaveLength(0);
     }
   });
   it('tudo o que existe para comprar tem quem venda, uma vez só', () => {

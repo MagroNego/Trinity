@@ -105,6 +105,12 @@ um modo com o outro, e não para dizer quantos quadros uma placa de verdade faz.
 | Leve | 247 | 256 | 257 | 218 | 183 |
 | PC fraco | 164 | 161 | 161 | 148 | 115 |
 
+A Cidade do Vapor (0.12.0), medida sozinha do mesmo jeito, na praça e na avenida: Cinema 888 e 895, Equilibrado 612 e 642, Leve 292 e 235, PC fraco 175 e 143. No
+processador, com nove passantes e quatro moradores, a praça leva 1,2 ms por quadro, contra 1,1 na mata.
+
+A água nova, em 1600 x 900, antes e depois, na ponte grande, no vau, na vila e com árvore na margem: Equilibrado 374, 353, 430, 357 e 352, 352, 425, 360; Leve 148, 151,
+178, 153 e 149, 154, 170, 153; PC fraco 104, 102, 119, 103 e 96, 104, 114, 100. Por isso ela vale em todos os modos.
+
 Letras do mundo que trocam de um quadro para o outro com ele andando: Cinema 0,14%, Equilibrado 0,21%, Leve 0,19%, PC fraco 0,18%.
 
 O conselho de qual modo cabe na placa (`src/game/advice.ts`) sai do nome dela e do tamanho da tela. É estimativa, ainda sem medida em placa integrada. Ele só

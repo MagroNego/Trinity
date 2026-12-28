@@ -124,8 +124,9 @@ export const BOSQUE: LandDef = {
     { material: 'terra', points: [[81, 274.6, 0.7], [73.6, 281, 0.7], [66.4, 288.4, 0.8], [56, 292, 0.9], [46, 299, 0.8], [52, 308, 0.9], [66, 309.6, 0.8], [72.6, 300, 0.9], [66.4, 288.4, 0.8]] },
     // Para o leste, até a cidade; e da ponte de ferro de volta à vila, pelo sul.
     { material: 'terra', points: [[104, 214, 0.9], [118, 213, 1.1], [136, 210, 1.1], [154, 205, 1.1], [168, 205.6, 1.2], [177, 206, 1.5]] },
-    { material: 'calcada-cidade', points: [[176, 206, 2], [184, 206, 5], [222, 206, 5.4], [262, 206, 5], [270, 206, 2]] },
-    { material: 'calcada-cidade', points: [[222, 206, 4], [222, 220, 4], [222, 234.6, 3]] },
+    { material: 'terra', points: [[168, 205.6, 0.9], [172, 192, 0.9], [177, 178, 0.9], [185, 160, 1], [197, 151, 0.9], [211, 158, 1], [203, 167, 0.9], [185, 160, 0.9]] },
+    { material: 'calcada-cidade', points: [[176, 206, 2], [184, 206, 5], [214, 206.4, 5], [222, 210.2, 5], [230, 206.4, 5], [262, 206, 5], [270, 206, 2]] },
+    { material: 'calcada-cidade', points: [[222, 210.2, 4], [222, 220, 4], [222, 234.6, 3]] },
     { material: 'calcada-cidade', points: [[182, 231, 3.6], [222, 231, 4], [262, 231, 3.6]] },
     { material: 'terra', points: [[222, 242, 1.5], [221, 250, 1.3], [212, 258.6, 1.2], [194, 261, 1.1], [172, 262, 1.1], [150, 268, 1.1], [134, 271.5, 1], [121, 273.4, 0.9]] },
     // A trilha que se perde na mata do sul, para quem procura.
@@ -158,6 +159,7 @@ export const BOSQUE: LandDef = {
     { id: 'coracao', kind: 'ronda', name: 'Coração da Mata', at: [-160, 167.4], clear: 2.4 },
     { id: 'covil', kind: 'ronda', name: 'Covil dos Lobos', at: [-174.6, 81], clear: 2.4 },
     { id: 'eira', kind: 'ronda', name: 'Campo da Colheita', at: [90, 102], clear: 2.4 },
+    { id: 'cerco', kind: 'ronda', name: 'Acampamento do Cerco', at: [198, 158.6], clear: 2.4 },
     { id: 'branco', kind: 'ronda', name: 'Campo Branco', at: [25, 395], clear: 2.4 },
     { id: 'toca', kind: 'ronda', name: 'Toca do Urso Branco', at: [-30, 399], clear: 2.4 },
     { id: 'vigilia', kind: 'ronda', name: 'Cemitério da Vigília', at: [-171, 235], clear: 2.4 },
@@ -185,7 +187,8 @@ export const BOSQUE: LandDef = {
     { id: 'pouso-toca', kind: 'pouso', name: 'Fogueira da Toca', at: [-6, 401.6], clear: 2.6 },
     { id: 'pouso-vigilia', kind: 'pouso', name: 'Fogueira da Vigília', at: [-147, 262], clear: 2.6 },
     { id: 'pouso-cidade', kind: 'pouso', name: 'Fogueira do Parque', at: [232.6, 250], clear: 2.6 },
-    { id: 'pouso-leste', kind: 'pouso', name: 'Fogueira da Estrada do Leste', at: [140.6, 206.4], clear: 2.6 },
+    { id: 'pouso-leste', kind: 'pouso', name: 'Fogueira da Estrada do Leste', at: [146, 210], clear: 2.6 },
+    { id: 'pouso-cerco', kind: 'pouso', name: 'Fogueira do Cerco', at: [175.6, 172], clear: 2.6 },
     { id: 'vila', kind: 'vila', name: 'Vila da Chuva', at: [VILLAGE.at[0], VILLAGE.at[1]], clear: 13 },
     { id: 'cidade', kind: 'vila', name: 'Cidade do Vapor', at: [CITY.at[0], CITY.at[1]], clear: 13 },
     { id: 'portao-sul', kind: 'templo', name: 'Portão do Sul', at: [SOUTH.at[0], SOUTH.at[1]], clear: SOUTH.r + 1.6 },
@@ -264,6 +267,12 @@ export const BOSQUE: LandDef = {
     { at: [56, 292], foes: [['encharcado', 0, 0], ['encharcado', -2.4, 1], ['encharcado', 2.4, 0.8], ['encharcado', -0.8, 2.8], ['encharcado', 1.2, -2.4], ['encharcado', -1.6, -2.2]] },
     { at: [52, 308], foes: [['cervo-chuva', 0, 0], ['cervo-chuva', -2.3, 1], ['cervo-chuva', 2.2, 1.2], ['encharcado', 0, -2.8], ['encharcado', 0.4, 3], ['encharcado', -2.6, -1.6]] },
     { at: [72.6, 300], foes: [['urso-chuva', 0, 0], ['cervo-chuva', -2.6, 1.6], ['cervo-chuva', 2.6, 1.2], ['encharcado', -1.4, -2.6], ['encharcado', 1.6, -2.5]] },
+  ] },
+  // Cercaram a cidade há trinta anos e morreram do lado de fora, no outono que não acaba. O cerco continua.
+  { id: 'cerco', level: [12, 16], every: 16, life: 3.2, harm: 2.15, gain: 1.42, packs: [
+    { at: [185, 160], foes: [['guerreiro', 0, 0], ['guerreiro', -1.9, 0.8], ['lanceiro', 1.8, 0.9], ['guerreiro', -0.8, 2.4], ['lanceiro', 1, 2.5], ['guerreiro', 0.4, -2.1]] },
+    { at: [197, 151], foes: [['bruto', 0, 0], ['lanceiro', -2.2, 1], ['lanceiro', 2.2, 1], ['guerreiro', 0, 2.4], ['guerreiro', -1.4, -1.9]] },
+    { at: [211, 158], foes: [['bruto', -1.5, 0], ['bruto', 1.6, 0.6], ['guerreiro', 0, 2.5], ['lanceiro', -2.7, 2], ['guerreiro', 2.8, -1.2], ['lanceiro', 0.2, -2.5]] },
   ] },
   // O coro canta em roda, em volta da árvore que já dorme. As outras estão de pé, e enquanto ele cantar não caem.
   { id: 'coro', level: [14, 18], every: 20, life: 1.5, harm: 1.05, gain: 1.0, packs: [

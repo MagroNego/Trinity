@@ -2,19 +2,20 @@
  * A gente do refúgio: quem vende, quem ensina e quem guarda a porta da torre. O mesmo humanoide dos outros, sem armadura, cada um com o seu
  * ofício na roupa e nas mãos. Ficam no lugar, respiram, e viram o rosto para quem chega perto.
  */
-import { AnimationMixer, type BufferGeometry, CylinderGeometry, Group, type Object3D, OctahedronGeometry, Quaternion, SphereGeometry, TorusGeometry, Vector3 } from 'three';
+import { AnimationMixer, Group, type Object3D, Quaternion, SphereGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { AsciiMaterialDef } from 'glifo3d';
 import { clipOf, type Model } from './cast';
 import { part } from './lamps';
+import { ball, bare, belt, type Body, both, box, cape, CHEST, cloth, dome, face, beard, gem, H, HIPS, sleeves, stand, torus, tube, up, v } from './folkwear';
 import { arm, choreographer, type Stance } from './moves';
-import { ball, box, dome, dress, type Outfit, type Tailor } from './tailor';
+import { CITY_BODIES, CITY_CLOTHS } from './townsfolk';
+import { dress, type Outfit } from './tailor';
 
-export const FOLK_IDS = ['mirela', 'bastiao', 'noa', 'firmina', 'celeste', 'tobias'] as const;
+export const FOLK_IDS = ['mirela', 'bastiao', 'noa', 'firmina', 'celeste', 'tobias', 'zulmira', 'quim', 'dalva', 'caetano'] as const;
 export type FolkId = (typeof FOLK_IDS)[number];
 
-const cloth = (color: string, glow = 0.06): AsciiMaterialDef => ({ glyphs: '+xX', color, ink: [0.4, 1], variety: 0, crease: 0.35, glow });
 export const FOLK_MATERIALS: Record<string, AsciiMaterialDef> = {
   'gente-pele': { glyphs: '=o0', color: '#e0b592', ink: [0.5, 1], gamma: 0.9, variety: 0, crease: 0.2 },
   'gente-pele-escura': { glyphs: '=o0', color: '#a87452', ink: [0.48, 1], gamma: 0.9, variety: 0, crease: 0.2 },
@@ -26,34 +27,8 @@ export const FOLK_MATERIALS: Record<string, AsciiMaterialDef> = {
   'gente-ouro': { glyphs: '=8', color: '#f3c867', core: '#fff0c0', ink: [0.72, 1], variety: 0, contour: 0, crease: 0, glow: 0.35 },
 };
 
-const up = new Vector3(0, 1, 0), H = 'DEF-head', CHEST = 'DEF-spine003', HIPS = 'DEF-hips';
-const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
-const bare = (g: BufferGeometry) => (g.index ? g.toNonIndexed() : g).deleteAttribute('uv') as BufferGeometry;
-const tube = (top: number, low: number, h: number, sides = 14, open = false) => new CylinderGeometry(top, low, h, sides, 1, open).deleteAttribute('uv') as BufferGeometry;
-const torus = (r: number, thick: number, sides = 20) => new TorusGeometry(r, thick, 5, sides).deleteAttribute('uv') as BufferGeometry;
-const gem = (x: number, y: number, z: number, r: number) => (new OctahedronGeometry(r, 0).deleteAttribute('uv') as BufferGeometry).scale(1, 1.4, 0.8).translate(x, y, z);
-const both = (sew: (s: 1 | -1, side: 'L' | 'R') => void) => { sew(1, 'L'); sew(-1, 'R'); };
-const face = (t: Tailor, brow = 'gente-cabelo') => {
-  t.rigid(H, 'gente-cabelo', box(-0.038, 1.705, 0.112, 0.03, 0.03, 0.02), box(0.038, 1.705, 0.112, 0.03, 0.03, 0.02));
-  t.rigid(H, brow, box(-0.04, 1.737, 0.114, 0.046, 0.012, 0.016), box(0.04, 1.737, 0.114, 0.046, 0.012, 0.016));
-};
-const belt = (t: Tailor, material: string, y = 1.03, width = 0.05) => t.band({ material, center: v(0, y, 0), normal: up, width, lift: 0.022, reach: 0.34 });
-/** Manga larga, do cotovelo ao pulso, com a barra de outra cor. */
-const sleeves = (t: Tailor, wide: number, material: string, trim: string) => both((s, side) => {
-  const a = t.joint(`DEF-forearm${side}`), b = t.joint(`DEF-hand${side}`), long = a.distanceTo(b);
-  t.rigid(`DEF-forearm${side}`, material, tube(wide, 0.06, long, 14, true).rotateZ((-s * Math.PI) / 2).translate((a.x + b.x) / 2, a.y - wide * 0.25, a.z));
-  t.rigid(`DEF-forearm${side}`, trim, torus(wide, 0.012, 18).rotateY(Math.PI / 2).translate(b.x - s * 0.006, a.y - wide * 0.25, a.z));
-});
-const beard = (t: Tailor, material: string, long: number) => t.rigid(H, material, ball(0, 1.625, 0.074, 0.078, 0.052, 0.052), ...Array.from({ length: Math.round(long / 0.06) }, (_, i) => ball(0, 1.585 - i * 0.052, 0.094 + 0.004 * i, 0.062 * (1 - (0.7 * i * 0.06) / long), 0.044, 0.04)));
-
-interface Body { bulk: number; size?: number; skin?: string; /** O que cobre o tronco, os braços, as pernas e os pés. */ chest: string; arms: string; legs: string; feet?: string; wear: (t: Tailor) => void; cape?: Outfit['cape']; /** Onde ficam as mãos, e o gesto que faz de vez em quando. */ pose: Stance; act: Partial<Stance>; holds?: () => Object3D }
-const cape = (cloth_: string, trim: string, length: number, width: number): NonNullable<Outfit['cape']> => ({ cloth: cloth_, trim, length, width, away: 0.07, ragged: 0 });
-/** De pé, pés juntos, queixo um pouco erguido: a câmera olha de cima, e o rosto precisa aparecer. */
-const stand = (grip: Stance['grip'], way: Stance['way'], free: Stance['grip'], more: Partial<Stance> = {}): Stance => ({
-  hips: [0, 0.05, 0.03], turn: [0, 0, 0], bend: [-0.03, 0, 0], look: [-0.3, 0, 0], left: [0.095, 0, 0.03, 0.2], right: [-0.1, 0, -0.01, -0.28], grip, way, edge: [1, 0, 0], free, ...more,
-});
-
 const BODIES: Readonly<Record<FolkId, Body>> = {
+  ...CITY_BODIES,
   // Ourives: vestido comprido, xale claro, coque preso com um alfinete e ouro em tudo.
   mirela: {
     bulk: 0.88, chest: 'gente-vinho', arms: 'gente-vinho', legs: 'gente-vinho',
@@ -170,10 +145,10 @@ const BODIES: Readonly<Record<FolkId, Body>> = {
   },
 };
 
-const outfit = (id: FolkId): Outfit => {
-  const { bulk, skin = 'gente-pele', chest, arms, legs, feet = 'gente-couro', wear, cape: back } = BODIES[id];
+/** A roupa de um corpo destes, pronta para o alfaiate. */
+export const outfitOf = ({ bulk, skin = 'gente-pele', chest, arms, legs, feet = 'gente-couro', wear, cape: back }: Body): Outfit => {
   return {
-    materials: { ...FOLK_MATERIALS, 'vidro-frio': {} as AsciiMaterialDef, 'vidro-quente': {} as AsciiMaterialDef },
+    materials: { ...FOLK_MATERIALS, ...CITY_CLOTHS, 'vidro-frio': {} as AsciiMaterialDef, 'vidro-quente': {} as AsciiMaterialDef },
     garment(bone, x, y) {
       if (/head|neck|hand|f_|thumb/.test(bone)) return skin;
       if (/upper_arm|forearm/.test(bone)) return Math.abs(x) < 0.24 ? chest : arms;
@@ -199,7 +174,7 @@ export function person(model: Model, id: FolkId, x: number, z: number, heading: 
   const [bx, by, bz] = pose.bend!, [hx, hy, hz] = pose.hips!, [gx, gy, gz] = pose.grip, [fx, fy, fz] = pose.free!;
   // Enche o peito: o tronco sobe um pouco e as mãos vão junto.
   const full: Stance = { ...pose, hips: [hx, hy + 0.006, hz], bend: [bx - 0.028, by, bz], grip: [gx, gy + 0.012, gz], free: [fx, fy + 0.012, fz] }, doing: Stance = { ...pose, ...act };
-  const life = clip(`${id}, no lugar`, [[0, pose], [1.4, full], [2.8, pose], [4.2, full], [5.4, pose], [6.3, doing], [7.6, doing], [SPELL, pose]], 20), dressed = dress(root, outfit(id));
+  const life = clip(`${id}, no lugar`, [[0, pose], [1.4, full], [2.8, pose], [4.2, full], [5.4, pose], [6.3, doing], [7.6, doing], [SPELL, pose]], 20), dressed = dress(root, outfitOf(BODIES[id]));
   if (holds) arm(root, holds());
   root.scale.setScalar(size);
   root.position.set(x, 0, z);

@@ -426,7 +426,7 @@ async function start(): Promise<Game> {
   delve();
   for (const field of silenced(journey)) fight.won.add(field);
   game.worlds.onBorder = (place, k, rain) => sound.border(place, k, rain);
-  game.worlds.freed = (id) => journey.gifts.includes(id);
+  game.worlds.freed = (id) => (id.startsWith('pagina:') ? journey.diary.done.includes(id.slice(7)) : journey.gifts.includes(id));
   hud.news = (who) => eager(journey, who, SCENES);
   hud.emptied = game.worlds.opened = (id) => journey.chests.includes(id);
   input.onPause = pause;

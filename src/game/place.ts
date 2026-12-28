@@ -60,7 +60,7 @@ export interface Place {
   /** Numa terra, a arena sem muro: aberta, atravessa-se por qualquer lado; fechada, prende como as outras. */
   readonly open?: boolean;
   /** O lugar de descanso dentro de uma terra: ali ninguém luta. */
-  readonly haven?: Spot & { readonly r: number };
+  readonly havens?: readonly (Spot & { readonly r: number })[];
   readonly folk?: readonly (Spot & { readonly id: string })[];
   /** Portas: `to` é a sala de dentro, ou 'fora'. Quem sai volta para onde estava, olhando para `heading`. */
   readonly doors?: readonly Door[];

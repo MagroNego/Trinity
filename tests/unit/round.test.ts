@@ -132,7 +132,7 @@ describe('lugar de caça', () => {
     }
   });
   it('no Refúgio ninguém luta, e fora dele a estrada volta a ser estrada', () => {
-    const f = new Fight(place.start, 4, place), { haven } = place;
+    const f = new Fight(place.start, 4, place), haven = place.havens?.[0];
     Object.assign(f.hero, { x: haven!.x, z: haven!.z });
     run(f, 0.1);
     expect(f.stage).toBe('refugio');

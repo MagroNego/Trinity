@@ -2,6 +2,15 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.12.0
+- **O mapa cresceu 160 metros para o leste.** Uma estrada nova sai da estrada do sul, antes da vila, e outra volta à vila por uma ponte de ferro.
+- **Cidade do Vapor:** uma cidade vitoriana viva, a primeira terra em que a família ainda existe. Casas de tijolo com janela saliente, lampiões a gás, a Casa das Caldeiras com o relógio, um mercado de vidro, o cais e um parque com coreto. Tem gente andando na rua, e ninguém luta ali dentro.
+- **Uma história à parte**, que não depende da torre. Neste primeiro ato: Zulmira, Quim, Dalva e Caetano, um pedido de cada um dos que pedem, e uma carta da Mirela para entregar.
+- **Acampamento do Cerco**, níveis 12 a 16: lugar de caça novo, com os soldados que cercaram a cidade há trinta anos.
+- **Água nova:** transparente, com o fundo de pedras à vista, e devolvendo o céu, a margem e os lampiões na onda. Vale em todos os modos de imagem.
+- **Vinte e um trechos rasos** nos riachos, em que se anda por dentro d'água; com a água na canela ele anda mais depressa do que antes.
+- Música própria da cidade. No mapa, nome de lugar não passa mais por baixo do título.
+
 ## 0.11.1
 - **Modos de imagem refeitos para PC mais fraco:** todos têm agora o mundo em letra miúda, como o Cinema. O Equilibrado é quase o Cinema com pouco mais da metade do trabalho; o Leve ficou mais bonito e mais leve do que era; e há um novo, **PC fraco**, com metade do peso do Leve antigo. O Cinema e o 144 Hz não mudaram nenhum pixel.
 - A janela de entrada e as opções dizem que modo cabe na placa do computador. Na primeira vez ele já vem escolhido; depois, a imagem é sempre a que se deixou.

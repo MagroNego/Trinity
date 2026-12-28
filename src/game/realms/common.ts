@@ -30,7 +30,7 @@ export interface Layout {
   /** O nome da arena, e as outras que há nesta terra. `from` é de que lado se entra nela. */
   field?: string;
   fields?: readonly FieldDef[];
-  haven?: readonly [u: number, v: number, r: number];
+  havens?: readonly (readonly [u: number, v: number, r: number])[];
   path: readonly (readonly [u: number, v: number, half: number])[];
   arena: readonly [u: number, v: number, r: number];
   leash?: number;
@@ -59,7 +59,7 @@ export function layPlace(l: Layout): Place {
     ambush: { ...at(...l.ambush.at), wake: l.ambush.wake, foes: l.ambush.foes.map(([kind, du, dv]) => { const p = at(du, dv); return [kind, p.x - l.origin.x, p.z - l.origin.z] as const; }) },
     posts: (l.posts ?? []).map(([u, v, r]) => ({ ...at(u, v), r })), pillars: (l.pillars ?? []).map(([u, v, r]) => ({ ...at(u, v), r })),
     throne: back, checkpoint: check, waves: l.waves, boss: null, ...l.more, ...(l.folk && { folk: l.folk.map(([id, u, v]) => ({ id, ...at(u, v) })) }), ...(l.doors && { doors: l.doors.map(([to, u, v, turn, after]) => ({ ...at(u, v), heading: FACING + turn, to, ...(after && { after }) })) }), rests: (l.rests ?? []).map(([u, v, turn, bare]) => ({ ...at(u, v), heading: FACING + turn, ...(bare && { bare }) })),
-    ...(l.field && { field: l.field }), ...(l.haven && { haven: { ...at(l.haven[0], l.haven[1]), r: l.haven[2] } }),
+    ...(l.field && { field: l.field }), ...(l.havens && { havens: l.havens.map(([u, v, r]) => ({ ...at(u, v), r })) }),
   };
   if (!l.fields) return base;
   // Cada arena é a mesma terra com outro meio: o que não é dela, ela lê da primeira, inclusive o que muda depois.

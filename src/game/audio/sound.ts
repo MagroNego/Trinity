@@ -26,6 +26,7 @@ const LOUD = { rain: 0.1, wind: 0.24, water: 0.13, fire: 0.3, hollow: 0.5 } as c
 export const AMBIENCES: Readonly<Record<string, Ambience>> = {
   vila: { rain: 0.8, wind: 0.2, leaves: 0.15, fire: 0.2, ground: 'pedra' }, bosque: { wind: 0.4, water: 0.2, leaves: 0.8, ground: 'folha' }, passo: { wind: 0.85, snow: 1, ground: 'neve' }, lua: { wind: 0.35, water: 0.35, sky: 0.4, ground: 'relva' },
   pomar: { wind: 0.8, sky: 0.9, leaves: 0.3, ground: 'folha' }, mina: { hollow: 0.55, ground: 'pedra' }, cisterna: { hollow: 0.4, water: 0.4, deep: 0.9, ground: 'pedra' }, capela: { hollow: 0.3, fire: 0.2, ground: 'pedra' }, casa: { fire: 0.6, ground: 'madeira' },
+  cidade: { wind: 0.16, water: 0.24, fire: 0.42, hollow: 0.18, ground: 'pedra' },
   refugio: { wind: 0.12, leaves: 0.3, fire: 0.5, water: 0.18, ground: 'pedra' }, andar1: { wind: 0.3, hollow: 0.5, fire: 0.3, ground: 'pedra' }, andar2: { hollow: 0.5, ground: 'pedra' }, andar3: { hollow: 0.5, fire: 1, ground: 'pedra' },
   andar4: { water: 0.5, hollow: 0.4, deep: 0.9, ground: 'agua' }, andar5: { hollow: 0.35, fire: 0.2, ground: 'madeira' }, andar6: { wind: 0.4, water: 0.25, leaves: 0.6, ground: 'relva' }, andar7: { wind: 0.5, sky: 0.5, hollow: 0.5, ground: 'pedra' },
   andar8: { wind: 0.35, sky: 0.4, hollow: 0.7, ground: 'pedra' }, andar9: { hollow: 0.5, fire: 0.35, ground: 'pedra' }, andar10: { wind: 0.9, sky: 1, ground: 'pedra' },

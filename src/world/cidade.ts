@@ -45,7 +45,22 @@ export const STREET_TREES: readonly Uv[] = [[-7.6, 11], [7.6, 11], [-7.6, 17.4],
 /** O chafariz de água morna, no meio da praça. */
 export const SPRING = { at: [0, 0.6], r: 1.9 } as const;
 /** Coisas de rua que se contornam: a banca de jornal, o carro a vapor, a caixa de correio e os caixotes do cais. */
-export const STREET = { news: [-10.4, -2.6], car: [17.4, 2.2], post: [9.6, 6], crates: [31.6, 26.6] } as const satisfies Record<string, Uv>;
+export const STREET = { news: [-10.4, -2.6], car: [17.4, 2.2], post: [9.6, 6], crates: [33.8, 27.3] } as const satisfies Record<string, Uv>;
+
+/** Quem tem nome na cidade: onde fica e para que lado olha. A jornaleira na banca, o acendedor debaixo de um lampião, a mecânica junto do carro, e o sobrinho na porta da casa. */
+export const CITY_FOLK = { zulmira: [-9.6, -1.1, 0.25], quim: [-15.2, -2.7, -0.2], dalva: [15.6, 3.8, 0.3], caetano: [2.7, -5, -0.25] } as const;
+/** Por onde anda quem passa na rua. Os de `loop` dão a volta; os outros vão, param um pouco e voltam. */
+export const STROLLS: readonly { readonly way: readonly Uv[]; readonly loop?: true; readonly pace: number }[] = [
+  { way: [[-44, -5.5], [-12.4, -5.5]], pace: 1.15 }, { way: [[-12, 1.4], [-43, 1]], pace: 1.3 }, { way: [[11, 4.95], [45, 4.95]], pace: 1.05 }, { way: [[13.4, -5.6], [44, -5.5]], pace: 0.95 },
+  { way: [[-5.6, 3.6], [0, 6.4], [5.6, 3.6], [4.4, -3.2], [-4.4, -3.2]], loop: true, pace: 0.85 }, { way: [[-40, 25.4], [-9, 25.2], [9, 25.4], [40, 25.2]], pace: 1.2 }, { way: [[30.4, 27], [12, 26.8]], pace: 0.9 },
+  { way: [[0.9, 20], [0.9, 41.4], [-9, 42.4], [-15, 42.4]], pace: 1 }, { way: [[-38, 22.2], [-11, 22.2]], pace: 0.9 },
+];
+/** Os nove lampiões da estrada do oeste, nas medidas da terra: estão fora da cidade, e do lado do cerco. */
+export const ROAD_LAMPS: readonly Uv[] = [[110, 211.4], [118, 210.8], [126, 209.6], [134, 208.2], [142, 206.2], [150, 203.8], [158, 202.8], [166, 203.2], [174, 203.4]];
+/** O acampamento de quem cercou a cidade: barracas, estandartes e cavaletes de ponta, a partir do meio dele. */
+export const SIEGE = {
+  at: [198, 158], tents: [[-18, -7, 0.3], [-9, -12, -0.2], [2, -14.4, 0.1], [13, -10, -0.4], [20, -1, -0.2], [-20, 6, 0.5]], banners: [[-14.6, -5], [6.4, -12.6], [17.4, -5.6], [-6, 9]], stakes: [[-10, 12, 0.2], [-2, 13, -0.1], [7, 12.6, 0.15], [15, 10.4, -0.3]],
+} as const satisfies { at: Uv; tents: readonly (readonly [number, number, number])[]; banners: readonly Uv[]; stakes: readonly (readonly [number, number, number])[] };
 
 /** O que ninguém atravessa. */
 export const CITY_BLOCKS: readonly BlockDef[] = [
@@ -54,11 +69,13 @@ export const CITY_BLOCKS: readonly BlockDef[] = [
   { at: off([MARKET.at[0], MARKET.at[1] - MARKET.deep / 2]), half: [MARKET.wide / 2 + 0.1, MARKET.deep / 2 + 0.1] },
   { at: off([WORKS.at[0], WORKS.at[1] - WORKS.deep / 2]), half: [WORKS.wide / 2 + 0.2, WORKS.deep / 2 + 0.2] },
   { at: off([STREET.car[0], STREET.car[1]]), half: [1.75, 0.85] },
+  ...SIEGE.tents.map(([u, v, turn]) => ({ at: [SIEGE.at[0] + u, SIEGE.at[1] + v - 1.2] as const, half: [1.35, 1.25] as const, turn })), ...SIEGE.stakes.map(([u, v, turn]) => ({ at: [SIEGE.at[0] + u, SIEGE.at[1] + v] as const, half: [1.5, 0.35] as const, turn })),
   // Os quintais das casas do cais, com a cerca viva que dá para a avenida.
   { at: off([-24.8, 12]), half: [15.3, 4.2] }, { at: off([24.8, 12]), half: [15.3, 4.2] },
 ];
 export const CITY_POSTS: readonly (readonly [u: number, v: number, r: number])[] = [
   ...STREETLAMPS.map(([u, v]) => [...off([u, v]), 0.24] as const), ...BENCHES.map(([u, v]) => [...off([u, v]), 0.62] as const),
+  ...Object.values(CITY_FOLK).map(([u, v]) => [...off([u, v]), 0.42] as const), ...ROAD_LAMPS.map(([u, v]) => [u, v, 0.24] as const), ...SIEGE.banners.map(([u, v]) => [SIEGE.at[0] + u, SIEGE.at[1] + v, 0.2] as const),
   ...STREET_TREES.map(([u, v]) => [...off([u, v]), 0.5] as const), [...off(SPRING.at), SPRING.r], [...off(BANDSTAND.at), BANDSTAND.r], [...off(STREET.news), 0.95], [...off(STREET.post), 0.3], [...off(STREET.crates), 1],
 ];
 /** Dentro da cidade nada nasce do chão sozinho. */

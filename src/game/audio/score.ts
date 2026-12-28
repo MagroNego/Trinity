@@ -42,6 +42,8 @@ const PLACES = {
   // Neve: quase nada, e muito espaço entre uma nota e outra.
   passo: { bpm: 58, root: 47, lead: 'vidro', pluck: 'sino', bed: 'nevoa', picks: [0, 7, 11], chords: [MINOR(0), MAJOR(-4), MAJOR(3), MAJOR(-2), MINOR(5), MAJOR(-4), HANG(-5), MAJOR(-5)], tune: [...CALL(0, 12, 6), [32, 27, 10], [48, 26, 10], [64, 24, 6], [70, 20, 8], [84, 19, 10], [100, 17, 6], [112, 18, 12]] },
   lua: { bpm: 96, root: 50, lead: 'coro', pluck: 'harpa', bed: 'nevoa', picks: [0, 3, 6, 8, 11, 14], drive: 1.42, chords: [MINOR(0), MINOR(0), MAJOR(-4), MAJOR(-2), MINOR(5), MAJOR(-4), MINOR(-5), MAJOR(-5)], tune: [...CALL(0, 12), [32, 20, 8], [40, 19, 4], [44, 15, 4], [48, 17, 12], [64, 17, 4], [68, 20, 4], [72, 24, 8], [80, 22, 8], [88, 20, 8], [96, 19, 14], [112, 18, 14]] },
+  // Fim de expediente numa cidade a vapor: compasso arrastado, acordes que não resolvem.
+  cidade: { bpm: 72, root: 48, lead: 'vidro', pluck: 'harpa', bed: 'nevoa', picks: [0, 3, 6, 11, 14], chords: [MINOR(0), MINOR(5), MAJOR(-2), MAJOR(3), MAJOR(-4), MINOR(5), HANG(-5), MAJOR(-5)], tune: [[0, 19, 6], [7, 22, 2], [10, 20, 6], [20, 15, 8], [32, 17, 6], [39, 20, 2], [42, 19, 8], [54, 14, 8]] },
   // Onde ninguém luta. A única em modo maior.
   refugio: { bpm: 80, root: 53, lead: 'flauta', pluck: 'harpa', bed: 'nevoa', picks: [0, 4, 6, 8, 10, 14], chords: [MAJOR(0), MINOR(4), MAJOR(5), MAJOR(7), MINOR(9), MAJOR(5), MINOR(2), HANG(-5)], tune: [[0, 12, 4], [4, 19, 4], [8, 16, 8], [18, 16, 2], [20, 19, 4], [24, 23, 8], [32, 21, 6], [38, 17, 2], [40, 16, 8], [48, 14, 12], [64, 16, 4], [68, 12, 4], [72, 9, 8], [80, 12, 6], [88, 9, 6], [96, 14, 6], [104, 12, 6], [112, 14, 12]] },
 } as const satisfies Record<string, Theme>;

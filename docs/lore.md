@@ -1,6 +1,6 @@
 # Trinity — a lore
 
-Crônicas de um mundo sob a Lua. Livro I, versão 0.4. É a referência oficial: texto, missão, inimigo ou lugar novo tem de caber aqui.
+Crônicas de um mundo sob a Lua. Livro I, versão 0.5. É a referência oficial: texto, missão, inimigo ou lugar novo tem de caber aqui.
 O que está em **Em aberto** não se responde no jogo sem decidir antes.
 
 ## O mundo
@@ -77,16 +77,22 @@ ficou ali para que ninguém mais caísse na mesma conversa. "Ela não veio te le
 - Para eles, o monstro enviado é o ceifador.
 - Falam em letras embaralhadas, e a lanterna traduz. Quem traduz é a Lua, **e nem sempre certo**.
 
-## A cidade do décimo andar
+## A Cidade do Vapor
 
-Decidido; **ainda não está no jogo**.
+- Fica no chão, a leste, na beira do riacho que passa na Vila da Chuva. **Não está em ruínas: está viva**, e é de outra dinastia, os **Ferraz**.
+- A força deles é ferver água encostando a mão. Quem a tem hoje é **Ofélia**, de setenta e um anos: são oito caldeiras, quatro vezes por dia, desde os dezenove.
+- De ferro, vidro e vapor: casas de tijolo com janela saliente, lampiões a gás, uma torre de relógio, um mercado de vidro, uma ponte de ferro.
+- **O cerco.** Um exército a cercou há trinta anos para levar quem herdasse a força. Morreram do lado de fora, no outono parado, e continuam cercando.
+- **A Lua não tira nada de gente viva.** É a única terra em que ele chega e não há força presa para colher.
+- É por ela que o técnico entra na história, aos poucos: uma caldeira a carvão, um carro, e a **lança mecânica** da Dalva, com um foguete para dar impulso aos golpes.
 
-- No alto da torre não há Deus nem céu: há uma **cidade em ruínas**, de ferro, vidro e vapor, mais velha que a torre. Os homens subiam atrás de Deus e
-  bateram numa cidade vazia.
-- **A lanterna é um lampião dela**, da esquina de uma rua que só ela lembra.
-- É lá que ele acha a **lança mecânica**, que tem um foguete para dar impulso aos golpes.
-- Daí em diante o místico e o técnico se misturam aos poucos. Antes disso, só pistas pequenas nas terras de baixo.
+O enredo está em `docs/historia.md`.
+
+## A cidade do alto da torre
+
+- No alto da torre não há Deus nem céu: há uma cidade vazia e apagada, mais velha que a torre. Os homens subiam atrás de Deus e bateram nela.
+- **A lanterna é um lampião dela**, da esquina de uma rua que só ela lembra. Não é a Cidade do Vapor, embora os postes se pareçam. Ninguém sabe por quê.
 
 ## Em aberto
 
-Quem respondeu à torre. Quem morou na cidade e para onde foram todos. O nome Trinity ganha só uma pista: três dons numa lanterna, num mundo em que cada pessoa carrega um.
+Quem respondeu à torre. Quem morou na cidade do alto e para onde foram todos. Por que os postes de lá e os da Cidade do Vapor são tão parecidos. O nome Trinity ganha só uma pista: três dons numa lanterna, num mundo em que cada pessoa carrega um.

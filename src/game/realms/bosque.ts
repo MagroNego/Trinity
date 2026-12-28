@@ -1,7 +1,7 @@
 /** O Bosque das Folhas: uma região inteira de outono parado. O que há nela está em `src/world/bosque.ts`; aqui se monta o que se vê. */
 import { boat, cart, Crows, haystack, scarecrow, shrine } from '../../models/life';
 import { rainVillage, VILA_AIR } from './chuva';
-import { CIDADE_AIR, steamCity } from './cidade';
+import { CIDADE_AIR, CITIZENS, steamCity } from './cidade';
 import { DRY, FIELDS, FLOCKS, GRAVES, LEAVINGS, OLD_MILL, PASS, REFUGE, SOUTH, VILLAGE } from '../../world/bosque';
 import type { Model } from '../../models/cast';
 import { LAKE, pass } from './passo';
@@ -37,8 +37,8 @@ export const LAYOUT: Layout = {
   // O primeiro fica na beira do lago; os outros, ao longo das estradas.
   rests: BOSQUE.marks.filter((m) => m.kind === 'pouso').map((m, i) => [...m.at, i ? 0.45 - 0.2 * i : 0.35] as const),
   doors: [['mina', 99, 62.6, 0], ['cisterna', 12, 187.6, 0], ['pomar', -116, 112, 0], ['casa', 112.7, 263.5, 0], ['capela', REFUGE.at[0] - 4.5, REFUGE.at[1] - 6.95, 0.3], ['lua', PASS.stairs[0], PASS.stairs[1] + 0.9, 0, 'lago-gelado']],
-  field: 'templo', fields: [GATEYARD, LAKE], haven: [REFUGE.at[0], REFUGE.at[1], REFUGE.r + 3],
-  folk: [...NEIGHBORS, ['degelo', ...PASS.thaw], ['seco', ...DRY.at], ['arvore', ...spot('arvore')], ['moinho', 36, 107.6]],
+  field: 'templo', fields: [GATEYARD, LAKE], havens: [[REFUGE.at[0], REFUGE.at[1], REFUGE.r + 3], [CITY.at[0], CITY.at[1] + 10, 44]],
+  folk: [...NEIGHBORS, ...CITIZENS, ['degelo', ...PASS.thaw], ['seco', ...DRY.at], ['arvore', ...spot('arvore')], ['moinho', 36, 107.6]],
 };
 /** A laje do lago, a partir da queda. */
 const PERCH = [-0.55, 4.35] as const;
@@ -142,7 +142,7 @@ export function bosque(engine: AsciiEngine, model: Model): Realm {
   site.build(skyRope(), -116, 110.6, FACING, 'detail');
   rainVillage(site, disc);
   const square = haven(site, model, (r, seed) => part(disc(r, seed), 'praca-ouro'));
-  const city = steamCity(site);
+  const city = steamCity(site, model, () => !!realm.place.freed?.('pagina:lampioes'));
   southGate(site, disc);
   const cold = pass(site, disc, () => !!realm.place.freed?.('neve'));
   // Os túmulos da Vigília: lajes de pé, tortas, cada uma com a sua altura.

@@ -94,6 +94,7 @@ os números de cada bicho em `src/game/foes.ts`.
 | Barranco dos Ursos | 7 a 10 | Ursos de musgo, com lobos em volta | 18 s | Couro de urso |
 | Campo da Colheita | 8 a 12 | Guerreiros, lanceiros e brutos, em fila | 15 s | O melhor lugar para moeda, até a Vigília |
 | Várzea Alagada | 10 a 14 | Lobos, cervos e um urso, molhados | 16 s | Gota parada |
+| Acampamento do Cerco | 12 a 16 | Os soldados que cercaram a Cidade do Vapor: guerreiros, lanceiros e brutos | 16 s | Placa rachada, em quantidade |
 | Mata dos Druidas | 14 a 18 | Druidas e as árvores que eles não deixam dormir | 20 s | Casca que anda, semente cantada |
 | Eclusas, embaixo da Cisterna Afogada | 14 a 18 | Atlantes, com mareantes em cada grupo | 20 s | Escama de atlante |
 | Campo Branco | 16 a 20 | Lobos e cervos brancos, quatro grupos | 16 s | |

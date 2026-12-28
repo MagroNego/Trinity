@@ -4,6 +4,7 @@ import { AsciiEngine, WalkAnimator } from '../engine';
 import { HUMANOID_LEGS, HUMANOID_TORSO } from '../models/humanoid';
 import { CAST_MATERIALS, clipOf, fallen, guardian, reaper, valkyrie } from '../models/cast';
 import { FOLK_IDS, FOLK_MATERIALS, type FolkId, person } from '../models/folk';
+import { CITY_CLOTHS } from '../models/townsfolk';
 import { GUARD_IDS, guardPaint } from '../models/guardians';
 import { ELEMENTS, LAND_GUARDS, TOWER_GUARDS } from '../game/guardians';
 
@@ -21,7 +22,7 @@ declare global { interface Window { sheet: (o: SheetOptions) => string; clips: (
 /** O mesmo do jogo. */
 const LEAN = 0.12;
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!, engine = new AsciiEngine({ canvas, width: 320, height: 420 });
-for (const [name, def] of Object.entries({ ...GROUND_MATERIALS, ...LAMP_MATERIALS, ...CAST_MATERIALS, ...FOLK_MATERIALS })) engine.materials.define(name, def);
+for (const [name, def] of Object.entries({ ...GROUND_MATERIALS, ...LAMP_MATERIALS, ...CAST_MATERIALS, ...FOLK_MATERIALS, ...CITY_CLOTHS })) engine.materials.define(name, def);
 engine.add(new Mesh(new PlaneGeometry(60, 60).rotateX(-Math.PI / 2)), { material: 'terra', castShadow: false });
 const sun = new DirectionalLight(), sky = new HemisphereLight(), fill = new DirectionalLight();
 sun.position.set(-3, 6, 4.5);

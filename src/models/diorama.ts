@@ -2,6 +2,8 @@
  * A maquete do mapa: a mesma descrição de que a terra é feita, em miniatura. O chão tem relevo, água e estradas; a mata é de árvores de brinquedo; e cada
  * lugar é o modelo dele no jogo, encolhido menos do que o chão, para se reconhecer de longe. Nenhum material novo: só os que a terra já usa.
  */
+import { boilerHouse, glassMarket, terrace } from './city';
+import { BOILERS, MARKET, TERRACES } from '../world/cidade';
 import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, Euler, Group, IcosahedronGeometry, Matrix4, Mesh, MeshBasicMaterial, type Object3D, Quaternion, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FIELDS } from '../world/bosque';
@@ -117,7 +119,17 @@ export function diorama(land: Land): Diorama {
   const move = <T extends Object3D>(o: T, x: number, z: number, turn = 0, size = 1, y = 0): T => { o.position.set(x, y, z); o.rotation.y = turn; o.scale.multiplyScalar(size); return o; };
   const build: Partial<Record<Mark['kind'], (k: Mark) => void>> = {
     moinho(k) { const w = windmill(); stand(k, 0.2, w.object); if (k.id === 'moinho') turning.push((t) => w.turn(t * 0.35)); else w.turn(0.95); },
-    vila(k) { stand(k, 0.2, ...([[-6.6, -2.2, 0.15, 1], [-2.2, -4.6, 0, 1.1], [2.8, -4.2, -0.1, 1], [6.1, -0.6, -0.25, 1], [-4.4, 2.6, 0.2, 0.95], [4.2, 3, -0.15, 1]] as const).map(([x, z, turn, s], i) => move(house({ width: 3.4, length: 3.2, walls: 2.4 + 0.3 * (i % 3), roof: 1.7 }).object, x, z, turn, s))); },
+    vila(k) {
+      // A cidade é a torre do relógio, o mercado de vidro e a fila de casas: miúda, porque é muita coisa.
+      if (k.id === 'cidade') {
+        const hall = boilerHouse(BOILERS.wide, BOILERS.deep, BOILERS.tower), all = [move(hall.object, 0, -4), move(glassMarket(MARKET.wide, MARKET.deep).object, 20, -3), move(terrace(TERRACES[0]!), -18, -3), move(terrace(TERRACES[1]!), -26, -3), move(terrace(TERRACES[6]!), -15, 14), move(terrace(TERRACES[7]!), 15, 14)];
+        hall.clock(17.6);
+        for (const o of all) o.traverse((c) => { if ('isLight' in c) c.visible = false; });
+        stand(k, 0.085, ...all);
+        return;
+      }
+      stand(k, 0.2, ...([[-6.6, -2.2, 0.15, 1], [-2.2, -4.6, 0, 1.1], [2.8, -4.2, -0.1, 1], [6.1, -0.6, -0.25, 1], [-4.4, 2.6, 0.2, 0.95], [4.2, 3, -0.15, 1]] as const).map(([x, z, turn, s], i) => { const h = house({ width: 3.4, length: 3.2, walls: 2.4 + 0.3 * (i % 3), roof: 1.7 }); h.light.visible = i % 2 === 0; return move(h.object, x, z, turn, s); }));
+    },
     // O Refúgio inteiro cabe na torre dele: é ela que se vê de longe.
     torre(k) { const p = land.from(k.x, k.z); stand({ id: k.id, ...land.at(p.u + 7.6, p.v - 10) }, 0.125, babel(5.4, 5).object); },
     templo(k) { stand(k, 0.2, ...Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * Math.PI * 2 + 0.3; return move(pillar([3.4, 2.1, 3.6, 1.2, 3.2, 2.6, 0.9, 3.5, 1.7][i]!, 0.42, i % 3 !== 0), Math.sin(a) * 3.1, Math.cos(a) * 3.1); })); },

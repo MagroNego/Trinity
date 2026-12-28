@@ -62,6 +62,7 @@ export class MapView {
   private readonly list = el('div', 'lugares');
   private readonly card = el('div', 'cartao');
   private readonly tip = el('div', 'legenda');
+  private readonly title = el('h1', 'gotica', 'Mapa');
   private readonly task = el('div', 'tarefa');
   /** O que cai no lugar escolhido, à direita. Aberto, segue aberto de um lugar para outro. */
   private readonly loot = el('div', 'despojos');
@@ -85,7 +86,7 @@ export class MapView {
   constructor(atlas: Pick<GlyphAtlas, 'cellWidth' | 'cellHeight' | 'bitmaps'>, private readonly host: MapHost, private readonly stage: MapStage, private readonly parent: HTMLElement) {
     this.cells = new Cells(atlas, 'folha');
     this.mist.className = 'folha nevoa';
-    this.root.append(this.mist, this.cells.canvas, el('div', 'margem'), this.names, this.flags, el('h1', 'gotica', 'Mapa'), this.task, this.list, this.card, this.loot, this.tip);
+    this.root.append(this.mist, this.cells.canvas, el('div', 'margem'), this.names, this.flags, this.title, this.task, this.list, this.card, this.loot, this.tip);
     this.listen();
   }
   /** Fechado, ele nem está na página: quem pergunta que tela está aberta não o encontra. */
@@ -320,7 +321,7 @@ export class MapView {
   private tell(): void {
     const m = this.chosen, all = m ? haunts(m) : [], { host } = this, { journey } = host, pass = m ? host.passage(m) : null, far = this.long > 0 ? `rota de ${Math.round(this.long)} m, ${Math.max(1, Math.round(this.long / 10))} s correndo` : '';
     const main = !m ? '' : pass ? `<button data-faz="age" class="${pass.ok ? 'forte' : 'morto'}"><kbd>Enter</kbd>Teleportar</button>` : '', gifts = host.gifts();
-    const html = `${m ? `<span class="gotica nome">${m.name}</span><span class="tipo">${m.kind === 'pouso' ? (host.lit(m) ? 'fogueira acesa' : 'fogueira apagada') : WHAT[m.kind]}</span>` : ''}${all.length ? `<span class="caca">${all.length > 1 ? all.map((h) => `${h.name} ${this.grade(h)}`).join('<br>') : `Nível recomendado: ${this.grade(all[0]!)}`}</span><span class="tipo">${{ cedo: 'ainda é cedo para você', justo: 'está na sua medida', facil: 'já ficou fácil para você' }[fits(host.level(), all[0]!.level)]}${all.length > 1 ? ', no primeiro' : ''}</span>${all.length === 1 ? `<span class="tipo">Quem: ${all[0]!.foes.join(', ')}</span>` : ''}` : ''}${m && host.asked(m) ? `<span class="pedido">${host.asked(m)}</span>` : ''}${pass && !pass.ok ? `<span class="porque">${pass.why}</span>` : ''}${this.note.text && this.note.text !== pass?.why ? `<span class="porque">${this.note.text}</span>` : ''}
+    const html = `${m ? `<span class="gotica nome">${m.name}</span><span class="tipo">${m.kind === 'pouso' ? (host.lit(m) ? 'fogueira acesa' : 'fogueira apagada') : m.id === 'cidade' ? 'cidade' : WHAT[m.kind]}</span>` : ''}${all.length ? `<span class="caca">${all.length > 1 ? all.map((h) => `${h.name} ${this.grade(h)}`).join('<br>') : `Nível recomendado: ${this.grade(all[0]!)}`}</span><span class="tipo">${{ cedo: 'ainda é cedo para você', justo: 'está na sua medida', facil: 'já ficou fácil para você' }[fits(host.level(), all[0]!.level)]}${all.length > 1 ? ', no primeiro' : ''}</span>${all.length === 1 ? `<span class="tipo">Quem: ${all[0]!.foes.join(', ')}</span>` : ''}` : ''}${m && host.asked(m) ? `<span class="pedido">${host.asked(m)}</span>` : ''}${pass && !pass.ok ? `<span class="porque">${pass.why}</span>` : ''}${this.note.text && this.note.text !== pass?.why ? `<span class="porque">${this.note.text}</span>` : ''}
       <div class="acoes">${main}${m ? `<button data-faz="segue"><kbd>${pass?.ok ? 'Espaço' : pass ? 'Espaço' : 'Enter'}</kbd>${journey.goal === m.id ? 'Desmarcar' : 'Marcar caminho'}</button>` : ''}<button data-faz="anda"><kbd>F</kbd>Ir andando</button>${all.length ? `<button data-faz="cai"><kbd>V</kbd>${this.looting ? 'Esconder' : 'Ver'} o que cai aqui</button>` : ''}</div>${far ? `<span class="longe">${far}</span>` : ''}${gifts ? `<span class="dons">${gifts}</span>` : ''}`;
     this.spread(all);
     if (html === this.said) return;
@@ -357,8 +358,8 @@ export class MapView {
   /** Os nomes e os pontos seguem a câmera. Nome em cima de nome não se lê: quem fala mais baixo se cala. */
   private settle(): void {
     if (!this.labels.length) return;
-    // A lista, o cartão e a legenda também ocupam lugar.
-    const boxes = [this.list, this.card, this.tip, ...(this.looting ? [this.loot] : [])].map((e): [number, number, number, number] => { const b = e.getBoundingClientRect(); return [b.left - 6, b.top - 6, b.right + 6, b.bottom + 6]; }), k = this.eye.k, order = [...this.labels].sort((a, b) => this.rank(a.m) - this.rank(b.m));
+    // O título, a lista, o cartão e a legenda também ocupam lugar.
+    const boxes = [this.title, this.task, this.list, this.card, this.tip, ...(this.looting ? [this.loot] : [])].map((e): [number, number, number, number] => { const b = e.getBoundingClientRect(); return [b.left - 6, b.top - 6, b.right + 6, b.bottom + 6]; }), k = this.eye.k, order = [...this.labels].sort((a, b) => this.rank(a.m) - this.rank(b.m));
     // E as peças: nome de um lugar não passa por cima do bicho de outro.
     const one = (this.whole * k) / this.ratio;
     for (const l of order) if (l.m.kind === 'ronda') { const [x, y] = this.stage.screen(l.foot), X = x * innerWidth, Y = y * innerHeight; boxes.push([X - 0.38 * one, Y - 0.95 * one, X + 0.38 * one, Y + 0.2 * one]); }

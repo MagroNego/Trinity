@@ -123,6 +123,13 @@ export const PAGES: readonly Page[] = [
     goal: { fell: 'urso', n: 6, at: 'barranca' }, where: 'barranca', pay: { sparks: 1000, goods: [['cinza', 2]] },
   },
   {
+    id: 'carta', art: 'retalho', title: 'Uma carta para o leste', by: 'mirela', after: ['chuva', 'brasa'],
+    tale: 'A Mirela nasceu numa cidade a leste, a Cidade do Vapor. Um exército cercou o lugar há trinta anos, e a irmã dela, Zulmira, ficou lá dentro. Eu vou levar uma carta.',
+    close: 'A Zulmira leu a carta na minha frente, duas vezes. A Mirela não me cobrou nada. Nunca vi isso acontecer.',
+    task: (j) => (j.heard.includes('cena:zulmira:carta') ? 'Volte ao Refúgio e conte para a Mirela que a carta chegou.' : 'Leve a carta para a Zulmira, na Cidade do Vapor. A estrada para o leste sai da estrada do sul, antes da vila.'),
+    goal: { learned: 'zulmira:carta' }, where: (j) => (j.heard.includes('cena:zulmira:carta') ? 'refugio' : 'cidade'), pay: { coins: 420, sparks: 900 },
+  },
+  {
     id: 'gota', art: 'gota', title: 'A chuva parada', by: 'mirela', after: ['brasa'],
     tale: 'Perto da vila, a água da chuva para no pelo dos bichos e não cai mais. A Mirela quer quatro dessas gotas para fazer um anel.',
     close: 'As gotas não caem nem com o anel de cabeça para baixo.',
@@ -254,6 +261,21 @@ export const PAGES: readonly Page[] = [
     close: 'Ele sentou embaixo de uma árvore e fechou os olhos. As maçãs são do tamanho da minha cabeça.',
     task: 'Vença o Pomareiro, no alto do Pomar Suspenso. Ataque quando a marreta dele prender no chão.',
     goal: { fell: 'pomareiro', n: 1 }, where: 'pomar', pay: { coins: 1800, sparks: 5200 },
+  },
+  // A Cidade do Vapor.
+  {
+    id: 'lampioes', art: 'ponta', title: 'Nove lampiões', by: 'quim',
+    tale: 'O Quim acende os lampiões da cidade. Os nove da estrada do oeste estão apagados há trinta anos, porque os soldados do cerco não deixam ele chegar perto.',
+    close: 'O Quim acendeu os nove. Agora, de longe, dá para ver que tem alguém morando ali.',
+    task: 'Derrube quinze soldados no Acampamento do Cerco, ao norte da estrada, a oeste da cidade.',
+    goal: { fell: 'gente', n: 15, at: 'cerco' }, where: 'cerco', pay: { coins: 420, sparks: 950, goods: [['seiva', 4]] },
+  },
+  {
+    id: 'caldeira', art: 'placa', title: 'A nona caldeira', by: 'dalva', after: ['lampioes'],
+    tale: 'A Dalva conserta as máquinas da cidade. Está construindo uma caldeira nova, escondida do Caetano, e não quis me dizer por quê. Precisa de ferro grosso.',
+    close: 'A caldeira nova funciona com carvão. A dona Ofélia está cansada, e a cidade não sabe. A Dalva vai me chamar quando estiver pronta.',
+    task: 'Traga cinco placas rachadas para a Dalva. Os soldados grandes do Acampamento do Cerco usam.',
+    goal: { bring: 'placa', n: 5 }, where: 'cerco', pay: { coins: 520, sparks: 1200, goods: [['caldo', 2]] },
   },
 ];
 export const pageOf = (id: string): Page | undefined => PAGES.find((p) => p.id === id);

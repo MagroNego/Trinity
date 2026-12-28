@@ -70,5 +70,5 @@ export const BOSS_BODIES: Readonly<Record<string, Body>> = {
 export const bossBody = (id: string): Body => BOSS_BODIES[id] ?? LORD;
 
 /** A música gravada de cada lugar; as da luta mudam com quem se enfrenta. Numa sala, vale a do lugar de fora. */
-export const songOf = (place: string): string => (place.startsWith('andar') || place === 'lua' ? 'musica-torre' : ({ vila: 'musica-vila', capela: 'musica-vila', passo: 'musica-passo', mina: 'musica-masmorra', cisterna: 'musica-masmorra', pomar: 'musica-ceu', refugio: 'musica-refugio' } as Record<string, string>)[place] ?? 'musica-bosque');
+export const songOf = (place: string): string => (place.startsWith('andar') || place === 'lua' ? 'musica-torre' : ({ vila: 'musica-vila', capela: 'musica-vila', passo: 'musica-passo', mina: 'musica-masmorra', cisterna: 'musica-masmorra', pomar: 'musica-ceu', refugio: 'musica-refugio', cidade: 'musica-cidade' } as Record<string, string>)[place] ?? 'musica-bosque');
 export const FIGHT_SONGS = { gente: 'musica-combate', bicho: 'musica-selvagem', chefe: 'musica-chefe', furia: 'musica-furia' } as const;
