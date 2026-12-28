@@ -1,0 +1,44 @@
+# Desempenho: o que travava, o que mudou e como medir
+
+Os números de tempo desta página foram medidos num computador **sem placa de vídeo**, que desenha tudo no processador. Servem para comparar o antes
+com o depois. Não dizem quantos quadros por segundo uma placa de verdade faz.
+
+## O que travava
+
+| O que se sentia | A causa | Antes | Depois |
+| --- | --- | --- | --- |
+| Perto de 1 s de tela parada ao fechar o mapa | Os shaders das letras do mundo eram jogados fora ao abrir o mapa e montados de novo ao fechar | quadro de 1.015 ms | 170 ms, como qualquer outro ali |
+| Tranco na investida | Cada vulto recalculava o corpo inteiro no processador e o mandava para a placa | 5,5 MB no pior quadro | 0,7 MB |
+| Tranco ao chegar num lugar novo | O Three.js monta outro shader quando muda a quantidade de luzes da cena | 13 shaders num passeio por 15 lugares, na qualidade leve; 3 na cinema | nenhum |
+
+A regra que ficou: **nenhum shader se monta no meio do jogo.**
+
+- `engine.prepareCell` deixa pronta a grade de cada tamanho de letra, e `setCell` guarda a que sai em vez de descartá-la.
+- `engine.prepareSurfaces` monta, na abertura e em segundo plano, cada feitio de material.
+- As luzes ficam fora da vista do Three.js (`unseen`, em `src/engine/scene/lights.ts`).
+- Um teste conta os shaders ao abrir e fechar o mapa, e a conta tem de dar zero.
+
+## Quadros gerados
+
+Nas opções, "Quadros gerados". Vem desligado. O jogo alterna um quadro de verdade e um gerado (`engine.interpose`):
+
+- o jogo não simula nada, e o mundo não é redesenhado: a imagem pronta desliza com a câmera, sem trocar de letra;
+- quem anda (o herói, os inimigos) segue em linha reta, na velocidade em que ia, e é desenhado de novo por cima.
+
+Um quadro gerado custou 28% de um inteiro. Correndo, investindo ou com a câmera parada, ele difere do quadro certo menos de um quarto do que diferiria
+a imagem anterior repetida (`tests/gpu/gpu.test.ts`).
+
+O que ele não faz:
+
+- **Não cura engasgo.** Se um quadro de verdade demora, o gerado espera por ele.
+- **O comando demora um pouco mais.** O jogo lê as teclas só nos quadros de verdade.
+- Braços e pernas mudam de pose na metade da taxa; só o lugar de cada um anda em toda ela.
+- Numa parada brusca, quem corria pode passar do ponto por um quadro.
+- Com a câmera se aproximando ou se afastando, ou com "Letras misturadas" ligado, todos os quadros são de verdade.
+
+Vale a pena em tela de 120 Hz ou mais. A 60 Hz, se o jogo já faz 60, ele só atrasa o comando.
+
+## Como medir
+
+"Contador de FPS" mostra, no canto de cima, quantos quadros chegam à tela e quantos deles são gerados. "Tempo de quadro" mostra quanto levam a metade,
+95% e 99% deles, e quanto disso é da placa.

@@ -4,6 +4,7 @@ import gothic from '../../assets/fonts/pirata-one-latin-400.woff2?inline';
 import quill from '../../assets/fonts/fondamento-latin-400.woff2?inline';
 import { FOLK, type NeighborId } from './folk';
 import { Pace } from './pace';
+import { Meter } from './ui/meter';
 import { prepareLetters, PROFILES, type Quality } from './graphics';
 import { createGame, type Game } from './game';
 import { Lessons } from './lessons';
@@ -163,9 +164,9 @@ async function start(): Promise<Game> {
   // No programa não há essa regra: a música já entra com o título.
   if (asked.has('programa')) sound.wake();
   const side = (at: { x: number; z: number }) => (game.spot(at)[0] - 0.5) * 1.6;
-  const pace = new Pace();
+  const pace = new Pace(), meter = new Meter(document.body);
   engine.stats.gpu.onSample = (ms) => pace.feed(ms);
-  const applied = () => { pace.rate = settings.graphics.pace; fitted = pace.fit(settings.graphics); sound.level(settings.sound); game.closeness = settings.zoom; game.setGraphics(fitted, lens); const s = size(); if (s.join() !== shape) { shape = s.join(); game.resize(...s); } prepareLetters(engine, settings.graphics); };
+  const applied = () => { pace.rate = settings.graphics.pace; fitted = pace.fit(settings.graphics); sound.level(settings.sound); engine.generate = settings.between; meter.show(settings.fps); game.closeness = settings.zoom; game.setGraphics(fitted, lens); const s = size(); if (s.join() !== shape) { shape = s.join(); game.resize(...s); } prepareLetters(engine, settings.graphics); };
   const setLens = (v: number) => { lens = v; applied(); };
 
   // ----------------------------------------------------------------------------------------------- o fundo dos menus
@@ -520,9 +521,16 @@ async function start(): Promise<Game> {
   const tension = () => (!playing || over ? 0 : fight.boss && fight.boss.state !== 'vencida' ? (fight.boss.phase === 2 ? 3 : 2) : fight.lord ? (fight.lord.gems.some((v) => v > 0) ? 2 : 3) : fight.fighting || fight.stage === 'onda' ? 1 : 0);
   /** Se quem ataca é mais bicho do que gente: a música da luta é outra. */
   const wild = () => { let beasts = 0, all = 0; for (const f of fight.foes) if (f.state !== 'morto' && !calm(f)) { all++; if (isBeast(f.kind)) beasts++; } return beasts * 2 > all; };
+  // Quadros gerados: um de verdade, um gerado. `stride` é quanto tempo o último de verdade andou.
+  let stride = 0, due = false;
   const loop = (now: number) => {
     requestAnimationFrame(loop);
-    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+    const ahead = (now - last) / 1000;
+    if (due && stride > 0 && ahead < 0.05 && playing && !menu.now && !map.open && !box.open && !cinema.busy && engine.interpose(Math.min(1, ahead / stride), ahead)) { due = false; meter.count(now, true); return; }
+    due = settings.between;
+    meter.count(now);
+    const dt = Math.min(0.1, Math.max(0, ahead));
+    stride = dt;
     last = now;
     sound.update(dt, tension(), !!menu.now && playing, { wild: wild(), life: playing ? Math.max(0, fight.hero.life / fight.might.life) : 1 });
     input.poll(dt);
