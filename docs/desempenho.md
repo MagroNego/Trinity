@@ -19,6 +19,19 @@ A regra que ficou: **nenhum shader se monta no meio do jogo.**
 - As luzes ficam fora da vista do Three.js (`unseen`, em `src/engine/scene/lights.ts`).
 - Um teste conta os shaders ao abrir e fechar o mapa, e a conta tem de dar zero.
 
+## O que o processador fazia à toa
+
+No Refúgio, em 1080p, na qualidade Cinema, mandar um quadro à placa custava mais que o jogo inteiro. Três mudanças, cada uma conferida pixel a pixel em
+sete lugares contra a versão anterior, sem nenhuma diferença:
+
+| Mudança | Antes | Depois |
+| --- | --- | --- |
+| Cada etapa recebe só a lista do que desenha, em vez de percorrer a cena inteira | 5 voltas por 4.820 objetos | 1 volta |
+| As luzes vão num bloco só, uma vez por etapa (`LightRig.pack`) | 800 listas reenviadas por quadro | 13 |
+| Um material por feitio de malha: comum, repetida, com ossos | o shader era procurado de novo a cada troca | fixo |
+| **Processador do desenho, por quadro** | **5,1 ms** | **2,7 ms** |
+| **Ordens à placa, por quadro** | **3.712** | **2.344** |
+
 ## A imagem não muda sozinha
 
 Até a 0.10.1, com meta de quadros ligada, o jogo tirava efeitos, trocava a letra do herói e encolhia a imagem até 70% para tentar alcançar a meta. Numa
@@ -48,4 +61,5 @@ Vale a pena em tela de 120 Hz ou mais. A 60 Hz, se o jogo já faz 60, ele só at
 ## Como medir
 
 "Contador de FPS" mostra, no canto de cima, quantos quadros chegam à tela e quantos deles são gerados. "Tempo de quadro" mostra quanto levam a metade,
-95% e 99% deles, e quanto disso é da placa.
+95% e 99% deles, separando o jogo, o desenho no processador e a placa. Embaixo vem o peso de cada etapa na placa, em milissegundos: a placa só aceita um
+cronômetro por vez, então cada quadro mede uma.

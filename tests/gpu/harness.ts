@@ -451,5 +451,22 @@ function between(step: [number, number], followed: boolean, mood = 'limpo') {
   return { done, drawn, back, refused, idle, off: differ(made), stale: differ(before) };
 }
 
-window.gpuTests = { parity, reconstruct, pan, relay, between, occlusion, glide, rain, fog, pointLight, shadow, water, current, loose, shade, waterHue, bareMirror, ...depth };
+/** Num quadro: quantas malhas foram desenhadas, e quantas vezes uma lista de números foi mandada à placa por fora do bloco de luzes. */
+function orders() {
+  const { engine } = stage, gl = engine.renderer.getContext() as WebGL2RenderingContext, old = { a: gl.uniform3fv, b: gl.uniform4fv, c: gl.uniform2fv, d: gl.uniform1fv };
+  stage.setMood(parseMood('limpo'));
+  stage.restart();
+  engine.render();
+  let lists = 0, draws = 0;
+  const count = <T extends unknown[]>(f: (...a: T) => void) => (...a: T) => { if ((a[1] as ArrayLike<number>).length > 4) lists++; f.apply(gl, a); };
+  Object.assign(gl, { uniform3fv: count(old.a), uniform4fv: count(old.b), uniform2fv: count(old.c), uniform1fv: count(old.d) });
+  const { renderer } = engine, render = renderer.render.bind(renderer);
+  renderer.render = (s, c) => { render(s, c); draws += renderer.info.render.calls; };
+  engine.render();
+  renderer.render = render;
+  for (const k of ['uniform3fv', 'uniform4fv', 'uniform2fv', 'uniform1fv']) delete (gl as unknown as Record<string, unknown>)[k];
+  return { lists, draws };
+}
+
+window.gpuTests = { parity, reconstruct, pan, orders, relay, between, occlusion, glide, rain, fog, pointLight, shadow, water, current, loose, shade, waterHue, bareMirror, ...depth };
 window.gpuReady = true;

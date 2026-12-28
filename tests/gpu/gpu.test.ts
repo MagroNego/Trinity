@@ -75,6 +75,13 @@ it.each([['correndo, com a câmera atrás', [0.11, 0.05], true], ['numa investid
   expect(r.off, JSON.stringify(r)).toBeLessThan(r.stale * 0.25);
 }, 60_000);
 
+it('as luzes vão à placa uma vez, e não de novo a cada malha', async () => {
+  const r = await call<{ lists: number; draws: number }>('orders');
+  expect(r.draws).toBeGreaterThan(60);
+  // Sobram as listas das folhas soltas: glifos e cores de cada bando.
+  expect(r.lists, JSON.stringify(r)).toBeLessThan(r.draws * 0.35);
+}, 60_000);
+
 it('personagem respeita a oclusão do cenário', async () => {
   const r = await call<Record<'alone' | 'behindWall' | 'inFrontOfWall' | 'half' | 'hidden' | 'leakedSamples' | 'leakedCells' | 'shifts' | 'partly', number>>('occlusion');
   expect(r.alone).toBeGreaterThan(50);
