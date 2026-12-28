@@ -2,6 +2,7 @@
  * O que o herói junta e em que se torna: moedas, despojos, amuletos, anéis, armaduras, encaixes da foice, nível e poderes.
  * Só contas, sem tela e sem combate: quem luta lê `might`, e quem vende chama `buy`, `sell` e `wear`.
  */
+import { bounty } from './deeds';
 import { CRIT, FLASK, type Move, MOVE_NAMES } from './skills';
 import { type Diary, freshDiary, locked, restoreDiary } from './diary';
 import { type Boon, type Dish, type Good, GOODS, isGood, LARDER, PANTRY } from './pantry';
@@ -371,6 +372,8 @@ export function wear(j: Journey, id: ItemId): void {
 /** O que o combate usa. Tudo já multiplicado: 1 é não mudar nada. */
 export interface Might {
   life: number;
+  /** Quanta lua cabe nele. */
+  tank: number;
   power: number;
   /** Quanto rende o que os caídos deixam. */
   gain: number;
@@ -416,7 +419,7 @@ export const MOST_QUICK = 0.4;
 export function might(j: Journey): Might {
   const now = boons(j), sum = (k: keyof Gift) => j.worn.reduce((n, id) => n + (itemOf(id)[k] ?? 0), 0) + now.reduce((n, b) => n + (b[k] ?? 0), 0), haste = now.reduce((n, b) => n + (b.quick ?? 0), 0), up = (s: Skill) => j.skills[s] - 1, own = (m: Move) => up(m === 'reversa' ? 'colheita' : m);
   return {
-    life: 100 + (j.level - 1) * PER_LEVEL.life + sum('life') + fromGifts(j, 'life'),
+    life: 100 + (j.level - 1) * PER_LEVEL.life + sum('life') + fromGifts(j, 'life') + bounty(j.found).life, tank: 100 + bounty(j.found).tank,
     power: (1 + (j.level - 1) * PER_LEVEL.power) * (1 + sum('power') + fromGifts(j, 'power')),
     gain: gainOf(j), taken: Math.max(LEAST_TAKEN, 1 - sum('guard')),
     moon: 1 + sum('moon') + fromGifts(j, 'moon'), thirst: sum('thirst'), magic: 1 + sum('magic'), heavy: 1 + sum('heavy'), crit: CRIT.chance + sum('crit'), links: sum('links'),

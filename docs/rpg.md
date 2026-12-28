@@ -165,6 +165,17 @@ comparar um lugar com o outro, e não como promessa de quanto se ganha.
 | **Bairro Velho** | 21 e 23 | 1.420 e 1.533 | 557 e 623 | 3 e 4 em 12 min |
 | Cemitério da Vigília | 24 | 1.411 | 642 | 2 em 16 min |
 
+## As provas da terra
+
+Quatorze atividades que não são luta, feitas uma vez cada (`src/world/deeds.ts` diz onde ficam; `src/game/deeds.ts` faz a conta; provas em `tests/unit/deeds.test.ts`).
+
+| Prova | Quantas | O que se faz | O que deixa |
+|---|---|---|---|
+| Seara | 6 | Ceifar todos os feixes, com qualquer golpe ou skill, antes do tempo acabar: de 8,8 a 12,6 s | +10 de vida |
+| Poste perdido | 8 | Alcançar a chama em 5 a 8 paradas e trazê-la de volta. O tempo só dá para quem corre | +6 de lua |
+
+Todas juntas dão 60 de vida e 48 de lua. O tempo de cada seara foi medido com um jogador simulado: quem não para termina com 14% a 38% do tempo de sobra; quem fica metade do tempo parado perde.
+
 ## Os chefes da terra
 
 Três arenas a céu aberto, cada uma com duas ondas e um dono. Entrar fecha o portão; quem sai dali vencedor não a acorda de novo.

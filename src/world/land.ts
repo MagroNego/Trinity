@@ -15,7 +15,7 @@ type Uv = readonly [u: number, v: number];
 /** Do alto para a foz: lugar, meia largura e velocidade da água. */
 export type StreamDef = { readonly id: string; readonly bed: readonly (readonly [u: number, v: number, half: number, speed: number])[] };
 export type RoadDef = { readonly material: string; readonly points: readonly (readonly [u: number, v: number, half: number])[] };
-export type MarkKind = 'vila' | 'torre' | 'masmorra' | 'moinho' | 'templo' | 'lago' | 'pouso' | 'ponte' | 'vau' | 'arvore' | 'saida' | 'dom' | 'ronda';
+export type MarkKind = 'vila' | 'torre' | 'masmorra' | 'moinho' | 'templo' | 'lago' | 'pouso' | 'ponte' | 'vau' | 'arvore' | 'saida' | 'dom' | 'ronda' | 'seara' | 'poste';
 export interface MarkDef { readonly id: string; readonly kind: MarkKind; readonly name: string; readonly at: Uv; /** Raio limpo em volta: nada nasce ali. */ readonly clear: number; /** Não aparece no mapa até ser achado. */ readonly secret?: boolean }
 export interface BridgeDef { readonly id: string; readonly name: string; readonly at: Uv; readonly width: number; /** Quanto falta no meio, em metros. Zero é uma ponte inteira. */ readonly gap: number }
 export interface FordDef { readonly id: string; readonly at: Uv; readonly half: number }

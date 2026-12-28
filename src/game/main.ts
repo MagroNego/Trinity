@@ -34,6 +34,8 @@ import { Isles, ORCHARD, pomar } from '../world/pomar';
 import { mina } from '../world/mina';
 import { Land } from '../world/land';
 import { density } from '../models/density';
+import { bounty, CHASE, Deeds, tally as proved, TRIALS } from './deeds';
+import { deedOf } from '../world/deeds';
 import { goodText } from './ui/trade';
 import { progress } from './diary';
 import { calm, FOES, isBeast, type Orders, PARRY, tallOf } from './rules';
@@ -218,13 +220,43 @@ async function start(): Promise<Game> {
   });
   /** A fogueira mais perto, se não estiver já na tela: onde ela cai na tela, e a quantos metros. */
   const nearestFire = (): { x: number; y: number; away: number; lit: boolean } | null => {
-    const { land } = fight.place, h = fight.hero;
+    const { land } = fight.place, h = fight.hero, { flame } = deeds;
     if (!(land instanceof Land)) return null;
+    // Correndo atrás de uma chama, é ela que a beira da tela aponta.
+    if (flame) { const [x, y] = game.spot(flame, 0.8); return { x, y, away: Math.hypot(flame.x - h.x, flame.z - h.z), lit: true }; }
+    if (deeds.now) return null;
     let best: (typeof land.marks)[number] | null = null, away = FIRE_SIGHT;
     for (const m of land.marks) { const d = m.kind === 'pouso' ? Math.hypot(m.x - h.x, m.z - h.z) : Infinity; if (d < away) { away = d; best = m; } }
     if (!best) return null;
     const [x, y] = game.spot(best, 1);
     return { x, y, away, lit: explorer.rested(best) };
+  };
+  /** As searas e os postes perdidos: qual está correndo, e o que cada um disse desde o último passo. */
+  const deeds = new Deeds(bosqueLand);
+  Object.assign(TRIALS, { state: deeds, done: (id: string) => journey.found.includes(id) });
+  hud.trial = (id) => { const d = deedOf(id); return !d ? null : deeds.now || journey.found.includes(id) ? '' : d.kind === 'seara' ? 'ceifar a seara' : 'acender o poste'; };
+  const prove = (dt: number) => {
+    // Uma prova só corre com ele de pé, na terra dela, e sem conversa nem mapa por cima.
+    if (deeds.now && (fight.hero.life <= 0 || fight.place.land !== bosqueLand)) deeds.drop();
+    for (const e of deeds.update(dt, fight.hero, fight.sweeps)) {
+      if (e.type === 'ceifa') { game.effects.burst('fagulha', e.x, 0.5, e.z, 0, 0.9); sound.play('folha'); }
+      else if (e.type === 'pega') { game.effects.burst('fagulha', e.at.x, 0.6, e.at.z, 0, 1.5); sound.play('colhe'); }
+      else if (e.type === 'falha') { sound.play('nega'); hud.tell(e.deed.kind === 'seara' ? 'o trigo se levanta de novo' : 'a chama se apagou', 2.6); }
+      else if (e.type === 'fecha') {
+        const { kind, id } = e.deed, was = bounty(journey.found);
+        journey.found.push(id);
+        const now = bounty(journey.found), [done, all] = proved(journey.found, kind);
+        remake();
+        if (kind === 'poste') fight.hero.moon = fight.might.tank;
+        saves.save(journey);
+        sound.play('passagem');
+        game.effects.burst('fagulha', fight.hero.x, 0.9, fight.hero.z, 0, 2.2);
+        hud.tell(`${kind === 'seara' ? `+${now.life - was.life} de vida` : `+${now.tank - was.tank} de lua`}, para sempre\n${kind === 'seara' ? 'searas' : 'postes'}: ${done} de ${all}`, 4.5);
+        explorer.say(kind === 'seara' ? 'seara-pronta' : 'poste-aceso');
+      }
+    }
+    const { now } = deeds;
+    hud.prova(now && { name: now.deed.name, left: Math.max(0, now.left), ...(now.deed.kind === 'seara' ? { count: [now.cut.filter(Boolean).length, now.cut.length] as const, share: now.left / now.deed.time } : { count: [now.stop, now.path.length] as const, share: Math.min(1, now.left / (CHASE.breath + 8.5 / CHASE.pace)) }) });
   };
   /** Depois de chegar numa terra aberta: se cair, acorda na fogueira acesa mais perto dali. */
   const settleIn = () => { const { land } = fight.place, m = land instanceof Land ? explorer.hearth(land, fight.hero.x, fight.hero.z) : null; if (m) fight.wakeAt({ x: m.x, z: m.z + 1.2, heading: Math.PI / 4 }); };
@@ -281,6 +313,14 @@ async function start(): Promise<Game> {
       saves.save(journey);
       sound.play('compra');
       hud.tell([`${inside.coins} moedas e ${inside.sparks} centelhas`, ...(inside.loot ?? []).map(([l, n]) => `${n} ${(n > 1 ? LOOT[l].many : LOOT[l].name).toLowerCase()}`), ...(inside.item ? [itemOf(inside.item).name] : [])].join('\n'), 4.5);
+      return;
+    }
+    if (deedOf(id)) {
+      if (deeds.now || journey.found.includes(id)) return;
+      if (fight.fighting) { hud.tell('não com eles por perto'); return; }
+      explorer.say(deedOf(id)!.kind === 'seara' ? 'seara' : 'poste-fugiu');
+      deeds.begin(id);
+      sound.play('confirma');
       return;
     }
     if (id === 'moinho') { explorer.say(journey.gifts.includes('bosque') ? 'moinho-solto' : 'moinho', !lantern.busy); return; }
@@ -530,6 +570,7 @@ async function start(): Promise<Game> {
       if (fight.place.land === cisterna && cisterna.below(fight.hero)) explorer.say('ralo');
       if (fight.place.land === pomar && pomar.from(fight.hero).v < ORCHARD.isles[8]!.at[1] + 6) explorer.say('terracos');
       sound.react(fight.events, side, fight.boss);
+      prove(part);
       for (const e of fight.events) if (e.type === 'colhe') spoils.gather(e.drops, game.spot, hud.cell);
       for (const e of fight.events) {
         if (e.type === 'chefe') cinema.letterbox(true);

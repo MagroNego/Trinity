@@ -1,1 +1,1 @@
-{ "name": "trinity", "productName": "Trinity", "version": "0.15.0", "author": "MagroNego", "private": true, "main": "main.cjs" }
+{ "name": "trinity", "productName": "Trinity", "version": "0.15.1", "author": "MagroNego", "private": true, "main": "main.cjs" }

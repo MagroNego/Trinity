@@ -2,6 +2,11 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.15.1
+- **Searas:** seis trigais velhos espalhados pela terra, cada um com uma forma. Quem começa tem uns dez segundos para ceifar tudo, e cada um rende **10 de vida, para sempre**.
+- **Postes perdidos:** oito postes apagados no meio do mato. A chama foge, para e espera, e é preciso alcançá-la em cada parada, correndo, até trazê-la de volta. Cada um rende **6 de lua, para sempre**, e fica aceso.
+- Falhar não custa nada: o trigo se levanta, a chama volta, e dá para tentar de novo. No mapa, elas só aparecem depois de vistas.
+
 ## 0.15.0
 - **Os obscuros.** Uma raça nova, de escuro que se levantou: corpo preto em lascas que não se encostam, movimento aos trancos, e uma cópia vermelha, rasgada em tiras, onde o corpo falha. São cinco, e nenhum luta como os outros: a **mancha** corre por baixo do chão e brota nos pés dele; o **vulto** some e aparece nas costas; a **estaca** é um pedaço de cerca que varre uma linha vermelha de longe; o **breu** abre buracos no chão que prendem o passo.
 - **O cerco de Montferraz mudou.** Não há mais exército. Há trinta anos os obscuros estão em volta da cidade, e só não entram porque ela é acesa. Uma cerca de escuro corta as cinco estradas; perto da lanterna os fios falham, e ele passa.

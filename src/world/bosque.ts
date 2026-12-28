@@ -1,6 +1,7 @@
 /** A terra inteira num chão só, 498 x 468 m: o Bosque das Folhas, o Refúgio a oeste, a Vila da Chuva ao sul, depois dela o Passo da Nevasca, e a leste Montferraz. */
 import { CITY, CITY_BLOCKS, CITY_POSTS, inCity, paved } from './cidade';
 import { haze, Land, type LandDef } from './land';
+import { clearOf, DEEDS, sightOf } from './deeds';
 import { cleared, EAST_BLOCKS, EAST_POSTS, EAST_ROUNDS, MIRE, OLD_TOWN, SCRAP, WARM_BROOK, WARM_SHALLOWS } from './leste';
 
 /** Onde a cachoeira bate, que é de onde sai o primeiro riacho. */
@@ -11,7 +12,7 @@ export const TEMPLE = { at: [-13, 0], r: 8.6 } as const;
 /** O que as pessoas deixaram: tipo, lugar, para onde está virado e o raio que se contorna. */
 export type Leaving = 'espantalho' | 'feno' | 'carroca' | 'nicho' | 'barco';
 export const LEAVINGS: readonly (readonly [kind: Leaving, u: number, v: number, turn: number, r: number])[] = [
-  ['espantalho', 14, 113.4, 0.2, 0.2], ['espantalho', 40.6, 120.4, -0.4, 0.2], ['feno', 23.6, 121.6, 0, 0.95], ['feno', 45.4, 101.6, 1, 0.95], ['feno', 20.8, 100.6, 2, 0.8],
+  ['espantalho', 14, 113.4, 0.2, 0.2], ['espantalho', 40.6, 120.4, -0.4, 0.2], ['feno', 23.6, 121.6, 0, 0.95], ['feno', 45.4, 101.6, 1, 0.95], ['feno', 12.4, 104.2, 2, 0.8],
   ['carroca', -35.4, 37.6, 0.5, 1.1], ['carroca', 73.4, 167.6, -0.8, 1.1], ['carroca', 20.6, 84.4, 2.2, 1.1],
   ['nicho', -59.4, 36.6, 0, 0.42], ['nicho', 89.6, 186.4, -0.2, 0.42], ['nicho', -88.6, 107.4, 0.3, 0.42], ['nicho', 5.6, 24.6, 0, 0.42], ['nicho', 19.4, 20.8, 0, 0.42], ['nicho', 68.4, 66.4, 0.1, 0.42],
   ['barco', -28.6, 58.2, 0.3, 0.9], ['barco', 96.4, 126.4, -0.5, 0.9],
@@ -159,6 +160,8 @@ export const BOSQUE: LandDef = {
   ],
   lamps: OLD_TOWN.lamps,
   marks: [
+    // As provas só entram no mapa depois de vistas.
+    ...DEEDS.map((d) => ({ id: sightOf(d), kind: d.kind, name: d.name, at: d.at, clear: clearOf(d) + (d.kind === 'seara' ? 2.5 : 6), secret: true })),
     { id: 'lago', kind: 'lago', name: 'Lago da Queda', at: [20, -1], clear: 0 },
     { id: 'templo', kind: 'templo', name: 'Templo Caído', at: [-13, 0], clear: 10.5 },
     { id: 'clareira', kind: 'ronda', name: 'Clareira dos Soldados', at: [19.4, 20.8], clear: 2.4 },
@@ -371,7 +374,7 @@ export const BOSQUE: LandDef = {
     // A maior fica no miolo da terra, longe das estradas; as outras são clareiras fundas na mata.
     bowls: [[36, 214, 40, 6.5], [-22, 218, 20, 4], [-96, 60, 17, 3.6], [130, 160, 24, 4.4], [150, 288, 18, 3.4], [-60, 372, 20, 4.2]],
   },
-  bare: (u, v) => paved(u, v) || Math.hypot(u - OLD_TOWN.at[0], v - OLD_TOWN.at[1]) < OLD_TOWN.square + 1.4 || (Math.abs(u - OLD_TOWN.at[0]) < 22 && v > 113 && v < 126) || Math.hypot(u - REFUGE.at[0], v - REFUGE.at[1]) < REFUGE.r + 1.6 || (Math.abs(u - PASS.stairs[0]) < 5.4 && v > PASS.stairs[1] - 9 && v < PASS.stairs[1] + 3) || Math.hypot((u - VILLAGE.at[0]) / 1.35, v - VILLAGE.at[1]) < 17 || FIELDS.some(([a, b, w, d]) => Math.abs(u - a) < w / 2 + 0.6 && Math.abs(v - b) < d / 2 + 1.6) || LEAVINGS.some(([, a, b, , r]) => Math.hypot(u - a, v - b) < r + 0.9) || Math.hypot(u - TEMPLE.at[0], v - TEMPLE.at[1]) < TEMPLE.r + 2.2,
+  bare: (u, v) => paved(u, v) || DEEDS.some((d) => Math.hypot(u - d.at[0], v - d.at[1]) < clearOf(d)) || Math.hypot(u - OLD_TOWN.at[0], v - OLD_TOWN.at[1]) < OLD_TOWN.square + 1.4 || (Math.abs(u - OLD_TOWN.at[0]) < 22 && v > 113 && v < 126) || Math.hypot(u - REFUGE.at[0], v - REFUGE.at[1]) < REFUGE.r + 1.6 || (Math.abs(u - PASS.stairs[0]) < 5.4 && v > PASS.stairs[1] - 9 && v < PASS.stairs[1] + 3) || Math.hypot((u - VILLAGE.at[0]) / 1.35, v - VILLAGE.at[1]) < 17 || FIELDS.some(([a, b, w, d]) => Math.abs(u - a) < w / 2 + 0.6 && Math.abs(v - b) < d / 2 + 1.6) || LEAVINGS.some(([, a, b, , r]) => Math.hypot(u - a, v - b) < r + 0.9) || Math.hypot(u - TEMPLE.at[0], v - TEMPLE.at[1]) < TEMPLE.r + 2.2,
 };
 export const bosqueLand = new Land(BOSQUE);
 

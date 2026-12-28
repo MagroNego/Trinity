@@ -82,6 +82,10 @@ export class Hud {
   private readonly purse = el('div', 'bolsa solta');
   private readonly finds = el('div', 'achados solta');
   private readonly way = el('div', 'rumo solta');
+  /** A prova que está correndo: o nome, quanto falta fazer e quanto tempo resta. */
+  private readonly test = el('div', 'prova solta');
+  /** O que dá para fazer com uma prova da terra: nada, se já foi feita ou está correndo; nulo, se isto não é uma. */
+  trial: (id: string) => string | null = () => null;
   /** Em cima de quem tem alguma coisa para ele: a campanha, um pedido, ou a espera do que ele foi buscar. */
   private readonly badges = el('div', 'emblemas');
   private readonly emblems = new Emblems();
@@ -106,7 +110,7 @@ export class Hud {
 
   constructor(private readonly settings: Settings) {
     this.root.id = 'hud';
-    this.root.append(this.badges, this.peril, this.sheet.canvas, this.plate.cells.canvas, ...this.powers.map((p) => p.e), ...this.quicks.map((q) => q.e), this.vita, this.lunar, this.fed, this.lady, this.chain, this.note, this.stats, this.corner, this.way, this.hearth);
+    this.root.append(this.badges, this.peril, this.sheet.canvas, this.plate.cells.canvas, ...this.powers.map((p) => p.e), ...this.quicks.map((q) => q.e), this.vita, this.lunar, this.fed, this.lady, this.chain, this.note, this.stats, this.corner, this.way, this.hearth, this.test);
     this.corner.append(this.quest, this.purse, this.finds);
   }
 
@@ -151,6 +155,15 @@ export class Hud {
     e.style.top = `${(y * 100).toFixed(1)}%`;
     e.classList.toggle('acesa', at.lit);
     this.write(e, `${FLAME}<span>${Math.round(at.away)} m</span>`);
+  }
+  /** A prova da terra que está correndo. Sem nenhuma, some. */
+  prova(now: { readonly name: string; readonly count: readonly [number, number]; readonly left: number; readonly share: number } | null): void {
+    const e = this.test;
+    e.classList.toggle('on', !!now);
+    if (!now) return;
+    e.classList.toggle('pressa', now.left < 3);
+    e.style.setProperty('--resta', now.share.toFixed(3));
+    this.write(e, `<b class="gotica">${now.name}</b><span>${now.count[0]} de ${now.count[1]}<i>${now.left.toFixed(1).replace('.', ',')} s</i></span>`);
   }
   /** A missão que ele segue. Sem nenhuma, o canto fica limpo. */
   mission(now: ReturnType<typeof brief>, dt: number): void {
@@ -254,8 +267,8 @@ export class Hud {
     breath.last = h.moon;
     breath.gust = jump < -5 ? 1 : Math.max(0, breath.gust - dt / 0.45);
     breath.flare = jump > 9 ? 1 : Math.max(0, breath.flare - dt / 0.7);
-    this.moon += (h.moon / HERO.moon - this.moon) * (1 - Math.exp(-12 * dt));
-    if (h.moon >= HERO.moon && this.moon > 0.985) this.moon = 1;
+    this.moon += (h.moon / fight.might.tank - this.moon) * (1 - Math.exp(-12 * dt));
+    if (h.moon >= fight.might.tank && this.moon > 0.985) this.moon = 1;
     for (const p of this.powers) {
       // Quantos segundos faltam, de quantos, e quanto falta de luar.
       const [left, whole, poor] = p.id === 'investida' ? [fight.dashes ? 0 : h.dash, DASH.rest, 0] : p.id === 'frasco' ? [h.flask, FLASK.rest, fight.flasks ? 0 : 1] : [h.moves[p.id], MOVES[p.id].rest, MOVES[p.id].cost ? Math.max(0, 1 - h.moon / MOVES[p.id].cost) : 0], rest = left / whole;
@@ -431,11 +444,15 @@ export class Hud {
   }
   private message(f: Fight): string {
     const key = (a: Fighting) => `<b class="golpe">${this.pad ? PAD[a][1] : keyMark(this.settings.keys[a])}</b>`;
+    // Numa prova, quem fala é o relógio dela.
+    if (this.test.classList.contains('on')) return '';
     if (f.hero.act?.kind === 'descanso') return f.hero.act.t > 1 && f.hero.act.t < 5 ? 'ande para levantar' : '';
     if (f.place.ring) return f.since < 6 ? `suba até a porta acesa\n${key('falar')} pular a subida` : '';
     if (f.door && !f.near) return f.door.after && !f.won.has(f.door.after) ? 'o gelo tapa os degraus\nquem o segura está no lago' : `${key('falar')} ${ENTER[f.door.to]}`;
     if (f.near === 'arca' || f.near?.startsWith('bau')) return this.emptied(chestAt(f.near, f.place.id)) ? 'a arca está vazia' : `${key('falar')} abrir a arca`;
     if (f.near?.startsWith('comporta')) return `${key('falar')} girar a comporta`;
+    const trial = f.near ? this.trial(f.near) : null;
+    if (trial !== null) return trial && `${key('falar')} ${trial}`;
     if (f.near && TOUCH[f.near]) return f.hero.act?.kind === 'coleta' || (f.near === 'arvore' && f.place.freed?.()) || (f.near === 'seco' && f.place.freed?.('chuva')) || (f.near === 'degelo' && f.place.freed?.('neve')) ? '' : `${key('falar')} ${TOUCH[f.near]}`;
     if (f.seat && !(f.stage === 'refugio' && f.near)) return `${key('falar')} sentar e descansar`;
     if (f.stage === 'refugio') { const p = f.near ? FOLK[f.near as NeighborId] : null; return p ? `<span class="gotica quem">${p.name}</span>\n${key('falar')} conversar${this.news(f.near as NeighborId) ? '<span class="novo">*</span>' : ''}` : f.since > 3 && f.since < 11 && f.place.havens ? 'chegue perto de alguém para falar' : ''; }

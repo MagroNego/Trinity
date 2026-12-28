@@ -3,6 +3,7 @@ import { boat, cart, Crows, haystack, scarecrow, shrine } from '../../models/lif
 import { rainVillage, VILA_AIR } from './chuva';
 import { CIDADE_AIR, CITIZENS, steamCity } from './cidade';
 import { BREJO_AIR, eastside, ESCURO_AIR } from './leste';
+import { DEED_MARKS, provas } from './provas';
 import { MIRE } from '../../world/leste';
 import { DRY, FIELDS, FLOCKS, GRAVES, LEAVINGS, OLD_MILL, PASS, REFUGE, SOUTH, VILLAGE } from '../../world/bosque';
 import type { Model } from '../../models/cast';
@@ -40,7 +41,7 @@ export const LAYOUT: Layout = {
   rests: BOSQUE.marks.filter((m) => m.kind === 'pouso').map((m, i) => [...m.at, i ? 0.45 - 0.2 * i : 0.35] as const),
   doors: [['mina', 99, 62.6, 0], ['cisterna', 12, 187.6, 0], ['pomar', -116, 112, 0], ['casa', 112.7, 263.5, 0], ['capela', REFUGE.at[0] - 4.5, REFUGE.at[1] - 6.95, 0.3], ['lua', PASS.stairs[0], PASS.stairs[1] + 0.9, 0, 'lago-gelado']],
   field: 'templo', fields: [GATEYARD, LAKE], havens: [[REFUGE.at[0], REFUGE.at[1], REFUGE.r + 3], [CITY.at[0], CITY.at[1] + 10, 44]],
-  folk: [...NEIGHBORS, ...CITIZENS, ['degelo', ...PASS.thaw], ['seco', ...DRY.at], ['arvore', ...spot('arvore')], ['moinho', 36, 107.6]],
+  folk: [...NEIGHBORS, ...CITIZENS, ['degelo', ...PASS.thaw], ['seco', ...DRY.at], ['arvore', ...spot('arvore')], ['moinho', 36, 107.6], ...DEED_MARKS],
 };
 /** A laje do lago, a partir da queda. */
 const PERCH = [-0.55, 4.35] as const;
@@ -146,6 +147,7 @@ export function bosque(engine: AsciiEngine, model: Model): Realm {
   const square = haven(site, model, (r, seed) => part(disc(r, seed), 'praca-ouro'));
   const city = steamCity(site, model, () => !!realm.place.freed?.('pagina:lampioes'));
   const east = eastside(site, disc);
+  const deeds = provas(site);
   southGate(site, disc);
   const cold = pass(site, disc, () => !!realm.place.freed?.('neve'));
   // Os túmulos da Vigília: lajes de pé, tortas, cada uma com a sua altura.
@@ -197,6 +199,7 @@ export function bosque(engine: AsciiEngine, model: Model): Realm {
       city(time, dt, hero);
       cold.update(time, dt, hero);
       east.update(time, dt, hero);
+      deeds.update(time, dt);
       for (const f of flocks) if (f.update(time, dt, hero)) heard.push('corvo');
       const { target } = engine.camera;
       terrain.around(target.x, target.z, dt === 0);

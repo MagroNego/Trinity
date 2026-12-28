@@ -2,6 +2,8 @@
  * O mapa: a terra em miniatura, em pé na mesa, desenhada pela mesma engine do jogo. Aqui ficam a câmera dele, os nomes, a rota, os pontos que se põem com o
  * mouse e as ações de cada lugar. O que ele ainda não viu fica sob uma névoa que se mexe: dá para saber que há algo ali, e não o quê.
  */
+import { deedAt } from '../../world/deeds';
+import { REWARD } from '../deeds';
 import type { Vector3 } from 'three';
 import type { GlyphAtlas } from '../../engine/atlas/glyph-atlas';
 import { CHUNK, haze, type Land, type Mark, type MarkKind } from '../../world/land';
@@ -12,11 +14,11 @@ import { TINY } from '../../models/diorama';
 import { Cells, clamp, GOLD, mix, MOONLIGHT, NIGHT, PALE, rgb } from './cells';
 import { el } from './dom';
 
-const WHAT: Readonly<Record<MarkKind, string>> = { vila: 'vila', torre: 'lojas, igreja e torre', masmorra: 'masmorra', moinho: 'moinho', templo: 'ruína', lago: 'lago', pouso: 'fogueira', ponte: 'ponte', vau: 'vau', arvore: 'segredo', saida: 'escadaria', dom: 'segredo', ronda: 'lugar de caça' };
+const WHAT: Readonly<Record<MarkKind, string>> = { vila: 'vila', torre: 'lojas, igreja e torre', masmorra: 'masmorra', moinho: 'moinho', templo: 'ruína', lago: 'lago', pouso: 'fogueira', ponte: 'ponte', vau: 'vau', arvore: 'segredo', saida: 'escadaria', dom: 'segredo', ronda: 'lugar de caça', seara: 'seara', poste: 'poste perdido' };
 /** Quem diz o nome primeiro quando não cabem todos, e a partir de que aproximação cada tipo o diz. */
-const LOUD: Readonly<Record<MarkKind, number>> = { torre: 0, vila: 0, masmorra: 0, saida: 0, moinho: 0, ronda: 0, arvore: 0, lago: 1.5, templo: 1.5, dom: 1.2, pouso: 1.9, ponte: 9, vau: 9 };
+const LOUD: Readonly<Record<MarkKind, number>> = { torre: 0, vila: 0, masmorra: 0, saida: 0, moinho: 0, ronda: 0, arvore: 0, lago: 1.5, templo: 1.5, dom: 1.2, pouso: 1.9, seara: 1.4, poste: 1.4, ponte: 9, vau: 9 };
 /** A altura de cada desenho, em unidades da maquete: o nome fica embaixo dele, e o mouse acha o meio. */
-const TALL: Readonly<Record<MarkKind, number>> = { torre: 1.5, vila: 0.7, masmorra: 0.7, moinho: 1.1, templo: 0.6, lago: 0.9, ronda: 1.1, arvore: 0.9, dom: 0.6, pouso: 0.2, saida: 0.6, ponte: 0.1, vau: 0.1 };
+const TALL: Readonly<Record<MarkKind, number>> = { torre: 1.5, vila: 0.7, masmorra: 0.7, moinho: 1.1, templo: 0.6, lago: 0.9, ronda: 1.1, arvore: 0.9, dom: 0.6, pouso: 0.2, saida: 0.6, seara: 0.3, poste: 0.6, ponte: 0.1, vau: 0.1 };
 /** Quanto se aproxima no máximo, em vezes o quadro inteiro da terra; e onde, na tela, fica o meio do mapa: a lista mora à esquerda. */
 const NEAREST = 3.4, OPENS = 1.9, MIDDLE = { x: 0.61, y: 0.53, beside: 0.5 } as const;
 const FLAME = rgb('#9cc0ff'), THREAD = rgb('#8a5f1c');
@@ -93,7 +95,7 @@ export class MapView {
   get open(): boolean { return this.root.isConnected; }
   /** Primeiro para onde se pode ir num instante; depois o resto, dos grandes para os pequenos. */
   private get marks(): readonly Mark[] {
-    const all = this.land?.marks.filter((m) => this.host.known(m)) ?? [], order: MarkKind[] = ['pouso', 'torre', 'vila', 'saida', 'masmorra', 'ronda', 'arvore', 'dom', 'moinho', 'templo', 'lago'], rank = (m: Mark) => (m.kind === 'pouso' && !this.host.lit(m) ? 40 : 0) + (m.kind === 'torre' ? -1 : order.indexOf(m.kind));
+    const all = this.land?.marks.filter((m) => this.host.known(m)) ?? [], order: MarkKind[] = ['pouso', 'torre', 'vila', 'saida', 'masmorra', 'ronda', 'arvore', 'dom', 'moinho', 'templo', 'lago', 'seara', 'poste'], rank = (m: Mark) => (m.kind === 'pouso' && !this.host.lit(m) ? 40 : 0) + (m.kind === 'torre' ? -1 : order.indexOf(m.kind));
     return [...all].sort((a, b) => rank(a) - rank(b));
   }
   private get chosen(): Mark | undefined { return this.marks[this.at]; }
@@ -324,9 +326,9 @@ export class MapView {
   }
   /** O cartão do lugar escolhido, com o que dá para fazer ali. */
   private tell(): void {
-    const m = this.chosen, all = m ? haunts(m) : [], { host } = this, { journey } = host, pass = m ? host.passage(m) : null, far = this.long > 0 ? `rota de ${Math.round(this.long)} m, ${Math.max(1, Math.round(this.long / 10))} s correndo` : '';
+    const m = this.chosen, all = m ? haunts(m) : [], { host } = this, { journey } = host, deed = m && deedAt(m.id), told = deed ? (journey.found.includes(deed.id) ? (deed.kind === 'seara' ? 'já ceifada' : 'aceso') : deed.kind === 'seara' ? `por ceifar: +${REWARD.seara} de vida, para sempre` : `apagado: +${REWARD.poste} de lua, para sempre`) : '', pass = m ? host.passage(m) : null, far = this.long > 0 ? `rota de ${Math.round(this.long)} m, ${Math.max(1, Math.round(this.long / 10))} s correndo` : '';
     const main = !m ? '' : pass ? `<button data-faz="age" class="${pass.ok ? 'forte' : 'morto'}"><kbd>Enter</kbd>Teleportar</button>` : '', gifts = host.gifts();
-    const html = `${m ? `<span class="gotica nome">${m.name}</span><span class="tipo">${m.kind === 'pouso' ? (host.lit(m) ? 'fogueira acesa' : 'fogueira apagada') : m.id === 'cidade' ? 'cidade' : WHAT[m.kind]}</span>` : ''}${all.length ? `<span class="caca">${all.length > 1 ? all.map((h) => `${h.name} ${this.grade(h)}`).join('<br>') : `Nível recomendado: ${this.grade(all[0]!)}`}</span><span class="tipo">${{ cedo: 'ainda é cedo para você', justo: 'está na sua medida', facil: 'já ficou fácil para você' }[fits(host.level(), all[0]!.level)]}${all.length > 1 ? ', no primeiro' : ''}</span>${all.length === 1 ? `<span class="tipo">Quem: ${all[0]!.foes.join(', ')}</span>` : ''}` : ''}${m && host.asked(m) ? `<span class="pedido">${host.asked(m)}</span>` : ''}${pass && !pass.ok ? `<span class="porque">${pass.why}</span>` : ''}${this.note.text && this.note.text !== pass?.why ? `<span class="porque">${this.note.text}</span>` : ''}
+    const html = `${m ? `<span class="gotica nome">${m.name}</span><span class="tipo">${m.kind === 'pouso' ? (host.lit(m) ? 'fogueira acesa' : 'fogueira apagada') : m.id === 'cidade' ? 'cidade' : deed ? told : WHAT[m.kind]}</span>` : ''}${all.length ? `<span class="caca">${all.length > 1 ? all.map((h) => `${h.name} ${this.grade(h)}`).join('<br>') : `Nível recomendado: ${this.grade(all[0]!)}`}</span><span class="tipo">${{ cedo: 'ainda é cedo para você', justo: 'está na sua medida', facil: 'já ficou fácil para você' }[fits(host.level(), all[0]!.level)]}${all.length > 1 ? ', no primeiro' : ''}</span>${all.length === 1 ? `<span class="tipo">Quem: ${all[0]!.foes.join(', ')}</span>` : ''}` : ''}${m && host.asked(m) ? `<span class="pedido">${host.asked(m)}</span>` : ''}${pass && !pass.ok ? `<span class="porque">${pass.why}</span>` : ''}${this.note.text && this.note.text !== pass?.why ? `<span class="porque">${this.note.text}</span>` : ''}
       <div class="acoes">${main}${m ? `<button data-faz="segue"><kbd>${pass?.ok ? 'Espaço' : pass ? 'Espaço' : 'Enter'}</kbd>${journey.goal === m.id ? 'Desmarcar' : 'Marcar caminho'}</button>` : ''}<button data-faz="anda"><kbd>F</kbd>Ir andando</button>${all.length ? `<button data-faz="cai"><kbd>V</kbd>${this.looting ? 'Esconder' : 'Ver'} o que cai aqui</button>` : ''}</div>${far ? `<span class="longe">${far}</span>` : ''}${gifts ? `<span class="dons">${gifts}</span>` : ''}`;
     this.spread(all);
     if (html === this.said) return;

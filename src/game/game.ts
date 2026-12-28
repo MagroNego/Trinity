@@ -37,6 +37,7 @@ import { MOVES } from './skills';
 import { BEAST_MATERIALS, beastOf } from '../models/beasts';
 import { CRAG_MATERIALS } from '../models/crag';
 import { OBSCURE_MATERIALS } from '../models/obscuros';
+import { DEED_MATERIALS } from './realms/provas';
 import { EASTERN_MATERIALS } from '../models/eastern';
 import { sculpt } from '../models/dragon';
 import { sculptLeviathan } from '../models/leviathan';
@@ -485,10 +486,10 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     hero.weapon.object.visible = !fight.thrown;
     // Apagada, a foice não gasta uma das luzes da tela: quem ilumina em volta é a lanterna.
     hero.weapon.light.visible = lit.k > 0.05;
-    lantern.update(dt, engine.weather.time, MathUtils.lerp(h.moon / HERO.moon, fight.lantern.on ? fight.lantern.at : 0, musing.k), (cast && t < cast) || ((act?.kind === 'golpe' || act?.kind === 'arte') && act.held && act.charge) || act?.kind === 'coleta' ? 1 : act?.kind === 'descanso' ? 0.35 : 0, engine.camera.groundDirection(1, 0, beside));
+    lantern.update(dt, engine.weather.time, MathUtils.lerp(h.moon / fight.might.tank, fight.lantern.on ? fight.lantern.at : 0, musing.k), (cast && t < cast) || ((act?.kind === 'golpe' || act?.kind === 'arte') && act.held && act.charge) || act?.kind === 'coleta' ? 1 : act?.kind === 'descanso' ? 0.35 : 0, engine.camera.groundDirection(1, 0, beside));
     effects.pour(lantern, hero.weapon, flow.head, flow.tail);
     // Quanto mais lua ele tem, mais fagulhas; derramando, elas jorram.
-    const { heart } = lantern, moon = h.moon / HERO.moon, spill = flow.head > 0 && flow.tail < 1;
+    const { heart } = lantern, moon = h.moon / fight.might.tank, spill = flow.head > 0 && flow.tail < 1;
     if ((ember.next -= dt * (spill ? 4 : 1)) <= 0 && dt > 0) { ember.next = 0.26 - 0.14 * moon; effects.spark('fagulha', heart.x, heart.y + 0.04, heart.z, ember.turn += 2.4, 0.75 + 0.35 * moon + (spill ? 0.3 : 0)); }
     if ((ember.shine -= dt) <= 0 && dt > 0) { ember.shine = 0.5 + 0.9 * Math.random(); effects.spark('cintila', heart.x, heart.y, heart.z, ember.turn); }
   };
@@ -924,7 +925,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     glide(ascent.a > CLIMB.to - 0.75 ? LEDGE.door : LEDGE.zoom, dt);
   };
   // A vitrine: o item da vez, virado para a câmera, à frente de tudo e com luz própria.
-  for (const [name, def] of Object.entries({ ...GEAR_MATERIALS, ...EASTERN_MATERIALS, ...CRAG_MATERIALS, ...OBSCURE_MATERIALS })) engine.materials.define(name, def);
+  for (const [name, def] of Object.entries({ ...GEAR_MATERIALS, ...EASTERN_MATERIALS, ...CRAG_MATERIALS, ...OBSCURE_MATERIALS, ...DEED_MATERIALS })) engine.materials.define(name, def);
   const gears = new Map<ItemId | Good | Loot | 'luar', Object3D>(), vitrine = { item: null as ItemId | Good | Loot | 'luar' | null, o: null as Object3D | null, x: 0.5, y: 0.4, size: 1, t: 0, night: backdrop(), light: new PointLight('#e8eeff', 16, 9, 1.2) };
   vitrine.light.visible = false;
   vitrine.night.forEach((m, i) => { m.visible = false; engine.add(m, { layer: 'character', material: byName, castShadow: false }); engine.look(m, { vanish: i / 6 }); });

@@ -209,6 +209,8 @@ export interface Foe extends Spot { id: number; kind: FoeKind; x: number; z: num
 export interface Post extends Spot { readonly pack: string; readonly round: Round; /** Para onde ele olha enquanto espera. */ readonly look: number }
 /** Ainda não está na briga: espera no posto, volta para ele, ou acabou de se levantar nele. */
 export const calm = (f: Foe): boolean => f.state === 'vigia' || f.state === 'avisa' || f.state === 'retorna' || (f.state === 'nasce' && !!f.post);
+/** Um corte que passou neste instante: de onde, para onde, até que distância e com que abertura. Serve ao que se ceifa e não é inimigo. */
+export interface Sweep { readonly x: number; readonly z: number; readonly heading: number; readonly reach: number; readonly arc: number }
 export interface Boss extends Spot { guard: Guardian; x: number; z: number; heading: number; speed: number; life: number; phase: 1 | 2; state: 'desce' | 'anda' | 'aparada' | 'joelhos' | 'vencida' | BossMove; t: number; rest: number; struck: boolean; hurt: number; /** Segundos que a marca da lua ainda dura. */ mark: number; /** Segundos da marca da caçada, e há quanto tempo ninguém bate nela. */ hunt: number; calm: number; /** Altura do salto. */ y: number; jump: { from: Spot; to: Spot } | null; rains: number; rainRest: number }
 /** O que corre em linha: a crescente, no ar, e a fenda do cometa, no chão. */
 export interface Crescent extends Spot { id: number; kind: 'crescente' | 'fenda'; x: number; z: number; heading: number; t: number; hit: Set<object>; /** Já saiu de um eclipse: outro não a prende. */ free?: boolean }
@@ -400,6 +402,8 @@ export class Fight {
   /** Quando cada grupo caído volta, e quando a briga com cada um começou. */
   private readonly fallen = new Map<string, number>();
   private readonly begun = new Map<string, number>();
+  /** O que a foice cortou neste passo, com ou sem alguém na frente. */
+  readonly sweeps: Sweep[] = [];
   /** Buracos de escuro no chão: `t` é quanto falta para se fecharem. */
   readonly holes: { x: number; z: number; r: number; t: number }[] = [];
   /** Os postes de quem os apaga: quais estão acesos, e há quanto tempo o último se apagou. */
@@ -428,6 +432,7 @@ export class Fight {
   update(dt: number, orders: Orders): number {
     this.ridden = { x: 0, z: 0 };
     this.events.length = 0;
+    this.sweeps.length = 0;
     this.clock += dt;
     this.hero.flask = Math.max(0, this.hero.flask - dt);
     this.sip = Math.max(0, this.sip - dt);
@@ -604,12 +609,12 @@ export class Fight {
     return this.place.rests?.find((r) => distance(r, this.hero) < REST.near) ?? null;
   }
   /** Enche a lua com o que um golpe ou uma queda rende. */
-  private gain(moon: number): void { this.hero.moon = Math.min(HERO.moon, this.hero.moon + moon * this.might.moon * (1 + FERVOR.moon * this.fervor)); }
+  private gain(moon: number): void { this.hero.moon = Math.min(this.might.tank, this.hero.moon + moon * this.might.moon * (1 + FERVOR.moon * this.fervor)); }
   /** O grau do fervor, de 0 a 3. */
   get fervor(): number { return FERVOR.steps.filter((n) => this.streak.n >= n).length; }
   /** Adianta a volta de todas as magias. */
   private refresh(time: number): void { const { rest, arts } = this.hero; for (const s of Object.keys(rest) as Spell[]) rest[s] = Math.max(0, rest[s] - time); for (const a of ART_NAMES) arts[a] = Math.max(0, arts[a] - time); }
-  private fill(moon: number): void { this.hero.moon = Math.min(HERO.moon, this.hero.moon + moon * this.might.moon); }
+  private fill(moon: number): void { this.hero.moon = Math.min(this.might.tank, this.hero.moon + moon * this.might.moon); }
 
   // ------------------------------------------------------------------------------------------------------------ herói
 
@@ -675,7 +680,7 @@ export class Fight {
     if (h.act?.kind === 'descanso') {
       const { act } = h, k = Math.min(1, (act.t += dt) / REST.settle), go = k * k * (3 - 2 * k);
       Object.assign(h, { x: act.from.x + (act.at.x - act.from.x) * go, z: act.from.z + (act.at.z - act.from.z) * go, heading: turnTo(h.heading, act.at.heading, HERO.turn * 0.4 * dt), speed: 0 });
-      if (k === 1) { h.life = Math.min(this.might.life, h.life + REST.heal * this.might.life * dt); h.moon = Math.min(HERO.moon, h.moon + REST.moon * dt); }
+      if (k === 1) { h.life = Math.min(this.might.life, h.life + REST.heal * this.might.life * dt); h.moon = Math.min(this.might.tank, h.moon + REST.moon * dt); }
       const stir = orders.x || orders.z || orders.attack || orders.hard || orders.dash || orders.parry || (orders.talk && act.t > 0.4);
       if ((stir && act.t > 0.25) || this.fighting) { h.act = null; this.pressed.attack = this.pressed.hard = this.pressed.dash = this.pressed.parry = 9; this.events.push({ type: 'levanta' }); }
       return;
@@ -891,7 +896,7 @@ export class Fight {
     if (why) { this.events.push({ type: 'naoBebeu', why }); return; }
     this.flasks--;
     h.flask = FLASK.rest;
-    h.moon = Math.min(HERO.moon, h.moon + FLASK.moon);
+    h.moon = Math.min(this.might.tank, h.moon + FLASK.moon);
     this.events.push({ type: 'bebeu', alone, left: this.flasks });
   }
   /** Quanto falta para a próxima cura descer. */
@@ -982,11 +987,12 @@ export class Fight {
     return true;
   }
 
+  private sweep(reach: number, arc: number, at: Spot = this.hero): true { this.sweeps.push({ x: at.x, z: at.z, heading: this.hero.heading, reach, arc }); return true; }
   /** Um passo de uma skill. Devolve quanto ele anda. */
   private execute(act: HeroAct & { kind: 'skill' }, was: number, dt: number): Spot {
     const h = this.hero, go = { x: 0, z: 0 }, { move } = act, crossed = (at: number) => was < at && act.t >= at, out = (n = 0) => this.events.push({ type: 'solta', move, n, x: h.x, z: h.z, heading: h.heading });
-    const cone = (span: number, arc: number) => this.target.filter((t) => { const away = distance(h, t) - radiusOf(t); return away < span && (away < 0.25 || Math.abs(wrapAngle(toward(h, t) - h.heading)) < arc) && (isFoe(t) || t.y < 2); });
-    const ring = (ahead: number, radius: number) => { const at = { x: h.x + Math.sin(h.heading) * ahead, z: h.z + Math.cos(h.heading) * ahead }; return this.target.map((t) => ({ t, away: distance(at, t) - radiusOf(t) })).filter((o) => o.away < radius).sort((a, b) => a.away - b.away).map((o) => o.t); };
+    const cone = (span: number, arc: number) => this.sweep(span, arc) && this.target.filter((t) => { const away = distance(h, t) - radiusOf(t); return away < span && (away < 0.25 || Math.abs(wrapAngle(toward(h, t) - h.heading)) < arc) && (isFoe(t) || t.y < 2); });
+    const ring = (ahead: number, radius: number) => { const at = { x: h.x + Math.sin(h.heading) * ahead, z: h.z + Math.cos(h.heading) * ahead }; this.sweep(radius, Math.PI, at); return this.target.map((t) => ({ t, away: distance(at, t) - radiusOf(t) })).filter((o) => o.away < radius).sort((a, b) => a.away - b.away).map((o) => o.t); };
     const slide = (far: number, from: number, to: number, plow = false) => {
       // Não atravessa quem está na frente. Abrindo caminho, só quem é pesado o segura: os leves vão sendo empurrados.
       const k = (clamp((act.t - from) / (to - from), 0, 1) - clamp((was - from) / (to - from), 0, 1)) * far, way = far < 0 ? h.heading + Math.PI : h.heading;
@@ -997,7 +1003,7 @@ export class Fight {
       go.x = act.x * k;
       go.z = act.z * k;
       if (crossed(act.run)) out();
-      if (act.t >= act.run && was < act.run + s.cut) for (const t of cone(s.span, s.arc)) if (!act.hit.has(t)) { act.hit.add(t); if (act.hit.size === 1) h.moon = Math.min(HERO.moon, h.moon + this.might.refund); this.bite(t, move, s.damage, s.posture, h.heading, act.hit.size === 1); }
+      if (act.t >= act.run && was < act.run + s.cut) for (const t of cone(s.span, s.arc)) if (!act.hit.has(t)) { act.hit.add(t); if (act.hit.size === 1) h.moon = Math.min(this.might.tank, h.moon + this.might.refund); this.bite(t, move, s.damage, s.posture, h.heading, act.hit.size === 1); }
     } else if (move === 'chute') {
       const s = MOVES.chute;
       if (crossed(s.from)) out();
@@ -1282,6 +1288,7 @@ export class Fight {
 
   private cut(act: HeroAct & { kind: 'golpe' }, s: Slash): void {
     const h = this.hero, load = charged(act), reach = s.reach + (h.lit > 0 ? SPELLS.encanto.reach : 0) + CHARGE.reach * load;
+    this.sweep(reach, s.arc);
     for (const t of this.target) {
       if (act.hit.has(t) || (!isFoe(t) && t.y > 2)) continue;
       const away = distance(h, t) - radiusOf(t);
@@ -1491,7 +1498,7 @@ export class Fight {
     h.heading = heading;
     h.safe = Math.max(h.safe, PARRY.safe);
     h.dash = 0;
-    h.moon = Math.min(HERO.moon, h.moon + PARRY.moon);
+    h.moon = Math.min(this.might.tank, h.moon + PARRY.moon);
     h.opening = { target: by, left: RIPOSTE.within };
     this.frozen = Math.max(this.frozen, STOP.heavy);
     this.slow = Math.max(this.slow, PARRY.slow);
@@ -1512,7 +1519,7 @@ export class Fight {
       this.slow = EVADE.time;
       h.dash = 0;
       this.chain.count = 0;
-      h.moon = Math.min(HERO.moon, h.moon + EVADE.moon);
+      h.moon = Math.min(this.might.tank, h.moon + EVADE.moon);
       this.events.push({ type: 'esquiva' });
     }
     if (h.safe > 0 || h.life <= 0 || this.stage === 'vitoria' || this.stage === 'vencido') return;

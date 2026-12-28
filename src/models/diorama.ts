@@ -2,7 +2,7 @@
  * A maquete do mapa: a mesma descrição de que a terra é feita, em miniatura. O chão tem relevo, água e estradas; a mata é de árvores de brinquedo; e cada
  * lugar é o modelo dele no jogo, encolhido menos do que o chão, para se reconhecer de longe. Nenhum material novo: só os que a terra já usa.
  */
-import { boilerHouse, glassMarket, terrace } from './city';
+import { boilerHouse, gasLamp, glassMarket, terrace } from './city';
 import { BOILERS, MARKET, TERRACES } from '../world/cidade';
 import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, Euler, Group, IcosahedronGeometry, Matrix4, Mesh, MeshBasicMaterial, type Object3D, Quaternion, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -10,7 +10,7 @@ import { FIELDS } from '../world/bosque';
 import { haze, type Land, type Mark } from '../world/land';
 import { bridge, house } from './buildings';
 import { camp } from './camp';
-import { bareTree, brokenBridge, cisternHouse, mineMouth, skyRope, windmill } from './countryside';
+import { bareTree, brokenBridge, cisternHouse, mineMouth, skyRope, wheat, windmill } from './countryside';
 import { babel } from './haven';
 import { rocks } from './nature';
 import { pillar } from './tower';
@@ -183,6 +183,8 @@ export function diorama(land: Land): Diorama {
     // Uma base redonda, como a de uma peça de tabuleiro: quem monta o mapa põe em cima dela o bicho dali.
     ronda(k) { stand(k, 0.2, new Mesh(bare(new CylinderGeometry(PIECE.wide, PIECE.wide + 0.22, PIECE.high, 28)).translate(0, PIECE.high / 2, 0), plain('muro-claro')), new Mesh(bare(new CylinderGeometry(PIECE.wide - 0.3, PIECE.wide - 0.3, 0.06, 28)).translate(0, PIECE.high + 0.02, 0), plain('terra'))); },
     arvore(k) { stand(k, 0.2, bareTree()); },
+    seara(k) { stand(k, 0.2, wheat(7, 6)); },
+    poste(k) { const l = gasLamp(0, 1); l.light.removeFromParent(); stand(k, 0.42, l.object); },
     dom(k) { stand(k, 0.24, new Mesh(bare(new ConeGeometry(0.7, 2.6, 5)).translate(0, 1.6, 0), plain('passagem-luz'))); },
     saida(k) {
       // A escadaria: degraus que sobem até dois pilares, um inteiro e um quebrado.
