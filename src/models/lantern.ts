@@ -11,7 +11,7 @@ import { flutter, part } from './lamps';
 export const LANTERN_MATERIALS: Record<string, AsciiMaterialDef> = {
   // O mesmo aço azulado das placas dele, mais apagado que a chama: de longe se vê uma luz com uma moldura, não outra peça de roupa.
   lanterna: { glyphs: '=o', color: '#8c9ccc', ink: [0.45, 0.85], variety: 0, contour: 0.7, crease: 0, inner: 0 },
-  corrente: { glyphs: '.o', color: '#8c9ccc', ink: [0.4, 0.7], variety: 0, contour: 0, crease: 0 },
+  corrente: { glyphs: 'o8', color: '#a8b6e4', ink: [0.6, 0.95], variety: 0, contour: 0.85, crease: 0, inner: 0 },
   // A chama, de fora para dentro: a beira escura, o corpo azul e o miolo branco.
   'luar-beira': { glyphs: '+x*', color: '#3a6cff', core: '#8fb4ff', ink: [0.7, 1], variety: 0.2, contour: 0.9, crease: 0, inner: 0, hold: 0.2, glow: 1.9 },
   'luar-lingua': { glyphs: 'x*8', color: '#86b4ff', core: '#f0f5ff', ink: [0.86, 1], variety: 0.15, contour: 0.5, crease: 0, inner: 0, hold: 0.2, glow: 2.7 },
@@ -23,17 +23,20 @@ const GLOW = '#b9d0ff';
 /** Tamanho dela perto do desenho original, que era do tamanho da cabeça dele. */
 const SIZE = 1;
 /**
- * Ela pende da mão por uma corrente. Se a mão está na frente do corpo, a corrente abre para o lado até a lanterna sair da
- * silhueta: `ASIDE` metros do peito, na tela. `DROP` é da mão até a argola; `REACH`, até onde a corrente estica.
+ * Ela pende da mão por uma corrente, como um pêndulo: `SHORT` metros abaixo da mão. Com a mão na frente do corpo, a corrente corre entre os dedos e abre
+ * para o lado, para a lanterna sair da silhueta: `ASIDE` metros do peito, na tela. No máximo ela abre `WIDE` metros, e aí pende `LOW` abaixo da mão.
  */
-const ASIDE = 0.54, DROP = 0.1, REACH = 0.5;
+const ASIDE = 0.54, SHORT = 0.15, WIDE = 0.47, LOW = 0.262;
 /** Quanto dessa folga some quando ele a traz para o rosto. */
 const CLOSER = 0.16;
 /** Só troca de lado quando a mão passa bem para o outro: na dúvida, fica. */
-const SWITCH = 0.16;
-/** A mola que a leva até lá, quanto ela freia, e quanto fica para trás quando ele arranca. */
-const PULL = 58, DRAG = 11, LAG = 0.05;
-const LINKS = 7;
+const SWITCH = 0.1;
+/** O balanço: quanto a corrente puxa de volta, quanto o ar freia, quanto o tranco da mão a empurra, e até onde ela vai. */
+const PULL = 46, DRAG = 5.5, KICK = 0.55, SWING = 0.75;
+/** Em quantos segundos, mais ou menos, a corrente corre entre os dedos ou troca de lado. */
+const EASE = 0.24;
+/** A corrente é um fio só, engrossado em cada elo: anéis ao longo dela, lados de cada anel e metros de um elo ao outro. */
+const BEADS = 19, FACETS = 5, LINK = 0.052;
 /** No osso da mão, o meio dos dedos fechados. */
 const HOLD = new Vector3(0.041, 0.114, 0.002);
 /** Da argola ao meio da chama. */
@@ -103,6 +106,35 @@ class Fire {
   }
 }
 
+/** O fio da corrente, refeito a cada quadro entre a mão e a argola. */
+class Chain {
+  readonly mesh: Mesh;
+  private readonly at = new BufferAttribute(new Float32Array(BEADS * FACETS * 3), 3).setUsage(DynamicDrawUsage);
+  private readonly out = new BufferAttribute(new Float32Array(BEADS * FACETS * 3), 3).setUsage(DynamicDrawUsage);
+  constructor() {
+    const g = new BufferGeometry(), index: number[] = [];
+    for (let j = 0; j + 1 < BEADS; j++) for (let i = 0; i < FACETS; i++) { const a = j * FACETS + i, b = j * FACETS + ((i + 1) % FACETS); index.push(a, b, a + FACETS, b, b + FACETS, a + FACETS); }
+    this.mesh = part(g.setAttribute('position', this.at).setAttribute('normal', this.out).setIndex(index), 'corrente');
+    this.mesh.frustumCulled = false;
+  }
+  /** Do ponto `a` ao `b`, com a barriga `sag` no meio, tudo no espaço de quem a leva. */
+  stretch(a: Vector3, b: Vector3, sag: Vector3): void {
+    const long = a.distanceTo(b), way = this.way.copy(b).sub(a).normalize(), side = this.side.crossVectors(Math.abs(way.y) < 0.9 ? UP : EAST, way).normalize(), up = this.up.crossVectors(way, side);
+    for (let j = 0; j < BEADS; j++) {
+      const k = j / (BEADS - 1), belly = 4 * k * (1 - k), r = 0.0095 + 0.0095 * Math.abs(Math.cos((Math.PI * k * long) / LINK));
+      for (let i = 0; i < FACETS; i++) {
+        const w = (i / FACETS) * Math.PI * 2, c = Math.cos(w), s = Math.sin(w), n = j * FACETS + i, x = side.x * c + up.x * s, y = side.y * c + up.y * s, z = side.z * c + up.z * s;
+        this.at.setXYZ(n, a.x + (b.x - a.x) * k + sag.x * belly + x * r, a.y + (b.y - a.y) * k + sag.y * belly + y * r, a.z + (b.z - a.z) * k + sag.z * belly + z * r);
+        this.out.setXYZ(n, x, y, z);
+      }
+    }
+    this.at.needsUpdate = this.out.needsUpdate = true;
+  }
+  private readonly way = new Vector3();
+  private readonly side = new Vector3();
+  private readonly up = new Vector3();
+}
+
 export interface Lantern {
   /** Já é filha do dono. */
   object: Group;
@@ -138,14 +170,17 @@ export function lantern(owner: Object3D): Lantern {
   const frame = part(mergeGeometries([foot, ...bars, ...arcs, crown, ring]), 'lanterna'), fire = new Fire();
   const light = new PointLight(GLOW, 4, 7.5, 1);
   light.position.set(0, -0.26, 0);
-  const body = new Group().add(frame, light), links: Mesh[] = Array.from({ length: LINKS }, () => part(bare(new SphereGeometry(0.021, 6, 5)), 'corrente')), object = new Group().add(body, fire.object, ...links);
+  const body = new Group().add(frame, light), chain = new Chain(), object = new Group().add(body, fire.object, chain.mesh);
   owner.add(object);
 
+  body.name = 'lanterna';
   body.scale.setScalar(SIZE);
 
-  const at = new Vector3(), pin = new Vector3(), last = new Vector3(), foot3 = new Vector3(), flow = new Vector3(), pace = new Vector3(), from = new Vector3(), speed = new Vector3(), goal = new Vector3(), heart = new Vector3(), step = new Vector3(), turn = new Quaternion(), tilt = new Quaternion();
+  const at = new Vector3(), pin = new Vector3(), last = new Vector3(), foot3 = new Vector3(), pace = new Vector3(), speed = new Vector3(), heart = new Vector3(), step = new Vector3(), turn = new Quaternion(), tilt = new Quaternion();
+  // `sway` é o quanto o balanço a tira do prumo, em metros por metro de corrente; `was` e `hurry`, onde a mão estava e a que velocidade ia; `hang`, para onde a corrente aponta.
+  const sway = new Vector3(), drift = new Vector3(), was = new Vector3(), hurry = new Vector3(), hang = new Vector3(), sag = new Vector3();
   const laid = new Vector3(), wind = new Vector3(), toward = new Vector3(), upright = new Quaternion(), about = new Vector3();
-  let fresh = true, swell = 0, side = 1, down = 0;
+  let fresh = true, swell = 0, side = 1, down = 0, need = 0, lean = 1;
   const lantern: Lantern = {
     object, light, heart, reach: 1, near: 0, set: null,
     update(dt, time, power, pour, right = EAST) {
@@ -155,23 +190,30 @@ export function lantern(owner: Object3D): Lantern {
       // De que lado da silhueta a mão está. `from` é onde ela paira, a partir dos pés dele.
       const mid = step.setFromMatrixPosition(chest.matrixWorld).sub(foot3).dot(right), off = step.copy(pin).sub(foot3).dot(right) - mid;
       if (fresh ? off !== 0 : off * side < -SWITCH) side = Math.sign(off);
-      // Pende logo abaixo da mão, e para o lado só o que falta para não tapar o corpo.
-      goal.copy(pin).sub(foot3).addScaledVector(right, side * Math.max(0, ASIDE - CLOSER * lantern.near - Math.abs(off))).setY(pin.y - foot3.y - DROP - HANG + 0.012 * Math.sin(time * 1.7));
-      if (fresh || foot3.distanceTo(last) > 4) { from.copy(goal); speed.set(0, 0, 0); flow.set(0, 0, 0); last.copy(foot3); fresh = false; }
+      // O que falta para o lado muda devagar, por mais que o braço balance: é a corrente correndo entre os dedos, e não a lanterna pulando.
+      const wish = Math.max(0, ASIDE - CLOSER * lantern.near - off * side), ease = 1 - Math.exp(-dt / EASE);
+      if (fresh || foot3.distanceTo(last) > 4) { need = wish; lean = side; sway.set(0, 0, 0); drift.set(0, 0, 0); hurry.set(0, 0, 0); was.copy(pin); last.copy(foot3); pace.set(0, 0, 0); fresh = false; }
+      need += (wish - need) * ease;
+      lean += (side - lean) * ease;
+      const aside = Math.min(WIDE, need), below = SHORT + (LOW - SHORT) * (aside / WIDE), long = Math.hypot(aside, below);
       if (dt > 0) {
         pace.copy(foot3).sub(last).divideScalar(dt);
-        // Quando ele arranca ou freia, ela demora um pouco a acompanhar.
-        speed.addScaledVector(step.copy(pace).sub(flow), -LAG);
-        flow.copy(pace);
-        const n = Math.max(1, Math.ceil(dt / 0.01)), h = dt / n;
-        for (let i = 0; i < n; i++) { speed.addScaledVector(step.copy(goal).sub(from), PULL * h).multiplyScalar(Math.exp(-DRAG * h)); from.addScaledVector(speed, h); }
         last.copy(foot3);
+        // O tranco da mão empurra a lanterna para o outro lado. A velocidade da mão é amaciada: um golpe é um puxão, e não um choque.
+        step.copy(pin).sub(was).divideScalar(dt).setY(0).clampLength(0, 9).sub(hurry).multiplyScalar(1 - Math.exp(-dt * 16));
+        hurry.add(step);
+        was.copy(pin);
+        drift.addScaledVector(step, -KICK);
+        const n = Math.max(1, Math.ceil(dt / 0.01)), h = dt / n;
+        for (let i = 0; i < n; i++) { drift.addScaledVector(sway, -PULL * h).multiplyScalar(Math.exp(-DRAG * h)); sway.addScaledVector(drift, h); }
+        // No fim do balanço ela para, em vez de dar a volta por cima da mão.
+        const far = sway.length();
+        if (far > SWING) { sway.multiplyScalar(SWING / far); drift.multiplyScalar(0.8); }
       }
-      // A corrente não estica mais que isto: por mais rápido que seja o golpe, a lanterna vai junto.
-      step.copy(from).add(foot3).sub(pin).setY(from.y + foot3.y - pin.y + HANG);
-      const far = step.length();
-      if (far > REACH) { step.multiplyScalar(REACH / far); from.copy(pin).add(step).sub(foot3); from.y -= HANG; speed.multiplyScalar(0.6); }
-      at.copy(foot3).add(from);
+      speed.copy(drift).multiplyScalar(long);
+      hang.copy(right).multiplyScalar((lean * aside) / below).add(sway).clampLength(0, 1.9);
+      hang.setY(-1).normalize();
+      at.copy(pin).addScaledVector(hang, long).addScaledVector(DOWN, HANG - 0.012 * Math.sin(time * 1.7));
       // Pousada no chão, a corrente se solta e a chama sobe.
       down += ((lantern.set ? 1 : 0) - down) * (1 - Math.exp(-dt * 5));
       if (lantern.set) laid.copy(lantern.set).setY(lantern.set.y + 0.21 * SIZE);
@@ -182,13 +224,16 @@ export function lantern(owner: Object3D): Lantern {
       owner.updateWorldMatrix(true, false);
       turn.setFromRotationMatrix(owner.matrixWorld).invert();
       upright.copy(turn);
-      tilt.setFromUnitVectors(DOWN, step.set(-speed.x * 0.12, -1, -speed.z * 0.12).normalize());
+      tilt.setFromUnitVectors(DOWN, step.set(hang.x * 0.42, -1, hang.z * 0.42).normalize());
       body.quaternion.copy(turn).multiply(tilt).multiply(turn.setFromAxisAngle(UP, 0.4));
       // A argola fica acima do meio da chama.
       at.y += HANG;
       body.position.copy(owner.worldToLocal(at));
       owner.worldToLocal(pin);
-      links.forEach((l, i) => { l.visible = down < 0.12; l.position.copy(pin).lerp(body.position, (i + 0.5) / links.length); });
+      // Esticada ela é reta; no balanço, o meio fica um pouco para trás das pontas.
+      chain.mesh.visible = down < 0.12;
+      sag.copy(drift).multiplyScalar(-0.012).setY(-0.006).clampLength(0, 0.05).applyQuaternion(upright);
+      chain.stretch(pin, step.copy(body.position), sag);
       swell += (pour - swell) * (1 - Math.exp(-dt * 22));
       const live = 0.92 + 0.08 * flutter(time, 3.1), size = (0.86 + 0.5 * power + 0.42 * swell) * SIZE;
       // Correndo, a chama deita para trás; parada, uma brisa a leva de um lado para o outro.
