@@ -346,6 +346,8 @@ export class Hud {
   }
   /** A arca da casa já foi aberta? */
   emptied: (place: string) => boolean = () => false;
+  /** Alguém tem o que contar? */
+  news: (who: NeighborId) => boolean = () => false;
   /** As lições do começo, se há quem as dê. */
   lessons: Lessons | null = null;
   private lesson(): string {
@@ -361,7 +363,7 @@ export class Hud {
     if (f.near?.startsWith('comporta')) return `${key('falar')} girar a comporta`;
     if (f.near && TOUCH[f.near]) return f.hero.act?.kind === 'coleta' || (f.near === 'arvore' && f.place.freed?.()) || (f.near === 'seco' && f.place.freed?.('chuva')) || (f.near === 'degelo' && f.place.freed?.('neve')) ? '' : `${key('falar')} ${TOUCH[f.near]}`;
     if (f.seat && !(f.stage === 'refugio' && f.near)) return `${key('falar')} sentar e descansar`;
-    if (f.stage === 'refugio') { const p = f.near ? FOLK[f.near as NeighborId] : null; return p ? `<span class="gotica quem">${p.name}</span>\n${key('falar')} ${p.ask}` : f.since > 3 && f.since < 11 && f.place.haven ? 'chegue perto de alguém para falar' : ''; }
+    if (f.stage === 'refugio') { const p = f.near ? FOLK[f.near as NeighborId] : null; return p ? `<span class="gotica quem">${p.name}</span>\n${key('falar')} conversar${this.news(f.near as NeighborId) ? '<span class="novo">*</span>' : ''}` : f.since > 3 && f.since < 11 && f.place.haven ? 'chegue perto de alguém para falar' : ''; }
     // O que fica para trás ao passar se perde: vale avisar.
     if (((f.stage === 'passagem' && !f.place.land) || f.stage === 'vencido') && f.drops.length && f.since > 1.5) return `ainda há espólios no chão\n${key('coletar')} colher com a lanterna`;
     return '';

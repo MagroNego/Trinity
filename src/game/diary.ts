@@ -42,7 +42,7 @@ export const PAGES: readonly Page[] = [
   // O fio principal: quem escreve é a Lua, e ele fecha sozinho.
   {
     id: 'sino', art: 'selo', title: 'O sino do Refúgio', by: 'lua', ask: 'Tem um sino a oeste. Toca quando alguém volta.', thanks: 'Tocou por você. Não se acostuma.',
-    tale: 'Um sino, a oeste. A lanterna diz que ele toca quando alguém volta. Faz tempo que não volto para lugar nenhum, mas onde tem sino tem gente, e onde tem gente tem pão.', close: 'Tocou. Ninguém perguntou de quem eu sou filho. Fico por aqui.', task: 'Chegue ao Refúgio, no fim da estrada do oeste. Pelo mapa também dá.',
+    tale: 'Um sino, a oeste. A lanterna diz que ele toca quando alguém volta. Faz tempo que não volto para lugar nenhum, mas onde tem sino tem gente, e onde tem gente tem pão.', close: 'Tocou. A primeira coisa que me perguntaram foi se eu tinha comido. Fico por aqui.', task: 'Chegue ao Refúgio, no fim da estrada do oeste. Pelo mapa também dá.',
     goal: { reach: 'refugio' }, where: 'refugio', pay: { coins: 60, sparks: 60 },
   },
   {
@@ -57,12 +57,12 @@ export const PAGES: readonly Page[] = [
   },
   {
     id: 'calor', art: 'brasa', title: 'O calor dos outros', by: 'lua', after: ['chuva'], ask: 'Agora sobe.', thanks: 'Três.',
-    tale: 'Cobravam calor de quem passava, um pouco de cada um. Morto o último, foi tudo com ele. Há um ponto, lá em cima, onde a neve derrete.', close: 'Três. Ninguém carrega três. Eu só queria devolver um.', task: 'Siga a calçada da vila até o Portão do Sul e suba ao Passo: ache o único ponto onde a neve derrete.',
+    tale: 'Cobravam calor de quem passava, um pouco de cada um. Morto o último, foi tudo com ele. Há um ponto, lá em cima, onde a neve derrete.', close: 'Três. Eu só queria voltar a cortar trigo.', task: 'Siga a calçada da vila até o Portão do Sul e suba ao Passo: ache o único ponto onde a neve derrete.',
     goal: { gift: 'neve' }, where: 'passo', pay: { coins: 600, sparks: 1200 },
   },
   {
     id: 'babel', art: 'selo', title: 'Dez andares', by: 'lua', after: ['calor'], ask: 'Falta a parte difícil, e ela é para cima.', thanks: 'Chegou.',
-    tale: 'O lugar de devolver fica no alto. São dez andares, e cada um que subo me deixa melhor justo naquilo de que quero me livrar. Ela deve achar graça.', close: 'Cheguei ao alto. Sobre isso escrevo outro dia.', task: 'Suba a Torre de Babel até o topo. Tobias guarda a porta, no Refúgio.',
+    tale: 'O lugar de devolver fica no alto. São dez andares, e cada um que subo deixa a foice mais estranha. Perguntei se ainda dava para voltar a cortar trigo depois. Ela disse que a vista de lá é bonita.', close: 'Cheguei ao alto. Sobre isso escrevo outro dia.', task: 'Suba a Torre de Babel até o topo. Tobias guarda a porta, no Refúgio.',
     goal: { crown: true }, where: 'refugio', pay: { coins: 2500 },
   },
   // Os moradores.
@@ -78,7 +78,7 @@ export const PAGES: readonly Page[] = [
   },
   {
     id: 'brasa', art: 'brasa', title: 'Fogo que não queima', by: 'mirela', after: ['galhada'], ask: 'Firmina disse que tem brasa na ponta daquelas galhadas. Se não queima a mão, eu monto. Três bastam.', thanks: 'Olha isso. Morna, e só. Já sei como prender.',
-    tale: 'Mirela ouviu de Firmina que há brasa na ponta daquelas galhadas. Se não queima a mão, ela monta. A minha queimou.', close: 'A mão dela não queimou. Preciso pensar no que isso quer dizer.', task: 'Traga três brasas mansas a Mirela. Um cervo de brasa em cada seis deixa uma.',
+    tale: 'Mirela ouviu de Firmina que há brasa na ponta daquelas galhadas. Se não queima a mão, ela monta. A minha queimou.', close: 'A mão dela não queimou. Ela diz que ourives não tem mais nada para queimar nos dedos.', task: 'Traga três brasas mansas a Mirela. Um cervo de brasa em cada seis deixa uma.',
     goal: { bring: 'brasa', n: 3 }, where: 'pasto', pay: { coins: 200, sparks: 320, opens: ['galho'] },
   },
   {
@@ -147,13 +147,13 @@ export const PAGES: readonly Page[] = [
     goal: { fell: 'gente', n: 20, at: 'eira' }, where: 'eira', pay: { coins: 420, sparks: 640 },
   },
   {
-    id: 'lavadeira', art: 'sabao', title: 'A mancha', by: 'firmina', after: ['espantalho', 'chuva'], ask: 'Quem lavava para a vila era a minha tia. O portão do sul é dela. Se a chuva parou e ela não parou de lavar, então não é roupa que ela está lavando.', thanks: 'Era isso, então. Deixa que eu conto para o resto da família.',
-    tale: 'A tia de Firmina lavava para a vila inteira, no portão do sul. Choveu quarenta anos e ela nunca deixou o tanque. Há uma mancha que não sai, e não é de lama.', close: 'Parou de bater quando viu que o pano estava limpo. Estava limpo fazia tempo.', task: 'Vença a Lavadeira, no Portão do Sul, no fim da calçada da vila.',
+    id: 'lavadeira', art: 'sabao', title: 'A mancha', by: 'firmina', after: ['espantalho', 'chuva'], ask: 'Quem lavava para a vila era a minha tia. O portão do sul é dela. Se a chuva parou e ela não parou de lavar, alguém precisa ir lá.', thanks: 'Era isso, então. Deixa que eu conto para o resto da família.',
+    tale: 'A tia de Firmina lavava para a vila inteira, no portão do sul. Chove há nove anos e ela nunca deixou o tanque. Ainda está no mesmo lençol.', close: 'Parou de bater quando viu que o pano estava limpo. Estava limpo fazia tempo.', task: 'Vença a Lavadeira, no Portão do Sul, no fim da calçada da vila.',
     goal: { quiet: 'portao-sul' }, where: 'portao-sul', pay: { coins: 640, sparks: 1200 },
   },
   {
     id: 'cobrador', art: 'alianca', title: 'O último pedágio', by: 'celeste', after: ['lavadeira'], ask: 'Meu pai subiu para pagar o pedágio e desceu sem calor nas mãos. Nunca mais esquentaram. Quem cobrava ainda está no lago. Eu não peço vingança. Peço que ele pare.', thanks: 'Obrigada. Hoje a vela não apagou nenhuma vez.',
-    tale: 'O pai de Celeste pagou o pedágio do Passo com o calor das mãos, para ela atravessar. Ela tinha quatro anos. Até hoje põe luvas em quem chega.', close: 'As brasas que ele guardava não eram dele. Soltei todas. Subiram.', task: 'Vença o Cobrador, no Lago do Pedágio, no Passo da Nevasca. Depois dele a escadaria se abre.',
+    tale: 'O pai de Celeste pagou o pedágio do Passo com o calor das mãos, para ela atravessar. Ela tinha quatro anos. Depois disso ele só lhe dava a mão de luva.', close: 'As brasas que ele guardava não eram dele. Soltei todas. Subiram.', task: 'Vença o Cobrador, no Lago do Pedágio, no Passo da Nevasca. Depois dele a escadaria se abre.',
     goal: { quiet: 'lago-gelado' }, where: 'lago-gelado', pay: { coins: 1100, sparks: 2400 },
   },
   {
@@ -162,8 +162,8 @@ export const PAGES: readonly Page[] = [
     goal: { fell: 'urso', n: 10, at: 'toca' }, where: 'toca', pay: { coins: 1000, sparks: 3200 },
   },
   {
-    id: 'vigilia', art: 'vigilia', title: 'Os que não ouviram o sino', by: 'tobias', after: ['covil', 'cobrador'], ask: 'O nome deste lugar é por causa deles. Juraram vigiar até o sino tocar. Toquei. Toco até hoje. Estão nos túmulos, a oeste da mata. Trinta. Eu era um deles.', thanks: 'Todos os trinta? Então posso parar de tocar. Vou tocar só mais hoje.',
-    tale: 'O Refúgio se chama da Vigília por causa de trinta homens que juraram vigiar até o sino tocar. Tobias era um deles, e é ele quem toca. Não o ouviram. Pediu os trinta pelo nome, e eu disse que não sabia nomes. Ele falou: melhor.', close: 'Naquela noite o sino tocou diferente. Ninguém perguntou.', task: 'Derrube trinta da Vigília nos Túmulos, a oeste da Mata do Coro.',
+    id: 'vigilia', art: 'vigilia', title: 'Os que não ouviram o sino', by: 'tobias', after: ['covil', 'cobrador'], ask: 'O nome deste lugar é por causa deles. Juraram vigiar até o sino tocar. Toquei. Toco até hoje. Estão nos túmulos, a oeste da mata. Trinta. Eu era o trinta e um.', thanks: 'Todos os trinta? Então posso parar de tocar. Vou tocar só mais hoje.',
+    tale: 'O Refúgio se chama da Vigília por causa de trinta homens que juraram vigiar até o sino tocar. Tobias era um deles. Saiu para buscar ajuda e levou a única luz que eles tinham, que é a que eu carrego agora. Desde então ele toca o sino. De lá não dá para ouvir.', close: 'Naquela noite o sino tocou diferente. Ninguém perguntou.', task: 'Derrube trinta da Vigília nos Túmulos, a oeste da Mata do Coro.',
     goal: { fell: 'gente', n: 30, at: 'vigilia' }, where: 'vigilia', pay: { coins: 1800, sparks: 6000 },
   },
   {
@@ -187,8 +187,8 @@ export const PAGES: readonly Page[] = [
     goal: { bring: 'medula', n: 6 }, where: 'pomar', pay: { coins: 900, sparks: 3200, opens: ['caroco'] },
   },
   {
-    id: 'pomareiro', art: 'tesoura', title: 'O mais velho', by: 'celeste', after: ['medula'], ask: 'Tem um que eu conheço de nome. O Pomareiro. Ensinou a primeira de nós a podar. Se ele ainda está de pé, está cansado. Vai lá. E me conta como estava a copa.', thanks: 'Tinha maçã? Que bom. Então estava tudo certo.',
-    tale: 'Celeste me pediu para subir até a copa. Lá em cima mora quem ensinou a família dela a podar. Ela não disse a palavra. Eu também não.', close: 'Ele bateu até o chão acabar. Depois sentou. Acho que estava esperando alguém chegar para poder parar.', task: 'Vença o Pomareiro na copa do Pomar Suspenso. A casca dele não corta: faça a árvore dele ficar presa no chão.',
+    id: 'pomareiro', art: 'tesoura', title: 'O mais velho', by: 'celeste', after: ['medula'], ask: 'Meu pai trabalhou naquele pomar. Falava do mais velho deles, o Pomareiro, que ensinou todo mundo a podar. Acho que ninguém disse a ele que estava pronto. Vai lá. E me conta como estava a copa.', thanks: 'Tinha maçã? Que bom. Então estava tudo certo.',
+    tale: 'O pai de Celeste trabalhou no pomar antes de ele subir. Falava de um gigante que sabia quando o serviço estava pronto: olhava, tirava o chapéu e ia para casa. Ela quer saber por que ele não foi.', close: 'Ele bateu até o chão acabar. Depois sentou. Acho que estava esperando alguém chegar para poder parar.', task: 'Vença o Pomareiro na copa do Pomar Suspenso. A casca dele não corta: faça a árvore dele ficar presa no chão.',
     goal: { fell: 'pomareiro', n: 1 }, where: 'pomar', pay: { coins: 1800, sparks: 5200 },
   },
 ];
@@ -240,6 +240,10 @@ export function turnPages(j: Journey): { page: Page; how: 'abre' | 'fecha' }[] {
   }
   return out;
 }
+/** Esta página já pode ser pedida, e ainda não foi? */
+export const untold = (j: Journey, id: string): boolean => { const p = pageOf(id); return !!p && free(j, p); };
+/** Abre uma página, se já é a hora dela. */
+export function openPage(j: Journey, id: string): boolean { if (!untold(j, id)) return false; j.diary.open.push(id); return true; }
 /** Fala com alguém: o que ele tem a pedir entra no diário. Devolve as páginas novas. */
 export function meet(j: Journey, who: NeighborId): Page[] {
   const fresh = PAGES.filter((p) => p.by === who && who !== 'lua' && free(j, p));

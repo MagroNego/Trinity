@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import { closePage, PAGES, pageOf } from '../../src/game/diary';
+import { freshJourney, restoreJourney } from '../../src/game/journey';
+import { CHAT, chatter, SCENES } from '../../src/game/stories';
+import { type Beat, cue, eager, mute, remember, script, seen, settle, spoken, Talk } from '../../src/game/talk';
+
+const SMALL = script(`
+  Tobias: Fecha o portão.
+  > Qual?
+    Tobias: Esse.
+    Ele: Não tem.
+  > Não.
+    + teimoso
+    Tobias: Então fica frio.
+  ...
+  Lua: Pronto.`);
+
+describe('o roteiro', () => {
+  it('lê falas, silêncios, respostas com o que vem depois, e marcas', () => {
+    expect(SMALL.map((b) => Object.keys(b)[0])).toEqual(['who', 'ask', 'hush', 'who']);
+    const [, ask] = SMALL as [Beat, Extract<Beat, { ask: unknown }>];
+    expect(ask.ask.map((a) => [a.text, a.then.length])).toEqual([['Qual?', 2], ['Não.', 2]]);
+  });
+  it('fala sem dono, resposta sozinha e recuo solto são erro', () => {
+    for (const bad of ['Fulano: Oi.', 'Tobias: Oi.\n> Só esta.', 'Tobias: Oi.\n    Tobias: Fundo.']) expect(() => script(bad), bad).toThrow(/roteiro/);
+  });
+  it('anda fala a fala; as respostas aparecem com a pergunta, e a escolhida vira fala dele', () => {
+    const marks: string[] = [], t = new Talk(SMALL, (m) => marks.push(m)), said = () => [t.line?.who, t.line?.text];
+    expect([said(), t.replies?.length]).toEqual([['tobias', 'Fecha o portão.'], 2]);
+    t.next();
+    expect(said()).toEqual(['tobias', 'Fecha o portão.']);
+    t.choose(1);
+    expect([said(), t.replies]).toEqual([['ele', 'Não.'], null]);
+    t.next();
+    expect([said(), marks]).toEqual([['tobias', 'Então fica frio.'], ['teimoso']]);
+    t.next();
+    expect([said(), t.pause > 0]).toEqual([['lua', 'Pronto.'], true]);
+    t.next();
+    expect(t.over).toBe(true);
+  });
+  it('cortar uma cena vale como a ouvir até o fim', () => { const marks: string[] = [], t = new Talk(script('Tobias: Oi.\n+ um\nTobias: Tchau.\n+ dois'), (m) => marks.push(m)); t.skip(); expect([t.over, marks]).toEqual([true, ['um', 'dois']]); });
+});
+
+describe('as cenas do jogo', () => {
+  const every = [...SCENES.map((s) => [s.id, s.beats] as const), ...Object.entries(CHAT).flatMap(([who, all]) => all!.map((c, i) => [`${who} à toa ${i}`, c.beats] as const))];
+  it('todo pedido tem cena de pedir e de entregar, de quem o pede, e nenhum nome se repete', () => {
+    expect(mute(SCENES)).toEqual([]);
+    expect(new Set(SCENES.map((s) => s.id)).size).toBe(SCENES.length);
+    for (const s of SCENES) if (s.opens ?? s.closes) expect(pageOf((s.opens ?? s.closes)!)!.by, s.id).toBe(s.who);
+  });
+  it('cada fala cabe na caixa, e se escreve como as outras', () => {
+    for (const [id, beats] of every) for (const { text } of spoken(beats)) { expect(text.length, `${id}: ${text}`).toBeLessThanOrEqual(140); expect(text, id).toMatch(/[.?!]$/); expect(text, id).not.toMatch(/[—–…]|  | $/); }
+  });
+  it('quem atende abre a conversa à toa, e ela não acaba', () => { const j = freshJourney(); for (const who of Object.keys(CHAT) as (keyof typeof CHAT)[]) for (let n = 0; n < 9; n++) { const [b] = chatter(j, who, n); expect(b && 'who' in b && b.who, who).toBe(who); } });
+
+  /** Uma jornada inteira: fala com todos até ninguém ter novidade, cumpre tudo o que pediram, colhe o dom seguinte, e de novo. */
+  it('numa jornada inteira toda cena acontece uma vez, e nenhuma entrega vem antes do pedido', () => {
+    const j = freshJourney(), heard: string[] = [], people = [...new Set(SCENES.map((s) => s.who))];
+    j.diary.done.push('sino');
+    const round = () => { for (let moved = true; moved;) { moved = false; for (const who of people) for (let s = cue(j, who, SCENES); s; s = cue(j, who, SCENES)) { heard.push(s.id); settle(j, s); moved = true; expect(heard.length).toBeLessThan(SCENES.length * 2); } for (const id of [...j.diary.open]) { const { goal: g } = pageOf(id)!; if ('bring' in g) j.bag[g.bring] = Math.max(j.bag[g.bring], g.n); else if ('fell' in g && j.diary.tally[id] !== g.n) { j.diary.tally[id] = g.n; moved = true; } else if ('quiet' in g && !j.found.includes(`arena:${g.quiet}`)) { j.found.push(`arena:${g.quiet}`); moved = true; } } } };
+    round();
+    for (const [gift, page] of [['bosque', 'outono'], ['chuva', 'chuva'], ['neve', 'calor']] as const) { j.gifts.push(gift); j.diary.done.push(page); round(); }
+    expect(heard.slice().sort()).toEqual(SCENES.map((s) => s.id).sort());
+    for (const p of PAGES) if (p.by !== 'lua') expect(heard.indexOf(`${p.id}:pede`), p.id).toBeLessThan(heard.indexOf(`${p.id}:recebe`));
+    for (const who of people) expect(eager(j, who, SCENES)).toBe(false);
+  });
+  it('quem chega com a encomenda a entrega antes de ouvir outro pedido; e o que se ouviu fica guardado', () => {
+    const j = freshJourney();
+    j.diary.done.push('sino');
+    expect(cue(j, 'firmina', SCENES)!.id).toBe('firmina');
+    remember(j, 'firmina');
+    const ask = cue(j, 'firmina', SCENES)!;
+    expect([ask.id, settle(j, ask)]).toEqual(['galhada:pede', { page: 'galhada', how: 'abre' }]);
+    j.bag.galhada = 9;
+    expect(cue(j, 'firmina', SCENES)!.id).toBe('galhada:recebe');
+    expect(settle(j, cue(j, 'firmina', SCENES)!)).toEqual({ page: 'galhada', how: 'fecha' });
+    expect([j.bag.galhada, closePage(j, 'galhada')]).toEqual([1, null]);
+    const back = restoreJourney(JSON.stringify(j));
+    expect(seen(back, 'firmina')).toBe(true);
+  });
+});

@@ -214,3 +214,17 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 
 /* O aviso de que confirmar apaga uma jornada. */
 .valor .cuidado { color: #ff9a7a; font-weight: 500; }
+/* A conversa: fala embaixo, em cima da tarja, com a noite atrás dela. As respostas ficam à direita da fala, nunca por cima. */
+.conversa { position: absolute; left: 0; right: 0; bottom: 0; height: 24rem; padding: 6.4rem 12rem 0; box-sizing: border-box; background: linear-gradient(0deg, rgb(6 9 21 / .97) 46%, rgb(6 9 21 / .8) 72%, transparent); opacity: 0; pointer-events: none; transition: opacity .3s; display: grid; grid-template-columns: minmax(0, 1fr) 30rem; grid-template-rows: 3.6rem 1fr; column-gap: 4rem; z-index: 6; }
+.conversa.on { opacity: 1; pointer-events: auto; }
+.conversa .quem { font-size: 2.9rem; color: var(--lugar); grid-column: 1; }
+.conversa .dito { margin: .5rem 0 0; font-size: 1.62rem; line-height: 1.62; max-width: 58rem; grid-column: 1; color: var(--claro); }
+.conversa .dito i { visibility: hidden; font-style: normal; }
+.conversa[data-quem="lua"] .quem, .conversa[data-quem="lua"] .dito { color: #c6d6ff; } .conversa[data-quem="lua"] .quem::before { content: "* "; color: var(--lua); font: 500 1.6rem "Letra do mundo", monospace; vertical-align: .5rem; }
+.conversa[data-quem="ele"] .dito { color: #d9cdb8; } .conversa[data-quem="ele"] .dito::before { content: "- "; color: var(--apagado); }
+.conversa .respostas { grid-column: 2; grid-row: 1 / 3; align-self: start; padding-top: 1.2rem; display: flex; flex-direction: column; gap: .5rem; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.conversa .respostas.on { opacity: 1; pointer-events: auto; }
+.conversa .respostas button { font: inherit; font-size: 1.24rem; line-height: 1.4; text-align: left; color: var(--tinta); background: none; border: 0; border-left: .18rem solid transparent; padding: .45rem 1rem; cursor: pointer; }
+.conversa .respostas button.aqui { color: #fff; border-left-color: var(--lugar); background: linear-gradient(90deg, rgb(126 166 255 / .16), transparent); } .conversa .respostas i { color: var(--ouro); font-style: normal; margin-left: .7rem; }
+.conversa .dica { left: 12rem; bottom: 1.5rem; opacity: 0; transition: opacity .25s; } .conversa.pronta .dica { opacity: 1; }
+#hud .aviso .novo { color: var(--ouro); margin-left: .5rem; }

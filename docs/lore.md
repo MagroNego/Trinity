@@ -1,6 +1,6 @@
 # Trinity — a lore
 
-Crônicas de um mundo sob a Lua. Livro I, versão 0.3. É a referência oficial: texto, missão, inimigo ou lugar novo tem de caber aqui.
+Crônicas de um mundo sob a Lua. Livro I, versão 0.4. É a referência oficial: texto, missão, inimigo ou lugar novo tem de caber aqui.
 O que está em **Em aberto** não se responde no jogo sem decidir antes.
 
 ## O mundo
@@ -13,20 +13,22 @@ O que está em **Em aberto** não se responde no jogo sem decidir antes.
 
 ## O ceifador
 
-Filho de um general que carregava o dom da família. O pai foi morto e o dom passou adiante, mas **ninguém admite que o recebeu**, porque o
-portador vira o próximo alvo. Todos desconfiam do filho, e só há um jeito de provar: matá-lo e ver quem acorda com o dom. Ele foge.
+Um ceifeiro, de cortar trigo por diária. Tem nove colheitas de foice. Chegou para um serviço numa terra em que o outono não acaba, e pegou uma lanterna porque
+estava escuro e ela estava acesa. Não é filho de ninguém importante, não foi escolhido, e qualquer um que carregue a lanterna fica com o mesmo poder.
 
-Aí a Lua "ajuda" e lhe dá um poder que não veio do sangue. Agora ele parece mesmo culpado. **Ele quer devolver esse poder.** A Lua diz que só
-aceita de volta no alto da torre. E cada nível que ele sobe o deixa mais forte justo naquilo de que quer se livrar.
-
-Ele não busca vingança, trono nem salvar o mundo. Não é um escolhido.
+Desde então a foice não corta mais trigo: ele murcha antes. **O que ele quer é voltar a trabalhar.** A Lua diz que isso só sai lá em cima, na torre.
 
 ## A Lua e a lanterna
 
-A Lua observa, dá poder e larga quem ajudou. Não é boa nem má. Fala pela lanterna, que também colhe o que cai no chão e carrega os dons soltos.
+A Lua do céu é só a lua. A da lanterna é **um lampião de rua** da cidade do alto da torre. O serviço dela era iluminar uma esquina e ensinar o caminho a quem
+passava. O último a sair da cidade a levou para enxergar a escada; no pé da torre já era dia, e ele a largou na grama. Quando alguém perguntou o que ela era,
+ela olhou para cima e disse a primeira coisa redonda que viu.
+
+Ela quer voltar para casa e não tem pernas. Os dons são o óleo: a escada come luz, e com três dá para chegar ao alto. Como ninguém subiria dez andares para
+devolver um lampião, conta a cada um a história que o faria andar. A verdade inteira, e quando ela aparece, está em `docs/historia.md`.
 
 **O tom:** curiosa, meio debochada, frases curtas, coisas concretas. Nada de profecia, de "escolhido" nem de "memórias esquecidas". Ela omite, muda de
-assunto e às vezes mente. Exemplos: *"Quarenta anos de chuva. Já foram nove. Trouxe capa?"*, *"Você quer se livrar disso e continua pedindo mais."*
+assunto e mente, quase sempre por vergonha.
 
 ## As terras paradas
 
@@ -59,14 +61,14 @@ Os **caídos** são soldados de outras dinastias que vieram buscar esses dons. N
 ## Os donos das arenas
 
 - **O Espantalho.** Firmina o vestiu há vinte anos. A família que ele guardava morreu, e ninguém avisou. Está no Templo Caído, espantando o que chega perto.
-- **A Lavadeira.** Tia de Firmina. Lavava para a vila inteira, no Portão do Sul, e nunca deixou o tanque. Há uma mancha que não sai, e não é de lama.
+- **A Lavadeira.** Tia de Firmina. Lavava para a vila inteira, no Portão do Sul, e nunca deixou o tanque. Está no mesmo lençol desde que a sobrinha foi embora.
 - **O Cobrador.** Cobrava o pedágio do Passo em calor. O pai de Celeste pagou por ela com o das mãos.
-- **A Vigília.** Trinta homens que juraram vigiar até o sino tocar. Tobias era um deles, e é ele quem toca. Não ouviram.
+- **A Vigília.** Trinta homens que juraram vigiar até o sino tocar. Tobias era o trinta e um: saiu para buscar ajuda com a única luz deles, e não voltou. Desde então ele toca. De lá não se ouve.
 
 ## A valquíria
 
-Foi a escolhida anterior da Lua, até ser largada. "Ela não veio te levar. Veio te impedir." Derrotada, diz: *"Ela me prometeu a mesma coisa."* A Lua, pela
-primeira vez, não responde.
+Chama-se Berta. A Lua disse a ela que era a escolhida, e ela acreditou. Chegou ao alto da escadaria, descobriu que tinha carregado um lampião por quatro anos, e
+ficou ali para que ninguém mais caísse na mesma conversa. "Ela não veio te levar. Veio te impedir."
 
 ## A Torre de Babel
 
@@ -80,12 +82,11 @@ primeira vez, não responde.
 Decidido; **ainda não está no jogo**.
 
 - No alto da torre não há Deus nem céu: há uma **cidade em ruínas**, de ferro, vidro e vapor, mais velha que a torre. Os homens subiam atrás de Deus e
-  bateram numa cidade morta.
-- **A lanterna é um lampião dela.** A Lua sempre falou por uma máquina. A técnica estava na mão do ceifador desde o começo, e ele não sabia.
+  bateram numa cidade vazia.
+- **A lanterna é um lampião dela**, da esquina de uma rua que só ela lembra.
 - É lá que ele acha a **lança mecânica**, que tem um foguete para dar impulso aos golpes.
 - Daí em diante o místico e o técnico se misturam aos poucos. Antes disso, só pistas pequenas nas terras de baixo.
 
 ## Em aberto
 
-Quem matou o pai. Quem ficou com o dom, e qual é ele. O que é a Lua e o que ela quer. Quem respondeu à torre. Quem morou na cidade, o que a matou e o que ela tem com a Lua. Se ela aceita mesmo a
-devolução. O nome Trinity ganha só uma pista: três dons numa lanterna, num mundo em que cada pessoa carrega um.
+Quem respondeu à torre. Quem morou na cidade e para onde foram todos. O nome Trinity ganha só uma pista: três dons numa lanterna, num mundo em que cada pessoa carrega um.
