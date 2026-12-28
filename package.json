@@ -2,6 +2,7 @@
   "name": "glifo3d",
   "version": "0.1.0",
   "private": true,
+  "author": "MagroNego (https://github.com/MagroNego)",
   "description": "Engine gráfica ASCII para jogos 3D (TypeScript + WebGL2)",
   "type": "module",
   "exports": "./src/engine/index.ts",

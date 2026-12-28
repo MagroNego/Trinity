@@ -15,6 +15,8 @@ de [cores, magia e personagem](docs/cores-e-personagem.md), outra de
 [lore](docs/lore.md) que o guia. A meta de 60 FPS em 1080p
 foi medida numa RX 6650 XT, em luta: p50 de 7 a 8 ms, p95 de 9 a 11 ms, p99 de 11 a 17 ms, contra os 16,7 ms da meta.
 
+**Autor:** [MagroNego](https://github.com/MagroNego).
+
 **Para usar no seu jogo:** [referência da API](docs/api.md).
 
 ## Rodar

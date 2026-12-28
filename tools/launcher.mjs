@@ -57,7 +57,7 @@ if (windows) {
   const [info] = Resource.VersionInfo.fromEntries(res.entries), { version } = JSON.parse(readFileSync(join(root, 'launcher', 'package.json'), 'utf8'));
   info.setFileVersion(`${version}.0`);
   info.setProductVersion(`${version}.0`);
-  info.setStringValues({ lang: 1033, codepage: 1200 }, { ProductName: 'Trinity', FileDescription: 'Trinity', InternalName: 'Trinity', OriginalFilename: 'Trinity.exe', CompanyName: '', LegalCopyright: '' });
+  info.setStringValues({ lang: 1033, codepage: 1200 }, { ProductName: 'Trinity', FileDescription: 'Trinity', InternalName: 'Trinity', OriginalFilename: 'Trinity.exe', CompanyName: 'MagroNego', LegalCopyright: '© 2026 MagroNego' });
   info.outputToResourceEntries(res.entries);
   res.outputResource(file);
   writeFileSync(exe, Buffer.from(file.generate()));
