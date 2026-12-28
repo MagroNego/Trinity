@@ -114,6 +114,7 @@ const engine = new AsciiEngine({ canvas, width: 1920, height: 1080 });
 | `optics`, `grade`, `focusOn` | [Luz e lente](#luz-e-lente) |
 | `characterAnchor` | Objeto que carrega a grade `character`. É o primeiro adicionado com `layer: 'character'`, então adicione o personagem antes do que ele segura. O jogo pode trocar. Com `null`, a grade fica presa ao mundo |
 | `relay` | Para telas rápidas, acima de uns 100 quadros por segundo: num quadro o mundo é redesenhado, no outro as sombras, os reflexos e o brilho. Personagens, efeitos soltos e câmera andam em todos. A imagem é a mesma; só o que se mexe no mundo, como água e folha, passa a andar na metade da taxa. Com `optics.mix` ligado, não vale |
+| `generate` | Liga a folga que `interpose` usa para deslizar o mundo. Enquanto está ligado, `relay` não vale. Vem desligado |
 | `stats` | [Medição](#medição) |
 
 | Método | O que faz |
@@ -127,6 +128,9 @@ const engine = new AsciiEngine({ canvas, width: 1920, height: 1080 });
 | `render()` | Desenha um quadro. Chame uma vez por quadro, depois de mover tudo |
 | `resize(largura, altura)` | Novo tamanho da imagem, em pixels físicos |
 | `setCell({ width, height }, doPersonagem?)` | Troca a célula com o jogo rodando. A segunda é só do personagem; `null` a desfaz |
+| `prepareCell({ width, height }, doPersonagem?)` | Deixa pronto outro tamanho de letra, com os shaders montados, para um `setCell` futuro não travar. Chame numa hora em que ninguém vê |
+| `prepareSurfaces()` | Monta em segundo plano os shaders de todos os materiais da biblioteca. Sem isso, cada feitio trava o quadro em que aparece pela primeira vez. Chamar de novo só cuida do que é novo |
+| `interpose(k, segundos)` | Um quadro gerado entre dois `render()`: o mundo já desenhado desliza com a câmera, e quem está na grade `character` segue na velocidade em que ia. `k` é que fração do último quadro já passou. Pede `generate`. Devolve `false`, sem desenhar, quando não há o que deslizar |
 | `dispose()` | Libera o que a engine criou na placa de vídeo |
 
 A imagem precisa ter exatamente o tamanho do canvas na tela. Se o navegador esticar o canvas, os caracteres
