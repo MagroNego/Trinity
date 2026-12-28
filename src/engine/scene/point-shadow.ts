@@ -1,6 +1,6 @@
 import {
   type BufferAttribute, DepthTexture, FloatType, type InstancedMesh, LessEqualCompare, LinearFilter, type Mesh, NearestFilter, PerspectiveCamera, RedFormat,
-  type Scene, type ShaderMaterial, type SkinnedMesh, Sphere, UnsignedByteType, Vector3, WebGLRenderTarget, type WebGLRenderer,
+  type Scene, type SkinnedMesh, Sphere, UnsignedByteType, Vector3, WebGLRenderTarget, type WebGLRenderer,
 } from 'three';
 
 /** Lado, em texels, de cada uma das seis faces do cubo em volta da luz. */
@@ -44,7 +44,7 @@ export class PointShadows {
   redrawn = 0;
   redrawnFaces = 0;
 
-  constructor(casterLayer: number, private readonly material: ShaderMaterial, rows: number, private readonly size = POINT_SHADOW_SIZE) {
+  constructor(casterLayer: number, rows: number, private readonly size = POINT_SHADOW_SIZE) {
     const width = size * FACES.length, height = size * rows;
     const depth = new DepthTexture(width, height, FloatType);
     depth.compareFunction = LessEqualCompare;
@@ -84,35 +84,32 @@ export class PointShadows {
     return out;
   }
 
-  /** `lights[i]` ocupa a linha i; null pula a linha. `casters` são as malhas visíveis que fazem sombra. */
-  render(renderer: WebGLRenderer, scene: Scene, lights: readonly (PointCaster | null)[], casters: readonly Mesh[]): void {
+  /** `lights[i]` ocupa a linha i; null pula a linha. `casters` são as malhas visíveis que fazem sombra, e `scenes`, elas mesmas prontas para desenhar; ver ShadowMap. */
+  render(renderer: WebGLRenderer, scenes: readonly Scene[], lights: readonly (PointCaster | null)[], casters: readonly Mesh[]): void {
     const { target, camera, size } = this;
     this.redrawn = this.redrawnFaces = 0;
-    scene.overrideMaterial = this.material;
-    try {
-      lights.forEach((light, row) => {
-        if (!light) return;
-        const now = this.contents(light, casters), before = this.drawn[row]!;
-        const stale = now.map((n, i) => { const b = before[i]; return !(n && b && n.length === b.length && n.every((v, k) => v === b[k])); });
-        if (!stale.includes(true)) return;
-        this.drawn[row] = now;
-        this.redrawn++;
-        camera.far = shadowReach(light.distance);
-        camera.updateProjectionMatrix();
-        camera.position.copy(light.position);
-        FACES.forEach(({ ahead, up }, column) => {
-          if (!stale[column]) return;
-          this.redrawnFaces++;
-          camera.up.copy(up);
-          camera.lookAt(this.look.copy(light.position).add(ahead));
-          target.viewport.set(column * size, row * size, size, size);
-          target.scissor.copy(target.viewport);
-          renderer.setRenderTarget(target);
-          renderer.clear(true, true, false);
-          renderer.render(scene, camera);
-        });
+    lights.forEach((light, row) => {
+      if (!light) return;
+      const now = this.contents(light, casters), before = this.drawn[row]!;
+      const stale = now.map((n, i) => { const b = before[i]; return !(n && b && n.length === b.length && n.every((v, k) => v === b[k])); });
+      if (!stale.includes(true)) return;
+      this.drawn[row] = now;
+      this.redrawn++;
+      camera.far = shadowReach(light.distance);
+      camera.updateProjectionMatrix();
+      camera.position.copy(light.position);
+      FACES.forEach(({ ahead, up }, column) => {
+        if (!stale[column]) return;
+        this.redrawnFaces++;
+        camera.up.copy(up);
+        camera.lookAt(this.look.copy(light.position).add(ahead));
+        target.viewport.set(column * size, row * size, size, size);
+        target.scissor.copy(target.viewport);
+        renderer.setRenderTarget(target);
+        renderer.clear(true, true, false);
+        for (const scene of scenes) if (scene.children.length) renderer.render(scene, camera);
       });
-    } finally { scene.overrideMaterial = null; }
+    });
   }
 
   dispose(): void { this.target.dispose(); this.target.depthTexture?.dispose(); }
@@ -120,7 +117,6 @@ export class PointShadows {
 
 /** Precisa dos uniforms de luz antes. Devolve 1 onde a luz i chega e 0 na sombra dela. */
 export const pointShadowGlsl = (rows: number) => /* glsl */ `
-uniform float uPointShadow[${rows}]; // alcance do mapa; 0, a luz não projeta sombra
 uniform highp sampler2DShadow tPointShadow;
 float lampReaches(int i, vec3 world, vec3 n) {
   float far = uPointShadow[i];

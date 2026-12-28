@@ -33,11 +33,9 @@ export class SampleRing {
 /** Tempo de GPU por quadro. Fica sem dados onde o navegador não expõe a extensão. */
 export class GpuTimer {
   private ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
-  private pending: WebGLQuery[] = [];
+  private pending: { query: WebGLQuery; of: string | null }[] = [];
   private active: WebGLQuery | null = null;
   readonly samples = new SampleRing();
-  /** Chamado a cada medida que chega, alguns quadros depois do quadro dela. */
-  onSample: (ms: number) => void = () => {};
 
   constructor(private readonly gl: WebGL2RenderingContext) {
     this.ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
@@ -50,23 +48,47 @@ export class GpuTimer {
   }
   get supported(): boolean { return this.ext !== null; }
 
+  /** Quanto cada etapa do quadro leva, na ordem em que apareceram. Só enche com `split` ligado. */
+  readonly stages = new Map<string, SampleRing>();
+  /** Mede também as etapas, uma por quadro: a placa só aceita um cronômetro de cada vez. O quadro inteiro continua medido nos outros. */
+  split = false;
+  private turn = -1;
+  private names: string[] = [];
+
   begin(): void {
+    // Um quadro para o total, um para cada etapa, e volta.
+    this.turn = this.split && this.turn < this.names.length - 1 ? this.turn + 1 : -1;
+    if (this.turn < 0) this.start(null);
+  }
+  /** Faz `work`, que é uma etapa do quadro. */
+  stage<T>(name: string, work: () => T): T {
+    if (!this.split || !this.ext) return work();
+    if (!this.stages.has(name)) { this.stages.set(name, new SampleRing(120)); this.names.push(name); }
+    if (this.names[this.turn] !== name || this.active) return work();
+    this.start(name);
+    try { return work(); } finally { this.stop(); }
+  }
+  private of: string | null = null;
+  private start(of: string | null): void {
     if (!this.ext || this.pending.length > 8) return;
+    this.of = of;
     this.active = this.gl.createQuery();
     this.gl.beginQuery(this.ext.TIME_ELAPSED_EXT, this.active);
   }
+  private stop(): void {
+    if (!this.active || !this.ext) return;
+    this.gl.endQuery(this.ext.TIME_ELAPSED_EXT);
+    this.pending.push({ query: this.active, of: this.of });
+    this.active = null;
+  }
   end(): void {
     if (!this.ext) return;
-    if (this.active) {
-      this.gl.endQuery(this.ext.TIME_ELAPSED_EXT);
-      this.pending.push(this.active);
-      this.active = null;
-    }
+    this.stop();
     const disjoint = this.gl.getParameter(this.ext.GPU_DISJOINT_EXT) as boolean;
-    while (this.pending.length && this.gl.getQueryParameter(this.pending[0]!, this.gl.QUERY_RESULT_AVAILABLE)) {
-      const q = this.pending.shift()!;
-      if (!disjoint) { const ms = (this.gl.getQueryParameter(q, this.gl.QUERY_RESULT) as number) / 1e6; this.samples.push(ms); this.onSample(ms); }
-      this.gl.deleteQuery(q);
+    while (this.pending.length && this.gl.getQueryParameter(this.pending[0]!.query, this.gl.QUERY_RESULT_AVAILABLE)) {
+      const { query, of } = this.pending.shift()!;
+      if (!disjoint) (of === null ? this.samples : this.stages.get(of)!).push((this.gl.getQueryParameter(query, this.gl.QUERY_RESULT) as number) / 1e6);
+      this.gl.deleteQuery(query);
     }
   }
 }

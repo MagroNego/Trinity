@@ -1,7 +1,7 @@
 import { DoubleSide, GLSL3, GreaterDepth, ShaderMaterial, Vector2, Vector4 } from 'three';
 import type { AsciiMaterialRecord } from './library';
 import { ID_GLSL } from '../ascii/ids';
-import { LIGHT_GLSL, type LightUniforms } from '../scene/lights';
+import { LIGHT_GLSL, type LightRig } from '../scene/lights';
 import { NOISE_GLSL, WEATHER_GLSL, type WeatherUniforms } from '../scene/weather';
 import { patternGlsl } from './patterns';
 import { CLEAR_GLSL, CURRENT_GLSL, WATER_GLSL } from './water';
@@ -152,7 +152,7 @@ export interface LayerUniforms {
   uOccludeBias: { value: number };
 }
 
-export function createSurfaceMaterial(def: AsciiMaterialRecord, lights: LightUniforms, weather: WeatherUniforms, layer: LayerUniforms): ShaderMaterial {
+export function createSurfaceMaterial(def: AsciiMaterialRecord, lights: LightRig, weather: WeatherUniforms, layer: LayerUniforms): ShaderMaterial {
   return new ShaderMaterial({
     name: `ascii:${def.name}`,
     glslVersion: GLSL3,
@@ -172,10 +172,11 @@ export function createSurfaceMaterial(def: AsciiMaterialRecord, lights: LightUni
       uCurrent: { value: def.water?.current ?? def.color },
       uCurrentSpeed: { value: def.water?.speed ?? 0 },
       ...(def.water?.clear && { uStone: { value: def.water.clear.stone }, uSand: { value: def.water.clear.sand } }),
-      ...lights,
+      ...lights.maps,
       ...weather,
       ...layer,
     },
+    uniformsGroups: [lights.group],
   });
 }
 

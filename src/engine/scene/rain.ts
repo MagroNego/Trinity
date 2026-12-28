@@ -2,7 +2,7 @@ import { BufferAttribute, DoubleSide, GLSL3, InstancedBufferGeometry, Mesh, Scen
 import type { GridCamera } from '../camera/grid-camera';
 import type { MaterialLibrary } from '../materials/library';
 import { ID_GLSL } from '../ascii/ids';
-import { LIGHT_GLSL, type LightUniforms } from './lights';
+import { LIGHT_GLSL, type LightRig } from './lights';
 import type { Weather } from './weather';
 
 /** Gotas no ar por unidade de área de chão, com a chuva no máximo. */
@@ -83,7 +83,7 @@ export class RainField {
   private readonly geometry = new InstancedBufferGeometry();
   private readonly material: ShaderMaterial;
 
-  constructor(private readonly weather: Weather, lights: LightUniforms) {
+  constructor(private readonly weather: Weather, lights: LightRig) {
     this.geometry.setAttribute('position', new BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3));
     this.geometry.setIndex([0, 1, 2, 0, 2, 3]);
     this.material = new ShaderMaterial({
@@ -94,8 +94,9 @@ export class RainField {
         uCenter: { value: new Vector2() }, uArea: { value: new Vector2() }, uSample: { value: new Vector2() },
         uRight: { value: new Vector3() }, uAhead: { value: new Vector3() },
         uMaterialIds: { value: new Vector2() }, tOccluder: { value: null as Texture | null },
-        ...lights,
+        ...lights.maps,
       },
+      uniformsGroups: [lights.group],
     });
     const mesh = new Mesh(this.geometry, this.material);
     mesh.frustumCulled = false;

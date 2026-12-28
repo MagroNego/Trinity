@@ -1,6 +1,6 @@
 import {
   BufferAttribute, BufferGeometry, Camera, GLSL3, type IUniform, Mesh, NoBlending, RawShaderMaterial,
-  Scene, type WebGLRenderer, type WebGLRenderTarget,
+  Scene, type UniformsGroup, type WebGLRenderer, type WebGLRenderTarget,
 } from 'three';
 
 const camera = new Camera();
@@ -17,10 +17,10 @@ export class FullscreenPass<U extends Record<string, IUniform>> {
   private readonly material: RawShaderMaterial;
   private readonly scene = new Scene();
 
-  constructor(name: string, fragmentShader: string, uniforms: U) {
+  constructor(name: string, fragmentShader: string, uniforms: U, uniformsGroups: UniformsGroup[] = []) {
     this.uniforms = uniforms;
     this.material = new RawShaderMaterial({
-      name, glslVersion: GLSL3, vertexShader: VERTEX, fragmentShader, uniforms,
+      name, glslVersion: GLSL3, vertexShader: VERTEX, fragmentShader, uniforms, uniformsGroups,
       depthTest: false, depthWrite: false, blending: NoBlending,
     });
     const mesh = new Mesh(geometry, this.material);

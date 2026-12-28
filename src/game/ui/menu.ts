@@ -386,7 +386,7 @@ export class Menu {
       { name: 'Corpo do herói', about: 'Casaco bordado, com capuz; a capa de antes; ou o corpo mais baixo e encorpado. Trocar recarrega o jogo.', value: () => arrows(BODIES.find(([b]) => b === settings.wears)![1]), turn: another, go: () => another(1) },
       { name: 'Distância da câmera', about: 'Mais perto se vê o personagem; mais longe, a luta inteira. No jogo, segure a tecla da câmera e gire a roda do mouse.', value: () => arrows(`${Math.round(settings.zoom * 100)}%`), turn: (d) => { settings.zoom = Math.min(ZOOM.near, Math.max(ZOOM.far, Math.round((settings.zoom + d * 0.05) * 20) / 20)); done(); }, go: () => { settings.zoom = 1; done(); } },
       flip('Sombras', 'Sombra só em tom, sem letra.', () => settings.graphics.shadows, (on) => { settings.graphics.shadows = on; mine(); }),
-      flip('Tempo de quadro', 'Mostra no canto quanto cada quadro leva: metade, 95% e 99% deles.', () => settings.stats, (on) => { settings.stats = on; done(); }),
+      flip('Tempo de quadro', 'Mostra no canto quanto cada quadro leva, no processador e na placa, e o peso de cada etapa do desenho.', () => settings.stats, (on) => { settings.stats = on; done(); }),
       flip('Letra miúda', 'Mata, piso e parede de pedra em letras pequenas: aparece a forma deles, e a placa trabalha mais. Trocar recarrega o jogo.', () => settings.graphics.dense, (on) => { settings.graphics.dense = on; mine(); location.reload(); }),
     ];
   }

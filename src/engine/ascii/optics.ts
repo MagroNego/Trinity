@@ -1,7 +1,7 @@
 import { HalfFloatType, LinearFilter, NearestFilter, type Texture, UnsignedByteType, Vector2, Vector3, WebGLRenderTarget, type WebGLRenderer } from 'three';
 import { GlyphAtlas, type FontWeight } from '../atlas/glyph-atlas';
 import type { GridCamera, GridFrame } from '../camera/grid-camera';
-import { LIGHT_GLSL, type LightUniforms } from '../scene/lights';
+import { LIGHT_GLSL, type LightRig } from '../scene/lights';
 import { NOISE_GLSL, type WeatherUniforms } from '../scene/weather';
 import { FullscreenPass } from './fullscreen';
 import { ID_GLSL } from './ids';
@@ -377,7 +377,7 @@ export class OpticsPass {
   private readonly lensTarget: WebGLRenderTarget;
   private coarse: { of: AsciiLayer; grid: CoarseGrid } | null = null;
 
-  constructor(lights: LightUniforms, weather: WeatherUniforms) {
+  constructor(lights: LightRig, weather: WeatherUniforms) {
     const tex = () => ({ value: null as Texture | null }), pair = () => ({ value: new Vector2() }), axis = () => ({ value: new Vector3() });
     this.shared = {
       tSceneGlyph: tex(), tSceneInk: tex(), tActorGlyph: tex(), tActorInk: tex(), tDetailGlyph: tex(), tDetailInk: tex(), tMaterials: tex(),
@@ -395,7 +395,7 @@ export class OpticsPass {
     this.lensTarget.textures[1]!.type = UnsignedByteType;
     this.emission = new FullscreenPass('ascii:emission', emissionShader, { ...this.shared });
     this.spread = new FullscreenPass('ascii:spread', spreadShader, { tFrom: tex(), uWay: pair(), uReach: { value: 1 } });
-    this.air = new FullscreenPass('ascii:air', airShader, { ...this.shared, ...lights, tGlow: tex(), uGlow: { value: 0 }, uShafts: { value: 0 }, uHalos: { value: 0 } });
+    this.air = new FullscreenPass('ascii:air', airShader, { ...this.shared, ...lights.maps, tGlow: tex(), uGlow: { value: 0 }, uShafts: { value: 0 }, uHalos: { value: 0 } }, [lights.group]);
     this.mirror = new FullscreenPass('ascii:mirror', mirrorShader, { ...this.shared, tNormal: tex(), tFineNormal: tex(), uSamples: pair(), uFineSamples: pair(), uReflect: { value: 0 }, uWet: { value: 0 }, uShelter: { value: new Vector3() }, uSlope: { value: 0 }, uRainy: { value: 0 }, uAir: axis() });
     this.lens = new FullscreenPass('ascii:lens', lensShader, {
       ...this.shared, tMask: tex(), tCoarseGlyph: tex(), uBlur: { value: 0 }, uSharp: { value: 0 }, uFocus: { value: 0 }, uRange: { value: 1 }, uMix: { value: 0 }, uStreak: pair(), uParity: pair(),

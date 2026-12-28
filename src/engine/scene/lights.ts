@@ -1,4 +1,4 @@
-import { Color, type DirectionalLight, type HemisphereLight, type Light, Matrix4, type Mesh, type Object3D, type PointLight, type Scene, Vector2, Vector3, Vector4 } from 'three';
+import { Color, type DirectionalLight, DynamicDrawUsage, type HemisphereLight, type Light, Matrix4, type Mesh, type Object3D, type PointLight, type Scene, Uniform, UniformsGroup, Vector2, Vector3, Vector4 } from 'three';
 import type { LooseGlyphs } from './loose-glyphs';
 import { pointShadowGlsl, shadowReach } from './point-shadow';
 import type { ShadowView } from './shadow';
@@ -48,6 +48,28 @@ export class LightRig {
     uShadowOffset: { value: 0 },
     tShadow: { value: null as unknown },
   };
+  /**
+   * As luzes num bloco só. Eram oito listas, iguais para todos, mandadas de novo a cada objeto: num lugar cheio, 800 ordens à placa por quadro. Todo
+   * material que inclui `LIGHT_GLSL` leva este grupo em `uniformsGroups`.
+   */
+  readonly group = new UniformsGroup();
+  private readonly packed = new Float32Array(4 * (2 * MAX_DIRECTIONAL + 4 * MAX_POINT + MAX_CONTACT + 7));
+  private readonly whole = new Int32Array(this.packed.buffer);
+  constructor() { this.group.setName('Luzes'); this.group.setUsage(DynamicDrawUsage); this.group.add(new Uniform(this.packed)); }
+  /** O que cada material ainda recebe à parte: os dois mapas de sombra. As listas não podem ir junto, ou o Three.js as mandaria mesmo assim. */
+  readonly maps = { tShadow: this.uniforms.tShadow, tPointShadow: this.uniforms.tPointShadow };
+  /** Copia os valores de agora para o bloco. Uma vez por quadro, depois das luzes e das sombras, e antes de desenhar. Cada item de lista ocupa quatro números. */
+  pack(): void {
+    const { uniforms: u, packed: p, whole } = this;
+    let at = 0;
+    for (const list of [u.uDirDirection, u.uDirColor, u.uPointPosition, u.uPointColor, u.uPointRange] as readonly { value: readonly { toArray(to: Float32Array, at: number): unknown }[] }[]) for (const v of list.value) { v.toArray(p, at); at += 4; }
+    for (const v of u.uPointShadow.value) { p[at] = v; at += 4; }
+    for (const v of u.uContacts.value) { v.toArray(p, at); at += 4; }
+    u.uShadowMatrix.value.toArray(p, at); at += 16;
+    u.uSky.value.toArray(p, at); p[at + 3] = u.uShadowOffset.value; at += 4;
+    u.uGround.value.toArray(p, at); whole[at + 3] = u.uShadowLight.value; at += 4;
+    whole[at] = u.uDirCount.value; whole[at + 1] = u.uPointCount.value; whole[at + 2] = u.uContactCount.value;
+  }
   private readonly tmp = new Vector3();
   private readonly seen: { light: PointLight; at: Vector3; away: number }[] = [];
   private warned = false;
@@ -131,20 +153,24 @@ export class LightRig {
 
 /** Parte de GLSL comum a tudo que recebe luz. */
 export const LIGHT_GLSL = /* glsl */ `
-uniform int uDirCount;
-uniform vec3 uDirDirection[${MAX_DIRECTIONAL}];
-uniform vec3 uDirColor[${MAX_DIRECTIONAL}];
-uniform int uPointCount;
-uniform vec3 uPointPosition[${MAX_POINT}];
-uniform vec3 uPointColor[${MAX_POINT}];
-uniform vec2 uPointRange[${MAX_POINT}];
-uniform vec3 uSky;
-uniform vec3 uGround;
-uniform int uContactCount;
-uniform vec4 uContacts[${MAX_CONTACT}];
-uniform int uShadowLight;
-uniform mat4 uShadowMatrix;
-uniform float uShadowOffset;
+// Um bloco só, mandado uma vez por passada e lido por todos os materiais; quem o enche é LightRig.pack, nesta mesma ordem.
+layout(std140) uniform Luzes {
+  highp vec3 uDirDirection[${MAX_DIRECTIONAL}];
+  highp vec3 uDirColor[${MAX_DIRECTIONAL}];
+  highp vec3 uPointPosition[${MAX_POINT}];
+  highp vec3 uPointColor[${MAX_POINT}];
+  highp vec2 uPointRange[${MAX_POINT}];
+  highp float uPointShadow[${MAX_POINT}]; // alcance do mapa; 0, a luz não projeta sombra
+  highp vec4 uContacts[${MAX_CONTACT}];
+  highp mat4 uShadowMatrix;
+  highp vec3 uSky;
+  highp float uShadowOffset;
+  highp vec3 uGround;
+  highp int uShadowLight;
+  highp int uDirCount;
+  highp int uPointCount;
+  highp int uContactCount;
+};
 uniform highp sampler2DShadow tShadow;
 
 ${pointShadowGlsl(MAX_POINT)}

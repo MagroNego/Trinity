@@ -74,7 +74,7 @@ export class ShadowMap {
   private readonly camera = new OrthographicCamera();
   private readonly target: WebGLRenderTarget;
 
-  constructor(casterLayer: number, private readonly material: ShaderMaterial, size = SHADOW_SIZE) {
+  constructor(casterLayer: number, size = SHADOW_SIZE) {
     const depth = new DepthTexture(size, size, FloatType);
     depth.compareFunction = LessEqualCompare;
     depth.minFilter = depth.magFilter = LinearFilter; // a GPU mistura quatro comparações
@@ -86,7 +86,8 @@ export class ShadowMap {
 
   get texture() { return this.target.depthTexture; }
 
-  render(renderer: WebGLRenderer, scene: Scene, light: Vector3, view: ShadowView): void {
+  /** `casters` já vêm separados, cada cena com o material de profundidade do feitio dela em `overrideMaterial`. */
+  render(renderer: WebGLRenderer, casters: readonly Scene[], light: Vector3, view: ShadowView): void {
     const f = fitShadow(light, view, this.target.width), c = this.camera;
     c.left = -f.halfX; c.right = f.halfX; c.bottom = -f.halfY; c.top = f.halfY;
     c.near = 0; c.far = REACH + 2 * f.halfZ;
@@ -100,8 +101,7 @@ export class ShadowMap {
 
     renderer.setRenderTarget(this.target);
     renderer.clear(true, true, false);
-    scene.overrideMaterial = this.material;
-    try { renderer.render(scene, c); } finally { scene.overrideMaterial = null; }
+    for (const scene of casters) if (scene.children.length) renderer.render(scene, c);
   }
 
   dispose(): void { this.target.dispose(); this.target.depthTexture?.dispose(); }

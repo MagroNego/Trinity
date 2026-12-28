@@ -1,4 +1,5 @@
 /** A página do jogo: relógio, menus e a passagem de um capítulo a outro. `?capitulo=vila` pula o título; `?onda=3` vai direto à valquíria. */
+import { SampleRing } from '../engine/metrics/frame-stats';
 import mono from '../../assets/fonts/jetbrains-mono-latin-500.woff2?inline';
 import gothic from '../../assets/fonts/pirata-one-latin-400.woff2?inline';
 import quill from '../../assets/fonts/fondamento-latin-400.woff2?inline';
@@ -163,7 +164,7 @@ async function start(): Promise<Game> {
   const side = (at: { x: number; z: number }) => (game.spot(at)[0] - 0.5) * 1.6;
   const meter = new Meter(document.body);
   // A imagem é sempre a que o jogador escolheu: nada aqui a troca por outra mais simples, por mais que o quadro demore.
-  const applied = () => { sound.level(settings.sound); engine.generate = settings.between; meter.show(settings.fps); game.closeness = settings.zoom; game.setGraphics(settings.graphics, lens); const s = size(); if (s.join() !== shape) { shape = s.join(); game.resize(...s); } prepareLetters(engine, settings.graphics); };
+  const applied = () => { sound.level(settings.sound); engine.generate = settings.between; meter.show(settings.fps); engine.stats.gpu.split = settings.stats; game.closeness = settings.zoom; game.setGraphics(settings.graphics, lens); const s = size(); if (s.join() !== shape) { shape = s.join(); game.resize(...s); } prepareLetters(engine, settings.graphics); };
   const setLens = (v: number) => { lens = v; applied(); };
 
   // ----------------------------------------------------------------------------------------------- o fundo dos menus
@@ -515,9 +516,11 @@ async function start(): Promise<Game> {
   const wild = () => { let beasts = 0, all = 0; for (const f of fight.foes) if (f.state !== 'morto' && !calm(f)) { all++; if (isBeast(f.kind)) beasts++; } return beasts * 2 > all; };
   // Quadros gerados: um de verdade, um gerado. `stride` é quanto tempo o último de verdade andou.
   let stride = 0, due = false;
+  /** Quanto o jogo leva por quadro, fora o desenho. */
+  const own = new SampleRing();
   const loop = (now: number) => {
     requestAnimationFrame(loop);
-    const ahead = (now - last) / 1000;
+    const ahead = (now - last) / 1000, began = performance.now();
     if (due && stride > 0 && ahead < 0.05 && playing && !menu.now && !map.open && !box.open && !cinema.busy && engine.interpose(Math.min(1, ahead / stride), ahead)) { due = false; meter.count(now, true); return; }
     due = settings.between;
     meter.count(now);
@@ -574,11 +577,15 @@ async function start(): Promise<Game> {
     hud.tuning = menu.now === 'lanterna';
     hud.root.classList.toggle('ajuste', hud.tuning);
     document.body.classList.toggle('mira', playing && !menu.now);
+    own.push(performance.now() - began);
     engine.render();
     if (now - shown > 500) {
       shown = now;
-      const f = engine.stats.interval.summary(), g = engine.stats.gpu.samples.summary();
-      stats = settings.stats ? `quadro p50 ${f.p50.toFixed(1)}  p95 ${f.p95.toFixed(1)}  p99 ${f.p99.toFixed(1)} ms${g.count ? `\nGPU p50 ${g.p50.toFixed(1)}  p95 ${g.p95.toFixed(1)}  p99 ${g.p99.toFixed(1)} ms` : ''}` : '';
+      const { interval, cpu, gpu } = engine.stats, line = (r: SampleRing) => { const { p50, p95, p99 } = r.summary(); return `${p50.toFixed(1)}  p95 ${p95.toFixed(1)}  p99 ${p99.toFixed(1)}`; };
+      stats = settings.stats ? [
+        `quadro p50 ${line(interval)} ms`, `jogo p50 ${line(own)} ms`, `desenho p50 ${line(cpu)} ms`,
+        ...(gpu.samples.summary().count ? [`placa p50 ${line(gpu.samples)} ms`, ...[...gpu.stages].map(([name, r]) => `${name} ${r.summary().p50.toFixed(2)}`)] : []),
+      ].join('\n') : '';
     }
     if (playing) { hud.update(fight, dt, stats, journey); spoils.update(fight, game.spot, hud.mark('coletar'), dt); }
   };

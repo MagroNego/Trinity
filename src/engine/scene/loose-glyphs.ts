@@ -6,7 +6,7 @@ import { sheetTexture } from '../ascii/compose-pass';
 import type { AsciiLayer } from '../ascii/layer';
 import { CHARSET, CONTOUR_ONLY, GlyphAtlas, glyphIndex } from '../atlas/glyph-atlas';
 import type { GridCamera, GridFrame } from '../camera/grid-camera';
-import { LIGHT_GLSL, type LightUniforms } from './lights';
+import { LIGHT_GLSL, type LightRig } from './lights';
 import type { Weather } from './weather';
 
 /** Cor já multiplicada pela tinta: assim a chapa escura por trás do glifo não o suja. */
@@ -267,7 +267,7 @@ export class LoosePass {
   /** Quantos enxames entraram no último quadro. */
   drawn = 0;
 
-  constructor(weather: Weather, lights: LightUniforms) {
+  constructor(weather: Weather, private readonly lights: LightRig) {
     this.bitmap = sheetTexture([new GlyphAtlas({ cellWidth: STORED.width, cellHeight: STORED.height, samplesX: 1, samplesY: 1, weight: 'heavy' })]);
     this.bitmap.minFilter = LinearMipmapLinearFilter;
     this.bitmap.magFilter = LinearFilter;
@@ -275,7 +275,7 @@ export class LoosePass {
     const { uTime, uFogDensity, uFogShape } = weather.uniforms, tex = () => ({ value: null as Texture | null });
     this.shared = {
       uTime, uFogDensity, uFogShape, uClimb: { value: 1 }, tGlyphs: { value: this.bitmap }, uView: { value: new Vector2() }, uSpan: { value: new Vector2() }, uCellPx: { value: new Vector2() }, uFrom: { value: new Vector2() }, uCells: { value: new Vector2() }, uPpu: { value: 1 },
-      tScenery: tex(), tDetail: tex(), tActor: tex(), uSceneryGrid: { value: new Vector4() }, uDetailGrid: { value: new Vector4() }, uActorGrid: { value: new Vector4() }, uDetailed: { value: false }, ...lights,
+      tScenery: tex(), tDetail: tex(), tActor: tex(), uSceneryGrid: { value: new Vector4() }, uDetailGrid: { value: new Vector4() }, uActorGrid: { value: new Vector4() }, uDetailed: { value: false }, ...lights.maps,
     };
     this.scene.matrixWorldAutoUpdate = false;
     this.sheet = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
@@ -352,7 +352,7 @@ export class LoosePass {
     if (o.own) geometry.setAttribute('own', new InstancedBufferAttribute(o.own, 3));
     paths.needsUpdate = true;
     mesh = new Mesh(geometry, new ShaderMaterial({
-      name: 'ascii:loose', glslVersion: GLSL3, vertexShader, fragmentShader: o.veil ? veilShader : fragmentShader, defines: o.veil ? { VEIL: 1 } : {}, ...OVER,
+      name: 'ascii:loose', glslVersion: GLSL3, vertexShader, fragmentShader: o.veil ? veilShader : fragmentShader, defines: o.veil ? { VEIL: 1 } : {}, ...OVER, uniformsGroups: [this.lights.group],
       uniforms: {
         ...this.shared, tPaths: { value: paths }, uOwnPath: { value: !!o.own }, uPeriod: { value: o.period }, uTurn: { value: o.turn }, uTint: { value: o.tint }, uStretch: { value: o.stretch }, uGlow: { value: o.glow }, uPlate: { value: o.plate },
         uSize: { value: new Vector2(...o.size) }, uVeil: { value: new Vector2(...(o.veil ?? [0, 0])) }, uRagged: { value: o.ragged }, uShot: { value: new Vector2(0, -1) },

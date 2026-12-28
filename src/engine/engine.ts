@@ -62,6 +62,14 @@ export const CHARACTER_RATIO = 2;
 /** Amostras da cena por célula, em cada camada. */
 /** Revezando, quantas células do cenário são desenhadas além da tela, de cada lado: é o quanto a câmera pode andar num quadro. */
 const SPARE = 3;
+/**
+ * O feitio de uma malha: comum, repetida ou com ossos. Cada um pede outro shader, e um material só servindo a dois faria o Three.js procurar de novo o
+ * shader certo a cada troca. Por isso cada feitio tem o material dele.
+ */
+type Kind = '' | 'muitos:' | 'ossos:';
+const kindOf = (mesh: Mesh): Kind => ((mesh as InstancedMesh).isInstancedMesh ? 'muitos:' : (mesh as SkinnedMesh).isSkinnedMesh ? 'ossos:' : '');
+/** Uma cena que só guarda a lista do que desenhar. `depth`: para mapa de sombra. */
+function listing(depth = false): Scene { const s = new Scene(); s.matrixWorldAutoUpdate = false; if (depth) s.overrideMaterial = createDepthMaterial(); return s; }
 /** Quem andou mais que isto num quadro, em metros, não correu: foi posto noutro lugar. */
 const LEAP = 1.6;
 const AT = new Vector3();
@@ -159,8 +167,7 @@ export class AsciiEngine {
   private characterCell: CellSize | null = null;
   private readonly weight: Required<NonNullable<AsciiEngineOptions['weight']>>;
   private readonly lights = new LightRig();
-  private readonly rain = new RainField(this.weather, this.lights.uniforms);
-  private readonly depthMaterial = createDepthMaterial();
+  private readonly rain = new RainField(this.weather, this.lights);
   private shadow: ShadowMap | null = null;
   /** @internal */
   pointShadows: PointShadows | null = null;
@@ -310,7 +317,8 @@ export class AsciiEngine {
       mesh.layers.set(THREE_LAYER[layer]);
       if (typeof casts === 'function' ? casts(mesh) : casts) mesh.layers.enable(CASTERS);
       this.originals.set(mesh, mesh.material);
-      mesh.material = Array.isArray(mesh.material) ? names.map((n) => this.surface(layer, n)) : this.surface(layer, names[0]!);
+      const kind = kindOf(mesh);
+      mesh.material = Array.isArray(mesh.material) ? names.map((n) => this.surface(layer, n, false, kind)) : this.surface(layer, names[0]!, false, kind);
       mesh.onBeforeRender = (_r, _s, _c, _g, material) => {
         const m = material as ShaderMaterial;
         if (!m.uniforms.uObjectId) return; // passe de sombra
@@ -359,12 +367,12 @@ export class AsciiEngine {
     if (!look) throw new Error('glifo3d: through() vale para objeto que entrou com engine.add()');
     this.hideSilhouette(object);
     if (!covers.length) return;
-    const surface = this.surface('character', material, true), mine: Mesh[] = [], theirs = new Map<Mesh, number>();
+    const mine: Mesh[] = [], theirs = new Map<Mesh, number>();
     const actors = (root: Object3D, visit: (mesh: Mesh) => void) => root.traverse((o) => { if (this.originals.has(o) && o.layers.isEnabled(THREE_LAYER.character)) visit(o as Mesh); });
     actors(object, (mesh) => mine.push(mesh));
     for (const c of covers) actors(c, (mesh) => { theirs.set(mesh, mesh.renderOrder); mesh.renderOrder = COVER; });
     const twins = mine.map((mesh) => {
-      const twin = twinOf(mesh, surface);
+      const surface = this.surface('character', material, true, kindOf(mesh)), twin = twinOf(mesh, surface);
       twin.layers.set(THREE_LAYER.character);
       twin.renderOrder = SILHOUETTE;
       twin.frustumCulled = mesh.frustumCulled;
@@ -448,7 +456,7 @@ export class AsciiEngine {
     this.stats.begin();
     // O alfa 0 é o que diz "nada aqui". A cada quadro, porque o Three.js o perde junto com o contexto.
     this.renderer.setClearColor(BLACK, 0);
-    const { scenery, detail, character } = this.layers;
+    const { scenery, detail, character } = this.layers, stage = <T>(name: string, work: () => T): T => this.stats.gpu.stage(name, work);
     const { cellWidth, cellHeight } = scenery.options, { cellWidth: fineWidth, cellHeight: fineHeight } = detail.options, { cellWidth: actorWidth, cellHeight: actorHeight } = character.options;
     const ppu = this.camera.pixelsPerUnit;
     const view = this.camera.view(this.width, this.height);
@@ -468,7 +476,7 @@ export class AsciiEngine {
     }
     if (!between) { this.scene.updateMatrixWorld(); if (this.generate) this.track(); }
     this.scene.matrixWorldAutoUpdate = false; // já está em dia; são várias passadas por quadro
-    if (!between) { this.casters.length = this.swarms.length = 0; for (const { scene } of this.stages) { scene.children.length = 0; scene.matrixWorldAutoUpdate = false; } }
+    if (!between) { this.casters.length = this.swarms.length = 0; for (const { scene } of this.stages) scene.children.length = 0; for (const scene of this.casting) scene.children.length = 0; }
     this.detailed = false;
     // De quem é a vez. Sem um desenho anterior que sirva, os dois trabalhos caem no mesmo quadro.
     const now = { x: Math.round(view.center.dot(view.right) * ppu), y: Math.round(view.center.dot(view.up) * ppu), step: Math.round(view.center.dot(view.back) / DEPTH_STEP) };
@@ -479,7 +487,8 @@ export class AsciiEngine {
     if (!world) this.detailed = old!.detailed;
     if (!between) this.lights.collectContacts(this.contacts, view);
     this.weather.update(this.materials);
-    if (light) this.castShadows();
+    if (light) stage('sombras', () => this.castShadows());
+    this.lights.pack();
 
     this.occlusion.character.uRim.value = this.depth.rim;
     this.occlusion.scenery.uCellWorld.value.set(cellWidth / ppu, cellHeight / ppu);
@@ -487,7 +496,7 @@ export class AsciiEngine {
     this.occlusion.character.uCellWorld.value.set(actorWidth / ppu, actorHeight / ppu);
     const pass = { renderer: this.renderer, camera: this.camera.object, pixelsPerUnit: ppu, library: this.materials };
     const spare = relay || this.generate ? SPARE : 0, frame = world ? this.camera.align(this.width, this.height, cellWidth, cellHeight, null, spare) : old!.frame;
-    if (world) scenery.render({ ...pass, scene: this.stage.scenery, frame, cues: this.cues('scenery'), occluder: null });
+    if (world) stage('chão', () => scenery.render({ ...pass, scene: this.stage.scenery, frame, cues: this.cues('scenery'), occluder: null }));
     const raining = world ? this.renderRain(frame) : old!.raining; // antes de a câmera ir para as grades finas
     const behind = (name: 'detail' | 'character', own: GridFrame, layer = scenery, grid = frame): Occluder => {
       const occluder = { layer, shift: { x: grid.x.offset - own.x.offset, y: grid.y.offset - own.y.offset } };
@@ -498,14 +507,14 @@ export class AsciiEngine {
       return occluder;
     };
     const small = world ? this.camera.align(this.width, this.height, fineWidth, fineHeight, null, spare * CHARACTER_RATIO) : old!.small;
-    if (!world) { /* o do quadro anterior serve */ } else if (this.detailed) detail.render({ ...pass, scene: this.stage.detail, frame: small, cues: this.cues('detail'), occluder: behind('detail', small) });
+    if (!world) { /* o do quadro anterior serve */ } else if (this.detailed) stage('mundo', () => detail.render({ ...pass, scene: this.stage.detail, frame: small, cues: this.cues('detail'), occluder: behind('detail', small) }));
     else detail.skip();
     const anchor = this.characterAnchor && ANCHOR.setFromMatrixPosition(this.characterAnchor.matrixWorld);
     const actor = this.camera.align(this.width, this.height, actorWidth, actorHeight, anchor);
-    character.render({
+    stage('gente', () => character.render({
       ...pass, scene: this.stage.character, frame: actor, cues: this.cues('character'),
       occluder: behind('character', actor), detail: this.detailed ? behind('character', actor, detail, small) : null,
-    });
+    }));
     this.scene.matrixWorldAutoUpdate = true;
     this.frames = { scenery: frame, detail: small, character: actor };
     if (world) this.held = { ...now, key: this.heldKey(), of: this.layers, frame, small, raining, detailed: this.detailed, turn: old ? 'mundo' : 'tudo' }; else if (!between) this.held!.turn = 'luz';
@@ -550,7 +559,7 @@ export class AsciiEngine {
     u.uActorCell.value.set(actorWidth, actorHeight);
     u.uDetailOffset.value.set(small.x.offset, small.y.offset);
     u.uActorOffset.value.set(actor.x.offset, actor.y.offset);
-    const wide = light ? this.lookThrough(view, this.mask.texture) : this.tint();
+    const mask = this.mask.texture, wide = light ? stage('lente', () => this.lookThrough(view, mask)) : this.tint();
     if (light) this.lit = { x: frame.x.cell, y: frame.y.cell };
     u.uLate.value.set(frame.x.cell - this.lit.x, frame.y.cell - this.lit.y);
     // Os glifos das grades cabem numa textura só; ela é refeita quando a célula muda ou a grade grande entra.
@@ -560,10 +569,11 @@ export class AsciiEngine {
     }
     u.tSheet.value = this.sheet.texture;
     u.uSheet.value.set(cellHeight, cellHeight + fineHeight, cellHeight + fineHeight + actorHeight);
-    this.compose.render(this.renderer, null);
+    stage('imagem', () => this.compose.render(this.renderer, null));
     if (this.swarms.length) {
-      this.loosePass ??= new LoosePass(this.weather, this.lights.uniforms);
-      this.loosePass.render(this.renderer, this.swarms, { camera: this.camera, width: this.width, height: this.height, layers: { scenery, detail: this.detailed ? detail : null, character }, frames: this.frames });
+      this.loosePass ??= new LoosePass(this.weather, this.lights);
+      const loose = this.loosePass;
+      stage('folhas', () => loose.render(this.renderer, this.swarms, { camera: this.camera, width: this.width, height: this.height, layers: { scenery, detail: this.detailed ? detail : null, character }, frames: this.frames }));
     }
     this.stats.end();
   }
@@ -601,7 +611,7 @@ export class AsciiEngine {
     const any = o.glow > 0 || o.reflections > 0 || o.blur > 0 || o.motion > 0 || o.shafts > 0 || o.halos > 0 || o.mix > 0;
     u.uAired.value = u.uMirrored.value = u.uLensed.value = u.uMixed.value = false;
     if (!any) return null;
-    this.opticsPass ??= new OpticsPass(this.lights.uniforms, this.weather.uniforms);
+    this.opticsPass ??= new OpticsPass(this.lights, this.weather.uniforms);
     const { focus, range, air } = this.cues('scenery'), eye = view.back.dot(this.camera.object.position), at = this.focusOn ? eye - view.back.dot(this.focusOn) : focus;
     const r = this.opticsPass.render(o, {
       renderer: this.renderer, camera: this.camera, layers: { scenery, detail: this.detailed ? detail : null, character }, frames, mask,
@@ -624,7 +634,7 @@ export class AsciiEngine {
     this.rain.dispose();
     this.shadow?.dispose();
     this.pointShadows?.dispose();
-    this.depthMaterial.dispose();
+    for (const scene of this.casting) (scene.overrideMaterial as Material).dispose();
     for (const m of [...this.surfaces.values(), ...this.ready.kinds.values()]) m.dispose();
     this.compose.dispose();
     this.maskPass.dispose();
@@ -647,8 +657,11 @@ export class AsciiEngine {
    * O que cada etapa desenha, numa cena só dela. O Three.js percorre a cena toda a cada passada para achar umas poucas centenas de malhas entre milhares
    * de objetos; com a lista pronta, uma volta só serve às cinco. As malhas seguem sendo filhas de quem são: aqui só se guarda quem elas são.
    */
-  private readonly stage: Record<LayerName | 'casters', Scene> = { scenery: new Scene(), detail: new Scene(), character: new Scene(), casters: new Scene() };
-  private readonly stages = Object.entries({ ...THREE_LAYER, casters: CASTERS }).map(([name, layer]) => ({ bit: 1 << layer, scene: this.stage[name as LayerName] }));
+  private readonly stage: Record<LayerName, Scene> = { scenery: listing(), detail: listing(), character: listing() };
+  private readonly stages = Object.entries(THREE_LAYER).map(([name, layer]) => ({ bit: 1 << layer, scene: this.stage[name as LayerName] }));
+  /** Quem faz sombra, separado por feitio, cada um com o seu material de profundidade: a ordem não muda o mapa, e nenhum shader é trocado à toa. */
+  private readonly shades: Record<Kind, Scene> = { '': listing(true), 'muitos:': listing(true), 'ossos:': listing(true) };
+  private readonly casting = Object.values(this.shades);
   /** Tem um pai que é desenhado na mesma etapa? Então vai junto com ele. */
   private inside(o: Object3D, bit: number): boolean {
     for (let p = o.parent; p && p !== this.scene; p = p.parent) if ((p as Mesh).isMesh && p.layers.mask & bit) return true;
@@ -658,7 +671,7 @@ export class AsciiEngine {
     if ((o as LooseGlyphs).isLooseGlyphs) { if ((o as LooseGlyphs).playing(this.weather.time)) this.swarms.push(o as LooseGlyphs); return; }
     if (this.originals.has(o)) {
       const { mask } = o.layers;
-      if (mask & (1 << CASTERS)) this.casters.push(o as Mesh);
+      if (mask & (1 << CASTERS)) { this.casters.push(o as Mesh); if (!this.inside(o, 1 << CASTERS)) this.shades[kindOf(o as Mesh)].children.push(o); }
       if (mask & (1 << THREE_LAYER.detail)) this.detailed = true;
       for (const { bit, scene } of this.stages) if (mask & bit && !this.inside(o, bit)) scene.children.push(o);
       return;
@@ -691,13 +704,13 @@ export class AsciiEngine {
     const u = this.lights.uniforms, index = u.uShadowLight.value;
     const lamps = u.uPointShadow.value.map((reach, i) => (i < u.uPointCount.value && reach > 0 ? { position: u.uPointPosition.value[i]!, distance: reach } : null));
     if (lamps.some(Boolean)) {
-      this.pointShadows ??= new PointShadows(CASTERS, this.depthMaterial, MAX_POINT);
-      this.pointShadows.render(this.renderer, this.stage.casters, lamps, this.casters);
+      this.pointShadows ??= new PointShadows(CASTERS, MAX_POINT);
+      this.pointShadows.render(this.renderer, this.casting, lamps, this.casters);
       u.tPointShadow.value = this.pointShadows.texture;
     }
     if (index < 0) return;
-    this.shadow ??= new ShadowMap(CASTERS, this.depthMaterial);
-    this.shadow.render(this.renderer, this.stage.casters, u.uDirDirection.value[index]!, this.camera.view(this.width, this.height));
+    this.shadow ??= new ShadowMap(CASTERS);
+    this.shadow.render(this.renderer, this.casting, u.uDirDirection.value[index]!, this.camera.view(this.width, this.height));
     u.tShadow.value = this.shadow.texture;
     u.uShadowMatrix.value.copy(this.shadow.matrix);
     u.uShadowOffset.value = this.shadow.offset;
@@ -742,7 +755,7 @@ export class AsciiEngine {
     ready.version = this.materials.version;
     const stage = new Scene(), shape = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(9), 3)).setAttribute('normal', new BufferAttribute(new Float32Array(9), 3)), bones = new Skeleton([new Bone()]);
     for (const def of this.materials.all) {
-      const m = createSurfaceMaterial(def, this.lights.uniforms, this.weather.uniforms, this.occlusion.scenery), kind = `${m.fragmentShader}|${Object.keys(m.defines)}`;
+      const m = createSurfaceMaterial(def, this.lights, this.weather.uniforms, this.occlusion.scenery), kind = `${m.fragmentShader}|${Object.keys(m.defines)}`;
       if (ready.kinds.has(kind)) continue;
       ready.kinds.set(kind, m);
       stage.add(new Mesh(shape, m), new InstancedMesh(shape, m, 1));
@@ -757,12 +770,12 @@ export class AsciiEngine {
     renderer.setRenderTarget(target);
   }
 
-  private surface(layer: LayerName, name: string, silhouette = false): ShaderMaterial {
-    const key = `${silhouette ? 'vulto:' : ''}${layer}:${name}`;
+  private surface(layer: LayerName, name: string, silhouette = false, kind: Kind = ''): ShaderMaterial {
+    const key = `${kind}${silhouette ? 'vulto:' : ''}${layer}:${name}`;
     let m = this.surfaces.get(key);
     if (!m) {
       const def = this.materials.get(name), own = this.occlusion[layer];
-      m = silhouette ? createSilhouetteMaterial(def, own) : createSurfaceMaterial(def, this.lights.uniforms, this.weather.uniforms, own);
+      m = silhouette ? createSilhouetteMaterial(def, own) : createSurfaceMaterial(def, this.lights, this.weather.uniforms, own);
       this.surfaces.set(key, m);
     }
     return m;
