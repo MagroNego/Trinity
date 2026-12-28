@@ -251,6 +251,12 @@ describe('menus', () => {
     expect(await page.evaluate("[localStorage.getItem('trinity.espaco'), JSON.parse(localStorage.getItem('trinity.jornada.1')).level]")).toEqual(['1', 9]);
     await play(page, 2);
     expect([(await place()).id, await screen()]).toEqual(['bosque', null]);
+    // Jornada nova começa pela abertura e pela primeira conversa: Esc passa por cima das duas.
+    await press('Escape');
+    await play(page, 4);
+    expect(await page.evaluate("document.querySelector('.conversa').classList.contains('on')")).toBe(true);
+    await press('Escape');
+    await play(page, 1);
     await page.keyboard.press('KeyL');
     await play(page, 0.1);
     expect(await page.evaluate("import('/src/game/main.ts').then(({ game }) => game.fight.hero.act?.kind)")).toBe('investida');
@@ -321,10 +327,10 @@ describe('o que se lê', () => {
         return [...out].slice(0, 8);
       })()`) as string[]));
     }
-    // As duas metades: o que falta, e o que já foi, em páginas separadas. As setas dos lados viram a folha.
+    // As duas metades: o que falta, com a história até aqui no fim, e o que já foi, em páginas separadas. As setas dos lados viram a folha.
     const head = () => page.locator('.tela.diario:not(.sai) .esquerda h2').textContent(), lines = () => page.locator('.tela.diario:not(.sai) .nota:not(.fora)').count();
     await page.evaluate("import('/src/game/main.ts').then(({ screens: { menu } }) => menu.open('diario'))");
-    expect([await head(), await lines()]).toEqual(['O que falta', 4]);
+    expect([await head(), await lines()]).toEqual(['O que falta', 5]);
     await page.keyboard.press('ArrowRight');
     expect([await head(), await lines()]).toEqual(['O que já foi', 8]);
     await page.keyboard.press('ArrowRight');
@@ -443,7 +449,7 @@ describe('o refúgio', () => {
     await play(page, 1);
     expect(await screen()).toBe('loja');
     // Os dois pedidos dela vêm no alto; o que se vende, embaixo.
-    expect(await page.locator('.linha .gotica').allTextContents()).toEqual(expect.arrayContaining(['O que devia ter caído', 'Quem ainda vigia o trigo', 'Frascos de luar']));
+    expect(await page.locator('.linha .gotica').allTextContents()).toEqual(expect.arrayContaining(['O caldo da Firmina', 'O espantalho', 'Frascos de luar']));
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
@@ -493,15 +499,15 @@ describe('o refúgio', () => {
     const apart = (await game("(() => { const n = f.place.folk.find((k) => k.id === 'firmina'); return Math.hypot(n.x - f.hero.x, n.z - f.hero.z); })()")) as number;
     expect(apart).toBeGreaterThan(0.9);
     expect(apart).toBeLessThan(1.9);
-    for (const [who, line] of [['Firmina', 'Ah, não. De novo?'], ['', 'A gente se conhece?'], ['Firmina', 'Você, não. Ela. Eu carreguei essa aí onze meses.'], ['Lua', 'Dez.'], ['Firmina', 'Onze, e quem carregava era eu. Você comeu?']]) {
+    for (const [who, line] of [['Firmina', 'Ah, não. Essa lanterna de novo?'], ['', 'A senhora conhece ela?'], ['Firmina', 'Carreguei por onze meses. Eu sou a Firmina. Faço a comida e as poções daqui.'], ['Lua', 'Foram dez.'], ['Firmina', 'Onze. Quem carregou fui eu.']]) {
       expect(await said()).toEqual([who, line]);
       if ((await shown() as number) < line!.length) { await key('Enter'); expect(await said()).toEqual([who, line]); }
-      if (who !== 'Firmina' || !line!.endsWith('comeu?')) await key('Enter');
+      if (who !== 'Firmina' || !line!.endsWith('fui eu.')) await key('Enter');
     }
-    expect(await answers()).toEqual(['Comi.', 'Não.']);
+    expect(await answers()).toEqual(['Por que a senhora desistiu?', 'O que eu preciso comprar?', 'Estou com fome.']);
     await play(page, 0.4);
     await key('ArrowDown'); await key('Enter');
-    expect(await said()).toEqual(['', 'Não.']);
+    expect(await said()).toEqual(['', 'O que eu preciso comprar?']);
     // Ela tem dois pedidos, e faz um por conversa.
     await key('Escape', 0.5);
     for (const [before, asks] of [[1, 'galhada'], [2, 'espantalho']] as const) {
@@ -527,9 +533,9 @@ describe('o refúgio', () => {
     const fell = (round: string | null) => game(`(() => { const o = f.spawn('guerreiro', { x: f.hero.x + 9, z: f.hero.z }); o.state = 'anda'; if (${JSON.stringify(round)}) o.post = { x: o.x, z: o.z, pack: 'x', look: 0, round: { id: ${JSON.stringify(round)}, gain: 1 } }; const was = f.update.bind(f); f.update = (...a) => { was(...a); f.wound(o, 1e5, 0, false, false); f.update = was; }; })()`);
     await fell(null); await play(page, 0.2);
     await fell('clareira'); await play(page, 0.2);
-    expect(await note()).toBe('Os que não caem: 11 de 12');
+    expect(await note()).toBe('Os soldados da clareira: 11 de 12');
     await fell('clareira'); await play(page, 0.2);
-    expect(await note()).toBe('Os que não caem: pronto, leve a Tobias');
+    expect(await note()).toBe('Os soldados da clareira: pronto, leve a Tobias');
     // O diário abre e fecha na mesma tecla, e confirmar marca o caminho de volta.
     await page.keyboard.press('KeyN'); await play(page, 0.3);
     await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
@@ -540,12 +546,12 @@ describe('o refúgio', () => {
     await page.keyboard.press('KeyN'); await play(page, 0.3);
     await game("screens.menu.talk('mirela')");
     const row = (name: string) => page.locator('.tela.loja:not(.sai) .linha', { hasText: name }).locator('.valor').textContent();
-    expect([await row('Fogo que não queima'), await row('Galho em brasa')]).toEqual(['2 de 3', 'por aprender']);
+    expect([await row('Fogo que não apaga'), await row('Galho em brasa')]).toEqual(['2 de 3', 'por aprender']);
     await page.keyboard.press('Enter');
-    expect(await row('Fogo que não queima')).toBe('2 de 3');
+    expect(await row('Fogo que não apaga')).toBe('2 de 3');
     await game('(screens.map.host.journey.bag.brasa = 9, 0)');
     await page.keyboard.press('Enter');
-    expect([await row('Fogo que não queima'), await row('Galho em brasa')]).toEqual(['feito', '2100']);
+    expect([await row('Fogo que não apaga'), await row('Galho em brasa')]).toEqual(['feito', '2100']);
     expect(await game('[j().diary.done.includes("brasa"), j().bag.brasa, j().coins]')).toEqual([true, 6, 9200]);
     expect(errors).toEqual([]);
     await page.close();
