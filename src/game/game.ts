@@ -28,7 +28,7 @@ import { Sips } from './sip';
 import { createWorlds, isRegion, type RealmId, type Worlds } from './realms';
 import { FACING } from './realms/common';
 import { floorOf, FLOORS } from './tower';
-import { camp, CAMP_MATERIALS, HEARTH } from '../models/camp';
+import { camp, CAMP_MATERIALS, EMBER, HEARTH, KEPT } from '../models/camp';
 import type { ItemId, Loot } from './journey';
 import type { Good } from './pantry';
 import { backdrop, gear, GEAR_MATERIALS } from '../models/gear';
@@ -87,6 +87,8 @@ export interface Game {
   onStep: (foot: 0 | 1, wet: boolean) => void;
   /** Fundo de menu: põe o herói parado no melhor ponto do lugar atual, de frente para quem olha. */
   pose(region?: string): void;
+  /** Esta fogueira já foi achada? As que foram ficam acesas; as outras, só em brasa. */
+  kindled: (at: { x: number; z: number }) => boolean;
   /** Fundo de menu: só o ar e o corpo, sem luta. */
   idle(dt: number): void;
   /** Ele toma uma poção ou come: o gesto e a cor dela. */
@@ -498,17 +500,27 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   };
   /** Os pousos do lugar; no título, o primeiro vai para onde ele está. */
   for (const [name, def] of Object.entries(CAMP_MATERIALS)) engine.materials.define(name, def);
-  const camps = [camp(1), camp(2)].map((c) => { engine.add(c.object, { layer: 'detail', material: byName }); c.light.castShadow = false; c.object.visible = false; return { ...c, lit: 0 }; });
+  const camps = [camp(1), camp(2)].map((c) => { engine.add(c.object, { layer: 'detail', material: byName }); c.light.castShadow = false; c.object.visible = false; engine.scene.add(c.smoke); c.smoke.visible = false; return { ...c, lit: 0 }; });
+  let kindled: Game['kindled'] = () => false;
+  /** Finca uma delas no chão, na altura em que ele está ali. A da sala, que já tem lareira, só empresta o lugar. */
+  const pitch = (c: (typeof camps)[number], r: { x: number; z: number; heading: number; bare?: boolean }) => {
+    c.object.visible = c.smoke.visible = !r.bare;
+    c.object.position.set(r.x, fight.place.land?.rise?.(r.x, r.z) ?? 0, r.z);
+    c.object.rotation.y = r.heading;
+    c.smoke.position.copy(HEARTH).applyAxisAngle(UPWARD, r.heading).add(c.object.position);
+    c.smoke.updateMatrixWorld();
+  };
   /** São dois, e os lugares podem ter mais: cada um fica no pouso mais perto dele que ainda não tem um. */
   const settleCamps = (near = -1) => {
     const h = fight.hero, away = (r: { x: number; z: number }) => Math.hypot(r.x - h.x, r.z - h.z), rests = [...fight.place.rests ?? []].sort((a, b) => away(a) - away(b)).slice(0, camps.length);
     const free = camps.filter((c) => near < 0 || (away(c.object.position) > near && !rests.some((r) => r.x === c.object.position.x && r.z === c.object.position.z)));
-    if (near < 0) for (const c of camps) { c.object.visible = false; c.lit = 0; c.object.position.set(1e6, 0, 0); }
+    if (near < 0) for (const c of camps) { c.object.visible = c.smoke.visible = false; c.lit = 0; c.object.position.set(1e6, 0, 0); }
     for (const r of rests) {
       if (camps.some((c) => c.object.position.x === r.x && c.object.position.z === r.z)) continue;
       const c = free.shift();
       if (!c) return;
-      c.object.visible = !r.bare; c.lit = 0; c.object.position.set(r.x, 0, r.z); c.object.rotation.y = r.heading;
+      c.lit = kindled(r) ? KEPT : EMBER;
+      pitch(c, r);
     }
   };
   const tend = (dt: number) => {
@@ -516,7 +528,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     const { act } = fight.hero;
     for (const c of camps) {
       const his = act?.kind === 'descanso' && act.t > 0.5 && Math.hypot(c.object.position.x - act.at.x, c.object.position.z - act.at.z) < 0.1;
-      c.lit += ((his ? 1 : 0) - c.lit) * (1 - Math.exp(-dt * (his ? 1.6 : 3)));
+      c.lit += ((his ? 1 : kindled(c.object.position) ? KEPT : EMBER) - c.lit) * (1 - Math.exp(-dt * (his ? 1.6 : 3)));
       if (c.object.visible) c.burn(engine.weather.time, c.lit);
       if (his) { c.object.updateMatrixWorld(); lantern.set = c.object.localToWorld(hearth.copy(HEARTH)); }
     }
@@ -1001,6 +1013,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       settle();
       realm.update(engine.weather.time, 0, fight.hero);
     },
+    get kindled() { return kindled; }, set kindled(f) { kindled = f; },
     pose(region) {
       const shot = (region && worlds.now.scenes?.[region]) || worlds.now.shots[0]!;
       const at = { x: shot.at.x, z: shot.at.z, heading: 0.35 };
@@ -1008,9 +1021,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       settle();
       // O pouso vai junto, já aceso.
       const c = camps[0]!;
-      c.object.visible = true;
-      c.object.position.set(at.x, 0, at.z);
-      c.object.rotation.y = at.heading;
+      pitch(c, at);
       c.lit = 1;
       for (let i = 0; i < 60; i++) moveHero(1 / 30);
       framed.x = NaN;
@@ -1119,7 +1130,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         // Sentado, é numa fogueira que já existe: a mais perto do ponto pedido.
         const seat = man?.does === 'senta' ? [...fight.place.rests ?? []].sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z))[0] : undefined;
         Object.assign(h, { x: from.x, z: from.z, heading: Math.atan2(to.x - from.x, to.z - from.z), speed: 0, look: null, act: null, ...(seat && { x: seat.x, z: seat.z, heading: seat.heading, act: { kind: 'descanso', t: 1, from: { x: seat.x, z: seat.z }, at: seat } }) });
-        laid = typeof lamp === 'string' ? null : (() => { const p = bosqueLand.at(...lamp); return new Vector3(p.x, 0.02, p.z); })();
+        laid = typeof lamp === 'string' ? null : (() => { const p = bosqueLand.at(...lamp); return new Vector3(p.x, bosqueLand.rise(p.x, p.z) + 0.02, p.z); })();
         settle();
         worlds.lend(null);
         for (let i = 0; i < 45; i++) moveHero(1 / 30);

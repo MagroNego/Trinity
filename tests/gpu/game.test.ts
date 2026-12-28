@@ -594,6 +594,28 @@ describe('o mapa', () => {
   it('um clique põe um ponto, F leva ele até lá correndo, e Enter numa fogueira acesa o teleporta', async () => {
     const { page, errors } = await visit('index.html?capitulo=bosque', true, { coins: 0, sparks: 0, level: 5, seen: [], found: ['fogo:pouso-campo'], gifts: [] });
     await page.setViewportSize({ width: 960, height: 540 });
+  it('a fogueira fica em cima do chão, na altura em que ele está ali, com a chama à vista', async () => {
+    const { page, errors } = await visit('index.html?capitulo=bosque', true, { coins: 0, sparks: 0, level: 5, seen: [], found: [], gifts: [] });
+    // As cinco dos lugares mais altos: na 0.14.0 estavam debaixo da terra.
+    const off = await page.evaluate(`(async () => {
+      const { game: g } = await import('/src/game/main.ts'), { bosqueLand: land } = await import('/src/world/bosque.ts'), out = [];
+      g.engine.render = () => {};
+      const fires = land.marks.filter((m) => m.kind === 'pouso').sort((a, b) => land.rise(b.x, b.z) - land.rise(a.x, a.z)).slice(0, 5);
+      for (const m of fires) {
+        g.travel('bosque', { x: m.x, z: m.z + 1.6, heading: 0 });
+        for (let i = 0; i < 20; i++) g.step(1 / 60, { x: 0, z: 0 });
+        let best = 99;
+        g.engine.scene.updateMatrixWorld(true);
+        g.engine.scene.traverse((o) => { if (!o.isPointLight || !o.visible || o.color.getHexString() !== '86acff') return; const [x, y, z] = o.matrixWorld.elements.slice(12, 15); if (Math.hypot(x - m.x, z - m.z) < 1.5) best = y - land.rise(m.x, m.z); });
+        out.push([m.name, land.rise(m.x, m.z), best]);
+      }
+      return out;
+    })()`) as [string, number, number][];
+    expect(off).toHaveLength(5);
+    for (const [name, rise, y] of off) { expect(rise, name).toBeGreaterThan(1); expect(y, name).toBeCloseTo(0.55, 1); }
+    expect(errors).toEqual([]);
+    await page.close();
+  }, 90_000);
     const run = <T>(code: string) => page.evaluate(`(async () => { const { game, screens: { map } } = await import('/src/game/main.ts'), { bosqueLand: land } = await import('/src/world/bosque.ts'), { fight } = game, h = fight.hero, saved = () => JSON.parse(localStorage.getItem('trinity.jornada.1') ?? '{}'); ${code} })()`) as Promise<T>;
     // Sem placa de vídeo, desenhar tudo levaria minutos: um quadro do jogo e um do mapa bastam para achar erro de shader.
     const draw = (n: number) => run(`const e = game.engine; e.draw ??= e.render.bind(e); let left = ${n}; e.render = () => { if (left-- > 0) e.draw(); }`);

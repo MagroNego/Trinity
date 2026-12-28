@@ -27,6 +27,8 @@ export class Voice {
   onHush: () => void = () => {};
   private recorded = false;
   constructor() { this.root.append(this.line); }
+  /** Há uma legenda na tela. */
+  get speaking(): boolean { return !!this.now; }
   get busy(): boolean { return !!this.now || this.queue.length > 0; }
   say(beats: readonly Beat[]): void { this.queue.push(...beats.filter((b) => 'who' in b || 'hush' in b)); }
   /** Cala, e devolve o que faltava dizer, a partir da fala cortada. Se dela só faltava o fim, conta como dita. */

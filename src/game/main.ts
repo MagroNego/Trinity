@@ -50,6 +50,8 @@ import css from './ui/ui.css?inline';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!, ui = document.querySelector<HTMLElement>('#ui')!, boot = document.querySelector<HTMLElement>('#boot')!;
 /** Os passos do carregamento: o que a tela diz em cada um, e a chama que cresce com eles. */
+/** De até onde a tela aponta a fogueira mais perto, em metros. */
+const FIRE_SIGHT = 110;
 const STEPS = ['acendendo a lanterna', 'afiando a foice', 'chamando quem caiu', 'soltando as folhas', 'pode ir'] as const;
 /** Mostra um passo e espera ele aparecer. Com a janela escondida não há quadro nenhum: aí segue sem esperar. */
 const reached = async (step: 1 | 2 | 3 | 4) => {
@@ -167,6 +169,7 @@ async function start(): Promise<Game> {
     const [have, need] = progress(journey, p), who = p.by === 'lua' ? '' : FOLK[p.by].name;
     hud.tell(how === 'anda' ? `${p.title}: ${have} de ${need}` : how === 'pronta' ? `${p.title}: pronto, leve a ${who}` : how === 'fecha' ? `Diário, página fechada: ${p.title}` : `No diário: ${p.title}`, how === 'anda' ? 1.6 : 3.6);
   };
+  game.kindled = (at) => { const { land } = fight.place, m = land instanceof Land ? land.marks.find((o) => o.kind === 'pouso' && Math.hypot(o.x - at.x, o.z - at.z) < 1) : null; return !m || explorer.rested(m); };
   explorer.onFire = (m) => { sound.play('confirma'); hud.tell(`${m.name}: fogueira acesa. Pelo mapa já dá para se teleportar até ela`, 4); };
   explorer.onPoint = (left) => { sound.play('confirma'); if (!left) walking = false; hud.tell(left ? `ponto alcançado, ${left > 1 ? `faltam ${left}` : 'falta 1'}` : 'chegou'); };
   map.resize(skin.width, skin.height, devicePixelRatio || 1);
@@ -204,6 +207,25 @@ async function start(): Promise<Game> {
 
   // ------------------------------------------------------------------------------------------------------- a partida
   const closeMenu = () => { facing = null; menu.close(); input.menu = false; input.release(); setLens(0); };
+  /** Quem está à vista e tem alguma coisa para ele. O sinal some durante a luta e a conversa. */
+  const beckon = (): Parameters<typeof hud.people>[0] => (fight.place.folk ?? []).flatMap((p) => {
+    const near = Math.hypot(p.x - fight.hero.x, p.z - fight.hero.z);
+    if (near > 26 || !(p.id in FOLK)) return [];
+    const b = badge(journey, p.id as NeighborId, SCENES);
+    if (!b) return [];
+    const [x, y] = game.spot(p, 2.35);
+    return x > 0.02 && x < 0.98 && y > 0.05 && y < 0.95 ? [{ id: p.id, x, y, near: near < 6, ...b }] : [];
+  });
+  /** A fogueira mais perto, se não estiver já na tela: onde ela cai na tela, e a quantos metros. */
+  const nearestFire = (): { x: number; y: number; away: number; lit: boolean } | null => {
+    const { land } = fight.place, h = fight.hero;
+    if (!(land instanceof Land)) return null;
+    let best: (typeof land.marks)[number] | null = null, away = FIRE_SIGHT;
+    for (const m of land.marks) { const d = m.kind === 'pouso' ? Math.hypot(m.x - h.x, m.z - h.z) : Infinity; if (d < away) { away = d; best = m; } }
+    if (!best) return null;
+    const [x, y] = game.spot(best, 1);
+    return { x, y, away, lit: explorer.rested(best) };
+  };
   /** Depois de chegar numa terra aberta: se cair, acorda na fogueira acesa mais perto dali. */
   const settleIn = () => { const { land } = fight.place, m = land instanceof Land ? explorer.hearth(land, fight.hero.x, fight.hero.z) : null; if (m) fight.wakeAt({ x: m.x, z: m.z + 1.2, heading: Math.PI / 4 }); };
   /** A parte da terra em que ele está, e as que já se apresentaram desde que o jogo abriu. */
@@ -666,6 +688,8 @@ async function start(): Promise<Game> {
     const way = playing && !map.open ? explorer.heading(fight) : null;
     if (!map.open) guide.update(dt, engine.weather.time, playing && !menu.now && !fight.fighting ? explorer.route(fight) : null, (x, z) => (bosqueLand.wading(x, z) ? bosqueLand.surface ?? 0 : 0));
     hud.toward(way ? `${way.name}${walking ? ', indo sozinho' : ''}` : null, way?.angle, way?.away);
+    hud.people(playing && !map.open && !menu.now && !box.open && !cinema.busy && !fight.fighting ? beckon() : []);
+    hud.fire(playing && !map.open && !menu.now && !box.open && !cinema.busy && !voice.speaking && !fight.fighting && fight.stage !== 'refugio' ? nearestFire() : null);
     hud.root.classList.toggle('calmo', fight.stage === 'refugio');
     hud.tuning = menu.now === 'lanterna';
     hud.root.classList.toggle('ajuste', hud.tuning);
