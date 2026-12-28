@@ -2,8 +2,8 @@
 import { CylinderGeometry, LatheGeometry, Vector2 } from 'three';
 import { barrel, house, woodpile } from '../../models/buildings';
 import { Kit } from '../../models/kit';
-import { lamp, part } from '../../models/lamps';
-import { DRY, HOUSES, VILLAGE } from '../../world/bosque';
+import { fallenLamp, lamp, part } from '../../models/lamps';
+import { FALLEN_LAMP, DRY, HOUSES, VILLAGE } from '../../world/bosque';
 import { bare, column } from '../arena';
 import { LooseGlyphs } from '../../engine';
 import { type Air, FACING, HOUSE, type Site, wild } from './common';
@@ -32,6 +32,7 @@ export function rainVillage(site: Site, disc: (r: number, seed: number) => Retur
   for (let i = 0; i < 34; i++) { const a = 0.5 + (i / 33) * 2.14, d = r + 1.1; if (Math.abs(a - Math.PI / 2) < 0.26) continue; wall.within(-a + Math.PI / 2, Math.cos(a) * d, Math.sin(a) * d, (b) => { b.box('muro', -0.38, 0, -0.2, 0.38, 0.42 + 0.05 * wild(i), 0.2); if (i % 5 === 0) b.box('muro-claro', -0.24, 0.4, -0.25, 0.24, 0.62, 0.25); }); }
   for (const m of wall.build()) site.build(m, au, av, FACING, 'scenery');
   for (const [u, v, power] of [[82.4, 275, 7], [119.2, 273.4, 7], [96.4, 290, 8], [109.6, 251.8, 8], [96.6, 306, 8], [94.2, 268.2, 13], [106, 268.4, 13], [93.6, 277.6, 13], [106.6, 277.4, 13]] as const) site.light(lamp(1.75, 'vidro-quente', '#ffa95c', power, power > 9 ? 8 : 7), u, v, FACING);
+  site.build(fallenLamp(), ...FALLEN_LAMP);
   for (const [o, u, v] of [[barrel(), 90.6, 263.5], [barrel(0.6, 0.21), 90.9, 263.9], [woodpile(3), 109.2, 262.8], [barrel(), 119.6, 272.2], [barrel(0.6, 0.21), 81.8, 273.7], [woodpile(5), 79.6, 283.8]] as const) site.build(o, u, v);
   // Aqui não chove: o chão é de terra clara, seca, e um lampião baixo continua aceso.
   site.lay(part(disc(DRY.r, 6), 'terra'), DRY.at[0], DRY.at[1], 0, 'scenery', 0.014);

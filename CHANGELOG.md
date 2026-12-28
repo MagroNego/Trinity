@@ -10,6 +10,7 @@ Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/
 - **Diário:** as páginas explicam o motivo e o que fazer, e há uma folha nova, "A história até aqui".
 - **Nomes claros:** a Mata do Coro é a Mata dos Druidas, a Eira dos Caídos é o Campo da Colheita, a Clareira Insone é a Clareira dos Soldados, os pousos são fogueiras. Peças, comidas e chefes também dizem o que são.
 - Falando só com a lanterna, ele a ergue diante do rosto.
+- Na praça da Vila há um poste de luz caído, e a Lua não quer falar dele. No primeiro guardião da torre ela avisa que vai traduzir o que eles dizem.
 - Não caem mais folhas de outono sobre a neve do Passo, e depois do outono acabado elas rareiam.
 
 ## 0.10.5

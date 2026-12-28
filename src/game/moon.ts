@@ -142,7 +142,7 @@ export const MOON_SAYS = {
     Lua: Chegamos. Este é o Refúgio. O sino toca sempre que chega alguém. | Here we are. This is the Refuge. The bell rings whenever someone arrives.
     Lua: Um aviso: o pessoal daqui me conhece. Se falarem mal de mim, escuta os dois lados. | [airily] A word of warning. The people here know me. If they say anything nasty, do hear both sides.`),
   'arena': lugar(`Lua: Você venceu! Agora este caminho fica aberto. | You won! This way is open now.`),
-  'escada': lugar(`
+  'escada': luta(`
     Lua: Daqui para cima, ninguém fala a sua língua. Eu traduzo. | From here on up, nobody speaks your language. I'll translate.
     Ele: O que ele está dizendo?
     Lua: Nada de bom. Se prepara. | [too quickly] Nothing nice. Get ready.`),

@@ -501,7 +501,7 @@ async function start(): Promise<Game> {
       for (const e of fight.events) if (e.type === 'colhe') spoils.gather(e.drops, game.spot, hud.cell);
       for (const e of fight.events) {
         if (e.type === 'chefe') cinema.letterbox(true);
-        else if (e.type === 'pouso') { if (fight.stage === 'descida') cinema.boss(fight.boss!.guard); }
+        else if (e.type === 'pouso') { if (fight.stage === 'descida') { cinema.boss(fight.boss!.guard); if (floorOf(game.worlds.id)) after(3.4, () => explorer.say('escada')); } }
         else if (e.type === 'queda') tally.falls++;
         else if (e.type === 'dominio') {
           const prize = PRIZES[e.field];

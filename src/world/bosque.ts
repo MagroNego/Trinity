@@ -39,6 +39,8 @@ export const GRAVES: readonly (readonly [u: number, v: number, turn: number, tal
 /** Quanto já é neve: a beira dela é rasgada, e umas manchas passam para o lado de cá. */
 const snow = (u: number, v: number): number => v - 350 + 11 * (haze(u * 0.05, v * 0.05, 41) - 0.5) + 7 * (haze(u * 0.24, v * 0.24, 43) - 0.5);
 
+/** O poste de luz caído, no canto da praça, embaixo de um lampião aceso: o pé dele. Não é daqui, e a Lua sabe de onde é. */
+export const FALLEN_LAMP = [104.6, 270.9] as const;
 export const DRY = { at: [125.6, 258.6], r: 2.7 } as const;
 
 /** Quem mora no Refúgio, onde fica e para que lado olha: 0 é de frente. A Irmã Celeste atende dentro da igreja. */
@@ -203,7 +205,7 @@ export const BOSQUE: LandDef = {
   tier: (u, v) => (v > 334 ? { life: 2.5, harm: 1.8, gain: 1.9, nerve: 2.3 } : u < -138 && v > 200 ? { life: 2.7, harm: 1.95, gain: 2.1, nerve: 2.5 } : null),
   // O paredão da cachoeira, em anfiteatro em volta da queda.
   cliffs: [[[-1.6, -400], [-1, -15.6], [1.2, -14.4], [3.6, -13.4], [8.4, -11.4], [11.4, -9.6], [16, -7.4], [17, -6], [23.6, -6], [47.4, 8.6], [48.4, -400]]],
-  posts: [[VILLAGE.at[0], VILLAGE.at[1], 1.3], [5.6, -0.9, 0.75], [30.2, 109.4, 0.75], [94.8, 63.4, 0.3], [103.4, 63.2, 0.3], ...HAVEN_POSTS.map(([u, v, r]) => [REFUGE.at[0] + u, REFUGE.at[1] + v, r] as const), ...GRAVES.map(([u, v]) => [u, v, 0.34] as const), ...LEAVINGS.map(([, u, v, , r]) => [u, v, r] as const)],
+  posts: [[VILLAGE.at[0], VILLAGE.at[1], 1.3], ...[0.6, 1.8, 3, 4.2].map((d) => [FALLEN_LAMP[0] + d, FALLEN_LAMP[1], 0.3] as const), [5.6, -0.9, 0.75], [30.2, 109.4, 0.75], [94.8, 63.4, 0.3], [103.4, 63.2, 0.3], ...HAVEN_POSTS.map(([u, v, r]) => [REFUGE.at[0] + u, REFUGE.at[1] + v, r] as const), ...GRAVES.map(([u, v]) => [u, v, 0.34] as const), ...LEAVINGS.map(([, u, v, , r]) => [u, v, r] as const)],
   // Os caídos daqui levantam de novo. Aguentam uma rotação inteira e batem menos que os da estrada: é lugar de treinar. Um grupo leve, um de lanças e um com quem não sobe na Preamar e pune a Caça às Bruxas.
   rounds: [{ id: 'clareira', level: [1, 4], every: 12, life: 1.9, harm: 0.6, gain: 0.34, packs: [
     { at: [13.6, 15.6], foes: [['guerreiro', 0, 0], ['guerreiro', -1.5, 0.9], ['guerreiro', 1.5, 0.7], ['guerreiro', 0.2, 1.9], ['guerreiro', -0.6, -1.6], ['guerreiro', 1.9, -1.4]] },

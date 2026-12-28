@@ -4,6 +4,7 @@ import { freshJourney } from '../../src/game/journey';
 import { Lantern, type Moment, TIMING } from '../../src/game/lantern';
 import { IDLE, MOON_SAYS } from '../../src/game/moon';
 import { everything } from '../../src/game/stories';
+import { MOON_SCENES } from '../../src/game/stories/lua';
 import { type Beat, spoken, voiceKey } from '../../src/game/talk';
 import { open } from '../../src/game/audio/pack';
 import type { SpeechIndex } from '../../src/game/audio/speech';
@@ -79,6 +80,15 @@ describe('a hora da lanterna', () => {
     expect(texts()).toContain(first('toa:quantos'));
   });
   it('trocar de lugar cala o que era de lá, e guarda a história', () => { const { l, run, texts } = setup(); l.ask('marco:lago'); l.ask('mirante'); l.clear(); run(6); expect(texts()[0]).toBe(first('mirante')); expect(texts()).not.toContain(first('marco:lago')); });
+});
+
+describe('nenhuma fala fica sem hora', () => {
+  // Uma fala que ninguém provoca nunca é ouvida, e a história que conta com ela não se entende.
+  it('tudo o que ela diz, e toda cena entre os dois, é pedido por alguma coisa que acontece', () => {
+    const source = ['game/main', 'game/explore', 'world/bosque'].map((f) => readFileSync(new URL(`../../src/${f}.ts`, import.meta.url), 'utf8')).join('\n');
+    const asked = (id: string) => source.includes(`'${id}'`) || (id.startsWith('marco:') && source.includes(`id: '${id.slice(6)}'`)) || (IDLE as readonly string[]).includes(id);
+    expect([...Object.keys(MOON_SAYS), ...Object.keys(MOON_SCENES)].filter((id) => !asked(id))).toEqual([]);
+  });
 });
 
 describe('a voz dela', () => {

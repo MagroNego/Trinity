@@ -167,3 +167,20 @@ export function torch(seed: number, { length = 0.5, grip = 0.16, intensity = 4.6
   object.add(source.object);
   return { ...source, object };
 }
+
+/** Um poste de luz de cidade, todo de ferro, tombado e apagado: a lanterna deitada no chão, com o vidro escuro. O pé fica na origem e a cabeça para o lado +x. */
+export function fallenLamp(): Group {
+  const k = new Kit(), post = new Group(), whole = new Group();
+  k.taper('bacia', 0, 0, 0, 0.36, 0.28, 0.3);
+  k.taper('bacia', 0, 0, 0.28, 0.2, 0.5, 0.13);
+  k.taper('bacia', 0, 0, 0.5, 0.115, 3.5, 0.095);
+  k.taper('bacia', 0, 0, 3.5, 0.16, 3.64, 0.3);
+  k.taper('vidro-apagado', 0, 0, 3.64, 0.26, 4.2, 0.34);
+  k.taper('bacia', 0, 0, 4.2, 0.42, 4.3, 0.42);
+  k.taper('bacia', 0, 0, 4.3, 0.36, 4.62, 0.05);
+  post.add(...k.build());
+  post.rotation.z = -Math.PI / 2 + 0.03;
+  post.position.y = 0.32;
+  whole.add(post);
+  return whole;
+}
