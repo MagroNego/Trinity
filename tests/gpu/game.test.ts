@@ -487,8 +487,12 @@ describe('o refúgio', () => {
     const said = () => page.evaluate("[...document.querySelectorAll('.conversa .quem, .conversa .dito')].map((e) => e.textContent)"), shown = () => page.evaluate("document.querySelector('.conversa .dito').firstChild.textContent.length"), answers = () => page.locator('.conversa .respostas button span').allTextContents(), key = async (k: string, t = 0.12) => { await page.keyboard.press(k); await play(page, t); };
     await play(page, 1);
     await game("(() => { const n = f.place.folk.find((k) => k.id === 'firmina'), a = f.place.arena, d = Math.hypot(a.x - n.x, a.z - n.z); Object.assign(f.hero, { x: n.x + ((a.x - n.x) / d) * 1.4, z: n.z + ((a.z - n.z) / d) * 1.4, act: null }); })()");
-    await key('KeyT', 1.8);
-    expect(await game("(() => { const n = f.place.folk.find((k) => k.id === 'firmina'); return Math.hypot(n.x - f.hero.x, n.z - f.hero.z) > 1; })()")).toBe(true);
+    await key('KeyT');
+    // Espera a cena abrir: os passos até lá levam até uns dois segundos.
+    for (let n = 0; n < 24 && !(await page.evaluate("document.querySelector('.conversa').classList.contains('on')")); n++) await play(page, 0.15);
+    const apart = (await game("(() => { const n = f.place.folk.find((k) => k.id === 'firmina'); return Math.hypot(n.x - f.hero.x, n.z - f.hero.z); })()")) as number;
+    expect(apart).toBeGreaterThan(0.9);
+    expect(apart).toBeLessThan(1.9);
     for (const [who, line] of [['Firmina', 'Ah, não. De novo?'], ['', 'A gente se conhece?'], ['Firmina', 'Você, não. Ela. Eu carreguei essa aí onze meses.'], ['Lua', 'Dez.'], ['Firmina', 'Onze, e quem carregava era eu. Você comeu?']]) {
       expect(await said()).toEqual([who, line]);
       if ((await shown() as number) < line!.length) { await key('Enter'); expect(await said()).toEqual([who, line]); }
@@ -499,15 +503,14 @@ describe('o refúgio', () => {
     await key('ArrowDown'); await key('Enter');
     expect(await said()).toEqual(['', 'Não.']);
     // Ela tem dois pedidos, e faz um por conversa.
-    for (const [n, asks] of [[1, 'galhada'], [2, 'espantalho']] as const) {
-      await key('Escape', 0.5);
+    await key('Escape', 0.5);
+    for (const [before, asks] of [[1, 'galhada'], [2, 'espantalho']] as const) {
       expect(await answers()).toEqual(['Ver poções, comidas e frascos', 'Conversar', 'Até logo']);
       await key('ArrowDown'); await key('Enter');
-      expect(await saved('diary.open')).toHaveLength(n);
+      // Só vale quando a cena acaba.
+      expect(await saved('diary.open')).toHaveLength(before);
       await key('Escape', 0.5);
       expect(await saved('diary.open')).toContain(asks);
-      if (n === 1) { await key('ArrowDown', 0.4); await key('Enter'); }
-      else break;
     }
     await key('Escape', 0.4);
     expect(await page.evaluate("document.querySelector('.conversa').classList.contains('on')")).toBe(false);

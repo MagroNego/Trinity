@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { closePage, PAGES, pageOf } from '../../src/game/diary';
 import { freshJourney, restoreJourney } from '../../src/game/journey';
 import { CHAT, chatter, SCENES } from '../../src/game/stories';
-import { type Beat, cue, eager, mute, remember, script, seen, settle, spoken, Talk } from '../../src/game/talk';
+import { type Beat, beside, cue, eager, mute, remember, script, seen, settle, spoken, Talk } from '../../src/game/talk';
 
 const SMALL = script(`
   Tobias: Fecha o portão.
@@ -78,4 +78,18 @@ describe('as cenas do jogo', () => {
     const back = restoreJourney(JSON.stringify(j));
     expect(seen(back, 'firmina')).toBe(true);
   });
+});
+
+describe('o lugar de quem conversa', () => {
+  const HALF = Math.SQRT1_2, ground = (x: number, y: number) => ({ x: (x - y) * HALF, z: (-x - y) * HALF });
+  it('de onde quer que ele venha, fica ao lado da pessoa e não a atravessa', () => {
+    const who = { x: 10, z: 10 };
+    for (let a = 0; a < 6.28; a += 0.2) for (const far of [0.8, 1.4, 2.2]) {
+      const hero = { x: 10 + Math.cos(a) * far, z: 10 + Math.sin(a) * far }, at = beside(who, hero, ground, (p) => p), long = Math.hypot(at.x - hero.x, at.z - hero.z);
+      expect(Math.hypot(at.x - who.x, at.z - who.z)).toBeGreaterThan(1.5);
+      for (let k = 0; k <= 1; k += 0.05) expect(Math.hypot(hero.x + (at.x - hero.x) * k - who.x, hero.z + (at.z - hero.z) * k - who.z), `${a} ${far}`).toBeGreaterThan(Math.min(far, 0.84) - 0.06);
+      expect(long).toBeLessThan(3.6);
+    }
+  });
+  it('não escolhe um lugar tapado', () => { const at = beside({ x: 0, z: 0 }, { x: 0, z: 1.4 }, ground, (p) => (p.x < 0.2 ? { x: 0.9, z: 0.4 } : p)); expect(at.x).toBeGreaterThan(0.2); });
 });
