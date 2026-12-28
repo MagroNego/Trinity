@@ -588,7 +588,7 @@ describe('o mapa', () => {
     await run('fight.foes.length = 0');
     await page.keyboard.press('KeyM');
     await play(page, 0.6);
-    await page.locator('.mapa .ponto', { hasText: 'Pouso do Campo' }).click();
+    await page.locator('.mapa .ponto', { hasText: 'Fogueira do Trigal' }).click();
     await play(page, 0.4);
     expect(await page.locator('.cartao .forte').textContent()).toContain('Teleportar');
     await page.keyboard.press('Enter');
@@ -617,6 +617,33 @@ describe('o mapa', () => {
     expect(errors).toEqual([]);
     await page.close();
   }, 60_000);
+  it('jornada nova: a abertura toca, pula, e ela se apresenta; perguntar não tira dali, responder solta o jogo com a seta para o Refúgio', async () => {
+    const { page, errors } = await visit('index.html', true);
+    await page.evaluate(`sessionStorage.setItem('trinity.entra', 'nova')`);
+    await page.clock.resume();
+    await page.reload();
+    await page.waitForFunction(() => document.querySelector('#boot')!.classList.contains('on'), null, { timeout: 45_000 });
+    await page.clock.pauseAt(120_000);
+    const now = () => page.evaluate(`import('/src/game/main.ts').then(({ game, screens: { film, box } }) => { game.engine.render = () => {}; return { film: film.on, box: box.open, said: document.querySelector('.conversa .dito').textContent, replies: [...document.querySelectorAll('.conversa .respostas button')].map((b) => b.textContent) }; })`) as Promise<{ film: boolean; box: boolean; said: string; replies: string[] }>;
+    const until = async (what: (o: Awaited<ReturnType<typeof now>>) => boolean, turn: () => Promise<void> = async () => {}) => { let o = await now(); for (let i = 0; i < 90 && !what(o); i++) { await turn(); await play(page, 0.4); o = await now(); } expect(what(o)).toBe(true); return o; };
+    const next = async () => { await page.keyboard.press('Enter'); await play(page, 0.1); await page.keyboard.press('Enter'); };
+    await until((o) => o.film);
+    await play(page, 2);
+    await page.keyboard.press('Escape');
+    expect((await until((o) => o.box)).said).toBe('Bom dia! Dormiu bem?');
+    const asked = (await until((o) => o.replies.length > 0, next)).replies;
+    expect(asked).toHaveLength(4);
+    await play(page, 4);
+    await page.keyboard.press('Enter');
+    expect((await until((o) => o.replies.length > 0 && o.replies.length < 4, next)).replies).toEqual(asked.slice(1));
+    // Cortar vale como a resposta que segue em frente.
+    await play(page, 4);
+    await page.keyboard.press('Escape');
+    await until((o) => !o.box && !o.film);
+    expect(await page.evaluate(`JSON.parse(localStorage.getItem('trinity.jornada.1')).goal + JSON.parse(localStorage.getItem('trinity.jornada.1')).heard.includes('cena:lua:comeco')`)).toBe('refugiotrue');
+    expect(errors).toEqual([]);
+    await page.close();
+  }, 90_000);
 });
 
 describe('a luta desenhada', () => {

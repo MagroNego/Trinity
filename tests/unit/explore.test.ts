@@ -24,16 +24,24 @@ describe('explorar', () => {
     ex.leaf();
     expect(ex.task()).toMatch(/Refúgio/);
     ex.arrived('refugio');
-    expect(ex.task()).toMatch(/Ache/);
+    expect(ex.task()).toMatch(/raiz no fundo/);
     ex.reveal('arvore');
     expect([ex.known(tree), journey.goal, ex.heading(fight)?.name]).toEqual([true, 'arvore', tree.name]);
-    expect(ex.task()).toMatch(/colha/);
+    expect(ex.task()).toMatch(/levante a lanterna/);
     at('arvore');
     expect(journey.goal).toBeNull();
     journey.gifts.push('bosque');
     ex.leaf();
     expect(ex.task()).toMatch(/Vila da Chuva/);
     journey.gifts.push('chuva');
+    ex.leaf();
+    // Antes de subir a serra, o que falta é saber o que ela quer: Mirela, Celeste, e a pergunta na fogueira.
+    expect(ex.task()).toMatch(/Mirela/);
+    journey.heard.push('cena:mirela:promessa');
+    expect(ex.task()).toMatch(/Celeste/);
+    journey.heard.push('cena:celeste:segredo');
+    expect(ex.task()).toMatch(/fogueira/);
+    journey.heard.push('cena:lua:fogueira');
     ex.leaf();
     expect(ex.task()).toMatch(/Passo/);
     journey.gifts.push('neve');

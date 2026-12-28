@@ -24,7 +24,7 @@ chega à tela: a engine olha a forma de cada pedaço da imagem e escolhe a letra
 2. Extraia a pasta inteira.
 3. Abra `Trinity.exe`.
 
-Não precisa instalar nada. O jogo está em desenvolvimento: dá para jogar do Bosque ao alto da torre, e o final da história ainda não existe.
+Não precisa instalar nada. O jogo está em desenvolvimento: dá para jogar a história inteira, da abertura aos dois finais, no alto da torre.
 
 ## O que tem
 

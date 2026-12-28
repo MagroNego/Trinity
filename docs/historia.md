@@ -10,7 +10,7 @@ Um ceifeiro comum carrega um lampião de volta para casa, e o lampião tem vergo
 
 1. A Lua da lanterna é um lampião de rua da cidade do alto da torre. Quer voltar e não tem pernas.
 2. O poder é dela, e fica com quem a estiver carregando. Já foram muitos.
-3. Os três dons são óleo para a subida. Que as terras se curem quando ela os leva é verdade, e é sem querer.
+3. As três forças são óleo para a subida. Que as terras se curem quando ela as leva é verdade, e é sem querer.
 4. O Refúgio é onde mora quem desistiu dela.
 5. Ela promete a cada um o que o faria andar: a Mirela, um ducado; a Tobias, perdão; à Valquíria, um destino; ao ceifeiro, o trigo de volta.
 6. Na torre, os construtores pedem a luz da escada, que é ela. Ela traduz outra coisa.
@@ -32,26 +32,42 @@ Ninguém é tratado por "ele" ou "ela" quando é Noa.
 
 ## Em que ordem se conta
 
-**1. Outono.** *(No jogo: a apresentação, o que a Lua comenta pelo caminho e o Refúgio. Planejado: a gente do mapa.)* Ele e a lanterna se apresentam à beira do lago. Os moradores a cumprimentam antes de cumprimentar o
-ceifeiro. Tobias ouviu dela que eram dois dons, e não três. Noa repara que, depois do primeiro, o zumbido parece forja com carvão.
+Tudo daqui está no jogo. O fio principal fica em `src/game/stories/lua.ts`, e quem só lesse esse arquivo tem de entender a história inteira.
 
-**2. Chuva.** *(Planejado, menos o que se diz no Refúgio.)* Na vila há um poste caído. Diante dele a Lua fica calada pela primeira vez, e depois pede que ele
-limpe o vidro. Celeste diz onde perguntar: numa fogueira, sem ninguém ouvindo.
+**A abertura.** Nove vistas da própria terra, contadas pela Lua: o ceifeiro, o outono que não acaba, a chuva, a neve, a torre, a lanterna achada na estrada. Um
+minuto, e se pula. Só no fim se sabe que quem contava era a lanterna.
 
-**3. Calor.** *(Planejado.)* No alto da escadaria, Berta. "Ela te disse que você é o escolhido?" "Ela disse que estava escuro." Vencida, ela conta. A Lua não
-desmente.
+**1. O acordo** (`lua:comeco`). À beira do lago ela diz quem é, o que quer dele e o que ele ganha: no alto da torre solta a mão dele, e para chegar lá precisam
+de três forças. Ele pode perguntar o que são, o que acontece com as terras, e por que ele. No Refúgio cada morador se apresenta e diz que já a carregou.
 
-**4. Babel.** *(Planejado.)* A conversa na fogueira. Ele sobe sabendo o que carrega. O Escriba lhe ensina uma palavra, `luz`, e com ela se percebe o que os
-guardiões pediam desde o primeiro andar.
+**2. Outono** (`lua:outono`). A primeira terra se solta. Tobias ouviu dela que eram duas forças, e não três: ela esconde alguma coisa.
 
-**5. A esquina.** *(Planejado.)* A cidade está vazia e apagada. "Achei que iam ter deixado uma acesa." Ele escolhe: deixá-la em casa, ou levá-la de volta. Quem a
-deixa acorda dias depois com ela na mesa do Refúgio, porque ela sempre volta.
+**3. Chuva** (`lua:chuva`). Diante do poste caído ela fica calada pela primeira vez. Mirela conta o que ela prometeu a cada um; Celeste sabe a verdade, não
+conta, e diz onde perguntar.
+
+**4. A pergunta** (`lua:fogueira`). Numa fogueira, ela diz que é um lampião de rua. É o meio da história: até aqui ele a carrega para ficar livre dela; daqui em
+diante, para levá-la para casa. Quem chega à força do calor sem ter perguntado a ouve ali mesmo.
+
+**5. Berta** (`lua:berta`, ou `lua:berta-antes` para quem ainda não sabe). A Valquíria guarda a escadaria para que ninguém mais siga a lanterna, que lhe disse que
+ela era a escolhida. "Para mim ela disse que estava escuro."
+
+**6. Calor** (`lua:calor`). A última força. Só falta a torre.
+
+**7. O Escriba** (`lua:escriba`, quinto andar). Ele entende uma palavra, *luz*: os guardiões não querem matá-lo, querem a luz da escada de volta, que é ela.
+
+**8. A esquina** (`lua:topo`). A cidade está vazia e apagada. "Achei que iam ter deixado uma acesa." Ele escolhe: pô-la no poste, ou levá-la com ele. Cada escolha
+tem o seu fim, e nos dois ela volta ao Refúgio, porque é o que ela sempre faz, e o jogo continua.
+
+*(Planejado: gente no mapa, fora do Refúgio, com pedidos próprios.)*
 
 ## Como se escreve
 
+- **Quem nunca jogou tem de entender.** Na primeira conversa a pessoa diz o nome, o que faz e o que teve com a lanterna. Todo pedido diz o quê, onde e por quê.
+- Português de conversa, frase curta e inteira. Palavra que se teria de explicar, como "coro", "eira" ou "dom", dá lugar a uma que não se explica.
+- O que é preciso saber fica no caminho; o que é bom saber fica numa pergunta (`?`), que ele faz se quiser.
 - Cada cena tem alguém querendo uma coisa. Se ninguém quer nada, é conversa à toa, e cabe em três falas.
 - Fala é coisa concreta: lençol, bota, telhado, saco contado. Ninguém explica o que está sentindo.
 - Frase de efeito, no máximo uma por cena. Se a cena acaba bem sem ela, sai.
-- As respostas dele mudam o tom da resposta do outro, e nunca trancam nada.
+- As respostas dele mudam o tom da resposta do outro, e nunca trancam nada. Só a do alto da torre fica guardada, e o corte de cena para nela.
 - Nenhuma fala passa de 140 letras.
 - A Lua fala em inglês britânico; a legenda é a fala escrita aqui.

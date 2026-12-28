@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { closePage, PAGES, pageOf } from '../../src/game/diary';
 import { freshJourney, restoreJourney } from '../../src/game/journey';
-import { CHAT, chatter, SCENES } from '../../src/game/stories';
+import { CHAT, chatter, everything, SCENES } from '../../src/game/stories';
+import { ENDINGS, MOON_SCENES, OPENING } from '../../src/game/stories/lua';
+import { TAKES } from '../../src/game/film';
 import { ROOM_LAYOUTS } from '../../src/game/realms/salas';
 import { LAYOUT as HAVEN } from '../../src/game/realms/bosque';
 import { layPlace } from '../../src/game/realms/common';
@@ -43,11 +45,29 @@ describe('o roteiro', () => {
     t.next();
     expect(t.over).toBe(true);
   });
+  it('pergunta respondida some, as outras voltam, e só uma resposta tira dali', () => {
+    const t = new Talk(script('Tobias: Fala.\n? Quem é você?\n  Tobias: O porteiro.\n? E a torre?\n  Tobias: É alta.\n> Nada.\n  Tobias: Então tchau.')), replies = () => t.replies?.map((r) => r.text);
+    expect(replies()).toEqual(['Quem é você?', 'E a torre?', 'Nada.']);
+    t.choose(1);
+    expect(replies()).toBeUndefined();
+    t.next();
+    expect([t.line?.text, replies()]).toEqual(['É alta.', ['Quem é você?', 'Nada.']]);
+    t.choose(0);
+    t.next();
+    expect([t.line?.text, replies()]).toEqual(['O porteiro.', ['Nada.']]);
+    t.choose(0);
+    t.next();
+    expect(t.line?.text).toBe('Então tchau.');
+    t.next();
+    expect(t.over).toBe(true);
+    expect(() => script('Tobias: Oi.\n? Um?\n? Dois?')).toThrow(/nenhuma saída/);
+  });
+  it('cortar para antes de uma escolha que fica guardada: essa é ele quem faz', () => { const marks: string[] = [], t = new Talk(script('Lua: E agora? | And now?\n> Fica.\n  + um\n> Vem.\n  + dois\nLua: Está bem. | All right.'), (m) => marks.push(m)); t.skip(); expect([t.over, t.replies?.length, marks]).toEqual([false, 2, []]); t.choose(1); t.skip(); expect([t.over, marks]).toEqual([true, ['dois']]); });
   it('cortar uma cena vale como a ouvir até o fim', () => { const marks: string[] = [], t = new Talk(script('Tobias: Oi.\n+ um\nTobias: Tchau.\n+ dois'), (m) => marks.push(m)); t.skip(); expect([t.over, marks]).toEqual([true, ['um', 'dois']]); });
 });
 
 describe('as cenas do jogo', () => {
-  const every = [...SCENES.map((s) => [s.id, s.beats] as const), ...Object.entries(CHAT).flatMap(([who, all]) => all!.map((c, i) => [`${who} à toa ${i}`, c.beats] as const))];
+  const every = everything();
   it('todo pedido tem cena de pedir e de entregar, de quem o pede, e nenhum nome se repete', () => {
     expect(mute(SCENES)).toEqual([]);
     expect(new Set(SCENES.map((s) => s.id)).size).toBe(SCENES.length);
@@ -83,6 +103,27 @@ describe('as cenas do jogo', () => {
     const back = restoreJourney(JSON.stringify(j));
     expect(seen(back, 'firmina')).toBe(true);
   });
+});
+
+describe('o fio principal', () => {
+  const fits = (j: ReturnType<typeof freshJourney>, id: keyof typeof MOON_SCENES) => { const { when } = MOON_SCENES[id] as { when?: (j: unknown) => boolean }; return when?.(j) ?? true; };
+  it('a verdade se pergunta depois de Mirela e Celeste; quem chega ao calor, ou vence Berta, sem ter perguntado também a ouve', () => {
+    const j = freshJourney();
+    j.diary.done.push('sino');
+    for (const id of ['mirela', 'celeste']) remember(j, id);
+    expect(fits(j, 'lua:fogueira')).toBe(false);
+    j.gifts.push('bosque', 'chuva');
+    expect(cue(j, 'celeste', SCENES)?.id).not.toBe('celeste:segredo');
+    remember(j, 'mirela:promessa');
+    expect(cue(j, 'celeste', SCENES)?.id).toBe('celeste:segredo');
+    remember(j, 'celeste:segredo');
+    expect(fits(j, 'lua:fogueira')).toBe(true);
+    expect([fits({ ...freshJourney(), gifts: ['neve'] }, 'lua:fogueira'), fits({ ...freshJourney(), heard: ['cena:lua:berta-antes'] }, 'lua:fogueira')]).toEqual([true, true]);
+  });
+  it('a luta com Berta tem uma cena só, conforme ele já saiba ou não', () => { const no = freshJourney(), yes = { ...freshJourney(), heard: ['cena:lua:fogueira'] }; expect([fits(no, 'lua:berta-antes'), fits(no, 'lua:berta'), fits(yes, 'lua:berta-antes'), fits(yes, 'lua:berta')]).toEqual([true, false, false, true]); });
+  it('no alto ele escolhe, e cada escolha tem o seu fim', () => { const ask = MOON_SCENES['lua:topo'].beats.find((b) => 'ask' in b) as Extract<Beat, { ask: unknown }>, marks = ask.ask.map((a) => a.then.flatMap((b) => ('mark' in b ? b.mark : []))); expect(marks.flat().sort()).toEqual(Object.keys(ENDINGS).sort()); });
+  it('toda vista da abertura e do fim tem a sua tomada, e só a Lua conta', () => { for (const s of [...OPENING, ...Object.values(ENDINGS).flat()]) { expect(TAKES[s.at], s.at).toBeDefined(); for (const b of spoken(s.beats)) expect(b.who).toBe('lua'); } });
+  it('a abertura não passa de um minuto e meio, lida em voz alta', () => { expect(OPENING.flatMap((s) => [...spoken(s.beats)]).reduce((n, b) => n + b.voice!.replace(/\[[^\]]*\]/g, '').length, 0) / 15).toBeLessThan(90); });
 });
 
 describe('o lugar de quem conversa', () => {

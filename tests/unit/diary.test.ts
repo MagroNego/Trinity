@@ -35,6 +35,7 @@ describe('o diário', () => {
         else if ('gift' in g) j.gifts.push(g.gift);
         else if ('reach' in g) reached(j, g.reach);
         else if ('quiet' in g) j.found.push(`arena:${g.quiet}`);
+        else if ('learned' in g) j.heard.push(`cena:${g.learned}`);
         else j.crowned = true;
         if (p.by !== 'lua') { expect(ready(j, p), p.id).toBe(true); expect(closePage(j, p.id)).toBe(p); }
       }
@@ -82,7 +83,7 @@ describe('o diário', () => {
     const old = restoreJourney(JSON.stringify({ level: 9, coins: 500, gifts: ['bosque', 'chuva'] }));
     expect(old.diary.done).toEqual(['sino', 'outono', 'chuva']);
     turnPages(old);
-    expect([ids(old), old.coins]).toEqual([['calor'], 500]);
+    expect([ids(old), old.coins]).toEqual([['verdade', 'calor'], 500]);
     expect(restoreJourney('{').diary).toEqual(freshDiary());
   });
   it('a Lua comenta cada lugar de caça', () => { for (const r of bosqueLand.rounds) expect(MOON_SAYS[`marco:${r.id}` as keyof typeof MOON_SAYS], r.id).toBeDefined(); });

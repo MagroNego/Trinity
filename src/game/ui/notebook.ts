@@ -1,5 +1,5 @@
 /** As páginas do diário, já escritas: à esquerda, os títulos; à direita, o que ele anotou sobre o da vez. Só texto e traço, sem estado. */
-import { current, openPages, type Page, pageOf, progress, ready, taskOf } from '../diary';
+import { current, openPages, type Page, pageOf, progress, ready, recap, taskOf } from '../diary';
 import { FOLK } from '../folk';
 import { itemOf, type Journey } from '../journey';
 import { PANTRY } from '../pantry';
@@ -7,16 +7,18 @@ import { PANTRY } from '../pantry';
 /** Quantos títulos cabem numa página. */
 export const LINES = 8;
 export interface Spread { readonly head: string; readonly from: number; readonly to: number }
+/** A folha que não é pedido de ninguém: a história até aqui, para quem quer lembrar. Fica depois do que falta. */
+export const STORY: Page = { id: 'historia', art: 'selo', title: 'A história até aqui', by: 'lua', tale: '', close: '', task: '', goal: { learned: '' }, where: '', pay: {} };
 /** Todas as páginas dele, na ordem do caderno: as abertas, com a que ele segue no alto, e as fechadas, da última para a primeira. */
 export function leaves(j: Journey): Page[] {
   const now = current(j);
-  return [...openPages(j).sort((a, b) => +(b === now) - +(a === now)), ...[...j.diary.done].reverse().flatMap((id) => pageOf(id) ?? [])];
+  return [...openPages(j).sort((a, b) => +(b === now) - +(a === now)), STORY, ...[...j.diary.done].reverse().flatMap((id) => pageOf(id) ?? [])];
 }
 /** Como elas se repartem: nunca abertas e fechadas na mesma folha. */
 export function spreads(j: Journey): Spread[] {
-  const open = openPages(j).length, all = open + j.diary.done.length, out: Spread[] = [];
+  const open = openPages(j).length + 1, all = open + j.diary.done.length, out: Spread[] = [];
   for (const [head, from, to] of [['O que falta', 0, open], ['O que já foi', open, all]] as const) for (let i = from; i < to; i += LINES) out.push({ head, from: i, to: Math.min(to, i + LINES) });
-  return out.length ? out : [{ head: 'Em branco', from: 0, to: 0 }];
+  return out;
 }
 const list = (all: readonly string[]) => (all.length > 1 ? `${all.slice(0, -1).join(', ')} e ${all.at(-1)}` : all[0] ?? '');
 const pay = ({ pay: { coins, sparks, goods = [], opens = [] } }: Page): string => list([...(coins ? [`${coins} moedas`] : []), ...(sparks ? [`${sparks} centelhas`] : []), ...goods.map(([g, n]) => `${n} ${(n > 1 ? PANTRY[g].many : PANTRY[g].name).toLowerCase()}`), ...opens.map((id) => itemOf(id).name)]);
@@ -29,11 +31,13 @@ export function strokes(have: number, need: number): string {
 }
 /** Um título na página da esquerda. */
 export function entry(j: Journey, p: Page): string {
+  if (p === STORY) return `<span class="nome">${p.title}</span><span class="quem">para lembrar</span>`;
   const done = j.diary.done.includes(p.id), [have, need] = progress(j, p), state = done ? '' : ready(j, p) ? 'pronto' : need > 1 ? `${have} de ${need}` : '';
   return `<span class="nome">${p.title}</span><span class="quem">${writer(p)}${state ? `, ${state}` : ''}</span>`;
 }
 /** O que ele escreveu sobre uma página. */
 export function note(j: Journey, p: Page): string {
+  if (p === STORY) return `<h2>${p.title}</h2>${recap(j).map((t) => `<p class="resumo">${t}</p>`).join('')}`;
   const done = j.diary.done.includes(p.id), [have, need] = progress(j, p), full = ready(j, p) && p.by !== 'lua';
   return `<h2>${p.title}</h2><p>${p.tale}</p>${done ? `<p class="depois">${p.close}</p>` : `<p class="fazer">${full ? `Está tudo aqui. Levar a ${writer(p)}, no Refúgio.` : taskOf(j, p)}</p>${need > 1 ? `<div class="conta">${strokes(have, need)}</div>` : ''}<p class="paga">Em troca: ${pay(p)}.</p>`}`;
 }

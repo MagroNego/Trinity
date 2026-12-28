@@ -19,7 +19,7 @@ export const TIMING: Readonly<Record<Kind, { readonly calm: number; readonly gap
 };
 const ORDER: readonly Kind[] = ['luta', 'historia', 'lugar'];
 /** O que ela diz ao retomar o que a briga cortou. Uma de cada, e depois retoma calada. */
-export const RESUME_LINES = [script('Lua: Onde eu estava. | Where was I.'), script('Lua: Como eu dizia. | As I was saying.'), script('Lua: Já acabou? Então. | [patient] Are you done? Right.')];
+export const RESUME_LINES = [script('Lua: Onde é que eu estava? | Where was I.'), script('Lua: Como eu ia dizendo. | As I was saying.'), script('Lua: Acabou? Então, continuando. | [patient] Are you done? Right.')];
 
 export interface Moment { /** Há briga? */ readonly fighting: boolean; /** Algo que pede a atenção dele: um texto na tela, uma queda, uma porta. */ readonly busy: boolean; readonly at: { readonly x: number; readonly z: number }; /** Está andando? À toa só se conversa andando. */ readonly walking: boolean }
 interface Wish { readonly id: MoonLine; readonly kind: Kind; readonly beats: readonly Beat[]; readonly at: { x: number; z: number } | null; age: number; /** Já foi começada, e a briga a cortou. */ cut: boolean }

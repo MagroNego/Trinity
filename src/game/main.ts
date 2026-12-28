@@ -24,7 +24,9 @@ import { Lantern } from './lantern';
 import { Voice } from './ui/voice';
 import { pageOf } from './diary';
 import { chatter, SCENES } from './stories';
-import { Approach, beside, cue, eager, settle } from './talk';
+import { ENDINGS, MOON_SCENES, type MoonScene, OPENING } from './stories/lua';
+import { Film } from './film';
+import { Approach, beside, cue, eager, remember, seen, settle } from './talk';
 import { arrival, bosqueLand, type Region, regionAt } from '../world/bosque';
 import { Delved } from '../world/burrow';
 import { cisterna } from '../world/cisterna';
@@ -77,7 +79,7 @@ const STILL: Orders = { x: 0, z: 0 };
 const TITLE = { x: 0.745, y: 0.6, zoom: 204 } as const;
 
 /** As telas que estão no ar, para as provas as abrirem direto. */
-export const screens = {} as { menu: Menu; map: MapView; hud: Hud; lantern: Lantern };
+export const screens = {} as { menu: Menu; map: MapView; hud: Hud; lantern: Lantern; film: Film; box: TalkBox };
 async function start(): Promise<Game> {
   density.dense = settings.graphics.dense;
   await reached(1);
@@ -93,7 +95,9 @@ async function start(): Promise<Game> {
   hud.root.prepend(spoils.root);
   /** A caixa da conversa. */
   const box = new TalkBox();
-  ui.append(hud.root, voice.root, box.root);
+  /** A abertura e o fim, com a voz que os conta. */
+  const teller = new Voice(), film = new Film(game, teller);
+  ui.append(hud.root, voice.root, box.root, film.root);
   box.onLetter = (who) => sound.play('passaItem', who === 'lua' ? 0.4 : 0.24);
   box.onPick = () => sound.play('passaItem', 0.7);
   hud.resize(skin);
@@ -108,7 +112,9 @@ async function start(): Promise<Game> {
   voice.onLetter = () => sound.play('passaItem', 0.5);
   voice.onLine = (l) => (l.voice ? sound.speak(l.voice) : 0);
   box.onLine = (v) => (v ? sound.speak(v) : 0);
-  voice.onHush = box.onHush = () => sound.hushVoice();
+  teller.onLetter = voice.onLetter;
+  teller.onLine = (l) => { film.spoken(); return voice.onLine(l); };
+  voice.onHush = box.onHush = teller.onHush = () => sound.hushVoice();
   const lessons = (hud.lessons = new Lessons(journey.heard, journey.level));
   const lantern = new Lantern(journey, { speak: (beats) => voice.say(beats), hush: () => voice.hush(), silent: () => !voice.busy });
   const explorer = new Explorer(journey, (id, again) => lantern.ask(id, again, fight.hero), () => saves.save(journey));
@@ -205,8 +211,6 @@ async function start(): Promise<Game> {
     if (to !== 'refugio' && settings.reached !== to) { settings.reached = to; save(settings); }
     if (!met.has(to)) { met.add(to); if (!quiet) cinema.chapter(cardOf(to)); }
     explorer.arrived(to);
-    // Quem começa agora ouve primeiro como os dois se conhecem; a mata e o mapa vêm depois, no tempo dela.
-    if (to === 'bosque' && !journey.gifts.length && journey.level < 3) explorer.say('comeco');
     if (to === 'passo' && !journey.gifts.includes('neve')) after(4.6, () => explorer.say('passo'));
   };
   /** Vai para um lugar. Sem `at`, uma parte da terra é onde se chega nela, e a terra inteira (`bosque`) é onde ele parou. */
@@ -235,6 +239,8 @@ async function start(): Promise<Game> {
   const toTitle = () => { playing = over = false; climbing = null; cinema.clear(); input.menu = true; lens = 1; pose('bosque'); applied(); menu.open('titulo'); };
   /** Com quem ele fala agora. */
   let facing: { x: number; z: number } | null = null;
+  /** Quem fala com ele é só a lanterna. */
+  let alone = false, huge = false;
   const talk = (id: string) => {
     if (menu.now || cinema.busy) return;
     if (id === 'arca' || id.startsWith('bau')) {
@@ -259,11 +265,11 @@ async function start(): Promise<Game> {
     meet(fight.place.folk!.find((p) => p.id === id)!, id as NeighborId);
   };
   /** Indo para o lado de quem vai falar. */
-  let meeting: { who: { x: number; z: number }; id: NeighborId; way: Approach } | null = null;
+  let meeting: { who: { x: number; z: number }; way: Approach; begin: () => void } | null = null;
   /** Ele se põe ao lado da pessoa, e não na frente dela: a cena mostra os dois. */
   const meet = (who: { x: number; z: number }, id: NeighborId) => {
     const h = fight.hero;
-    meeting = { who, id, way: new Approach(who, beside(who, h, (x, y) => engine.camera.groundDirection(x, y), (p) => fight.fitting(p))) };
+    meeting = { who, way: new Approach(who, beside(who, h, (x, y) => engine.camera.groundDirection(x, y), (p) => fight.fitting(p))), begin: () => converse(id) };
     walking = false;
     input.release();
     cinema.letterbox(true);
@@ -271,18 +277,45 @@ async function start(): Promise<Game> {
   /** Os passos até lá; chegando, ou se algo atrapalha, a conversa começa. */
   const approach = (dt: number): Orders => {
     if (fight.fighting) { meeting = null; cinema.letterbox(false); return STILL; }
-    const { way, who, id } = meeting!, go = way.step(fight.hero, dt, 9);
+    const { way, who, begin } = meeting!, go = way.step(fight.hero, dt, 9);
     if (go) return go;
     meeting = null;
     facing = who;
     input.menu = true;
     input.release();
-    converse(id);
+    begin();
     return STILL;
+  };
+  // --------------------------------------------------------------------------------------------------- o fio principal
+  /** O que ela tem para dizer sentada, e não andando: espera o primeiro sossego. `wait` são os segundos até lá. */
+  let owed: { id: MoonScene; wait: number } | null = null;
+  const fits = (id: MoonScene): boolean => { const { when } = MOON_SCENES[id] as { when?: (j: typeof journey) => boolean }; return !seen(journey, id) && (when?.(journey) ?? true); };
+  const owe = (id: MoonScene, wait: number): boolean => { if (!fits(id)) return false; owed = { id, wait }; return true; };
+  /** Uma cena entre os dois, ou com mais alguém (`who`): a câmera chega perto, e nada mais acontece até ela acabar. */
+  const tell = (id: MoonScene, then: () => void = () => {}, who: { x: number; z: number } | null = null) => {
+    owed = null;
+    walking = false;
+    lantern.clear();
+    voice.hush();
+    facing = who ?? { x: fight.hero.x, z: fight.hero.z };
+    alone = !who;
+    huge = !!who;
+    input.menu = true;
+    input.release();
+    cinema.letterbox(true);
+    box.play(MOON_SCENES[id].beats, (mark) => { if (!journey.found.includes(mark)) journey.found.push(mark); }, () => {
+      remember(journey, id);
+      // Todas estas acabam com ela dizendo para ir ao Refúgio: a seta já aponta para lá.
+      if (id === 'lua:comeco' || id === 'lua:outono' || id === 'lua:chuva' || id === 'lua:calor') journey.goal = 'refugio';
+      explorer.leaf();
+      saves.save(journey);
+      leaveTalk();
+      then();
+    });
   };
   /** Quantas vezes já se falou à toa com cada um: a conversa anda em roda. */
   const chats = new Map<NeighborId, number>();
-  const leaveTalk = () => { box.close(); cinema.letterbox(false); facing = null; input.menu = false; input.release(); };
+  const leaveTalk = () => { box.close(); cinema.letterbox(false); facing = null; alone = huge = false; input.menu = false; input.release(); };
   /** Fala com alguém: a cena que ele tem para agora, se há uma, e depois o que se pode fazer ali. */
   const converse = (id: NeighborId): void => {
     const scene = cue(journey, id, SCENES);
@@ -306,7 +339,7 @@ async function start(): Promise<Game> {
     ], told);
   };
   /** Colhe o dom da terra: a árvore entrega as letras do que segurava, a lanterna as engole, e o lugar volta a andar. */
-  const HARVEST = { arvore: { gift: 'bosque', name: 'OUTONO', up: 3.4, words: ['FOLHA', 'TRIGO', 'VENTO', 'SEMENTE', 'COLHEITA'] }, seco: { gift: 'chuva', name: 'CHUVA', up: 2.6, words: ['GOTA', 'NUVEM', 'TELHA', 'ENXURRADA', 'QUARENTA ANOS'] }, degelo: { gift: 'neve', name: 'CALOR', up: 2.2, words: ['BRASA', 'MÃO', 'SOPA', 'COBERTOR', 'PEDÁGIO'] } } as const;
+  const HARVEST = { arvore: { gift: 'bosque', name: 'OUTONO', scene: 'lua:outono', up: 3.4, words: ['FOLHA', 'TRIGO', 'VENTO', 'SEMENTE', 'COLHEITA'] }, seco: { gift: 'chuva', name: 'CHUVA', scene: 'lua:chuva', up: 2.6, words: ['GOTA', 'NUVEM', 'TELHA', 'ENXURRADA', 'QUARENTA ANOS'] }, degelo: { gift: 'neve', name: 'CALOR', scene: 'lua:calor', up: 2.2, words: ['BRASA', 'MÃO', 'SOPA', 'COBERTOR', 'PEDÁGIO'] } } as const;
   const reap = (id: keyof typeof HARVEST) => {
     const { gift, name, up, words } = HARVEST[id], tree = fight.place.folk!.find((p) => p.id === id)!, h = fight.hero;
     if (journey.gifts.includes(gift)) return;
@@ -316,7 +349,7 @@ async function start(): Promise<Game> {
     sound.play('colhe');
     spoils.proclaim(name, { x: tree.x, z: tree.z }, up, game.spot, hud.cell);
     for (const [k, word] of words.entries()) after(0.35 + 0.3 * k, () => { const a = k * 1.9; spoils.pull(word, { x: tree.x + 2.4 * Math.cos(a), z: tree.z + 2.4 * Math.sin(a) }, 1 + 0.8 * (k % 3), game.spot, hud.cell); sound.play('colhe', 0.6); });
-    after(2.3, () => { journey.gifts.push(gift); delve(); journey.goal = null; journey.sparks += 200; explorer.leaf(); saves.save(journey); fight.might = might(journey); sound.play('passagem'); game.effects.flash('#ffd9a0', h.x, 1.4, h.z, 30, 1.4); game.effects.ring('lua', h.x, h.z, 9, 1.6); explorer.say(`dom:${gift}`); hud.tell(`${GIFTS[gift]!.name}: ${GIFTS[gift]!.about}`); });
+    after(2.3, () => { journey.gifts.push(gift); delve(); journey.goal = null; journey.sparks += 200; explorer.leaf(); saves.save(journey); fight.might = might(journey); sound.play('passagem'); game.effects.flash('#ffd9a0', h.x, 1.4, h.z, 30, 1.4); game.effects.ring('lua', h.x, h.z, 9, 1.6); hud.tell(`${GIFTS[gift]!.name}: ${GIFTS[gift]!.about}`); owe(HARVEST[id].scene, 3.2); });
   };
   const pause = () => { if (map.open) shutMap(); if (!playing || cinema.busy || menu.now) return; input.menu = true; input.release(); setLens(1); menu.open('pausa'); };
   /** O herói refeito pelo que veste, sabe e comeu. Vida a mais já vem cheia; vida a menos não o derruba. */
@@ -334,13 +367,31 @@ async function start(): Promise<Game> {
     hud.tell(`${name}: ${goodText(id)}`, 2.6);
     return null;
   };
+  /** Uma fita toca com o jogo parado atrás dela. */
+  const roll = (shots: typeof OPENING, then: () => void) => { closeMenu(); playing = false; facing = null; game.travel('bosque'); wear('bosque'); cinema.clear(); cinema.letterbox(true); input.menu = true; input.release(); film.play(shots, then, hud.pad); };
+  /** Jornada nova: a abertura, e ele acorda à beira do lago com ela já falando. O nome do lugar só vem depois da conversa. */
+  const prologue = () => {
+    void cinema.cross(LOOKS.bosque, () => roll(OPENING, () => {
+      void cinema.cross(LOOKS.bosque, () => {
+        game.shoot(null);
+        tally = freshTally();
+        enter('bosque', null, true);
+        cinema.clear();
+        owed = { id: 'lua:comeco', wait: 0.9 };
+      });
+    }));
+  };
+  /** O alto da torre: o que ele escolheu decide como a história acaba, e depois dela o jogo continua, no Refúgio. */
+  const epilogue = () => {
+    void cinema.cross(LOOKS.bosque, () => roll(ENDINGS[journey.found.includes('fim-volta') ? 'fim-volta' : 'fim-poste'], () => { void cinema.cross(LOOKS.refugio, () => { game.shoot(null); tally = freshTally(); enter('refugio'); }); }));
+  };
   const start = (id: RealmId, fresh = false) => { void cinema.cross(LOOKS[id], () => { tally = freshTally(); enter(id, null, fresh); }); };
   const menu = new Menu(ui, settings, input, {
     look, apply: applied, sound: (name) => sound.play(name), tally: () => tally, journey, ending: () => (floorOf(game.worlds.id) ? 'O topo é seu' : 'A lua venceu'), resting: () => fight.stage === 'refugio',
     changed() { saves.save(journey); fight.might = might(journey); fight.flasks = journey.flasks; if (fight.stage === 'refugio') fight.hero.life = fight.might.life; else fight.hero.life = Math.min(fight.hero.life, fight.might.life); },
     where() { const r = cardOf(region ?? game.worlds.id), { stage, wave: n, place } = fight; return `${r.name}  ·  ${fight.boss ? fight.boss.guard.name : stage === 'onda' || stage === 'pausa' ? `onda ${n + 1} de ${place.waves.length}` : stage === 'passagem' ? 'a passagem está aberta' : stage === 'refugio' ? 'ninguém luta aqui' : 'a caminho'}`; },
     use: (id) => { const why = take(id); if (why) hud.tell(why); return why; }, mark: (k) => hud.markQuick(k),
-    meet: (id) => explorer.meet(id), leaf: () => sound.play('folha'),
+    leaf: () => sound.play('folha'),
     hero: () => game.spot(facing ?? undefined), body: () => game.body(), show: (item, x, y) => game.showcase(item, x, y),
     start, place: (j) => cardOf(j.spot ? regionAt(j.spot.x, j.spot.z) : 'bosque').name,
     resume: closeMenu,
@@ -376,7 +427,7 @@ async function start(): Promise<Game> {
   const step = input.onStep;
   input.onRaw = (code) => (map.open ? map.raw(code) : menu.raw(code));
   input.onButton = (i) => (map.open ? map.button(i) : menu.button(i));
-  input.onStep = (s) => { if (box.open) box.step(s); else if (map.open) map.key(s === 'sim' ? 'confirma' : s === 'volta' || s === 'pausa' ? 'volta' : s); else step(s); };
+  input.onStep = (s) => { if (film.on) film.step(s); else if (box.open) box.step(s); else if (map.open) map.key(s === 'sim' ? 'confirma' : s === 'volta' || s === 'pausa' ? 'volta' : s); else step(s); };
   /** Numa masmorra o mapa é o da terra de fora, com ele na porta por onde entrou. Na torre, com ele no Refúgio; na arena da lua, na escadaria. */
   const whereOnMap = () => { const h = fight.hero, { land } = fight.place; return land instanceof Land ? { land, at: h } : { land: bosqueLand, at: { heading: 0, ...(game.worlds.id === 'bosque' ? journey.spot ?? bosqueLand.mark('lago') : bosqueLand.mark(floorOf(game.worlds.id) ? 'refugio' : 'escadaria')) } }; };
   /**
@@ -420,7 +471,7 @@ async function start(): Promise<Game> {
   const next = (() => { try { const n = sessionStorage.getItem(NEXT); sessionStorage.removeItem(NEXT); return n; } catch { return null; } })();
   const query = new URLSearchParams(location.search), wave = query.get('onda'), chapter = (query.get('capitulo') ?? (wave === null ? '' : 'lua')) as RealmId;
   if (chapter in LOOKS) { game.travel(chapter); wear(chapter); playing = true; if (isRegion(chapter)) { met.add(chapter); cross(chapter, true); } else explorer.arrived(chapter); closeMenu(); if (wave !== null) game.skipTo(Number(wave)); } else toTitle();
-  if (next && !(chapter in LOOKS)) start('bosque', next === 'nova');
+  if (next && !(chapter in LOOKS)) { if (next === 'nova') prologue(); else start('bosque'); }
 
   // ------------------------------------------------------------------------------------------------------- o relógio
   let last = performance.now(), shown = 0, drawn = 1, stats = '';
@@ -473,9 +524,9 @@ async function start(): Promise<Game> {
         else if (e.type === 'desaba') explorer.say('desaba');
         else if (e.type === 'avisa' && e.foe.kind === 'dragao') { explorer.say('ninho');
         }
-        else if (e.type === 'senta' && fight.place.land) explorer.sit(fight);
+        else if (e.type === 'senta' && fight.place.land) { if (!owe('lua:fogueira', 1.4)) explorer.sit(fight); }
         // Vencer um andar abre o seguinte, mesmo que ele não suba agora.
-        else if (e.type === 'vitoria') { const n = floorOf(game.worlds.id); if (n) { journey.floor = Math.min(FLOORS.length, Math.max(journey.floor, n + 1)); if (n === FLOORS.length) journey.crowned = true; explorer.leaf(); saves.save(journey); } }
+        else if (e.type === 'vitoria') { const n = floorOf(game.worlds.id); if (n) { journey.floor = Math.min(FLOORS.length, Math.max(journey.floor, n + 1)); if (n === FLOORS.length) journey.crowned = true; explorer.leaf(); saves.save(journey); } if (n === 5) owe('lua:escriba', 0); else if (n === FLOORS.length) owe('lua:topo', 0); else if (!n && !owe('lua:berta', 0)) owe('lua:berta-antes', 0); }
         else if ((e.type === 'golpe' || (e.type === 'solta' && e.n === 0)) && (fight.place.land instanceof Delved || fight.place.land instanceof Isles)) {
           const wall = fight.place.land.knock(fight.hero, fight.hero.heading);
           if (!wall) continue;
@@ -513,7 +564,23 @@ async function start(): Promise<Game> {
     const { stage } = fight;
     if (stage === 'chefe' && fight.since > 1.2 && fight.since < 2) cinema.letterbox(false);
     if (stage === 'vitoria' && fight.since < 3) cinema.letterbox(true);
-    if (!over && ((stage === 'derrota' && fight.since > 1.6) || (stage === 'vitoria' && fight.since > 4.4))) {
+    // Uma vitória que muda a história é contada antes do quadro de fim.
+    if (owed && stage === 'vitoria') {
+      const { id } = owed, { boss } = fight;
+      // Berta fala ela mesma: ele se põe ao lado dela. Os guardiões da torre somem antes, e a conversa é só dos dois.
+      if (id.startsWith('lua:berta') && boss) {
+        // De joelhos, ela só se desfaz depois de falar.
+        boss.t = Math.min(boss.t, 1.3);
+        if (fight.since > 2.2 && !meeting) { const d = engine.camera.groundDirection(-1, -0.25), who = { x: boss.x, z: boss.z }; walking = false; meeting = { who, way: new Approach(who, fight.fitting({ x: who.x + d.x * 2.3, z: who.z + d.z * 2.3 })), begin: () => tell(id, undefined, who) }; }
+      } else if (fight.since > 4.3) tell(id, id === 'lua:topo' ? epilogue : undefined);
+      return;
+    }
+    if (owed && !climbing && !meeting && !cinema.busy && !fight.fighting && !cinema.titled && fight.hero.life > 0) {
+      owed.wait -= stride;
+      // Quem chega ao fim sem ter perguntado ouve a verdade antes: sem ela, o resto não faz sentido.
+      if (owed.wait <= 0) { const { id } = owed; if (id === 'lua:calor' && fits('lua:fogueira')) tell('lua:fogueira', () => tell(id)); else tell(id, id === 'lua:comeco' ? () => cinema.chapter(cardOf('bosque')) : undefined); return; }
+    }
+    if (!over && ((stage === 'derrota' && fight.since > 1.6) || (stage === 'vitoria' && fight.since > 4.4 && (fight.boss?.t ?? 9) > 4))) {
       over = true;
       cinema.letterbox(false);
       input.menu = true;
@@ -546,7 +613,8 @@ async function start(): Promise<Game> {
     else if (map.open) { engine.weather.time += dt; map.frame(dt, engine.weather.time); }
     else if (playing && menu.now === 'lanterna') { engine.weather.time += dt; game.muse(dt, 0.66); }
     else if (playing && menu.now === 'equipamento') { engine.weather.time += dt; game.stand(dt, (BAG.hero * parseFloat(getComputedStyle(document.documentElement).fontSize)) / innerWidth); }
-    else if (playing && facing) { game.idle(dt); game.approach(facing, dt, box.open); box.update(dt); }
+    else if (playing && facing) { if (alone) game.confide(dt); else { game.idle(dt); game.approach(facing, dt, box.open, huge); } box.update(dt); }
+    else if (film.on) film.update(dt);
     else if (!playing) {
       since += dt;
       game.idle(dt);
@@ -604,7 +672,7 @@ async function start(): Promise<Game> {
     }
     if (playing) { hud.update(fight, dt, stats, journey); spoils.update(fight, game.spot, hud.mark('coletar'), dt); }
   };
-  Object.assign(screens, { menu, map, hud, lantern });
+  Object.assign(screens, { menu, map, hud, lantern, film, box });
   await reached(4);
   // O primeiro quadro monta todos os shaders: sai ainda por trás da chama.
   loop(performance.now());

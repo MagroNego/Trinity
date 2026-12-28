@@ -2,7 +2,7 @@
 import { sources } from '../bounty';
 import { FLASK, type Move, MOVES } from '../skills';
 import { FOLK, type NeighborId } from '../folk';
-import { leaves } from './notebook';
+import { leaves, STORY } from './notebook';
 import { closePage, locked, openPages, type Page, progress, ready, taskOf, teacher, whereOf } from '../diary';
 import { type Good, GOODS, LARDER, PANTRY } from '../pantry';
 import {
@@ -121,15 +121,15 @@ export function askedRows({ journey: j, done, deny }: Desk, who: NeighborId, onC
   return openPages(j).filter((p) => p.by === who).map((p): Row => ({
     name: p.title, off: () => !ready(j, p) || !j.diary.open.includes(p.id),
     value: () => (j.diary.done.includes(p.id) ? 'feito' : ready(j, p) ? '<b class="usa">entregar</b>' : count(j, p)),
-    about: () => (j.diary.done.includes(p.id) ? `${p.thanks}\nVocê ganhou ${wages(p)}.` : `${p.ask}\n${ready(j, p) ? 'Confirme para entregar.' : taskOf(j, p)} Paga ${wages(p)}.`),
+    about: () => (j.diary.done.includes(p.id) ? `Você ganhou ${wages(p)}.` : `${ready(j, p) ? 'Confirme para entregar.' : taskOf(j, p)} Paga ${wages(p)}.`),
     go() { if (closePage(j, p.id)) { onClose(p); done(); } else deny(); },
   }));
 }
 /** O diário, uma linha por página, na ordem do caderno: confirmar marca o lugar dela no mapa. O que se lê está em `notebook.ts`. */
 export function diaryRows({ journey: j, done, deny }: Desk): Row[] {
   return leaves(j).map((p): Row => ({
-    name: p.title, about: '', off: () => j.diary.done.includes(p.id),
-    go() { if (j.diary.done.includes(p.id)) return deny(); j.diary.follow = p.id; j.goal = ready(j, p) && p.by !== 'lua' ? 'refugio' : whereOf(j, p); done(true); },
+    name: p.title, about: '', off: () => p === STORY || j.diary.done.includes(p.id),
+    go() { if (p === STORY || j.diary.done.includes(p.id)) return deny(); j.diary.follow = p.id; j.goal = ready(j, p) && p.by !== 'lua' ? 'refugio' : whereOf(j, p); done(true); },
   }));
 }
 /** Tudo o que alguém vende, e a porta para vender. */

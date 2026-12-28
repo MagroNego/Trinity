@@ -2,6 +2,16 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.11.0
+- **Abertura:** jornada nova começa com um minuto de cinema, no próprio jogo, contado pela Lua: quem ele é, o que aconteceu com as terras e como ele achou a lanterna. **Enter** adianta, **Esc** pula.
+- **A história tem começo, meio e fim:** oito conversas entre os dois, em horas certas, dizem o que está acontecendo e aonde ir depois, e a seta já aponta. Há uma verdade a descobrir, uma conversa com Berta, a Valquíria, e uma escolha no alto da torre, com um final para cada resposta.
+- **Todas as falas reescritas** em português de conversa. Quem se encontra diz quem é e o que quer; todo pedido diz o quê, onde e por quê. A Lua foi regravada.
+- **Perguntas:** nas conversas dá para perguntar o que se quiser antes de seguir; as outras perguntas voltam até ele responder.
+- **Diário:** as páginas explicam o motivo e o que fazer, e há uma folha nova, "A história até aqui".
+- **Nomes claros:** a Mata do Coro é a Mata dos Druidas, a Eira dos Caídos é o Campo da Colheita, a Clareira Insone é a Clareira dos Soldados, os pousos são fogueiras. Peças, comidas e chefes também dizem o que são.
+- Falando só com a lanterna, ele a ergue diante do rosto.
+- Não caem mais folhas de outono sobre a neve do Passo, e depois do outono acabado elas rareiam.
+
 ## 0.10.5
 - **Mapa:** cada lugar de caça tem a miniatura do bicho dali e o nível recomendado, na cor de quem está cedo, na hora ou já passou dele. **V** mostra o que cai ali, com a chance de cada coisa, também nas masmorras, na torre e na Escadaria da Lua. Na bolsa, cada despojo diz onde cai. Os nomes não se cobrem mais.
 - **Caça:** os grupos voltam em menos da metade do tempo, e quase todos têm mais bichos. O dragão, o leviatã e o Pomareiro voltam em cinco minutos.

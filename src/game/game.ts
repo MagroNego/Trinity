@@ -19,7 +19,8 @@ import { VINE_MATERIAL, Vines } from './vines';
 import { Ghosts } from './ghosts';
 import { applyGraphics, fitLetters, type Graphics, PROFILES } from './graphics';
 import { ELEMENTS, type Guardian, VALKYRIE_GUARD } from './guardians';
-import { arrival } from '../world/bosque';
+import { arrival, bosqueLand } from '../world/bosque';
+import type { Take } from './film';
 import { SLAB } from '../world/pomar';
 import { type Beyond, type Door, fromCenter, type Place, THRONE, toWall } from './place';
 import { Puppet } from './puppet';
@@ -44,7 +45,7 @@ import { AIR, aloft, blowOf, type Boss, BOSS, calm, DASH, Fight, type Foe, type 
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
 /** A câmera da subida: em que ângulo, a partir do meio da tela, ela vira; quanto e em quantos segundos; e o zoom no caminho e na porta. */
 const LEDGE = { corner: 1.1, turn: 2, time: 0.75, zoom: 88, door: 108 } as const;
-const SHOTS = { caminho: 172, arena: 146, chefe: 112, solto: 98, alto: 122, conversa: 236, cena: 208, lanterna: 450, bolsa: 346 } as const;
+const SHOTS = { caminho: 172, arena: 146, chefe: 112, solto: 98, alto: 122, conversa: 236, cena: 208, segredo: 262, lanterna: 450, bolsa: 346 } as const;
 /** O que o quadro de um chefe guarda livre, em pixels na altura 1080: a barra de vida em cima, um respiro embaixo. */
 const ROOM = { top: 132, foot: 64 } as const;
 /** Em quantos degraus o quadro se abre quando os dois se afastam. São poucos: a cada mudança de zoom a grade inteira se refaz. */
@@ -94,8 +95,12 @@ export interface Game {
   stand(dt: number, x: number): void;
   /** Enquadra o herói numa fração da tela: 0,5 e 0,5 é o meio. O passeio da câmera até lá leva uns décimos. */
   frame(x: number, y: number, zoom: number, dt: number): void;
+  /** Cinema: mostra uma tomada, `t` segundos depois de ela começar, com `line` falas já começadas. `null` devolve a luz, a lanterna e a câmera. */
+  shoot(take: Take | null, t?: number, line?: number, dt?: number): void;
   /** Conversa: a câmera chega perto de alguém e o deixa à direita, para a lista caber ao lado. */
-  approach(who: { x: number; z: number }, dt: number, talking?: boolean): void;
+  approach(who: { x: number; z: number }, dt: number, talking?: boolean, /** Quem fala é bem maior que gente: o quadro abre para caber a cabeça. */ huge?: boolean): void;
+  /** Conversa com a lanterna: ele a ergue diante do rosto, e a câmera chega perto dos dois. Sentado, ela está no fogo, ao lado dele. */
+  confide(dt: number): void;
   /** Onde o herói, ou outro ponto do chão, está na tela, de 0 a 1 a partir do alto, à esquerda. */
   spot(who?: { x: number; z: number }, up?: number): readonly [x: number, y: number];
   /** Mostra um item girando num ponto da tela, com `size` metros de raio; `null` o guarda. Só num menu: quem o anima é `idle`. */
@@ -502,9 +507,11 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       if (c.object.visible) c.burn(engine.weather.time, c.lit);
       if (his) { c.object.updateMatrixWorld(); lantern.set = c.object.localToWorld(hearth.copy(HEARTH)); }
     }
-    if (act?.kind !== 'descanso') lantern.set = null;
+    if (act?.kind !== 'descanso') lantern.set = laid;
   };
   const hearth = new Vector3();
+  /** Onde a lanterna está largada, numa tomada em que ele ainda não a pegou. */
+  let laid: Vector3 | null = null;
   /** Ele encara a lanterna: `on` enquanto o painel dela está aberto, e `k` é quanto a chama na mão já mostra o que se ajusta, em vez da lua que ele tem. */
   const musing = { on: false, t: 0, k: 0, /** De frente, mas sem olhar para a lanterna. */ still: false };
   const moveHero = (dt: number) => {
@@ -1017,15 +1024,27 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       camera.target.copy(settled.lerp(goal, k));
       fitLetters(engine, graphics, near.want);
     },
-    approach(who, dt, talking = false) {
+    approach(who, dt, talking = false, huge = false) {
       const { camera } = engine, k = 1 - Math.exp(-4.5 * dt);
       // O herói e quem fala com ele cabem os dois; ao sair, `follow` abre o quadro a partir daqui.
       const h = fight.hero, floor = fight.place.land?.floor?.(who.x, who.z) ?? 0;
-      Object.assign(from, { now: from.now + ((talking ? SHOTS.cena : SHOTS.conversa) - from.now) * k, zoomTo: NaN });
+      Object.assign(from, { now: from.now + ((talking ? SHOTS.cena * (huge ? 0.62 : 1) : SHOTS.conversa) - from.now) * k, zoomTo: NaN });
       camera.pixelsPerUnit = Math.round(from.now * (height / 1080));
       // Numa cena os dois ficam no meio e um pouco para cima, porque a fala ocupa o pé da tela. Na loja, à direita da lista.
-      if (talking) goal.set((who.x + h.x) / 2, floor + 0.35, (who.z + h.z) / 2);
+      if (talking) goal.set((who.x + h.x) / 2, floor + (huge ? 1.35 : 0.35), (who.z + h.z) / 2);
       else goal.set((who.x * 2 + h.x) / 3, floor + 1.05, (who.z * 2 + h.z) / 3).sub(camera.groundDirection(1, 0, side).multiplyScalar((0.27 * engine.renderer.domElement.width) / camera.pixelsPerUnit));
+      camera.target.copy(settled.lerp(goal, k));
+      fitLetters(engine, graphics, near.want);
+    },
+    confide(dt) {
+      const { camera } = engine, h = fight.hero, k = 1 - Math.exp(-4.5 * dt), sat = h.act?.kind === 'descanso';
+      musing.on = true;
+      musing.t += dt;
+      game.idle(dt);
+      Object.assign(from, { now: from.now + (SHOTS.segredo - from.now) * k, zoomTo: NaN });
+      camera.pixelsPerUnit = Math.round(from.now * (height / 1080));
+      // Os dois acima da fala, que ocupa o pé da tela.
+      goal.copy(hero.root.position).setY(hero.root.position.y + (sat ? 0.3 : 0.86));
       camera.target.copy(settled.lerp(goal, k));
       fitLetters(engine, graphics, near.want);
     },
@@ -1067,6 +1086,46 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       const t = engine.weather.time, px = (framed.x - 0.5) * engine.renderer.domElement.width + 14 * Math.sin(t * 0.21), py = (framed.y - 0.5) * height + 8 * Math.sin(t * 0.17 + 1);
       camera.target.set(fight.hero.x, 1, fight.hero.z).sub(camera.groundDirection(1, 0, side).multiplyScalar(px / camera.pixelsPerUnit));
       camera.target.y += py / camera.pixelsPerUnit / Math.cos(camera.pitch);
+      settled.copy(camera.target);
+    },
+    shoot(take, t = 0, line = 0, dt = 0) {
+      const { camera } = engine, h = fight.hero, { lantern } = hero;
+      if (!take) { laid = null; hero.root.visible = lantern.object.visible = true; worlds.lend(null); follow(Infinity); return; }
+      const { man, lamp, day = 1 } = take, onFoot = man?.does === 'anda', still = { ...bosqueLand.at(...take.at), heading: 0 };
+      if (t === 0) {
+        // Fora do quadro ele continua por perto: é em volta dele que a terra se monta e chove.
+        const from = man ? bosqueLand.at(...man.at) : still, to = man ? bosqueLand.at(...man.to) : still;
+        // Sentado, é numa fogueira que já existe: a mais perto do ponto pedido.
+        const seat = man?.does === 'senta' ? [...fight.place.rests ?? []].sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z))[0] : undefined;
+        Object.assign(h, { x: from.x, z: from.z, heading: Math.atan2(to.x - from.x, to.z - from.z), speed: 0, look: null, act: null, ...(seat && { x: seat.x, z: seat.z, heading: seat.heading, act: { kind: 'descanso', t: 1, from: { x: seat.x, z: seat.z }, at: seat } }) });
+        laid = typeof lamp === 'string' ? null : (() => { const p = bosqueLand.at(...lamp); return new Vector3(p.x, 0.02, p.z); })();
+        settle();
+        worlds.lend(null);
+        for (let i = 0; i < 45; i++) moveHero(1 / 30);
+      }
+      if (man?.does === 'ceifa') {
+        // Dois golpes largos, um para cada lado, e um respiro.
+        const beat = t % 2.3, k = beat < 1.1 ? 0 : 1, at = beat - 1.1 * k;
+        h.act = at < 0.62 ? { kind: 'golpe', index: k, t: at, hit: new Set(), moonlit: false } : null;
+        // Com a lanterna na mão, a espiga vira pó antes de a lâmina chegar.
+        if (lamp === 'mao' && at >= 0.16 && at - dt < 0.16) for (const w of [-0.7, 0, 0.7]) { const x = h.x + Math.sin(h.heading + w) * 1.5, z = h.z + Math.cos(h.heading + w) * 1.5; effects.burst('poeira', x, 0.7, z, 0, 1.5); }
+      } else if (onFoot && laid) {
+        const dx = laid.x - h.x, dz = laid.z - h.z, away = Math.hypot(dx, dz);
+        if (h.act?.kind === 'coleta') { h.act.t += dt; if (h.act.t > 0.42) laid = null; }
+        else if (away > 0.62) { h.speed = Math.min(1.7, (away - 0.5) * 2.4 + 0.3); h.x += (dx / away) * h.speed * dt; h.z += (dz / away) * h.speed * dt; h.heading = Math.atan2(dx, dz); }
+        else { h.speed = 0; if (line > 1) h.act = { kind: 'coleta', t: 0, done: true }; }
+      } else if (onFoot && lamp === 'nada') { h.speed = 1.5; h.x += Math.sin(h.heading) * h.speed * dt; h.z += Math.cos(h.heading) * h.speed * dt;
+      } else if (onFoot && h.act?.kind === 'coleta') { h.act.t += dt; if (h.act.t > moves.gather.duration) h.act = null; }
+      engine.weather.time += dt;
+      game.idle(dt);
+      hero.root.visible = !!man;
+      const dark = !man || lamp === 'nada';
+      lantern.object.visible = !dark;
+      if (dark) lantern.light.intensity = 0;
+      if (day < 1) { const { sun, sky, fill } = worlds.now.air; demo.sun.intensity = sun.intensity * day; demo.sky.intensity = sky.intensity * (0.35 + 0.65 * day); demo.fill.intensity = fill.intensity * (0.35 + 0.65 * day); }
+      camera.pixelsPerUnit = take.zoom * (1 + (take.near ?? 0) * t) * (height / 1080);
+      const p = bosqueLand.at(take.at[0] + take.drift[0] * t, take.at[1] + take.drift[1] * t);
+      camera.target.set(p.x, take.up, p.z);
       settled.copy(camera.target);
     },
     resize(w, h) { height = h; engine.resize(w, h); follow(Infinity); },

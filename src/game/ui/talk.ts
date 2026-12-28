@@ -70,7 +70,7 @@ export class TalkBox {
     this.replies(replies?.map((r) => ({ text: r.text, go: () => {} })) ?? []);
   }
   private say(who: Speaker, text: string, voice?: string): void {
-    this.name.textContent = who === 'ele' ? '' : who === 'lua' ? 'Lua' : FOLK[who].name;
+    this.name.textContent = who === 'ele' ? '' : who === 'lua' ? 'Lua' : who === 'berta' ? 'Berta' : FOLK[who].name;
     this.root.dataset['quem'] = who === 'ele' ? 'ele' : who === 'lua' ? 'lua' : 'gente';
     this.line = text;
     let at = 0;
@@ -105,7 +105,7 @@ export class TalkBox {
 
   step(s: Step): void {
     const many = this.list.childElementCount;
-    if (s === 'volta') { if (this.options) this.options.at(-1)!.go(); else if (this.talk) { this.talk.skip(); this.finish(true); } return; }
+    if (s === 'volta') { if (this.options) this.options.at(-1)!.go(); else if (this.talk && !this.talk.replies?.some((r) => r.then.some((b) => 'mark' in b))) { this.talk.skip(); if (this.talk.over) this.finish(true); else this.begin(); } return; }
     if (many && this.ready && (s === 'cima' || s === 'baixo')) { this.at = (this.at + (s === 'cima' ? many - 1 : 1)) % many; this.mark(); this.onPick(); return; }
     if (s !== 'sim') return;
     if (!this.ready) { this.t = 1e3; this.shown = this.line.length; this.draw(); return; }

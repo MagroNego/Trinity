@@ -5,21 +5,24 @@
  *
  *     Tobias: Fecha o portão, que o vento entra.
  *     ...
- *     > Quem é você?
+ *     ? Quem é você?
  *       Tobias: O porteiro.
  *     > Está fechado.
  *       Tobias: Agora está.
  *     + portao-fechado
  *
- * Numa fala da Lua, o que vem depois de ` | ` é ela em inglês, para a gravação. `...` é um silêncio. `>` é uma resposta dele, e o que vem recuado embaixo dela só acontece se for a escolhida; depois a cena segue igual. `+` guarda um
- * nome na jornada, para outra cena saber.
+ * Numa fala da Lua, o que vem depois de ` | ` é ela em inglês, para a gravação. `...` é um silêncio. `>` é uma resposta dele, e o que vem recuado embaixo dela
+ * só acontece se for a escolhida; depois a cena segue igual. `?` é uma pergunta: respondida, as outras voltam, até ele escolher uma resposta. Assim quem quer
+ * entender pergunta tudo, e quem quer jogar passa. `+` guarda um nome na jornada, para outra cena saber.
  */
 import { closePage, openPage, openPages, pageOf, PAGES, ready, untold } from './diary';
 import { FOLK, type NeighborId } from './folk';
 import type { Journey } from './journey';
 
-export type Speaker = NeighborId | 'ele';
-export type Beat = { readonly who: Speaker; readonly text: string; /** A mesma fala como é gravada, em inglês. Só a Lua tem voz. */ readonly voice?: string } | { readonly hush: true } | { readonly mark: string } | { readonly ask: readonly { readonly text: string; readonly then: readonly Beat[] }[] };
+export type Speaker = NeighborId | 'ele' | 'berta';
+/** O que ele pode dizer. `again` é uma pergunta: depois da resposta dela, as outras voltam. */
+export interface Reply { readonly text: string; readonly then: readonly Beat[]; readonly again?: boolean }
+export type Beat = { readonly who: Speaker; readonly text: string; /** A mesma fala como é gravada, em inglês. Só a Lua tem voz. */ readonly voice?: string } | { readonly hush: true } | { readonly mark: string } | { readonly ask: readonly Reply[] };
 /** Uma cena. `opens` é a página do diário que ela faz abrir; `closes`, a que ela entrega. As outras são a história de cada um, e acontecem uma vez só. */
 export interface Scene {
   readonly id: string;
@@ -31,7 +34,7 @@ export interface Scene {
   readonly beats: readonly Beat[];
 }
 
-const NAMES: ReadonlyMap<string, Speaker> = new Map<string, Speaker>([['Ele', 'ele'], ['Lua', 'lua'], ...(Object.entries(FOLK) as [NeighborId, { name: string }][]).filter(([id]) => id !== 'lua').map(([id, f]) => [f.name.replace(/^Irmã /, ''), id] as const)]);
+const NAMES: ReadonlyMap<string, Speaker> = new Map<string, Speaker>([['Ele', 'ele'], ['Lua', 'lua'], ['Berta', 'berta'], ...(Object.entries(FOLK) as [NeighborId, { name: string }][]).filter(([id]) => id !== 'lua').map(([id, f]) => [f.name.replace(/^Irmã /, ''), id] as const)]);
 
 /** Lê um roteiro. Erro de escrita é erro na hora, com a linha: fala sem dono não chega à tela. */
 export function script(text: string): Beat[] {
@@ -42,10 +45,11 @@ export function script(text: string): Beat[] {
     for (let row = rows[at]; row && row.deep >= deep; row = rows[at]) {
       const { say } = row;
       if (row.deep > deep) throw new Error(`roteiro: recuo sem resposta em cima: "${say}"`);
-      if (say.startsWith('>')) {
-        const ask: { text: string; then: Beat[] }[] = [];
-        for (let r = rows[at]; r && r.deep === deep && r.say.startsWith('>'); r = rows[at]) { at++; const next = rows[at]; ask.push({ text: r.say.slice(1).trim(), then: next && next.deep > deep ? read(next.deep) : [] }); }
+      if (/^[>?]/.test(say)) {
+        const ask: Reply[] = [];
+        for (let r = rows[at]; r && r.deep === deep && /^[>?]/.test(r.say); r = rows[at]) { at++; const next = rows[at], again = r.say.startsWith('?'); ask.push({ text: r.say.slice(1).trim(), then: next && next.deep > deep ? read(next.deep) : [], ...(again && { again }) }); }
         if (ask.length < 2) throw new Error(`roteiro: uma resposta só não é escolha: "${say}"`);
+        if (ask.every((a) => a.again)) throw new Error(`roteiro: só perguntas, e nenhuma saída: "${say}"`);
         out.push({ ask });
         continue;
       }
@@ -72,7 +76,7 @@ export class Talk {
   private readonly queue: Beat[];
   line: { readonly who: Speaker; readonly text: string; readonly voice?: string } | null = null;
   /** As respostas à vista. A fala que as provocou continua na tela. */
-  replies: readonly { readonly text: string; readonly then: readonly Beat[] }[] | null = null;
+  replies: readonly Reply[] | null = null;
   /** Um silêncio antes da próxima fala, em segundos. */
   pause = 0;
   over = false;
@@ -97,15 +101,22 @@ export class Talk {
   choose(k: number): void {
     const r = this.replies?.[k];
     if (!r) return;
+    const rest = r.again ? this.replies!.filter((o) => o !== r) : [];
     this.replies = null;
     this.pause = 0;
-    this.queue.unshift(...r.then);
+    this.queue.unshift(...r.then, ...(rest.length ? [{ ask: rest }] : []));
     this.line = { who: 'ele', text: r.text };
     const next = this.queue[0];
     if (next && 'ask' in next) { this.queue.shift(); this.replies = next.ask; }
   }
-  /** Corta para o fim: o que a cena marcaria fica marcado, e das respostas vale a primeira. */
-  skip(): void { for (let n = 0; !this.over && n < 999; n++) if (this.replies) this.choose(0); else this.next(); }
+  /** Corta para o fim: o que a cena marcaria fica marcado, e das respostas vale a primeira que não é pergunta. Uma escolha que fica guardada, só ele faz: o corte para nela. */
+  skip(): void {
+    for (let n = 0; !this.over && n < 999; n++) {
+      if (!this.replies) { this.next(); continue; }
+      if (this.replies.some((r) => !r.again && r.then.some((b) => 'mark' in b))) return;
+      this.choose(this.replies.findIndex((r) => !r.again));
+    }
+  }
 }
 /** Quanto dura um silêncio escrito com `...`. */
 export const HUSH = 0.9;

@@ -17,200 +17,180 @@ const carries = (n: number) => (j: Journey): boolean => j.gifts.length >= n, met
 
 export const MOON_SAYS = {
   // -------------------------------------------------------------------------------------------------------------------------------- o começo
-  'comeco': historia(`
-    Lua: Ah, que bom. Você tem pernas. | [curious] Oh, good. You've got legs.
-    Ele: Tenho.
-    Lua: É sério. É a única coisa que eu nunca consegui. | I'm quite serious. It's the one thing I've never managed.
-    Ele: A lanterna falou.
-    Lua: Falo desde ontem. Você é que ronca. | I've been talking since yesterday. [dry] You snore.
-    Ele: Eu vou te deixar onde te achei.
-    Lua: Pode tentar. Isso pega na mão. Só sai lá em cima, na torre. | [amused] You can try. It rather sticks to the hand. Only comes off up there, at the tower.
-    Ele: Foi por isso que o trigo murchou?
-    Lua: Foi. Me leva até lá, eu pego de volta, e você volta a cortar trigo. | Afraid so. Take me up, I'll have it back, and you go home to your wheat.
-    Ele: Aquela ali?
-    Lua: Aquilo é uma árvore. A torre fica a oeste. Tem um sino no caminho. | [patient] That's a tree. The tower is west. There's a bell on the way.`),
-  'mapa': lugar(`Lua: Tem um mapa aí com você. Quem desenhou não fui eu, então não reclama comigo se estiver torto. | You've got a map there. I didn't draw it, so don't come to me if it's crooked.`),
+  'mapa': lugar(`Lua: Abre o mapa. Eu já marquei o Refúgio para você. | Open the map. I've already marked the Refuge for you.`),
   'grupo': historia(`
-    Lua: Vieram roubar o dom e ficaram presos no último minuto. Não terminam de morrer. | They came to steal the gift, and got stuck in the last minute of it. They can't finish dying.
-    Ele: E eu termino?
-    Lua: Alguém tem que fazer o serviço. | [gently] Somebody has to do the job.`),
-  'queda': historia(`Lua: Levanta. Eu não tenho como te carregar. | [gently] Up you get. I can't exactly carry you.`),
-  'pouso': historia(`Lua: Senta. Eu fico acesa. | [softly] Sit down. I'll stay lit.`),
+    Lua: Cuidado. São os caídos: soldados que morreram aqui e não param de levantar. | [low] Careful. Those are the fallen. Soldiers who died here and keep getting back up.
+    Ele: Por que eles levantam?
+    Lua: Porque o tempo travou. Aqui nada termina, nem morrer. Mas a sua foice agora consegue terminar. | Because time is stuck. Nothing ends here, not even dying. But your scythe can end it now.`),
+  'queda': historia(`Lua: Levanta. Enquanto eu estiver acesa, você não morre aqui. | [gently] Up you get. As long as I'm lit, you don't die here.`),
+  'pouso': historia(`Lua: Descansa. O fogo cura as suas feridas, e eu fico de guarda. | [softly] Get some rest. The fire will heal you, and I'll keep watch.`),
   'fogueiras': historia(`
-    Lua: Dessa fogueira dá para ver a outra. Abre o mapa e escolhe, que eu te levo. | From this fire I can see the next one. Open your map and pick. I'll take you.
-    Ele: Você vai de uma fogueira a outra?
-    Lua: Luz anda depressa. Quem me atrasa é você. | Light travels fast. You're the one slowing me down.
-    Ele: Então por que não vai sozinha até a torre?
-    ...
-    Lua: Lá em cima não tem fogueira acesa. | [quietly] There's no fire lit up there.`),
+    Lua: Esta fogueira agora está acesa. De qualquer lugar, é só escolher ela no mapa, e eu trago você para cá. | This fire is lit now. Wherever you are, just pick it on the map and I'll bring you here.
+    Ele: Como?
+    Lua: Eu sou luz. Vou de um fogo para outro num instante, e levo você junto. | I'm light. I can go from one fire to another in an instant, and I'll take you with me.`),
   // -------------------------------------------------------------------------------------------------------------------------------- o Bosque
   'bosque': lugar(`
-    Lua: Repara: a folha cai o tempo todo, e a árvore nunca esvazia. | Look at that. The leaves never stop falling, and the trees never run out.
-    Lua: Uma família segurava o outono aqui, para a colheita não se perder. Morreu a última, e o outono ficou. | A family used to hold the autumn here, so the harvest wouldn't spoil. The last of them died. The autumn stayed.
-    Lua: Em algum lugar tem uma árvore pelada. Acha, que eu te digo o que fazer. | Somewhere there's one bare tree. Find it, and I'll tell you what to do.`),
+    Lua: Este é o Bosque. Uma família segurava o outono aqui, para a colheita não estragar. | This is the Wood. A family held on to autumn here, so the harvest wouldn't spoil.
+    Lua: A última pessoa da família morreu faz vinte anos. Desde então, o outono não acaba. | The last of them died twenty years ago. Autumn hasn't ended since.
+    Lua: A força dela ficou presa numa árvore, a única sem folhas. É essa árvore que a gente procura. | Her power got trapped in a tree, the only one with no leaves. That's the tree we're looking for.`),
   'marco:clareira': lugar(`
-    Lua: Aqui ninguém termina de cair. | Nobody finishes falling here.
-    Lua: Você derruba, e a terra põe de pé outra vez. | You knock them down, and the ground stands them up again.`),
+    Lua: Estes soldados vieram roubar a força do outono, e morreram nesta clareira. | These soldiers came to steal the power of autumn, and died in this clearing.
+    Lua: Eles sempre levantam de novo. É um bom lugar para você treinar. | They always get back up. It's a good place for you to practise.`),
   'marco:pasto': lugar(`
-    Lua: Cervo larga a galhada todo outono, e cresce outra. | Deer drop their antlers every autumn, and grow new ones.
-    Lua: Aqui o outono não acaba. Olha o tamanho. | The autumn here doesn't end. Look at the size of them.`),
-  'marco:barranca': lugar(`Lua: Eles iam dormir no inverno. Ninguém avisou que o inverno não vem. | They were going to sleep when winter came. Nobody told them it isn't coming.`),
+    Lua: Os cervos trocam de chifre todo outono. | Deer drop their antlers every autumn and grow new ones.
+    Lua: Como o outono não acaba, os chifres não param de crescer. | And since autumn never ends, the antlers never stop growing.`),
+  'marco:barranca': lugar(`Lua: Estes ursos deviam dormir no inverno, e o inverno nunca chega. Estão acordados há vinte anos. | These bears should sleep through winter, but winter never comes. They've been awake for twenty years.`),
   'marco:coro': lugar(`
-    Lua: Cantam para a mata dormir. Vinte anos de cantiga, e ela só acordou mais. | They're singing the wood to sleep. Twenty years of lullaby, and it's never been more awake.
-    Lua: Repara em quem canta. O resto é lenha. | Mind the ones who sing. The rest is firewood.`),
+    Lua: Está ouvindo? São os druidas. Eles cantam para as árvores dormirem no fim do outono. | Can you hear that? Those are the druids. They sing the trees to sleep when autumn ends.
+    Lua: Como o outono não acabava, cantaram vinte anos sem parar, e as árvores enlouqueceram. | But autumn never ended. They sang for twenty years without stopping, and it drove the trees mad.
+    Lua: Derruba o druida primeiro. É ele que cura os outros. | Take the druid down first. He's the one healing the others.`),
   'marco:coracao': lugar(`
-    Lua: Estas cansaram de esperar o coro acabar. Foram embora a pé. | These got tired of waiting for the choir to finish. They walked out.
-    Lua: Se uma delas estiver parada, conta as pernas. | If one's standing still, count the legs.`),
+    Lua: Aqui as árvores criaram pernas e fugiram da música. | The trees here grew legs and ran away from the singing.
+    Lua: São as criaturas mais fortes do Bosque. Se ficar difícil, a gente volta depois. | They're the strongest creatures in the Wood. If it gets too hard, we'll come back later.`),
   'marco:vigilia': lugar(`
-    Lua: Juraram vigiar até o sino tocar. | They swore to keep watch until the bell rang.
-    Lua: Eu já estive aqui. | [quietly] I've been here before.
-    Ele: Quando?
-    Lua: Fala baixo. | [low] Keep your voice down.`),
-  'marco:lago': lugar(`Lua: Bonito. Não bebe. | Pretty. Don't drink it.`),
-  'marco:templo': lugar(`Lua: Aqui rezavam para a colheita não acabar nunca. Funcionou. | They used to pray here that the harvest would never end. [dry] Well. It worked.`),
-  'marco:ponte-grande': lugar(`Lua: Essa aguenta você. A de oeste não aguentou ninguém. | This one will hold you. The west one couldn't hold anybody.`),
+    Lua: Trinta soldados juraram vigiar este cemitério até um sino tocar. O sino nunca tocou. | Thirty soldiers swore to guard this graveyard until a bell rang. The bell never rang.
+    Ele: Como você sabe?
+    Lua: Eu já estive aqui, com o Tobias. Pergunta para ele. Não sou eu que tenho que contar. | [quietly] I've been here before, with Tobias. Ask him. It isn't my story to tell.`),
+  'marco:lago': lugar(`Lua: Este é o Lago da Queda. A gente acampou aqui. Se você se perder, volta para cá. | This is Fall Lake. It's where we camped. If you ever get lost, come back here.`),
+  'marco:templo': lugar(`
+    Lua: Neste templo a família rezava para a colheita nunca acabar. | The family used to pray in this temple for the harvest to never end.
+    Lua: Tem um espantalho aí dentro que acha que ainda está de guarda. Ele é forte. | There's a scarecrow in there who thinks he's still on guard. He's strong.`),
+  'marco:ponte-grande': lugar(`Lua: Esta ponte leva para o sul: o trigal, a mina e a estrada da vila. | This bridge goes south, to the wheat fields, the mine and the village road.`),
   'marco:ponte-caida': lugar(`
-    Lua: Foi bem aqui que a Firmina me largou. Eu sei até a tábua. | [sniffs] This is where Firmina put me down. I could show you the plank.
-    Ele: A tábua caiu.
-    Lua: Bem feito. | Serves it right.`),
-  'marco:ponte-torta': lugar(`Lua: Mais uma que ninguém consertou. Quem conserta ponte num lugar parado? | Another one nobody mended. Who mends a bridge in a place that's stopped?`),
-  'marco:ponte-branca': lugar(`Lua: Do lado de cá, outono. Do lado de lá, ninguém foi ver. | This side, autumn. That side, nobody's been to look.`),
-  'marco:vau-pedras': lugar(`Lua: Dá para passar. Vai molhar a barra da capa, mas dá. | You can cross here. You'll wet your hem, but you can cross.`),
+    Lua: Falta um pedaço desta ponte. Investe por cima do buraco. | There's a piece missing from this bridge. Dash across the gap.
+    Lua: Foi aqui que a Firmina desistiu de me carregar. Você vai conhecer a Firmina no Refúgio. | [sniffs] This is where Firmina gave up carrying me. You'll meet her at the Refuge.`),
+  'marco:ponte-torta': lugar(`Lua: Outra ponte quebrada. É só investir por cima do buraco. | Another broken bridge. Just dash across the gap.`),
+  'marco:ponte-branca': lugar(`Lua: Do outro lado desta ponte começa a neve. | The snow starts on the other side of this bridge.`),
+  'marco:vau-pedras': lugar(`Lua: O rio é raso aqui. Dá para atravessar andando. | The river's shallow here. You can walk across.`),
   'marco:moinho': lugar(`
-    Lua: O trigo está maduro faz vinte anos. Ninguém consegue terminar de ceifar. | That wheat's been ripe for twenty years. No one can finish cutting it.
-    Ele: Foi por esse trigo que eu vim.
-    Lua: Eu sei. Desculpa. | [awkward] I know. Sorry.`),
-  'marco:moinho-velho': lugar(`Lua: Esse aí já tinha parado antes de tudo parar. Ninguém percebeu a diferença. | That one had stopped before everything else did. No one noticed the difference.`),
-  'moinho': lugar(`Lua: Sem vento, não gira. O vento parou junto com o resto. | No wind, no turning. The wind stopped with everything else.`),
-  'moinho-solto': lugar(`Lua: Ouviu? Voltou a ranger. Vinte anos de farinha atrasada. | [pleased] Hear that? It's creaking again. Twenty years behind on the flour.`),
-  'marco:covil': lugar(`Lua: Eles sentem o cheiro do Refúgio daqui, e não chegam mais perto. Alguns tinham nome. | They can smell the Refuge from here, and they won't come any closer. Some of them had names.`),
-  'marco:eira': lugar(`Lua: Ceifaram, bateram, ensacaram. Ninguém veio buscar. Ainda estão em fila, que educação. | Reaped it, threshed it, bagged it. Nobody came to fetch it. They're still queueing. Such manners.`),
+    Lua: Era para este moinho que você vinha trabalhar, não era? | This is the mill you were coming to work for, isn't it?
+    Ele: Era. Pagavam bem.
+    Lua: Quando a gente terminar, você volta para cá. Eu prometo. | [gently] When we're done, you'll come back here. I promise.`),
+  'marco:moinho-velho': lugar(`Lua: Este moinho já estava quebrado antes de o outono travar. | This mill was broken long before autumn got stuck.`),
+  'moinho': lugar(`Lua: O moinho não gira porque não tem vento. O vento travou junto com o outono. | The mill won't turn because there's no wind. The wind got stuck along with autumn.`),
+  'moinho-solto': lugar(`Lua: Olha, o moinho voltou a girar! O vento está de volta. Fomos nós que fizemos isso. | [delighted] Look, the mill is turning again! The wind is back. We did that.`),
+  'marco:covil': lugar(`Lua: Estes lobos eram os cachorros do Refúgio. Fugiram para o mato e ficaram selvagens. | These wolves used to be the Refuge's dogs. They ran off into the woods and went wild.`),
+  'marco:eira': lugar(`
+    Lua: Estes homens foram pagos para fazer uma colheita. Ensacaram tudo, e a carroça nunca veio buscar. | These men were paid to bring in a harvest. They bagged it all, and the cart never came for it.
+    Lua: Morreram esperando. Ainda estão esperando. | [softly] They died waiting. They're still waiting.`),
   'marco:arvore': lugar(`
-    Lua: Olha ela. Pelada. | There she is. Bare.
-    Lua: Foi embaixo dela que a última morreu, segurando tudo. | The last of them died right under it, holding on to everything.`),
-  'dom:bosque': historia(`
-    Lua: Pronto. Pesa menos do que parece, não pesa? | There. Lighter than it looks, isn't it?
-    Lua: Isso dá para uns três andares. | [satisfied] That'll do about three floors.
-    Ele: Dá o quê?
-    Lua: Nada. Olha, as folhas estão terminando de cair. | [quickly] Nothing. Oh look, the leaves are finishing.`),
+    Lua: É ela! A única árvore sem folhas do Bosque. | [excited] There it is! The only tree in the Wood with no leaves.
+    Lua: Chega perto e me levanta. Eu guardo a força do outono, e o outono acaba. | Go up to it and lift me. I'll take in the power of autumn, and autumn will end.`),
   // --------------------------------------------------------------------------------------------------------------------- mina, cisterna, pomar
-  'marco:mina': lugar(`Lua: Cavaram três anos atrás do dom. Só acharam raiz. | Three years digging for the gift. All they found was root.`),
-  'mina': lugar(`Lua: Escuro. Que sorte a sua, ter uma lanterna. | Dark. [smug] How lucky that you've got a lantern.`),
-  'mina-funda': lugar(`Lua: Os outros viram uma raiz tapando o caminho e voltaram para casa. Ela secou. Dá para descer. | Everyone else saw a root in the way and went home. It's dried out now. We can go down.`),
+  'marco:mina': lugar(`Lua: Esta é a Mina das Raízes. Os mineiros procuravam a árvore do outono cavando por baixo. | This is the Root Mine. The miners were digging underneath, looking for the autumn tree.`),
+  'mina': lugar(`Lua: Segue as raízes. Elas apontam para a árvore que a gente procura. | Follow the roots. They point to the tree we're looking for.`),
+  'mina-funda': lugar(`Lua: A raiz que fechava este caminho secou quando o outono acabou. Agora dá para descer. | The root blocking this way dried up when autumn ended. We can go down now.`),
   'raiz': historia(`
-    Lua: Toda raiz daqui vai para o mesmo lado. Sul e oeste, do outro lado do riacho. | All the roots run the same way. South and west, past the brook.
-    Lua: Marquei no teu mapa. De nada. | I've marked your map. You're welcome.`),
-  'parede': lugar(`Lua: Alguém tapou isso de noite, com pressa. Olha a massa. | Someone walled that up at night, in a hurry. Look at the mortar.`),
-  'ninho': luta(`Lua: Vai pelas pedras. São elas que seguram ele inteiro. | [urgent] Go for the stones. They're what's holding him together.`),
-  'marco:cisterna': lugar(`Lua: Tem um riacho enterrado aí embaixo. Enterraram para a colheita nunca ter sede. | There's a brook buried under there. They buried it so the harvest would never go thirsty.`),
-  'cisterna': lugar(`Lua: Escuta. A água ainda está esperando alguém mandar parar. | Listen. The water's still waiting for someone to tell it to stop.`),
-  'roda': lugar(`Lua: Desce a água, abre um caminho. Sobe a água, abre outro. Quem fez isso não confiava em ninguém. | Water down, one way opens. Water up, another. Whoever built this didn't trust a soul.`),
-  'fundo': lugar(`Lua: Tinha gente no fundo. Tem, aliás. | There were people at the bottom. [short pause] Are, in fact.`),
-  'mare': luta(`Lua: O de cabeça acesa segura a maré. Ele primeiro. | [urgent] The one with the glowing head holds the tide. Him first.`),
-  'ralo': lugar(`Lua: Eles moravam aqui. Ninguém perguntou nada antes de enterrar o riacho. | They lived down here. Nobody asked them before burying the brook.`),
-  'nascente': luta(`Lua: É daqui que a água vem. E ela não vem sozinha. | This is where the water comes from. [low] And it doesn't come alone.`),
-  'abafou': luta(`Lua: A água leva o golpe embora. As comportas, uma de cada lado. | [urgent] The water's taking the blow. The sluices! One on each side.`),
-  'marco:pomar': lugar(`Lua: Olha para cima. Quando ela morreu, a força toda puxou para lá, e o pomar foi junto. | Look up. When she died, all that strength pulled upwards, and the orchard went with it.`),
-  'pomar': lugar(`Lua: Andando você não cai. Saltando, aí é com você. | Walk, and you won't fall. Jump, and you're on your own.`),
+    Lua: As raízes vão todas para o mesmo lado: sul e oeste, depois do riacho. A árvore está lá. | The roots all run the same way, south and west, past the brook. That's where the tree is.
+    Lua: Marquei no seu mapa. | I've marked it on your map.`),
+  'parede': lugar(`Lua: Esta parede é falsa. Alguém escondeu alguma coisa aqui atrás. | This wall is fake. Someone hid something behind it.`),
+  'ninho': luta(`Lua: As pedras no corpo dele são a armadura! Quebra as pedras primeiro! | [urgent] The stones on his body are his armour! Break the stones first!`),
+  'marco:cisterna': lugar(`Lua: Esta é a Cisterna. Tem um riacho enterrado aí embaixo, que a família usava para regar a colheita. | This is the Cistern. There's a brook buried down there. The family used it to water the harvest.`),
+  'cisterna': lugar(`Lua: A água está bloqueando o caminho. Procura uma roda: ela sobe e desce a água. | The water's blocking the way. Look for a wheel. It raises and lowers the water.`),
+  'roda': lugar(`Lua: Com a água baixa abre um caminho. Com a água alta abre outro. Se travar, gira a roda de novo. | Low water opens one path. High water opens another. If you get stuck, turn the wheel again.`),
+  'fundo': lugar(`Lua: Estes são os atlantes. Moravam no riacho, antes de alguém enterrar o riacho com eles dentro. | Those are the Atlanteans. They lived in the brook, until someone buried it with them inside.`),
+  'mare': luta(`Lua: O da cabeça acesa atrasa os seus golpes. Derruba ele primeiro! | [urgent] The one with the glowing head slows your attacks. Take him down first!`),
+  'ralo': lugar(`Lua: Aqui era a casa dos atlantes. Ninguém avisou que a casa ia ser enterrada. | This was the Atlanteans' home. Nobody told them it was going to be buried.`),
+  'nascente': luta(`Lua: Cuidado! Tem alguma coisa muito grande nesta água! | [urgent] Look out! There's something very big in this water!`),
+  'abafou': luta(`Lua: A água protege ele! Gira as comportas, uma de cada lado, para secar a bacia! | [urgent] The water's protecting him! Turn the sluices, one on each side, and drain the basin!`),
+  'marco:pomar': lugar(`Lua: Este é o Pomar Suspenso. Quando a família morreu, a força dela puxou este chão para o céu. Sobe pela corda. | This is the Hanging Orchard. When the family died, their power pulled this ground into the sky. Climb the rope.`),
+  'pomar': lugar(`Lua: Andando, você não cai da beira. Mas se investir para o vazio, cai. | You won't fall off the edge if you walk. But if you dash into thin air, you will.`),
   'despenca': historia(`Lua: Eu avisei. | [dry] I did say.`),
   'mirante': historia(`
-    Lua: Dá para ver a torre daqui. | You can see the tower from here.
-    Ele: Está tudo apagado lá em cima.
+    Lua: Daqui dá para ver a torre inteira. | You can see the whole tower from here.
+    Ele: O topo está todo apagado.
     ...
-    Lua: É longe. Daqui não dá para saber. | [quietly] It's far. You can't really tell from here.
-    Lua: Pus o resto no teu mapa. | [brisk] I've put the rest on your map.`),
-  'terracos': lugar(`Lua: Eles plantaram isso. Quando o chão subiu, subiram junto. Ninguém largou o serviço. | They planted all this. When the ground went up, they went with it. Nobody downed tools.`),
-  'no': lugar(`Lua: Era só bater? Vinte anos, e ninguém bateu. | That's all it took? Twenty years, and nobody thought to hit it.`),
-  'copa': luta(`Lua: Ele não tem raiva. Só não parou. | He isn't angry. He just hasn't stopped.`),
-  'casca': luta(`Lua: É pedra, o teu corte escorrega. Espera ele errar. | [urgent] It's stone, you'll slide right off. Wait for him to miss.`),
-  'desaba': luta(`Lua: O chão. Olha o chão! | [alarmed] The floor. Mind the floor!`),
+    Lua: É longe. Deve ser por isso. | [quietly] It's far away. That must be why.
+    Lua: Olha, marquei o resto da região no seu mapa. | [brisk] Look, I've marked the rest of the region on your map.`),
+  'terracos': lugar(`Lua: Estes gigantes cuidavam do pomar. O chão subiu, eles subiram junto e nunca pararam de trabalhar. | These giants looked after the orchard. The ground went up, they went with it, and they never stopped working.`),
+  'no': lugar(`Lua: A raiz se soltou e virou ponte. Dá para passar. | The root came loose and made a bridge. You can cross now.`),
+  'copa': luta(`Lua: É o Pomareiro, o mais velho dos gigantes. Ninguém disse a ele que o trabalho acabou. | It's the Orchardman, the oldest of the giants. Nobody ever told him the work was done.`),
+  'casca': luta(`Lua: Ele é de pedra! Espera a marreta dele prender no chão, e aí ataca! | [urgent] He's made of stone! Wait until his hammer gets stuck in the ground, then strike!`),
+  'desaba': luta(`Lua: O chão está rachando! Sai daí! | [alarmed] The floor's cracking! Get off it!`),
   // ---------------------------------------------------------------------------------------------------------------------------------- a Vila
-  'marco:ponte-vila': lugar(`Lua: Quarenta anos de chuva. Já foram nove. Trouxe capa? | Forty years of rain. Nine down. Did you bring a coat?`),
+  'marco:ponte-vila': lugar(`Lua: Depois desta ponte começa a chuva. | The rain starts after this bridge.`),
   'marco:vila': lugar(`
-    Lua: Uma mulher segurou a água do céu por quarenta anos. Aí soltou. | A woman held back the sky's water for forty years. Then she let go.
-    Lua: Tem um lugar aqui que não molha. Acha logo, que vidro molhado me dá aflição. | There's one spot here that stays dry. Find it quickly, would you? I can't bear wet glass.`),
-  'marco:varzea': lugar(`Lua: Nove anos molhados. Até o pelo desistiu de secar. | Nine years soaked. Even the fur's given up.`),
-  'marco:seco': lugar(`Lua: Seco. Nem a poeira se mexeu. | Dry. Not even the dust has moved.`),
-  'dom:chuva': historia(`
-    Lua: Dois. | [pleased] Two.
-    Lua: Agora ela pode terminar de cair. | It can finish falling now.
+    Lua: Esta é a Vila da Chuva. Uma mulher segurou a chuva no céu por quarenta anos, para não alagar a vila. | This is the Village of Rain. A woman held the rain up in the sky for forty years, so the village wouldn't flood.
+    Lua: Quando ela morreu, a água toda começou a cair. Já são nove anos. | When she died, all that water started to fall. It's been nine years.
+    Lua: A força dela está no único lugar seco daqui. Vamos achar. | Her power is in the only dry spot here. Let's find it.`),
+  'marco:varzea': lugar(`Lua: Estes bichos tomam chuva há nove anos. Cuidado: os golpes deles molham o meu vidro, e eu fico mais fraca. | These animals have been in the rain for nine years. Careful: their blows wet my glass, and that makes me weaker.`),
+  'marco:seco': lugar(`Lua: Olha o chão. Está seco! É aqui. Me levanta. | [excited] Look at the ground. It's dry! This is it. Lift me up.`),
+  'poste': historia(`
+    Ele: Tem um poste de luz caído aqui.
     ...
-    Lua: Escuta. Nada. Que coisa boa. | [softly] Listen. Nothing. Isn't that lovely.`),
+    Ele: Lua?
+    Lua: Eu vi. | [very quietly] I saw it.
+    Ele: O que foi?
+    Lua: Nada. Limpa o meu vidro, por favor. | [quietly] Nothing. Clean my glass, would you? Please.`),
   // --------------------------------------------------------------------------------------------------------------------------------- o Passo
-  'marco:portao-sul': lugar(`Lua: Daqui para a frente é subida, e neve. E aquela ali ainda está lavando. | It's uphill from here, and snow. And that one is still doing the washing.`),
+  'marco:portao-sul': lugar(`Lua: Depois deste portão é só subida e neve. Mas tem uma mulher lavando roupa no meio do caminho. | After this gate it's all uphill, and snow. But there's a woman doing laundry right in our way.`),
   'passo': lugar(`
-    Lua: Cobravam calor de quem passava. Um pouquinho de cada um. Quando o último morreu, foi tudo com ele. | They charged warmth to cross. Just a little from each. When the last one died, it all went with him.
-    Lua: Tem um ponto em que a neve não pega. Acha. | There's one spot where the snow won't settle. Find it.`),
-  'marco:passo': lugar(`Lua: Tem uma cabana. Tem lenha. Não tem ninguém. Usa. | There's a hut. There's firewood. There's nobody. Help yourself.`),
-  'marco:branco': lugar(`Lua: Não olha para o chão. Olha para o que se mexe nele. | Don't look at the snow. Look at what's moving in it.`),
-  'marco:toca': lugar(`Lua: Dormem um em cima do outro. O de baixo é sempre o maior. | They sleep in a pile. The bottom one's always the biggest.`),
-  'marco:degelo': lugar(`Lua: Põe a mão. Está quente. É o calor de todo mundo. | Put your hand there. It's warm. That's everyone's.`),
-  'marco:lago-gelado': lugar(`Lua: Era aqui que pagavam. O gelo é grosso porque foi muita gente. | This is where they paid. The ice is thick. There were a lot of them.`),
+    Lua: Este é o Passo da Nevasca. Para atravessar, cada pessoa pagava com um pouco do calor do corpo. | This is Blizzard Pass. To cross it, people paid with a little of their body heat.
+    Lua: A família que cobrava morreu, e o calor de todo mundo ficou preso aqui. | The family who collected it died, and everyone's warmth got trapped here.
+    Lua: Tem um ponto só onde a neve derrete. A força está lá. | There's just one spot where the snow melts. That's where the power is.`),
+  'marco:passo': lugar(`Lua: Uma cabana vazia, e com lenha. Dá para descansar aqui. | An empty hut, with firewood. We can rest here.`),
+  'marco:branco': lugar(`Lua: Aqui é campo aberto, e os lobos brancos cercam. Não fica parado. | It's open ground, and the white wolves will surround you. Don't stand still.`),
+  'marco:toca': lugar(`Lua: É aqui que os ursos brancos dormem. Eles são bem mais fortes que os do Bosque. | This is where the white bears sleep. They're much stronger than the ones in the Wood.`),
+  'marco:degelo': lugar(`Lua: A neve derreteu aqui. Põe a mão no chão: está quente. É o calor de todo mundo que passou. | The snow's melted here. Put your hand on the ground. It's warm. That's the warmth of everyone who ever crossed.`),
+  'marco:lago-gelado': lugar(`Lua: Era neste lago que se pagava para passar. O Cobrador ainda está aí, cobrando. | This lake is where people paid to cross. The Collector is still there, still collecting.`),
   'marco:escadaria': lugar(`
-    Lua: Lá em cima tem uma pessoa que não gosta de mim. | There's someone up there who doesn't like me.
-    Ele: O que você fez?
-    Lua: Eu disse uma coisa bonita para ela. | [small voice] I told her something nice.`),
-  'dom:neve': historia(`
-    Lua: Três. | Three.
-    Lua: Eu não achei que você fosse chegar no três. | I didn't think you'd get to three.
-    Ele: Por quê?
-    Lua: Porque ninguém chegou. | [softly] Because nobody has.`),
+    Lua: Lá em cima mora a Valquíria. O nome dela de verdade é Berta, e ela me carregou antes de você. | The Valkyrie lives up there. Her real name is Berta, and she carried me before you did.
+    Ele: E por que ela quer lutar com a gente?
+    Lua: Porque eu menti para ela. | [small voice] Because I lied to her.`),
   // --------------------------------------------------------------------------------------------------------------------- o Refúgio e a torre
   'marco:refugio': lugar(`
-    Lua: Escuta o sino. Toca quando alguém volta. Não toca muito. | Hear the bell? It rings when someone comes back. It doesn't ring much.
-    Lua: Se alguém aí disser que me conhece, é engano. | [airily] If anyone in there says they know me, they're mistaken.`),
-  'arena': lugar(`Lua: Pronto. Agora pode passar por aí quando quiser. | There. You can walk through whenever you like now.`),
+    Lua: Chegamos. Este é o Refúgio. O sino toca sempre que chega alguém. | Here we are. This is the Refuge. The bell rings whenever someone arrives.
+    Lua: Um aviso: o pessoal daqui me conhece. Se falarem mal de mim, escuta os dois lados. | [airily] A word of warning. The people here know me. If they say anything nasty, do hear both sides.`),
+  'arena': lugar(`Lua: Você venceu! Agora este caminho fica aberto. | You won! This way is open now.`),
   'escada': lugar(`
-    Lua: Eles não falam a tua língua lá em cima. Eu traduzo. | They don't speak your language up there. I'll translate.
-    Ele: E o que eles dizem?
-    Lua: Que vão te matar. Mais ou menos. | [breezily] That they're going to kill you. Broadly.`),
+    Lua: Daqui para cima, ninguém fala a sua língua. Eu traduzo. | From here on up, nobody speaks your language. I'll translate.
+    Ele: O que ele está dizendo?
+    Lua: Nada de bom. Se prepara. | [too quickly] Nothing nice. Get ready.`),
   // ------------------------------------------------------------------------------------------------------------------------------------ à toa
   'toa:nome': toa(`
-    Lua: Você não perguntou o meu nome. | You never asked my name.
-    Ele: Qual é?
-    Lua: Lua. | Moon.
-    Ele: Igual àquela?
-    Lua: Aquela me copiou. | [haughty] That one copied me.`),
+    Lua: Sabe por que eu me chamo Lua? | Do you know why I'm called Moon?
+    Ele: Porque você brilha?
+    Lua: Porque um dia me perguntaram o meu nome. Eu olhei para o céu e disse a primeira coisa que vi. | Because someone asked me my name once. I looked up at the sky and said the first thing I saw.`),
   'toa:esquina': toa(`
-    Lua: À esquerda na árvore torta. | Left at the crooked tree.
-    Ele: Eu não perguntei.
-    Lua: Força do hábito. | [caught out] Force of habit.`),
+    Lua: Vira à esquerda na próxima árvore. | Turn left at the next tree.
+    Ele: Eu não perguntei o caminho.
+    Lua: Desculpa. É costume. | [caught out] Sorry. Force of habit.`),
   'toa:ronco': toa(`
-    Ele: Eu ronco mesmo?
-    Lua: Ontem eu contei as horas por você. | I told the time by you last night.`),
+    Ele: É verdade que eu ronco?
+    Lua: É. Mas eu gosto. Quando você ronca, eu sei que não estou sozinha. | [softly] You do. But I like it. When you snore, I know I'm not alone.`),
   'toa:pano': toa(`
     Lua: Você tem um pano limpo? | Have you got a clean cloth?
     Ele: Para quê?
-    Lua: Tem um dedo no meu vidro desde terça-feira. | There's been a thumbprint on my glass since Tuesday.
-    Ele: É meu.
+    Lua: Tem uma marca de dedo no meu vidro desde terça-feira. | There's been a thumbprint on my glass since Tuesday.
+    Ele: É minha.
     Lua: Eu sei de quem é. | [icy] I know whose it is.`),
   'toa:andar': toa(`
     Lua: Como é andar? | [wistful] What's it like, walking?
     Ele: Cansa.
-    Lua: Que desperdício, vocês. | [sighs] Wasted on you lot.`),
+    Lua: Vocês não sabem a sorte que têm. | [sighs] Wasted on you lot.`),
   'toa:quantos': toa(`
-    Ele: Quantos já te carregaram?
-    Lua: Alguns. | A few.
-    Ele: Quantos é alguns?
-    Lua: Olha, um esquilo. | [brightly] Oh look, a squirrel.`, met),
+    Ele: Quantas pessoas já te carregaram?
+    Lua: Algumas. | A few.
+    Ele: Quantas é algumas?
+    Lua: Olha, um esquilo! | [brightly] Oh look, a squirrel.`, met),
   'toa:meses': toa(`
     Lua: Não acredita em tudo o que a Firmina fala. | Don't believe everything Firmina tells you.
     Ele: No que eu não devo acreditar?
-    Lua: Em onze meses. | [firmly] Eleven months.`, met),
+    Lua: Nos onze meses. Foram dez. | [firmly] The eleven months. It was ten.`, met),
   'toa:medo': toa(`
     Ele: Você tem medo de alguma coisa?
     Lua: De vento. | Wind.
     ...
     Lua: E de gente que sai e apaga a luz. | [quietly] And people who leave and turn the light off.`, carries(1)),
   'toa:trigo': toa(`
-    Lua: Qual é a graça de cortar trigo? | What's the appeal of cutting wheat?
-    Ele: No fim do dia dá para ver o que você fez.
+    Lua: Por que você gosta de cortar trigo? | What's the appeal of cutting wheat?
+    Ele: Porque no fim do dia dá para ver o que eu fiz.
     ...
     Lua: É uma boa resposta. | [grudging] That's a good answer.`, carries(1)),
   'toa:luzes': toa(`
     Lua: Quantas luzes dá para ver daqui, de noite? | How many lights can you see from here, at night?
     Ele: Umas seis.
-    Lua: De onde eu vim eram mais de mil. | [softly] Where I come from, there were more than a thousand.`, carries(2)),
+    Lua: No lugar de onde eu vim eram mais de mil. | [softly] Where I come from, there were more than a thousand.`, carries(2)),
 } as const satisfies Record<string, Said>;
 export type MoonLine = keyof typeof MOON_SAYS;
 export const isLine = (id: string): id is MoonLine => id in MOON_SAYS;

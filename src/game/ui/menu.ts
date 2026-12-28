@@ -66,8 +66,6 @@ export interface MenuHost {
   body(): readonly (readonly [x: number, y: number])[];
   /** Uma folha do diário virou. */
   leaf(): void;
-  /** Fala com alguém: o que ele pede de novo entra no diário. */
-  meet(id: NeighborId): readonly { readonly ask: string }[];
 }
 
 const LIST_X = [0, 2.6, 0.9, 3.4, 1.6, 0.4];
@@ -125,7 +123,7 @@ const ABOUT: Partial<Record<Action, string>> = {
   lanterna: 'Liga e desliga os frascos automáticos, e marca com quanto de lua ela bebe.',
   coletar: 'O que os caídos deixam fica no chão, com o nome em cima. Perto deles, a lanterna puxa tudo de uma vez.',
   camera: 'Com ela apertada, a roda do mouse aproxima e afasta. A distância fica guardada; em Opções também dá para mexer.',
-  falar: 'Conversa, entra por uma porta, senta para descansar, colhe um dom. O que dá para fazer aparece embaixo.',
+  falar: 'Conversa, entra por uma porta, senta para descansar, pega a força de um lugar. O que dá para fazer aparece embaixo.',
   capuz: 'Só muda a aparência. Fica como você deixou na próxima vez que abrir o jogo.',
   diario: 'O que cada um pediu, onde fica e o que paga. Confirmar uma página marca o lugar dela no mapa.',
   mapa: 'Tudo o que se conhece da terra. Escolha um lugar e a tela passa a apontar para ele.',
@@ -305,7 +303,7 @@ export class Menu {
   // -------------------------------------------------------------------------------------------------------- as linhas
   private list(name: ScreenName): Row[] {
     const { host, settings } = this, desk: Desk = { journey: host.journey, done: (quiet) => { if (quiet) host.sound('passaItem'); else { host.changed(); this.mark('feito'); } this.refresh(); }, deny: () => this.mark('nega') }, haven = (about: string): Row => ({ name: 'Refúgio', about, go: () => host.start('refugio') }), options: Row[] = [{ name: 'Opções', about: 'imagem, efeitos e tamanho das letras', go: () => this.push('opcoes') }, { name: 'Controles', about: 'teclado, mouse e controle', go: () => this.push('controles') }];
-    const asked = name === 'loja' || name === 'igreja' || name === 'torre' ? askedRows(desk, this.who, (p) => { this.host.sound('nivel'); const q = this.screen?.querySelector('.onde q'); if (q) q.textContent = p.thanks; }) : [];
+    const asked = name === 'loja' || name === 'igreja' || name === 'torre' ? askedRows(desk, this.who, () => { this.host.sound('nivel'); const q = this.screen?.querySelector('.onde q'); if (q) q.textContent = 'Era isso mesmo.'; }) : [];
     switch (name) {
       case 'titulo': return [
         // Quem já andou volta de onde parou; quem nunca andou, começa.

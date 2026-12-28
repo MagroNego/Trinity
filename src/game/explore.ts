@@ -91,7 +91,7 @@ export class Explorer {
     if (fight.fighting) { this.say('grupo'); return; }
     // A mata, e depois o mapa: assuntos sem lugar certo, para quem já ouviu como os dois se conheceram.
     const { heard } = journey;
-    if (heard.includes('comeco') || journey.level > 2) { if (!heard.includes('bosque')) this.say('bosque'); else if (!heard.includes('mapa')) this.say('mapa'); }
+    if (heard.includes('cena:lua:comeco') || journey.level > 2) { if (!heard.includes('bosque')) this.say('bosque'); else if (!heard.includes('mapa')) this.say('mapa'); }
     const near = (x: number, z: number, r: number) => Math.hypot(x - hero.x, z - hero.z) < r;
     for (const m of land.marks) if (m.kind === 'pouso' && near(m.x, m.z, 8) && this.kindle(m) && m.id !== 'pouso-lago') { this.onFire(m); fresh = true; }
     for (const m of land.marks) {
