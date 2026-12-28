@@ -442,6 +442,8 @@ entra com `engine.scene.add`. Tudo depende só de `weather.time`, então a mesma
 Com `once: true`, `play(hora)` solta o enxame e `playing(hora)` diz se ele ainda está no ar; a hora é `weather.time`. É para o
 que acontece num instante, como o estilhaço de um golpe. Parado, ele não custa nada.
 
+`share`, de 0 a 1, diz que parte dos glifos aparece: rareia uma chuva ou uma queda de folhas sem trocar o objeto.
+
 `paint(cores)` troca as cores no mesmo quadro, sem refazer nada: o mesmo enxame serve a fogo, gelo ou tinta.
 
 Um glifo solto some inteiro atrás de um objeto. O véu é cortado célula a célula. Chame `dispose()` ao tirar da cena.

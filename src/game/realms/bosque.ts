@@ -152,25 +152,30 @@ export function bosque(engine: AsciiEngine, model: Model): Realm {
   site.lay(part(disc(6.6, 9), 'terra'), tu, tv - 1.4, 0, 'scenery', 0.005);
   site.raw(place(bareTree(), site.at(tu, tv - 1.6)), { material: 'casca-nua', layer: 'scenery' });
   // Folhas ao vento, poucas e devagar: balançam de um lado para o outro enquanto descem.
-  site.swarm(new Tiles(16, { count: 34, period: 11, steps: 26, glyphs: "*o+~'", colors: ['#e0a04f', '#c9723c', '#b5523d', '#e6c06a'], size: [1.3, 2.1], turn: 0.7, glow: 0.8, tint: 0.3, plate: 0.2, full: 90 },
-    (q, t) => { const sway = Math.sin(t * 15 + q(1) * 6) * 0.03; return [q(2) - 0.5 + t * 0.09 + sway, 5.2 * (1 - t), q(3) - 0.5 - t * 0.03 - sway * 0.7, Math.min(1, t * 8, (1 - t) * 10)]; }));
+  let free = 0;
+  const drop = new Tiles(16, { count: 34, period: 11, steps: 26, glyphs: "*o+~'", colors: ['#e0a04f', '#c9723c', '#b5523d', '#e6c06a'], size: [1.3, 2.1], turn: 0.7, glow: 0.8, tint: 0.3, plate: 0.2, full: 90 },
+    (q, t) => { const sway = Math.sin(t * 15 + q(1) * 6) * 0.03; return [q(2) - 0.5 + t * 0.09 + sway, 5.2 * (1 - t), q(3) - 0.5 - t * 0.03 - sway * 0.7, Math.min(1, t * 8, (1 - t) * 10)]; });
   // O vento traz folhas compridas de um lado ao outro, devagar, em ondas: umas vêm altas, outras quase raspam a água.
-  site.swarm(new Tiles(18, { count: 58, period: 17, steps: 30, glyphs: "*o~+", colors: ['#f0a848', '#d8683a', '#c04a3c', '#f2cc72'], size: [2.1, 3.5], turn: 0.9, glow: 1, tint: 0.25, plate: 0.2, full: 90 },
-    (q, t) => { const rush = t + 0.05 * Math.sin(t * 9 + q(1) * 6), up = 0.35 + 2.6 * q(4) + 0.5 * Math.sin(t * 11 + q(5) * 6) * (0.4 + q(6)); return [q(2) - 0.5 + rush * 0.62, up * (1 - 0.35 * t), q(3) - 0.5 - rush * 0.34 + 0.03 * Math.sin(t * 13 + q(1) * 9), Math.min(1, t * 7, (1 - t) * 7)]; }));
+  const gust = new Tiles(18, { count: 58, period: 17, steps: 30, glyphs: "*o~+", colors: ['#f0a848', '#d8683a', '#c04a3c', '#f2cc72'], size: [2.1, 3.5], turn: 0.9, glow: 1, tint: 0.25, plate: 0.2, full: 90 },
+    (q, t) => { const rush = t + 0.05 * Math.sin(t * 9 + q(1) * 6), up = 0.35 + 2.6 * q(4) + 0.5 * Math.sin(t * 11 + q(5) * 6) * (0.4 + q(6)); return [q(2) - 0.5 + rush * 0.62, up * (1 - 0.35 * t), q(3) - 0.5 - rush * 0.34 + 0.03 * Math.sin(t * 13 + q(1) * 9), Math.min(1, t * 7, (1 - t) * 7)]; });
+  // Na serra não há de onde caírem, e com o outono acabado só o vento ainda traz uma ou outra.
+  drop.share = gust.share = (at) => (1 - cold.near(at)) * (1 - 0.85 * free);
+  site.swarm(drop);
+  site.swarm(gust);
   const realm = site.finish({
     sun: { color: '#ffd3a0', intensity: 3.3, from: [-5, 3.7, 1.6] }, sky: { color: '#7d92cc', ground: '#5d5648', intensity: 0.76 }, fill: { color: '#8f8fc4', intensity: 0.4 },
     wet: 0, rain: 0, wind: [0.5, -0.15], fog: { density: 0.05, height: 0.6, patches: 0.4, color: '#8d92b4' },
     grade: { saturation: 0.95, contrast: 1.08, light: [1.02, 1, 0.97], shadow: [0.008, 0.012, 0.045] }, shafts: 0.1, halos: 0.3, lamp: 0.2,
   }, [{ at: site.at(fu + PERCH[0], fv + PERCH[1]), up: 1.4, zoom: 120 }, { at: site.at(au, -1), up: 1.2, zoom: 96 }]);
   const heard: 'corvo'[] = [];
-  let spin = 0.42, free = 0, calm = 0, clearing: Air = RAINY;
+  let spin = 0.42, calm = 0, clearing: Air = RAINY;
   const { shelter } = engine.weather.rain, dry = site.at(...DRY.at);
   return {
     // Mais longe que num corredor: numa terra aberta é preciso ver em volta.
     ...realm, terrain, heard, zoom: [138, 146],
     scenes: { vila: { at: site.at(VILLAGE.at[0] - 1.4, VILLAGE.at[1] + 3.4), up: 1.2, zoom: 100 }, passo: { at: site.at(PASS.hut[0] - 2.2, PASS.hut[1] + 2.6), up: 1.4, zoom: 118 }, refugio: { at: site.at(REFUGE.at[0] + 1.4, REFUGE.at[1] + 3.4), up: 1.6, zoom: 88 } },
     // Perto das saídas o tempo já é o do vizinho: a chuva começa antes da Vila.
-    // O temporal inteiro cobre também a Várzea Afogada, a cinquenta metros da praça.
+    // O temporal inteiro cobre também a Várzea Alagada, a cinquenta metros da praça.
     near: [{ at: bosqueLand.mark('vila'), r: 98, core: 62, most: 1, get air() { return clearing; }, place: 'vila' }, { at: bosqueLand.mark('refugio'), r: 46, core: 15, most: 1, air: REFUGIO_AIR, place: 'refugio' }, { at: bosqueLand.mark('passo'), r: 0, most: 1, get air() { return cold.air; }, place: 'passo', near: cold.near }],
     // Perto do que é grande, o quadro abre: a cachoeira, o moinho, a boca da mina e a árvore.
     views: [{ at: site.at(20.2, 3), r: 4.6, zoom: 84, up: 3.6, lift: 1.4 }, { at: site.at(mu, mv + 5), r: 6, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(OLD_MILL[0], OLD_MILL[1] + 5.4), r: 5, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(...VILLAGE.at), r: 9, zoom: 100, up: 0.8, lift: 0.2 }, { at: site.at(REFUGE.at[0] + 3, REFUGE.at[1] - 5.4), r: 4.6, zoom: 78, up: 3.4, lift: 1.2 }, { at: site.at(...REFUGE.at), r: 9.4, zoom: 112, up: 0.6, lift: 0.2 }, { at: site.at(...SOUTH.at), r: 7, zoom: 104, up: 0.8, lift: 0.3 }, { at: site.at(PASS.stairs[0], PASS.stairs[1] + 2.4), r: 5, zoom: 84, up: 3, lift: 1.6 }, { at: site.at(...PASS.lake), r: 8, zoom: 98, up: 0.8, lift: 0.2 }, { at: site.at(99, 64), r: 4.2, zoom: 112, up: 1.6, lift: 0.4 }, { at: site.at(-116, 112.6), r: 5, zoom: 88, up: 3.4, lift: 1.2 }, { at: site.at(12, 188.4), r: 4.4, zoom: 112, up: 1.2, lift: 0.3 }, { at: site.at(tu, tv + 0.6), r: 6.4, zoom: 88, up: 2.6, lift: 0.8 }],

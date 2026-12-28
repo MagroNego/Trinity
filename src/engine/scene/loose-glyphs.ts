@@ -78,6 +78,8 @@ export class LooseGlyphs extends Object3D {
   readonly inks: readonly Color[];
   /** @internal Quando o último `play()` começou, em `weather.time`, e quantos já houve. */
   shot = { from: -Infinity, count: 0 };
+  /** Que parte dos glifos aparece, de 0 a 1: para rarear sem trocar o objeto. */
+  share = 1;
 
   constructor(options: LooseGlyphsOptions) {
     super();
@@ -301,7 +303,7 @@ export class LoosePass {
       const mesh = this.meshOf(s);
       mesh.matrixWorld.copy(s.matrixWorld);
       if (s.options.once) (mesh.material.uniforms.uShot!.value as Vector2).set(s.shot.from, s.shot.count % 4096);
-      mesh.geometry.instanceCount = Math.ceil(s.options.count * Math.min(1, (ppu / s.options.full) ** 2));
+      mesh.geometry.instanceCount = Math.ceil(s.options.count * s.share * Math.min(1, (ppu / s.options.full) ** 2));
       meshes.push(mesh);
     }
     const u = this.shared, grid = (at: Vector4, layer: AsciiLayer, frame: GridFrame) => {

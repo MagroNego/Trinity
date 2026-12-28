@@ -334,6 +334,8 @@ export function moonGate(engine: AsciiEngine, at: Spot): Gate {
  */
 export class Tiles {
   readonly tiles: LooseGlyphs[];
+  /** Quanto dela aparece em cada ponto da terra, de 0 a 1. */
+  share: (at: Spot) => number = () => 1;
   constructor(readonly side: number, options: Omit<LooseGlyphsOptions, 'paths'> & { paths?: never }, at: (q: (k: number) => number, t: number) => readonly [x: number, y: number, z: number, light: number], count = 260) {
     const { steps } = options, wild = (n: number) => { const s = Math.sin(n * 57.31 + 11.7) * 43758.5453; return s - Math.floor(s); }, paths = new Float32Array(count * steps * 4);
     for (let i = 0; i < count; i++) for (let k = 0; k < steps; k++) {
@@ -348,6 +350,7 @@ export class Tiles {
       const ox = i & 1 ? s : 0, oz = i >> 1 ? s : 0;
       t.position.set(Math.round((x - ox) / (2 * s)) * 2 * s + ox, 0, Math.round((z - oz) / (2 * s)) * 2 * s + oz);
       t.updateMatrixWorld();
+      t.share = this.share(t.position);
     });
   }
 }
