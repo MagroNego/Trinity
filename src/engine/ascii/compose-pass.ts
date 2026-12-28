@@ -29,7 +29,6 @@ uniform sampler2D tDrop; // ver mask-pass.ts
 uniform ivec2 uOffset, uCell, uFine, uActorCell, uActorOffset, uDetailOffset;
 uniform vec3 uBackground;
 // Luz e lente, uma cor por célula; ver optics.ts. Desligadas, não são lidas.
-uniform ivec2 uLate; // em células: a luz e os reflexos podem ser do quadro anterior, presos à grade de então
 uniform bool uAired, uMirrored, uLensed, uMixed;
 uniform sampler2D tAir, tMirror, tLetter, tLens, tPlace;
 uniform ivec2 uParity;
@@ -82,7 +81,7 @@ vec3 graded(vec3 c) {
 float softness(float depth) { return uFocus.w * smoothstep(uFocus.z, 1.0 + uFocus.z * 0.5, abs(depth - uFocus.x) / uFocus.y); }
 
 void main() {
-  ivec2 p = ivec2(gl_FragCoord.xy) + uOffset, lit = p + uLate * uCell;
+  ivec2 p = ivec2(gl_FragCoord.xy) + uOffset;
   ivec2 cell = p / uCell;
   ivec2 local = p - cell * uCell;
   // Uma célula do cenário tocada por personagem ou detalhe some por inteiro: nada de glifo cortado.
@@ -96,7 +95,7 @@ void main() {
   vec3 under = texelFetch(tSceneInk, cell, 0).rgb * (1.0 - uHalo * mask.b);
   bool small = false; // a superfície daqui é da grade de detalhes
   float loose = 0.0; // quanto a letra se desfaz em tom
-  vec4 lens = uLensed ? texelFetch(tLens, cell + uLate, 0) : vec4(0.0);
+  vec4 lens = uLensed ? texelFetch(tLens, cell, 0) : vec4(0.0);
   if (actor || detail) {
     ivec2 q = ivec2(gl_FragCoord.xy) + uActorOffset, d = ivec2(gl_FragCoord.xy) + uDetailOffset;
     if (actor && texelFetch(tActorGlyph, q / uActorCell, 0).g > 0.0) { ink = fine(tActorGlyph, tActorInk, q, uActorCell, uSheet.y, color); front = true; }
@@ -152,7 +151,7 @@ void main() {
   }
   if (uLensed && loose > 0.0 && !front) {
     // Fora de foco a célula vira tom, contínuo com o das vizinhas, e a letra fica por cima, apagada.
-    vec3 tone = texture(tLens, vec2(lit) / vec2(uCell * textureSize(tLens, 0))).rgb;
+    vec3 tone = texture(tLens, vec2(p) / vec2(uCell * textureSize(tLens, 0))).rgb;
     ground = mix(ground, tone * (0.12 + 0.4 * max(tone.r, max(tone.g, tone.b))), loose);
     color *= 1.0 - 0.3 * loose;
   }
@@ -161,7 +160,7 @@ void main() {
   vec3 seenColor = vec3(0.0);
   if (uMirrored && !front) {
     // Pedra polida não é espelho: o reflexo se espalha para os lados, e a beira dele some em vez de cortar.
-    vec2 one = 1.0 / vec2(textureSize(tMirror, 0)), here = vec2(lit) / vec2(uFine) * one;
+    vec2 one = 1.0 / vec2(textureSize(tMirror, 0)), here = vec2(p) / vec2(uFine) * one;
     // Quanto mais polida, menos ela espalha: o que era mancha vira figura.
     vec4 middle = texture(tMirror, here);
     float polish = smoothstep(0.3, 0.75, middle.a);
@@ -171,10 +170,10 @@ void main() {
     if (seen.a > 0.0) seen.rgb /= seen.a;
     // Atrás de uma letra refletida o fundo escurece, ou ela não se leria.
     ground = ground * (1.0 - seen.a) + seen.rgb * seen.a * mix(0.85, 0.3, flipped);
-    ivec2 low = lit / uFine;
+    ivec2 low = p / uFine;
     vec4 letter = texelFetch(tLetter, low, 0);
     if (letter.g > 0.0 && polish > 0.0) {
-      ivec2 at = lit - low * uFine;
+      ivec2 at = p - low * uFine;
       seenInk = texelFetch(tSheet, ivec2(int(letter.r * 255.0 + 0.5) * uFine.x, uSheet.x) + ivec2(at.x, uFine.y - 1 - at.y), 0).r;
       // Junto do corpo o reflexo recua: a silhueta de quem está de pé vem primeiro.
       seenColor = graded(min(vec3(1.0), middle.rgb / middle.a * 1.6)) * (1.0 - 0.6 * max(mask.b, mask.a));
@@ -186,7 +185,7 @@ void main() {
   color = graded(color);
   ground = graded(ground);
   if (uAired) {
-    vec3 air = texture(tAir, vec2(lit) / vec2(uCell * textureSize(tAir, 0))).rgb * (front ? 0.3 : 1.0);
+    vec3 air = texture(tAir, vec2(p) / vec2(uCell * textureSize(tAir, 0))).rgb * (front ? 0.3 : 1.0);
     ground += air;
     color += air * 0.5 * (1.0 - color);
   }
@@ -226,7 +225,7 @@ export function createComposePass() {
     uBackground: { value: new Color() },
     uAired: { value: false }, uMirrored: { value: false }, uLensed: { value: false }, uMixed: { value: false },
     tAir: tex(), tMirror: tex(), tLetter: tex(), tLens: tex(), tPlace: tex(),
-    uParity: { value: new Vector2() }, uLate: { value: new Vector2() }, uFocus: { value: new Vector4(0, 1, 0, 0) },
+    uParity: { value: new Vector2() }, uFocus: { value: new Vector4(0, 1, 0, 0) },
     uTone: { value: new Vector2(1, 1) }, uLight: { value: new Vector3(1, 1, 1) }, uShadow: { value: new Vector3() },
   });
 }

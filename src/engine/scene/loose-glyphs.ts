@@ -248,6 +248,8 @@ export interface LooseFrame {
   height: number;
   layers: { scenery: AsciiLayer; detail: AsciiLayer | null; character: AsciiLayer };
   frames: { scenery: GridFrame; detail: GridFrame; character: GridFrame };
+  /** A grade em que a cena de cada uma foi desenhada, que pode ser mais nova que a das letras. */
+  deep: { scenery: GridFrame; detail: GridFrame };
 }
 
 /**
@@ -285,7 +287,7 @@ export class LoosePass {
     this.sheet.frustumCulled = false;
   }
 
-  render(renderer: WebGLRenderer, swarms: readonly LooseGlyphs[], { camera, width, height, layers, frames }: LooseFrame): void {
+  render(renderer: WebGLRenderer, swarms: readonly LooseGlyphs[], { camera, width, height, layers, frames, deep }: LooseFrame): void {
     const ppu = (this.shared.uPpu.value = camera.pixelsPerUnit);
     // Células de 1 pixel: a mesma vista das grades, sem sobra nenhuma.
     const { x, y } = camera.align(width, height, 1, 1), { character, detail, scenery } = layers;
@@ -315,9 +317,9 @@ export class LoosePass {
     u.tActor.value = character.gbuffer.normalDepth;
     u.tDetail.value = detail?.gbuffer.normalDepth ?? null;
     u.uDetailed.value = detail !== null;
-    grid(u.uSceneryGrid.value, scenery, frames.scenery);
+    grid(u.uSceneryGrid.value, scenery, deep.scenery);
     grid(u.uActorGrid.value, character, frames.character);
-    if (detail) grid(u.uDetailGrid.value, detail, frames.detail);
+    if (detail) grid(u.uDetailGrid.value, detail, deep.detail);
     this.drawn = meshes.length;
     camera.object.layers.set(0);
     const cols = Math.ceil((width + from.x) / cell.x), rows = Math.ceil((height + from.y) / cell.y);

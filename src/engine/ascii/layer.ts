@@ -21,7 +21,12 @@ export interface LayerOptions {
 export interface DepthCues { occlusion: number; reach: number; fade: number; haze: number; air: Color; focus: number; range: number }
 
 /** Camada já desenhada que pode tapar esta, e o deslocamento, em pixels, desta grade para a dela. */
-export interface Occluder { layer: AsciiLayer; shift: { x: number; y: number } }
+export interface Occluder {
+  layer: AsciiLayer;
+  shift: { x: number; y: number };
+  /** O mesmo para as amostras dela, quando a cena já é de um quadro mais novo que as letras; ver `scene`. */
+  deep?: { x: number; y: number };
+}
 
 export interface LayerPass {
   renderer: WebGLRenderer;
@@ -88,10 +93,12 @@ export class AsciiLayer {
     this.previous = null;
   }
 
-  render({ renderer, scene, camera, frame, pixelsPerUnit, library, cues, occluder, detail = null }: LayerPass): void {
+  render(pass: LayerPass): void { this.scene(pass); this.letters(pass); }
+
+  /** A primeira metade: a cena, em amostras. As letras na tela continuam as de antes até `letters`. */
+  scene({ renderer, scene, camera, frame }: Pick<LayerPass, 'renderer' | 'scene' | 'camera' | 'frame'>): void {
     this.active = true;
-    const { samplesX, samplesY, cellWidth, cellHeight } = this.options;
-    const cols = frame.x.count, rows = frame.y.count;
+    const { samplesX, samplesY } = this.options, cols = frame.x.count, rows = frame.y.count;
     if (cols !== this.cols || rows !== this.rows) {
       this.cols = cols;
       this.rows = rows;
@@ -100,17 +107,20 @@ export class AsciiLayer {
       for (const c of this.cells) c.setSize(cols, rows);
       this.previous = null;
     }
+    camera.layers.set(this.options.threeLayer);
+    renderer.setRenderTarget(this.gbuffer.target);
+    renderer.clear(true, true, false);
+    renderer.render(scene, camera);
+  }
+
+  /** A segunda: as bordas e a escolha das letras, a partir da última cena. `frame` é a grade em que ela foi desenhada. */
+  letters({ renderer, frame, pixelsPerUnit, library, cues, occluder, detail = null }: Omit<LayerPass, 'scene' | 'camera'>): void {
+    const { samplesX, samplesY, cellWidth, cellHeight } = this.options;
     if (this.materialVersion !== library.version) {
       this.materialTexture?.dispose();
       this.materialTexture = library.toTexture(this.atlas);
       this.materialVersion = library.version;
     }
-
-    camera.layers.set(this.options.threeLayer);
-    renderer.setRenderTarget(this.gbuffer.target);
-    renderer.clear(true, true, false);
-    renderer.render(scene, camera);
-
     const e = this.edgePass.uniforms;
     e.tNormalDepth.value = this.gbuffer.normalDepth;
     e.tId.value = this.gbuffer.ids;
@@ -165,7 +175,7 @@ export class AsciiLayer {
   }
 
   /** Leva uma amostra desta camada à amostra correspondente da camada que a tapa. */
-  samplesTo({ layer, shift }: Occluder, scale: Vector2, offset: Vector2): void {
+  samplesTo({ layer, shift: cells, deep: shift = cells }: Occluder, scale: Vector2, offset: Vector2): void {
     const o = this.options, p = layer.options;
     const sx = p.samplesX / p.cellWidth, sy = p.samplesY / p.cellHeight; // amostras por pixel
     scale.set((o.cellWidth / o.samplesX) * sx, (o.cellHeight / o.samplesY) * sy);

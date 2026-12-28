@@ -270,10 +270,10 @@ function relay(moves: [number, number][], mood = 'limpo') {
       camera.target.x += (Math.cos(yaw) * dx - Math.sin(yaw) * Math.sin(pitch) * dy) * s;
       camera.target.y += Math.cos(pitch) * dy * s;
       camera.target.z += (-Math.sin(yaw) * dx - Math.cos(yaw) * Math.sin(pitch) * dy) * s;
-      const calls = { world: 0, light: 0 }, { scenery } = engine.layers, old = scenery.render;
-      scenery.render = (...a) => { calls.world++; return old.apply(scenery, a); };
+      const calls = { world: 0, light: 0 }, { scenery } = engine.layers, old = scenery.scene;
+      scenery.scene = (...a) => { calls.world++; return old.apply(scenery, a); };
       engine.render();
-      delete (scenery as { render?: unknown }).render;
+      delete (scenery as { scene?: unknown }).scene;
       return { ...readCanvas(engine), world: calls.world };
     });
   };
@@ -433,10 +433,10 @@ function between(step: [number, number], followed: boolean, mood = 'limpo') {
   for (const n of [0, 1, 2]) { put(n); engine.render(); }
   const before = readCanvas(engine), home = humanoid.matrixWorld.clone(), look = engine.camera.target.clone();
   let drawn = 0;
-  const { scenery } = engine.layers, old = scenery.render;
-  scenery.render = (...a) => { drawn++; return old.apply(scenery, a); };
+  const { scenery } = engine.layers, old = scenery.scene;
+  scenery.scene = (...a) => { drawn++; return old.apply(scenery, a); };
   const done = engine.interpose(0.5, 0), made = readCanvas(engine);
-  delete (scenery as { render?: unknown }).render;
+  delete (scenery as { scene?: unknown }).scene;
   const back = Math.max(...humanoid.matrixWorld.elements.map((v, i) => Math.abs(v - home.elements[i]!)), engine.camera.target.distanceTo(look));
   put(2.5);
   engine.render();
