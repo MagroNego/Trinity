@@ -1,8 +1,9 @@
 /** As páginas do diário, já escritas: à esquerda, os títulos; à direita, o que ele anotou sobre o da vez. Só texto e traço, sem estado. */
-import { calls, current, homeOf, openPages, type Page, pageOf, progress, ready, recap, taskOf } from '../diary';
+import { calls, current, homeOf, isMain, openPages, type Page, pageOf, progress, ready, recap, taskOf } from '../diary';
 import { FOLK } from '../folk';
 import { itemOf, type Journey } from '../journey';
 import { PANTRY } from '../pantry';
+import { INKED } from './emblems';
 
 /** Quantos títulos cabem numa página. */
 export const LINES = 8;
@@ -33,11 +34,11 @@ export function strokes(have: number, need: number): string {
 export function entry(j: Journey, p: Page): string {
   if (p === STORY) return `<span class="nome">${p.title}</span><span class="quem">para lembrar</span>`;
   const done = j.diary.done.includes(p.id), [have, need] = progress(j, p), state = done ? '' : ready(j, p) ? 'pronto' : need > 1 ? `${have} de ${need}` : '';
-  return `<span class="nome">${p.title}</span><span class="quem">${writer(p)}${state ? `, ${state}` : ''}</span>`;
+  return `${INKED[isMain(p) ? 'campanha' : 'pedido']}<span class="nome">${p.title}</span><span class="quem">${isMain(p) ? 'campanha' : `pedido, ${writer(p)}`}${state ? `, ${state}` : ''}</span>`;
 }
 /** O que ele escreveu sobre uma página. */
 export function note(j: Journey, p: Page): string {
   if (p === STORY) return `<h2>${p.title}</h2>${recap(j).map((t) => `<p class="resumo">${t}</p>`).join('')}`;
   const done = j.diary.done.includes(p.id), [have, need] = progress(j, p), full = ready(j, p) && p.by !== 'lua';
-  return `<h2>${p.title}</h2><p>${p.tale}</p>${done ? `<p class="depois">${p.close}</p>` : `<p class="fazer">${full ? `Está tudo aqui. Levar para ${calls(p.by)}, ${homeOf(p.by) === 'cidade' ? 'em Montferraz' : 'no Refúgio'}.` : taskOf(j, p)}</p>${need > 1 ? `<div class="conta">${strokes(have, need)}</div>` : ''}<p class="paga">Em troca: ${pay(p)}.</p>`}`;
+  return `<h2>${p.title}</h2><p class="laia">${INKED[isMain(p) ? 'campanha' : 'pedido']}${isMain(p) ? 'Campanha' : `Pedido de ${writer(p)}`}</p><p>${p.tale}</p>${done ? `<p class="depois">${p.close}</p>` : `<p class="fazer">${full ? `Está tudo aqui. Levar para ${calls(p.by)}, ${homeOf(p.by) === 'cidade' ? 'em Montferraz' : 'no Refúgio'}.` : taskOf(j, p)}</p>${need > 1 ? `<div class="conta">${strokes(have, need)}</div>` : ''}<p class="paga">Em troca: ${pay(p)}.</p>`}`;
 }

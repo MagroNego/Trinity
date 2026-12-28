@@ -26,7 +26,7 @@ import { brief, pageOf } from './diary';
 import { chatter, SCENES } from './stories';
 import { ENDINGS, MOON_SCENES, type MoonScene, OPENING } from './stories/lua';
 import { Film } from './film';
-import { Approach, beside, cue, eager, remember, seen, settle } from './talk';
+import { Approach, badge, beside, cue, eager, remember, seen, settle } from './talk';
 import { arrival, bosqueLand, type Region, regionAt } from '../world/bosque';
 import { Delved } from '../world/burrow';
 import { cisterna } from '../world/cisterna';

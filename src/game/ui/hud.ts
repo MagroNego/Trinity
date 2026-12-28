@@ -11,6 +11,7 @@ import { FLASK, MOVES } from '../skills';
 import { el } from './dom';
 import { type Cells, GOLD, ICE, mix, MOONLIGHT, NIGHT, PALE, type Rgb, rgb } from './cells';
 import { ARC, bossBar, coldBlade, emberBlade, foeBar } from './gauge';
+import { type Emblem, Emblems } from './emblems';
 import { Icons } from './icons';
 import { flame } from './paint';
 import { FINE, PANEL, Plate, type Power, POWERS, quickSeat, seat } from './plate';
@@ -160,7 +161,7 @@ export class Hud {
     quest.classList.toggle('on', !!now);
     quest.classList.toggle('nova', errand.t < 1.4);
     quest.classList.toggle('pronta', !!now?.done);
-    if (now) this.write(quest, `<b>${now.title}</b><span>${now.text}${now.count ? `<i>${now.count[0]}/${now.count[1]}</i>` : ''}</span>`);
+    if (now) this.write(quest, `<img alt="" src="${this.emblems.of(now.main ? 'campanha' : now.done ? 'entrega' : 'pedido', 3)}"><b>${now.title}</b><span>${now.text}${now.count ? `<i>${now.count[0]}/${now.count[1]}</i>` : ''}</span>`);
   }
   private told = { text: '', left: 0 };
   private shout(text: string): void { this.cry.text = text; this.cry.t = 0; }

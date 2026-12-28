@@ -15,7 +15,7 @@
  * só acontece se for a escolhida; depois a cena segue igual. `?` é uma pergunta: respondida, as outras voltam, até ele escolher uma resposta. Assim quem quer
  * entender pergunta tudo, e quem quer jogar passa. `+` guarda um nome na jornada, para outra cena saber.
  */
-import { closePage, openPage, openPages, pageOf, PAGES, ready, untold } from './diary';
+import { closePage, early, isMain, openPage, openPages, pageOf, PAGES, ready, untold } from './diary';
 import { FOLK, type NeighborId } from './folk';
 import type { Journey } from './journey';
 
@@ -196,6 +196,17 @@ export function settle(j: Journey, s: Scene): { page: string; how: 'abre' | 'fec
   if (s.opens) return openPage(j, s.opens) ? { page: s.opens, how: 'abre' } : null;
   remember(j, s.id);
   return null;
+}
+/** O sinal em cima de alguém: espera o que ele já tem (`entrega`), é passo da campanha, tem um pedido novo, ou teria, se ele já tivesse nível (`cedo`). */
+export function badge(j: Journey, who: NeighborId, scenes: readonly Scene[]): { readonly mark: 'campanha' | 'pedido' | 'entrega' | 'cedo'; readonly level?: number } | null {
+  const mine = scenes.filter((s) => s.who === who), open = openPages(j), next = mine.filter((s) => !s.opens && !s.closes && !seen(j, s.id) && (s.when?.(j) ?? true));
+  const step = open.find((p) => next.some((s) => p.via?.includes(s.id) || ('learned' in p.goal && p.goal.learned === s.id)));
+  if (step && isMain(step)) return { mark: 'campanha' };
+  if (open.some((p) => p.by === who && !isMain(p) && ready(j, p))) return { mark: 'entrega' };
+  const asks = mine.filter((s) => s.opens && (s.when?.(j) ?? true));
+  if (step || asks.some((s) => untold(j, s.opens!))) return { mark: 'pedido' };
+  const levels = asks.flatMap((s) => early(j, s.opens!) ?? []);
+  return levels.length ? { mark: 'cedo', level: Math.min(...levels) } : null;
 }
 /** Alguém tem algo novo a dizer? É o que acende o sinal em cima dele. */
 export const eager = (j: Journey, who: NeighborId, scenes: readonly Scene[]): boolean => cue(j, who, scenes) !== null;

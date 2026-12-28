@@ -21,6 +21,10 @@ export interface Page {
   readonly by: NeighborId;
   /** As páginas que têm de estar fechadas antes. */
   readonly after?: readonly string[];
+  /** Só pede a quem já chegou a este nível: um pouco antes do nível do lugar para onde manda. O fio principal nunca espera por nível. */
+  readonly level?: number;
+  /** As conversas por onde ela passa antes da que a fecha. */
+  readonly via?: readonly string[];
   /** O que ele escreve ao abrir a página, e o que acrescenta quando ela fecha: é o caderno dele, na voz dele. */
   readonly tale: string;
   readonly close: string;
@@ -64,7 +68,7 @@ export const PAGES: readonly Page[] = [
     goal: { gift: 'chuva' }, where: 'vila', pay: { coins: 400, sparks: 700 },
   },
   {
-    id: 'verdade', art: 'selo', title: 'O que ela quer', by: 'lua', after: ['chuva'],
+    id: 'verdade', art: 'selo', title: 'O que ela quer', by: 'lua', after: ['chuva'], via: ['mirela:promessa', 'celeste:segredo'],
     tale: 'A lanterna prometeu uma coisa diferente para cada pessoa que a carregou. Para mim, disse que solta a minha mão no alto da torre. Mas ela nunca disse o que ganha com isso. Eu quero saber antes de subir.',
     close: 'Ela é um lampião de rua. Tem uma cidade no topo da torre, e ela quer voltar para a esquina dela. Só que não tem pernas.',
     task: (j) => (j.heard.includes('cena:celeste:segredo') ? 'Sente numa fogueira e pergunte para a lanterna o que ela é.' : j.heard.includes('cena:mirela:promessa') ? 'Fale com a irmã Celeste, na igreja do Refúgio. Ela sabe o que a lanterna quer.' : 'Fale com a Mirela, no Refúgio, sobre o que a lanterna promete.'),
@@ -113,7 +117,7 @@ export const PAGES: readonly Page[] = [
     goal: { bring: 'brasa', n: 3 }, where: 'pasto', pay: { coins: 200, sparks: 320, opens: ['galho'] },
   },
   {
-    id: 'galope', art: 'presa', title: 'A pedra que corre', by: 'noa', after: ['galhada'],
+    id: 'galope', art: 'presa', title: 'A pedra que corre', by: 'noa', level: 3, after: ['galhada'],
     tale: 'Noa está fazendo uma pedra para a foice que deixa o golpe mais pesado. Precisa de presas de lobo, porque lobo corre muito. Eu não entendi, mas Noa parece saber o que faz.',
     close: 'Encostei a pedra no ouvido, e parece um cavalo correndo.',
     task: 'Traga seis presas de lobo para Noa. Tem lobo no covil ao sul do Refúgio e no Pasto dos Cervos.',
@@ -121,7 +125,7 @@ export const PAGES: readonly Page[] = [
     goal: { bring: 'presa', n: 6 }, where: 'pasto', pay: { coins: 160, sparks: 260, opens: ['galope'] },
   },
   {
-    id: 'couro', art: 'couro', title: 'Um casaco de urso', by: 'bastiao', after: ['clareira'],
+    id: 'couro', art: 'couro', title: 'Um casaco de urso', by: 'bastiao', level: 5, after: ['clareira'],
     tale: 'O Bastião quer me fazer um casaco que aguente pancada. Precisa de couro de urso. Os ursos daqui não dormem há vinte anos, porque o inverno não chega.',
     close: 'O casaco está pronto. Tem musgo crescendo nele, e o Bastião disse que ajuda.',
     task: 'Traga quatro couros de urso para o Bastião. Os ursos ficam no Barranco dos Ursos, antes da mina.',
@@ -129,7 +133,7 @@ export const PAGES: readonly Page[] = [
     goal: { bring: 'couro', n: 4 }, where: 'barranca', pay: { coins: 260, sparks: 520, opens: ['musgo'] },
   },
   {
-    id: 'sono', art: 'couro', title: 'Seis velas', by: 'celeste', after: ['couro'],
+    id: 'sono', art: 'couro', title: 'Seis velas', by: 'celeste', level: 6, after: ['couro'],
     tale: 'A irmã Celeste tem pena dos ursos. Diz que eles não têm raiva, têm sono. Pediu descanso para seis, e vai acender uma vela para cada um.',
     close: 'Ela acendeu seis velas, e me deu uma sétima.',
     task: 'Derrube seis ursos no Barranco dos Ursos.',
@@ -137,7 +141,7 @@ export const PAGES: readonly Page[] = [
     goal: { fell: 'urso', n: 6, at: 'barranca' }, where: 'barranca', pay: { sparks: 1000, goods: [['cinza', 2]] },
   },
   {
-    id: 'carta', art: 'retalho', title: 'Uma carta para o leste', by: 'mirela', after: ['chuva', 'brasa'],
+    id: 'carta', art: 'retalho', title: 'Uma carta para o leste', by: 'mirela', level: 10, after: ['chuva', 'brasa'],
     tale: 'A Mirela nasceu numa cidade a leste, Montferraz. Um exército cercou o lugar há trinta anos, e a irmã dela, Zulmira, ficou lá dentro. Eu vou levar uma carta.',
     close: 'A Zulmira leu a carta na minha frente, duas vezes. A Mirela não me cobrou nada. Nunca vi isso acontecer.',
     task: (j) => (j.heard.includes('cena:zulmira:carta') ? 'Volte ao Refúgio e conte para a Mirela que a carta chegou.' : 'Leve a carta para a Zulmira, em Montferraz. A estrada para o leste sai da estrada do sul, antes da vila.'),
@@ -145,7 +149,7 @@ export const PAGES: readonly Page[] = [
     goal: { learned: 'zulmira:carta' }, where: (j) => (j.heard.includes('cena:zulmira:carta') ? 'refugio' : 'cidade'), pay: { coins: 420, sparks: 900 },
   },
   {
-    id: 'gota', art: 'gota', title: 'A chuva parada', by: 'mirela', after: ['brasa'],
+    id: 'gota', art: 'gota', title: 'A chuva parada', by: 'mirela', level: 8, after: ['brasa'],
     tale: 'Perto da vila, a água da chuva para no pelo dos bichos e não cai mais. A Mirela quer quatro dessas gotas para fazer um anel.',
     close: 'As gotas não caem nem com o anel de cabeça para baixo.',
     task: 'Traga quatro gotas paradas para a Mirela. Os bichos da Várzea Alagada, a oeste da vila, têm no pelo.',
@@ -153,7 +157,7 @@ export const PAGES: readonly Page[] = [
     goal: { bring: 'gota', n: 4 }, where: 'varzea', pay: { coins: 380, sparks: 900, opens: ['orvalho'] },
   },
   {
-    id: 'coro', art: 'semente', title: 'Os druidas', by: 'celeste', after: ['sono', 'chuva'],
+    id: 'coro', art: 'semente', title: 'Os druidas', by: 'celeste', level: 13, after: ['sono', 'chuva'],
     tale: 'Os druidas cantavam para as árvores dormirem no fim do outono. Como o outono não acabava, cantaram vinte anos sem parar, e as árvores enlouqueceram. Agora o outono acabou, e eles já não sabem parar.',
     close: 'Seis se calaram. A mata está mais quieta.',
     task: 'Derrube seis druidas na Mata dos Druidas, a oeste. Comece pelo que estiver cantando.',
@@ -161,7 +165,7 @@ export const PAGES: readonly Page[] = [
     goal: { fell: 'druida', n: 6, at: 'coro' }, where: 'coro', pay: { coins: 420, sparks: 1500 },
   },
   {
-    id: 'semente', art: 'semente', title: 'A semente que canta', by: 'noa', after: ['coro'],
+    id: 'semente', art: 'semente', title: 'A semente que canta', by: 'noa', level: 14, after: ['coro'],
     tale: 'Cada druida canta com uma semente na boca. Noa quer três, para fazer uma pedra que canta também. Não sabe dizer para que serve.',
     close: 'Agora a música não sai da cabeça de Noa. Nem da minha.',
     task: 'Traga três sementes para Noa. Quem tem são os druidas da Mata dos Druidas.',
@@ -169,7 +173,7 @@ export const PAGES: readonly Page[] = [
     goal: { bring: 'semente', n: 3 }, where: 'coro', pay: { coins: 480, sparks: 1300, opens: ['cantiga'] },
   },
   {
-    id: 'cerne', art: 'casca', title: 'Madeira que anda', by: 'bastiao', after: ['coro'],
+    id: 'cerne', art: 'casca', title: 'Madeira que anda', by: 'bastiao', level: 14, after: ['coro'],
     tale: 'As árvores da mata dos druidas estão andando. O Bastião diz que madeira que anda não quebra, só dobra, e quer oito cascas para fazer uma armadura.',
     close: 'Uma das cascas tentou fugir pela porta. O avô dele tinha razão.',
     task: 'Traga oito cascas para o Bastião. São das árvores que andam na Mata dos Druidas.',
@@ -177,7 +181,7 @@ export const PAGES: readonly Page[] = [
     goal: { bring: 'casca', n: 8 }, where: 'coro', pay: { coins: 520, sparks: 1400, opens: ['cerne'] },
   },
   {
-    id: 'veio', art: 'adamantita', title: 'O metal do fundo da mina', by: 'bastiao', after: ['couro', 'chuva'],
+    id: 'veio', art: 'adamantita', title: 'O metal do fundo da mina', by: 'bastiao', level: 17, after: ['couro', 'chuva'],
     tale: 'Os mineiros venderam para o Bastião uma lasca que não é ferro. É adamantita, o metal mais duro que existe. Ela vem do fundo da mina, e a raiz que fechava a descida secou.',
     close: 'A parede quente do fundo da mina não é uma parede. É um bicho dormindo.',
     task: 'Traga três adamantitas para o Bastião. Elas estão no fundo da Mina das Raízes, depois da raiz seca.',
@@ -185,7 +189,7 @@ export const PAGES: readonly Page[] = [
     goal: { bring: 'adamantita', n: 3 }, where: 'mina', pay: { coins: 700, sparks: 2200, opens: ['veio'] },
   },
   {
-    id: 'dragao', art: 'adamantita', title: 'O dragão que acorda', by: 'noa', after: ['veio'],
+    id: 'dragao', art: 'adamantita', title: 'O dragão que acorda', by: 'noa', level: 18, after: ['veio'],
     tale: 'Noa encostou o ouvido na lasca e ouviu um coração. No fundo da mina dorme um dragão, e as picaretas estão acordando ele. Se sair de lá com raiva, o Refúgio acaba.',
     close: 'Ele acordou, e eu cheguei antes de ele sair. Agora está descansando.',
     task: 'Desça até o fundo da Mina das Raízes e vença o dragão. Quebre primeiro as pedras do corpo dele.',
@@ -193,7 +197,7 @@ export const PAGES: readonly Page[] = [
     goal: { fell: 'dragao', n: 1 }, where: 'mina', pay: { coins: 1200, sparks: 4000, opens: ['lasca'] },
   },
   {
-    id: 'geada', art: 'geada', title: 'O casaco quente', by: 'bastiao', after: ['couro', 'chuva'],
+    id: 'geada', art: 'geada', title: 'O casaco quente', by: 'bastiao', level: 14, after: ['couro', 'chuva'],
     tale: 'Os ursos do Passo são brancos, e o couro deles não congela. O Bastião quer duas lascas de geada para descobrir por quê.',
     close: 'O bicho esconde o calor dentro do pelo. O Bastião fez um manto igual.',
     task: 'Traga duas lascas de geada para o Bastião. Os bichos brancos do Passo têm no pelo.',
@@ -201,7 +205,7 @@ export const PAGES: readonly Page[] = [
     goal: { bring: 'geada', n: 2 }, where: 'branco', pay: { coins: 520, sparks: 1100, opens: ['inverno'] },
   },
   {
-    id: 'espantalho', art: 'botao', title: 'O espantalho', by: 'firmina', after: ['sino'],
+    id: 'espantalho', art: 'botao', title: 'O espantalho', by: 'firmina', level: 4, after: ['sino'],
     tale: 'A Firmina fez um espantalho para a família do outono. A família morreu, e ele continuou trabalhando: anda e ataca quem chega perto do Templo Caído.',
     close: 'Eu disse a ele que o trabalho tinha acabado, e ele sentou. O botão era o olho dele.',
     task: 'Entre no Templo Caído, ao lado do lago, e vença o espantalho.',
@@ -209,7 +213,7 @@ export const PAGES: readonly Page[] = [
     goal: { quiet: 'templo' }, where: 'templo', pay: { coins: 180, sparks: 260, goods: [['seiva', 3]] },
   },
   {
-    id: 'covil', art: 'presa', title: 'Os cachorros do Refúgio', by: 'tobias', after: ['clareira'],
+    id: 'covil', art: 'presa', title: 'Os cachorros do Refúgio', by: 'tobias', level: 3, after: ['clareira'],
     tale: 'Os lobos do sul eram os cachorros daqui. Fugiram, ficaram selvagens e agora atacam as ovelhas. O Tobias vai tocar o sino, para o caso de algum querer voltar.',
     close: 'Nenhum voltou. O Tobias tocou a noite inteira.',
     task: 'Derrube quinze lobos no Covil dos Lobos, ao sul do Refúgio.',
@@ -217,7 +221,7 @@ export const PAGES: readonly Page[] = [
     goal: { fell: 'lobo', n: 15, at: 'covil' }, where: 'covil', pay: { coins: 220, sparks: 360 },
   },
   {
-    id: 'eira', art: 'placa', title: 'A colheita que ninguém buscou', by: 'mirela', after: ['espantalho'],
+    id: 'eira', art: 'placa', title: 'A colheita que ninguém buscou', by: 'mirela', level: 7, after: ['espantalho'],
     tale: 'Vinte anos atrás, a Mirela contratou vinte homens para uma colheita e nunca mandou a carroça buscar. Eles morreram esperando, e ainda estão lá, em fila.',
     close: 'Os sacos estavam todos lá, duzentos e doze. A Mirela me pagou o que devia a eles.',
     task: 'Derrube vinte homens no Campo da Colheita, entre o trigal e a mina.',
@@ -225,7 +229,7 @@ export const PAGES: readonly Page[] = [
     goal: { fell: 'gente', n: 20, at: 'eira' }, where: 'eira', pay: { coins: 420, sparks: 640 },
   },
   {
-    id: 'lavadeira', art: 'sabao', title: 'A tia da Firmina', by: 'firmina', after: ['espantalho', 'chuva'],
+    id: 'lavadeira', art: 'sabao', title: 'A tia da Firmina', by: 'firmina', level: 9, after: ['espantalho', 'chuva'],
     tale: 'A tia da Firmina lavava a roupa da vila, no portão do sul. A Firmina foi embora sem esperar por ela, faz nove anos, e não tem coragem de ir ver como ela está.',
     close: 'Ela ainda lavava o mesmo lençol. A mancha já tinha saído fazia tempo.',
     task: 'Vença a Lavadeira, no Portão do Sul, depois da vila.',
@@ -233,7 +237,7 @@ export const PAGES: readonly Page[] = [
     goal: { quiet: 'portao-sul' }, where: 'portao-sul', pay: { coins: 640, sparks: 1200 },
   },
   {
-    id: 'cobrador', art: 'alianca', title: 'O Cobrador', by: 'celeste', after: ['lavadeira'],
+    id: 'cobrador', art: 'alianca', title: 'O Cobrador', by: 'celeste', level: 14, after: ['lavadeira'],
     tale: 'Quando a irmã Celeste era criança, o pai dela pagou a passagem dos dois com o calor das mãos, e elas nunca mais esquentaram. Quem cobrava ainda está no lago gelado.',
     close: 'Ele guardava o calor de todo mundo em brasas. Soltei todas. A Celeste acordou com as mãos quentes.',
     task: 'Vença o Cobrador, no Lago do Pedágio, no Passo da Nevasca. Depois dele a escadaria fica livre.',
@@ -241,7 +245,7 @@ export const PAGES: readonly Page[] = [
     goal: { quiet: 'lago-gelado' }, where: 'lago-gelado', pay: { coins: 1100, sparks: 2400 },
   },
   {
-    id: 'toca', art: 'couro', title: 'Dez ursos brancos', by: 'bastiao', after: ['geada'],
+    id: 'toca', art: 'couro', title: 'Dez ursos brancos', by: 'bastiao', level: 18, after: ['geada'],
     tale: 'O Bastião precisa de mais couro branco. Pediu para eu olhar antes se tem filhote, e voltar sem nada se tiver.',
     close: 'Não tinha filhote. Olhei duas vezes.',
     task: 'Derrube dez ursos na Toca do Urso Branco, a oeste do Campo Branco.',
@@ -249,7 +253,7 @@ export const PAGES: readonly Page[] = [
     goal: { fell: 'urso', n: 10, at: 'toca' }, where: 'toca', pay: { coins: 1000, sparks: 3200 },
   },
   {
-    id: 'vigilia', art: 'vigilia', title: 'Os trinta do cemitério', by: 'tobias', after: ['covil', 'cobrador'],
+    id: 'vigilia', art: 'vigilia', title: 'Os trinta do cemitério', by: 'tobias', level: 22, after: ['covil', 'cobrador'],
     tale: 'O Tobias me contou a verdade. Eram trinta e um soldados de guarda num cemitério, esperando um sino tocar. Ele levou a única luz, esta lanterna, disse que ia buscar ajuda e nunca voltou. Os outros trinta continuam esperando.',
     close: 'Acabou. Eu disse a eles que já era de manhã. O Tobias tocou o sino pela última vez.',
     task: 'Derrube os trinta soldados no Cemitério da Vigília, a oeste da mata.',
@@ -257,7 +261,7 @@ export const PAGES: readonly Page[] = [
     goal: { fell: 'gente', n: 30, at: 'vigilia' }, where: 'vigilia', pay: { coins: 1800, sparks: 6000 },
   },
   {
-    id: 'coracao', art: 'casca', title: 'As árvores com pernas', by: 'bastiao', after: ['cerne', 'vigilia'],
+    id: 'coracao', art: 'casca', title: 'As árvores com pernas', by: 'bastiao', level: 24, after: ['cerne', 'vigilia'],
     tale: 'O avô do Bastião contava que fugiu de uma árvore com pernas e perdeu uma bota. Ninguém acreditou. O Bastião achou a bota na beira da mata, e agora quer saber se é verdade.',
     close: 'É verdade. As mais novas até correm.',
     task: 'Derrube dez árvores que andam no Coração da Mata, a oeste da Mata dos Druidas.',
@@ -265,7 +269,7 @@ export const PAGES: readonly Page[] = [
     goal: { fell: 'arvore', n: 10, at: 'coracao' }, where: 'coracao', pay: { coins: 2200, sparks: 9000 },
   },
   {
-    id: 'escamas', art: 'escama', title: 'O povo do riacho', by: 'bastiao', after: ['couro', 'gota'],
+    id: 'escamas', art: 'escama', title: 'O povo do riacho', by: 'bastiao', level: 13, after: ['couro', 'gota'],
     tale: 'Os atlantes moravam num riacho, e alguém enterrou o riacho com eles dentro. O Bastião quer escamas, que não enferrujam. Pediu para eu conversar, se algum deles quiser.',
     close: 'Nenhum quis conversar.',
     task: 'Traga doze escamas para o Bastião. Os atlantes moram no fundo da Cisterna.',
@@ -273,7 +277,7 @@ export const PAGES: readonly Page[] = [
     goal: { bring: 'escama', n: 12 }, where: 'cisterna', pay: { coins: 520, sparks: 1500, opens: ['escamada'] },
   },
   {
-    id: 'nascente', art: 'concha', title: 'O bicho do poço', by: 'firmina', after: ['escamas'],
+    id: 'nascente', art: 'concha', title: 'O bicho do poço', by: 'firmina', level: 14, after: ['escamas'],
     tale: 'A água do Refúgio vem do fundo da Cisterna, e hoje veio um dente no balde. Tem um leviatã morando lá.',
     close: 'Dentro da água ele não se machuca. Tive que esvaziar a bacia primeiro.',
     task: 'Vença o leviatã, no fundo da Cisterna. Gire as duas comportas para esvaziar a bacia: na água, ele não se machuca.',
@@ -281,7 +285,7 @@ export const PAGES: readonly Page[] = [
     goal: { fell: 'leviata', n: 1 }, where: 'cisterna', pay: { coins: 1000, sparks: 3000 },
   },
   {
-    id: 'medula', art: 'medula', title: 'O osso que flutua', by: 'mirela', after: ['escamas', 'cerne'],
+    id: 'medula', art: 'medula', title: 'O osso que flutua', by: 'mirela', level: 20, after: ['escamas', 'cerne'],
     tale: 'Osso de gigante flutua. A Mirela quer seis medulas para fazer o amuleto mais forte da loja. Os gigantes moram nos terraços do Pomar Suspenso.',
     close: 'Ela precisou sentar em cima da bigorna para o osso não levar tudo embora.',
     task: 'Traga seis medulas para a Mirela. Os gigantes vivem nos terraços do Pomar Suspenso, acima do mirante.',
@@ -289,7 +293,7 @@ export const PAGES: readonly Page[] = [
     goal: { bring: 'medula', n: 6 }, where: 'pomar', pay: { coins: 900, sparks: 3200, opens: ['caroco'] },
   },
   {
-    id: 'pomareiro', art: 'tesoura', title: 'O gigante mais velho', by: 'celeste', after: ['medula'],
+    id: 'pomareiro', art: 'tesoura', title: 'O gigante mais velho', by: 'celeste', level: 21, after: ['medula'],
     tale: 'O pai da irmã Celeste aprendeu a podar com um gigante, o Pomareiro. O pomar subiu para o céu com ele em cima, e ninguém avisou que o trabalho acabou.',
     close: 'Ele sentou embaixo de uma árvore e fechou os olhos. As maçãs são do tamanho da minha cabeça.',
     task: 'Vença o Pomareiro, no alto do Pomar Suspenso. Ataque quando a marreta dele prender no chão.',
@@ -298,7 +302,7 @@ export const PAGES: readonly Page[] = [
   },
   // Montferraz.
   {
-    id: 'lampioes', art: 'ponta', title: 'Nove lampiões', by: 'quim',
+    id: 'lampioes', art: 'ponta', title: 'Nove lampiões', by: 'quim', level: 11,
     tale: 'O Quim acende os lampiões da cidade. Os nove da estrada do oeste estão apagados há trinta anos, porque os soldados do cerco não deixam ele chegar perto.',
     close: 'O Quim acendeu os nove. Agora, de longe, dá para ver que tem alguém morando ali.',
     task: 'Derrube quinze soldados no Acampamento do Cerco, ao norte da estrada, a oeste da cidade.',
@@ -306,7 +310,7 @@ export const PAGES: readonly Page[] = [
     goal: { fell: 'gente', n: 15, at: 'cerco' }, where: 'cerco', pay: { coins: 420, sparks: 950, goods: [['seiva', 4]] },
   },
   {
-    id: 'caldeira', art: 'placa', title: 'A nona caldeira', by: 'dalva', after: ['lampioes'],
+    id: 'caldeira', art: 'placa', title: 'A nona caldeira', by: 'dalva', level: 12, after: ['lampioes'],
     tale: 'A Dalva conserta as máquinas da cidade. Está construindo uma caldeira nova, escondida do Caetano, e não quis me dizer por quê. Precisa de ferro grosso.',
     close: 'A caldeira nova funciona com carvão. A dona Ofélia está cansada, e a cidade não sabe. A Dalva vai me chamar quando estiver pronta.',
     task: 'Traga cinco placas rachadas para a Dalva. Os soldados grandes do Acampamento do Cerco usam.',
@@ -314,7 +318,7 @@ export const PAGES: readonly Page[] = [
     goal: { bring: 'placa', n: 5 }, where: 'cerco', pay: { coins: 520, sparks: 1200, goods: [['caldo', 2]] },
   },
   {
-    id: 'horta', art: 'navalha', title: 'A horta da Benta', by: 'benta',
+    id: 'horta', art: 'navalha', title: 'A horta da Benta', by: 'benta', level: 12,
     tale: 'A Benta tinha uma horta no brejo ao sul da cidade, onde a água sai morna do cano. Os javalis acharam o lugar, gostaram e cresceram demais. Ninguém mais tem coragem de ir lá.',
     close: 'Derrubei doze. Sobrou um pé de couve, e a Benta achou que já servia.',
     task: 'Derrube doze javalis no Brejo Morno, ao sul da cidade, depois da ponte de ferro.',
@@ -322,7 +326,7 @@ export const PAGES: readonly Page[] = [
     goal: { fell: 'javali', n: 12, at: 'brejo' }, where: 'brejo', pay: { coins: 460, sparks: 1300, goods: [['assado', 3]] },
   },
   {
-    id: 'jantar', art: 'trufa', title: 'Um prato quente', by: 'benta', after: ['horta'],
+    id: 'jantar', art: 'trufa', title: 'Um prato quente', by: 'benta', level: 14, after: ['horta'],
     tale: 'A dona Ofélia faz cinquenta e dois anos de caldeira, e ninguém vai dizer nada. A Benta quer mandar um jantar para ela, com trufa. Os javalis do brejo cavam o barro atrás delas.',
     close: 'O prato voltou limpo, com um bilhete. Quem ferve a água da cidade inteira janta frio todo dia.',
     task: 'Traga quatro trufas para a Benta. Os javalis do Brejo Morno desenterram, e os velhos acham mais.',
@@ -330,7 +334,7 @@ export const PAGES: readonly Page[] = [
     goal: { bring: 'trufa', n: 4 }, where: 'brejo', pay: { coins: 560, sparks: 1800, opens: ['colar'] },
   },
   {
-    id: 'relogio', art: 'engrenagem', title: 'A hora certa', by: 'isaura',
+    id: 'relogio', art: 'engrenagem', title: 'A hora certa', by: 'isaura', level: 15,
     tale: 'O relógio da torre atrasa, e a Isaura acerta ele toda semana, de madrugada, sem contar para ninguém. Precisa de engrenagens novas. As máquinas do Ferro-Velho estão cheias delas.',
     close: 'A cidade vai acordar na hora certa, e ninguém vai perceber. Só eu e a Isaura sabemos.',
     task: 'Traga dez engrenagens para a Isaura. As máquinas do Ferro-Velho, a leste da cidade, deixam cair.',
@@ -338,7 +342,7 @@ export const PAGES: readonly Page[] = [
     goal: { bring: 'engrenagem', n: 10 }, where: 'ferro', pay: { coins: 480, sparks: 1700, opens: ['ponteiro'] },
   },
   {
-    id: 'mulas', art: 'valvula', title: 'As mulas de ferro', by: 'dalva', after: ['caldeira'],
+    id: 'mulas', art: 'valvula', title: 'As mulas de ferro', by: 'dalva', level: 16, after: ['caldeira'],
     tale: 'O pai da Dalva fez doze mulas a vapor para trazer carvão. Quando o cerco fechou, elas ficaram do lado de fora, e ninguém desligou. Faz trinta anos que andam sozinhas.',
     close: 'Quando param, elas apitam baixinho. O pai da Dalva fez assim para a família saber que estava tudo bem.',
     task: 'Derrube quinze máquinas no Ferro-Velho, a leste da cidade. Elas viram devagar: ataque por trás.',
@@ -346,7 +350,7 @@ export const PAGES: readonly Page[] = [
     goal: { fell: 'maquina', n: 15, at: 'ferro' }, where: 'ferro', pay: { coins: 620, sparks: 2400, opens: ['pistao'] },
   },
   {
-    id: 'nomes', art: 'insignia', title: 'O nome de cada um', by: 'zulmira', after: ['lampioes'],
+    id: 'nomes', art: 'insignia', title: 'O nome de cada um', by: 'zulmira', level: 19, after: ['lampioes'],
     tale: 'Em trinta anos de cerco, o jornal nunca publicou o nome de nenhum soldado do lado de lá. A Zulmira quer publicar. Os oficiais usam uma insígnia com o nome gravado atrás.',
     close: 'Saiu na primeira página: os nomes deles em cima, e os da cidade embaixo, do mesmo tamanho.',
     task: 'Traga quatro insígnias para a Zulmira. São dos porta-estandartes da Segunda Linha, ao norte do Acampamento do Cerco.',
@@ -354,7 +358,7 @@ export const PAGES: readonly Page[] = [
     goal: { bring: 'insignia', n: 4 }, where: 'linha', pay: { coins: 760, sparks: 3400, opens: ['sinete'] },
   },
   {
-    id: 'trabuco', art: 'casaca', title: 'O Caetano pede', by: 'caetano', after: ['nomes'],
+    id: 'trabuco', art: 'casaca', title: 'O Caetano pede', by: 'caetano', level: 20, after: ['nomes'],
     tale: 'Na Segunda Linha os soldados estão armando um trabuco, uma máquina de atirar pedra. De lá dá para acertar a Casa das Caldeiras, com a dona Ofélia dentro. O Caetano não mandou. Pediu.',
     close: 'O trabuco ficou sem ninguém. O Caetano disse obrigado, e parecia que doía.',
     task: 'Derrube vinte e quatro soldados na Segunda Linha. Comece pelo porta-estandarte: ele deixa os outros mais fortes.',
@@ -363,7 +367,13 @@ export const PAGES: readonly Page[] = [
   },
 ];
 export const pageOf = (id: string): Page | undefined => PAGES.find((p) => p.id === id);
-const free = (j: Journey, p: Page) => !j.diary.open.includes(p.id) && !j.diary.done.includes(p.id) && (p.after ?? []).every((a) => j.diary.done.includes(a));
+/** A vez dela chegou, sem contar o nível. */
+const due = (j: Journey, p: Page) => !j.diary.open.includes(p.id) && !j.diary.done.includes(p.id) && (p.after ?? []).every((a) => j.diary.done.includes(a));
+const free = (j: Journey, p: Page) => due(j, p) && j.level >= (p.level ?? 1);
+/** Só falta nível para alguém pedir isto? Devolve qual. */
+export const early = (j: Journey, id: string): number | null => { const p = pageOf(id); return p?.level && j.level < p.level && due(j, p) ? p.level : null; };
+/** Do fio principal, ou o pedido de alguém? */
+export const isMain = (p: Page): boolean => p.by === 'lua';
 
 /** Quanto se tem e quanto falta. */
 export function progress(j: Journey, { id, goal: g }: Page): readonly [have: number, need: number] {
@@ -384,11 +394,11 @@ export const calls = (who: NeighborId): string => ({ mirela: 'a Mirela', bastiao
 /** Para onde o mapa aponta agora: com tudo na mão, para quem pediu. */
 export const aimOf = (j: Journey, p: Page): string => (ready(j, p) && p.by !== 'lua' ? homeOf(p.by) : whereOf(j, p));
 /** O que o canto da tela mostra da missão que ele segue: o nome, o que falta em poucas palavras, e a conta. */
-export function brief(j: Journey): { readonly id: string; readonly title: string; readonly text: string; readonly count: readonly [have: number, need: number] | null; readonly done: boolean } | null {
+export function brief(j: Journey): { readonly id: string; readonly title: string; readonly text: string; readonly count: readonly [have: number, need: number] | null; readonly done: boolean; readonly main: boolean } | null {
   const p = current(j);
   if (!p) return null;
   const count = progress(j, p), done = count[0] >= count[1] && p.by !== 'lua';
-  return { id: p.id, title: p.title, text: done ? `Volte e fale com ${calls(p.by)}` : typeof p.short === 'string' ? p.short : p.short(j), count: count[1] > 1 && !done ? count : null, done };
+  return { id: p.id, title: p.title, text: done ? `Volte e fale com ${calls(p.by)}` : typeof p.short === 'string' ? p.short : p.short(j), count: count[1] > 1 && !done ? count : null, done, main: isMain(p) };
 }
 /**
  * A história até aqui, contada por ele: para quem passou depressa pelas conversas, ou ficou uma semana sem jogar. Cada parágrafo entra quando acontece.
