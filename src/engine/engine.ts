@@ -468,7 +468,7 @@ export class AsciiEngine {
     }
     if (!between) { this.scene.updateMatrixWorld(); if (this.generate) this.track(); }
     this.scene.matrixWorldAutoUpdate = false; // já está em dia; são várias passadas por quadro
-    if (!between) this.casters.length = this.swarms.length = 0;
+    if (!between) { this.casters.length = this.swarms.length = 0; for (const { scene } of this.stages) { scene.children.length = 0; scene.matrixWorldAutoUpdate = false; } }
     this.detailed = false;
     // De quem é a vez. Sem um desenho anterior que sirva, os dois trabalhos caem no mesmo quadro.
     const now = { x: Math.round(view.center.dot(view.right) * ppu), y: Math.round(view.center.dot(view.up) * ppu), step: Math.round(view.center.dot(view.back) / DEPTH_STEP) };
@@ -485,9 +485,9 @@ export class AsciiEngine {
     this.occlusion.scenery.uCellWorld.value.set(cellWidth / ppu, cellHeight / ppu);
     this.occlusion.detail.uCellWorld.value.set(fineWidth / ppu, fineHeight / ppu);
     this.occlusion.character.uCellWorld.value.set(actorWidth / ppu, actorHeight / ppu);
-    const pass = { renderer: this.renderer, scene: this.scene, camera: this.camera.object, pixelsPerUnit: ppu, library: this.materials };
+    const pass = { renderer: this.renderer, camera: this.camera.object, pixelsPerUnit: ppu, library: this.materials };
     const spare = relay || this.generate ? SPARE : 0, frame = world ? this.camera.align(this.width, this.height, cellWidth, cellHeight, null, spare) : old!.frame;
-    if (world) scenery.render({ ...pass, frame, cues: this.cues('scenery'), occluder: null });
+    if (world) scenery.render({ ...pass, scene: this.stage.scenery, frame, cues: this.cues('scenery'), occluder: null });
     const raining = world ? this.renderRain(frame) : old!.raining; // antes de a câmera ir para as grades finas
     const behind = (name: 'detail' | 'character', own: GridFrame, layer = scenery, grid = frame): Occluder => {
       const occluder = { layer, shift: { x: grid.x.offset - own.x.offset, y: grid.y.offset - own.y.offset } };
@@ -498,12 +498,12 @@ export class AsciiEngine {
       return occluder;
     };
     const small = world ? this.camera.align(this.width, this.height, fineWidth, fineHeight, null, spare * CHARACTER_RATIO) : old!.small;
-    if (!world) { /* o do quadro anterior serve */ } else if (this.detailed) detail.render({ ...pass, frame: small, cues: this.cues('detail'), occluder: behind('detail', small) });
+    if (!world) { /* o do quadro anterior serve */ } else if (this.detailed) detail.render({ ...pass, scene: this.stage.detail, frame: small, cues: this.cues('detail'), occluder: behind('detail', small) });
     else detail.skip();
     const anchor = this.characterAnchor && ANCHOR.setFromMatrixPosition(this.characterAnchor.matrixWorld);
     const actor = this.camera.align(this.width, this.height, actorWidth, actorHeight, anchor);
     character.render({
-      ...pass, frame: actor, cues: this.cues('character'),
+      ...pass, scene: this.stage.character, frame: actor, cues: this.cues('character'),
       occluder: behind('character', actor), detail: this.detailed ? behind('character', actor, detail, small) : null,
     });
     this.scene.matrixWorldAutoUpdate = true;
@@ -643,11 +643,24 @@ export class AsciiEngine {
   };
 
   /** Sem material ASCII a malha não grava os dados que a engine lê, e simplesmente não aparece. */
+  /**
+   * O que cada etapa desenha, numa cena só dela. O Three.js percorre a cena toda a cada passada para achar umas poucas centenas de malhas entre milhares
+   * de objetos; com a lista pronta, uma volta só serve às cinco. As malhas seguem sendo filhas de quem são: aqui só se guarda quem elas são.
+   */
+  private readonly stage: Record<LayerName | 'casters', Scene> = { scenery: new Scene(), detail: new Scene(), character: new Scene(), casters: new Scene() };
+  private readonly stages = Object.entries({ ...THREE_LAYER, casters: CASTERS }).map(([name, layer]) => ({ bit: 1 << layer, scene: this.stage[name as LayerName] }));
+  /** Tem um pai que é desenhado na mesma etapa? Então vai junto com ele. */
+  private inside(o: Object3D, bit: number): boolean {
+    for (let p = o.parent; p && p !== this.scene; p = p.parent) if ((p as Mesh).isMesh && p.layers.mask & bit) return true;
+    return false;
+  }
   private readonly inspect = (o: Object3D): void => {
     if ((o as LooseGlyphs).isLooseGlyphs) { if ((o as LooseGlyphs).playing(this.weather.time)) this.swarms.push(o as LooseGlyphs); return; }
     if (this.originals.has(o)) {
-      if (o.layers.isEnabled(CASTERS)) this.casters.push(o as Mesh);
-      if (o.layers.isEnabled(THREE_LAYER.detail)) this.detailed = true;
+      const { mask } = o.layers;
+      if (mask & (1 << CASTERS)) this.casters.push(o as Mesh);
+      if (mask & (1 << THREE_LAYER.detail)) this.detailed = true;
+      for (const { bit, scene } of this.stages) if (mask & bit && !this.inside(o, bit)) scene.children.push(o);
       return;
     }
     if (this.strangers.has(o)) return;
@@ -679,12 +692,12 @@ export class AsciiEngine {
     const lamps = u.uPointShadow.value.map((reach, i) => (i < u.uPointCount.value && reach > 0 ? { position: u.uPointPosition.value[i]!, distance: reach } : null));
     if (lamps.some(Boolean)) {
       this.pointShadows ??= new PointShadows(CASTERS, this.depthMaterial, MAX_POINT);
-      this.pointShadows.render(this.renderer, this.scene, lamps, this.casters);
+      this.pointShadows.render(this.renderer, this.stage.casters, lamps, this.casters);
       u.tPointShadow.value = this.pointShadows.texture;
     }
     if (index < 0) return;
     this.shadow ??= new ShadowMap(CASTERS, this.depthMaterial);
-    this.shadow.render(this.renderer, this.scene, u.uDirDirection.value[index]!, this.camera.view(this.width, this.height));
+    this.shadow.render(this.renderer, this.stage.casters, u.uDirDirection.value[index]!, this.camera.view(this.width, this.height));
     u.tShadow.value = this.shadow.texture;
     u.uShadowMatrix.value.copy(this.shadow.matrix);
     u.uShadowOffset.value = this.shadow.offset;
