@@ -36,7 +36,7 @@ describe('lugar de caça', () => {
       expect(r.level[0], r.id).toBeGreaterThanOrEqual(before);
       before = r.level[0];
       // Quem só aparece enquanto um pedido está aberto não tem marco no mapa: o pedido aponta para o lugar em volta dele.
-      if (r.packs.every((p) => p.quest)) expect(land.marks!.some((m) => m.id === r.id), r.id).toBe(false);
+      if (r.packs.every((p) => p.ready)) expect(land.marks!.some((m) => m.id === r.id), r.id).toBe(false);
       else expect(land.mark(r.id).kind).toBe('ronda');
     }
   });
