@@ -172,10 +172,17 @@ export class AsciiLayer {
     offset.set(shift.x * sx, shift.y * sy);
   }
 
-  dispose(): void {
+  /** Guarda a grade para depois: a memória de vídeo sai, e os shaders, que são o que demora, ficam prontos. A próxima passada refaz o resto. */
+  rest(): void {
     this.gbuffer.dispose();
     this.edges.dispose();
     for (const c of this.cells) c.dispose();
+    this.cols = this.rows = 0;
+    this.skip();
+  }
+  compile(renderer: WebGLRenderer): void { this.edgePass.compile(renderer); this.selectPass.compile(renderer); }
+  dispose(): void {
+    this.rest();
     this.materialTexture?.dispose();
     this.selectPass.uniforms.tShapes.value?.dispose();
     this.selectPass.uniforms.tTemplates.value?.dispose();
