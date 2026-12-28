@@ -18,6 +18,10 @@ export interface Settings {
   lantern: { on: boolean; at: number };
   /** Mostra o tempo de quadro no canto. */
   stats: boolean;
+  /** O contador de quadros por segundo, no canto da tela. */
+  fps: boolean;
+  /** Quadros gerados entre os de verdade (`engine.interpose`). */
+  between: boolean;
   /** O corpo e a roupa do herói. O campo se chamava `figure`: de uma versão antiga, todos passam ao novo. */
   wears: Build;
   /** O capuz na cabeça. */
@@ -35,7 +39,7 @@ export const LANTERN = { least: 0.1, most: 0.9, step: 0.05 } as const;
 export const ZOOM = { far: 0.55, near: 1.7, step: 1.08 } as const;
 /** O número muda quando uma tecla padrão muda de dono: guardada de antes, ela ficaria com duas ações. */
 const PLACE = 'trinity.opcoes.3', BEFORE = 'trinity.opcoes.2';
-const fresh = (): Settings => ({ quality: 'cinema', graphics: { ...PROFILES.cinema }, keys: Object.fromEntries(Object.entries(DEFAULT_KEYS).map(([k, v]) => [k, [...v]])) as Settings['keys'], lantern: { on: true, at: 0.5 }, stats: false, wears: 'nobre', hood: false, sound: { efeitos: 0.8, musica: 0.6, ambiente: 0.6, voz: 0.8 }, zoom: 1, reached: null });
+const fresh = (): Settings => ({ quality: 'cinema', graphics: { ...PROFILES.cinema }, keys: Object.fromEntries(Object.entries(DEFAULT_KEYS).map(([k, v]) => [k, [...v]])) as Settings['keys'], lantern: { on: true, at: 0.5 }, stats: false, fps: false, between: false, wears: 'nobre', hood: false, sound: { efeitos: 0.8, musica: 0.6, ambiente: 0.6, voz: 0.8 }, zoom: 1, reached: null });
 
 /** Junta o que foi guardado com o padrão, campo a campo: um valor estragado ou de outra versão não derruba o jogo. */
 export function restore(text: string | null): Settings {
@@ -49,7 +53,7 @@ export function restore(text: string | null): Settings {
     for (const k of Object.keys(s.keys) as Action[]) { const v = old.keys?.[k]; if (Array.isArray(v) && v.length && v.every((c) => typeof c === 'string')) s.keys[k] = [...v]; }
     if (typeof old.lantern?.on === 'boolean') s.lantern.on = old.lantern.on;
     if (typeof old.lantern?.at === 'number' && old.lantern.at >= LANTERN.least && old.lantern.at <= LANTERN.most) s.lantern.at = old.lantern.at;
-    if (typeof old.stats === 'boolean') s.stats = old.stats;
+    for (const k of ['stats', 'fps', 'between'] as const) if (typeof old[k] === 'boolean') s[k] = old[k];
     for (const k of Object.keys(s.sound) as (keyof Volumes)[]) { const v = old.sound?.[k]; if (typeof v === 'number' && v >= 0 && v <= 1) s.sound[k] = v; }
     if (old.wears === 'atual' || old.wears === 'esbelto') s.wears = old.wears;
     if (typeof old.hood === 'boolean') s.hood = old.hood;

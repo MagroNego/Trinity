@@ -13,9 +13,9 @@ describe('opções guardadas', () => {
     }
   });
   it('perfil próprio volta campo a campo, sem os valores impossíveis', () => {
-    const s = restore(JSON.stringify({ quality: 'sua', graphics: { scale: 0.75, glow: 0.3, motion: -4, shadows: false, focus: 'muito' }, reached: 'vila', stats: true }));
+    const s = restore(JSON.stringify({ quality: 'sua', graphics: { scale: 0.75, glow: 0.3, motion: -4, shadows: false, focus: 'muito' }, reached: 'vila', stats: true, fps: true, between: 'sim' }));
     expect(s.graphics).toEqual({ ...PROFILES.cinema, scale: 0.75, glow: 0.3, shadows: false });
-    expect([s.reached, s.stats]).toEqual(['vila', true]);
+    expect([s.reached, s.stats, s.fps, s.between]).toEqual(['vila', true, true, false]);
   });
   it('um perfil pronto segue o do jogo, mesmo que o guardado seja antigo', () => { expect(restore(JSON.stringify({ quality: 'leve', graphics: { glow: 0 } })).graphics).toEqual(PROFILES.leve); });
 });

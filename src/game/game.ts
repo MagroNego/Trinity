@@ -825,6 +825,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       const t = engine.weather.time * 60;
       camera.target.add(camera.groundDirection(1, 0, side).multiplyScalar(Math.sin(t * 1.3) * effects.shake * graphics.shake)).add(side.set(0, Math.cos(t * 1.7) * effects.shake * graphics.shake, 0));
     }
+    camera.sway.subVectors(camera.target, settled);
   };
   let ground: Place | null = null;
   let opened = 0, sight: { zoom: number } | null = null;

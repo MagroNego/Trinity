@@ -417,5 +417,39 @@ function glide(anchored: boolean, followed: boolean) {
 }
 
 declare global { interface Window { gpuTests: Record<string, (...a: never[]) => unknown>; gpuReady: boolean } }
-window.gpuTests = { parity, reconstruct, pan, relay, occlusion, glide, rain, fog, pointLight, shadow, water, current, loose, shade, waterHue, bareMirror, ...depth };
+/**
+ * Um quadro gerado contra o de verdade daquele instante: ele anda `step` metros por quadro, com a câmera atrás ou parada. `off` é quanto da imagem
+ * difere do certo; `stale`, quanto diferiria repetindo o quadro anterior: é a prova de que havia o que andar.
+ */
+function between(step: [number, number], followed: boolean, mood = 'limpo') {
+  const { engine, humanoid, walker } = stage, optics = { ...engine.optics };
+  stage.setMood(parseMood(mood));
+  engine.setCell(CELL_OPTIONS[1]!.cell);
+  stage.restart();
+  Object.assign(engine.optics, { glow: 0.8, reflections: 0, shafts: 0, halos: 0.4, blur: 0, motion: 0, mix: 0 });
+  engine.generate = true;
+  engine.weather.time = 4.2;
+  const put = (n: number) => { humanoid.position.set(0.2 + n * step[0], 0, 1.2 + n * step[1]); walker.x = humanoid.position.x; walker.z = humanoid.position.z; if (followed || !n) stage.follow(Infinity); };
+  for (const n of [0, 1, 2]) { put(n); engine.render(); }
+  const before = readCanvas(engine), home = humanoid.matrixWorld.clone(), look = engine.camera.target.clone();
+  let drawn = 0;
+  const { scenery } = engine.layers, old = scenery.render;
+  scenery.render = (...a) => { drawn++; return old.apply(scenery, a); };
+  const done = engine.interpose(0.5, 0), made = readCanvas(engine);
+  delete (scenery as { render?: unknown }).render;
+  const back = Math.max(...humanoid.matrixWorld.elements.map((v, i) => Math.abs(v - home.elements[i]!)), engine.camera.target.distanceTo(look));
+  put(2.5);
+  engine.render();
+  const truth = readCanvas(engine), differ = (a: typeof made) => { let n = 0; for (let i = 0; i < a.px.length; i += 4) if (Math.abs(a.px[i]! - truth.px[i]!) + Math.abs(a.px[i + 1]! - truth.px[i + 1]!) + Math.abs(a.px[i + 2]! - truth.px[i + 2]!) > 24) n++; return n / (a.px.length / 4); };
+  // Girou ou chegou perto: não há o que deslizar.
+  engine.camera.pixelsPerUnit += 3;
+  const refused = !engine.interpose(0.5, 0);
+  engine.camera.pixelsPerUnit -= 3;
+  engine.generate = false;
+  const idle = !engine.interpose(0.5, 0);
+  Object.assign(engine.optics, optics);
+  return { done, drawn, back, refused, idle, off: differ(made), stale: differ(before) };
+}
+
+window.gpuTests = { parity, reconstruct, pan, relay, between, occlusion, glide, rain, fog, pointLight, shadow, water, current, loose, shade, waterHue, bareMirror, ...depth };
 window.gpuReady = true;

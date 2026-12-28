@@ -229,3 +229,5 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 .conversa .dica { left: 12rem; bottom: 1.5rem; opacity: 0; transition: opacity .25s; } .conversa.pronta .dica { opacity: 1; }
 #hud .aviso .novo { color: var(--ouro); margin-left: .5rem; }
 .voz .fala.dele { color: #d9cdb8; } .voz .fala.dele::before { content: "-"; color: var(--apagado); }
+/* O contador de quadros fica por cima de tudo, e nunca recebe o mouse. */
+.fps { position: fixed; left: 1.2rem; top: 1rem; z-index: 60; white-space: pre; font-size: .8rem; line-height: 1.35; color: var(--claro, #dfe6ff); opacity: .85; text-shadow: 0 0 3px #000, 0 0 6px #000; pointer-events: none; }

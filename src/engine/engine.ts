@@ -1,4 +1,4 @@
-import { Bone, BufferAttribute, BufferGeometry, Color, type ColorRepresentation, HalfFloatType, InstancedMesh, type Material, Matrix4, Mesh, NearestFilter, NoToneMapping, type Object3D, Scene, type ShaderMaterial, Skeleton, SkinnedMesh, type Texture, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { AttachedBindMode, Bone, BufferAttribute, BufferGeometry, Color, type ColorRepresentation, HalfFloatType, InstancedMesh, type Material, Matrix4, Mesh, NearestFilter, NoToneMapping, type Object3D, Scene, type ShaderMaterial, Skeleton, SkinnedMesh, type Texture, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
 import type { FontWeight, GlyphAtlas } from './atlas/glyph-atlas';
 import { createComposePass, sheetTexture } from './ascii/compose-pass';
 import { MAX_OBJECT } from './ascii/ids';
@@ -62,6 +62,9 @@ export const CHARACTER_RATIO = 2;
 /** Amostras da cena por célula, em cada camada. */
 /** Revezando, quantas células do cenário são desenhadas além da tela, de cada lado: é o quanto a câmera pode andar num quadro. */
 const SPARE = 3;
+/** Quem andou mais que isto num quadro, em metros, não correu: foi posto noutro lugar. */
+const LEAP = 1.6;
+const AT = new Vector3();
 interface Held { x: number; y: number; step: number; key: string; of: Record<LayerName, AsciiLayer>; frame: GridFrame; small: GridFrame; raining: AsciiLayer | null; detailed: boolean; /** O trabalho do último quadro. */ turn: 'tudo' | 'mundo' | 'luz' }
 
 const SAMPLES = { scenery: { x: 5, y: 8 }, /** O mundo na letra fina toma a tela toda: com 24 amostras por letra a imagem era a mesma, e o quadro, um quarto mais caro. */ detail: { x: 3, y: 5 }, character: { x: 4, y: 6 } } as const;
@@ -142,6 +145,11 @@ export class AsciiEngine {
    * trocar de letra. O que se mexe no mundo, como água e folha, passa a andar na metade da taxa: ligue acima de uns 100 quadros por segundo.
    */
   relay = false;
+  /**
+   * Quadros gerados: guarda uma borda a mais do mundo, para `interpose` poder deslizá-lo entre dois quadros de verdade. Quem chama intercala:
+   * `render`, `interpose`, `render`… Enquanto está ligado, não há revezamento: cada quadro de verdade é inteiro.
+   */
+  generate = false;
   /** @internal Onde cada grade caiu no último quadro. */
   frames!: Record<LayerName, GridFrame>;
 
@@ -312,7 +320,7 @@ export class AsciiEngine {
         m.uniformsNeedUpdate = true;
       };
     });
-    if (options.layer === 'character') this.characterAnchor ??= object;
+    if (options.layer === 'character') { this.characterAnchor ??= object; this.actors.set(object, { at: new Vector3(), step: new Vector3(), seen: -1 }); }
     this.scene.add(object);
     return object;
   }
@@ -383,7 +391,60 @@ export class AsciiEngine {
   }
 
   /** Desenha um quadro. */
-  render(): void {
+  render(): void { this.draw(false); }
+
+  /** Quem anda na grade dos personagens: onde estava no último quadro de verdade, e quanto andou nele. */
+  private readonly actors = new Map<Object3D, { at: Vector3; step: Vector3; seen: number }>();
+  private readonly path = { at: new Vector3(), step: new Vector3() };
+  private count = 0;
+  private track(): void {
+    const far = (step: Vector3) => (step.lengthSq() > LEAP * LEAP ? step.set(0, 0, 0) : step), { target, sway } = this.camera;
+    this.count++;
+    AT.subVectors(target, sway);
+    far(this.path.step.subVectors(AT, this.path.at));
+    this.path.at.copy(AT);
+    for (const [o, a] of this.actors) {
+      if (!o.visible || o.parent !== this.scene) continue;
+      AT.setFromMatrixPosition(o.matrixWorld);
+      // Quem acabou de aparecer ainda não andou.
+      if (a.seen === this.count - 1) far(a.step.subVectors(AT, a.at)); else a.step.set(0, 0, 0);
+      a.at.copy(AT);
+      a.seen = this.count;
+    }
+  }
+  /** Leva todos adiante, em linha reta, `k` do que andaram no último quadro de verdade. Com `-k`, traz de volta. */
+  private advance(k: number): void {
+    this.camera.target.addScaledVector(this.path.step, k);
+    for (const [o, { step, seen }] of this.actors) {
+      if (seen !== this.count || step.lengthSq() < 1e-10) continue;
+      o.traverse((p) => {
+        const e = p.matrixWorld.elements;
+        e[12]! += step.x * k; e[13]! += step.y * k; e[14]! += step.z * k;
+        const skin = p as SkinnedMesh;
+        if (skin.isSkinnedMesh && skin.bindMode === AttachedBindMode) skin.bindMatrixInverse.copy(p.matrixWorld).invert();
+      });
+    }
+  }
+
+  /**
+   * Um quadro gerado, entre dois de verdade, sem o jogo ter andado: o mundo já desenhado desliza com a câmera, sem trocar de letra, e quem está na
+   * grade dos personagens segue na velocidade em que ia. `k` é que fração do último quadro de verdade já passou, e `seconds`, quanto tempo é isso.
+   * Custa uma parte do quadro inteiro. Devolve `false`, sem desenhar nada, quando não há o que deslizar: a câmera girou, chegou mais perto, ou a
+   * borda acabou. Aí a vez é de um quadro de verdade.
+   */
+  interpose(k: number, seconds: number): boolean {
+    if (!this.generate || !this.held || this.optics.mix > 0 || this.characterAnchor !== this.lastAnchor) return false;
+    this.advance(k);
+    const time = this.weather.time, { center, right, up, back } = this.camera.view(this.width, this.height), ppu = this.camera.pixelsPerUnit;
+    const fits = this.viewKey === this.angle() && this.slide({ x: Math.round(center.dot(right) * ppu), y: Math.round(center.dot(up) * ppu), step: Math.round(center.dot(back) / DEPTH_STEP) }) !== null;
+    if (fits) { this.weather.time += seconds; this.draw(true); this.weather.time = time; }
+    this.advance(-k);
+    return fits;
+  }
+  private angle(): string { const { pixelsPerUnit, yaw, pitch } = this.camera; return `${pixelsPerUnit}|${yaw}|${pitch}`; }
+
+  /** `between`: um quadro gerado, em que só a grade dos personagens é refeita. */
+  private draw(between: boolean): void {
     this.stats.begin();
     // O alfa 0 é o que diz "nada aqui". A cada quadro, porque o Three.js o perde junto com o contexto.
     this.renderer.setClearColor(BLACK, 0);
@@ -392,7 +453,7 @@ export class AsciiEngine {
     const ppu = this.camera.pixelsPerUnit;
     const view = this.camera.view(this.width, this.height);
     // Zoom ou giro mudam o que cada célula de mundo significa: o histórico não vale mais.
-    const viewKey = `${ppu}|${this.camera.yaw}|${this.camera.pitch}`;
+    const viewKey = this.angle();
     if (viewKey !== this.viewKey) {
       scenery.invalidateHistory();
       detail.invalidateHistory();
@@ -405,18 +466,18 @@ export class AsciiEngine {
       character.invalidateHistory();
       this.lastAnchor = this.characterAnchor;
     }
-    this.scene.updateMatrixWorld();
+    if (!between) { this.scene.updateMatrixWorld(); if (this.generate) this.track(); }
     this.scene.matrixWorldAutoUpdate = false; // já está em dia; são várias passadas por quadro
-    this.casters.length = this.swarms.length = 0;
+    if (!between) this.casters.length = this.swarms.length = 0;
     this.detailed = false;
     // De quem é a vez. Sem um desenho anterior que sirva, os dois trabalhos caem no mesmo quadro.
     const now = { x: Math.round(view.center.dot(view.right) * ppu), y: Math.round(view.center.dot(view.up) * ppu), step: Math.round(view.center.dot(view.back) / DEPTH_STEP) };
-    const relay = this.relay && this.optics.mix === 0, old = relay ? this.slide(now) : null, world = !old || old.turn === 'luz', light = !old || !world;
+    const relay = this.relay && !this.generate && this.optics.mix === 0, old = relay || between ? this.slide(now) : null, world = !between && (!old || old.turn === 'luz'), light = !between && (!old || !world);
     // As luzes e o mapa de sombra delas andam juntos: a ordem delas na lista é a do mapa.
-    if (light) this.lights.collect(this.scene, view, this.inspect);
+    if (between) { /* as do quadro de verdade servem */ } else if (light) this.lights.collect(this.scene, view, this.inspect);
     else this.scene.traverseVisible((o) => { unseen(o); if ((o as Mesh).material || (o as LooseGlyphs).isLooseGlyphs) this.inspect(o); });
     if (!world) this.detailed = old!.detailed;
-    this.lights.collectContacts(this.contacts, view);
+    if (!between) this.lights.collectContacts(this.contacts, view);
     this.weather.update(this.materials);
     if (light) this.castShadows();
 
@@ -425,7 +486,7 @@ export class AsciiEngine {
     this.occlusion.detail.uCellWorld.value.set(fineWidth / ppu, fineHeight / ppu);
     this.occlusion.character.uCellWorld.value.set(actorWidth / ppu, actorHeight / ppu);
     const pass = { renderer: this.renderer, scene: this.scene, camera: this.camera.object, pixelsPerUnit: ppu, library: this.materials };
-    const spare = relay ? SPARE : 0, frame = world ? this.camera.align(this.width, this.height, cellWidth, cellHeight, null, spare) : old!.frame;
+    const spare = relay || this.generate ? SPARE : 0, frame = world ? this.camera.align(this.width, this.height, cellWidth, cellHeight, null, spare) : old!.frame;
     if (world) scenery.render({ ...pass, frame, cues: this.cues('scenery'), occluder: null });
     const raining = world ? this.renderRain(frame) : old!.raining; // antes de a câmera ir para as grades finas
     const behind = (name: 'detail' | 'character', own: GridFrame, layer = scenery, grid = frame): Occluder => {
@@ -447,7 +508,7 @@ export class AsciiEngine {
     });
     this.scene.matrixWorldAutoUpdate = true;
     this.frames = { scenery: frame, detail: small, character: actor };
-    if (world) this.held = { ...now, key: this.heldKey(), of: this.layers, frame, small, raining, detailed: this.detailed, turn: old ? 'mundo' : 'tudo' }; else this.held!.turn = 'luz';
+    if (world) this.held = { ...now, key: this.heldKey(), of: this.layers, frame, small, raining, detailed: this.detailed, turn: old ? 'mundo' : 'tudo' }; else if (!between) this.held!.turn = 'luz';
 
     this.mask ??= new WebGLRenderTarget(1, 1, { count: 2, type: UnsignedByteType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false });
     this.mask.textures[1]!.type = HalfFloatType;

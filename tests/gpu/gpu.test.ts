@@ -68,6 +68,13 @@ it('revezando, o mundo é desenhado em metade dos quadros, e a imagem é a mesma
   expect(Math.max(...r.map((f) => f.border)), JSON.stringify(r)).toBeLessThan(0.02);
 }, 60_000);
 
+it.each([['correndo, com a câmera atrás', [0.11, 0.05], true], ['numa investida', [0.4, 0.12], true], ['com a câmera parada', [0.09, 0], false]] as const)('um quadro gerado é o que o jogo desenharia naquele instante: %s', async (_name, step, followed) => {
+  const r = await call<{ done: boolean; drawn: number; back: number; refused: boolean; idle: boolean; off: number; stale: number }>('between', step, followed);
+  expect(r).toMatchObject({ done: true, drawn: 0, refused: true, idle: true }); // o mundo não foi redesenhado
+  expect(r.back).toBeLessThan(1e-9); // e tudo voltou ao lugar
+  expect(r.off, JSON.stringify(r)).toBeLessThan(r.stale * 0.25);
+}, 60_000);
+
 it('personagem respeita a oclusão do cenário', async () => {
   const r = await call<Record<'alone' | 'behindWall' | 'inFrontOfWall' | 'half' | 'hidden' | 'leakedSamples' | 'leakedCells' | 'shifts' | 'partly', number>>('occlusion');
   expect(r.alone).toBeGreaterThan(50);

@@ -40,6 +40,8 @@ export const DEPTH_STEP = 16;
 export class GridCamera {
   /** Ponto do mundo no centro da tela. */
   readonly target = new Vector3();
+  /** Quanto de `target` é tremor, e não caminho: um quadro gerado segue o caminho, e não o tremor. */
+  readonly sway = new Vector3();
   /** Zoom: pixels de tela por unidade de mundo. */
   pixelsPerUnit = 110;
   yaw = Math.PI / 4;
