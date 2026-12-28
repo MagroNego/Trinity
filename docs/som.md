@@ -60,3 +60,17 @@ no jogo, e não distribuí-los soltos (`assets/licenses/ElevenLabs-uso.txt`).
 - Tudo foi escolhido e nivelado por medida, sem ninguém ouvir. Quem joga é quem diz o que soa mal.
 - Os passos, a interface e parte dos brilhos de magia continuam sintetizados.
 - Uma faixa por lugar: a torre inteira divide a mesma, e a Mina e a Cisterna também.
+
+## A voz da Lua
+
+São 168 falas gravadas, em inglês britânico, num arquivo próprio: `assets/som/voz.som`, de 2,3 MB. A legenda é a fala em português. Só ela tem voz; os outros só têm texto.
+
+- **O texto e a gravação moram juntos.** Em `src/game/moon.ts` e `src/game/stories/`, depois da barra vem a fala em inglês, com o jeito de dizer entre colchetes. O nome da gravação sai desse texto (`voiceKey`, em
+  `src/game/talk.ts`): mudou o texto, a gravação antiga já não vale, e o teste avisa.
+- **A legenda anda com a voz.** A duração de cada gravação está no índice do arquivo, e a letra acaba um pouco antes dela.
+- **Quando ela fala** é com `src/game/lantern.ts`. No meio da briga, só aviso curto. História espera a calma e, se for cortada, continua depois. Comentário de lugar perde a vez se ele já foi embora, e volta na próxima
+  passada. Conversa à toa só andando, com 26 s de sossego e 95 s desde a última fala.
+- **O som sai de dentro da lanterna**: menos grave, um brilho de vidro e um eco curto de metal (`wire`, em `src/game/audio/sound.ts`). Enquanto ela fala, a música baixa para 55%.
+- Nas opções há o volume dela. No zero, fica só a legenda.
+
+Para gravar de novo: `node tools/pack-voice.mjs <pasta dos originais>`, com um `cortes.json` que diz onde cada fala começa e acaba.

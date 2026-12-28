@@ -2,20 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { Explorer } from '../../src/game/explore';
 import { freshJourney, might, restoreJourney } from '../../src/game/journey';
 import { MOON_SAYS } from '../../src/game/moon';
+import { spoken } from '../../src/game/talk';
 import { layPlace } from '../../src/game/realms/common';
 import { LAYOUT } from '../../src/game/realms/bosque';
 import { Fight } from '../../src/game/rules';
 import { bosqueLand as land } from '../../src/world/bosque';
 import { CHUNK } from '../../src/world/land';
 
-const setup = () => { const journey = freshJourney(), said: string[] = [], place = layPlace(LAYOUT), fight = new Fight(place.start, 3, place); for (const c of land.camps) fight.woken.add(c.id); const ex = new Explorer(journey, (l) => said.push(...l), () => {}); return { journey, said, fight, ex, at: (id: string) => { const m = land.mark(id); Object.assign(fight.hero, { x: m.x, z: m.z + 1 }); for (let i = 0; i < 20; i++) ex.update(0.05, fight); } }; };
+const setup = () => { const journey = freshJourney(), said: string[] = [], place = layPlace(LAYOUT), fight = new Fight(place.start, 3, place); for (const c of land.camps) fight.woken.add(c.id); const ex = new Explorer(journey, (id) => { if (journey.heard.includes(id)) return false; journey.heard.push(id); said.push(id); return true; }, () => {}); return { journey, said, fight, ex, at: (id: string) => { const m = land.mark(id); Object.assign(fight.hero, { x: m.x, z: m.z + 1 }); for (let i = 0; i < 20; i++) ex.update(0.05, fight); } }; };
 
 describe('explorar', () => {
   it('andar acende o mapa, e chegar perto de um lugar faz a Lua falar dele uma vez só', () => {
     const { journey, said, at } = setup();
     at('mina'); at('mina');
     expect(journey.seen.length).toBeGreaterThan(1);
-    expect(said.filter((s) => s === MOON_SAYS['marco:mina'][0])).toHaveLength(1);
+    expect(said.filter((s) => s === 'marco:mina')).toHaveLength(1);
   });
   it('a árvore fica fora do mapa até ser achada, ou até a raiz a revelar; e o destino some quando se chega', () => {
     const { journey, ex, fight, at } = setup(), tree = land.mark('arvore');
@@ -118,6 +119,6 @@ describe('explorar', () => {
   });
   it('todo marco e toda ponte têm fala, menos os pousos, e nenhuma fala é comprida demais para a tela', () => {
     for (const m of land.marks) if (m.kind !== 'pouso') expect(MOON_SAYS, m.id).toHaveProperty([`marco:${m.id}`]);
-    for (const lines of Object.values(MOON_SAYS)) for (const l of lines) expect(l.length).toBeLessThan(112);
+    for (const { beats } of Object.values(MOON_SAYS)) for (const { text } of spoken(beats)) expect(text.length, text).toBeLessThan(112);
   });
 });

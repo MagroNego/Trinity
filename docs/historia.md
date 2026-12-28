@@ -32,7 +32,7 @@ Ninguém é tratado por "ele" ou "ela" quando é Noa.
 
 ## Em que ordem se conta
 
-**1. Outono.** *(Refúgio no jogo; o resto, planejado.)* Ele e a lanterna se apresentam à beira do lago. Os moradores a cumprimentam antes de cumprimentar o
+**1. Outono.** *(No jogo: a apresentação, o que a Lua comenta pelo caminho e o Refúgio. Planejado: a gente do mapa.)* Ele e a lanterna se apresentam à beira do lago. Os moradores a cumprimentam antes de cumprimentar o
 ceifeiro. Tobias ouviu dela que eram dois dons, e não três. Noa repara que, depois do primeiro, o zumbido parece forja com carvão.
 
 **2. Chuva.** *(Planejado, menos o que se diz no Refúgio.)* Na vila há um poste caído. Diante dele a Lua fica calada pela primeira vez, e depois pede que ele

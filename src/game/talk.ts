@@ -11,7 +11,7 @@
  *       Tobias: Agora está.
  *     + portao-fechado
  *
- * `...` é um silêncio. `>` é uma resposta dele, e o que vem recuado embaixo dela só acontece se for a escolhida; depois a cena segue igual. `+` guarda um
+ * Numa fala da Lua, o que vem depois de ` | ` é ela em inglês, para a gravação. `...` é um silêncio. `>` é uma resposta dele, e o que vem recuado embaixo dela só acontece se for a escolhida; depois a cena segue igual. `+` guarda um
  * nome na jornada, para outra cena saber.
  */
 import { closePage, openPage, openPages, pageOf, PAGES, ready, untold } from './diary';
@@ -19,7 +19,7 @@ import { FOLK, type NeighborId } from './folk';
 import type { Journey } from './journey';
 
 export type Speaker = NeighborId | 'ele';
-export type Beat = { readonly who: Speaker; readonly text: string } | { readonly hush: true } | { readonly mark: string } | { readonly ask: readonly { readonly text: string; readonly then: readonly Beat[] }[] };
+export type Beat = { readonly who: Speaker; readonly text: string; /** A mesma fala como é gravada, em inglês. Só a Lua tem voz. */ readonly voice?: string } | { readonly hush: true } | { readonly mark: string } | { readonly ask: readonly { readonly text: string; readonly then: readonly Beat[] }[] };
 /** Uma cena. `opens` é a página do diário que ela faz abrir; `closes`, a que ela entrega. As outras são a história de cada um, e acontecem uma vez só. */
 export interface Scene {
   readonly id: string;
@@ -54,7 +54,8 @@ export function script(text: string): Beat[] {
       if (say.startsWith('+')) { out.push({ mark: say.slice(1).trim() }); continue; }
       const cut = say.indexOf(': '), who = NAMES.get(say.slice(0, cut));
       if (cut < 0 || !who) throw new Error(`roteiro: quem diz isto? "${say}"`);
-      out.push({ who, text: say.slice(cut + 2) });
+      const [text = '', voice] = say.slice(cut + 2).split(' | ');
+      out.push({ who, text, ...(voice && { voice }) });
     }
     return out;
   };
@@ -64,12 +65,12 @@ export function script(text: string): Beat[] {
 }
 
 /** Tudo o que se diz numa cena, para quem confere os textos. */
-export function* spoken(beats: readonly Beat[]): Generator<{ who: Speaker; text: string }> { for (const b of beats) { if ('who' in b) yield b; else if ('ask' in b) for (const a of b.ask) { yield { who: 'ele', text: a.text }; yield* spoken(a.then); } } }
+export function* spoken(beats: readonly Beat[]): Generator<{ who: Speaker; text: string; voice?: string }> { for (const b of beats) { if ('who' in b) yield b; else if ('ask' in b) for (const a of b.ask) { yield { who: 'ele', text: a.text }; yield* spoken(a.then); } } }
 
 /** Uma conversa em curso: a fala de agora, as respostas de agora, e o que fazer com a próxima tecla. */
 export class Talk {
   private readonly queue: Beat[];
-  line: { who: Speaker; text: string } | null = null;
+  line: { readonly who: Speaker; readonly text: string; readonly voice?: string } | null = null;
   /** As respostas à vista. A fala que as provocou continua na tela. */
   replies: readonly { readonly text: string; readonly then: readonly Beat[] }[] | null = null;
   /** Um silêncio antes da próxima fala, em segundos. */
@@ -151,3 +152,5 @@ export function settle(j: Journey, s: Scene): { page: string; how: 'abre' | 'fec
 export const eager = (j: Journey, who: NeighborId, scenes: readonly Scene[]): boolean => cue(j, who, scenes) !== null;
 /** As páginas de quem pede sem cena escrita: servem de rede para o que ainda não virou conversa. */
 export const mute = (scenes: readonly Scene[]): string[] => PAGES.filter((p) => p.by !== 'lua' && !(scenes.some((s) => s.opens === p.id) && scenes.some((s) => s.closes === p.id))).map((p) => pageOf(p.id)!.id);
+/** O nome da gravação de uma fala: sai do texto em inglês, com o jeito de dizer junto. Mudou a fala, a gravação antiga já não vale. */
+export function voiceKey(voice: string): string { let h = 0x811c9dc5; for (const c of voice) { h ^= c.codePointAt(0)!; h = Math.imul(h, 0x01000193); } return `v${(h >>> 0).toString(36)}`; }

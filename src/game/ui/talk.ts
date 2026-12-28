@@ -31,7 +31,10 @@ export class TalkBox {
   private at = 0;
   private pad = false;
   /** Uma fala começou: devolve quanto dura a gravação dela, se houver, para a letra andar com a voz. */
-  onLine: (who: Speaker, text: string) => number = () => 0;
+  onLine: (voice: string | undefined) => number = () => 0;
+  /** A cena acabou, ou foi cortada, com alguém ainda falando. */
+  onHush: () => void = () => {};
+  private recorded = false;
   /** A cada par de letras, para o som de quem não tem gravação; ao escolher e ao passar. */
   onLetter: (who: Speaker) => void = () => {};
   onPick: () => void = () => {};
@@ -59,20 +62,22 @@ export class TalkBox {
     if (!told) this.say(who, text);
     this.replies(options);
   }
-  close(): void { this.talk = null; this.options = null; this.root.classList.remove('on'); }
+  close(): void { if (this.recorded) this.onHush(); this.recorded = false; this.talk = null; this.options = null; this.root.classList.remove('on'); }
 
   private begin(): void {
     const { line, replies } = this.talk!;
-    if (line) this.say(line.who, line.text);
+    if (line) this.say(line.who, line.text, line.voice);
     this.replies(replies?.map((r) => ({ text: r.text, go: () => {} })) ?? []);
   }
-  private say(who: Speaker, text: string): void {
+  private say(who: Speaker, text: string, voice?: string): void {
     this.name.textContent = who === 'ele' ? '' : who === 'lua' ? 'Lua' : FOLK[who].name;
     this.root.dataset['quem'] = who === 'ele' ? 'ele' : who === 'lua' ? 'lua' : 'gente';
     this.line = text;
     let at = 0;
     this.times = [...text].map((c, i) => { const now = at; at += 1 / PACE + (text[i + 1] === ' ' ? REST[c] ?? 0 : 0); return now; });
-    const spoken = this.onLine(who, text);
+    if (this.recorded) this.onHush();
+    const spoken = this.onLine(voice);
+    this.recorded = spoken > 0;
     // Com voz gravada, a letra acaba um pouco antes dela: quem lê chega junto com quem ouve.
     if (spoken > 0) { const k = (spoken * 0.86) / Math.max(0.1, at); this.times = this.times.map((v) => v * k); }
     this.t = -(this.talk?.pause ?? 0);
@@ -123,7 +128,7 @@ export class TalkBox {
     if (!this.whole) {
       let n = Math.max(0, this.shown);
       while (n < this.line.length && this.times[n]! <= this.t) n++;
-      if (n !== this.shown) { if (n < this.line.length && Math.floor(n / 3) !== Math.floor(Math.max(0, this.shown) / 3)) this.onLetter(this.talk?.line?.who ?? 'lua'); this.shown = n; this.draw(); }
+      if (n !== this.shown) { if (n < this.line.length && Math.floor(n / 3) !== Math.floor(Math.max(0, this.shown) / 3) && !this.recorded) this.onLetter(this.talk?.line?.who ?? 'lua'); this.shown = n; this.draw(); }
     }
     if (this.ready && this.list.childElementCount) { this.asked += dt; this.list.classList.add('on'); }
     this.root.classList.toggle('pronta', this.ready);
