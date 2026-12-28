@@ -1,6 +1,7 @@
 /**
  * Quem luta contra ele, só em números: corpo, golpes e jeito. O bestiário em palavras está em `docs/bestiario.md`; os corpos, em `src/models`.
  */
+import { MASTERS } from './duelists';
 import type { FoeKind } from './place';
 
 /** A família: é dela que vem o jeito de lutar. */
@@ -14,7 +15,11 @@ export type Touch = 'gelo' | 'brasa' | 'chuva' | 'mare';
  * as distâncias de que ele sai. `pisca`: some, aparece nas costas do herói e corta dali. `apaga`: some, aparece ao lado de um poste aceso e o apaga.
  */
 export interface Blow {
-  readonly shape?: 'corte' | 'carga' | 'baque' | 'raiz' | 'canto' | 'cauda' | 'sopro' | 'pisca' | 'apaga';
+  readonly shape?: 'corte' | 'carga' | 'baque' | 'raiz' | 'canto' | 'cauda' | 'sopro' | 'pisca' | 'apaga' | 'passo' | 'dardo' | 'chuva' | 'gancho';
+  /** Numa sequência, em que segundo deste golpe começa o seguinte. */ readonly link?: number;
+  /** O passo: para que lado, contado da frente dele, ou quanto da volta em torno do herói. */ readonly veer?: number; readonly orbit?: number;
+  /** Quantos dardos saem, ou quantas flechas caem; em que abertura, e a quantos metros por segundo. */ readonly count?: number; readonly fan?: number; readonly fast?: number;
+  /** O baque racha o chão em linha, para a frente, em tantos pontos. */ readonly crack?: number;
   readonly from: number; readonly to: number; readonly end: number;
   readonly reach: number; readonly arc: number; readonly damage: number; readonly lunge: number;
   readonly run?: number; readonly ahead?: number; readonly radius?: number;
@@ -173,6 +178,8 @@ export const STUMP_CALL = { below: 0.62, every: 13, most: 3 } as const;
 
 /** `lunge` é quanto ele avança no golpe. Depois de `grit` cortes seguidos ele para de recuar e revida: é hora de sair, aparar ou jogá-lo para cima. */
 export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
+  // Os mestres de arma da Torre: os números e as sequências de cada um moram em `duelists.ts`.
+  'mestre-lanca': MASTERS['mestre-lanca'].def, 'mestre-facas': MASTERS['mestre-facas'].def, 'mestre-arco': MASTERS['mestre-arco'].def, 'mestre-mangual': MASTERS['mestre-mangual'].def, 'mestre-montante': MASTERS['mestre-montante'].def,
   guerreiro: { ...MAN, name: 'Soldado caído', life: 260, radius: 0.38, speed: 3.5, reach: 1.75, arc: 0.85, from: 0.4, to: 0.52, end: 1, damage: 15, rest: 0.8, lunge: 0.9, grit: 6 },
   lanceiro: { ...MAN, name: 'Lanceiro caído', life: 210, radius: 0.36, speed: 3.2, reach: 2.8, arc: 0.24, from: 0.62, to: 0.74, end: 1.2, damage: 19, rest: 1.05, lunge: 1.5, grit: 5 },
   bruto: { ...MAN, name: 'Bruto caído', tall: 2.5, life: 900, radius: 0.55, speed: 2.6, reach: 2.5, arc: 0.6, from: 0.92, to: 1.04, end: 1.8, damage: 32, rest: 1.4, tough: true, lunge: 0.7, grit: 99 },

@@ -17,10 +17,10 @@ export class Puppet {
   /** Quem entra e sai devagar, e em quantos segundos: sentar não é um golpe. */
   private readonly slow = new Map<BodyAction, number>();
 
-  /** `animator` pronto, se quem criou o corpo já tem um. */
-  constructor(model: Model, readonly root: Object3D, clips: readonly AnimationClip[], carry: AnimationClip | null, own?: { animator: WalkAnimator; carry: PoseOverlay }) {
+  /** `animator` pronto, se quem criou o corpo já tem um. `from` é o osso de onde a pose de guarda manda: o ombro, ou o tronco inteiro de quem luta com as duas mãos. */
+  constructor(model: Model, readonly root: Object3D, clips: readonly AnimationClip[], carry: AnimationClip | null, own?: { animator: WalkAnimator; carry: PoseOverlay }, from = 'DEF-shoulderR') {
     this.animator = own?.animator ?? new WalkAnimator(root, { idle: clipOf(model, 'Idle_Loop'), walk: clipOf(model, 'Walk_Loop'), run: clipOf(model, 'Jog_Fwd_Loop'), legs: HUMANOID_LEGS, torso: HUMANOID_TORSO });
-    this.carried = own?.carry ?? (carry ? this.animator.addOverlay(carry, 'DEF-shoulderR') : null);
+    this.carried = own?.carry ?? (carry ? this.animator.addOverlay(carry, from) : null);
     for (const c of clips) { const a = this.animator.addAction(c); this.actions.set(c, a); this.shares.set(a, 0); }
   }
 

@@ -61,6 +61,10 @@ export const FOE_BODIES: Readonly<Record<FoeKind, Body>> = {
   estaca: { matter: 'pedra', under: ['golpe-gelo', 0.5, 0.53], hurt: ['golpe-pedra', 0.4, 0.53], dies: ['teleporte', 0.7, 0.53], roar: ['druida-canta', 0.7, 0.53] },
   breu: { matter: 'pedra', under: ['golpe-carne', 0.5, 0.53], hurt: ['golpe-pedra', 0.5, 0.53], dies: ['gigante-ruge', 0.9, 0.53], roar: ['gigante-ruge', 0.9, 0.62] },
   apagador: { matter: 'metal', under: ['golpe-gelo', 0.5, 0.6], hurt: ['armadura-ataca', 0.4, 0.53], dies: ['teleporte', 1, 0.53], roar: ['druida-canta', 0.9, 0.53] },
+  // Os mestres da Torre são gente: pano e couro por cima de carne, e o ferro só em quem o veste.
+  'mestre-lanca': { ...SOLDIER, roar: ['armadura-ataca', 0.7, 1.12] }, 'mestre-facas': { matter: 'carne', hurt: ['valquiria-grita', 0.22, 1.35], dies: ['valquiria-grita', 0.6, 1.05], roar: ['ar-leve', 0.7, 1.1] },
+  'mestre-arco': { matter: 'carne', hurt: ['valquiria-grita', 0.22, 1.2], dies: ['valquiria-grita', 0.6, 0.92], roar: ['armadura-ataca', 0.4, 1.5] }, 'mestre-mangual': { matter: 'metal', under: ['golpe-carne', 0.5, 0.8], hurt: ['armadura-ataca', 0.45, 0.8], dies: ['armadura-cai', 1.1, 0.8], roar: ['armadura-ataca', 0.9, 0.78] },
+  'mestre-montante': { matter: 'metal', under: ['golpe-carne', 0.5, 0.85], hurt: ['armadura-ataca', 0.4, 0.95], dies: ['armadura-cai', 1, 0.9], roar: ['armadura-ataca', 0.9, 0.9] },
   // Os da Derrubada: o machadeiro é lenha e escuro, e o toco geme fundo.
   lenhador: { matter: 'madeira', under: ['golpe-gelo', 0.4, 0.55], hurt: ['golpe-pedra', 0.36, 0.7], dies: ['arvore-cai', 0.7, 1.35], roar: ['druida-canta', 0.6, 0.6] },
   toco: { matter: 'madeira', under: ['golpe-pedra', 0.4, 0.6], dies: ['arvore-cai', 1.5, 0.6], roar: ['arvore-geme', 1.4, 0.52] },

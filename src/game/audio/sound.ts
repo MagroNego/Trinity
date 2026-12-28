@@ -331,6 +331,10 @@ export class Sound {
       case 'afiou': this.tape(['aparo', 0.35, 1.4], 1, 0); break;
       case 'interrompeu': this.play('chute', 1, side(e.foe)); break;
       case 'quebrou': this.play('quebra', 1, side(e.target)); break;
+      case 'dardo': this.play('corte', 0.7, side(e.foe)); break;
+      case 'fisgou': this.play('revida', 0.8, side(e.foe)); break;
+      case 'desvio': this.play('investida', 0.4, side(e.foe)); break;
+      case 'metade':
       case 'firmou': { const { roar } = FOE_BODIES[e.foe.kind]; this.play('revida', 1, side(e.foe)); if (roar) this.tape(roar, 1.1, side(e.foe)); break; }
       case 'segurou': this.play('guarda', 1); this.play('baque', 0.4); break;
       case 'falta': this.play('nega', 0.8); break;

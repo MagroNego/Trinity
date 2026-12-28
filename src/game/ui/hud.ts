@@ -1,4 +1,5 @@
 /** Painel da luta: vida, lua, poderes com a recarga, sequência de golpes, o chefe, o que ele acabou de juntar e o recado da hora. */
+import { duelOf } from '../duelists';
 import type { Lessons } from '../lessons';
 import { type Box, Room } from './room';
 import { FOLK, type NeighborId } from '../folk';
@@ -461,6 +462,6 @@ export class Hud {
     return '';
   }
   private headline(f: Fight): string {
-    return f.stage === 'onda' && f.since < 2 ? `Onda ${f.wave + 1} de ${f.place.waves.length}` : f.stage === 'vencido' && f.since > 1.2 ? (f.place.field ? 'A arena se cala' : 'Andar vencido') : f.stage === 'passagem' && f.passage === 'nova' && f.since > 1 && (!f.place.land || f.since < 7) ? (f.place.climb ? 'A escada abriu' : 'A passagem abriu') : '';
+    return f.stage === 'onda' && f.since < 2 && f.place.waves[f.wave]!.some((k) => duelOf(k)) ? '' : f.stage === 'onda' && f.since < 2 ? `Onda ${f.wave + 1} de ${f.place.waves.length}` : f.stage === 'vencido' && f.since > 1.2 ? (f.place.field ? 'A arena se cala' : 'Andar vencido') : f.stage === 'passagem' && f.passage === 'nova' && f.since > 1 && (!f.place.land || f.since < 7) ? (f.place.climb ? 'A escada abriu' : 'A passagem abriu') : '';
   }
 }

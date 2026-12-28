@@ -2,6 +2,13 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.17.0
+- **Cinco chefes do seu tamanho na Torre.** Nos andares pares, antes do guardião, vem um mestre de arma, e cada um luta do jeito da arma dele: Iago da Lança, Berenice das Facas, Jacira do Arco, Damião da Corrente e Otávio do Montante. Eles encadeiam golpes, saem da frente do que veem chegando e mudam da metade da vida em diante.
+- **Aparar corta a sequência inteira.** Vale também para flecha e faca no ar: quem fica de guarda aberta é quem atirou.
+- **Mais hordas, e mais fortes.** Cada andar tem agora quatro ou cinco ondas, de cinco a nove inimigos, e mais deles atacam ao mesmo tempo.
+- **Mais variedade.** Quase todo o bestiário sobe a torre, e nenhum andar repete a gente do outro: lobos no Alicerce, máquinas na Fornalha, os da água na Cisterna, obscuros na Sala das Tábuas, e de tudo no Topo.
+- No duelo a câmera chega mais perto.
+
 ## 0.16.0
 - **Amparo.** Um vilarejo no fundo de um vale, a oeste de Montferraz, para onde a cidade manda, de noite e de barco, quem está virando árvore. Cinco moradores novos, cinco missões e muita conversa. Começa com o Quim, que quer mandar uma fita para a mulher dele.
 - **De onde vem a doença:** dos obscuros. Uma turma de lenhadores saiu para derrubar a maior árvore da mata, a lanterna deles apagou, e o escuro entrou pelo corte. Quem pega uma farpa dela tem o escuro crescendo por dentro.

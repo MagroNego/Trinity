@@ -95,6 +95,7 @@ ficou ali para que ninguém mais caísse na mesma conversa. "Ela não veio te le
 - A ordem de parar a obra chegou numa língua que ninguém mais entendia. Por isso eles continuam, cada um no seu ofício.
 - Para eles, o monstro enviado é o ceifador.
 - Falam em letras embaralhadas, e a lanterna traduz. Quem traduz é a Lua, **e nem sempre certo**.
+- **Os que subiram antes.** O ceifador não foi o primeiro a subir. Cinco pessoas chegaram a um andar e ficaram: Iago foi buscar ajuda, Berenice perdeu a conta dos degraus, Jacira espera quem fechou a porta, Damião tocava o sino, e Otávio chegou ao topo e não achou nada. Cada um guarda o seu andar porque já não sabe para onde voltar.
 
 ## Montferraz
 

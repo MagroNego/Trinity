@@ -259,6 +259,30 @@ foram medidas nele (`HARD` e `FLOOR_LEVELS`, em `src/game/guardians.ts`). O comb
 
 É o mesmo jogador simulado dos chefes da terra: perde metade das esquivas e bebe uma poção a cada 12 s, abaixo de meia vida.
 
+### As ondas
+
+Cada andar tem quatro ou cinco ondas, de cinco a nove inimigos, e cada um chama outro povo da terra: lobos no Alicerce, máquinas na Fornalha, os da água na Cisterna, obscuros na Sala das Tábuas (`WAVES`, em `src/game/realms/torre.ts`).
+Na torre eles têm mais vida e batem mais forte que na terra, e um ou dois a mais atacam ao mesmo tempo (`tier.bold`). Medido no nível de cada andar, com quem perde metade das esquivas e não bebe nada: antes uma onda custava de 0 a 45% da vida;
+agora custa de 2 a 71%, e dura de 10 a 24 s. Quem cai volta na onda em que caiu, com a vida cheia.
+
+### Os mestres de arma
+
+Nos andares pares, antes do guardião, vem um duelo. São cinco pessoas do tamanho do herói, que subiram antes dele e não desceram. Os números e as sequências de cada um moram em `src/game/duelists.ts`, e não passam pelas contas do andar.
+
+| Andar | Quem | Como luta | Vence, em 8 | O duelo dura |
+|---|---|---|---|---|
+| II | Iago da Lança | Três estocadas seguidas, a varrida comprida, o salto por cima da haste e a arremetida | 4 | 24 s |
+| IV | Berenice das Facas | Cinco cortes colados, a volta em torno do herói e um leque de facas ao recuar | 7 | 33 s |
+| VI | Jacira do Arco | Foge e atira: flecha reta, três em leque, chuva de flechas, e um chute em quem encosta | 6 | 33 s |
+| VIII | Damião da Corrente | Puxa quem está longe, gira em volta de tudo e desce o badalo | 3 | 39 s |
+| X | Otávio do Montante | Cortes largos de ida e volta, e o talho que racha o chão em linha | 4 | 41 s |
+
+- **Encadeiam.** Um golpe emenda no outro sem ele voltar a andar (`link` e `chains`). **Aparar qualquer um corta o resto da sequência**, e sair de vez do alcance também.
+- **Saem da frente** do golpe que veem armar perto deles, com um passo de lado, para trás ou em volta. Depois passam de quatro a cinco segundos sem poder.
+- **Da metade da vida em diante** descansam menos e soltam as sequências que guardavam.
+- **Flecha e faca se aparam** como um golpe, e quem fica de guarda aberta é quem atirou, esteja onde estiver.
+- As provas estão em `tests/unit/duelists.test.ts`.
+
 ## As primeiras lições
 
 Uma de cada vez, só quando serve, e some quando ele faz: andar, ceifar, investir, aparar, a primeira skill, emendar com o chute, segurar a tecla que combina, quebrar a guarda, o frasco, a seiva, colher, correr

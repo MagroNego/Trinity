@@ -39,6 +39,8 @@ export function createBot(wise = true): (fight: Fight) => Orders {
         if (k.shape === 'carga' && !f.struck && distance(h, f) < k.run! + 1 && Math.abs(Math.atan2(Math.sin(Math.atan2(h.x - f.x, h.z - f.z) - f.heading), Math.cos(Math.atan2(h.x - f.x, h.z - f.z) - f.heading))) < 0.5) return press({ x: Math.cos(f.heading), z: -Math.sin(f.heading), dash: true });
         if ((k.shape === 'baque' || k.shape === 'raiz') && f.spot && f.t < k.from && distance(h, f.spot) < k.radius! + 0.5) return flee(f.spot);
       }
+      // Da flecha se sai de lado; o que gira em volta se deixa para trás.
+      for (const d of fight.darts) { const ahead = (h.x - d.x) * Math.sin(d.heading) + (h.z - d.z) * Math.cos(d.heading); if (!d.struck && ahead > 0 && ahead < d.fast * 0.16 && Math.abs((h.x - d.x) * Math.cos(d.heading) - (h.z - d.z) * Math.sin(d.heading)) < 0.7 && h.dash <= 0) return press({ x: Math.cos(d.heading), z: -Math.sin(d.heading), dash: true }); }
       const b = fight.boss;
       if (b && h.act?.kind !== 'aparo' && b.state === 'varrida' && Math.floor(b.life) % 2 && !b.struck && b.t > BOSS.varrida.from - 0.08 && b.t < BOSS.varrida.from && distance(h, b) < BOSS.varrida.reach + 1) return press({ x: 0, z: 0, parry: true });
       if (b && h.dash <= 0 && h.act?.kind !== 'aparo') {

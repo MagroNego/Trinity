@@ -57,6 +57,14 @@ export function arm(humanoid: Object3D, weapon: Object3D): Object3D {
   return node;
 }
 
+/** A segunda arma, na mão esquerda: aponta para a frente quando a mão está fora do cabo. */
+export function armLeft(humanoid: Object3D, weapon: Object3D): void {
+  const node = new Object3D();
+  node.position.copy(GRIP.L);
+  node.quaternion.setFromUnitVectors(UP, HANDLE.L);
+  humanoid.getObjectByName('DEF-handL')!.add(node.add(weapon));
+}
+
 const place = (o: Object3D, out = new Vector3()) => out.setFromMatrixPosition(o.matrixWorld);
 const facing = (o: Object3D, out = new Quaternion()) => o.getWorldQuaternion(out);
 /** Dá a um osso esta orientação no mundo, levando junto o que sai dele. */

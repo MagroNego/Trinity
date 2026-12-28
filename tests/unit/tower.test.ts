@@ -62,17 +62,18 @@ describe('torre', () => {
   it.each(['nove', 'antigo'] as const)('dá para subir inteira no nível de cada andar, com os golpes de %s', (kit) => {
     const j = freshJourney();
     for (const [i, place] of places.entries()) {
-      // Contra as nove skills cada andar tem o seu nível; os golpes de antes ainda sobem com um nível e pouco por andar.
-      j.level = kit === 'nove' ? FLOORS[i]!.level : 3 + Math.floor(i * 1.2);
-      if (kit === 'nove') { Object.assign(j, { owned: [...GEAR(j.level)], worn: [...GEAR(j.level)] }); for (let k = 0; k < j.level - 1; k++) j.skills[TRAINS[k % TRAINS.length]!] = Math.min(5, j.skills[TRAINS[k % TRAINS.length]!] + (k < TRAINS.length * 4 ? 1 : 0)); }
-      // As nove skills vieram com inimigos mais duros: vale tentar de novo, como quem joga. As de antes venciam de primeira.
+      // Quem sobe tem o nível do andar, e o que se veste nele. Os golpes de antes não aprendem nada das nove skills.
+      j.level = FLOORS[i]!.level;
+      Object.assign(j, { owned: [...GEAR(j.level)], worn: [...GEAR(j.level)] });
+      if (kit === 'nove') for (let k = 0; k < j.level - 1; k++) j.skills[TRAINS[k % TRAINS.length]!] = Math.min(5, j.skills[TRAINS[k % TRAINS.length]!] + (k < TRAINS.length * 4 ? 1 : 0));
+      // As ondas são duras de propósito: vale tentar de novo, como quem joga.
       let stage = 'derrota';
-      for (let tries = 0; tries < (kit === 'nove' ? 5 : 1) && stage === 'derrota'; tries++) {
+      for (let tries = 0; tries < 5 && stage === 'derrota'; tries++) {
         const f = new Fight(place.start, 41 + i + 100 * tries, place), bot = createBot();
         f.kit = kit;
         f.might = might(j);
         f.hero.life = f.might.life;
-        for (let t = 0; t < 300 && !['vencido', 'vitoria', 'derrota'].includes(f.stage); t += STEP) f.update(STEP, bot(f));
+        for (let t = 0; t < 420 && !['vencido', 'vitoria', 'derrota'].includes(f.stage); t += STEP) f.update(STEP, bot(f));
         stage = f.stage;
       }
       expect(stage, `andar ${i + 1}`).toBe(i < 9 ? 'vencido' : 'vitoria');

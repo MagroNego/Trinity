@@ -17,22 +17,36 @@ import { type Air, FACING, type Layout, type Realm, Site, Tiles, wild } from './
 // ------------------------------------------------------------------------------------------------------------- as regras
 
 const G: FoeKind = 'guerreiro', L: FoeKind = 'lanceiro', B: FoeKind = 'bruto';
-/** Duas levas embaixo, três do quarto andar em diante. */
+/** Tantos de cada um, numa onda. */
+const mix = (...of: readonly (FoeKind | readonly [FoeKind, number])[]): readonly FoeKind[] => of.flatMap((o) => (typeof o === 'string' ? [o] : Array.from({ length: o[1] }, () => o[0])));
+/**
+ * As ondas de cada andar: quatro embaixo, cinco no alto, e cada andar com a gente dele, porque cada um chama outro povo da terra. Nos pares, antes do guardião, vem um mestre de arma, sozinho.
+ */
 const WAVES: readonly (readonly (readonly FoeKind[])[])[] = [
-  [[G, G, G, G], [G, L, G, G, L]],
-  [[G, L, G, L, G], [L, G, G, L, G, G, L]],
-  [[G, G, B, G], [B, G, L, G, G, B]],
-  [[L, L, G, G, L], [G, B, G, L, G], [L, B, L, G, B, G, L]],
-  [[G, G, G, G, G, G], [L, B, L, G, L], [B, G, L, B, G, L, G]],
-  [[L, L, L, G, G], [G, G, B, L, G, L], [B, L, G, B, L, G, G, L]],
-  [[B, G, G, B], [L, G, L, G, L, G, L], [B, B, L, G, G, L, B]],
-  [[G, L, G, L, G, L], [B, L, B, L, G, G], [L, L, B, G, B, G, L, G]],
-  [[B, B, G, G, G], [L, L, G, G, L, L, G], [B, L, G, B, L, G, B, L]],
-  [[G, G, L, L, B, G], [B, L, B, L, B, G], [B, G, L, G, B, L, G, B, L]],
+  // O alicerce: os primeiros que caíram, e os lobos que entraram atrás deles.
+  [mix([G, 4], ['lobo', 2]), mix([G, 3], L, ['lobo', 4]), mix(['lobo', 5], [L, 2]), mix([B, 2], [G, 3], [L, 2])],
+  // Os teares: o escuro mora no meio dos fios.
+  [mix(['mancha', 5], [G, 2]), mix([L, 3], [G, 3], ['mancha', 2]), mix('vulto', ['mancha', 3], [G, 2]), mix('alferes', [G, 4], [L, 3]), mix('mestre-lanca')],
+  // A fornalha: o que anda a fogo.
+  [mix(['cervo', 3], [G, 4]), mix(['guarda', 4], [L, 3]), mix('mula', ['guarda', 3], [G, 3]), mix(['cervo', 2], ['mula', 2], [L, 3]), mix('mula', [B, 2], 'cervo', ['guarda', 3])],
+  // A cisterna: os da água.
+  [mix(['encharcado', 7]), mix(['atlante', 4], ['encharcado', 4]), mix('mareante', ['atlante', 4], [L, 3]), mix('urso-chuva', ['encharcado', 5]), mix('mareante', ['atlante', 3], ['cervo-chuva', 3]), mix('mestre-facas')],
+  // As tábuas: a tinta que se levantou.
+  [mix(['mancha', 7], ['vulto', 2]), mix('estaca', ['vulto', 3], ['mancha', 4]), mix('alferes', ['guarda', 4], [L, 3]), mix('estaca', ['mancha', 6]), mix('breu', ['vulto', 3], ['mancha', 4])],
+  // Os jardins: o que tem raiz, e quem corta.
+  [mix(['cervo', 3], ['lobo', 6]), mix('druida', ['arvore', 2], ['lobo', 4]), mix(['lenhador', 4], ['mancha', 4]), mix('javali-velho', ['javali', 5]), mix('druida', 'andarilho', 'arvore', [L, 3]), mix('mestre-arco')],
+  // O carrilhão: metal que bate as horas.
+  [mix(['guarda', 7]), mix('alferes', ['guarda', 5], [B, 2]), mix(['mula', 3], ['guarda', 4]), mix([B, 4], [L, 4]), mix('alferes', ['mula', 2], [B, 2], ['guarda', 4])],
+  // O observatório: perto do céu, faz frio.
+  [mix(['glacial', 9]), mix(['cervo-neve', 3], ['glacial', 6]), mix('urso-neve', ['glacial', 5], ['vulto', 3]), mix(['urso-neve', 2], ['cervo-neve', 2], ['glacial', 3]), mix(['estaca', 2], ['vulto', 4], 'alferes', [L, 2]), mix('mestre-mangual')],
+  // A corte: todo mundo que já se ajoelhou.
+  [mix('alferes', [G, 5], [L, 3]), mix('breu', ['lenhador', 4], ['mancha', 4]), mix('druida', 'andarilho', 'urso-neve', [L, 4]), mix(['vulto', 6], ['breu', 2]), mix('alferes', [B, 3], ['guarda', 3], [L, 2])],
+  // O topo: de tudo.
+  [mix([B, 2], ['guarda', 4], [L, 3]), mix('druida', ['andarilho', 2], ['cervo-neve', 3]), mix('mareante', ['atlante', 5], ['encharcado', 3]), mix(['breu', 2], 'estaca', ['vulto', 5]), mix('gigante', 'alferes', B, [L, 4]), mix('mestre-montante')],
 ];
 export const floorLayout = (n: number): Layout => ({
   id: FLOORS[n - 1]!.id, origin: { x: 860 + 150 * ((n - 1) % 4), z: 170 * Math.floor((n - 1) / 4) }, path: [[0, R + 5.6, 1.1], [0, R + 2, 1.1]], leash: 1.35, gate: 1.9, arena: [0, 0, R], ambush: { at: [0, 0], wake: 0, foes: [] },
-  waves: WAVES[n - 1]!, more: { boss: FLOORS[n - 1]!.guard, climb: n < FLOORS.length, tier: { life: 1 + 0.2 * (n - 1), harm: 1 + 0.12 * (n - 1), gain: 1 + 0.3 * (n - 1), nerve: 1 + 0.08 * (n - 1) } },
+  waves: WAVES[n - 1]!, more: { boss: FLOORS[n - 1]!.guard, climb: n < FLOORS.length, tier: { life: 1.4 + 0.3 * (n - 1), harm: 1.75 + 0.2 * (n - 1), gain: 1 + 0.3 * (n - 1), nerve: 1.1 + 0.08 * (n - 1), bold: n < 4 ? 1 : 2 } },
 });
 
 // ------------------------------------------------------------------------------------------------------------- as paletas

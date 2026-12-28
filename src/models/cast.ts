@@ -3,9 +3,12 @@ import { type AnimationClip, type Object3D, type PointLight, Vector3 } from 'thr
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { AsciiMaterialDef } from 'glifo3d';
 import { FALLEN_MATERIALS, type FallenKind, fallenMoves, type FallenMoves, fallenOutfit, fallenWeapon, SIZES } from './fallen';
+import { masterMoves, type MasterMoves, masterOutfit, masterWeapon } from './duelists';
+import type { MasterKind } from '../game/duelists';
+import { FOES } from '../game/foes';
 import { guardCarry, GUARD_MATERIALS, guardOutfit, guardWeapon } from './guardians';
 import { lantern, type Lantern, LANTERN_MATERIALS } from './lantern';
-import { arm, choreographer, type Stance, type Tow, tow } from './moves';
+import { arm, armLeft, choreographer, type Stance, type Tow, tow } from './moves';
 import { REAPER, wearReaper } from './reaper';
 import { type Scythe, scythe, SCYTHE_MATERIALS, SCYTHE_TOW, type ScytheMoves, scytheMoves } from './scythe';
 import { dressNoble, NOBLE } from './noble/noble';
@@ -81,6 +84,15 @@ export function guardian(model: Model, id: string, size: number, color: string):
   const { root, idle, fist } = base(model), moves = valkyrieMoves(root, idle, fist, guardCarry(id)), dressed = dress(root, guardOutfit(id)), weapon = guardWeapon(id, color);
   arm(root, weapon.object);
   root.scale.setScalar(GIANT * size);
+  return { root, dressed, moves, weapon };
+}
+
+/** Um mestre de arma da torre, do tamanho do herói. As cores são as de `masterPaint(kind)`: quem o mostra pinta os materiais antes. */
+export function master(model: Model, kind: MasterKind, color: string): Actor<MasterMoves> & { weapon: Weapon } {
+  const { root, idle, fist } = base(model), moves = masterMoves(kind, root, idle, fist), dressed = dress(root, masterOutfit(kind)), weapon = masterWeapon(kind, color);
+  arm(root, weapon.object);
+  if (weapon.second) armLeft(root, weapon.second);
+  root.scale.multiplyScalar(FOES[kind].tall / 2.05);
   return { root, dressed, moves, weapon };
 }
 

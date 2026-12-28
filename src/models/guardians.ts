@@ -26,63 +26,63 @@ export const GUARD_MATERIALS: Record<string, AsciiMaterialDef> = SLOTS;
 
 type V2 = readonly [number, number];
 const up = new Vector3(0, 1, 0), out = new Vector3(0, 0, 1), H = 'DEF-head', CHEST = 'DEF-spine003', HIPS = 'DEF-hips';
-const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
-const bare = (g: BufferGeometry) => (g.index ? g.toNonIndexed() : g).deleteAttribute('uv') as BufferGeometry;
-const tube = (top: number, low: number, h: number, sides = 14, open = false) => new CylinderGeometry(top, low, h, sides, 1, open).deleteAttribute('uv') as BufferGeometry;
-const torus = (r: number, thick: number, sides = 22) => new TorusGeometry(r, thick, 5, sides).deleteAttribute('uv') as BufferGeometry;
-const lathe = (points: readonly V2[], sides = 16) => new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), sides).deleteAttribute('uv') as BufferGeometry;
-const gem = (x: number, y: number, z: number, r: number, tall = 1.5) => (new OctahedronGeometry(r, 0).deleteAttribute('uv') as BufferGeometry).scale(1, tall, 0.8).translate(x, y, z);
+export const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
+export const bare = (g: BufferGeometry) => (g.index ? g.toNonIndexed() : g).deleteAttribute('uv') as BufferGeometry;
+export const tube = (top: number, low: number, h: number, sides = 14, open = false) => new CylinderGeometry(top, low, h, sides, 1, open).deleteAttribute('uv') as BufferGeometry;
+export const torus = (r: number, thick: number, sides = 22) => new TorusGeometry(r, thick, 5, sides).deleteAttribute('uv') as BufferGeometry;
+export const lathe = (points: readonly V2[], sides = 16) => new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), sides).deleteAttribute('uv') as BufferGeometry;
+export const gem = (x: number, y: number, z: number, r: number, tall = 1.5) => (new OctahedronGeometry(r, 0).deleteAttribute('uv') as BufferGeometry).scale(1, tall, 0.8).translate(x, y, z);
 /** Chapa recortada, em pé no plano XY. */
-const plate = (points: readonly V2[], deep: number) => { const g = new ExtrudeGeometry(new Shape(points.map(([x, y]) => new Vector2(x, y))), { depth: deep, bevelEnabled: false }).deleteAttribute('uv').translate(0, 0, -deep / 2) as BufferGeometry; g.clearGroups(); return g; };
-const both = (sew: (s: 1 | -1, side: 'L' | 'R') => void) => { sew(1, 'L'); sew(-1, 'R'); };
+export const plate = (points: readonly V2[], deep: number) => { const g = new ExtrudeGeometry(new Shape(points.map(([x, y]) => new Vector2(x, y))), { depth: deep, bevelEnabled: false }).deleteAttribute('uv').translate(0, 0, -deep / 2) as BufferGeometry; g.clearGroups(); return g; };
+export const both = (sew: (s: 1 | -1, side: 'L' | 'R') => void) => { sew(1, 'L'); sew(-1, 'R'); };
 
 // --------------------------------------------------------------------------------------------------------- peças de roupa
 
 /** Vestes compridas com barra e cinto. `long`: 1 chega ao joelho, 2 ao pé. */
-function robe(t: Tailor, long: number, { gap = 0.1, flare = 0.9, belt = true } = {}): void {
+export function robe(t: Tailor, long: number, { gap = 0.1, flare = 0.9, belt = true } = {}): void {
   t.skirt('guarda-pano', 0.03, long, { lift: -0.004, gap, flare });
   t.skirt('guarda-barra', long, long + 0.09, { lift: 0, gap, flare });
   if (belt) t.band({ material: 'guarda-friso', center: v(0, 1.03, 0), normal: up, width: 0.05, lift: 0.024, reach: 0.34 });
 }
-const collar = (t: Tailor, material: string, low: number, high: number, y = 1.46, h = 0.15) => t.rigid(CHEST, material, tube(low, high, h, 16, true).translate(0, y, -0.012));
-function hood(t: Tailor, material = 'guarda-pano', r = 0.138): void {
+export const collar = (t: Tailor, material: string, low: number, high: number, y = 1.46, h = 0.15) => t.rigid(CHEST, material, tube(low, high, h, 16, true).translate(0, y, -0.012));
+export function hood(t: Tailor, material = 'guarda-pano', r = 0.138): void {
   t.rigid(H, material, dome(0, 1.7, -0.026, r, [0.96, 1.16, 1.04], 0.56), ball(0, 1.63, -0.075, r * 0.88, 0.14, 0.08));
   collar(t, material, 0.105, 0.21);
 }
 /** Manga larga: um cone do cotovelo ao pulso. */
-const sleeves = (t: Tailor, wide: number, material = 'guarda-pano') => both((s, side) => {
+export const sleeves = (t: Tailor, wide: number, material = 'guarda-pano') => both((s, side) => {
   const a = t.joint(`DEF-forearm${side}`), b = t.joint(`DEF-hand${side}`), long = a.distanceTo(b) * 1.02;
   t.rigid(`DEF-forearm${side}`, material, tube(wide, 0.062, long, 14, true).rotateZ(-s * Math.PI / 2).translate((a.x + b.x) / 2, a.y - wide * 0.3, a.z));
   t.rigid(`DEF-forearm${side}`, 'guarda-barra', torus(wide, 0.013, 18).rotateY(Math.PI / 2).translate(b.x - s * 0.004, a.y - wide * 0.3, a.z));
 });
-const pauldrons = (t: Tailor, r: number, away = 0.035, size: readonly [number, number, number] = [1, 1, 1]) => both((s, side) => {
+export const pauldrons = (t: Tailor, r: number, away = 0.035, size: readonly [number, number, number] = [1, 1, 1]) => both((s, side) => {
   const at = t.joint(`DEF-upper_arm${side}`), bone = `DEF-upper_arm${side}`;
   t.rigid(bone, 'guarda-placa', dome(at.x + s * away, at.y - 0.006, at.z, r, size));
   t.rigid(bone, 'guarda-friso', rim(at.x + s * away, at.y - 0.006, at.z, r, size));
 });
-const greaves = (t: Tailor) => both((_s, side) => {
+export const greaves = (t: Tailor) => both((_s, side) => {
   const shin = t.joint(`DEF-shin${side}`), foot = t.joint(`DEF-foot${side}`);
   t.rigid(`DEF-shin${side}`, 'guarda-placa', ball(shin.x, shin.y + 0.01, shin.z + 0.046, 0.058, 0.062, 0.04));
   t.band({ material: 'guarda-friso', center: shin.clone().lerp(foot, 0.86), normal: up, width: 0.026, lift: 0.016, reach: 0.13 });
 });
-const bracers = (t: Tailor) => both((_s, side) => {
+export const bracers = (t: Tailor) => both((_s, side) => {
   const a = t.joint(`DEF-forearm${side}`), b = t.joint(`DEF-hand${side}`), along = b.clone().sub(a).normalize();
   for (const k of [0.3, 0.92]) t.band({ material: 'guarda-friso', center: a.clone().lerp(b, k), normal: along, width: 0.028, lift: 0.018, reach: 0.14 });
 });
-const eyes = (t: Tailor, y = 1.7, z = 0.118, w = 0.05, h = 0.034) => t.rigid(H, 'guarda-olho', box(-0.045, y, z, w, h, 0.024), box(0.045, y, z, w, h, 0.024));
+export const eyes = (t: Tailor, y = 1.7, z = 0.118, w = 0.05, h = 0.034) => t.rigid(H, 'guarda-olho', box(-0.045, y, z, w, h, 0.024), box(0.045, y, z, w, h, 0.024));
 
 // ------------------------------------------------------------------------------------------------------------ quem é quem
 
-interface Body { /** Quanto o corpo é largo. */ bulk: number; wear: (t: Tailor) => void; /** O que cobre o tronco e os braços. */ chest?: string; arms?: string; cape?: Outfit['cape']; plume?: Outfit['plume']; paint: Readonly<Record<keyof typeof SLOTS, string>>; /** Luz própria do pano e do cabelo, para a cor não sumir no escuro. */ glow?: number; carry?: Stance; weapon: () => Forged }
+export interface Body { /** Quanto o corpo é largo. */ bulk: number; wear: (t: Tailor) => void; /** O que cobre o tronco e os braços. */ chest?: string; arms?: string; cape?: Outfit['cape']; plume?: Outfit['plume']; paint: Readonly<Record<keyof typeof SLOTS, string>>; /** Luz própria do pano e do cabelo, para a cor não sumir no escuro. */ glow?: number; carry?: Stance; weapon: () => Forged }
 interface Forged { body: BufferGeometry[]; edge: BufferGeometry[]; /** Do pé ao alto, e o raio em cada ponta. */ shaft: readonly [low: number, high: number, top: number, foot: number]; rings?: readonly V2[]; heel: V2; tip: V2 }
 
 const ring = (y: number, r: number, h: number) => bare(new CylinderGeometry(r, r, h, 9).translate(0, y, 0));
 const curve = (...xy: readonly V2[]) => xy.map(([x, y]) => new Vector2(x, y));
-const hair = (length: number, thick: number, wide = 1.2): NonNullable<Outfit['plume']> => ({
+export const hair = (length: number, thick: number, wide = 1.2): NonNullable<Outfit['plume']> => ({
   material: 'guarda-cabelo', wide, radius: (k) => thick * (0.72 + 0.5 * Math.sin(Math.PI * Math.min(1, k * 1.1)) - 0.55 * k ** 3),
   points: [0, 1, 2, 3, 4, 5, 6].map((i) => v(0, 1.69 - (i / 6) * length, -0.09 - 0.3 * Math.sqrt(i / 6))),
 });
-const cape = (length: number, width: number, ragged = 0, away = 0.08): NonNullable<Outfit['cape']> => ({ cloth: 'guarda-pano', trim: 'guarda-barra', length, width, away, ragged });
+export const cape = (length: number, width: number, ragged = 0, away = 0.08): NonNullable<Outfit['cape']> => ({ cloth: 'guarda-pano', trim: 'guarda-barra', length, width, away, ragged });
 
 const BODIES: Readonly<Record<string, Body>> = {
   // Barro cozido, um capuz fundo e um buraco de fechadura no lugar do rosto.
@@ -387,14 +387,15 @@ const BODIES: Readonly<Record<string, Body>> = {
 export const GUARD_IDS = Object.keys(BODIES);
 
 /** As cores de um guardião, prontas para `materials.retune`. */
-export function guardPaint(id: string): Record<string, AsciiMaterialDef> {
-  const { paint, glow = 0.08 } = BODIES[id]!;
+export const guardPaint = (id: string): Record<string, AsciiMaterialDef> => paintOf(BODIES[id]!);
+export function paintOf({ paint, glow = 0.08 }: Pick<Body, 'paint' | 'glow'>): Record<string, AsciiMaterialDef> {
   return Object.fromEntries(Object.entries(GUARD_MATERIALS).map(([k, def]) => [k, { ...def, color: paint[k as keyof typeof SLOTS], ...(/pano|cabelo/.test(k) && { glow }) }]));
 }
 export const guardCarry = (id: string): Stance | undefined => BODIES[id]!.carry;
 
-export function guardOutfit(id: string): Outfit {
-  const { bulk, wear, chest = 'guarda-malha', arms = 'guarda-malha', cape, plume } = BODIES[id]!, slim = Math.min(1, bulk);
+export const guardOutfit = (id: string): Outfit => outfitOf(BODIES[id]!);
+export function outfitOf({ bulk, wear, chest = 'guarda-malha', arms = 'guarda-malha', cape, plume }: Omit<Body, 'weapon'>): Outfit {
+  const slim = Math.min(1, bulk);
   return {
     materials: GUARD_MATERIALS, wear, ...(cape && { cape }), ...(plume && { plume }),
     garment(bone, x, y, z) {

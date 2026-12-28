@@ -80,6 +80,8 @@ export const SPOILS: Readonly<Record<FoeKind, Spoil>> = {
   breu: { coins: 18, sparks: 66, loot: 'placa', chance: 0.85, rare: ['insignia', 0.3] },
   apagador: { coins: 460, sparks: 1600, loot: 'pavio', chance: 1, count: 3, rare: ['insignia', 0.5] },
   lenhador: { coins: 8, sparks: 46, loot: 'farpa', chance: 0.42 },
+  'mestre-lanca': { coins: 90, sparks: 240, loot: 'selo', chance: 1 }, 'mestre-facas': { coins: 130, sparks: 340, loot: 'selo', chance: 1 }, 'mestre-arco': { coins: 170, sparks: 440, loot: 'selo', chance: 1 },
+  'mestre-mangual': { coins: 220, sparks: 560, loot: 'selo', chance: 1 }, 'mestre-montante': { coins: 300, sparks: 760, loot: 'selo', chance: 1, count: 2 },
   toco: { coins: 480, sparks: 2600, loot: 'miolo', chance: 1 },
   arvore: { coins: 6, sparks: 66, loot: 'casca', chance: 0.5 },
   andarilho: { coins: 16, sparks: 130, loot: 'casca', chance: 0.7, rare: ['semente', 0.1] },
