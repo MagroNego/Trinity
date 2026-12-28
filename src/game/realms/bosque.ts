@@ -1,6 +1,7 @@
 /** O Bosque das Folhas: uma região inteira de outono parado. O que há nela está em `src/world/bosque.ts`; aqui se monta o que se vê. */
 import { boat, cart, Crows, haystack, scarecrow, shrine } from '../../models/life';
 import { rainVillage, VILA_AIR } from './chuva';
+import { CIDADE_AIR, steamCity } from './cidade';
 import { DRY, FIELDS, FLOCKS, GRAVES, LEAVINGS, OLD_MILL, PASS, REFUGE, SOUTH, VILLAGE } from '../../world/bosque';
 import type { Model } from '../../models/cast';
 import { LAKE, pass } from './passo';
@@ -16,6 +17,7 @@ import { bareTree, brokenBridge, cisternHouse, mineMouth, skyRope, signpost, whe
 import { lamp } from '../../models/lamps';
 import { bush, flowers, grass, lilies, natureLayer, pebbles, reeds, rocks, tree } from '../../models/nature';
 import { BOSQUE, bosqueLand, FALL, TEMPLE } from '../../world/bosque';
+import { CITY } from '../../world/cidade';
 import { bare, column } from '../arena';
 import { createFall, FALL_LOOK, slopeWoods } from '../../demo/scene';
 import { snowfall, snowyPine } from '../../models/highland';
@@ -104,7 +106,7 @@ export function bosque(engine: AsciiEngine, model: Model): Realm {
   site.build(fence([[0, 0], [2.3, 0.3], [4.4, 0.1]]), 6.8, 0.2);
   site.build(fence([[0, 0], [2.2, -0.3], [4.1, 0]]), -3.2, -1.6);
   // Pontes: cada uma atravessada no riacho dela.
-  for (const b of bosqueLand.bridges) { const o = b.gap ? brokenBridge(b.length, b.width, b.gap) : bridge(b.length, b.width); o.position.set(b.x, 0, b.z); o.rotation.y = Math.atan2(-b.dz, b.dx); site.raw(o, { material: byName, layer: 'detail' }); }
+  for (const b of bosqueLand.bridges) { if (b.id === 'ponte-ferro') continue; const o = b.gap ? brokenBridge(b.length, b.width, b.gap) : bridge(b.length, b.width); o.position.set(b.x, 0, b.z); o.rotation.y = Math.atan2(-b.dz, b.dx); site.raw(o, { material: byName, layer: 'detail' }); }
   // Vaus: pedras baixas de uma margem à outra.
   for (const f of BOSQUE.fords) {
     const c = site.at(...f.at), s = bosqueLand.streams.near(c.x, c.z), all = Array.from({ length: 7 }, (_, i) => { const k = (i / 6 - 0.5) * 2 * (s.half - 0.1), side = 0.5 * (wild(i * 3) - 0.5); return { x: c.x + s.dz * k + s.dx * side, z: c.z - s.dx * k + s.dz * side, r: 0.24 + 0.12 * wild(i) }; });
@@ -140,6 +142,7 @@ export function bosque(engine: AsciiEngine, model: Model): Realm {
   site.build(skyRope(), -116, 110.6, FACING, 'detail');
   rainVillage(site, disc);
   const square = haven(site, model, (r, seed) => part(disc(r, seed), 'praca-ouro'));
+  const city = steamCity(site);
   southGate(site, disc);
   const cold = pass(site, disc, () => !!realm.place.freed?.('neve'));
   // Os túmulos da Vigília: lajes de pé, tortas, cada uma com a sua altura.
@@ -159,7 +162,8 @@ export function bosque(engine: AsciiEngine, model: Model): Realm {
   const gust = new Tiles(18, { count: 58, period: 17, steps: 30, glyphs: "*o~+", colors: ['#f0a848', '#d8683a', '#c04a3c', '#f2cc72'], size: [2.1, 3.5], turn: 0.9, glow: 1, tint: 0.25, plate: 0.2, full: 90 },
     (q, t) => { const rush = t + 0.05 * Math.sin(t * 9 + q(1) * 6), up = 0.35 + 2.6 * q(4) + 0.5 * Math.sin(t * 11 + q(5) * 6) * (0.4 + q(6)); return [q(2) - 0.5 + rush * 0.62, up * (1 - 0.35 * t), q(3) - 0.5 - rush * 0.34 + 0.03 * Math.sin(t * 13 + q(1) * 9), Math.min(1, t * 7, (1 - t) * 7)]; });
   // Na serra não há de onde caírem, e com o outono acabado só o vento ainda traz uma ou outra.
-  drop.share = gust.share = (at) => (1 - cold.near(at)) * (1 - 0.85 * free);
+  const town = site.at(CITY.at[0], CITY.at[1] + 14);
+  drop.share = gust.share = (at) => (1 - cold.near(at)) * (1 - 0.85 * free) * Math.min(1, Math.max(0.06, (Math.hypot(at.x - town.x, at.z - town.z) - 46) / 22));
   site.swarm(drop);
   site.swarm(gust);
   const realm = site.finish({
@@ -173,15 +177,19 @@ export function bosque(engine: AsciiEngine, model: Model): Realm {
   return {
     // Mais longe que num corredor: numa terra aberta é preciso ver em volta.
     ...realm, terrain, heard, zoom: [138, 146],
-    scenes: { vila: { at: site.at(VILLAGE.at[0] - 1.4, VILLAGE.at[1] + 3.4), up: 1.2, zoom: 100 }, passo: { at: site.at(PASS.hut[0] - 2.2, PASS.hut[1] + 2.6), up: 1.4, zoom: 118 }, refugio: { at: site.at(REFUGE.at[0] + 1.4, REFUGE.at[1] + 3.4), up: 1.6, zoom: 88 } },
+    scenes: { vila: { at: site.at(VILLAGE.at[0] - 1.4, VILLAGE.at[1] + 3.4), up: 1.2, zoom: 100 }, passo: { at: site.at(PASS.hut[0] - 2.2, PASS.hut[1] + 2.6), up: 1.4, zoom: 118 }, cidade: { at: site.at(CITY.at[0] - 3, CITY.at[1] + 5), up: 2.2, zoom: 74 }, refugio: { at: site.at(REFUGE.at[0] + 1.4, REFUGE.at[1] + 3.4), up: 1.6, zoom: 88 } },
     // Perto das saídas o tempo já é o do vizinho: a chuva começa antes da Vila.
     // O temporal inteiro cobre também a Várzea Alagada, a cinquenta metros da praça.
-    near: [{ at: bosqueLand.mark('vila'), r: 98, core: 62, most: 1, get air() { return clearing; }, place: 'vila' }, { at: bosqueLand.mark('refugio'), r: 46, core: 15, most: 1, air: REFUGIO_AIR, place: 'refugio' }, { at: bosqueLand.mark('passo'), r: 0, most: 1, get air() { return cold.air; }, place: 'passo', near: cold.near }],
+    near: [{ at: bosqueLand.mark('vila'), r: 98, core: 62, most: 1, get air() { return clearing; }, place: 'vila' }, { at: bosqueLand.mark('refugio'), r: 46, core: 15, most: 1, air: REFUGIO_AIR, place: 'refugio' }, { at: site.at(CITY.at[0], CITY.at[1] + 14), r: 82, core: 50, most: 1, air: CIDADE_AIR, place: 'cidade' }, { at: bosqueLand.mark('passo'), r: 0, most: 1, get air() { return cold.air; }, place: 'passo', near: cold.near }],
     // Perto do que é grande, o quadro abre: a cachoeira, o moinho, a boca da mina e a árvore.
-    views: [{ at: site.at(20.2, 3), r: 4.6, zoom: 84, up: 3.6, lift: 1.4 }, { at: site.at(mu, mv + 5), r: 6, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(OLD_MILL[0], OLD_MILL[1] + 5.4), r: 5, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(...VILLAGE.at), r: 9, zoom: 100, up: 0.8, lift: 0.2 }, { at: site.at(REFUGE.at[0] + 3, REFUGE.at[1] - 5.4), r: 4.6, zoom: 78, up: 3.4, lift: 1.2 }, { at: site.at(...REFUGE.at), r: 9.4, zoom: 112, up: 0.6, lift: 0.2 }, { at: site.at(...SOUTH.at), r: 7, zoom: 104, up: 0.8, lift: 0.3 }, { at: site.at(PASS.stairs[0], PASS.stairs[1] + 2.4), r: 5, zoom: 84, up: 3, lift: 1.6 }, { at: site.at(...PASS.lake), r: 8, zoom: 98, up: 0.8, lift: 0.2 }, { at: site.at(99, 64), r: 4.2, zoom: 112, up: 1.6, lift: 0.4 }, { at: site.at(-116, 112.6), r: 5, zoom: 88, up: 3.4, lift: 1.2 }, { at: site.at(12, 188.4), r: 4.4, zoom: 112, up: 1.2, lift: 0.3 }, { at: site.at(tu, tv + 0.6), r: 6.4, zoom: 88, up: 2.6, lift: 0.8 }],
+    views: [
+      { at: site.at(CITY.at[0] + 1, CITY.at[1] - 5.6), r: 3.4, zoom: 50, up: 9.5, lift: 6.5 },       { at: site.at(CITY.at[0], CITY.at[1]), r: 11, zoom: 62, up: 6.4, lift: 3.4 }, { at: site.at(CITY.at[0] - 27, CITY.at[1]), r: 16, zoom: 76, up: 4.4, lift: 2.2 }, { at: site.at(CITY.at[0] + 28, CITY.at[1]), r: 16, zoom: 74, up: 4.4, lift: 2.2 },
+      { at: site.at(CITY.at[0] - 25, CITY.at[1] + 26), r: 14, zoom: 88, up: 2.4, lift: 1.2 }, { at: site.at(CITY.at[0] + 25, CITY.at[1] + 26), r: 14, zoom: 88, up: 2.4, lift: 1.2 }, { at: site.at(CITY.at[0], CITY.at[1] + 24), r: 10, zoom: 72, up: 4.6, lift: 2 }, { at: site.at(CITY.at[0], CITY.at[1] + 38), r: 6, zoom: 84, up: 2, lift: 0.8 }, { at: site.at(CITY.at[0] - 16, CITY.at[1] + 48), r: 9, zoom: 92, up: 2.4, lift: 1 },
+      { at: site.at(20.2, 3), r: 4.6, zoom: 84, up: 3.6, lift: 1.4 }, { at: site.at(mu, mv + 5), r: 6, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(OLD_MILL[0], OLD_MILL[1] + 5.4), r: 5, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(...VILLAGE.at), r: 9, zoom: 100, up: 0.8, lift: 0.2 }, { at: site.at(REFUGE.at[0] + 3, REFUGE.at[1] - 5.4), r: 4.6, zoom: 78, up: 3.4, lift: 1.2 }, { at: site.at(...REFUGE.at), r: 9.4, zoom: 112, up: 0.6, lift: 0.2 }, { at: site.at(...SOUTH.at), r: 7, zoom: 104, up: 0.8, lift: 0.3 }, { at: site.at(PASS.stairs[0], PASS.stairs[1] + 2.4), r: 5, zoom: 84, up: 3, lift: 1.6 }, { at: site.at(...PASS.lake), r: 8, zoom: 98, up: 0.8, lift: 0.2 }, { at: site.at(99, 64), r: 4.2, zoom: 112, up: 1.6, lift: 0.4 }, { at: site.at(-116, 112.6), r: 5, zoom: 88, up: 3.4, lift: 1.2 }, { at: site.at(12, 188.4), r: 4.4, zoom: 112, up: 1.2, lift: 0.3 }, { at: site.at(tu, tv + 0.6), r: 6.4, zoom: 88, up: 2.6, lift: 0.8 }],
     update(time, dt, hero) {
       realm.update(time, dt, hero);
       square(time, dt, hero);
+      city(time, dt, hero);
       cold.update(time, dt, hero);
       for (const f of flocks) if (f.update(time, dt, hero)) heard.push('corvo');
       const { target } = engine.camera;

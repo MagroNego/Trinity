@@ -215,7 +215,7 @@ async function start(): Promise<Game> {
     skin.look = LOOKS[to];
     document.documentElement.style.setProperty('--lugar', `rgb(${skin.look.accent.map((v) => Math.round(v * 255)).join(' ')})`);
     sound.region(to);
-    if (to !== 'refugio' && settings.reached !== to) { settings.reached = to; save(settings); }
+    if (to !== 'refugio' && to !== 'cidade' && settings.reached !== to) { settings.reached = to; save(settings); }
     if (!met.has(to)) { met.add(to); if (!quiet) cinema.chapter(cardOf(to)); }
     explorer.arrived(to);
     if (to === 'passo' && !journey.gifts.includes('neve')) after(4.6, () => explorer.say('passo'));

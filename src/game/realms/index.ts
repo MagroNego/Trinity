@@ -19,15 +19,16 @@ import { bosque } from './bosque';
 import { type Air, moonGate, type Realm, REALM_MATERIALS } from './common';
 import { escada, type Stairs } from './escada';
 import { masmorra } from './masmorra';
+import { CITY_DEFS } from './cidade';
 import { HAVEN_DEFS } from './refugio';
 import { sala } from './salas';
 import { torre } from './torre';
 import type { Region } from '../../world/bosque';
 
 export type Chapter = 'bosque' | 'vila' | 'passo' | 'lua';
-export type RealmId = Chapter | 'refugio' | FloorId;
+export type RealmId = Chapter | 'refugio' | 'cidade' | FloorId;
 /** As partes da terra: não se carregam, só se anda até elas. Todas são o mesmo lugar montado, o do Bosque. */
-export const REGIONS = ['bosque', 'vila', 'passo', 'refugio'] as const satisfies readonly Region[];
+export const REGIONS = ['bosque', 'vila', 'passo', 'refugio', 'cidade'] as const satisfies readonly Region[];
 export const isRegion = (id: string): id is Region => (REGIONS as readonly string[]).includes(id);
 /** Os capítulos, na ordem da história. */
 export const REALMS: readonly { id: Chapter; numeral: string; name: string; line: string }[] = [
@@ -39,13 +40,16 @@ export const REALMS: readonly { id: Chapter; numeral: string; name: string; line
 
 /** Onde ninguém luta: as lojas, a igreja e a porta da torre. */
 export const HAVEN = { id: 'refugio', name: 'Refúgio da Vigília', line: 'Aqui mora quem largou a lanterna.' } as const;
+/** Fora do caminho da torre: aqui a família ainda está viva, e o dom também. */
+export const STEAM_CITY = { id: 'cidade', name: 'Cidade do Vapor', line: 'Uma família ferve a água da cidade inteira com a mão.' } as const;
 /** O que vem escrito no cartão de entrada de um lugar. */
 /** O nome vem de fora (endereço da página, linha de comando): só passa se o lugar existir. */
-export const isRealm = (id: string): id is RealmId => id === 'refugio' || REALMS.some((r) => r.id === id) || FLOORS.some((f) => f.id === id);
+export const isRealm = (id: string): id is RealmId => id === 'refugio' || id === 'cidade' || REALMS.some((r) => r.id === id) || FLOORS.some((f) => f.id === id);
 
 export function cardOf(id: RealmId): { over: string; name: string; line: string } {
   const r = REALMS.find((c) => c.id === id), f = FLOORS[floorOf(id) - 1];
   if (f) return { over: `Andar ${f.numeral}`, name: f.name, line: f.line };
+  if (id === 'cidade') return { over: '', name: STEAM_CITY.name, line: STEAM_CITY.line };
   return r ? { over: `Capítulo ${r.numeral}`, name: r.name, line: r.line } : { over: '', name: HAVEN.name, line: HAVEN.line };
 }
 
@@ -79,7 +83,7 @@ export interface Worlds {
 
 /** `home` são os objetos da cena de origem: o quintal, a trilha e a arena da lua. */
 export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 'sky' | 'fill'> & { model: Model }, home: readonly Object3D[]): Worlds {
-  for (const [name, def] of Object.entries({ ...REALM_MATERIALS, ...HAVEN_DEFS, ...ROOM_MATERIALS, ...COUNTRY_MATERIALS, ...CISTERN_MATERIALS, ...DEPTH_MATERIALS, ...ORCHARD_MATERIALS, ...LIFE_MATERIALS, ...TOWER_MATERIALS })) engine.materials.define(name, def);
+  for (const [name, def] of Object.entries({ ...REALM_MATERIALS, ...HAVEN_DEFS, ...CITY_DEFS, ...ROOM_MATERIALS, ...COUNTRY_MATERIALS, ...CISTERN_MATERIALS, ...DEPTH_MATERIALS, ...ORCHARD_MATERIALS, ...LIFE_MATERIALS, ...TOWER_MATERIALS })) engine.materials.define(name, def);
   // A chefe não deixa passagem: a da arena da lua existe só para o tipo, longe de tudo.
   const none = moonGate(engine, { x: -300, z: -300 });
   none.object.visible = none.glow.visible = false;

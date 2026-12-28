@@ -28,7 +28,7 @@ export const LAMP_MATERIALS: Record<string, AsciiMaterialDef> = {
 
 const nameOf = (mesh: Mesh) => (mesh.material as MeshBasicMaterial).name;
 /** Fogo e vidro aceso não fazem sombra: a luz está dentro deles. */
-const GLOWING = new Set(['vidro-quente', 'vidro-frio', 'chama', 'brasa', 'cristal', 'magia']);
+const GLOWING = new Set(['vidro-quente', 'vidro-gas', 'vidro-frio', 'chama', 'brasa', 'cristal', 'magia']);
 export const castsShadow = (mesh: Mesh) => !GLOWING.has(nameOf(mesh)) && !mesh.userData.open;
 
 export interface LightSource {
