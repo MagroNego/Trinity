@@ -99,6 +99,8 @@ export class Cistern extends Delved<CisternZone> {
   tier(x: number, z: number): Tier | null { return this.below({ x, z }) ? DEEP_TIER : null; }
   /** Quem está aqui passou pelo ralo? */
   below({ x, z }: Point): boolean { return this.deep(Math.floor(x - this.def.origin.x), Math.floor(z - this.def.origin.z)); }
+  /** Está na parte de baixo, contando a nascente? É o que só se vê de lá. */
+  under({ x, z }: Point): boolean { const [i, j] = this.grid({ x, z }), a = Math.floor(i), b = Math.floor(j); return this.deep(a, b) || this.wetAt(a, b) === 'bacia'; }
   override open(i: number, j: number): boolean {
     if (!super.open(i, j)) return false;
     const wet = this.wetAt(i, j);

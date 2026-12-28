@@ -40,6 +40,8 @@ export function cisternaRealm(engine: AsciiEngine, opened: (id: string) => boole
     ...realm, zoom: [124, 124],
     // Na beira do tanque e junto das rodas, o quadro abre para o salão todo.
     views: [{ at: site.at(...uv([13, 24])), r: 11, zoom: 100, up: 0.6, lift: 0 }, { at: site.at(...uv([12, 5])), r: 7, zoom: 108, up: 0.6, lift: 0 }, { at: site.at(...uv([-41, 43])), r: 17, zoom: 88, up: 0.4, lift: 0 }],
+    // De cima não se vê a casa dos atlantes, nem quem mora nela; e de lá não se vê o salão.
+    shows: (x, z) => (cisterna.under({ x, z }) ? below : works.object).visible,
     // Ao entrar, a água está cheia de novo.
     enter() { cisterna.reset(cisterna.gate, [...cisterna.broken]); },
     update(time, dt, hero) {

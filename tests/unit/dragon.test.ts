@@ -7,7 +7,8 @@ import { beastOf } from '../../src/models/beasts';
 import { sculpt } from '../../src/models/dragon';
 import { LAYOUT } from '../../src/game/realms/bosque';
 import { layPlace } from '../../src/game/realms/common';
-import { blowOf, DRAGON_BLOWS, Fight, type Foe, FOES, type GameEvent, type Orders } from '../../src/game/rules';
+import { blowOf, DRAGON_BLOWS, Fight, type Foe, FOES, type GameEvent, type Orders, PARRY } from '../../src/game/rules';
+import { FIRM, POSTURE } from '../../src/game/skills';
 import { bosqueLand as land } from '../../src/world/bosque';
 import { mina } from '../../src/world/mina';
 
@@ -55,6 +56,38 @@ describe('os cristais', () => {
     f['wound'](dragon, 500, 0, true, false);
     expect(dragon.state).toBe('anda');
     for (const skill of ['preamar', 'vazante'] as const) { Object.assign(f.hero, { act: null, moon: 100 }); stand(0, 2.6); run(0.9, () => { expect(['ar', 'derrubado', 'ferido']).not.toContain(dragon.state); }, { ...STILL, skill, look: { x: 0, z: -1 } }); }
+  });
+  it('aberto pelo último cristal, ninguém o ergue nem o derruba, e o tempo aberto não recomeça: ele se levanta, firma os pés e responde', () => {
+    shed();
+    expect([dragon.state, dragon.open]).toEqual(['aparado', G.open]);
+    dragon.rest = 0;
+    let open = 0, firm = false, answer = -1;
+    for (let t = 0; t < G.open + 3; t += STEP) {
+      stand(dragon.heading, 3);
+      const skill = Math.floor(t * 60) % 40 === 0 ? (Math.floor(t * 60) % 80 ? 'preamar' : 'vazante') : undefined;
+      if (skill) { Object.assign(f.hero, { act: null, moon: 100 }); for (const m of ['preamar', 'vazante'] as const) f.hero.moves[m] = 0; }
+      f.update(STEP, { ...STILL, ...(skill && { skill }), look: { x: dragon.x - f.hero.x, z: dragon.z - f.hero.z } });
+      expect(['ar', 'derrubado']).not.toContain(dragon.state);
+      if (dragon.state === 'aparado') open += STEP;
+      if (f.events.some((e) => e.type === 'firmou')) { firm = true; answer = t; }
+      if (dragon.state === 'golpe' && answer >= 0) { answer = t - answer; break; }
+    }
+    expect(firm).toBe(true);
+    expect(open).toBeLessThan(G.open * 1.6); // com as pausas de cada acerto
+    expect(answer).toBeLessThan(1.6);
+  });
+  it('de pés firmes a guarda não quebra, um cristal a mais não o para, e cada quebra custa mais que a anterior', () => {
+    const cost = () => f.holds(dragon), first = cost();
+    dragon.gems = dragon.gems.map(() => 0);
+    f['bruise'](dragon, 1e4);
+    expect([dragon.state, dragon.open]).toEqual(['aparado', POSTURE.open]);
+    expect(cost()).toBeCloseTo(first * (1 + FIRM.more));
+    Object.assign(dragon, { state: 'anda', open: PARRY.daze, firm: 2, gems: dragon.gems.map(() => 50) });
+    f['bruise'](dragon, 1e4);
+    f['crackGem'](dragon, 0, Infinity);
+    expect([dragon.state, dragon.posture, dragon.gems[0]]).toEqual(['anda', 0, 0]);
+    dragon.breaks = 99;
+    expect(cost()).toBeCloseTo(first * FIRM.most);
   });
   it('de cabeça na parede, um cristal se parte sozinho', () => {
     const wall = { ...f.place.land!, stand: (to: { x: number; z: number }, r: number) => ({ x: r > 1 ? Math.min(to.x, home.x + 2) : to.x, z: to.z }) };

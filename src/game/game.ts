@@ -368,6 +368,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       }
       case 'cacado': effects.ring('lua', e.target.x, e.target.z, 1.7, 0.35); effects.burst('corte', e.target.x, 1.2, e.target.z); break;
       case 'quebrou': effects.ink.ring(e.target.x, e.target.z, 1.9, 0.45, 8); effects.ring('lua', e.target.x, e.target.z, 2.3, 0.4); effects.burst('faisca', e.target.x, 1.4, e.target.z, 0, 1.4); effects.flash('#ffe9c4', e.target.x, 1.8, e.target.z, 18, 0.35); effects.shake = Math.max(effects.shake, 0.11); break;
+      case 'firmou': { const b = bodyOf(e.foe); if (b) b.flash = 1; effects.ring('gelo', e.foe.x, e.foe.z, FOES[e.foe.kind].radius + 2.6, 0.5); effects.burst('poeira', e.foe.x, 0, e.foe.z, 0, 2); effects.flash('#ffd9a0', e.foe.x, 2, e.foe.z, 16, 0.35); effects.shake = Math.max(effects.shake, 0.12); break; }
       case 'afiou': { const w = hero.weapon; w.object.localToWorld(at.copy(w.crown)); effects.spark('firme', at.x, at.y, at.z, 0, 1.6); effects.flash('#ffdf9a', at.x, at.y - demo.ground.y, at.z, 9, 0.3); break; }
       case 'interrompeu': effects.burst('faisca', e.foe.x, 1.35, e.foe.z, 0, 1.1); effects.flash('#ffe9c4', e.foe.x, 1.5, e.foe.z, 14, 0.25); break;
       case 'segurou': effects.burst('faisca', h.x + Math.sin(h.heading) * 0.6, 1.2, h.z + Math.cos(h.heading) * 0.6, h.heading, 0.9); effects.shake = Math.max(effects.shake, 0.07); break;
@@ -634,7 +635,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     for (const b of everyone()) {
       const { foe: f, root, puppet, actor, beast } = b;
       if (f && !fight.foes.includes(f)) b.foe = null;
-      root.visible = !!b.foe;
+      root.visible = !!b.foe && (worlds.now.shows?.(f!.x, f!.z) ?? true);
       if (!f || !b.foe) continue;
       b.flash = Math.max(0, b.flash - dt / 0.13);
       const rise = f.state === 'nasce' ? Math.min(1, f.t / 0.75) : 1, late = FOES[f.kind].swims ? 2.5 : 0.55, gone = f.state === 'morto' ? Math.max(0, f.t - late) / 0.9 : 0;

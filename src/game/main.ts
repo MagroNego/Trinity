@@ -378,9 +378,19 @@ async function start(): Promise<Game> {
   input.onStep = (s) => { if (box.open) box.step(s); else if (map.open) map.key(s === 'sim' ? 'confirma' : s === 'volta' || s === 'pausa' ? 'volta' : s); else step(s); };
   /** Numa masmorra o mapa é o da terra de fora, com ele na porta por onde entrou. Na torre, com ele no Refúgio; na arena da lua, na escadaria. */
   const whereOnMap = () => { const h = fight.hero, { land } = fight.place; return land instanceof Land ? { land, at: h } : { land: bosqueLand, at: { heading: 0, ...(game.worlds.id === 'bosque' ? journey.spot ?? bosqueLand.mark('lago') : bosqueLand.mark(floorOf(game.worlds.id) ? 'refugio' : 'escadaria')) } }; };
+  /**
+   * Uma tela por vez: com o mapa ou um destes painéis na frente, a tecla de outro troca de tela, em vez de abrir por cima. Com dois abertos, o que se
+   * via não era o que recebia as teclas, e o jogo parecia travado. Falso quando agora não se abre nada: numa conversa, numa loja, na pausa.
+   */
+  const PANELS: ReadonlySet<string> = new Set(['equipamento', 'diario', 'lanterna']);
+  const turnTo = (): boolean => {
+    if (!playing || climbing || cinema.busy || box.open || meeting || (menu.now && !PANELS.has(menu.now))) return false;
+    if (map.open) shutMap(); else if (menu.now) closeMenu();
+    return true;
+  };
   input.onMap = () => {
     if (map.open) return shutMap();
-    if (!playing || climbing || cinema.busy || menu.now) return;
+    if (!turnTo()) return;
     const here = whereOnMap();
     input.release();
     input.menu = true;
@@ -389,9 +399,9 @@ async function start(): Promise<Game> {
     map.show(here.land, here.at);
   };
   // A mesma tecla abre e fecha.
-  input.onBag = () => { if (menu.now === 'equipamento') return closeMenu(); if (!playing || climbing || cinema.busy || menu.now) return; input.menu = true; input.release(); menu.open('equipamento'); };
-  input.onDiary = () => { if (menu.now === 'diario') return closeMenu(); if (!playing || climbing || cinema.busy || menu.now) return; input.menu = true; input.release(); sound.play('folha', 0.8); menu.open('diario'); };
-  input.onLantern = () => { if (menu.now === 'lanterna') return closeMenu(); if (!playing || climbing || cinema.busy || menu.now) return; input.menu = true; input.release(); menu.open('lanterna'); };
+  input.onBag = () => { if (menu.now === 'equipamento') return closeMenu(); if (!turnTo()) return; input.menu = true; input.release(); menu.open('equipamento'); };
+  input.onDiary = () => { if (menu.now === 'diario') return closeMenu(); if (!turnTo()) return; input.menu = true; input.release(); sound.play('folha', 0.8); menu.open('diario'); };
+  input.onLantern = () => { if (menu.now === 'lanterna') return closeMenu(); if (!turnTo()) return; input.menu = true; input.release(); menu.open('lanterna'); };
   input.onZoom = (notches) => {
     settings.zoom = Math.min(ZOOM.near, Math.max(ZOOM.far, settings.zoom * ZOOM.step ** notches));
     if (Math.abs(settings.zoom - 1) < 0.035) settings.zoom = 1;

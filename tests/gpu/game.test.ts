@@ -597,6 +597,26 @@ describe('o mapa', () => {
     expect(errors).toEqual([]);
     await page.close();
   }, 60_000);
+  it('uma tela por vez: com o mapa aberto, a tecla do diário troca de tela, e nada fica preso por baixo', async () => {
+    const { page, errors } = await visit('index.html?capitulo=bosque', true, { coins: 0, sparks: 0, level: 5, seen: [], found: ['fogo:pouso-campo'], gifts: [] });
+    const now = () => page.evaluate(`import('/src/game/main.ts').then(({ game, screens: { map, menu } }) => { game.engine.render = () => {}; return [map.open, menu.now ?? '']; })`) as Promise<[boolean, string]>, key = async (code: string) => { await page.keyboard.press(code); await play(page, 0.4); return now(); };
+    await now();
+    await play(page, 1);
+    expect(await key('KeyM')).toEqual([true, '']);
+    expect(await key('KeyN')).toEqual([false, 'diario']);
+    expect(await key('KeyI')).toEqual([false, 'equipamento']);
+    expect(await key('KeyM')).toEqual([true, '']);
+    expect(await key('KeyL')).toEqual([false, 'lanterna']);
+    expect(await key('KeyL')).toEqual([false, '']);
+    // Livre outra vez: ele anda.
+    const at = () => page.evaluate(`import('/src/game/main.ts').then(({ game: { fight: { hero } } }) => hero.x)`) as Promise<number>, x = await at();
+    await page.keyboard.down('KeyD');
+    await play(page, 0.8);
+    await page.keyboard.up('KeyD');
+    expect(Math.abs(await at() - x)).toBeGreaterThan(0.8);
+    expect(errors).toEqual([]);
+    await page.close();
+  }, 60_000);
 });
 
 describe('a luta desenhada', () => {

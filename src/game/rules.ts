@@ -7,7 +7,7 @@ import { freshJourney, type Loot, type Might, might, SPOILS } from './journey';
 import type { Camp } from '../world/land';
 import { blowOf, BOND, DRAGON_BLOWS, EBB, FOES, isWolf, KEEPER_BLOWS, KEEPER_WAY, LEVIATHAN_BLOWS, SNARE, SONG, TIDE_CALL, TOUCH, type Touch } from './foes';
 import { type Art, ART_NAMES, artFor, ARTS, CHORD, idle } from './arts';
-import { BACK, BASIC, CRIT, EMBER, FELLED, FLASK, GUARD, HARSH, MOVES, MOVE_NAMES, type Move, POSTURE, REAPED, TIDE, YIELD, restedMoves } from './skills';
+import { BACK, BASIC, CRIT, EMBER, FELLED, FIRM, FLASK, GUARD, HARSH, MOVES, MOVE_NAMES, type Move, POSTURE, REAPED, TIDE, YIELD, restedMoves } from './skills';
 import type { Round } from '../world/land';
 import type { Tier } from '../world/land';
 import { type Door, type FoeKind, fromCenter, keepIn, keepNear, MOON, type Place, type Spot, toWall } from './place';
@@ -205,7 +205,7 @@ export type HeroAct =
   | { kind: 'despenca'; t: number }
   | { kind: 'caido'; t: number };
 export interface Hero extends Spot { x: number; z: number; heading: number; speed: number; life: number; moon: number; act: HeroAct | null; /** Ninguém o acerta por mais este tempo. */ safe: number; /** Por mais quanto tempo o frio prende o passo dele, e a brasa queima. */ chill: number; /** E por quanto tempo a raiz o segura. */ snare: number; /** Por quanto tempo o chute ainda lhe deixa a mão firme: mais crítico em tudo. */ keen: number; burn: number; /** Quanto falta para poder beber outro frasco. */ flask: number; dash: number; rest: Record<Spell, number>; /** Quanto falta para cada comando voltar. */ arts: Record<Art, number>; /** E cada uma das nove skills. */ moves: Record<Move, number>; /** Por quanto tempo a lâmina ainda fica acesa. */ lit: number; /** Para onde a mira aponta, em radianos; `null` sem mira. */ look: number | null; /** Quem ele acabou de aparar, e por quanto tempo ainda dá para revidar. */ opening: { target: Foe | Boss; left: number } | null }
-export interface Foe extends Spot { id: number; kind: FoeKind; x: number; z: number; heading: number; speed: number; life: number; /** A vida inteira dele. */ most: number; /** Qual dos golpes dele está saindo (veja `blowOf`), e onde cai o que cai no chão. */ blow: number; /** Vive na água, e está fora dela. */ dry?: boolean; spot: Spot | null; state: 'nasce' | 'vigia' | 'avisa' | 'retorna' | 'anda' | 'golpe' | 'ferido' | 'ar' | 'derrubado' | 'aparado' | 'morto'; /** Subiu na preamar, ou caiu na vazante, há pouco: por mais este tempo, sobe menos e levanta antes. */ weary: number; /** Quanto ele fica no chão, caído. */ down: number; /** O posto de quem é de um lugar de caça. */ post?: Post; t: number; rest: number; struck: boolean; push: { x: number; z: number }; side: number; /** Altura e velocidade, no ar. */ y: number; vy: number; /** Foi cravado: ao cair, fere em volta. */ slam: boolean; /** Segundos que a marca da lua ainda dura. */ mark: number; /** Cortes seguidos que levou, e por quanto tempo nada o interrompe. */ fed: number; hard: number; /** Quanto ele ainda segura a arma no alto antes de bater, e quantos metros a mais salta depois disso. */ feint: number; leap: number; /** Quanto da postura já se foi, e há quanto tempo ninguém bate nela. */ posture: number; calm: number; /** Segundos em que a marca da caçada ainda o enfraquece. */ hunt: number; /** Quanto a queda dele é lenta: 1 é a de sempre. */ drift: number; /** Por quanto tempo ele fica de guarda aberta. */ open: number; /** A árvore: o druida que a fortalece agora, ou zero. */ bond: number; /** Por quanto tempo o canto ainda o fortalece; no druida, quanto falta para cantar de novo. */ sung: number; /** Quanto aguenta ainda cada cristal do corpo dele; zero, partiu. */ gems: number[] }
+export interface Foe extends Spot { id: number; kind: FoeKind; x: number; z: number; heading: number; speed: number; life: number; /** A vida inteira dele. */ most: number; /** Qual dos golpes dele está saindo (veja `blowOf`), e onde cai o que cai no chão. */ blow: number; /** Vive na água, e está fora dela. */ dry?: boolean; spot: Spot | null; state: 'nasce' | 'vigia' | 'avisa' | 'retorna' | 'anda' | 'golpe' | 'ferido' | 'ar' | 'derrubado' | 'aparado' | 'morto'; /** Subiu na preamar, ou caiu na vazante, há pouco: por mais este tempo, sobe menos e levanta antes. */ weary: number; /** Quanto ele fica no chão, caído. */ down: number; /** Por mais quanto tempo ele está de pés firmes, e quantas vezes a guarda já se abriu: só conta em quem é grande. */ firm: number; breaks: number; /** O posto de quem é de um lugar de caça. */ post?: Post; t: number; rest: number; struck: boolean; push: { x: number; z: number }; side: number; /** Altura e velocidade, no ar. */ y: number; vy: number; /** Foi cravado: ao cair, fere em volta. */ slam: boolean; /** Segundos que a marca da lua ainda dura. */ mark: number; /** Cortes seguidos que levou, e por quanto tempo nada o interrompe. */ fed: number; hard: number; /** Quanto ele ainda segura a arma no alto antes de bater, e quantos metros a mais salta depois disso. */ feint: number; leap: number; /** Quanto da postura já se foi, e há quanto tempo ninguém bate nela. */ posture: number; calm: number; /** Segundos em que a marca da caçada ainda o enfraquece. */ hunt: number; /** Quanto a queda dele é lenta: 1 é a de sempre. */ drift: number; /** Por quanto tempo ele fica de guarda aberta. */ open: number; /** A árvore: o druida que a fortalece agora, ou zero. */ bond: number; /** Por quanto tempo o canto ainda o fortalece; no druida, quanto falta para cantar de novo. */ sung: number; /** Quanto aguenta ainda cada cristal do corpo dele; zero, partiu. */ gems: number[] }
 export interface Post extends Spot { readonly pack: string; readonly round: Round; /** Para onde ele olha enquanto espera. */ readonly look: number }
 /** Ainda não está na briga: espera no posto, volta para ele, ou acabou de se levantar nele. */
 export const calm = (f: Foe): boolean => f.state === 'vigia' || f.state === 'avisa' || f.state === 'retorna' || (f.state === 'nasce' && !!f.post);
@@ -246,6 +246,8 @@ export type GameEvent =
   /** O golpe caiu na água em volta dele, e não nele. */
   | { type: 'abafou'; foe: Foe }
   /** O chão rachou, caiu; e a arma de quem errou ficou presa nele. */
+  /** Um dos grandes se levantou da guarda aberta de pés firmes: por um tempo nada a quebra de novo. */
+  | { type: 'firmou'; foe: Foe }
   | { type: 'racha'; x: number; z: number } | { type: 'desaba'; x: number; z: number } | { type: 'prendeu'; foe: Foe }
   /** A corrida Lúmen acendeu. */
   | { type: 'lumen' }
@@ -313,6 +315,9 @@ const PATIENCE = 0.26;
 const QUEUE = 0.5;
 /** Pausa do mundo num acerto: é o peso do golpe. */
 const STOP = { light: 0.045, heavy: 0.1 } as const;
+
+/** Por quantos segundos este inimigo fica de pés firmes ao se levantar; zero em quem não é grande. */
+const steadfast = (kind: FoeKind): number => { const { chief, tough, tall } = FOES[kind]; return chief ? FIRM.chief : tough && tall >= 4 ? FIRM.big : 0; };
 
 /** A que altura vai quem salta, no meio do salto: só para quem desenha, porque as regras já o levam pelo chão. */
 export function aloft(f: Foe): number {
@@ -1013,7 +1018,7 @@ export class Fight {
       if (crossed(s.from)) {
         out();
         for (const t of ring(s.ahead, s.radius)) {
-          const light = isFoe(t) && (!FOES[t.kind].tough || t.state === 'aparado');
+          const light = isFoe(t) && !steadfast(t.kind) && (!FOES[t.kind].tough || t.state === 'aparado');
           this.bite(t, move, s.damage, s.posture * (light ? 1 : 1.5), toward(h, t), true);
           if (light && t.life > 0) { const again = isFoe(t) && t.weary > 0; this.launch(t); Object.assign(t, { vy: again ? s.up * 0.72 : s.up, drift: again ? 0.8 : s.drift, weary: s.weary }); t.push = { x: 0, z: 0 }; }
         }
@@ -1052,7 +1057,7 @@ export class Fight {
       if (crossed(s.from)) {
         out(1);
         for (const t of cone(s.span, Math.PI)) {
-          const light = isFoe(t) && t.y < 0.3 && (!FOES[t.kind].tough || t.state === 'aparado');
+          const light = isFoe(t) && !steadfast(t.kind) && t.y < 0.3 && (!FOES[t.kind].tough || t.state === 'aparado');
           this.bite(t, move, s.low, s.trip * (light ? 1 : 1.5), toward(h, t), true);
           if (light && t.life > 0) this.trip(t as Foe, s.down + this.might.fall, toward(h, t));
         }
@@ -1092,16 +1097,16 @@ export class Fight {
       if (t.hurt >= t.guard.poise && t.y <= 0) { t.hurt = 0; this.turnBoss(t, 'joelhos'); this.events.push({ type: 'joelhos' }); }
       return;
     }
-    if (t.life <= 0 || t.state === 'aparado' || t.open > PARRY.daze) return;
+    if (t.life <= 0 || t.state === 'aparado' || t.open > PARRY.daze || t.firm > 0) return;
     t.posture += hard;
     if (t.posture < this.holds(t)) return;
-    Object.assign(t, { posture: 0, open: POSTURE.open, hard: 0 });
+    Object.assign(t, { posture: 0, open: POSTURE.open, hard: 0, breaks: t.breaks + 1 });
     // No ar, ele abre a guarda quando cair; caído, quando se levantar.
     if (t.state !== 'ar' && t.state !== 'derrubado') this.shift(t, 'aparado');
     this.events.push({ type: 'quebrou', target: t });
   }
   /** Quanta postura este inimigo tem. */
-  holds(f: Foe): number { return POSTURE.hold[f.kind] * (1 + 0.12 * (this.nerve - 1)); }
+  holds(f: Foe): number { return POSTURE.hold[f.kind] * (1 + 0.12 * (this.nerve - 1)) * (steadfast(f.kind) ? Math.min(FIRM.most, 1 + FIRM.more * f.breaks) : 1); }
   /** Os tiros da marca andam, curvam para o alvo e param no primeiro que pegam. */
   private chase(dt: number): void {
     const s = MOVES.marca;
@@ -1304,14 +1309,18 @@ export class Fight {
     }
   }
 
-  /** Joga para cima. */
+  /** Tirado da guarda aberta, ele volta a ela só pelo que faltava: erguer ou derrubar de novo não recomeça a conta. */
+  private resume(f: Foe): void { if (f.state === 'aparado' && f.open > PARRY.daze) f.open = Math.max(PARRY.daze + 0.2, f.open - f.t); }
   /** Leva as pernas dele: cai, e fica no chão. */
   private trip(f: Foe, time: number, heading: number): void {
+    this.resume(f);
     Object.assign(f, { down: f.weary > 0 ? time * 0.5 : time, weary: MOVES.vazante.weary, hard: 0, feint: 0, leap: 0, push: { x: Math.sin(heading) * 2.4, z: Math.cos(heading) * 2.4 } });
     this.shift(f, 'derrubado');
     this.events.push({ type: 'derrubou', foe: f });
   }
+  /** Joga para cima. */
   private launch(f: Foe): void {
+    this.resume(f);
     Object.assign(f, { state: 'ar', t: 0, vy: AIR.up, y: Math.max(f.y, 0.02), slam: false, hard: 0 });
     f.push = { x: Math.sin(this.hero.heading) * 1.4, z: Math.cos(this.hero.heading) * 1.4 };
     this.events.push({ type: 'sobe', foe: f });
@@ -1453,7 +1462,9 @@ export class Fight {
     if ((t.gems[i] = Math.max(0, t.gems[i]! - damage)) > 0) return;
     const left = t.gems.filter((v) => v > 0).length, c = Math.cos(t.heading), s = Math.sin(t.heading);
     this.events.push({ type: 'cristal', foe: t, gem: i, left, x: t.x + side * c + front * s, y: up, z: t.z - side * s + front * c });
-    Object.assign(t, { posture: 0, open: left ? gems.daze : gems.open, blow: 0 });
+    // Já aberto, ou de pés firmes, o cristal se parte e ele aguenta. O último derruba sempre.
+    if (left && (t.firm > 0 || t.state === 'aparado')) return;
+    Object.assign(t, { posture: 0, open: left ? gems.daze : gems.open, blow: 0, breaks: t.breaks + 1 });
     this.shift(t, 'aparado');
   }
 
@@ -1652,7 +1663,7 @@ export class Fight {
   /** A vida inteira de um deles, nesta terra. */
   private full(kind: FoeKind, round = 1): number { return Math.round(FOES[kind].life * this.tier.life * round * (this.nine ? HARSH.life : 1)); }
   private spawn(kind: FoeKind, at: Spot): Foe {
-    const foe: Foe = { id: ++this.ids, kind, x: at.x, z: at.z, heading: toward(at, this.hero), speed: 0, life: this.full(kind), most: this.full(kind), blow: 0, spot: null, state: 'nasce', t: 0, rest: 0.5 + this.roll(), struck: false, y: 0, vy: 0, slam: false, mark: 0, fed: 0, hard: 0, feint: 0, leap: 0, posture: 0, calm: 9, hunt: 0, weary: 0, down: 0, drift: 1, open: PARRY.daze, gems: (FOES[kind].gems?.at ?? []).map(() => FOES[kind].gems!.life * this.full(kind)), bond: 0, sung: kind === 'druida' ? 1.5 + 2 * this.roll() : 0, push: { x: 0, z: 0 }, side: this.roll() < 0.5 ? -1 : 1 };
+    const foe: Foe = { id: ++this.ids, kind, x: at.x, z: at.z, heading: toward(at, this.hero), speed: 0, life: this.full(kind), most: this.full(kind), blow: 0, spot: null, state: 'nasce', firm: 0, breaks: 0, t: 0, rest: 0.5 + this.roll(), struck: false, y: 0, vy: 0, slam: false, mark: 0, fed: 0, hard: 0, feint: 0, leap: 0, posture: 0, calm: 9, hunt: 0, weary: 0, down: 0, drift: 1, open: PARRY.daze, gems: (FOES[kind].gems?.at ?? []).map(() => FOES[kind].gems!.life * this.full(kind)), bond: 0, sung: kind === 'druida' ? 1.5 + 2 * this.roll() : 0, push: { x: 0, z: 0 }, side: this.roll() < 0.5 ? -1 : 1 };
     this.foes.push(foe);
     this.events.push({ type: 'nasce', foe });
     return foe;
@@ -1670,6 +1681,7 @@ export class Fight {
     f.hard = Math.max(0, f.hard - dt);
     f.hunt = Math.max(0, f.hunt - dt);
     f.weary = Math.max(0, f.weary - dt);
+    f.firm = Math.max(0, f.firm - dt);
     f.calm += dt;
     if (f.calm > POSTURE.wait) f.posture = Math.max(0, f.posture - POSTURE.back * dt);
     let speed = 0;
@@ -1709,7 +1721,16 @@ export class Fight {
     }
     else if (f.state === 'ferido') { if (f.t >= HURT) this.shift(f, 'anda'); }
     else if (f.state === 'derrubado') { if (f.t >= f.down) { f.rest = Math.max(f.rest, k.rest * 0.5); this.shift(f, f.open > PARRY.daze ? 'aparado' : 'anda'); } }
-    else if (f.state === 'aparado') { if (f.t >= f.open) { f.open = PARRY.daze; f.rest = k.rest * 0.6; this.shift(f, 'anda'); } }
+    else if (f.state === 'aparado') {
+      if (f.t >= f.open) {
+        // Quem é grande não aceita ser posto no chão duas vezes seguidas: levanta firme, e já vem com o troco.
+        const broken = f.open > PARRY.daze, firm = broken ? steadfast(f.kind) : 0;
+        f.open = PARRY.daze;
+        f.rest = firm ? FIRM.answer : k.rest * 0.6;
+        if (firm) { f.firm = firm; this.events.push({ type: 'firmou', foe: f }); }
+        this.shift(f, 'anda');
+      }
+    }
     else if (f.state === 'golpe') {
       const b = blowOf(f), top = feintAt(b.from), wolf = isWolf(f.kind), swing = k.turn ? k.turn * 1.15 : 6;
       if (f.feint > 0 && f.t > top) { f.feint = Math.max(0, f.feint - (f.t - top)); f.t = top; f.heading = turnTo(f.heading, toward(f, h), 6 * dt); f.leap = clamp(distance(f, h) - b.reach, 0, FEINT.leap); }

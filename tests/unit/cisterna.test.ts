@@ -96,6 +96,11 @@ describe('a parte de baixo', () => {
     expect([c.dry, c.pool, c.sluice(0), c.sluice(1)]).toEqual([false, 1, 'presa', 'gira']);
     c.reset(false);
   });
+  it('quem mora embaixo é de baixo, e quem está no salão, na roda ou no tanque, não: é o que decide quem se vê de cada lugar', () => {
+    for (const r of c.rounds) for (const p of r.packs) for (const [, dx, dz] of p.foes) expect(c.under({ x: p.x + dx, z: p.z + dz }), p.id).toBe(true);
+    for (const k of c.camps) for (const [, dx, dz] of k.foes) expect(c.under({ x: k.x + dx, z: k.z + dz }), k.id).toBe(false);
+    for (const w of CISTERN.wheels) expect(c.under(c.at(w[0], w[1]))).toBe(false);
+  });
   it('o leviatã segue a beira sem sair da bacia; na água o golpe se perde, e sem ela ele sobe na pedra e apanha inteiro', () => {
     c.reset(true); c.want = c.level = 0;
     const place = layPlace(CISTERN_LAYOUT), f = new Fight(place.start, 5, place), still = { x: 0, z: 0 }, [bi, bj, bw, bd] = CISTERN.basin, wet = (p: Point) => { const i = p.x - c.def.origin.x, j = p.z - c.def.origin.z; return i > bi && i < bi + bw && j > bj && j < bj + bd; };

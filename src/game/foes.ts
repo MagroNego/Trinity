@@ -99,10 +99,10 @@ const DRAGON = {
   reach: 4.9, arc: 0.95, from: 0.72, to: 0.88, end: 1.5, lunge: 0.9,
 } as const;
 const DRAGON_MORE = [
-  { shape: 'baque', from: 1.25, to: 1.32, end: 2.2, reach: 0, arc: 0, lunge: 0, ahead: 2.4, radius: 4.2, near: 0, far: 5.8, damage: 39 },
-  { shape: 'cauda', from: 0.8, to: 1.02, end: 1.65, reach: 6.6, arc: 1.15, lunge: 0, near: 0, far: 6.4, damage: 29 },
-  { shape: 'sopro', from: 1.1, to: 2.7, end: 3.3, reach: 9.2, arc: 0.36, lunge: 0, near: 2, far: 9, damage: 15 },
-  { shape: 'carga', from: 1.05, to: 1.95, end: 2.9, reach: 0.5, arc: 0, lunge: 0, run: 14, near: 6, far: 16, damage: 42 },
+  { shape: 'baque', from: 1.25, to: 1.32, end: 2.2, reach: 0, arc: 0, lunge: 0, ahead: 2.4, radius: 4.2, near: 0, far: 5.8, damage: 34 },
+  { shape: 'cauda', from: 0.8, to: 1.02, end: 1.65, reach: 6.6, arc: 1.15, lunge: 0, near: 0, far: 6.4, damage: 26 },
+  { shape: 'sopro', from: 1.1, to: 2.7, end: 3.3, reach: 9.2, arc: 0.36, lunge: 0, near: 2, far: 9, damage: 13 },
+  { shape: 'carga', from: 1.05, to: 1.95, end: 2.9, reach: 0.5, arc: 0, lunge: 0, run: 14, near: 6, far: 16, damage: 37 },
 ] as const satisfies readonly Blow[];
 /** Os golpes dele pelo nome, na ordem de `more`; zero é a garra. */
 export const DRAGON_BLOWS = { garra: 0, baque: 1, cauda: 2, sopro: 3, carga: 4 } as const;
@@ -142,7 +142,7 @@ export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
   'lobo-veio': { ...WOLF, name: 'Lobo do veio', life: 210, radius: 0.38, speed: 5.5, reach: 1.3, from: 0.45, to: 0.59, end: 1, damage: 15, rest: 1, grit: 4 },
   'urso-veio': { ...BEAR, name: 'Urso do veio', life: 1500, damage: 33, more: [{ ...SLAM, damage: 47 }], gems: { at: [[0, 1.75, 0.2]], life: 0.22, shell: 0.35, daze: 1.6, open: 1.9 } },
   dragao: {
-    ...DRAGON, name: 'Dragão de Adamantita', chief: 'o veio que os mineiros cavaram respirava', life: 21000, damage: 30, more: DRAGON_MORE,
+    ...DRAGON, name: 'Dragão de Adamantita', chief: 'o veio que os mineiros cavaram respirava', life: 17000, damage: 26, more: DRAGON_MORE,
     // Dois nos ombros, dois nos quadris, um no peito e um na raiz da cauda.
     gems: { at: [[0.9, 4.8, 0.9], [-0.9, 4.8, 0.9], [0.8, 3.4, -1.1], [-0.8, 3.4, -1.1], [0, 3.2, 2.3], [0, 3.3, -2.4]], life: 0.075, shell: 0.12, daze: 1.1, open: 5 },
   },
