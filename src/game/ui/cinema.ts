@@ -35,6 +35,8 @@ export class Cinema {
   letterbox(on: boolean): void { this.bars = on; }
   /** Com as tarjas na tela, o painel sai. */
   get wide(): boolean { return this.bars; }
+  /** Há um cartão com nome de lugar ou de chefe na tela? */
+  get titled(): boolean { return this.card !== null; }
 
   private show(node: HTMLElement, name: string, boss: boolean, ms: number): void {
     this.card?.node.remove();

@@ -35,7 +35,7 @@ export const LANTERN = { least: 0.1, most: 0.9, step: 0.05 } as const;
 export const ZOOM = { far: 0.55, near: 1.7, step: 1.08 } as const;
 /** O número muda quando uma tecla padrão muda de dono: guardada de antes, ela ficaria com duas ações. */
 const PLACE = 'trinity.opcoes.3', BEFORE = 'trinity.opcoes.2';
-const fresh = (): Settings => ({ quality: 'cinema', graphics: { ...PROFILES.cinema }, keys: Object.fromEntries(Object.entries(DEFAULT_KEYS).map(([k, v]) => [k, [...v]])) as Settings['keys'], lantern: { on: true, at: 0.5 }, stats: false, wears: 'nobre', hood: false, sound: { efeitos: 0.8, musica: 0.6, ambiente: 0.6 }, zoom: 1, reached: null });
+const fresh = (): Settings => ({ quality: 'cinema', graphics: { ...PROFILES.cinema }, keys: Object.fromEntries(Object.entries(DEFAULT_KEYS).map(([k, v]) => [k, [...v]])) as Settings['keys'], lantern: { on: true, at: 0.5 }, stats: false, wears: 'nobre', hood: false, sound: { efeitos: 0.8, musica: 0.6, ambiente: 0.6, voz: 0.8 }, zoom: 1, reached: null });
 
 /** Junta o que foi guardado com o padrão, campo a campo: um valor estragado ou de outra versão não derruba o jogo. */
 export function restore(text: string | null): Settings {

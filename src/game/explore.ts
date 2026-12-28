@@ -5,7 +5,7 @@ import { current, felled, meet, openPages, type Page, progress, reached, ready, 
 import type { NeighborId } from './folk';
 import { GIFTS, type Journey, type Loot } from './journey';
 import type { FoeKind } from './place';
-import { isLine, type MoonLine, MOON_SAYS } from './moon';
+import { isLine, type MoonLine } from './moon';
 import type { Fight } from './rules';
 
 /** De quanto em quanto tempo se olha em volta, e quanto o lugar onde ele parou espera para ser guardado. */
@@ -15,17 +15,12 @@ export interface Heading { name: string; /** Direção na tela, em radianos: 0 �
 export class Explorer {
   private wait = 0;
   private hold = KEEP;
-  constructor(private readonly journey: Journey, private readonly speak: (lines: readonly string[]) => void, private readonly keep: () => void) {}
+  /** `ask` pede à Lua que comente algo: quando, e se ainda cabe, é com ela. Diz se havia o que comentar. */
+  constructor(private readonly journey: Journey, private readonly ask: (id: MoonLine, again: boolean) => boolean, private readonly keep: () => void) {}
 
   known(m: Mark): boolean { return !m.secret || this.journey.found.includes(m.id); }
-  /** Diz uma fala, se ela ainda não foi dita. `again` repete. */
-  say(id: MoonLine, again = false): boolean {
-    const { heard } = this.journey;
-    if (heard.includes(id) && !again) return false;
-    if (!heard.includes(id)) heard.push(id);
-    this.speak(MOON_SAYS[id]);
-    return true;
-  }
+  /** Algo que ela comenta, uma vez só; `again` repete. */
+  say(id: MoonLine, again = false): boolean { return this.ask(id, again); }
   /** Uma fogueira acabou de acender no mapa. */
   onFire: (m: Mark) => void = () => {};
   /** Chegou a um dos pontos que marcou; `left` é quantos faltam. */
@@ -92,7 +87,11 @@ export class Explorer {
     // O que está à vista fica aceso no mapa: o pedaço onde ele está e os que a tela alcança.
     let fresh = false;
     for (const [dx, dz] of [[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]] as const) { const key = `${land.id}:${Math.floor((hero.x + dx) / CHUNK)},${Math.floor((hero.z + dz) / CHUNK)}`; if (!journey.seen.includes(key)) { journey.seen.push(key); fresh = true; } }
+    // Da primeira briga ela fala depois, quando ele já viu alguém se levantar.
     if (fight.fighting) { this.say('grupo'); return; }
+    // A mata, e depois o mapa: assuntos sem lugar certo, para quem já ouviu como os dois se conheceram.
+    const { heard } = journey;
+    if (heard.includes('comeco') || journey.level > 2) { if (!heard.includes('bosque')) this.say('bosque'); else if (!heard.includes('mapa')) this.say('mapa'); }
     const near = (x: number, z: number, r: number) => Math.hypot(x - hero.x, z - hero.z) < r;
     for (const m of land.marks) if (m.kind === 'pouso' && near(m.x, m.z, 8) && this.kindle(m) && m.id !== 'pouso-lago') { this.onFire(m); fresh = true; }
     for (const m of land.marks) {

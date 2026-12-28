@@ -5,9 +5,10 @@ import { type Ground, SOUNDS, type SoundName, STEPS_ON } from './effects';
 import { noise, strike, tone } from './instruments';
 import { type Body, bossBody, FIGHT_SONGS, cryOf, FOE_BODIES, type Layer, MIXES, songOf } from './layers';
 import { Pack } from './pack';
+import { Speech } from './speech';
 import { notesAt, stepTime, type Tension, themeOf } from './score';
 
-export interface Volumes { efeitos: number; musica: number; ambiente: number }
+export interface Volumes { efeitos: number; musica: number; ambiente: number; /** A Lua, falando. */ voz: number }
 /** Quanto as gravações sobem no canal dos golpes: saem do pacote com folga, para não estourar. */
 const TAPE = 0.85;
 /** Quanto um passo pesa perto das outras gravações, e até que altura cada chão soa. */
@@ -46,7 +47,7 @@ export interface Fray { wild: boolean; life: number }
 
 export class Sound {
   private ctx: AudioContext | null = null;
-  private buses: { efeitos: GainNode; musica: GainNode; ambiente: GainNode; score: GainNode; duck: GainNode; muffle: BiquadFilterNode } | null = null;
+  private buses: { efeitos: GainNode; musica: GainNode; ambiente: GainNode; voz: GainNode; score: GainNode; duck: GainNode; muffle: BiquadFilterNode } | null = null;
   private pack: Pack | null = null;
   private decks: Decks | null = null;
   private readonly tapes = new Map<Bed, GainNode | null>();
@@ -88,19 +89,41 @@ export class Sound {
     room.normalize = true;
     const wet = g(0.42);
     room.connect(wet).connect(master);
-    const efeitos = g(0), musica = g(0), ambiente = g(0);
+    const efeitos = g(0), musica = g(0), ambiente = g(0), voz = g(0), glass = g(1);
     muffle.type = 'lowpass'; muffle.frequency.value = 18000; muffle.Q.value = 0.3;
     efeitos.connect(master); ambiente.connect(master); score.connect(muffle); duck.connect(muffle); muffle.connect(musica).connect(master);
     const a = g(0.28), b = g(0.55);
     efeitos.connect(a).connect(room); musica.connect(b).connect(room);
-    this.buses = { efeitos, musica, ambiente, score, duck, muffle };
+    // A voz sai de dentro da lanterna: menos grave, um brilho de vidro, e o metal devolvendo logo atrás. Pouco: tem de se entender tudo.
+    const thin = ctx.createBiquadFilter(), bright = ctx.createBiquadFilter(), hall = g(0.14);
+    thin.type = 'highpass'; thin.frequency.value = 150; bright.type = 'peaking'; bright.frequency.value = 2700; bright.Q.value = 1; bright.gain.value = 2.5;
+    voz.connect(thin).connect(bright).connect(glass).connect(master);
+    for (const [late, much] of [[0.007, 0.2], [0.013, 0.14], [0.031, 0.08]] as const) { const d = ctx.createDelay(0.1), k = g(much); d.delayTime.value = late; bright.connect(d).connect(k).connect(master); }
+    glass.connect(hall).connect(room);
+    this.buses = { efeitos, musica, ambiente, voz, score, duck, muffle };
     this.lay();
     this.fit();
     this.level(this.volumes);
     this.scene(this.place, this.tune);
   }
   /** Busca as gravações por trás. Pode ser chamado antes do primeiro toque de quem joga. */
-  async load(): Promise<void> { this.pack = await Pack.load(); this.fit(); }
+  async load(): Promise<void> { void Speech.load().then((s) => { this.speech = s; }); this.pack = await Pack.load(); this.fit(); }
+  private speech: Speech | null = null;
+  /** A Lua diz uma fala. Devolve quanto ela dura; zero, se não vai soar. Enquanto fala, a música se afasta um pouco. */
+  speak(voice: string): number {
+    const { ctx, buses, speech } = this;
+    if (!ctx || !buses || !speech || ctx.state !== 'running' || this.volumes.voz <= 0) return 0;
+    const long = speech.long(voice);
+    if (!long) return 0;
+    speech.say(voice, ctx, buses.voz);
+    const t = ctx.currentTime, { gain } = buses.duck;
+    gain.cancelScheduledValues(t);
+    gain.setTargetAtTime(0.55, t, 0.12);
+    gain.setTargetAtTime(1, t + long + 0.2, 0.5);
+    return long;
+  }
+  /** Ela se cala no meio. */
+  hushVoice(): void { if (this.ctx) { this.speech?.hush(this.ctx); this.buses?.duck.gain.setTargetAtTime(1, this.ctx.currentTime, 0.3); } }
   /** Com o áudio aberto e o pacote na mão, as gravações entram no lugar do que era feito na hora. */
   private fit(): void {
     if (!this.ctx || !this.buses || !this.pack || this.decks) return;
@@ -117,7 +140,7 @@ export class Sound {
     this.volumes = v;
     if (!this.ctx || !this.buses) return;
     // O ouvido mede em dobros: a régua de 0 a 1 vira uma curva.
-    for (const k of ['efeitos', 'musica', 'ambiente'] as const) this.buses[k].gain.setTargetAtTime(v[k] ** 1.7 * (k === 'musica' ? 0.62 : k === 'ambiente' ? 0.7 : 0.85), this.ctx.currentTime, 0.05);
+    for (const k of ['efeitos', 'musica', 'ambiente', 'voz'] as const) this.buses[k].gain.setTargetAtTime(v[k] ** 1.7 * (k === 'musica' ? 0.62 : k === 'ambiente' ? 0.7 : k === 'voz' ? 1.5 : 0.85), this.ctx.currentTime, 0.05);
   }
 
   /** Um som. `pan` é onde ele está na tela, de -1 a 1. */

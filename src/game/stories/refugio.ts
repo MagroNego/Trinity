@@ -20,11 +20,11 @@ export const REFUGE_SCENES: readonly Scene[] = [
     Tobias: Tinha.
     ...
     Tobias: Essa lanterna eu conheço.
-    Lua: Deve ser outra.
+    Lua: Deve ser outra. | [too quickly] Must be a different one.
     Tobias: Falava igualzinho.
     > Você já carregou ela?
       Tobias: Um tempo. Subi com ela até o quinto andar.
-      Lua: Quinto.
+      Lua: Quinto. | [doubtful] The fifth.
       Tobias: Por aí.
     > Ela fala assim com todo mundo?
       Tobias: Com quem carrega. E com quem já carregou, infelizmente.
@@ -37,7 +37,7 @@ export const REFUGE_SCENES: readonly Scene[] = [
     Tobias: Quantas dessas ela disse que precisa?
     Ele: Três.
     Tobias: Comigo eram duas.
-    Lua: Eu arredondei.`),
+    Lua: Eu arredondei. | [airily] I rounded.`),
   ...asked('clareira', 'tobias', `
     Tobias: Você passou pela clareira, do lado do lago?
     Ele: Passei. Tinha soldado lá.
@@ -76,7 +76,7 @@ export const REFUGE_SCENES: readonly Scene[] = [
     Tobias: Senta um pouco.
     Ele: Você nunca me mandou sentar.
     Tobias: Eu disse que subi até o quinto andar com essa lanterna.
-    Lua: Tobias.
+    Lua: Tobias. | [warning, softly] Tobias.
     Tobias: Foi o terceiro. E antes disso teve outra coisa.
     ...
     Tobias: A gente era trinta e um, nos túmulos, a oeste da mata. A ordem era vigiar até o sino tocar. Só tinha uma luz, e era ela.
@@ -88,7 +88,7 @@ export const REFUGE_SCENES: readonly Scene[] = [
       Tobias: São trinta. Não precisa dizer quem mandou.
     > Por que você não vai?
       Tobias: Já fui quatro vezes. Chego até a cerca.
-    Lua: Eu lembro do caminho. Eu mostro para ele.`, `
+    Lua: Eu lembro do caminho. Eu mostro para ele. | [quietly] I remember the way. I'll show him.`, `
     Ele: Acabou. Os trinta.
     Tobias: Disseram alguma coisa?
     > Perguntaram se já era de manhã.
@@ -99,7 +99,7 @@ export const REFUGE_SCENES: readonly Scene[] = [
       Tobias: Nunca foram de falar muito.
     ...
     Tobias: Hoje eu toco só mais uma vez. Amanhã eu acordo tarde.
-    Lua: Tobias. Três andares é bastante coisa.
+    Lua: Tobias. Três andares é bastante coisa. | [gently] Tobias. Three floors is quite a lot.
     Tobias: Cala a boca, lampião.`),
 
   // ------------------------------------------------------------------------------------------------------------------------------ Firmina
@@ -107,7 +107,7 @@ export const REFUGE_SCENES: readonly Scene[] = [
     Firmina: Ah, não. De novo?
     Ele: A gente se conhece?
     Firmina: Você, não. Ela. Eu carreguei essa aí onze meses.
-    Lua: Dez.
+    Lua: Dez. | Ten.
     Firmina: Onze, e quem carregava era eu. Você comeu?
     > Comi.
       Firmina: Quando?
@@ -116,7 +116,7 @@ export const REFUGE_SCENES: readonly Scene[] = [
     > Não.
       Firmina: Pelo menos fala a verdade. O último dizia que sim e desmaiava na escada.
     Firmina: Esta panela ferve desde que eu cheguei. Acendi na chama dela e nunca mais apagou. Nem para lavar.
-    Lua: De nada.`),
+    Lua: De nada. | [pleased] You're welcome.`),
   tale('firmina:outono', 'firmina', has('bosque'), `
     Firmina: Caiu uma folha na minha panela.
     Ele: Desculpa.
@@ -124,7 +124,7 @@ export const REFUGE_SCENES: readonly Scene[] = [
     ...
     Firmina: Foi você?
     Ele: Foi ela. Eu só carreguei.
-    Lua: Finalmente alguém que conta direito.
+    Lua: Finalmente alguém que conta direito. | Finally, someone who tells it properly.
     Firmina: Não acostuma ela, menino.`),
   ...asked('galhada', 'firmina', `
     Firmina: Você vai para os lados do moinho velho?
@@ -134,7 +134,7 @@ export const REFUGE_SCENES: readonly Scene[] = [
     Firmina: Para o caldo. Moída, engrossa.
     > Isso faz mal?
       Firmina: Todo mundo aqui comeu. Olha em volta, está todo mundo vivo.
-      Lua: O Bastião ficou azul uma semana.
+      Lua: O Bastião ficou azul uma semana. | Bastião was blue for a week.
       Firmina: Azulado.
     > Oito. Está bem.
       Firmina: Das grandes. Ponta fina amarga.`, `
@@ -190,9 +190,9 @@ export const REFUGE_SCENES: readonly Scene[] = [
     Firmina: Veio no balde. Eu já tinha feito a sopa com aquela água.
     Ele: A gente tomou aquela sopa.
     Firmina: Tomou, e estava boa. Mas eu quero saber de que boca saiu.
-    Lua: Essa água vem de baixo da cisterna. Passa um ralo, passa umas casas, e aí fica fundo.
+    Lua: Essa água vem de baixo da cisterna. Passa um ralo, passa umas casas, e aí fica fundo. | That water comes from under the cistern. Past a drain, past some houses, and then it gets deep.
     Firmina: Onze meses comigo e você nunca me disse isso.
-    Lua: Dez. E você nunca perguntou.`, `
+    Lua: Dez. E você nunca perguntou. | Ten. And you never asked.`, `
     Firmina: Prova a água.
     Ele: Normal.
     Firmina: Sem gosto de ferro. Quanto ele media?
@@ -210,13 +210,13 @@ export const REFUGE_SCENES: readonly Scene[] = [
     Mirela: Comigo também. Já vendi essa lanterna três vezes. Bom preço, nas três.
     Ele: E ela está aqui.
     Mirela: Ela sempre está aqui. Devolvi o dinheiro de dois. O terceiro morreu antes de reclamar.
-    Lua: De velhice. Conta a história inteira.
+    Lua: De velhice. Conta a história inteira. | Of old age. Tell the whole story.
     Mirela: De velhice. Quer ver um anel?`),
   tale('mirela:promessa', 'mirela', has('chuva'), `
     Mirela: O que foi que ela te prometeu?
     Ele: Que eu devolvo isto lá em cima e volto a cortar trigo.
     Mirela: Só isso? Para mim foi um reino.
-    Lua: Um ducado.
+    Lua: Um ducado. | [correcting] A duchy.
     Mirela: Para o Tobias, perdão. Para a de branco, lá na escadaria, ela disse que era o destino.
     Ele: Que mulher de branco?
     Mirela: Você vai conhecer. Essa acreditou.`),
@@ -230,7 +230,7 @@ export const REFUGE_SCENES: readonly Scene[] = [
       Mirela: Não assopra no caminho, que apaga.
     > Duzentas e cinquenta.
       Mirela: Duzentas, e eu esqueço que você pediu.
-      Lua: Ela já vendeu a minha alça.
+      Lua: Ela já vendeu a minha alça. | [wounded] She once sold my handle.
       Mirela: Era cobre. E você ficou mais leve.`, `
     Mirela: Põe na minha mão.
     Ele: Vai queimar.
@@ -253,7 +253,7 @@ export const REFUGE_SCENES: readonly Scene[] = [
     Mirela: E não cai.
     ...
     Mirela: Vinte e seis anos de ofício, e a coisa mais bonita que passou por esta mesa é água.
-    Lua: Eu passei por essa mesa três vezes.
+    Lua: Eu passei por essa mesa três vezes. | [offended] I crossed that table three times.
     Mirela: Você eu vendi.`),
   ...asked('eira', 'mirela', `
     Mirela: Eu tenho uma conta antiga para acertar, e é chata.
@@ -282,7 +282,7 @@ export const REFUGE_SCENES: readonly Scene[] = [
     Mirela: Osso de gigante. Comprei um pedaço do tamanho de uma unha, e ele furou o meu telhado. Quero seis.
     Ele: Onde tem gigante?
     Mirela: No pomar, acima do mirante. Estão lá desde que o chão subiu, e dizem que continuam colhendo.
-    Lua: Colhem e põem no cesto. Ninguém vai buscar o cesto.
+    Lua: Colhem e põem no cesto. Ninguém vai buscar o cesto. | They pick it and put it in the basket. Nobody comes for the basket.
     Mirela: Esses não fui eu que contratei.`, `
     Mirela: Amarra na mesa. Na mesa não, na bigorna do Bastião.
     Ele: A bigorna está andando.
@@ -296,9 +296,9 @@ export const REFUGE_SCENES: readonly Scene[] = [
     Ele: Nove colheitas.
     Bastião: Dá para ver. O cabo é bom. Do resto eu não vou falar nada.
     Bastião: A lanterna pode deixar na mesa. Só não perto do carvão.
-    Lua: Ele me deixou um inverno inteiro dentro da forja.
+    Lua: Ele me deixou um inverno inteiro dentro da forja. | He kept me inside the forge for an entire winter.
     Bastião: Acendia que era uma beleza.
-    Lua: Fiquei com fuligem até a primavera.
+    Lua: Fiquei com fuligem até a primavera. | I had soot on me until spring.
     Bastião: E nem teve primavera.`),
   tale('bastiao:foice', 'bastiao', has('bosque'), `
     Bastião: Mostra a lâmina.
@@ -309,9 +309,9 @@ export const REFUGE_SCENES: readonly Scene[] = [
     Ele: E como você resolveu?
     Bastião: Larguei a lanterna e comprei outro martelo.
     > Então é só eu largar?
-      Lua: Pode tentar.
+      Lua: Pode tentar. | [amused] You can try.
       Bastião: Eu tentei onze vezes. Na última ela já não quis voltar.
-      Lua: Você ronca, Bastião.
+      Lua: Você ronca, Bastião. | You snore, Bastião.
     > Eu gosto desta foice.
       Bastião: Aí é mais difícil.`),
   ...asked('couro', 'bastiao', `
@@ -338,7 +338,7 @@ export const REFUGE_SCENES: readonly Scene[] = [
       Bastião: Você é da roça. Inventa.`, `
     Bastião: Cadê a oitava?
     Ele: Estava aqui.
-    Lua: Está saindo pela porta.
+    Lua: Está saindo pela porta. | [calmly] It's leaving by the door.
     Bastião: Segura!
     ...
     Bastião: Pronto. Preguei. Se amanhã ela estiver do outro lado da parede, eu cobro aluguel.`),
@@ -363,9 +363,9 @@ export const REFUGE_SCENES: readonly Scene[] = [
     Bastião: No Passo os ursos são brancos, e o couro deles não endurece no gelo. Eu quero saber por quê.
     Ele: E como eu descubro?
     Bastião: Você não descobre nada. Você traz duas lascas de geada, e quem descobre sou eu.
-    Lua: Leva um casaco.
+    Lua: Leva um casaco. | Take a coat.
     Bastião: Ele está com o meu casaco.
-    Lua: Por isso.`, `
+    Lua: Por isso. | That's why.`, `
     Bastião: Encosta a mão. Sentiu?
     Ele: Está quente.
     Bastião: O bicho guarda o calor dentro do fio. Passaram anos cobrando calor de quem cruzava lá em cima, e ele aprendeu a esconder.
@@ -392,7 +392,7 @@ export const REFUGE_SCENES: readonly Scene[] = [
     ...
     Bastião: Eu ria também.
     Bastião: Vai ver se elas existem. Derruba dez, que é para eu ter certeza.
-    Lua: Ele me carregou, o seu avô. Um verão.
+    Lua: Ele me carregou, o seu avô. Um verão. | [softly] He carried me, your grandfather. One summer.
     Bastião: Ele dizia. Também ninguém acreditou.`, `
     Ele: Existem. Dez.
     Bastião: De duas pernas?
@@ -422,15 +422,15 @@ export const REFUGE_SCENES: readonly Scene[] = [
   // ---------------------------------------------------------------------------------------------------------------------------------- Noa
   tale('noa', 'noa', null, `
     Noa: Posso? Só encostar o ouvido.
-    Lua: Não.
+    Lua: Não. | [flatly] No.
     Noa: Ela diz não, mas deixa. Olha só, está zumbindo mais grave.
     Ele: Isso é ruim?
     Noa: Não sei. Eu desmontei ela uma vez, montei de novo e sobrou uma peça. Desde aquele dia ela esquece umas coisas.
-    Lua: Que coisas?
+    Lua: Que coisas? | What things?
     Noa: Está vendo?`),
   tale('noa:outono', 'noa', has('bosque'), `
     Noa: Ela engordou.
-    Lua: Como é?
+    Lua: Como é? | [indignant] I beg your pardon?
     Noa: O zumbido. Está cheio. Parece a forja depois que o Bastião põe carvão.
     Ele: Ela disse que é um dom.
     Noa: Pode ser. Para a forja, o carvão também é.`),
@@ -455,22 +455,22 @@ export const REFUGE_SCENES: readonly Scene[] = [
     Noa: Traz três. Pedra guarda movimento, e eu acho que semente guarda voz. Se for isso, dá para prender uma no cabo da foice.
     Ele: E para que serve?
     Noa: Ainda não sei. Não é ótimo?
-    Lua: Não assobia perto delas. Elas aprendem.`, `
+    Lua: Não assobia perto delas. Elas aprendem. | Don't whistle near them. They learn.`, `
     Noa: Hum, hum, hum-hum.
     Ele: Noa.
     Noa: Desculpa. Ela pegou o meu tom, eu peguei o dela, e agora ninguém solta.
-    Lua: Hum-hum.
+    Lua: Hum-hum. | [humming two notes] Hm-hmm.
     Noa: Lanterna também pega!
-    Lua: Eu estava limpando o vidro.`),
+    Lua: Eu estava limpando o vidro. | [caught] I was clearing my glass.`),
   ...asked('dragao', 'noa', `
     Noa: A lasca do Bastião bate.
     Ele: Bate em quê?
     Noa: Bate. Tum. Aí espera um minuto inteiro. Tum. É um coração com muita calma.
     Ele: Eu vi a parede. Ela respirava.
     Noa: E tem picareta cravada nela faz vinte anos. Quando esse bicho acordar, vai acordar mal.
-    Lua: As pedras seguram ele inteiro. Quebra as pedras.
+    Lua: As pedras seguram ele inteiro. Quebra as pedras. | The stones are holding him together. Break the stones.
     Noa: Como você sabe?
-    Lua: Eu ilumino as coisas, Noa. Eu vejo.`, `
+    Lua: Eu ilumino as coisas, Noa. Eu vejo. | I light things up, Noa. I see them.`, `
     Noa: Parou de bater.
     Ele: Eu sei.
     Noa: Ele sentiu?
@@ -483,10 +483,10 @@ export const REFUGE_SCENES: readonly Scene[] = [
   // ------------------------------------------------------------------------------------------------------------------------------ Celeste
   tale('celeste', 'celeste', null, `
     Celeste: Boa noite. E boa noite para a senhora também.
-    Lua: Irmã.
+    Lua: Irmã. | [polite] Sister.
     Ele: Com você ela é educada.
     Celeste: A gente teve uma conversa comprida, faz tempo. Eu estava ajoelhada na frente dela, e ela achou esquisito.
-    Lua: Foi constrangedor.
+    Lua: Foi constrangedor. | It was mortifying.
     Celeste: Foi. Você já percebeu o que ela faz com quem carrega?
     Ele: A foice ficou estranha.
     Celeste: Vai ficar mais. Dá para escolher em quê. Eu vi cinco pessoas passarem por isso, então alguma coisa eu aprendi.
@@ -494,9 +494,9 @@ export const REFUGE_SCENES: readonly Scene[] = [
   tale('celeste:segredo', 'celeste', has('bosque', 'chuva'), `
     Ele: O que vocês duas conversaram, aquela vez?
     Celeste: Ela me pediu para não contar.
-    Lua: E ela não vai.
+    Lua: E ela não vai. | [firmly] And she won't.
     Celeste: Não vou. Mas você pode perguntar a ela. Numa fogueira, com calma, sem ninguém ouvindo.
-    Lua: Irmã.
+    Lua: Irmã. | [polite] Sister.
     Celeste: Eu não contei nada. Eu disse onde perguntar.`),
   ...asked('sono', 'celeste', `
     Celeste: O Bastião me mostrou o couro.
@@ -514,7 +514,7 @@ export const REFUGE_SCENES: readonly Scene[] = [
     Celeste: Eu acendi sete.
     Ele: Foram seis.
     Celeste: A sétima é para a noite em que você não conseguir dormir.
-    Lua: Ele ronca.
+    Lua: Ele ronca. | He snores.
     Celeste: Então fica guardada.`),
   ...asked('coro', 'celeste', `
     Celeste: Está ouvindo?
@@ -528,7 +528,7 @@ export const REFUGE_SCENES: readonly Scene[] = [
     Celeste: Baixou. Percebeu?
     Ele: Percebi na volta.
     Celeste: Desde que eu moro aqui, é a primeira noite que dá para ouvir a fonte.
-    Lua: E o Bastião.
+    Lua: E o Bastião. | And Bastião.
     Celeste: E o Bastião. Paciência.`),
   ...asked('cobrador', 'celeste', `
     Celeste: Posso ver as suas mãos?
@@ -539,7 +539,7 @@ export const REFUGE_SCENES: readonly Scene[] = [
     Celeste: Depois disso ele só me dava a mão de luva, para eu não me assustar.
     Ele: E quem cobrava?
     Celeste: Continua no lago, cobrando. Eu não quero que ele sofra. Quero que ele pare.
-    Lua: É o último antes da escadaria. A gente vai passar por ele de qualquer jeito.
+    Lua: É o último antes da escadaria. A gente vai passar por ele de qualquer jeito. | He's the last one before the stairs. We'll be passing him anyway.
     Celeste: Então leva luva.`, `
     Celeste: Ele devolveu alguma coisa?
     Ele: Tinha um monte de brasa guardada. Soltei todas.
@@ -584,13 +584,13 @@ export const REFUGE_CHAT: Readonly<Partial<Record<NeighborId, readonly { readonl
   firmina: [
     { beats: script(`Firmina: Come antes de sair. Lá fora você não vai ter mão livre.`) },
     { beats: script(`Firmina: Uma comida e uma poção. Mais que isso o corpo devolve, e quem limpa sou eu.`) },
-    { beats: script(`Firmina: Ela está se comportando?\nLua: Eu estou ouvindo.\nFirmina: Eu sei. Por isso perguntei.`) },
+    { beats: script(`Firmina: Ela está se comportando?\nLua: Eu estou ouvindo. | I can hear you.\nFirmina: Eu sei. Por isso perguntei.`) },
     { when: has('chuva'), beats: script(`Firmina: Minha mão doía quando chovia na vila. Faz dias que não dói.`) },
   ],
   mirela: [
     { beats: script(`Mirela: Escolhe com calma. Devolução eu só aceito de lanterna.`) },
     { beats: script(`Mirela: Retalho, placa, ponta quebrada, traz tudo. Lixo é só mercadoria mal explicada.`) },
-    { beats: script(`Mirela: Você não quer vender ela?\nLua: Quarta vez, Mirela?\nMirela: Eu conheço um mercador novo na praça.`) },
+    { beats: script(`Mirela: Você não quer vender ela?\nLua: Quarta vez, Mirela? | [wearily] A fourth time, Mirela?\nMirela: Eu conheço um mercador novo na praça.`) },
     { when: closed('eira'), beats: script(`Mirela: Passei na eira ontem.\nEle: E aí?\nMirela: Levei a carroça.`) },
   ],
   bastiao: [
@@ -602,12 +602,12 @@ export const REFUGE_CHAT: Readonly<Partial<Record<NeighborId, readonly { readonl
   noa: [
     { beats: script(`Noa: Cabem duas pedras no cabo. Só duas. Eu já tentei três.\nEle: E o que aconteceu?\nNoa: Está vendo aquela mancha no teto?`) },
     { beats: script(`Noa: Cada pedra zumbe num tom. Esta aqui é triste, mas vende bem.`) },
-    { beats: script(`Noa: Os selos da torre brilham diferente. Não parecem coisa daqui.\nLua: Que bobagem.\nNoa: Eu não falei com você, e você respondeu.`) },
+    { beats: script(`Noa: Os selos da torre brilham diferente. Não parecem coisa daqui.\nLua: Que bobagem. | [too quickly] What nonsense.\nNoa: Eu não falei com você, e você respondeu.`) },
     { when: closed('semente'), beats: script(`Noa: Hum-hum.\nEle: Noa.\nNoa: Eu sei. Eu sei.`) },
   ],
   celeste: [
     { beats: script(`Celeste: O que se aprende aqui também se desaprende. Escolhe sem medo.`) },
-    { beats: script(`Celeste: Você tem dormido?\nEle: Um pouco.\nCeleste: E a senhora?\nLua: Eu não durmo, irmã.\nCeleste: Eu sei. Perguntei por educação.`) },
+    { beats: script(`Celeste: Você tem dormido?\nEle: Um pouco.\nCeleste: E a senhora?\nLua: Eu não durmo, irmã. | I don't sleep, sister.\nCeleste: Eu sei. Perguntei por educação.`) },
     { when: closed('cobrador'), beats: script(`Celeste: Hoje eu pus a mão na água fria e senti. Fiquei lá um tempão.`) },
   ],
 };
