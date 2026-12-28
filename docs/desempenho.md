@@ -10,6 +10,7 @@ com o depois. Não dizem quantos quadros por segundo uma placa de verdade faz.
 | Perto de 1 s de tela parada ao fechar o mapa | Os shaders das letras do mundo eram jogados fora ao abrir o mapa e montados de novo ao fechar | quadro de 1.015 ms | 170 ms, como qualquer outro ali |
 | Tranco na investida | Cada vulto recalculava o corpo inteiro no processador e o mandava para a placa | 5,5 MB no pior quadro | 0,7 MB |
 | Tranco ao chegar num lugar novo | O Three.js monta outro shader quando muda a quantidade de luzes da cena | 13 shaders num passeio por 15 lugares, na qualidade leve; 3 na cinema | nenhum |
+| Peso fixo em todo quadro | O pano do casaco e do capuz era refeito com milhares de chamadas de função | 1,81 ms por quadro | 0,43 ms, com o mesmo resultado |
 
 A regra que ficou: **nenhum shader se monta no meio do jogo.**
 

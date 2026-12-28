@@ -562,7 +562,7 @@ async function start(): Promise<Game> {
       // Vida e postura de quem está na briga; quem só espera no posto não mostra nada até ser visto ou apanhar.
       const near = (f: { x: number; z: number }) => Math.hypot(f.x - fight.hero.x, f.z - fight.hero.z);
       hud.foes = fight.foes.filter((f) => f !== fight.lord && f.state !== 'morto' && f.state !== 'nasce' && !calm(f)).sort((a, b) => near(a) - near(b)).slice(0, 14).map((f) => { const [x, y] = game.spot(f, f.y + tallOf(f.kind) + 0.22); return { id: f.id, x, y, life: Math.min(1, Math.max(0, f.life / f.most)), k: Math.min(1, f.posture / fight.holds(f)), open: f.open > PARRY.daze, hunt: f.hunt > 0, big: f.kind === 'bruto' || f.kind === 'urso-veio' }; });
-      hud.drift(game.spot, part);
+      hud.drift(game.spot, part, spoils.room.boxes);
       if (playing && (!menu.now || menu.now === 'lanterna') && !map.open) hud.paint(skin.time, (c) => spoils.paint(c, game.flame()));
     }
     hud.root.classList.toggle('fora', !playing || (!!menu.now && menu.now !== 'lanterna') || map.open || cinema.wide);

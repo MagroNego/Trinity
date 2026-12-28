@@ -1,5 +1,6 @@
 /** Painel da luta: vida, lua, poderes com a recarga, sequência de golpes, o chefe, o que ele acabou de juntar e o recado da hora. */
 import type { Lessons } from '../lessons';
+import { type Box, Room } from './room';
 import { FOLK, type NeighborId } from '../folk';
 import type { Door } from '../place';
 import { ELEMENTS } from '../guardians';
@@ -148,23 +149,30 @@ export class Hud {
   }
 
   /** Os críticos e os golpes pelas costas, em número, em cima de quem levou. Os comuns não aparecem: seriam ruído. */
-  private readonly wounds: { e: HTMLElement; target: object; x: number; y: number; z: number; sum: number; crit: boolean; t: number }[] = [];
+  private readonly wounds: { e: HTMLElement; target: object; x: number; y: number; z: number; sum: number; crit: boolean; t: number; w: number; h: number; /** Quanto ele já subiu para não cobrir ninguém. */ lift: number }[] = [];
+  private readonly room = new Room();
   private wound({ target, x, y, z, damage, crit, back }: { target: object; x: number; y: number; z: number; damage: number; crit: boolean; back: boolean }): void {
     // Dois no mesmo alvo quase juntos somam: um número só, que cresce.
     let w = this.wounds.find((o) => o.target === target && o.t < 0.3);
-    if (!w) { if (this.wounds.length > 7) this.wounds.shift()!.e.remove(); w = { e: el('div', 'ferida solta'), target, x, y, z, sum: 0, crit: false, t: 0 }; this.wounds.push(w); this.root.append(w.e); }
+    if (!w) { if (this.wounds.length > 7) this.wounds.shift()!.e.remove(); w = { e: el('div', 'ferida solta'), target, x, y, z, sum: 0, crit: false, t: 0, w: 0, h: 0, lift: 0 }; this.wounds.push(w); this.root.append(w.e); }
     w.sum += damage;
     w.crit ||= crit;
     w.t = 0;
     w.e.className = `ferida solta${w.crit ? ' critica' : ''}`;
     w.e.innerHTML = `${w.sum}<i>${w.crit ? (back ? 'crítico, costas' : 'crítico') : 'costas'}</i>`;
+    w.w = 0; // mudou de tamanho: mede de novo
   }
-  /** Leva os números para onde os golpes foram: sobem um pouco e somem. */
-  drift(spot: (who: { x: number; z: number }, up: number) => readonly [x: number, y: number], dt: number): void {
+  /** Leva os números para onde os golpes foram: sobem um pouco e somem. `names` são os textos que já estão na tela: nenhum número os cobre, nem outro número. */
+  drift(spot: (who: { x: number; z: number }, up: number) => readonly [x: number, y: number], dt: number, names: readonly Box[] = []): void {
+    this.room.clear(names);
     for (const w of this.wounds) {
       w.t += dt;
       const k = Math.min(1, w.t / WOUND), [x, y] = spot(w, w.y + 1.65 + 0.6 * (1 - (1 - k) ** 3)), pop = w.crit ? 1 + 0.5 * Math.max(0, 1 - w.t / 0.12) : 1;
-      Object.assign(w.e.style, { transform: `translate(${x * innerWidth}px, ${y * innerHeight}px) translate(-50%, -50%) scale(${pop})`, opacity: String(1 - Math.max(0, k - 0.6) / 0.4) });
+      if (!w.w) { w.w = w.e.offsetWidth; w.h = w.e.offsetHeight; }
+      // Quem já subiu não desce de volta quando o de baixo some: o número não dança.
+      const base = y * innerHeight + w.h / 2, at = this.room.put({ x: x * innerWidth, y: base - w.lift, w: w.w, h: w.h });
+      w.lift = base - at;
+      Object.assign(w.e.style, { transform: `translate(${x * innerWidth}px, ${at - w.h / 2}px) translate(-50%, -50%) scale(${pop})`, opacity: String(1 - Math.max(0, k - 0.6) / 0.4) });
       if (k >= 1) w.e.remove();
     }
     for (let i = this.wounds.length - 1; i >= 0; i--) if (this.wounds[i]!.t >= WOUND) this.wounds.splice(i, 1);

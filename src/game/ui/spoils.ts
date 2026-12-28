@@ -7,6 +7,7 @@ import type { Drop, Fight } from '../rules';
 import type { Cells, Rgb } from './cells';
 import { clamp, GOLD, mix, MOONLIGHT, NIGHT, PALE, smooth, wild } from './cells';
 import { el } from './dom';
+import { Room } from './room';
 
 /** Até onde se lê um nome, em metros, e quantos cabem na tela. */
 const READ = 11, MOST = 9;
@@ -38,24 +39,27 @@ export class Spoils {
   readonly root = el('div', 'espolios');
   private readonly tags = Array.from({ length: MOST }, () => { const e = el('div', 'nome'); this.root.append(e); return e; });
   private readonly said = new Map<HTMLElement, string>();
+  private readonly size = new Map<HTMLElement, readonly [w: number, h: number]>();
+  /** Onde cada nome está agora, para o que vem por cima desviar. */
+  readonly room = new Room();
   private letters: Letter[] = [];
 
   /** Os nomes, cada um sobre a peça dele. `key` é a marca da tecla de colher, com a peça já ao alcance. */
   update(fight: Fight, spot: Spot, key: string, dt: number): void {
-    const near = fight.stage === 'refugio' ? [] : fight.within(READ).slice(0, MOST), taken: { x: number; y: number }[] = [], reach = fight.within(6).length > 0 && !fight.hero.act;
+    const near = fight.stage === 'refugio' ? [] : fight.within(READ).slice(0, MOST), { room } = this, reach = fight.within(6).length > 0 && !fight.hero.act;
     this.tags.forEach((e, i) => {
       const d = near[i];
       e.classList.toggle('on', !!d && d.t > 0.35);
       if (!d) return;
-      const [x, y] = spot(d, 1.15);
-      // Dois nomes no mesmo lugar: o segundo sobe uma linha.
-      let up = y;
-      for (let k = 0; k < 6 && taken.some((t) => Math.abs(t.x - x) < 0.1 && Math.abs(t.y - up) < 0.024); k++) up -= 0.025;
-      taken.push({ x, y: up });
-      e.style.transform = `translate(${(x * innerWidth).toFixed(1)}px, ${(up * innerHeight).toFixed(1)}px) translate(-50%, -100%)`;
       const text = `${i === 0 && reach ? `<b>${key}</b>` : ''}<span class="${d.loot ?? 'moeda'}">${nameOf(d)}</span>${d.loot ? `<i>${d.coins}</i>` : ''}`;
-      if (this.said.get(e) !== text) { this.said.set(e, text); e.innerHTML = text; }
+      if (this.said.get(e) !== text) { this.said.set(e, text); e.innerHTML = text; this.size.set(e, [e.offsetWidth, e.offsetHeight]); }
     });
+    // O que caiu primeiro escolhe primeiro: os nomes não trocam de lugar enquanto ele anda. Dois juntos: o segundo sobe.
+    room.clear();
+    for (const [d, i] of near.map((d, i) => [d, i] as const).sort((a, b) => b[0].t - a[0].t)) {
+      const e = this.tags[i]!, [w, h] = this.size.get(e)!, [x, y] = spot(d, 1.15), at = room.put({ x: x * innerWidth, y: y * innerHeight, w, h });
+      e.style.transform = `translate(${(x * innerWidth).toFixed(1)}px, ${at.toFixed(1)}px) translate(-50%, -100%)`;
+    }
     for (const l of this.letters) l.t += dt;
     this.letters = this.letters.filter((l) => l.t < l.wait + FLY);
   }
