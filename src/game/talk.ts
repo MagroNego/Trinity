@@ -109,6 +109,22 @@ export class Talk {
 /** Quanto dura um silêncio escrito com `...`. */
 export const HUSH = 0.9;
 
+type At = { readonly x: number; readonly z: number };
+/** Os lugares de quem conversa, vistos da tela: para o lado e para cima, em metros. Do lado é melhor; na diagonal da frente ainda se veem os dois. */
+const SEATS = [[-1.6, -0.4], [1.6, -0.4], [-1.65, 0.15], [1.65, 0.15], [-1.3, -1], [1.3, -1]] as const;
+/** Onde ele para para falar com `who`: o lugar mais à mão que não obrigue a passar por cima da pessoa, nem fique dentro de uma barraca. */
+export function beside(who: At, hero: At, ground: (x: number, y: number) => At, stand: (p: At) => At): At {
+  let best: At = hero, least = Infinity;
+  SEATS.forEach(([x, y], i) => {
+    const d = ground(x, y), k = Math.hypot(x, y) / (Math.hypot(d.x, d.z) || 1), want = { x: who.x + d.x * k, z: who.z + d.z * k }, at = stand(want), wx = at.x - hero.x, wz = at.z - hero.z, long = Math.hypot(wx, wz);
+    // A que distância da pessoa passa o caminho até lá.
+    const t = long ? Math.max(0, Math.min(1, ((who.x - hero.x) * wx + (who.z - hero.z) * wz) / (long * long))) : 0, miss = Math.hypot(hero.x + wx * t - who.x, hero.z + wz * t - who.z);
+    const cost = long + 5 * Math.hypot(at.x - want.x, at.z - want.z) + (miss < 0.85 && Math.hypot(hero.x - who.x, hero.z - who.z) > miss + 0.05 ? 4 : 0) + 0.18 * i;
+    if (cost < least) { least = cost; best = at; }
+  });
+  return best;
+}
+
 const KEY = 'cena:';
 export const seen = (j: Journey, id: string): boolean => j.heard.includes(KEY + id);
 export const remember = (j: Journey, id: string): void => { if (!seen(j, id)) j.heard.push(KEY + id); };

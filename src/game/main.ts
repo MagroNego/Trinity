@@ -22,7 +22,7 @@ import { wages } from './ui/trade';
 import { Voice } from './ui/voice';
 import { pageOf } from './diary';
 import { chatter, SCENES } from './stories';
-import { cue, eager, settle } from './talk';
+import { beside, cue, eager, settle } from './talk';
 import { arrival, bosqueLand, type Region, regionAt } from '../world/bosque';
 import { Delved } from '../world/burrow';
 import { cisterna } from '../world/cisterna';
@@ -253,8 +253,8 @@ async function start(): Promise<Game> {
   let meeting: { who: { x: number; z: number }; id: NeighborId; at: { x: number; z: number }; t: number } | null = null;
   /** Ele se põe ao lado da pessoa, e não na frente dela: a cena mostra os dois. */
   const meet = (who: { x: number; z: number }, id: NeighborId) => {
-    const h = fight.hero, sides = [-1, 1].map((s) => { const d = engine.camera.groundDirection(s * 1.62, -0.42), want = { x: who.x + d.x, z: who.z + d.z }, at = fight.place.land?.stand(want, 0.36) ?? want; return { at, cost: Math.hypot(at.x - h.x, at.z - h.z) + 4 * Math.hypot(at.x - want.x, at.z - want.z) }; });
-    meeting = { who, id, at: sides.sort((a, b) => a.cost - b.cost)[0]!.at, t: 0 };
+    const h = fight.hero;
+    meeting = { who, id, at: beside(who, h, (x, y) => engine.camera.groundDirection(x, y), (p) => fight.place.land?.stand(p, 0.36) ?? p), t: 0 };
     walking = false;
     input.release();
     cinema.letterbox(true);
