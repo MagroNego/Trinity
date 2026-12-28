@@ -1,6 +1,6 @@
 # Mundo vivo: combate de combo, espólios, som, torre por fora, salas e programa
 
-O estado do jogo na versão 0.3.1. O que veio antes está em [mundo-e-menus.md](mundo-e-menus.md). Voltar atrás: `git revert` até `00fb11f`.
+O estado do jogo na versão 0.3.1. O que veio antes está em [mundo-e-menus.md](mundo-e-menus.md). Voltar atrás: `git revert` até `6dc778e`.
 
 ## O que mudou e porquê
 

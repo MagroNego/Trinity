@@ -281,7 +281,7 @@ textura. Desenhando em software custa 23% a mais por quadro; na placa de vídeo 
 
 As magias (Crescente, Constelação, Eclipse, Lâmina Acesa, Lua Cheia), o golpe carregado e os comandos por direção saíram das teclas e **não foram apagados**:
 as regras e os efeitos continuam no código, no conjunto `antigo` de `Fight.kit`, e os testes deles continuam rodando. O jogo inteiro como era está no
-commit `a719906`. Os pontos gastos neles na igreja voltaram para o jogador.
+commit `794275a`. Os pontos gastos neles na igreja voltaram para o jogador.
 
 ## A bolsa
 

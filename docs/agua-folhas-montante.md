@@ -1,6 +1,6 @@
 # Cachoeira, rio, folhas e montante
 
-Rodada depois de [cores, magia e personagem](cores-e-personagem.md). O ponto de partida é a tag `base-agua` (`b39d494`).
+Rodada depois de [cores, magia e personagem](cores-e-personagem.md). O ponto de partida é a tag `base-agua` (`04bc442`).
 
 ## Mudanças e porquê
 

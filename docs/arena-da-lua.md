@@ -1,6 +1,6 @@
 # A arena da lua: foice, ondas e valquíria
 
-Rodada depois de [cachoeira, rio, folhas e montante](agua-folhas-montante.md). O ponto de partida é a tag `base-combate` (`4e26ff2`).
+Rodada depois de [cachoeira, rio, folhas e montante](agua-folhas-montante.md). O ponto de partida é a tag `base-combate` (`015e240`).
 
 O começo do projeto deixava combate de fora. Agora ele existe, mas mora em `src/game`. A engine (`src/engine`) continua só
 gráfica e não importa nada dali.

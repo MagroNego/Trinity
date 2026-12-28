@@ -1,6 +1,6 @@
 # Lente, mundo, lanterna, menus, refúgio e Torre de Babel
 
-Rodada depois da [arena da lua](arena-da-lua.md). O ponto de partida, e de volta, é o commit `90824b5`.
+Rodada depois da [arena da lua](arena-da-lua.md). O ponto de partida, e de volta, é o commit `feca459`.
 
 Tudo que é jogo mora em `src/game` e em `src/models`. A engine continua só gráfica e não importa nada dali.
 
@@ -79,7 +79,7 @@ A cada andar, os inimigos ganham 20% de vida e 12% de dano sobre o primeiro, e d
 
 Mesma máquina, sem placa de vídeo (desenho por software). O tempo serve só para comparar antes e depois.
 
-| | `90824b5` | agora |
+| | `feca459` | agora |
 |---|---|---|
 | Luta em 1080p, célula 12×20, p50 | 274,9 ms | 385,3 ms (perfil Equilibrado) |
 | Luta em 1080p, perfil Cinema (10×16), p50 | não existia | 490,4 ms |

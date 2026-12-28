@@ -1,6 +1,6 @@
 # Cores, magia, virada e roupa
 
-Rodada pedida depois da Etapa 4. O ponto de partida é a tag `etapa-4` (`3402e7f`).
+Rodada pedida depois da Etapa 4. O ponto de partida é a tag `etapa-4` (`08db0ec`).
 
 ## Mudanças e porquê
 
