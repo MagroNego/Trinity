@@ -1856,6 +1856,8 @@ export class Fight {
     return -Math.sign(off) * Math.min(1, Math.abs(off)) * (turn ? 0.35 : 0.8);
   }
   /** Onde um inimigo que estava em `from` pode parar. */
+  /** O lugar livre mais perto de `p` em que o herói cabe, na terra ou numa sala. */
+  fitting(p: Spot): Spot { return this.place.land ? this.place.land.stand(p, HERO.radius) : keepIn(p, p, HERO.radius, this.closed, this.place); }
   private settle(from: Spot, to: Spot, radius: number): Spot { return fromCenter(from.x, from.z, this.place) < this.place.arena.r ? keepIn(from, to, radius, true, this.place) : this.place.land?.stand(to, radius) ?? to; }
   /** Um dos golpes a mais dele, se a distância é a certa; zero é o de sempre. Os que têm sorteio só entram no lugar do de sempre, quando ele já alcançaria. */
   private other(f: Foe, away: number, close: boolean): number {

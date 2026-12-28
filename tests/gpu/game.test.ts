@@ -512,8 +512,10 @@ describe('o refúgio', () => {
       await key('Escape', 0.5);
       expect(await saved('diary.open')).toContain(asks);
     }
-    await key('Escape', 0.4);
-    expect(await page.evaluate("document.querySelector('.conversa').classList.contains('on')")).toBe(false);
+    // "Até logo", com o mouse: o clique que fecha a conversa não pode puxar outra.
+    const bye = (await page.evaluate("(() => { const r = [...document.querySelectorAll('.conversa .respostas button')].at(-1).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()")) as [number, number];
+    await page.mouse.move(...bye); await page.mouse.down(); await page.mouse.up();
+    for (let n = 0; n < 8; n++) { await play(page, 0.3); expect(await page.evaluate("document.querySelector('.conversa').classList.contains('on')")).toBe(false); }
     expect(errors).toEqual([]);
     await page.close();
   }, 90_000);

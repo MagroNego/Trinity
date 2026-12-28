@@ -75,7 +75,11 @@ export class Input {
       Object.assign(this.mouse, { x, y });
       if (moved) { this.mouse.aims = true; this.device(false); }
     });
+    // O clique que fecha um menu é do menu: sem isto, escolher "Até logo" também atacaria, e ao lado de alguém atacar é puxar conversa.
+    let menus = false;
+    target.addEventListener('mousedown', () => { menus = this.menu; }, { capture: true });
     on('mousedown', (e: MouseEvent) => {
+      if (menus && !this.menu) return;
       if (this.capture) { e.preventDefault(); e.stopPropagation(); this.finish(`Mouse${e.button}`); return; }
       // Num menu, o botão direito volta.
       if (this.menu) { if (e.button === 2) this.onStep('volta'); return; }

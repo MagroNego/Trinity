@@ -6,6 +6,9 @@ Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/
 - A imagem nunca mais piora sozinha: saiu o mecanismo que tirava efeitos e encolhia a tela para alcançar a meta de quadros.
 - O perfil de 144 Hz desenha o mesmo que o Cinema, menos o rastro de movimento.
 - "Meta de quadros" virou "Tela rápida", que só liga ou desliga o revezamento.
+- Ele não roda mais sobre si mesmo antes de falar com alguém; quem já está ao lado da pessoa nem dá um passo.
+- "Até logo", com o mouse, encerra a conversa de verdade.
+- O desenho pesa menos no processador, com a mesma imagem.
 
 ## 0.10.1
 - Número de dano e nome de item no chão nunca se cobrem.

@@ -23,7 +23,7 @@ import { Lantern } from './lantern';
 import { Voice } from './ui/voice';
 import { pageOf } from './diary';
 import { chatter, SCENES } from './stories';
-import { beside, cue, eager, settle } from './talk';
+import { Approach, beside, cue, eager, settle } from './talk';
 import { arrival, bosqueLand, type Region, regionAt } from '../world/bosque';
 import { Delved } from '../world/burrow';
 import { cisterna } from '../world/cisterna';
@@ -256,31 +256,26 @@ async function start(): Promise<Game> {
     if (id === 'trancado') { hud.tell(cisterna.gate ? 'o portão está aberto' : 'só abre do outro lado'); return; }
     meet(fight.place.folk!.find((p) => p.id === id)!, id as NeighborId);
   };
-  /** Indo para o lado de quem vai falar: a que ponto, e há quanto tempo. */
-  let meeting: { who: { x: number; z: number }; id: NeighborId; at: { x: number; z: number }; t: number } | null = null;
+  /** Indo para o lado de quem vai falar. */
+  let meeting: { who: { x: number; z: number }; id: NeighborId; way: Approach } | null = null;
   /** Ele se põe ao lado da pessoa, e não na frente dela: a cena mostra os dois. */
   const meet = (who: { x: number; z: number }, id: NeighborId) => {
     const h = fight.hero;
-    meeting = { who, id, at: beside(who, h, (x, y) => engine.camera.groundDirection(x, y), (p) => fight.place.land?.stand(p, 0.36) ?? p), t: 0 };
+    meeting = { who, id, way: new Approach(who, beside(who, h, (x, y) => engine.camera.groundDirection(x, y), (p) => fight.fitting(p))) };
     walking = false;
     input.release();
     cinema.letterbox(true);
   };
   /** Os passos até lá; chegando, ou se algo atrapalha, a conversa começa. */
   const approach = (dt: number): Orders => {
-    const m = meeting!, h = fight.hero, dx = m.at.x - h.x, dz = m.at.z - h.z, d = Math.hypot(dx, dz);
-    m.t += dt;
     if (fight.fighting) { meeting = null; cinema.letterbox(false); return STILL; }
-    if (d > 0.14 && m.t < 1.3) { const k = Math.min(1, d * 1.6); return { x: (dx / d) * k, z: (dz / d) * k }; }
-    // Chegou: vira-se para a pessoa, e só então ela fala.
-    const a = Math.atan2(m.who.x - h.x, m.who.z - h.z), off = Math.atan2(Math.sin(a - h.heading), Math.cos(a - h.heading));
-    h.heading += Math.sign(off) * Math.min(Math.abs(off), 9 * dt);
-    if (Math.abs(off) > 0.2 && m.t < 2) return STILL;
+    const { way, who, id } = meeting!, go = way.step(fight.hero, dt, 9);
+    if (go) return go;
     meeting = null;
-    facing = m.who;
+    facing = who;
     input.menu = true;
     input.release();
-    converse(m.id);
+    converse(id);
     return STILL;
   };
   /** Quantas vezes já se falou à toa com cada um: a conversa anda em roda. */

@@ -113,17 +113,55 @@ export const HUSH = 0.9;
 type At = { readonly x: number; readonly z: number };
 /** Os lugares de quem conversa, vistos da tela: para o lado e para cima, em metros. Do lado é melhor; na diagonal da frente ainda se veem os dois. */
 const SEATS = [[-1.6, -0.4], [1.6, -0.4], [-1.65, 0.15], [1.65, 0.15], [-1.3, -1], [1.3, -1]] as const;
-/** Onde ele para para falar com `who`: o lugar mais à mão que não obrigue a passar por cima da pessoa, nem fique dentro de uma barraca. */
+/** De que distância já se conversa sem dar um passo, em metros. */
+const TALKS = { near: 0.85, far: 2.5 } as const;
+/**
+ * Onde ele para para falar com `who`. Se já está bem, fica onde está; se está em cima da pessoa, longe, ou entre ela e a câmera, vai para o lugar mais
+ * à mão que não obrigue a passar por cima dela nem fique dentro de uma barraca.
+ */
 export function beside(who: At, hero: At, ground: (x: number, y: number) => At, stand: (p: At) => At): At {
+  const right = ground(1, 0), up = ground(0, 1), dx = hero.x - who.x, dz = hero.z - who.z, away = Math.hypot(dx, dz);
+  const side = (dx * right.x + dz * right.z) / Math.hypot(right.x, right.z), high = (dx * up.x + dz * up.z) / Math.hypot(up.x, up.z);
+  if (away >= TALKS.near && away <= TALKS.far && !(high < 0 && Math.abs(side) < 0.75)) return hero;
   let best: At = hero, least = Infinity;
   SEATS.forEach(([x, y], i) => {
     const d = ground(x, y), k = Math.hypot(x, y) / (Math.hypot(d.x, d.z) || 1), want = { x: who.x + d.x * k, z: who.z + d.z * k }, at = stand(want), wx = at.x - hero.x, wz = at.z - hero.z, long = Math.hypot(wx, wz);
     // A que distância da pessoa passa o caminho até lá.
     const t = long ? Math.max(0, Math.min(1, ((who.x - hero.x) * wx + (who.z - hero.z) * wz) / (long * long))) : 0, miss = Math.hypot(hero.x + wx * t - who.x, hero.z + wz * t - who.z);
-    const cost = long + 5 * Math.hypot(at.x - want.x, at.z - want.z) + (miss < 0.85 && Math.hypot(hero.x - who.x, hero.z - who.z) > miss + 0.05 ? 4 : 0) + 0.18 * i;
+    const cost = long + 5 * Math.hypot(at.x - want.x, at.z - want.z) + (miss < 0.85 && away > miss + 0.05 ? 4 : 0) + 0.18 * i;
     if (cost < least) { least = cost; best = at; }
   });
   return best;
+}
+
+const turnOf = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+/**
+ * Os poucos passos até a pessoa. Ele anda para onde olha e vira aos poucos: atrás de um ponto exato, ou de um que não alcança, ficaria rodando em volta
+ * dele. Então primeiro se vira, depois anda, e para assim que deixa de chegar mais perto. No fim, olha para quem vai falar.
+ */
+export class Approach {
+  private least = Infinity;
+  private stalled = 0;
+  private t = 0;
+  private there = false;
+  constructor(readonly who: At, readonly at: At) {}
+  /** Para onde andar neste quadro, ou nulo quando já se pode falar. Vira o herói ela mesma quando ele está parado. */
+  step(hero: { x: number; z: number; heading: number }, dt: number, turn: number): At | null {
+    const face = (x: number, z: number) => { const off = turnOf(hero.heading, Math.atan2(x - hero.x, z - hero.z)); hero.heading += Math.sign(off) * Math.min(Math.abs(off), turn * dt); return Math.abs(off); }, still = { x: 0, z: 0 };
+    this.t += dt;
+    if (!this.there) {
+      const dx = this.at.x - hero.x, dz = this.at.z - hero.z, d = Math.hypot(dx, dz);
+      this.stalled = d < this.least - 0.004 ? 0 : this.stalled + dt;
+      if (d < 0.2 || this.t > 1.6 || (this.least < Infinity && (d > this.least + 0.04 || this.stalled > 0.12))) this.there = true;
+      else {
+        if (this.least === Infinity && face(this.at.x, this.at.z) > 0.35) { this.stalled = 0; return still; }
+        this.least = Math.min(this.least, d);
+        const k = Math.min(1, 0.25 + d);
+        return { x: (dx / d) * k, z: (dz / d) * k };
+      }
+    }
+    return face(this.who.x, this.who.z) > 0.2 && this.t < 2.4 ? still : null;
+  }
 }
 
 const KEY = 'cena:';
