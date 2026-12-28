@@ -34,5 +34,7 @@ export class FullscreenPass<U extends Record<string, IUniform>> {
     renderer.render(this.scene, camera);
   }
 
+  /** Monta o shader já, sem desenhar: a primeira vez de um shader trava o quadro em que ela cai. */
+  compile(renderer: WebGLRenderer): void { renderer.compile(this.scene, camera); }
   dispose(): void { this.material.dispose(); }
 }

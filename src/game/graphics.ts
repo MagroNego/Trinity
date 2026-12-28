@@ -66,6 +66,11 @@ export function fitLetters(engine: AsciiEngine, g: Graphics, zoom: number): void
   const level = EMBROIDERY.filter((p) => ppu >= p).length as 0 | 1 | 2;
   if (stitched.get(engine) !== level) { stitched.set(engine, level); engine.materials.retune('nb-bordado', embroidery(level)); }
 }
+/** Monta já as letras de todos os tamanhos a que a câmera e o mapa levam: sem isso, a primeira troca de cada um trava a tela. */
+export function prepareLetters(engine: AsciiEngine, g: Graphics): void {
+  const cells = g.keen ? CELLS.slice(g.fine ? 1 : 0) : [CELLS[g.fine ? 1 : 0]!, FINEST], bodies = g.body < 1 ? [null] : g.body > 1 ? BODY : [BODY[0]];
+  for (const cell of cells) for (const body of bodies) engine.prepareCell(cell, body);
+}
 const stitched = new WeakMap<AsciiEngine, number>();
 
 /** `lens` abre mais o foco raso: é o do menu. */

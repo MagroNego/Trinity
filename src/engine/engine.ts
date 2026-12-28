@@ -1,4 +1,4 @@
-import { Color, type ColorRepresentation, HalfFloatType, type Material, Mesh, NearestFilter, NoToneMapping, type Object3D, Scene, type ShaderMaterial, SkinnedMesh, type Texture, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { Bone, BufferAttribute, BufferGeometry, Color, type ColorRepresentation, HalfFloatType, InstancedMesh, type Material, Matrix4, Mesh, NearestFilter, NoToneMapping, type Object3D, Scene, type ShaderMaterial, Skeleton, SkinnedMesh, type Texture, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
 import type { FontWeight, GlyphAtlas } from './atlas/glyph-atlas';
 import { createComposePass, sheetTexture } from './ascii/compose-pass';
 import { MAX_OBJECT } from './ascii/ids';
@@ -9,7 +9,7 @@ import { DEPTH_STEP, GridCamera, type GridFrame } from './camera/grid-camera';
 import { MaterialLibrary } from './materials/library';
 import { createSilhouetteMaterial, createSurfaceMaterial, type LayerUniforms } from './materials/surface-material';
 import { FrameStats } from './metrics/frame-stats';
-import { type Contact, LightRig, MAX_POINT } from './scene/lights';
+import { type Contact, LightRig, MAX_POINT, unseen } from './scene/lights';
 import { type LooseGlyphs, LoosePass } from './scene/loose-glyphs';
 import { RainField } from './scene/rain';
 import { PointShadows } from './scene/point-shadow';
@@ -230,21 +230,47 @@ export class AsciiEngine {
     if (!(w >= 4 && h >= 4) || w % CHARACTER_RATIO || h % CHARACTER_RATIO) {
       throw new RangeError(`Célula ${w}x${h}: use múltiplos de ${CHARACTER_RATIO}, a partir de 4, para as grades finas se encaixarem`);
     }
-    // Só refaz a grade que mudou: trocar a letra do personagem não pode custar o histórico do mundo.
-    const kept = (name: LayerName, size: CellSize) => { const l = this.layers?.[name], same = l?.options.cellWidth === size.width && l.options.cellHeight === size.height; if (!same) l?.dispose(); return same ? l : null; };
-    if (this.layers?.scenery.options.cellWidth !== w || this.layers.scenery.options.cellHeight !== h) { this.rainLayer?.dispose(); this.rainLayer = null; }
-    const half = { width: w / CHARACTER_RATIO, height: h / CHARACTER_RATIO }, fine = (name: 'detail' | 'character', size: CellSize) => kept(name, size) ?? new AsciiLayer({
-      cellWidth: size.width, cellHeight: size.height, samplesX: SAMPLES[name].x, samplesY: SAMPLES[name].y,
-      weight: this.weight.character, threeLayer: THREE_LAYER[name], depthThreshold: 0.06,
-    });
-    this.layers = {
-      scenery: kept('scenery', cell) ?? new AsciiLayer({
-        cellWidth: w, cellHeight: h, samplesX: SAMPLES.scenery.x, samplesY: SAMPLES.scenery.y,
-        weight: this.weight.scenery, threeLayer: THREE_LAYER.scenery, depthThreshold: 0.14,
-      }),
-      detail: fine('detail', half),
-      character: fine('character', character ?? half),
+    // Só troca a grade que mudou: a letra do personagem não pode custar o histórico do mundo.
+    const { scenery } = this.layers ?? {}, half = { width: w / CHARACTER_RATIO, height: h / CHARACTER_RATIO };
+    if (scenery?.options.cellWidth !== w || scenery.options.cellHeight !== h) { if (this.rainLayer) this.shelve('rain', this.rainLayer); this.rainLayer = null; }
+    const fit = (name: LayerName, size: CellSize) => {
+      const l = this.layers?.[name];
+      if (l?.options.cellWidth === size.width && l.options.cellHeight === size.height) return l;
+      if (l) this.shelve(name, l);
+      return this.grid(name, size);
     };
+    this.layers = { scenery: fit('scenery', cell), detail: fit('detail', half), character: fit('character', character ?? half) };
+  }
+
+  /**
+   * As grades de outros tamanhos de letra, à espera. O shader de cada uma é feito para o tamanho dela, e montá-lo de novo trava a tela: no Windows, por
+   * perto de um segundo. Quem abre o mapa ou afasta a câmera vai e volta entre poucos tamanhos; guardada, a grade só gasta os shaders.
+   */
+  private readonly shelf = new Map<string, AsciiLayer>();
+  private shelve(name: LayerName | 'rain', layer: AsciiLayer): void {
+    const key = `${name}:${layer.options.cellWidth}x${layer.options.cellHeight}`;
+    layer.rest();
+    this.shelf.get(key)?.dispose();
+    this.shelf.set(key, layer);
+  }
+  private grid(name: LayerName | 'rain', { width, height }: CellSize): AsciiLayer {
+    const key = `${name}:${width}x${height}`, ready = this.shelf.get(key), world = name === 'rain' ? 'scenery' : name;
+    this.shelf.delete(key);
+    return ready ?? new AsciiLayer({
+      cellWidth: width, cellHeight: height, samplesX: SAMPLES[world].x, samplesY: SAMPLES[world].y, weight: world === 'scenery' ? this.weight.scenery : this.weight.character,
+      threeLayer: name === 'rain' ? 0 : THREE_LAYER[world], depthThreshold: world === 'scenery' ? 0.14 : 0.06,
+    });
+  }
+  /** Deixa pronto outro tamanho de letra, com os shaders montados, para a troca não travar. Chame numa hora em que ninguém vê. */
+  prepareCell(cell: CellSize, character: CellSize | null = this.characterCell): void {
+    const half = { width: cell.width / CHARACTER_RATIO, height: cell.height / CHARACTER_RATIO };
+    for (const [name, size] of [['scenery', cell], ['detail', half], ['character', character ?? half]] as const) {
+      const now = this.layers[name].options;
+      if ((now.cellWidth === size.width && now.cellHeight === size.height) || this.shelf.has(`${name}:${size.width}x${size.height}`)) continue;
+      const l = this.grid(name, size);
+      l.compile(this.renderer);
+      this.shelve(name, l);
+    }
   }
 
   /** Novo tamanho da imagem, em pixels físicos. Uma janela minimizada informa 0: vale como 1. */
@@ -388,7 +414,7 @@ export class AsciiEngine {
     const relay = this.relay && this.optics.mix === 0, old = relay ? this.slide(now) : null, world = !old || old.turn === 'luz', light = !old || !world;
     // As luzes e o mapa de sombra delas andam juntos: a ordem delas na lista é a do mapa.
     if (light) this.lights.collect(this.scene, view, this.inspect);
-    else this.scene.traverseVisible((o) => { if ((o as Mesh).material || (o as LooseGlyphs).isLooseGlyphs) this.inspect(o); });
+    else this.scene.traverseVisible((o) => { unseen(o); if ((o as Mesh).material || (o as LooseGlyphs).isLooseGlyphs) this.inspect(o); });
     if (!world) this.detailed = old!.detailed;
     this.lights.collectContacts(this.contacts, view);
     this.weather.update(this.materials);
@@ -532,13 +558,13 @@ export class AsciiEngine {
   /** Libera tudo que a engine criou na GPU. As geometrias do jogo ficam com ele. */
   dispose(): void {
     this.renderer.domElement.removeEventListener('webglcontextrestored', this.onRestored);
-    for (const l of Object.values(this.layers)) l.dispose();
+    for (const l of [...Object.values(this.layers), ...this.shelf.values()]) l.dispose();
     this.rainLayer?.dispose();
     this.rain.dispose();
     this.shadow?.dispose();
     this.pointShadows?.dispose();
     this.depthMaterial.dispose();
-    for (const m of this.surfaces.values()) m.dispose();
+    for (const m of [...this.surfaces.values(), ...this.ready.kinds.values()]) m.dispose();
     this.compose.dispose();
     this.maskPass.dispose();
     this.loosePass?.dispose();
@@ -617,7 +643,7 @@ export class AsciiEngine {
   private renderRain(frame: GridFrame): AsciiLayer | null {
     if (this.weather.rain.amount <= 0) return null;
     const { scenery } = this.layers, o = scenery.options, ppu = this.camera.pixelsPerUnit;
-    this.rainLayer ??= new AsciiLayer({ ...o, threeLayer: 0 });
+    this.rainLayer ??= this.grid('rain', { width: o.cellWidth, height: o.cellHeight });
     // Uma gota anda mais de uma célula por quadro: não há glifo anterior a preservar.
     this.rainLayer.useHistory = false;
     const sample = { x: o.cellWidth / o.samplesX / ppu, y: o.cellHeight / o.samplesY / ppu };
@@ -627,6 +653,34 @@ export class AsciiEngine {
       cues: { ...this.cues('scenery'), occlusion: 0 }, occluder: { layer: scenery, shift: { x: 0, y: 0 } },
     });
     return this.rainLayer;
+  }
+
+  /** Um material de cada feitio de shader, guardado enquanto a engine viver: é por ele que o shader não se perde quando o último objeto sai de cena. */
+  private readonly ready = { version: -1, kinds: new Map<string, ShaderMaterial>() };
+  /**
+   * Monta de antemão os shaders de tudo que a biblioteca de materiais sabe desenhar, em malha comum, em instâncias e com ossos. Sem isso, cada feitio
+   * de telhado ou de muro trava o quadro em que aparece pela primeira vez. Não espera: o navegador monta em segundo plano. Chamar de novo só cuida do
+   * que entrou na biblioteca desde a última vez.
+   */
+  prepareSurfaces(): void {
+    const { ready, renderer } = this;
+    if (ready.version === this.materials.version) return;
+    ready.version = this.materials.version;
+    const stage = new Scene(), shape = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(9), 3)).setAttribute('normal', new BufferAttribute(new Float32Array(9), 3)), bones = new Skeleton([new Bone()]);
+    for (const def of this.materials.all) {
+      const m = createSurfaceMaterial(def, this.lights.uniforms, this.weather.uniforms, this.occlusion.scenery), kind = `${m.fragmentShader}|${Object.keys(m.defines)}`;
+      if (ready.kinds.has(kind)) continue;
+      ready.kinds.set(kind, m);
+      stage.add(new Mesh(shape, m), new InstancedMesh(shape, m, 1));
+      if (!def.water) { const skinned = new SkinnedMesh(shape, m); skinned.bind(bones, new Matrix4()); stage.add(skinned); }
+    }
+    if (!stage.children.length) return;
+    // O shader sai conforme o alvo em que se desenha: tem de ser o mesmo do passe de cena.
+    const target = renderer.getRenderTarget();
+    renderer.setRenderTarget(this.layers.scenery.gbuffer.target);
+    renderer.compile(stage, this.camera.object);
+    renderer.compile(this.rain.scene, this.camera.object);
+    renderer.setRenderTarget(target);
   }
 
   private surface(layer: LayerName, name: string, silhouette = false): ShaderMaterial {

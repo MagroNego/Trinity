@@ -1,4 +1,4 @@
-import { Color, type DirectionalLight, type HemisphereLight, Matrix4, type Mesh, type Object3D, type PointLight, type Scene, Vector2, Vector3, Vector4 } from 'three';
+import { Color, type DirectionalLight, type HemisphereLight, type Light, Matrix4, type Mesh, type Object3D, type PointLight, type Scene, Vector2, Vector3, Vector4 } from 'three';
 import type { LooseGlyphs } from './loose-glyphs';
 import { pointShadowGlsl, shadowReach } from './point-shadow';
 import type { ShadowView } from './shadow';
@@ -18,6 +18,12 @@ const slots = <T>(n: number, make: () => T) => Array.from({ length: n }, make);
 export type LightUniforms = LightRig['uniforms'];
 
 /** Lê as luzes do grafo do Three.js para os uniforms compartilhados por todos os materiais. */
+/**
+ * As luzes são desta engine: o Three.js não pode vê-las. Ele põe a quantidade delas na identidade de cada shader, e um material que aparecesse com
+ * mais um lampião por perto montaria outro shader igual, travando a tela. Fora das camadas de desenho, ele também não refaz a conta delas a cada passada.
+ */
+export const unseen = (o: Object3D): void => { if ((o as Light).isLight && o.layers.mask !== 0) o.layers.disableAll(); };
+
 export class LightRig {
   readonly uniforms = {
     uDirCount: { value: 0 },
@@ -76,6 +82,7 @@ export class LightRig {
     u.uGround.value.setRGB(0, 0, 0);
     u.uShadowLight.value = -1;
     scene.traverseVisible((o) => {
+      unseen(o);
       if ((o as DirectionalLight).isDirectionalLight) {
         if (dirs === MAX_DIRECTIONAL) { extra++; return; }
         const l = o as DirectionalLight;

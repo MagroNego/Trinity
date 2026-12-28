@@ -559,6 +559,8 @@ describe('o mapa', () => {
     const draw = (n: number) => run(`const e = game.engine; e.draw ??= e.render.bind(e); let left = ${n}; e.render = () => { if (left-- > 0) e.draw(); }`);
     await draw(1);
     await play(page, 2);
+    // Shader montado no meio do jogo trava a tela, no Windows por perto de um segundo: abrir e fechar o mapa não pode montar nenhum.
+    await run("const P = WebGL2RenderingContext.prototype, link = P.linkProgram; window.links = 0; P.linkProgram = function (p) { window.links++; return link.call(this, p); }");
     await page.keyboard.press('KeyM');
     await draw(1);
     await play(page, 1);
@@ -573,8 +575,10 @@ describe('o mapa', () => {
     const pin = await run<{ x: number; z: number }>('return saved().pins[0]'), want = await run<{ x: number; z: number }>('return land.at(5, 18)');
     expect(Math.hypot(pin.x - want.x, pin.z - want.z)).toBeLessThan(2.5);
     await page.keyboard.press('KeyF');
+    await draw(1);
     await play(page, 1.2);
     expect(await run('return [map.open, fight.running]')).toEqual([false, true]);
+    expect(await run('return window.links')).toBe(0);
     await play(page, 4);
     expect(await run(`return Math.hypot(h.x - ${pin.x}, h.z - ${pin.z}) < 3.5`)).toBe(true);
     expect(await run('return saved().pins')).toEqual([]);

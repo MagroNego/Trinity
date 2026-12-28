@@ -4,7 +4,7 @@ import gothic from '../../assets/fonts/pirata-one-latin-400.woff2?inline';
 import quill from '../../assets/fonts/fondamento-latin-400.woff2?inline';
 import { FOLK, type NeighborId } from './folk';
 import { Pace } from './pace';
-import { PROFILES, type Quality } from './graphics';
+import { prepareLetters, PROFILES, type Quality } from './graphics';
 import { createGame, type Game } from './game';
 import { Lessons } from './lessons';
 import { saves } from './saves';
@@ -165,7 +165,7 @@ async function start(): Promise<Game> {
   const side = (at: { x: number; z: number }) => (game.spot(at)[0] - 0.5) * 1.6;
   const pace = new Pace();
   engine.stats.gpu.onSample = (ms) => pace.feed(ms);
-  const applied = () => { pace.rate = settings.graphics.pace; fitted = pace.fit(settings.graphics); sound.level(settings.sound); game.closeness = settings.zoom; game.setGraphics(fitted, lens); const s = size(); if (s.join() !== shape) { shape = s.join(); game.resize(...s); } };
+  const applied = () => { pace.rate = settings.graphics.pace; fitted = pace.fit(settings.graphics); sound.level(settings.sound); game.closeness = settings.zoom; game.setGraphics(fitted, lens); const s = size(); if (s.join() !== shape) { shape = s.join(); game.resize(...s); } prepareLetters(engine, settings.graphics); };
   const setLens = (v: number) => { lens = v; applied(); };
 
   // ----------------------------------------------------------------------------------------------- o fundo dos menus
@@ -221,6 +221,7 @@ async function start(): Promise<Game> {
     settleIn();
     // A maquete do mapa leva meio segundo para montar: aqui, com a cortina fechada, ninguém o sente.
     if (isRegion(id)) stage.prepare();
+    engine.prepareSurfaces();
     wear(id);
     const chapter = REALMS.find((r) => r.id === id);
     if (chapter && !isRegion(id)) { settings.reached = chapter.id; save(settings); }
@@ -587,6 +588,7 @@ async function start(): Promise<Game> {
   await reached(4);
   // O primeiro quadro monta todos os shaders: sai ainda por trás da chama.
   loop(performance.now());
+  engine.prepareSurfaces();
   boot.classList.add('on');
   setTimeout(() => boot.classList.add('fim'), 1500);
   return game;
