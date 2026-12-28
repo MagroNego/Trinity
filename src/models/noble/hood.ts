@@ -1,5 +1,6 @@
 /** O capuz: dobrado nas costas, sobe por trás da cabeça e cobre o cabelo. É uma malha só, entre duas formas. */
 import { BufferAttribute, BufferGeometry, MathUtils, Matrix4, Mesh, MeshBasicMaterial, type Object3D, type SkinnedMesh, Sphere, Vector3 } from 'three';
+import { inset, normals } from './cloth';
 
 const ACROSS = 30, DEEP = 11, TIME = 0.62;
 /** Quanto do arco ele fecha, a partir do alto, para cada lado: até o queixo. */
@@ -37,12 +38,13 @@ export function hood(root: Object3D, skin: SkinnedMesh, { cloth, lining, trim, s
   const outer = new BufferAttribute(new Float32Array(W * H * 3), 3), inner = new BufferAttribute(new Float32Array(W * H * 3), 3), face: number[] = [], edge: number[] = [], back: number[] = [];
   for (let j = 0; j < DEEP; j++) for (let i = 0; i < ACROSS; i++) { const a = j * W + i, quad = [a, a + 1, a + W, a + 1, a + W + 1, a + W]; (j === 0 ? edge : face).push(...quad); back.push(a, a + W, a + 1, a + 1, a + W, a + W + 1); }
   const named = (name: string) => Object.assign(new MeshBasicMaterial(), { name }), ball = new Sphere(new Vector3(0, 1.7, 0), 1.2);
-  const front = new BufferGeometry().setAttribute('position', outer).setIndex([...face, ...edge]);
+  const outerNormal = new BufferAttribute(new Float32Array(W * H * 3), 3), innerNormal = new BufferAttribute(new Float32Array(W * H * 3), 3), whole = [...face, ...edge];
+  const front = new BufferGeometry().setAttribute('position', outer).setAttribute('normal', outerNormal).setIndex(whole);
   front.addGroup(0, face.length, 0); front.addGroup(face.length, edge.length, 1);
-  const behind = new BufferGeometry().setAttribute('position', inner).setIndex(back);
+  const behind = new BufferGeometry().setAttribute('position', inner).setAttribute('normal', innerNormal).setIndex(back);
   front.boundingSphere = behind.boundingSphere = ball;
   root.add(new Mesh(front, [named(cloth), named(trim)]), new Mesh(behind, named(lining)));
-  const back4 = new Matrix4(), p = new Vector3(), q = new Vector3(), n = new Vector3();
+  const back4 = new Matrix4(), p = new Vector3(), q = new Vector3();
   let t = 0;
   const shape = () => {
     back4.copy(root.matrixWorld).invert();
@@ -57,11 +59,9 @@ export function hood(root: Object3D, skin: SkinnedMesh, { cloth, lining, trim, s
       outer.setXYZ(at0, p.x, p.y, p.z);
     }
     outer.needsUpdate = true;
-    front.computeVertexNormals();
-    const normal = front.getAttribute('normal');
-    for (let i = 0; i < W * H; i++) { n.fromBufferAttribute(normal, i); inner.setXYZ(i, outer.getX(i) - n.x * 0.012, outer.getY(i) - n.y * 0.012, outer.getZ(i) - n.z * 0.012); }
-    inner.needsUpdate = true;
-    behind.computeVertexNormals();
+    normals(outer, whole, outerNormal);
+    inset(outer, outerNormal, 0.012, inner);
+    normals(inner, back, innerNormal);
   };
   const self: { want: boolean; up: number; reach: number; update(dt: number): void } = {
     want: false, up: 0, reach: 0,

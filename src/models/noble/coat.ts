@@ -1,5 +1,6 @@
 /** As abas do casaco: da cintura à barra, abertas na frente, com forro claro por dentro e bordado que acompanha o pano. O corpo as empurra; o andar as leva para trás. */
 import { BufferAttribute, BufferGeometry, Matrix4, Mesh, MeshBasicMaterial, type Object3D, type SkinnedMesh, Sphere, Vector3 } from 'three';
+import { inset, normals, Pinned } from './cloth';
 import type { P } from './filigree';
 
 const COLS = 52, ROWS = 16, STEP = 1 / 120, TAU = Math.PI * 2;
@@ -28,9 +29,10 @@ export function coat(root: Object3D, skin: SkinnedMesh, { cloth, lining, trim, a
     back.push(a, a + W, a + 1, a + 1, a + W, a + W + 1);
   }
   const ball = new Sphere(new Vector3(0, 0.7, 0), 1.6), named = (name: string) => Object.assign(new MeshBasicMaterial(), { name });
-  const front = new BufferGeometry().setAttribute('position', outer).setIndex([...body, ...edge]);
+  const outerNormal = new BufferAttribute(new Float32Array(W * H * 3), 3), innerNormal = new BufferAttribute(new Float32Array(W * H * 3), 3), whole = [...body, ...edge];
+  const front = new BufferGeometry().setAttribute('position', outer).setAttribute('normal', outerNormal).setIndex(whole);
   front.addGroup(0, body.length, 0); front.addGroup(body.length, edge.length, 1);
-  const behind = new BufferGeometry().setAttribute('position', inner).setIndex(back);
+  const behind = new BufferGeometry().setAttribute('position', inner).setAttribute('normal', innerNormal).setIndex(back);
   front.boundingSphere = behind.boundingSphere = ball;
   const object = new Mesh(front, [named(cloth), named(trim)]), inside = new Mesh(behind, named(lining));
   root.add(object, inside);
@@ -41,11 +43,11 @@ export function coat(root: Object3D, skin: SkinnedMesh, { cloth, lining, trim, a
     const g = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(spots.length * 3), 3)).setAttribute('normal', new BufferAttribute(new Float32Array(spots.length * 3), 3));
     g.boundingSphere = ball;
     root.add(new Mesh(g, named(material)));
-    return { g, spots };
+    return { g, pins: new Pinned(spots, W) };
   });
 
   const rows = down.map((): { yaw: Spring; trail: Spring; side: Spring; sway: Spring } => ({ yaw: { at: 0, speed: 0 }, trail: { at: 0, speed: 0 }, side: { at: 0, speed: 0 }, sway: { at: 0, speed: 0 } }));
-  const last = new Vector3(), now = new Vector3(), v = new Vector3(), n = new Vector3(), back4 = new Matrix4(), hip = new Matrix4(), top = new Vector3(), corner = new Vector3();
+  const last = new Vector3(), now = new Vector3(), v = new Vector3(), back4 = new Matrix4(), hip = new Matrix4(), top = new Vector3();
   let yaw = 0, time = 0, pace = 0;
   const heading = () => { v.set(0, 0, 1).transformDirection(root.matrixWorld); return Math.atan2(v.x, v.z); };
   /** Cada fileira da frente é empurrada por igual pela perna: a conta usa a perna na altura dela. */
@@ -80,23 +82,11 @@ export function coat(root: Object3D, skin: SkinnedMesh, { cloth, lining, trim, a
         outer.setXYZ(r * W + c, px, y, pz);
       }
     }
-    front.computeVertexNormals();
     outer.needsUpdate = true;
-    const normal = front.getAttribute('normal');
-    for (let i = 0; i < W * H; i++) { n.fromBufferAttribute(normal, i); inner.setXYZ(i, outer.getX(i) - n.x * 0.013, outer.getY(i) - n.y * 0.013, outer.getZ(i) - n.z * 0.013); }
-    inner.needsUpdate = true;
-    behind.computeVertexNormals();
-    for (const { g, spots } of patches) {
-      const p = g.getAttribute('position'), q = g.getAttribute('normal');
-      spots.forEach(({ c, r, u, v: w }, i) => {
-        v.set(0, 0, 0); n.set(0, 0, 0);
-        for (const [dc, dr, k] of [[0, 0, (1 - u) * (1 - w)], [1, 0, u * (1 - w)], [0, 1, (1 - u) * w], [1, 1, u * w]] as const) { const at = (r + dr) * W + c + dc; v.addScaledVector(corner.fromBufferAttribute(outer, at), k); n.addScaledVector(corner.fromBufferAttribute(normal, at), k); }
-        n.normalize();
-        p.setXYZ(i, v.x + n.x * 0.007, v.y + n.y * 0.007, v.z + n.z * 0.007);
-        q.setXYZ(i, n.x, n.y, n.z);
-      });
-      p.needsUpdate = q.needsUpdate = true;
-    }
+    normals(outer, whole, outerNormal);
+    inset(outer, outerNormal, 0.013, inner);
+    normals(inner, back, innerNormal);
+    for (const { g, pins } of patches) pins.ride(outer, outerNormal, 0.007, g.getAttribute('position') as BufferAttribute, g.getAttribute('normal') as BufferAttribute);
   }
   function reset(): void {
     root.updateWorldMatrix(true, true);
