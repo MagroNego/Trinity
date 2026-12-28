@@ -1,49 +1,24 @@
-/** O ritmo de quadros: corta o que não cabe no tempo da tela, devolve o que sobra, e não fica indo e vindo. */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { type Graphics, PROFILES } from '../../src/game/graphics';
-import { Pace } from '../../src/game/pace';
 import { Fight, type Orders } from '../../src/game/rules';
+import { PROFILES } from '../../src/game/graphics';
+import { restore } from '../../src/game/ui/settings';
 
-/** Uma placa de mentira: um custo fixo, e cada enfeite com o seu. Revezando, um quadro leva 60% do trabalho e o outro 40%. */
-const costOf = (g: Graphics, base: number) => (base + 0.5 * g.shafts + 0.5 * g.body + 0.4 * (g.focus > 0 ? 1 : 0) + 1.6 * g.reflections) * g.scale ** 2;
-function play(pace: Pace, g: Graphics, seconds: number, base: (t: number) => number) {
-  const turns: { t: number; level: number }[] = [];
-  let even = false;
-  for (let t = 0; t < seconds; t += 1 / 144) { even = !even; pace.feed(costOf(pace.fit(g), base(t)) * (even ? 1.2 : 0.8)); if (pace.update(1 / 144)) turns.push({ t, level: pace.level }); }
-  return turns;
-}
-
-describe('ritmo', () => {
-  it('com folga, não tira nada; sem meta, nunca', () => {
-    expect(play(new Pace(144), PROFILES.fluido, 20, () => 2)).toEqual([]);
-    expect(play(new Pace(0), PROFILES.cinema, 20, () => 40)).toEqual([]);
+describe('a imagem é a que o jogador escolheu', () => {
+  it('o perfil de 144 Hz desenha o mesmo que o Cinema, menos o rastro de movimento', () => {
+    const { motion: _m, pace: _p, ...cinema } = PROFILES.cinema, { motion, pace, ...fast } = PROFILES.fluido;
+    expect(fast).toEqual(cinema);
+    expect([motion, pace]).toEqual([0, 144]);
   });
-  it('apertada, tira até caber, e o resultado cabe', () => {
-    const pace = new Pace(144);
-    play(pace, PROFILES.fluido, 30, () => 5);
-    expect(pace.level).toBeGreaterThan(0);
-    expect(costOf(pace.fit(PROFILES.fluido), 5)).toBeLessThan(1000 / 144);
+  it('nada no jogo troca a imagem por uma mais simples: a página só lê as opções dele', () => {
+    const main = readFileSync(new URL('../../src/game/main.ts', import.meta.url), 'utf8');
+    expect(main).toContain('game.setGraphics(settings.graphics, lens)');
+    expect(main.match(/setGraphics\(/g)).toHaveLength(1);
+    expect(main).not.toMatch(/settings\.graphics\.\w+ = /);
   });
-  it('nunca mexe nas letras do mundo', () => {
-    const pace = new Pace(144), { fine, dense, keen } = PROFILES.fluido;
-    play(pace, PROFILES.fluido, 60, () => 90);
-    expect(pace.fit(PROFILES.fluido)).toMatchObject({ fine, dense, keen });
-  });
-  it('passado o aperto, tudo volta', () => {
-    const pace = new Pace(144);
-    play(pace, PROFILES.fluido, 200, (t) => (t < 20 ? 7 : 1));
-    expect(pace.level).toBe(0);
-  });
-  it('na divisa, não fica indo e vindo', () => {
-    // Sem um enfeite sobra tempo para devolvê-lo, e com ele não cabe: o pior caso para uma regra simples.
-    const pace = new Pace(144), late = (g: Graphics) => (g.reflections ? 6.9 : 3), turns: number[] = [];
-    for (let t = 0; t < 600; t += 1 / 144) { pace.feed(late(pace.fit(PROFILES.fluido))); if (pace.update(1 / 144)) turns.push(t); }
-    expect(turns.filter((t) => t > 300).length).toBeLessThan(8);
-  });
-  it('sem cronômetro da placa, o intervalo cheio da tela não conta como aperto; o dobro dele, sim', () => {
-    const calm = new Pace(144), late = new Pace(144);
-    for (let i = 0; i < 600; i++) { calm.guess(6.94); calm.update(1 / 144); late.guess(13.9); late.update(1 / 72); }
-    expect([calm.level, late.level > 0]).toEqual([0, true]);
+  it('quem ficou com o herói em letra maior, do perfil antigo, recebe a letra certa', () => {
+    expect(restore(JSON.stringify({ quality: 'sua', graphics: { ...PROFILES.cinema, body: 1, pace: 144 } })).graphics).toMatchObject({ body: 2, pace: 144, scale: 1 });
+    expect(restore(JSON.stringify({ quality: 'sua', graphics: { ...PROFILES.equilibrado } })).graphics.body).toBe(1);
   });
 });
 

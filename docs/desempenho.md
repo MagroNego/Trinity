@@ -19,6 +19,12 @@ A regra que ficou: **nenhum shader se monta no meio do jogo.**
 - As luzes ficam fora da vista do Three.js (`unseen`, em `src/engine/scene/lights.ts`).
 - Um teste conta os shaders ao abrir e fechar o mapa, e a conta tem de dar zero.
 
+## A imagem não muda sozinha
+
+Até a 0.10.1, com meta de quadros ligada, o jogo tirava efeitos, trocava a letra do herói e encolhia a imagem até 70% para tentar alcançar a meta. Numa
+RX 6650 XT a 1080p ele fez isso com a placa gastando 3,7 ms num quadro de 8,6: quem segurava era o processador, e a imagem piorou sem ganhar nada. O
+mecanismo saiu. O que aparece na tela é sempre o que está escolhido nas opções, e um teste guarda essa regra.
+
 ## Quadros gerados
 
 Nas opções, "Quadros gerados". Vem desligado. O jogo alterna um quadro de verdade e um gerado (`engine.interpose`):

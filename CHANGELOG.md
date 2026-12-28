@@ -2,6 +2,11 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.10.2
+- A imagem nunca mais piora sozinha: saiu o mecanismo que tirava efeitos e encolhia a tela para alcançar a meta de quadros.
+- O perfil de 144 Hz desenha o mesmo que o Cinema, menos o rastro de movimento.
+- "Meta de quadros" virou "Tela rápida", que só liga ou desliga o revezamento.
+
 ## 0.10.1
 - Número de dano e nome de item no chão nunca se cobrem.
 - O pano do casaco e do capuz pesa um quarto do que pesava no processador, com o mesmo desenho.

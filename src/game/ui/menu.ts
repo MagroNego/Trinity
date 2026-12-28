@@ -4,7 +4,7 @@ import { HERO } from '../rules';
 import type { Build } from '../../models/cast';
 import { BACK, BASIC, CRIT, FLASK, GUARD, type Move, MOVES } from '../skills';
 import { FOLK, type NeighborId } from '../folk';
-import { type Graphics, PACES, PROFILES, type Quality } from '../graphics';
+import { type Graphics, PROFILES, type Quality } from '../graphics';
 import type { Journey } from '../journey';
 import { REALMS, type RealmId } from '../realms';
 import { FLOORS } from '../tower';
@@ -363,7 +363,6 @@ export class Menu {
       settings.quality = q; settings.graphics = { ...(PROFILES[q] as Graphics) }; done();
     };
     const letter = () => Math.max(0, LETTERS.findIndex(([, scale, fine]) => scale === settings.graphics.scale && fine === settings.graphics.fine)), size = (d: 1 | -1) => { const [, scale, fine] = LETTERS[(letter() + d + LETTERS.length) % LETTERS.length]!; Object.assign(settings.graphics, { scale, fine }); mine(); };
-    const pace = (d: 1 | -1) => { const { graphics } = settings; graphics.pace = PACES[(PACES.indexOf(graphics.pace as (typeof PACES)[number]) + d + PACES.length) % PACES.length]!; mine(); };
     const loud = (name: string, key: 'efeitos' | 'musica' | 'ambiente' | 'voz', about: string): Row => ({
       name, about, value: () => gauge(settings.sound[key]),
       turn: (d) => { const v = Math.round(Math.min(1, Math.max(0, settings.sound[key] + d * 0.1)) * 10) / 10; if (v !== settings.sound[key]) { settings.sound[key] = v; done(); } },
@@ -371,9 +370,9 @@ export class Menu {
     const another = (d: 1 | -1) => { settings.wears = BODIES[(BODIES.findIndex(([b]) => b === settings.wears) + d + BODIES.length) % BODIES.length]![0]; save(settings); location.reload(); };
     return [
       loud('Efeitos', 'efeitos', 'Golpes, skills, passos e tudo o que acontece na luta.'), loud('Música', 'musica', 'Cada lugar tem a sua, e ela aperta quando a luta começa.'), loud('Ambiente', 'ambiente', 'A chuva, o vento, a água e o fogo de cada lugar.'), loud('Voz da Lua', 'voz', 'Ela fala em inglês, com a legenda em português. No zero, fica só a legenda.'),
-      { name: 'Qualidade', about: 'Leve tira os efeitos de lente e de luz. Cinema liga todos. 144 Hz é o cinema feito para tela rápida.\nMexer em qualquer linha abaixo faz a sua própria.', value: () => arrows(QUALITY[settings.quality]), turn: quality, go: () => quality(1) },
+      { name: 'Qualidade', about: 'Leve tira os efeitos de lente e de luz. Cinema liga todos. 144 Hz é o Cinema para tela rápida, sem o rastro de movimento.\nMexer em qualquer linha abaixo faz a sua própria.', value: () => arrows(QUALITY[settings.quality]), turn: quality, go: () => quality(1) },
       { name: 'Tamanho das letras', about: 'Letras maiores desenham menos caracteres por quadro: a imagem fica mais simples, e o jogo, mais leve.', value: () => arrows(LETTERS[letter()]![0]), turn: size, go: () => size(1) },
-      { name: 'Meta de quadros', about: 'O jogo mede a placa e, se o quadro não couber no tempo, tira um efeito por vez, nunca as letras do mundo. Sobrando tempo, devolve. De 120 para cima, água e folhas andam na metade da taxa; personagens, golpes e câmera, em toda ela.', value: () => arrows(settings.graphics.pace ? `${settings.graphics.pace} por segundo` : 'livre'), turn: pace, go: () => pace(1) },
+      flip('Tela rápida', 'Para tela de 120 Hz ou mais. O mundo e a luz se revezam entre os quadros, e água e folhas andam na metade da taxa. Personagens, golpes e câmera seguem em toda ela, e a imagem é a mesma.', () => settings.graphics.pace > 100, (on) => { settings.graphics.pace = on ? 144 : 0; mine(); }),
       flip('Quadros gerados', 'Entre dois quadros de verdade, o jogo cria mais um deslizando o que já desenhou: até o dobro de quadros, com pouco trabalho a mais. O comando demora um tico mais a responder. Vale a pena em tela de 120 Hz ou mais; a 60 Hz, deixe desligado.', () => settings.between, (on) => { settings.between = on; done(); }),
       flip('Contador de FPS', 'Quantos quadros por segundo chegam à tela, no canto de cima.', () => settings.fps, (on) => { settings.fps = on; done(); }),
       flip('Detalhe ao longe', 'Com a câmera afastada, a letra encolhe junto, e a cena não perde a forma. A placa trabalha mais.', () => settings.graphics.keen, (on) => { settings.graphics.keen = on; mine(); }),

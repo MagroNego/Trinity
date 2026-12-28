@@ -1,5 +1,5 @@
 /** O que o jogador escolheu e até onde foi. Fica no navegador dele; sem permissão para guardar, vale só nesta sessão. */
-import { type Graphics, PACES, PROFILES, type Quality } from '../graphics';
+import { type Graphics, PROFILES, type Quality } from '../graphics';
 import type { Build } from '../../models/cast';
 import type { Volumes } from '../audio/sound';
 import type { Chapter } from '../realms';
@@ -48,8 +48,10 @@ export function restore(text: string | null): Settings {
     const old = JSON.parse(text ?? '{}') as Partial<Settings>;
     if (old.quality && (old.quality === 'sua' || old.quality in PROFILES)) s.quality = old.quality;
     if (s.quality !== 'sua') s.graphics = { ...PROFILES[s.quality] };
-    else for (const k of Object.keys(s.graphics) as (keyof Graphics)[]) { const v = old.graphics?.[k]; if (typeof v === typeof s.graphics[k] && (typeof v !== 'number' || (k === 'pace' ? (PACES as readonly number[]).includes(v) : v >= 0 && v <= 2))) (s.graphics as unknown as Record<string, unknown>)[k] = v; }
+    else for (const k of Object.keys(s.graphics) as (keyof Graphics)[]) { const v = old.graphics?.[k]; if (typeof v === typeof s.graphics[k] && (typeof v !== 'number' || (k === 'pace' ? v >= 0 && v <= 240 : v >= 0 && v <= 2))) (s.graphics as unknown as Record<string, unknown>)[k] = v; }
     if (!(s.graphics.scale >= 0.5)) s.graphics.scale = 1;
+    // Quem saiu do perfil de 144 Hz de antes ficou com o herói em letra maior, sem opção que a trocasse.
+    if (s.quality === 'sua' && s.graphics.fine && s.graphics.body === 1) s.graphics.body = 2;
     for (const k of Object.keys(s.keys) as Action[]) { const v = old.keys?.[k]; if (Array.isArray(v) && v.length && v.every((c) => typeof c === 'string')) s.keys[k] = [...v]; }
     if (typeof old.lantern?.on === 'boolean') s.lantern.on = old.lantern.on;
     if (typeof old.lantern?.at === 'number' && old.lantern.at >= LANTERN.least && old.lantern.at <= LANTERN.most) s.lantern.at = old.lantern.at;

@@ -23,18 +23,16 @@ export interface Graphics {
   keen: boolean;
   shadows: boolean;
   shake: number;
-  /** Meta de quadros por segundo: 0 não segura nada. Acima de 100, o mundo e a luz se revezam (`engine.relay`), e o que não couber sai (`Pace`). */
+  /** Tela rápida: acima de 100, o mundo e a luz se revezam entre os quadros (`engine.relay`), com a mesma imagem. 0 é cada quadro inteiro. */
   pace: number;
 }
 export type Quality = 'leve' | 'equilibrado' | 'cinema' | 'fluido';
-/** As metas que se pode escolher. */
-export const PACES = [0, 60, 120, 144] as const;
 export const PROFILES: Readonly<Record<Quality, Graphics>> = {
   leve: { scale: 0.75, fine: false, dense: false, body: 0, glow: 0.7, reflections: 0, focus: 0, motion: 0, shafts: 0, mix: 0, keen: false, shadows: true, shake: 1, pace: 0 },
   equilibrado: { scale: 1, fine: false, dense: false, body: 1, glow: 0.8, reflections: 1, focus: 0.15, motion: 0.7, shafts: 0, mix: 0, keen: true, shadows: true, shake: 1, pace: 0 },
   cinema: { scale: 1, fine: true, dense: true, body: 2, glow: 0.8, reflections: 1, focus: 0.2, motion: 1, shafts: 1, mix: 0, keen: true, shadows: true, shake: 1, pace: 0 },
-  /** O cinema para tela de 144 Hz: as mesmas letras, sem o rastro de movimento, que a essa taxa o olho já faz sozinho. */
-  fluido: { scale: 1, fine: true, dense: true, body: 1, glow: 0.8, reflections: 1, focus: 0.2, motion: 0, shafts: 1, mix: 0, keen: true, shadows: true, shake: 1, pace: 144 },
+  /** O cinema para tela de 144 Hz: a mesma imagem, sem o rastro de movimento, que a essa taxa o olho já faz sozinho. */
+  fluido: { scale: 1, fine: true, dense: true, body: 2, glow: 0.8, reflections: 1, focus: 0.2, motion: 0, shafts: 1, mix: 0, keen: true, shadows: true, shake: 1, pace: 144 },
 };
 
 /** Do maior para o menor. O último põe 4 x 6 pixels na letra do personagem: menos que isso ela deixa de se ler e vira textura. */
