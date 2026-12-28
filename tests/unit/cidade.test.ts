@@ -44,7 +44,8 @@ describe('Montferraz', () => {
     expect(CITY_BLOCKS.length).toBeGreaterThan(18);
   });
   it('o primeiro ato: cada um se apresenta sem que se tenha feito nada antes, e Dalva só confia depois da estrada livre', () => {
-    const j = freshJourney();
+    // Os pedidos dela e do Quim são para quem já aguenta a estrada.
+    const j = Object.assign(freshJourney(), { level: 12 });
     for (const who of ['zulmira', 'quim', 'dalva', 'caetano'] as const) { const s = cue(j, who, SCENES)!; expect(s.id).toBe(who); settle(j, s); }
     expect(cue(j, 'dalva', SCENES)).toBeFalsy();
     settle(j, cue(j, 'quim', SCENES)!);

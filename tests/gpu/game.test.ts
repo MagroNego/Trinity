@@ -388,6 +388,29 @@ describe('o que se lê', () => {
     await page.close();
   }, 60_000);
 
+  it('na pausa do programa, com todas as linhas, nada fica em cima de nada nem na beira da tela', async () => {
+    const { page, errors } = await visit('index.html?capitulo=bosque&programa', true, { coins: 640, level: 3 }), bad: string[] = [];
+    for (const [width, height] of [[1920, 1080], [1652, 1079], [1280, 720], [1024, 768]] as const) {
+      await page.setViewportSize({ width, height });
+      bad.push(...(await page.evaluate(`(async () => {
+        const { screens: { menu } } = await import('/src/game/main.ts'), out = new Set();
+        menu.open('pausa');
+        const root = [...document.querySelectorAll('.tela.pausa:not(.sai)')].at(-1), items = [...root.querySelectorAll('.item b')], edge = parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.5;
+        root.querySelectorAll('*').forEach((e) => { e.style.animation = 'none'; e.style.transition = 'none'; });
+        if (items.length < 10) out.add('só ' + items.length + ' linhas');
+        for (let at = 0; at < items.length; at++) {
+          menu.select(at);
+          const parts = [['título', 'h1'], ['lugar', '.onde'], ['explicação', '.sobre'], ['dicas', '.dica'], ...items.map((e) => [e.textContent, e])].map(([name, e]) => { const n = typeof e === 'string' ? root.querySelector(e) : e, r = document.createRange(); r.selectNodeContents(n); return [name, r.getBoundingClientRect()]; }).filter(([, b]) => b.width > 1);
+          for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) { const [a, p] = parts[i], [b, q] = parts[j], slack = i > 3 && j > 3 ? p.height * 0.35 : 1; if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - slack && q.top < p.bottom - slack) out.add(a + ' sobre ' + b + ' em ${width}x${height}, linha ' + at); }
+          for (const [name, p] of parts) if (p.right > innerWidth - edge || p.bottom > innerHeight - edge || p.top < edge || p.left < edge) out.add(name + ' na beira em ${width}x${height}');
+        }
+        return [...out].slice(0, 6);
+      })()`) as string[]));
+    }
+    expect(bad).toEqual([]);
+    expect(errors).toEqual([]);
+    await page.close();
+  }, 60_000);
   it('na bolsa, nada fica em cima de nada, em nenhum tamanho de janela, com o item de texto mais comprido', async () => {
     const { page, errors } = await visit('index.html', true, { coins: 640, level: 3, owned: ['dente', 'ambar', 'cobre', 'sal', 'vigilia', 'viagem', 'noturna', 'eco', 'vendaval'], worn: ['dente', 'viagem', 'cobre', 'sal'], pantry: { seiva: 5 }, bag: { retalho: 120 } }), bad: string[] = [];
     for (const [width, height] of [[1920, 1080], [1652, 1079], [1280, 720], [1024, 768]] as const) {
@@ -515,7 +538,8 @@ describe('o refúgio', () => {
     await play(page, 0.4);
     await key('ArrowDown'); await key('Enter');
     expect(await said()).toEqual(['', 'O que eu preciso comprar?']);
-    // Ela tem dois pedidos, e faz um por conversa.
+    // Ela tem dois pedidos, e faz um por conversa. O do espantalho é briga de nível quatro.
+    await page.evaluate("import('/src/game/main.ts').then(({ screens: { menu } }) => { menu.host.journey.level = Math.max(4, menu.host.journey.level); })");
     await key('Escape', 0.5);
     for (const [before, asks] of [[1, 'galhada'], [2, 'espantalho']] as const) {
       expect(await answers()).toEqual(['Ver poções, comidas e frascos', 'Conversar', 'Até logo']);

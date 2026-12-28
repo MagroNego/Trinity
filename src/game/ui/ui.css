@@ -16,10 +16,11 @@ canvas#view { display: block; }
 
 h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size: 7.4rem; color: #fff; animation: chega .35s both; }
 .capitulos h1.gotica { top: 2.6rem; font-size: 4.6rem; left: 5rem; }
-.pausa h1.gotica { left: 7.4rem; top: 6.4rem; font-size: 6.4rem; }
+.pausa h1.gotica { left: 7.4rem; top: 4.4rem; font-size: 6.2rem; }
 .onde { position: absolute; left: 7.6rem; top: 14rem; margin: 0; color: var(--lugar); animation: chega .4s .06s both; }
-.pausa .lista { left: 7.6rem; top: 20.4rem; }
-.pausa .item { color: #7886ae; } .pausa .item b { font-size: 3.05rem; } .pausa .item.on { color: #fff; } .pausa .item.on b { scale: 1.1; text-shadow: 0 0 1.4rem rgb(160 190 255 / .55); }
+/* Dez linhas cabem entre o lugar e a explicação, com folga dos dois lados. */
+.pausa .onde { top: 11.8rem; } .pausa .lista { left: 7.6rem; top: 16rem; }
+.pausa .item { color: #7886ae; } .pausa .item b { font-size: 2.75rem; } .pausa .item.on { color: #fff; } .pausa .item.on b { scale: 1.1; text-shadow: 0 0 1.4rem rgb(160 190 255 / .55); }
 .pausa .sobre { left: 7.6rem; } .pausa .dica { left: 7.6rem; }
 .lema { position: absolute; left: 7.6rem; top: 24.6rem; margin: 0; color: var(--apagado); letter-spacing: .22em; font-size: .95rem; }
 .lista { position: absolute; left: 7rem; top: 29.6rem; }
