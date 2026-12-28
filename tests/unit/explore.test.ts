@@ -125,8 +125,10 @@ describe('explorar', () => {
     expect([back.seen.length, back.goal, back.spot]).toEqual([journey.seen.length, 'mina', { id: 'bosque', x: 1, z: 2, heading: 0 }]);
     expect(restoreJourney('{"seen":5,"goal":7,"spot":{"id":"bosque","x":"a"},"gifts":[1,"bosque"]}')).toMatchObject({ seen: [], goal: null, spot: null, gifts: ['bosque'] });
   });
-  it('todo marco e toda ponte têm fala, menos os pousos, e nenhuma fala é comprida demais para a tela', () => {
-    for (const m of land.marks) if (m.kind !== 'pouso') expect(MOON_SAYS, m.id).toHaveProperty([`marco:${m.id}`]);
+  it('todo marco e toda ponte têm fala, menos os pousos e as provas, e nenhuma fala é comprida demais para a tela', () => {
+    for (const m of land.marks) if (!['pouso', 'seara', 'poste'].includes(m.kind)) expect(MOON_SAYS, m.id).toHaveProperty([`marco:${m.id}`]);
+    // As provas têm a fala delas na hora em que começam, e outra quando acabam.
+    for (const id of ['seara', 'seara-pronta', 'poste-fugiu', 'poste-aceso']) expect(MOON_SAYS).toHaveProperty([id]);
     for (const { beats } of Object.values(MOON_SAYS)) for (const { text } of spoken(beats)) expect(text.length, text).toBeLessThan(112);
   });
 });
