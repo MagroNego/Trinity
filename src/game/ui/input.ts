@@ -24,6 +24,7 @@ export class Input {
   onMap: () => void = () => {};
   /** Abre e fecha o diário. */
   onDiary: () => void = () => {};
+  onSkills: () => void = () => {};
   /** Põe e tira o capuz. */
   onHood: () => void = () => {};
   /** A roda do mouse com a tecla da câmera apertada, ou o direcional: dentes para perto (positivos) ou para longe. */
@@ -57,6 +58,7 @@ export class Input {
         if (this.actionOf(e.code) === 'equipamento') { e.preventDefault(); if (!e.repeat) this.onBag(); return; }
         if (this.actionOf(e.code) === 'lanterna') { e.preventDefault(); if (!e.repeat) this.onLantern(); return; }
         if (this.actionOf(e.code) === 'diario') { e.preventDefault(); if (!e.repeat) this.onDiary(); return; }
+        if (this.actionOf(e.code) === 'skills') { e.preventDefault(); if (!e.repeat) this.onSkills(); return; }
         if (this.actionOf(e.code) === 'mapa') { e.preventDefault(); if (!e.repeat) this.onMap(); return; }
         const step = this.menuKey(e.code);
         if (step) { e.preventDefault(); if (!e.repeat || /^(cima|baixo|esquerda|direita)$/.test(step)) this.onStep(step); }
@@ -108,7 +110,7 @@ export class Input {
     const a = this.actionOf(code);
     return a === 'cima' || a === 'baixo' || a === 'esquerda' || a === 'direita' ? a : ({ ArrowUp: 'cima', ArrowDown: 'baixo', ArrowLeft: 'esquerda', ArrowRight: 'direita' } as Record<string, Step>)[code] ?? null;
   }
-  private down(a: Action): void { if (a === 'pausa') this.onPause(); else if (a === 'equipamento') this.onBag(); else if (a === 'mapa') this.onMap(); else if (a === 'lanterna') this.onLantern(); else if (a === 'diario') this.onDiary(); else if (a === 'capuz') this.onHood(); else {
+  private down(a: Action): void { if (a === 'pausa') this.onPause(); else if (a === 'equipamento') this.onBag(); else if (a === 'mapa') this.onMap(); else if (a === 'lanterna') this.onLantern(); else if (a === 'diario') this.onDiary(); else if (a === 'skills') this.onSkills(); else if (a === 'capuz') this.onHood(); else {
       if (a === 'combinar') Object.assign(this.lean, { t: 0, spent: false, tap: false }); else if (a in PAD) this.lean.spent = true;
       this.held.add(a); this.pressed.add(a); if (this.held.has('combinar')) this.joined.add(a); else this.joined.delete(a); } }
   private up(a: Action): void {

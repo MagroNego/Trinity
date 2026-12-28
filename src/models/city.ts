@@ -432,6 +432,29 @@ export function kiosk(): Group {
   g.add(...k.build());
   return g;
 }
+/** Relógio de rua: um poste com dois mostradores, na porta de quem os conserta. */
+export function streetClock(): Group {
+  const g = new Group();
+  add(g, 'ferro-fundido', tube(0, 0.16, 0, 0.13, 0.19, 0.32, 10), tube(0, 1.35, 0, 0.055, 0.07, 2.2, 10), tube(0, 2.46, 0, 0.12, 0.06, 0.1, 10), bare(new TorusGeometry(0.4, 0.06, 7, 26).translate(0, 2.9, 0)), tube(0, 2.9, 0, 0.38, 0.38, 0.1, 26).rotateX(0), ball(0, 3.38, 0, 0.06, 1.5));
+  add(g, 'mostrador', ...[-1, 1].map((s) => bare(new CylinderGeometry(0.36, 0.36, 0.03, 26).rotateX(Math.PI / 2).translate(0, 2.9, s * 0.07))));
+  add(g, 'escuro', box(0.05, 2.98, 0.095, 0.03, 0.2, 0.012).rotateZ(0), box(0.1, 2.9, 0.095, 0.22, 0.026, 0.012), ...Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return box(Math.sin(a) * 0.3, 2.9 + Math.cos(a) * 0.3, 0.09, 0.025, 0.05, 0.01); }));
+  return g;
+}
+/** O carrinho do café: balcão, toldo listrado, a caldeirinha de cobre e as canecas. */
+export function coffeeCart(): { object: Group; stack: Vector3 } {
+  const g = new Group(), k = new Kit(), wheels: BufferGeometry[] = [];
+  k.box('porta-verde', -0.72, 0.4, -0.36, 0.72, 0.98, 0.36);
+  k.box('tabua', -0.8, 0.98, -0.44, 0.8, 1.05, 0.44);
+  for (const x of [-0.74, 0.74]) k.box('caixilho', x - 0.03, 1.05, -0.4, x + 0.03, 2.1, -0.34);
+  for (let i = 0; i < 8; i++) k.face(i % 2 ? 'caixilho' : 'porta-azul', [v(-0.84 + i * 0.21, 1.92, 0.52), v(-0.63 + i * 0.21, 1.92, 0.52), v(-0.63 + i * 0.21, 2.18, -0.44), v(-0.84 + i * 0.21, 2.18, -0.44)]);
+  for (const [x, z] of [[0.24, 0.24], [0.4, 0.26], [0.56, 0.22]] as const) k.box('caixilho', x - 0.05, 1.05, z - 0.05, x + 0.05, 1.17, z + 0.05);
+  g.add(...k.build());
+  for (const x of [-0.5, 0.5]) wheels.push(bare(new TorusGeometry(0.24, 0.035, 6, 18).translate(x, 0.27, 0.42)), ...[0, 1, 2].map((i) => box(0, 0, 0, 0.46, 0.03, 0.03).rotateZ((i / 3) * Math.PI).translate(x, 0.27, 0.42)));
+  add(g, 'ferro-fundido', ...wheels);
+  add(g, 'cobre', tube(-0.34, 1.33, -0.04, 0.2, 0.22, 0.54, 16), ball(-0.34, 1.6, -0.04, 0.2, 0.6), tube(-0.34, 1.86, -0.04, 0.045, 0.045, 0.34, 9));
+  add(g, 'latao', bare(new TorusGeometry(0.215, 0.02, 6, 22).rotateX(Math.PI / 2).translate(-0.34, 1.16, -0.04)), tube(-0.34, 1.22, 0.2, 0.018, 0.018, 0.12, 6).rotateX(0));
+  return { object: g, stack: v(-0.34, 2.06, -0.04) };
+}
 export function postbox(): Group {
   const g = new Group();
   add(g, 'porta-rubra', tube(0, 0.62, 0, 0.23, 0.23, 1.1, 14), tube(0, 1.22, 0, 0.27, 0.27, 0.1, 14), ball(0, 1.27, 0, 0.23, 0.5));

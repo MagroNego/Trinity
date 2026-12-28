@@ -1,5 +1,5 @@
 /** Os caídos: a horda da valquíria. Três tipos feitos do mesmo corpo, com ferro velho, osso e olhos de gelo. Do mesmo corpo saem ainda o druida, os dois atlantes e o gigante. */
-import { type AnimationClip, type BufferGeometry, ConeGeometry, CylinderGeometry, DodecahedronGeometry, Group, type Object3D, Quaternion, TorusGeometry, Vector3 } from 'three';
+import { type AnimationClip, BoxGeometry, type BufferGeometry, ConeGeometry, CylinderGeometry, DodecahedronGeometry, Group, type Object3D, Quaternion, TorusGeometry, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { AsciiMaterialDef } from 'glifo3d';
 import { part } from './lamps';
@@ -7,11 +7,12 @@ import { choreographer, type Stance } from './moves';
 import { bough } from './grove';
 import { chop, type Strike } from './scythe';
 import { ball, box, dome, type Outfit, rim, type Tailor } from './tailor';
+import { EASTERN_MATERIALS } from './eastern';
 import { ICE } from './valkyrie';
 
-export type FallenKind = 'guerreiro' | 'lanceiro' | 'bruto' | 'druida' | 'atlante' | 'mareante' | 'gigante' | 'pomareiro';
+export type FallenKind = 'guerreiro' | 'lanceiro' | 'bruto' | 'druida' | 'atlante' | 'mareante' | 'gigante' | 'pomareiro' | 'guarda' | 'alferes';
 /** Quanto cada um é maior que o corpo de que todos são feitos. */
-export const SIZES: Readonly<Partial<Record<FallenKind, number>>> = { bruto: 1.42, atlante: 1.08, mareante: 1.12, gigante: 2.35, pomareiro: 3.6 };
+export const SIZES: Readonly<Partial<Record<FallenKind, number>>> = { bruto: 1.42, atlante: 1.08, mareante: 1.12, gigante: 2.35, pomareiro: 3.6, guarda: 1.08, alferes: 1.12 };
 const up = new Vector3(0, 1, 0);
 
 // Quentes e apagados: o herói é azul e lilás, a chefe é prata e vermelha, e no meio da briga a cor é o que os separa.
@@ -156,7 +157,47 @@ function keeper(t: Tailor): void {
     t.rigid(`DEF-foot${side}`, 'gigante-laje', box(foot.x, foot.y - 0.02, foot.z + 0.07, 0.14, 0.1, 0.24));
   }
 }
+/** O guarda de corda: uma armadura oca com farda pintada, capacete alto de guarda de rua, um farol no lugar do rosto e a chave de dar corda nas costas. */
+function clockwork(t: Tailor): void {
+  const p = (x: number, y: number, z: number) => new Vector3(x, y, z), pipe = (x: number, y: number, z: number, top: number, low: number, h: number) => new CylinderGeometry(top, low, h, 14).deleteAttribute('uv').translate(x, y, z) as BufferGeometry;
+  t.rigid('DEF-head', 'maquina-ferro', pipe(0, 1.69, 0, 0.115, 0.1, 0.2), box(0, 1.6, 0.03, 0.17, 0.05, 0.17));
+  t.rigid('DEF-head', 'maquina-olho', ball(0, 1.7, 0.108, 0.058, 0.058, 0.026));
+  t.rigid('DEF-head', 'maquina-latao', new TorusGeometry(0.066, 0.017, 6, 18).deleteAttribute('uv').translate(0, 1.7, 0.112) as BufferGeometry, ball(0, 2.045, -0.01, 0.024, 0.036, 0.024), box(0, 1.87, 0.128, 0.062, 0.076, 0.016));
+  t.rigid('DEF-head', 'maquina-farda', dome(0, 1.79, -0.008, 0.138, [0.96, 1.72, 1.04], 0.5), pipe(0, 1.785, -0.004, 0.142, 0.168, 0.03));
+  t.skirt('maquina-farda', 0.02, 0.7, { gap: 0.1 });
+  t.band({ material: 'maquina-latao', center: p(0, 1.03, 0), normal: up, width: 0.06, lift: 0.028, reach: 0.34 });
+  t.rigid('DEF-spine003', 'maquina-latao', ...[0, 1, 2, 3].flatMap((i) => [-1, 1].map((s) => ball(s * 0.06, 1.13 + i * 0.085, 0.172, 0.014, 0.014, 0.01))));
+  // A chave, com as duas asas: é o que se vê dele de costas.
+  t.rigid('DEF-spine003', 'maquina-latao', new CylinderGeometry(0.02, 0.02, 0.2, 8).deleteAttribute('uv').rotateX(Math.PI / 2).translate(0, 1.32, -0.22) as BufferGeometry, ...[-1, 1].map((s) => new TorusGeometry(0.085, 0.024, 6, 18).deleteAttribute('uv').scale(1, 0.8, 1).translate(s * 0.1, 1.32, -0.32) as BufferGeometry));
+  for (const side of ['L', 'R'] as const) {
+    const s = side === 'L' ? 1 : -1, shoulder = t.joint(`DEF-upper_arm${side}`), arm = t.joint(`DEF-forearm${side}`), shin = t.joint(`DEF-shin${side}`);
+    t.rigid(`DEF-upper_arm${side}`, 'maquina-ferro', dome(shoulder.x + s * 0.02, shoulder.y, shoulder.z, 0.115));
+    t.rigid(`DEF-upper_arm${side}`, 'maquina-latao', rim(shoulder.x + s * 0.02, shoulder.y, shoulder.z, 0.115));
+    t.rigid(`DEF-forearm${side}`, 'maquina-latao', ball(arm.x, arm.y, arm.z, 0.052, 0.058, 0.058));
+    t.rigid(`DEF-shin${side}`, 'maquina-latao', ball(shin.x, shin.y + 0.01, shin.z + 0.02, 0.066, 0.062, 0.066));
+  }
+}
+/** O porta-estandarte: casaca vinho de oficial, galão, dragona dos dois lados, e o chapéu de dois bicos com pluma. O rosto fica na sombra da aba. */
+function officer(t: Tailor): void {
+  const p = (x: number, y: number, z: number) => new Vector3(x, y, z);
+  eyes(t);
+  t.rigid('DEF-head', 'escudo', ball(0, 1.63, -0.03, 0.112, 0.13, 0.1), new ConeGeometry(0.29, 0.24, 24).deleteAttribute('uv').scale(1, 1, 0.42).translate(0, 1.885, 0.0) as BufferGeometry);
+  t.rigid('DEF-head', 'oficial-galao', new TorusGeometry(0.285, 0.016, 5, 28).deleteAttribute('uv').rotateX(Math.PI / 2).scale(1, 1, 0.42).translate(0, 1.768, 0.0) as BufferGeometry, ball(0, 1.86, 0.075, 0.036, 0.036, 0.018));
+  t.rigid('DEF-head', 'oficial-bandeira', ...[0, 1, 2, 3].map((i) => ball(0.1 + 0.02 * i, 1.94 + 0.055 * i, -0.02 - 0.04 * i, 0.04 - 0.004 * i, 0.05, 0.04)));
+  t.skirt('oficial-casaca', 0.02, 1.02, { gap: 0.3, flare: 0.95 });
+  t.band({ material: 'oficial-galao', center: p(0, 1.03, 0), normal: up, width: 0.055, lift: 0.028, reach: 0.34 });
+  t.rigid('DEF-spine003', 'oficial-galao', ...[0, 1, 2, 3].map((i) => box(0, 1.15 + i * 0.075, 0.17, 0.2 - 0.014 * i, 0.018, 0.02)), box(0.06, 1.28, 0.16, 0.045, 0.42, 0.02).rotateZ(0) as BufferGeometry);
+  t.rigid('DEF-spine003', 'oficial-casaca', new CylinderGeometry(0.1, 0.125, 0.09, 14, 1, true).deleteAttribute('uv').translate(0, 1.5, -0.005) as BufferGeometry);
+  for (const side of ['L', 'R'] as const) {
+    const s = side === 'L' ? 1 : -1, at = t.joint(`DEF-upper_arm${side}`), shin = t.joint(`DEF-shin${side}`), hand = t.joint(`DEF-hand${side}`), arm = t.joint(`DEF-forearm${side}`);
+    t.rigid(`DEF-upper_arm${side}`, 'oficial-galao', ball(at.x + s * 0.03, at.y + 0.055, at.z, 0.11, 0.03, 0.09), ...Array.from({ length: 7 }, (_, i) => { const a = (i / 6 - 0.5) * 2.4; return box(at.x + s * (0.03 + Math.cos(a) * 0.105), at.y + 0.005, at.z + Math.sin(a) * 0.09, 0.02, 0.085, 0.02); }));
+    t.rigid(`DEF-forearm${side}`, 'oficial-galao', new TorusGeometry(0.056, 0.016, 5, 14).deleteAttribute('uv').rotateY(Math.PI / 2).translate(arm.x + (hand.x - arm.x) * 0.8, arm.y + (hand.y - arm.y) * 0.8, arm.z + (hand.z - arm.z) * 0.8) as BufferGeometry);
+    t.rigid(`DEF-shin${side}`, 'escudo', ball(shin.x, shin.y + 0.02, shin.z + 0.03, 0.07, 0.06, 0.055));
+  }
+}
 function wear(kind: FallenKind) {
+  if (kind === 'guarda') return clockwork;
+  if (kind === 'alferes') return officer;
   if (kind === 'pomareiro') return keeper;
   if (kind === 'druida') return robe;
   if (kind === 'atlante') return scales;
@@ -200,12 +241,14 @@ function wear(kind: FallenKind) {
 }
 
 export const fallenOutfit = (kind: FallenKind): Outfit => ({
-  materials: FALLEN_MATERIALS,
+  materials: kind === 'guarda' || kind === 'alferes' ? { ...FALLEN_MATERIALS, ...EASTERN_MATERIALS } : FALLEN_MATERIALS,
   garment(bone, x, y) {
     const a = Math.abs(x);
     if (kind === 'druida') return /head|neck/.test(bone) ? 'pele-morta' : /hand|f_|thumb/.test(bone) ? 'osso' : 'coro-manto';
     if (kind === 'atlante' || kind === 'mareante') return /spine/.test(bone) && a < 0.1 ? 'atlante-ventre' : /hips|thigh/.test(bone) ? (kind === 'mareante' ? 'atlante-medusa' : 'atlante-coral') : 'atlante-escama';
     if (kind === 'gigante' || kind === 'pomareiro') return /hips|thigh/.test(bone) ? 'trapo' : 'gigante-barro';
+    if (kind === 'guarda') return /head|neck|hand|f_|thumb|forearm|foot|toe/.test(bone) ? 'maquina-ferro' : /shin/.test(bone) ? 'maquina-ferro' : 'maquina-farda';
+    if (kind === 'alferes') return /head|neck/.test(bone) ? 'pele-morta' : /hand|f_|thumb/.test(bone) ? 'osso' : /shin|foot|toe/.test(bone) ? 'escudo' : /thigh/.test(bone) ? 'pele-morta' : 'oficial-casaca';
     if (/head/.test(bone)) return 'osso';
     if (/neck/.test(bone)) return 'pele-morta';
     if (/shoulder|upper_arm|forearm/.test(bone)) return a < 0.17 ? (kind === 'lanceiro' ? 'trapo' : 'ferro-velho') : a < 0.3 ? 'trapo' : a > 0.52 ? 'pelego' : 'pele-morta';
@@ -214,7 +257,7 @@ export const fallenOutfit = (kind: FallenKind): Outfit => ({
     if (/hips|thigh/.test(bone)) return 'trapo';
     return y > 0.3 ? 'pele-morta' : 'pelego';
   },
-  ease: { 'ferro-velho': kind === 'bruto' ? 0.05 : 0.022, trapo: 0.014, pelego: 0.022, 'pele-morta': kind === 'bruto' ? 0.028 : 0, osso: 0, 'gigante-barro': 0.03 },
+  ease: { 'ferro-velho': kind === 'bruto' ? 0.05 : 0.022, trapo: 0.014, pelego: 0.022, 'pele-morta': kind === 'bruto' ? 0.028 : 0, osso: 0, 'gigante-barro': 0.03, 'maquina-farda': 0.02, 'maquina-ferro': 0.012, 'oficial-casaca': 0.018 },
   shape(at, bone) {
     if (kind === 'bruto' && /spine/.test(bone)) at.z *= 1.18;
     // Largo de peito e de braço: gigante não é gente aumentada.
@@ -256,6 +299,15 @@ export function fallenWeapon(kind: FallenKind): Group {
     const q = (x: number, y: number, z = 0) => new Vector3(x, y, z);
     return new Group().add(part(mergeGeometries([bare(twig([q(0, -0.35), q(0.02, 0.2), q(-0.02, 0.75)], 0.045, 0.1)), ...[0, 1, 2, 3, 4, 5].map((i) => { const a = i * 1.05; return bare(twig([q(0, 0.7), q(Math.cos(a) * 0.12, 0.84, Math.sin(a) * 0.12), q(Math.cos(a) * 0.24, 0.92 + 0.05 * (i % 2), Math.sin(a) * 0.24)], 0.05, 0.014)); })]), 'coro-galho'));
   }
+  if (kind === 'guarda') {
+    // Alabarda de guarda-noturno: a lâmina de um lado, o gancho de pendurar lampião do outro.
+    return new Group().add(part(mergeGeometries([bare(new CylinderGeometry(0.24, 0.24, 0.03, 20, 1, false, -0.95, 1.9).rotateX(Math.PI / 2).translate(0, 1.02, 0)), bare(new ConeGeometry(0.045, 0.3, 6).translate(0, 1.36, 0))]), 'lamina-velha'), part(stick(0.021, -0.8, 1.22), 'maquina-ferro'), part(mergeGeometries([stick(0.034, 0.86, 1.18), stick(0.03, -0.84, -0.76), bare(new TorusGeometry(0.075, 0.014, 5, 14, 4.2).rotateZ(1.2).translate(-0.1, 1.02, 0))]), 'maquina-latao'));
+  }
+  if (kind === 'alferes') {
+    // O estandarte: haste comprida, ponta de lança, travessa, e o pano rasgado que desce dela em três línguas.
+    const cloth = (x: number, long: number) => { const g = new BoxGeometry(0.2, long, 0.018, 1, 5, 1), at = g.getAttribute('position'); for (let i = 0; i < at.count; i++) { const y = at.getY(i) / long; at.setZ(i, at.getZ(i) + 0.05 * Math.sin(y * 5 + x * 7)); if (y < -0.45) at.setX(i, at.getX(i) * 0.35); } g.computeVertexNormals(); return bare(g.translate(x, 1.5 - long / 2, 0.02)); };
+    return new Group().add(part(mergeGeometries([bare(new ConeGeometry(0.06, 0.28, 4).scale(1, 1, 0.4).translate(0, 1.82, 0)), stick(0.03, 1.62, 1.7)]), 'lamina-velha'), part(mergeGeometries([stick(0.02, -0.95, 1.64), bare(box(0.32, 1.52, 0, 0.68, 0.03, 0.03))]), 'escudo'), part(mergeGeometries([cloth(0.13, 0.74), cloth(0.33, 0.9), cloth(0.53, 0.66)]), 'oficial-bandeira'), part(mergeGeometries([bare(new TorusGeometry(0.1, 0.02, 5, 16).translate(0.33, 1.18, 0.05)), bare(ball(0.66, 1.52, 0, 0.03, 0.03, 0.03))]), 'oficial-galao'));
+  }
   if (kind === 'lanceiro') return new Group().add(
     part(mergeGeometries([bare(new ConeGeometry(0.075, 0.34, 4).scale(1, 1, 0.35).translate(0, 1.42, 0)), bare(new ConeGeometry(0.075, 0.09, 4).rotateX(Math.PI).scale(1, 1, 0.35).translate(0, 1.205, 0))]), 'lamina-velha'),
     part(stick(0.019, -0.85, 1.2), 'escudo'), part(mergeGeometries([stick(0.03, 1.1, 1.18), stick(0.026, 0.3, 0.36)]), 'cobre-velho'));
@@ -282,11 +334,24 @@ export function fallenMoves(kind: FallenKind, humanoid: Object3D, idle: Animatio
       more: [{ clip: clip('Raiz', [[0, carry], [0.5, high], [0.94, high], [1.06, down], [1.36, down], [1.7, carry]], 30), from: 1.05, to: 1.1 }, { clip: clip('Canto', [[0, carry], [0.4, sing(1)], [0.8, sing(-1)], [1.2, sing(1)], [1.6, sing(-1)], [1.75, sing(0)], [2.2, carry]], 30), from: 1.7, to: 1.75 }],
     };
   }
-  if (kind === 'lanceiro' || kind === 'atlante') {
+  if (kind === 'guarda') {
+    // Varre de lado a lado, com o tronco inteiro girando de uma vez, como quem foi feito para um movimento só.
+    const carry: Stance = { grip: [-0.3, 1.04, 0.14], way: [-0.06, 1, 0.04], edge: [1, 0, 0], free: [0.3, 0.9, 0.06] };
+    const cock: Stance = { grip: [-0.4, 1.16, 0.0], way: [-0.85, 0.3, -0.35], edge: [0, 0, 1], low: 0.34, hips: [0, -0.05, -0.05], turn: [0, -0.75, 0], bend: [0, -0.45, 0], left: [0.16, 0, 0.24, 0.1], right: [-0.2, 0, -0.22, -0.7] };
+    const across: Stance = { ...cock, grip: [0.0, 1.06, 0.46], way: [0.15, -0.04, 1], hips: [0, -0.1, 0.08], turn: [0.06, 0.1, 0], bend: [0.08, 0.1, 0] }, past: Stance = { ...cock, grip: [0.32, 1.08, 0.24], way: [0.95, 0.08, 0.2], hips: [0.04, -0.1, 0.05], turn: [0.04, 0.7, 0], bend: [0.04, 0.5, 0] };
+    return { carry: clip('Alabarda em pé', [[0, carry]]), blow: { clip: clip('Varrida', [[0, { ...cock, turn: [0, -0.25, 0], bend: [0, -0.15, 0] }], [0.42, cock], [0.66, cock], [0.79, across], [0.92, past], [1.12, past], [1.45, { ...carry, low: 0.34 }]], 30), from: 0.7, to: 0.86 } };
+  }
+  if (kind === 'lanceiro' || kind === 'atlante' || kind === 'alferes') {
     const carry: Stance = { grip: [-0.28, 1.0, 0.16], way: [-0.1, 1, 0.12], edge: [1, 0, 0], free: [0.3, 0.92, 0.08] };
     const aim: Stance = { grip: [-0.3, 1.12, -0.18], way: [0.12, 0.06, 1], edge: [1, 0, 0], low: -0.46, hips: [0, -0.12, -0.1], turn: [0, -0.4, 0], bend: [0, -0.35, 0], left: [0.14, 0, 0.36, 0.1], right: [-0.2, 0, -0.3, -0.9] };
     const back: Stance = { ...aim, grip: [-0.34, 1.16, -0.36], hips: [0, -0.14, -0.18], turn: [0, -0.6, 0] };
     const thrust: Stance = { ...aim, grip: [-0.12, 1.12, 0.42], way: [0.03, -0.06, 1], low: 0.42, hips: [0, -0.24, 0.2], turn: [0.12, 0.1, 0], bend: [0.16, 0.3, 0], left: [0.14, 0, 0.58, 0.05], right: [-0.2, 0.08, -0.42, -0.4] };
+    // A ordem: o estandarte sobe com as duas mãos, vai de um lado ao outro, e é cravado no chão.
+    const wave = (k: number): Stance => ({ grip: [-0.08, 1.42, 0.22], way: [0.42 * k, 1, 0.06], edge: [0, 0, 1], low: 0.32, turn: [0, 0.18 * k, 0], bend: [-0.12, 0.12 * k, 0], look: [-0.3, 0, 0], left: [0.2, 0, 0.16, 0.1], right: [-0.22, 0, -0.14, -0.5] });
+    if (kind === 'alferes') return {
+      carry: clip('Estandarte em pé', [[0, carry]]), blow: { clip: clip('Estocada do estandarte', [[0, aim], [0.45, back], [0.6, back], [0.68, thrust], [0.85, thrust], [1.25, aim]], 30), from: 0.62, to: 0.74 },
+      more: [{ clip: clip('Ordem', [[0, carry], [0.4, wave(1)], [0.85, wave(-1)], [1.3, wave(1)], [1.55, wave(0)], [1.72, { ...wave(0), grip: [-0.06, 1.08, 0.3], hips: [0, -0.18, 0.03], bend: [0.2, 0, 0], look: [0, 0, 0] }], [2.2, carry]], 30), from: 1.7, to: 1.75 }],
+    };
     return { carry: clip('Lança em pé', [[0, carry]]), blow: { clip: clip('Estocada', [[0, aim], [0.45, back], [0.6, back], [0.68, thrust], [0.85, thrust], [1.3, aim]], 30), from: 0.62, to: 0.74 } };
   }
   if (kind === 'pomareiro') {

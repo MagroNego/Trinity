@@ -5,6 +5,7 @@ import type { FoeKind } from '../world/land';
 import { ball, bare, type Beast, calmStates, hull, type Plan, type Pose, type Prey, quadruped, skin, tuft } from './quadruped';
 import { FOES } from '../game/foes';
 import { dragon, DRAGON_MATERIALS } from './dragon';
+import { boar, mule } from './eastern';
 import { GROVE_MATERIALS, tree } from './grove';
 import { leviathan, LEVIATHAN_MATERIALS } from './leviathan';
 import { strider, STRIDER_MATERIALS } from './striders';
@@ -149,6 +150,8 @@ export function beastOf(kind: FoeKind): Beast | null {
   if (kind === 'lobo' || kind === 'encharcado' || kind === 'glacial' || kind === 'lobo-veio') return wolf(kind as Coat);
   if (kind.startsWith('cervo')) return quadruped(deerPlan(kind as Deer));
   if (kind.startsWith('urso')) return quadruped(bearPlan(kind as Bear));
+  if (kind === 'javali' || kind === 'javali-velho') return boar(kind === 'javali-velho');
+  if (kind === 'mula') return mule();
   if (kind === 'arvore') return tree();
   if (kind === 'andarilho' || kind === 'anciao') return strider(kind);
   if (kind === 'leviata') return leviathan();

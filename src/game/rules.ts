@@ -5,7 +5,7 @@
 import { type Element, type Guardian, hard, type Pattern } from './guardians';
 import { freshJourney, type Loot, type Might, might, SPOILS } from './journey';
 import type { Camp } from '../world/land';
-import { blowOf, BOND, DRAGON_BLOWS, EBB, FOES, isWolf, KEEPER_BLOWS, KEEPER_WAY, LEVIATHAN_BLOWS, SNARE, SONG, TIDE_CALL, TOUCH, type Touch } from './foes';
+import { blowOf, BOND, DRAGON_BLOWS, EBB, FOES, isSinger, isWolf, KEEPER_BLOWS, KEEPER_WAY, LEVIATHAN_BLOWS, SNARE, SONG, TIDE_CALL, TOUCH, type Touch } from './foes';
 import { type Art, ART_NAMES, artFor, ARTS, CHORD, idle } from './arts';
 import { BACK, BASIC, CRIT, EMBER, FELLED, FIRM, FLASK, GUARD, HARSH, MOVES, MOVE_NAMES, type Move, POSTURE, REAPED, TIDE, YIELD, restedMoves } from './skills';
 import type { Round } from '../world/land';
@@ -138,8 +138,8 @@ export type { FoeKind } from './place';
 /** Até onde o canto alcança. */
 const CHOIR = 10;
 /** Quanto cada família quer de espaço para o comprido do corpo, ao lado de outra igual. */
-const LONG: Readonly<Record<string, number>> = { lobo: 0.75, cervo: 0.95, urso: 0.7, arvore: 0.9 };
-export { blowOf, BOND, DRAGON_BLOWS, FOES, isBeast, isWolf, SNARE, SONG, tallOf } from './foes';
+const LONG: Readonly<Record<string, number>> = { lobo: 0.75, cervo: 0.95, urso: 0.7, arvore: 0.9, javali: 0.7, maquina: 0.6 };
+export { blowOf, BOND, DRAGON_BLOWS, FOES, isBeast, isSinger, isWolf, SNARE, SONG, tallOf } from './foes';
 /**
  * A caçada: de que distância rodam, de que distância sai o bote, até onde ele voa, por quanto tempo fogem depois de morder, e quanto esperam pelas
  * costas dele antes de vir de frente mesmo. Cada um tem o seu lado; nenhum fica na frente por gosto.
@@ -1795,7 +1795,7 @@ export class Fight {
     else if (f.state === 'anda') {
       f.rest = Math.max(0, f.rest - dt);
       if (f.t > 1.2) f.fed = 0;
-      const away = distance(f, h), angle = toward(f, h), busy = this.foes.filter((o) => o.state === 'golpe' && o.kind !== 'druida' && o.kind !== 'mareante').length, singer = k.clan === 'druida' || f.kind === 'mareante', wall = f.bond ? this.foes.find((o) => o.id === f.bond) : undefined, bold = this.boss ? 1 : BOLD[clamp(this.wave, 0, BOLD.length - 1)]!, wolf = isWolf(f.kind);
+      const away = distance(f, h), angle = toward(f, h), busy = this.foes.filter((o) => o.state === 'golpe' && !isSinger(o.kind) && o.kind !== 'mareante').length, singer = isSinger(f.kind) || f.kind === 'mareante', wall = f.bond ? this.foes.find((o) => o.id === f.bond) : undefined, bold = this.boss ? 1 : BOLD[clamp(this.wave, 0, BOLD.length - 1)]!, wolf = isWolf(f.kind);
       // Só quem está na vez chega perto; os outros rodeiam a uns três metros.
       // Enchendo a lâmina da caça ele não sai do lugar: quem é pesado larga o descanso, e mais dois se jogam nele.
       const still = this.nine && h.act?.kind === 'skill' && h.act.move === 'caca' && h.act.t > CUNNING.notice && h.act.t < MOVES.caca.wind;
@@ -1898,17 +1898,18 @@ export class Fight {
     if (f.kind === 'leviata') { const roll = this.roll(); return close ? (roll < 0.45 ? LEVIATHAN_BLOWS.mordida : roll < 0.8 ? LEVIATHAN_BLOWS.queda : LEVIATHAN_BLOWS.jato) : away < 9 && roll < 0.6 ? LEVIATHAN_BLOWS.jato : LEVIATHAN_BLOWS.jorro; }
     // Quem canta escolhe pela falta: canta quando há quem ouvir, chama a raiz de longe, e de perto usa o cajado.
     if (f.kind === 'druida') return f.sung <= 0 && this.choir(f, CHOIR).length ? 2 : away > FOES.druida.more![0]!.near! && away < FOES.druida.more![0]!.far! ? 1 : 0;
+    if (f.kind === 'alferes') return f.sung <= 0 && this.choir(f, CHOIR).length ? 1 : 0;
     return (FOES[f.kind].more ?? []).findIndex((b) => away > (b.near ?? 0) && away < (b.far ?? 99) && (b.often === undefined || (close && this.roll() < b.often))) + 1;
   }
   /** Quem ouve o canto dele: os do mesmo grupo, por perto, que não cantam. */
-  private choir(f: Foe, radius: number): Foe[] { return this.foes.filter((o) => o !== f && o.kind !== 'druida' && o.state !== 'morto' && o.post?.pack === f.post?.pack && distance(o, f) < radius); }
+  private choir(f: Foe, radius: number): Foe[] { return this.foes.filter((o) => o !== f && !isSinger(o.kind) && o.state !== 'morto' && o.post?.pack === f.post?.pack && distance(o, f) < radius); }
   private sing(f: Foe, radius: number): void {
     f.sung = SONG.every;
     for (const o of this.choir(f, radius)) { o.sung = SONG.time; o.life = Math.min(o.most, o.life + SONG.heal * o.most); }
     this.events.push({ type: 'cantou', foe: f, radius });
   }
   /** Quanto fere o golpe que ele está dando, com o elo e com o canto. */
-  private force(f: Foe): number { return blowOf(f).damage * (f.bond ? BOND.harm : 1) * (f.sung > 0 && f.kind !== 'druida' ? SONG.harm : 1); }
+  private force(f: Foe): number { return blowOf(f).damage * (f.bond ? BOND.harm : 1) * (f.sung > 0 && !isSinger(f.kind) ? SONG.harm : 1); }
   /** Refaz os elos: cada árvore com o druida mais perto do grupo dela. Se o dela morreu e não há outro, ela murcha. */
   private tie(dt: number): void {
     const singers = this.foes.filter((f) => f.kind === 'druida' && f.state !== 'morto');

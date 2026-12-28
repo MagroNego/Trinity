@@ -128,6 +128,9 @@ export const MOON_SAYS = {
     Ele: Então você não vai pegar a força dela.
     Lua: Não. De gente viva eu não pego nada. | No. I don't take anything from the living.`),
   'marco:ponte-ferro': lugar(`Lua: Olha quantos lampiões. Todos acesos. | [softly] Look at all those street lamps. Every one of them lit.`),
+  'marco:brejo': lugar(`Lua: Esta água é morna. Ela sai da cidade, e os javalis adoraram. | This water's warm. It runs out from the city, and the boars simply love it.`),
+  'marco:ferro': lugar(`Lua: Ninguém desligou estas máquinas. Elas ainda esperam o fim do trabalho. | [softly] Nobody ever switched these machines off. They're still waiting for the working day to end.`),
+  'marco:linha': lugar(`Lua: Olha o tamanho daquilo. Queriam atirar pedra na cidade, e nunca terminaram de montar. | Look at the size of that thing. They meant to hurl rocks at the city, and never finished building it.`),
   'marco:cerco': lugar(`Lua: Estes soldados cercaram a cidade para roubar a força dela. Morreram aqui, e o cerco continua. | These soldiers surrounded the city to steal its power. They died out here, and the siege goes on.`),
   // --------------------------------------------------------------------------------------------------------------------------------- o Passo
   'marco:portao-sul': lugar(`Lua: Depois deste portão é só subida e neve. Mas tem uma mulher lavando roupa no meio do caminho. | After this gate it's all uphill, and snow. But there's a woman doing laundry right in our way.`),

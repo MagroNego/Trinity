@@ -2,7 +2,7 @@
 import { ARTS } from './arts';
 import { type Move, MOVES } from './skills';
 import { fromCenter, type Spot } from './place';
-import { blowOf, BOSS, DASH, type Fight, GATHER, isFoe, lastCut, type Orders, radiusOf, SLASHES, SPELLS } from './rules';
+import { blowOf, BOSS, DASH, type Fight, GATHER, isFoe, isSinger, lastCut, type Orders, radiusOf, SLASHES, SPELLS } from './rules';
 
 const distance = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -20,7 +20,7 @@ export function createBot(wise = true): (fight: Fight) => Orders {
     // Uma tecla de ação por vez, solta no passo seguinte.
     const press = (o: Orders): Orders => { if (hold) { hold = false; return { x: o.x, z: o.z }; } hold = true; return o; };
     if (fight.fighting && fight.target.length) {
-      const far = (t: (typeof fight.target)[number]) => distance(h, t) - radiusOf(t) - (wise && isFoe(t) && (t.kind === 'druida' || t.kind === 'mareante') ? 9 : 0), near = [...fight.target].sort((a, b) => far(a) - far(b))[0]!, away = distance(h, near) - radiusOf(near);
+      const far = (t: (typeof fight.target)[number]) => distance(h, t) - radiusOf(t) - (wise && isFoe(t) && (isSinger(t.kind) || t.kind === 'mareante') ? 9 : 0), near = [...fight.target].sort((a, b) => far(a) - far(b))[0]!, away = distance(h, near) - radiusOf(near);
       const flee = (from: Spot): Orders => {
         // Para longe do golpe, sem encostar no muro.
         const d = distance(h, from) || 1, side = Math.sin(h.x * 3 + h.z) > 0 ? 1 : -1; let x = (h.x - from.x) / d, z = (h.z - from.z) / d;

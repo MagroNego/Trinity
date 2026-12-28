@@ -94,6 +94,9 @@ os números de cada bicho em `src/game/foes.ts`.
 | Barranco dos Ursos | 7 a 10 | Ursos de musgo, com lobos em volta | 18 s | Couro de urso |
 | Campo da Colheita | 8 a 12 | Guerreiros, lanceiros e brutos, em fila | 15 s | O melhor lugar para moeda, até a Vigília |
 | Várzea Alagada | 10 a 14 | Lobos, cervos e um urso, molhados | 16 s | Gota parada |
+| Brejo Morno | 14 a 18 | Javalis novos e velhos, em volta do riacho de água quente | 17 s | Trufa do brejo; dente de javali em quantidade |
+| Ferro-Velho | 17 a 21 | Guardas de corda e mulas de ferro | 18 s | Engrenagem em quantidade; válvula de latão, rara |
+| Segunda Linha | 21 a 25 | Os oficiais do cerco: soldados, lanceiros e brutos, com um porta-estandarte em cada grupo | 18 s | Insígnia de oficial |
 | Acampamento do Cerco | 12 a 16 | Os soldados que cercaram a Cidade do Vapor: guerreiros, lanceiros e brutos | 16 s | Placa rachada, em quantidade |
 | Mata dos Druidas | 14 a 18 | Druidas e as árvores que eles não deixam dormir | 20 s | Casca que anda, semente cantada |
 | Eclusas, embaixo da Cisterna Afogada | 14 a 18 | Atlantes, com mareantes em cada grupo | 20 s | Escama de atlante |
@@ -118,6 +121,12 @@ os números de cada bicho em `src/game/foes.ts`.
   dela mesma: ainda a que mais bate no Bosque. Os números estão em `BOND`, `SONG` e `SNARE` (`src/game/foes.ts`), e as provas em `tests/unit/grove.test.ts`.
 - **O andarilho de casca e o ancião da mata** são árvores que se partiram embaixo em duas pernas. Parados, são troncos de galho erguido. Acordados, varrem com o braço, que alcança quatro metros ou cinco, e
   pisam com o corpo todo; o andarilho também corre. Não precisam de druida, mas com um cantando por perto valem as regras do elo. O corpo está em `src/models/striders.ts`.
+- **O javali do brejo** fuça até alguém chegar, avisa por menos de um segundo e vem: de perto levanta o dente de lado, de longe corre em linha reta. Quem sai da frente o faz bater de
+  cabeça no que houver atrás. O **velho** corre mais longe, não se dobra a golpe leve e deixa duas presas de uma vez.
+- **A mula de ferro** vira-se a 2,3 radianos por segundo, contra 5 de um soldado: quem dá a volta bate de graça. De perto escoiceia ou solta um jato de vapor de 0,85 s, que fere a cada terço de
+  segundo e deixa queimando; depois dele leva um segundo inteiro para esfriar. O **guarda de corda** varre largo com a alabarda, e também é lento para se virar.
+- **O porta-estandarte** segue a regra do druida (`SONG` e `isSinger`, em `src/game/foes.ts`): fica atrás, e a cada 8,5 s ergue a bandeira. Quem está no grupo dele bate 18% mais forte, anda mais depressa e
+  recupera 10% da vida. Derrubá-lo primeiro é a luta.
 - **Os atlantes** moram na Cisterna Afogada. O **atlante** tem um tridente que alcança longe, e cada acerto dele prende o passo por 1,3 s e soma 1,2 s a toda skill que já estava voltando, sem passar da
   espera inteira dela. O **mareante**, de medusa acesa na cabeça, fica longe e chama a água para debaixo de quem está parado; enquanto ele está de pé a menos de 13 m, as recargas andam a 55%. Derrubá-lo
   primeiro é a luta. Os números estão em `TOUCH.mare` e `EBB` (`src/game/foes.ts`), e as provas em `tests/unit/tide.test.ts`.
@@ -133,6 +142,22 @@ os números de cada bicho em `src/game/foes.ts`.
 - **O que se mediu na 0.9**, com um jogador simulado que perde duas esquivas em cinco, hesita e não usa poção, 8 minutos em cada lugar, no nível de entrada: caiu nenhuma vez na Clareira, 5 no
   Covil, 5 no Pasto, 4 na Barranca, 2 na Eira, 7 na Várzea, 4 na Mata dos Druidas, 5 no Campo Branco, 3 na Toca, nenhuma na Vigília e 3 no Coração da Mata. `tests/unit/hunt.test.ts` cobra que cada grupo se vença
   no nível de entrada, e que não caia depressa demais.
+
+### Os lugares em volta da Cidade do Vapor, contra os antigos
+
+O mesmo jogador simulado em todos: perde duas esquivas em cinco, hesita e não usa poção. A coluna do dinheiro soma as moedas e o que os despojos valem vendidos. As partidas são de 8 a 16 minutos por linha: servem para
+comparar um lugar com o outro, e não como promessa de quanto se ganha.
+
+| Lugar | Nível | Centelhas por minuto | Dinheiro por minuto | Quedas |
+|---|---|---|---|---|
+| Acampamento do Cerco | 14 | 732 | 415 | 5 em 16 min |
+| Mata dos Druidas | 14 | 857 | 220 | 3 em 16 min |
+| **Brejo Morno** | 14 e 16 | 751 e 842 | 204 e 236 | 6 em 12 min |
+| Campo Branco | 18 | 1.278 | 393 | nenhuma em 16 min |
+| **Ferro-Velho** | 17 e 19 | 1.126 e 1.248 | 370 e 430 | 2 e 1 em 12 min |
+| Toca do Urso Branco | 20 | 1.446 | 396 | 1 em 16 min |
+| **Segunda Linha** | 21 e 23 | 1.456 e 1.582, antes de baixar 4% | 662 | 3 e 2 em 8 min |
+| Cemitério da Vigília | 24 | 1.411 | 642 | 2 em 16 min |
 
 ## Os chefes da terra
 
@@ -284,6 +309,22 @@ As magias (Crescente, Constelação, Eclipse, Lâmina Acesa, Lua Cheia), o golpe
 as regras e os efeitos continuam no código, no conjunto `antigo` de `Fight.kit`, e os testes deles continuam rodando. O jogo inteiro como era está no
 commit `794275a`. Os pontos gastos neles na igreja voltaram para o jogador.
 
+## As peças da Cidade do Vapor
+
+| Peça | Tipo | O que dá | Preço | Pede |
+|---|---|---|---|---|
+| Ponteiro parado | Amuleto | dano +30%, contra-ataque +40% | 2.700 | 10 engrenagens, 1 válvula. Depois de "A hora certa" |
+| Colar de navalhas | Amuleto | dano +34%, 3 de vida por caído | 3.400 | 18 dentes, 2 trufas. Depois de "Um prato quente" |
+| Anel de mola | Anel | dano recebido -13%, postura +15% | 2.150 | 8 engrenagens |
+| Sinete de oficial | Anel | dano recebido -17%, dano +6% | 3.200 | 3 insígnias, 14 pontas. Depois de "O nome de cada um" |
+| Avental de caldeireiro | Armadura | vida +76, dano recebido -10% | 3.500 | 12 dentes, 6 engrenagens |
+| Casaca de oficial | Armadura | vida +94, dano recebido -11%, crítico +5% | 5.200 | 5 insígnias, 14 placas. Depois de "O Caetano pede" |
+| Pistão | Encaixe | skills +18%, postura +20% | 2.700 | 12 engrenagens, 1 válvula. Depois de "As mulas de ferro" |
+| Apito de vapor | Encaixe | luar +25%, crítico +9% | 2.900 | 2 válvulas, 8 dentes |
+
+Nenhuma vence em tudo uma do Refúgio que custe o mesmo ou mais, e `tests/unit/gear.test.ts` cobra isso. No Campo Branco, no nível 18, o conjunto da cidade rendeu 1.212 centelhas por minuto e o do Refúgio, de preço parecido,
+1.209; misturando os dois, 1.332 (16 minutos cada).
+
 ## A bolsa
 
 Uma tela só (**I** ou Tab). À esquerda, três grades de espaços: poções e comidas, o que está guardado, e os despojos com os frascos. No meio, o escolhido,
@@ -310,6 +351,8 @@ Firmina, no Refúgio, faz todas:
 | Torta do pomar | luar +30% | 10 min | 88 |
 | Guisado de caça | crítico +8%, +2 de vida por caído | 10 min | 105 |
 | Peixe defumado | dano recebido -10% | 10 min | 105 |
+| Javali com trufa, só na Cidade do Vapor | dano +7%, vida +20 | 10 min | 118 |
+| Tônico de vapor, só na Cidade do Vapor | mais uma investida seguida | 75 s | 72 |
 
 Tomando ou comendo ele não para: só o braço da lanterna e a cabeça fazem o gesto (`src/game/sip.ts`). Os frascos de luar são da lanterna, e viram em cima da chama.
 Uma poção e uma comida ao mesmo tempo; outra do mesmo tipo toma o lugar. O tempo só corre jogando. Regras em `src/game/pantry.ts` e `journey.ts`.

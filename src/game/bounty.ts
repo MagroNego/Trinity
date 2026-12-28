@@ -13,7 +13,7 @@ export interface Drop { readonly loot: Loot; readonly chance: number; /** Quem o
 export interface Haunt { readonly id: string; readonly name: string; readonly level: readonly [from: number, to: number]; readonly foes: readonly string[]; readonly drops: readonly Drop[] }
 
 /** De quem é a miniatura que fica de pé em cada lugar de caça: o mais difícil dali, ou o que só há ali. */
-export const FACES: Readonly<Record<string, FoeKind>> = { clareira: 'guerreiro', covil: 'lobo', pasto: 'cervo', barranca: 'urso', eira: 'bruto', varzea: 'cervo-chuva', cerco: 'lanceiro', coro: 'druida', branco: 'glacial', toca: 'urso-neve', vigilia: 'guerreiro', coracao: 'anciao' };
+export const FACES: Readonly<Record<string, FoeKind>> = { clareira: 'guerreiro', covil: 'lobo', pasto: 'cervo', barranca: 'urso', eira: 'bruto', varzea: 'cervo-chuva', cerco: 'lanceiro', brejo: 'javali-velho', ferro: 'mula', linha: 'alferes', coro: 'druida', branco: 'glacial', toca: 'urso-neve', vigilia: 'guerreiro', coracao: 'anciao' };
 /** Os lugares de caça de dentro das masmorras, que não têm nome no mapa. */
 const INSIDE: Readonly<Record<string, { readonly rounds: readonly Round[]; readonly names: Readonly<Record<string, string>> }>> = {
   mina: { rounds: mina.rounds, names: { veio: 'Veio Fundo', ninho: 'Ninho do Dragão' } },

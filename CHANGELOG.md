@@ -2,6 +2,18 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.13.0
+- **A missão que se segue fica no canto de cima, à direita:** o nome, o que falta em poucas palavras e a conta. Pronta, diz com quem falar. A bolsa de moedas e os achados ficam embaixo dela.
+- **Skills fora da igreja:** a tecla **K**, ou a pausa, mostra o que cada skill faz, com quantas velas está, com que tecla sai e quanto falta para o próximo nível. Só para olhar: subir de nível e acender vela continuam com a irmã Celeste.
+- **Três lugares de caça em volta da Cidade do Vapor:** o Brejo Morno (14 a 18), com um riacho de água quente em que se luta por dentro; o Ferro-Velho (17 a 21); e a Segunda Linha do cerco (21 a 25), com um trabuco.
+- **Cinco inimigos novos:** o javali do brejo e o javali velho, que correm em linha reta; a mula de ferro, que solta vapor e vira devagar; o guarda de corda; e o porta-estandarte, que fortalece os outros enquanto está de pé.
+- **Oito peças novas**, duas de cada tipo, um tônico que dá mais uma investida, e javali com trufa. São outro jeito de lutar, com a mesma força das peças do Refúgio, e não um degrau acima.
+- **Lojas na cidade:** Dalva faz armaduras e encaixes; Isaura, relojoeira, faz anéis e amuletos; Benta, do café, vende comida, tônico, seiva e frascos de luar.
+- **Seis missões novas** de quem mora lá: a horta, um jantar, o relógio, as mulas de ferro, os nomes dos soldados e o pedido do Caetano.
+- **A Semana do Papel:** confete e serpentina caindo devagar, bandeirinhas de poste a poste e uma fita em cada poste. Zulmira conta de onde vem a festa, e a cidade tem saudação, costume e comida próprios.
+- A bolsa tem onze colunas: cabe tudo o que existe no jogo.
+- Corrigido: com um pedido do Quim ou da Dalva pronto, o diário e o mapa mandavam entregar no Refúgio.
+
 ## 0.12.0
 - **O mapa cresceu 160 metros para o leste.** Uma estrada nova sai da estrada do sul, antes da vila, e outra volta à vila por uma ponte de ferro.
 - **Cidade do Vapor:** uma cidade vitoriana viva, a primeira terra em que a família ainda existe. Casas de tijolo com janela saliente, lampiões a gás, a Casa das Caldeiras com o relógio, um mercado de vidro, o cais e um parque com coreto. Tem gente andando na rua, e ninguém luta ali dentro.

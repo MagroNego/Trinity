@@ -364,7 +364,7 @@ async function start(): Promise<Game> {
   /** Toma uma poção ou comida. Devolve por que não deu, ou nulo. */
   const take = (id: Good): string | null => {
     const { name, heal } = PANTRY[id];
-    if (journey.pantry[id] < 1) return `sem ${name.toLowerCase()}: Firmina faz no Refúgio`;
+    if (journey.pantry[id] < 1) return `sem ${name.toLowerCase()}: ${PANTRY[id].city ? 'Benta faz na Cidade do Vapor' : 'Firmina faz no Refúgio'}`;
     if (heal) { const why = fight.noHeal(); if (why) return why === 'cheia' ? 'a vida está inteira' : why === 'tempo' ? `a próxima só em ${Math.ceil(fight.sip)} s` : 'tarde demais'; fight.heal(heal, LARDER.sip); }
     consume(journey, id);
     saves.save(journey);
@@ -443,7 +443,7 @@ async function start(): Promise<Game> {
    * Uma tela por vez: com o mapa ou um destes painéis na frente, a tecla de outro troca de tela, em vez de abrir por cima. Com dois abertos, o que se
    * via não era o que recebia as teclas, e o jogo parecia travado. Falso quando agora não se abre nada: numa conversa, numa loja, na pausa.
    */
-  const PANELS: ReadonlySet<string> = new Set(['equipamento', 'diario', 'lanterna']);
+  const PANELS: ReadonlySet<string> = new Set(['equipamento', 'diario', 'lanterna', 'skills']);
   const turnTo = (): boolean => {
     if (!playing || climbing || cinema.busy || box.open || meeting || (menu.now && !PANELS.has(menu.now))) return false;
     if (map.open) shutMap(); else if (menu.now) closeMenu();
@@ -462,6 +462,7 @@ async function start(): Promise<Game> {
   // A mesma tecla abre e fecha.
   input.onBag = () => { if (menu.now === 'equipamento') return closeMenu(); if (!turnTo()) return; input.menu = true; input.release(); menu.open('equipamento'); };
   input.onDiary = () => { if (menu.now === 'diario') return closeMenu(); if (!turnTo()) return; input.menu = true; input.release(); sound.play('folha', 0.8); menu.open('diario'); };
+  input.onSkills = () => { if (menu.now === 'skills') return closeMenu(); if (!turnTo()) return; input.menu = true; input.release(); menu.open('skills'); };
   input.onLantern = () => { if (menu.now === 'lanterna') return closeMenu(); if (!turnTo()) return; input.menu = true; input.release(); menu.open('lanterna'); };
   input.onZoom = (notches) => {
     settings.zoom = Math.min(ZOOM.near, Math.max(ZOOM.far, settings.zoom * ZOOM.step ** notches));

@@ -35,12 +35,13 @@ import { backdrop, gear, GEAR_MATERIALS } from '../models/gear';
 import { ARTS } from './arts';
 import { MOVES } from './skills';
 import { BEAST_MATERIALS, beastOf } from '../models/beasts';
+import { EASTERN_MATERIALS } from '../models/eastern';
 import { sculpt } from '../models/dragon';
 import { sculptLeviathan } from '../models/leviathan';
 import { loadDragon, loadLeviathan } from '../demo/model';
 import type { Beast } from '../models/quadruped';
 import { FOE_KINDS } from './foes';
-import { AIR, aloft, blowOf, type Boss, BOSS, calm, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, LANES, lastCut, tallOf, PLUNGE, type Orders, PARRY, GATHER, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
+import { AIR, aloft, blowOf, type Boss, BOSS, calm, DASH, Fight, type Foe, type FoeKind, FOES, type GameEvent, HERO, charged, isFoe, isSinger, LANES, lastCut, tallOf, PLUNGE, type Orders, PARRY, GATHER, SLASHES, type Spell, SPELLS, wrapAngle } from './rules';
 
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
 /** A câmera da subida: em que ângulo, a partir do meio da tela, ela vira; quanto e em quantos segundos; e o zoom no caminho e na porta. */
@@ -242,7 +243,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   };
 
   // --------------------------------------------------------------------------------------------------------- os caídos
-  const makers = { guerreiro: fallen(model, 'guerreiro'), lanceiro: fallen(model, 'lanceiro'), bruto: fallen(model, 'bruto'), druida: fallen(model, 'druida'), atlante: fallen(model, 'atlante'), mareante: fallen(model, 'mareante'), gigante: fallen(model, 'gigante'), pomareiro: fallen(model, 'pomareiro') }, bodies = Object.fromEntries(FOE_KINDS.map((k) => [k, [] as FoeBody[]])) as Record<FoeKind, FoeBody[]>;
+  const makers = { guerreiro: fallen(model, 'guerreiro'), lanceiro: fallen(model, 'lanceiro'), bruto: fallen(model, 'bruto'), druida: fallen(model, 'druida'), atlante: fallen(model, 'atlante'), mareante: fallen(model, 'mareante'), gigante: fallen(model, 'gigante'), pomareiro: fallen(model, 'pomareiro'), guarda: fallen(model, 'guarda'), alferes: fallen(model, 'alferes') }, bodies = Object.fromEntries(FOE_KINDS.map((k) => [k, [] as FoeBody[]])) as Record<FoeKind, FoeBody[]>;
   for (const [name, def] of Object.entries(BEAST_MATERIALS)) engine.materials.define(name, def);
   const grow = (kind: FoeKind): FoeBody => {
     const beast = beastOf(kind), actor = beast ? null : makers[kind as keyof typeof makers](), root = beast?.root ?? actor!.root;
@@ -420,6 +421,13 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       case 'encalhou': effects.burst('poeira', e.foe.x, 0, e.foe.z, 0, 2.4); effects.geyser(e.foe.x, e.foe.z, 1.6); effects.shake = Math.max(effects.shake, 0.2); break;
       case 'mergulhou': effects.geyser(e.foe.x, e.foe.z, 2.6); effects.ring('gelo', e.foe.x, e.foe.z, 4.4, 0.6); effects.shake = Math.max(effects.shake, 0.22); break;
       case 'cantou': {
+        // A bandeira não canta: manda. O fogo dela é de brasa, e o do druida é verde.
+        if (e.foe.kind === 'alferes') {
+          effects.burst('ordem', e.foe.x, 0, e.foe.z);
+          effects.flash('#ffab5c', e.foe.x, 2.4, e.foe.z, 14, 0.5);
+          for (const o of fight.foes) if (o.sung > 0 && !isSinger(o.kind) && o.state !== 'morto') effects.burst('brio', o.x, 0, o.z, 0, tallOf(o.kind) / 2.2);
+          break;
+        }
         effects.burst('canto', e.foe.x, 0, e.foe.z);
         effects.flash('#a8e07a', e.foe.x, 2, e.foe.z, 12, 0.6);
         for (const o of fight.foes) if (o.sung > 0 && o.kind !== 'druida' && o.state !== 'morto') effects.burst('viceja', o.x, 0, o.z, 0, tallOf(o.kind) / 2.4);
@@ -435,7 +443,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         else if (b.shape === 'carga') effects.warnLane(f, FOES[f.kind].radius + 0.2, () => b.run!, b.from, alive);
         break;
       }
-      case 'sopro': { const jet = e.foe.kind === 'leviata', far = jet ? 3.2 : 4.3; effects.spark(jet ? 'jato' : 'sopro', e.foe.x + Math.sin(e.foe.heading) * far, demo.ground.y + (jet ? 2.1 : 1.9), e.foe.z + Math.cos(e.foe.heading) * far, e.foe.heading); effects.shake = Math.max(effects.shake, 0.03); break; }
+      case 'sopro': if (e.foe.kind === 'mula') { effects.spark('vapor', e.foe.x + Math.sin(e.foe.heading) * 1.7, demo.ground.y + 1.15, e.foe.z + Math.cos(e.foe.heading) * 1.7, e.foe.heading); break; } { const jet = e.foe.kind === 'leviata', far = jet ? 3.2 : 4.3; effects.spark(jet ? 'jato' : 'sopro', e.foe.x + Math.sin(e.foe.heading) * far, demo.ground.y + (jet ? 2.1 : 1.9), e.foe.z + Math.cos(e.foe.heading) * far, e.foe.heading); effects.shake = Math.max(effects.shake, 0.03); break; }
       case 'cristal': effects.spark('cristal', e.x, demo.ground.y + e.y, e.z); effects.flash('#7ff5d8', e.x, e.y, e.z, e.left ? 18 : 34, e.left ? 0.35 : 0.8); effects.shake = Math.max(effects.shake, e.left ? 0.11 : 0.2); if (!e.left) effects.ring('lua', e.foe.x, e.foe.z, 6, 0.8); break;
       case 'trombou': effects.burst('poeira', e.foe.x + Math.sin(e.foe.heading) * 1.5, 0, e.foe.z + Math.cos(e.foe.heading) * 1.5, 0, 1.6); effects.shake = Math.max(effects.shake, FOES[e.foe.kind].chief ? 0.2 : 0.07); break;
       case 'pancada': effects.ring('gelo', e.x, e.z, e.radius); effects.burst('estilhaco', e.x, 0.1, e.z, 0, 1.3); effects.burst('poeira', e.x, 0, e.z, 0, 1.5); effects.flash(effects.tone, e.x, 1.2, e.z, 12, 0.35); effects.shake = Math.max(effects.shake, 0.13); break;
@@ -887,7 +895,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     glide(ascent.a > CLIMB.to - 0.75 ? LEDGE.door : LEDGE.zoom, dt);
   };
   // A vitrine: o item da vez, virado para a câmera, à frente de tudo e com luz própria.
-  for (const [name, def] of Object.entries(GEAR_MATERIALS)) engine.materials.define(name, def);
+  for (const [name, def] of Object.entries({ ...GEAR_MATERIALS, ...EASTERN_MATERIALS })) engine.materials.define(name, def);
   const gears = new Map<ItemId | Good | Loot | 'luar', Object3D>(), vitrine = { item: null as ItemId | Good | Loot | 'luar' | null, o: null as Object3D | null, x: 0.5, y: 0.4, size: 1, t: 0, night: backdrop(), light: new PointLight('#e8eeff', 16, 9, 1.2) };
   vitrine.light.visible = false;
   vitrine.night.forEach((m, i) => { m.visible = false; engine.add(m, { layer: 'character', material: byName, castShadow: false }); engine.look(m, { vanish: i / 6 }); });

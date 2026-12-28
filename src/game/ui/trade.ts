@@ -3,7 +3,7 @@ import { sources } from '../bounty';
 import { FLASK, type Move, MOVES } from '../skills';
 import { FOLK, type NeighborId } from '../folk';
 import { leaves, STORY } from './notebook';
-import { aimOf, closePage, locked, openPages, type Page, progress, ready, taskOf, teacher } from '../diary';
+import { aimOf, closePage, homeOf, locked, openPages, type Page, progress, ready, taskOf, teacher } from '../diary';
 import { type Good, GOODS, LARDER, PANTRY } from '../pantry';
 import {
   assign, BODY, buy, buyFlasks, buyGood, choices, equip, freePoints, type Gift, type Item, type ItemId, itemOf, ITEMS, type Journey, type Kind, lacks, levelUp, type Loot, LOOT, LOOTS, type Might, might, PER_LEVEL, PER_SKILL, sell, type Skill, SKILLS, SLOTS, TOP_LEVEL, TOP_SKILL, toNext, tune, wear, wornOf, RANK_NAMES,
@@ -134,10 +134,10 @@ export function diaryRows({ journey: j, done, deny }: Desk): Row[] {
 }
 /** Tudo o que alguém vende, e a porta para vender. */
 export function shopRows(desk: Desk, who: NeighborId, toSell: () => void): Row[] {
-  const kinds = FOLK[who].sells ?? [];
+  const kinds = FOLK[who].sells ?? [], city = homeOf(who) === 'cidade';
   return [
-    ...(FOLK[who].pantry ? [flaskRow(desk), ...GOODS.map((g) => goodRow(desk, g))] : []),
-    ...ITEMS.filter((i: Item) => (kinds as readonly string[]).includes(i.kind) && (!i.found || desk.journey.owned.includes(i.id as ItemId))).map((i) => itemRow(desk, i)),
+    ...(FOLK[who].pantry ? [flaskRow(desk), ...GOODS.filter((g) => !PANTRY[g].city === !city || g === 'seiva').map((g) => goodRow(desk, g))] : []),
+    ...ITEMS.filter((i: Item) => (kinds as readonly string[]).includes(i.kind) && !i.city === !city && (!i.found || desk.journey.owned.includes(i.id as ItemId))).map((i) => itemRow(desk, i)),
     { name: 'Vender despojos', about: 'O que os caídos deixaram vira moeda aqui.', value: () => { const n = worth(desk.journey); return n ? `vale ${coins(n)}` : 'bolsa vazia'; }, go: toSell },
   ];
 }
@@ -153,8 +153,8 @@ export function sellRows({ journey: j, done, deny }: Desk): Row[] {
   ];
 }
 const PLACES: Readonly<Record<Kind, readonly [names: readonly string[], maker: string]>> = {
-  amuleto: [['Pescoço'], 'Mirela faz amuletos no refúgio.'], armadura: [['Peito'], 'Bastião faz armaduras no refúgio.'],
-  anel: [['Anel da lanterna', 'Anel da foice'], 'Mirela faz anéis no refúgio.'], encaixe: [['Encaixe da lâmina', 'Encaixe do cabo'], 'Noa faz encaixes para a foice no refúgio.'],
+  amuleto: [['Pescoço'], 'Mirela faz amuletos no Refúgio, e Isaura, na Cidade do Vapor.'], armadura: [['Peito'], 'Bastião faz armaduras no Refúgio, e Dalva, na Cidade do Vapor.'],
+  anel: [['Anel da lanterna', 'Anel da foice'], 'Mirela faz anéis no Refúgio, e Isaura, na Cidade do Vapor.'], encaixe: [['Encaixe da lâmina', 'Encaixe do cabo'], 'Noa faz encaixes para a foice no Refúgio, e Dalva, na Cidade do Vapor.'],
 };
 /** O que muda nas contas do herói ao trocar uma coisa por outra; vazio, nada. */
 function change(from: Might, to: Might): string {
@@ -193,6 +193,8 @@ export function bodyRows({ journey: j, done, deny }: Desk): Row[] {
 }
 /** As teclas rápidas, na ordem: como se chamam na tela é com quem chama. */
 const KEYS = [0, 1] as const;
+/** Quem faz mais, quando acaba. */
+export const refill = (id: Good): string => (PANTRY[id].city ? 'Acabou. Benta faz na Cidade do Vapor.' : 'Acabou. Firmina faz no Refúgio.');
 /** A bolsa: cada poção e comida, o que faz, quantas restam e em que tecla está. `use` a toma na hora; `mark` diz o nome de uma tecla. */
 export function pantryRows({ journey: j, done, deny }: Desk, use: (id: Good) => string | null, mark: (key: 0 | 1) => string): Row[] {
   return GOODS.map((id): Row => {
@@ -202,7 +204,7 @@ export function pantryRows({ journey: j, done, deny }: Desk, use: (id: Good) => 
     return {
       name, item: () => id, turn, off: () => !j.pantry[id],
       value: () => `${taken() ? `<i>faz efeito, ${clock(taken())}</i>  ` : ''}${KEYS.map((k) => (on() === k ? `<b class="usa">tecla ${mark(k)}</b>  ` : '')).join('')}${j.pantry[id] || 'nenhum'}`,
-      about: () => `${about}\n${j.pantry[id] ? 'Confirme para tomar agora.' : 'Acabou. Firmina faz no Refúgio.'} ${/RB/.test(mark(0)) ? 'Para os lados, escolhe a tecla rápida.' : `Aperte ${mark(0)} ou ${mark(1)} para pôr nessa tecla.`}`,
+      about: () => `${about}\n${j.pantry[id] ? 'Confirme para tomar agora.' : refill(id)} ${/RB/.test(mark(0)) ? 'Para os lados, escolhe a tecla rápida.' : `Aperte ${mark(0)} ou ${mark(1)} para pôr nessa tecla.`}`,
       go() { if (!j.pantry[id]) return deny(); if (use(id)) deny(); else done(); },
     };
   });
@@ -215,7 +217,7 @@ export function lootRows({ journey: j }: Desk): Row[] {
   }));
 }
 /** Quantos espaços há para o que está guardado: cabe tudo o que se pode ter. */
-export const STORED = 36;
+export const STORED = 44;
 /**
  * A bolsa inteira, numa tela: o que se come e bebe, o que está guardado, os despojos, e os seis lugares do corpo. Cada linha é um espaço, sempre o
  * mesmo: gastar, vestir ou tirar muda o que há nele, e nunca onde ele fica.
@@ -224,7 +226,7 @@ export function bagRows(desk: Desk, use: (id: Good) => string | null, mark: (key
   const { journey: j, done, deny } = desk, stored = () => j.owned.filter((id) => !j.worn.includes(id)), trial = (change: (t: Journey) => void) => { const t: Journey = { ...j, worn: [...j.worn] }; change(t); return might(t); };
   const food = pantryRows(desk, use, mark).map((r, i): Row => {
     const id = GOODS[i]!, { dish } = PANTRY[id], k = () => j.quick.indexOf(id) as 0 | 1 | -1, left = () => (j.taken[dish]?.id === id ? j.taken[dish]!.left : 0);
-    return { ...r, turn: undefined, zone: 'despensa', count: () => j.pantry[id], badge: () => (k() >= 0 ? mark(k() as 0 | 1) : ''), about: () => `${PANTRY[id].about}${left() ? `\nFaz efeito por mais ${clock(left())}.` : j.pantry[id] ? '' : '\nAcabou. Firmina faz no Refúgio.'}`, act: () => (j.pantry[id] ? (dish === 'pocao' ? 'beber' : 'comer') : '') };
+    return { ...r, turn: undefined, zone: 'despensa', count: () => j.pantry[id], badge: () => (k() >= 0 ? mark(k() as 0 | 1) : ''), about: () => `${PANTRY[id].about}${left() ? `\nFaz efeito por mais ${clock(left())}.` : j.pantry[id] ? '' : `\n${refill(id)}`}`, act: () => (j.pantry[id] ? (dish === 'pocao' ? 'beber' : 'comer') : '') };
   });
   const kept = Array.from({ length: STORED }, (_, i): Row => {
     const id = () => stored()[i] ?? null;
@@ -236,8 +238,7 @@ export function bagRows(desk: Desk, use: (id: Good) => string | null, mark: (key
   });
   const spoils: Row[] = [
     ...lootRows(desk).map((r, i): Row => ({ ...r, zone: 'despojo', count: () => j.bag[LOOTS[i]!], act: () => '' })),
-    { name: 'Frascos de luar', zone: 'despojo', item: () => 'luar', off: () => !j.flasks, count: () => j.flasks, badge: () => '', act: () => '', about: 'A lanterna bebe sozinha quando a lua cai abaixo do risco, e a tecla do frasco bebe na hora.\nFirmina vende no Refúgio.' },
-    { name: 'Espaço livre', zone: 'despojo', item: () => null, off: () => true, act: () => '', about: 'Espaço livre.' },
+    { name: 'Frascos de luar', zone: 'despojo', item: () => 'luar', off: () => !j.flasks, count: () => j.flasks, badge: () => '', act: () => '', about: 'A lanterna bebe sozinha quando a lua cai abaixo do risco, e a tecla do frasco bebe na hora.\nFirmina vende no Refúgio, e Benta, na Cidade do Vapor.' },
   ];
   const body = bodyRows(desk).map((r, i): Row => {
     const { kind, slot } = BODY[i]!, now = () => wornOf(j, kind)[slot] ?? null, first = () => choices(j, kind, slot).find((c) => c !== null && c !== now()) ?? null;
@@ -280,15 +281,24 @@ export function skillText(s: Skill, n: number): string {
   return `${s === 'encanto' ? 'força' : 'dano'} +${pct(up * PER_SKILL.spell)}, descanso -${pct(up * PER_SKILL.rest)}`;
 }
 /** Subir de nível e repartir os pontos. */
-export function churchRows({ journey: j, done, deny }: Desk): Row[] {
+/** `far` é quando ele só olha, longe da igreja: nada muda, e cada skill diz com que tecla sai. */
+export function churchRows({ journey: j, done, deny }: Desk, far?: { /** Como se marca a tecla de uma skill. */ key: (s: Skill) => string; more: () => void }): Row[] {
   const row = (s: Skill): Row => {
     const [name, about] = SKILL_WORDS[s], by = (d: 1 | -1) => { if (tune(j, s, d)) done(); else deny(); };
     return {
-      name, power: s, turn: by, go: () => by(1), off: () => j.skills[s] === 1 && freePoints(j) < 1, mid: () => (j.skills[s] > 1 ? skillText(s, j.skills[s]) : ''),
+      name, power: s, turn: far ? deny : by, go: () => (far ? deny() : by(1)), off: () => !far && j.skills[s] === 1 && freePoints(j) < 1, mid: () => (j.skills[s] > 1 ? skillText(s, j.skills[s]) : ''),
       value: () => `<span class="cheia">${'8 '.repeat(j.skills[s])}</span><span class="vazia">${'. '.repeat(TOP_SKILL - j.skills[s])}</span>`,
-      about: () => `${about}\n${j.skills[s] > 1 ? `Agora: ${skillText(s, j.skills[s])}.` : 'Uma vela já vem acesa.'}\n${j.skills[s] < TOP_SKILL ? `Com mais uma: ${skillText(s, j.skills[s] + 1)}.` : 'Todas as velas acesas: não há mais o que aprender.'}`,
+      about: () => `${far ? `${far.key(s)}: ` : ''}${about}\n${j.skills[s] > 1 ? `Agora: ${skillText(s, j.skills[s])}.` : 'Uma vela já vem acesa.'}\n${j.skills[s] < TOP_SKILL ? `Com mais uma: ${skillText(s, j.skills[s] + 1)}.` : 'Todas as velas acesas: não há mais o que aprender.'}`,
     };
   };
+  if (far) return [
+    { name: 'Golpes e rotações', about: 'Todas as teclas da foice, e em que ordem elas se emendam.', go: far.more },
+    {
+      name: 'Nível', off: () => false, mid: () => (j.level < TOP_LEVEL ? `${j.sparks < toNext(j.level) ? `faltam ${toNext(j.level) - j.sparks} centelhas para o ${j.level + 1}` : `já dá para o ${j.level + 1}`}` : 'o último'), value: () => (j.level < TOP_LEVEL ? sparks(toNext(j.level)) : ''),
+      about: 'Aqui é só para olhar. Quem sobe de nível e acende vela é a irmã Celeste, na igreja do Refúgio.', go: deny,
+    },
+    ...SKILLS.map(row),
+  ];
   return [
     {
       name: 'Subir de nível', off: () => j.level >= TOP_LEVEL || j.sparks < toNext(j.level), mid: () => (j.level < TOP_LEVEL ? `nível ${j.level} para ${j.level + 1}` : `nível ${j.level}, o último`), value: () => (j.level < TOP_LEVEL ? sparks(toNext(j.level)) : ''),

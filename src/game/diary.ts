@@ -313,6 +313,54 @@ export const PAGES: readonly Page[] = [
     short: 'Placas rachadas',
     goal: { bring: 'placa', n: 5 }, where: 'cerco', pay: { coins: 520, sparks: 1200, goods: [['caldo', 2]] },
   },
+  {
+    id: 'horta', art: 'navalha', title: 'A horta da Benta', by: 'benta',
+    tale: 'A Benta tinha uma horta no brejo ao sul da cidade, onde a água sai morna do cano. Os javalis acharam o lugar, gostaram e cresceram demais. Ninguém mais tem coragem de ir lá.',
+    close: 'Derrubei doze. Sobrou um pé de couve, e a Benta achou que já servia.',
+    task: 'Derrube doze javalis no Brejo Morno, ao sul da cidade, depois da ponte de ferro.',
+    short: 'Javalis do Brejo Morno',
+    goal: { fell: 'javali', n: 12, at: 'brejo' }, where: 'brejo', pay: { coins: 460, sparks: 1300, goods: [['assado', 3]] },
+  },
+  {
+    id: 'jantar', art: 'trufa', title: 'Um prato quente', by: 'benta', after: ['horta'],
+    tale: 'A dona Ofélia faz cinquenta e dois anos de caldeira, e ninguém vai dizer nada. A Benta quer mandar um jantar para ela, com trufa. Os javalis do brejo cavam o barro atrás delas.',
+    close: 'O prato voltou limpo, com um bilhete. Quem ferve a água da cidade inteira janta frio todo dia.',
+    task: 'Traga quatro trufas para a Benta. Os javalis do Brejo Morno desenterram, e os velhos acham mais.',
+    short: 'Trufas do brejo',
+    goal: { bring: 'trufa', n: 4 }, where: 'brejo', pay: { coins: 560, sparks: 1800, opens: ['colar'] },
+  },
+  {
+    id: 'relogio', art: 'engrenagem', title: 'A hora certa', by: 'isaura',
+    tale: 'O relógio da torre atrasa, e a Isaura acerta ele toda semana, de madrugada, sem contar para ninguém. Precisa de engrenagens novas. As máquinas do Ferro-Velho estão cheias delas.',
+    close: 'A cidade vai acordar na hora certa, e ninguém vai perceber. Só eu e a Isaura sabemos.',
+    task: 'Traga dez engrenagens para a Isaura. As máquinas do Ferro-Velho, a leste da cidade, deixam cair.',
+    short: 'Engrenagens do Ferro-Velho',
+    goal: { bring: 'engrenagem', n: 10 }, where: 'ferro', pay: { coins: 480, sparks: 1700, opens: ['ponteiro'] },
+  },
+  {
+    id: 'mulas', art: 'valvula', title: 'As mulas de ferro', by: 'dalva', after: ['caldeira'],
+    tale: 'O pai da Dalva fez doze mulas a vapor para trazer carvão. Quando o cerco fechou, elas ficaram do lado de fora, e ninguém desligou. Faz trinta anos que andam sozinhas.',
+    close: 'Quando param, elas apitam baixinho. O pai da Dalva fez assim para a família saber que estava tudo bem.',
+    task: 'Derrube quinze máquinas no Ferro-Velho, a leste da cidade. Elas viram devagar: ataque por trás.',
+    short: 'Máquinas do Ferro-Velho',
+    goal: { fell: 'maquina', n: 15, at: 'ferro' }, where: 'ferro', pay: { coins: 620, sparks: 2400, opens: ['pistao'] },
+  },
+  {
+    id: 'nomes', art: 'insignia', title: 'O nome de cada um', by: 'zulmira', after: ['lampioes'],
+    tale: 'Em trinta anos de cerco, o jornal nunca publicou o nome de nenhum soldado do lado de lá. A Zulmira quer publicar. Os oficiais usam uma insígnia com o nome gravado atrás.',
+    close: 'Saiu na primeira página: os nomes deles em cima, e os da cidade embaixo, do mesmo tamanho.',
+    task: 'Traga quatro insígnias para a Zulmira. São dos porta-estandartes da Segunda Linha, ao norte do Acampamento do Cerco.',
+    short: 'Insígnias de oficial',
+    goal: { bring: 'insignia', n: 4 }, where: 'linha', pay: { coins: 760, sparks: 3400, opens: ['sinete'] },
+  },
+  {
+    id: 'trabuco', art: 'casaca', title: 'O Caetano pede', by: 'caetano', after: ['nomes'],
+    tale: 'Na Segunda Linha os soldados estão armando um trabuco, uma máquina de atirar pedra. De lá dá para acertar a Casa das Caldeiras, com a dona Ofélia dentro. O Caetano não mandou. Pediu.',
+    close: 'O trabuco ficou sem ninguém. O Caetano disse obrigado, e parecia que doía.',
+    task: 'Derrube vinte e quatro soldados na Segunda Linha. Comece pelo porta-estandarte: ele deixa os outros mais fortes.',
+    short: 'Soldados da Segunda Linha',
+    goal: { fell: 'gente', n: 24, at: 'linha' }, where: 'linha', pay: { coins: 900, sparks: 5200, opens: ['casaca'] },
+  },
 ];
 export const pageOf = (id: string): Page | undefined => PAGES.find((p) => p.id === id);
 const free = (j: Journey, p: Page) => !j.diary.open.includes(p.id) && !j.diary.done.includes(p.id) && (p.after ?? []).every((a) => j.diary.done.includes(a));
@@ -329,10 +377,10 @@ export const openPages = (j: Journey): Page[] => PAGES.filter((p) => j.diary.ope
 export const taskOf = (j: Journey, p: Page): string => (typeof p.task === 'string' ? p.task : p.task(j));
 export const whereOf = (j: Journey, p: Page): string => (typeof p.where === 'string' ? p.where : p.where(j));
 /** Onde mora quem pediu: é para lá que se volta com o que ele quer. */
-const TOWNSFOLK: readonly NeighborId[] = ['zulmira', 'quim', 'dalva', 'caetano'];
+const TOWNSFOLK: readonly NeighborId[] = ['zulmira', 'quim', 'dalva', 'caetano', 'isaura', 'benta'];
 export const homeOf = (who: NeighborId): 'cidade' | 'refugio' => (TOWNSFOLK.includes(who) ? 'cidade' : 'refugio');
 /** Como ele chama cada um: "o Quim", "a Mirela". Noa é só Noa. */
-export const calls = (who: NeighborId): string => ({ mirela: 'a Mirela', bastiao: 'o Bastião', noa: 'Noa', firmina: 'a Firmina', celeste: 'a irmã Celeste', tobias: 'o Tobias', zulmira: 'a Zulmira', quim: 'o Quim', dalva: 'a Dalva', caetano: 'o Caetano', lua: 'a lanterna' })[who];
+export const calls = (who: NeighborId): string => ({ mirela: 'a Mirela', bastiao: 'o Bastião', noa: 'Noa', firmina: 'a Firmina', celeste: 'a irmã Celeste', tobias: 'o Tobias', zulmira: 'a Zulmira', quim: 'o Quim', dalva: 'a Dalva', caetano: 'o Caetano', isaura: 'a Isaura', benta: 'a Benta', lua: 'a lanterna' })[who];
 /** Para onde o mapa aponta agora: com tudo na mão, para quem pediu. */
 export const aimOf = (j: Journey, p: Page): string => (ready(j, p) && p.by !== 'lua' ? homeOf(p.by) : whereOf(j, p));
 /** O que o canto da tela mostra da missão que ele segue: o nome, o que falta em poucas palavras, e a conta. */

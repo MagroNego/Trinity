@@ -23,10 +23,12 @@ export const FOLK: Readonly<Record<NeighborId, Neighbor>> = {
   firmina: { name: 'Firmina', trade: 'Boticária e cozinheira', ask: 'ver poções, comidas e frascos', sells: [], pantry: true, says: ['Come antes de sair. Lá fora você não vai ter mão livre.', 'Uma comida e uma poção de cada vez.', 'Tem sopa. Sempre tem sopa.'] },
   celeste: { name: 'Irmã Celeste', trade: 'Igreja da Vigília', ask: 'subir de nível e escolher poderes', says: ['Traz as centelhas, e você sobe de nível.', 'Escolhe sem medo. Aqui dá para desfazer.', 'A porta não tem tranca. Volta sempre.'] },
   tobias: { name: 'Tobias', trade: 'Porteiro da Torre de Babel', ask: 'subir a Torre de Babel', says: ['São dez andares, e cada um tem um guardião.', 'Lá em cima ninguém fala a nossa língua.', 'Se cair, sobe de novo. Eu não conto para ninguém.'] },
-  // A Cidade do Vapor. Aqui ninguém vende nada: é só conversa.
+  // A Cidade do Vapor. Quem vende, vende o que só há ali.
   zulmira: { name: 'Zulmira', trade: 'Jornaleira', ask: '', says: [''] },
   quim: { name: 'Quim', trade: 'Acendedor de lampiões', ask: '', says: [''] },
-  dalva: { name: 'Dalva', trade: 'Mecânica', ask: '', says: [''] },
+  dalva: { name: 'Dalva', trade: 'Mecânica', ask: 'ver armaduras e encaixes', sells: ['armadura', 'encaixe'], says: ['Tudo aqui já foi outra coisa.', 'Se esquentar, é normal. Se apitar, corre.', 'Me traz peça do Ferro-Velho, que eu devolvo pronta.'] },
   caetano: { name: 'Caetano', trade: 'Casa das Caldeiras', ask: '', says: [''] },
+  isaura: { name: 'Isaura', trade: 'Relojoeira', ask: 'ver anéis e amuletos', sells: ['amuleto', 'anel'], says: ['Pode olhar. Só não encosta no que estiver andando.', 'Peça pequena dá mais trabalho que peça grande.', 'Você chegou na hora certa. Eu sei porque a hora é minha.'] },
+  benta: { name: 'Benta', trade: 'Café do Mercado', ask: 'ver comidas, poções e frascos', sells: [], pantry: true, says: ['Senta que já sai. Não tem cadeira, mas já sai.', 'Tudo cozido no vapor do cano. Gasto zero.', 'Leva dois. Um para agora e um para quando você se arrepender.'] },
   lua: { name: 'Passagem da lua', trade: '', ask: 'voltar à jornada', says: [''] },
 };

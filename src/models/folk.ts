@@ -13,7 +13,7 @@ import { arm, choreographer, type Stance } from './moves';
 import { CITY_BODIES, CITY_CLOTHS } from './townsfolk';
 import { dress, type Outfit } from './tailor';
 
-export const FOLK_IDS = ['mirela', 'bastiao', 'noa', 'firmina', 'celeste', 'tobias', 'zulmira', 'quim', 'dalva', 'caetano'] as const;
+export const FOLK_IDS = ['mirela', 'bastiao', 'noa', 'firmina', 'celeste', 'tobias', 'zulmira', 'quim', 'dalva', 'caetano', 'isaura', 'benta'] as const;
 export type FolkId = (typeof FOLK_IDS)[number];
 
 export const FOLK_MATERIALS: Record<string, AsciiMaterialDef> = {

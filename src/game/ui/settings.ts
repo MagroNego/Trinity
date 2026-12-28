@@ -4,11 +4,11 @@ import type { Build } from '../../models/cast';
 import type { Volumes } from '../audio/sound';
 import type { Chapter } from '../realms';
 
-export type Action = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'ataque' | 'investida' | 'combinar' | 'aparar' | 'colheita' | 'condensacao' | 'chute' | 'marca' | 'frasco' | 'rapida1' | 'rapida2' | 'falar' | 'coletar' | 'equipamento' | 'lanterna' | 'mapa' | 'diario' | 'capuz' | 'camera' | 'pausa';
+export type Action = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'ataque' | 'investida' | 'combinar' | 'aparar' | 'colheita' | 'condensacao' | 'chute' | 'marca' | 'frasco' | 'rapida1' | 'rapida2' | 'falar' | 'coletar' | 'equipamento' | 'lanterna' | 'mapa' | 'diario' | 'skills' | 'capuz' | 'camera' | 'pausa';
 export const DEFAULT_KEYS: Readonly<Record<Action, readonly string[]>> = {
   cima: ['KeyW', 'ArrowUp'], baixo: ['KeyS', 'ArrowDown'], esquerda: ['KeyA', 'ArrowLeft'], direita: ['KeyD', 'ArrowRight'],
   ataque: ['KeyJ', 'Mouse0'], investida: ['Space'], combinar: ['ShiftLeft', 'ShiftRight'], aparar: ['Mouse2', 'KeyV', 'Mouse1'],
-  colheita: ['KeyQ'], condensacao: ['KeyE'], chute: ['KeyF'], marca: ['KeyR'], frasco: ['Digit1', 'KeyC'], rapida1: ['Digit2'], rapida2: ['Digit3'], falar: ['KeyT', 'Enter'], coletar: ['KeyG'], equipamento: ['KeyI', 'Tab'], lanterna: ['KeyL'], mapa: ['KeyM'], diario: ['KeyN'], capuz: ['KeyH'], camera: ['KeyZ'], pausa: ['Escape', 'KeyP'],
+  colheita: ['KeyQ'], condensacao: ['KeyE'], chute: ['KeyF'], marca: ['KeyR'], frasco: ['Digit1', 'KeyC'], rapida1: ['Digit2'], rapida2: ['Digit3'], falar: ['KeyT', 'Enter'], coletar: ['KeyG'], equipamento: ['KeyI', 'Tab'], lanterna: ['KeyL'], mapa: ['KeyM'], diario: ['KeyN'], skills: ['KeyK'], capuz: ['KeyH'], camera: ['KeyZ'], pausa: ['Escape', 'KeyP'],
 };
 export interface Settings {
   quality: Quality | 'sua';
@@ -72,7 +72,7 @@ export function load(): Settings { try { return restore(localStorage.getItem(PLA
 export function save(s: Settings): void { try { localStorage.setItem(PLACE, JSON.stringify(s)); } catch { /* sem permissão: vale só agora */ } }
 
 const NAMES: Record<string, string> = { Space: 'Espaço', Escape: 'Esc', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', ShiftLeft: 'Shift', ShiftRight: 'Shift dir.', ControlLeft: 'Ctrl', AltLeft: 'Alt', Enter: 'Enter', Tab: 'Tab', Backspace: 'Apagar', Mouse0: 'Botão esq.', Mouse1: 'Botão do meio', Mouse2: 'Botão dir.' };
-export type Fighting = Exclude<Action, 'cima' | 'baixo' | 'esquerda' | 'direita' | 'pausa' | 'capuz' | 'diario' | Quick>;
+export type Fighting = Exclude<Action, 'cima' | 'baixo' | 'esquerda' | 'direita' | 'pausa' | 'capuz' | 'diario' | 'skills' | Quick>;
 /** As duas teclas rápidas da bolsa. No controle, são o direcional para os lados com RB. */
 export type Quick = 'rapida1' | 'rapida2';
 export const PAD_QUICK: Readonly<Record<Quick, string>> = { rapida1: 'RB + ←', rapida2: 'RB + →' };

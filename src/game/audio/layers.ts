@@ -49,6 +49,12 @@ export const FOE_BODIES: Readonly<Record<FoeKind, Body>> = {
   mareante: { matter: 'escama', hurt: ['atlante-chia', 0.32, 1.4], dies: ['atlante-chia', 0.9, 0.66], roar: ['atlante-chia', 0.8, 0.86] },
   gigante: { matter: 'pedra', under: ['golpe-carne', 0.4, 0.6], hurt: ['gigante-ruge', 0.4, 1.2], dies: ['gigante-ruge', 1.2, 0.72], roar: ['gigante-ruge', 1, 0.95] },
   pomareiro: { matter: 'pedra', under: ['golpe-pedra', 0.5, 0.7], dies: ['gigante-ruge', 1.4, 0.58], roar: ['gigante-ruge', 1.25, 0.72] },
+  // Os da Cidade do Vapor. O javali ronca grosso; a máquina não sente dor, range; o porta-estandarte grita a ordem.
+  javali: { matter: 'pelo', hurt: ['lobo-morre', 0.45, 1.35], dies: ['lobo-morre', 0.95, 0.72], roar: ['urso-ruge', 0.55, 1.5] },
+  'javali-velho': { matter: 'pelo', under: ['golpe-carne', 0.5, 0.75], hurt: ['urso-ruge', 0.35, 1.5], dies: ['urso-ruge', 0.9, 1.1], roar: ['urso-ruge', 0.9, 1.35] },
+  mula: { matter: 'metal', under: ['golpe-pedra', 0.4, 0.7], hurt: ['armadura-ataca', 0.5, 0.62], dies: ['armadura-cai', 1.2, 0.62], roar: ['teleporte', 0.5, 0.6] },
+  guarda: { matter: 'metal', hurt: ['armadura-ataca', 0.4, 1.5], dies: ['armadura-cai', 0.9, 1.3], roar: ['armadura-ataca', 0.7, 1.55] },
+  alferes: { ...SOLDIER, matter: 'metal', under: ['golpe-carne', 0.5, 0.85], roar: ['gigante-ruge', 0.6, 1.5] },
   arvore: { matter: 'madeira', hurt: ['arvore-geme', 0.3, 1.3], dies: ['arvore-cai', 1], roar: ['arvore-geme', 0.95] },
   andarilho: { matter: 'madeira', hurt: ['arvore-geme', 0.32, 1.12], dies: ['arvore-cai', 1.1, 0.92], roar: ['arvore-geme', 1.05, 0.86] },
   anciao: { matter: 'madeira', under: ['golpe-pedra', 0.35, 0.7], hurt: ['arvore-geme', 0.36, 0.9], dies: ['arvore-cai', 1.3, 0.76], roar: ['arvore-geme', 1.25, 0.66] },

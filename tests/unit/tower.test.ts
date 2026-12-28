@@ -1,10 +1,11 @@
 /** A Torre de Babel, o refúgio e as telas de troca: o que dá para conferir sem tela. */
 import { describe, expect, it } from 'vitest';
 import { createBot } from '../../src/game/bot';
-import { FOLK } from '../../src/game/folk';
+import { homeOf } from '../../src/game/diary';
+import { FOLK, type NeighborId } from '../../src/game/folk';
 import { GOODS, PANTRY } from '../../src/game/pantry';
 import { FLASK } from '../../src/game/skills';
-import { BODY, choices, equip, freshJourney, type ItemId, itemOf, ITEMS, might, SKILLS, TOP_SKILL } from '../../src/game/journey';
+import { BODY, choices, equip, freshJourney, type Item, type ItemId, itemOf, ITEMS, might, SKILLS, TOP_SKILL } from '../../src/game/journey';
 import { fromCenter, offPath } from '../../src/game/place';
 import { cardOf, REALMS } from '../../src/game/realms';
 import { layPlace } from '../../src/game/realms/common';
@@ -124,9 +125,11 @@ describe('refúgio', () => {
       expect(f.foes).toHaveLength(0);
     }
   });
-  it('tudo o que existe para comprar tem quem venda, uma vez só', () => {
-    const sold = Object.values(FOLK).flatMap((n) => n.sells ?? []);
-    expect([...sold].sort()).toEqual([...new Set(ITEMS.map((i) => i.kind))].sort());
+  it('tudo o que existe para comprar tem quem venda, uma vez só em cada cidade', () => {
+    for (const town of ['refugio', 'cidade'] as const) {
+      const sold = (Object.keys(FOLK) as NeighborId[]).filter((who) => homeOf(who) === town).flatMap((who) => FOLK[who].sells ?? []);
+      expect([...sold].sort(), town).toEqual([...new Set(ITEMS.filter((i: Item) => !!i.city === (town === 'cidade')).map((i) => i.kind))].sort());
+    }
     for (const n of Object.values(FOLK)) expect(n.says.length).toBeGreaterThan(0);
   });
 });
@@ -144,12 +147,13 @@ describe('telas de troca', () => {
     expect(d.journey.worn).toEqual([]);
   });
   it('cada loja mostra só o que é dela', () => {
-    for (const who of ['mirela', 'bastiao', 'noa', 'firmina'] as const) {
+    for (const who of ['mirela', 'bastiao', 'noa', 'firmina', 'isaura', 'dalva', 'benta'] as const) {
+      const city = homeOf(who) === 'cidade';
       const names = shopRows(desk(), who, () => {}).slice(0, -1).map((r) => r.name);
       // Só Firmina tem o que se bebe e se come, e os frascos vêm primeiro, numa linha só.
-      const flasks = FOLK[who].pantry ? ['Frascos de luar', ...GOODS.map((g) => PANTRY[g].name)] : [];
-      expect(flasks.length > 0).toBe(who === 'firmina');
-      expect(names).toEqual([...flasks, ...ITEMS.filter((i) => (FOLK[who].sells as readonly string[]).includes(i.kind) && !('found' in i)).map((i) => i.name)]);
+      const flasks = FOLK[who].pantry ? ['Frascos de luar', ...GOODS.filter((g) => !!PANTRY[g].city === city || g === 'seiva').map((g) => PANTRY[g].name)] : [];
+      expect(flasks.length > 0).toBe(who === 'firmina' || who === 'benta');
+      expect(names).toEqual([...flasks, ...ITEMS.filter((i: Item) => (FOLK[who].sells as readonly string[]).includes(i.kind) && !i.found && !!i.city === city).map((i) => i.name)]);
       expect(names.length).toBeGreaterThan(2);
     }
   });

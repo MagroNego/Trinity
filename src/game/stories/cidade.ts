@@ -34,6 +34,29 @@ export const CITY_SCENES: readonly Scene[] = [
     > Pode escrever que eu só estou de passagem.
       Zulmira: "Homem com foice diz que só está de passagem." Vai vender muito.
     Zulmira: Fala com o Quim, que acende os lampiões, e com a Dalva, que conserta as máquinas. Eles vão querer te conhecer.`),
+  // A festa que ele está vendo, e a saudação que todo mundo usa sem pensar no que diz.
+  tale('zulmira:papel', 'zulmira', knows('zulmira'), `
+    Ele: Por que está chovendo papel?
+    Zulmira: É a Semana do Papel! A maior festa daqui.
+    Zulmira: No primeiro ano do cerco, eles jogaram papel por cima do muro. Milhares. Em todos estava escrito: "rendam-se".
+    Ele: E o que vocês fizeram?
+    Zulmira: Picamos tudo e jogamos de volta.
+    ? De onde vem o papel de agora?
+      Zulmira: Do meu jornal. Notícia velha vira confete. É o melhor uso que ela já teve.
+    ? Por que ele cai tão devagar?
+      Zulmira: É o vapor dos canos, que segura o papel no ar. Tem confete de ontem que ainda não chegou no chão.
+    ? O que são essas fitas nos postes?
+      Zulmira: Cada uma é por alguém que está do lado de fora. A amarela da ponte é minha, pela Mirela.
+      Ele: São muitas fitas.
+      ...
+      Zulmira: São. Nem todas são por causa do cerco.
+    > E esse "água quente" que todo mundo fala?
+      Zulmira: É o nosso bom dia. Um diz "água quente", e o outro responde "mão leve".
+      Ele: Mão leve?
+      Zulmira: É para a dona Ofélia. Para o dia dela não pesar.
+    > É uma boa resposta para um "rendam-se".
+      Zulmira: Eles nunca mais mandaram papel. Uma pena. Era papel bom.
+    Zulmira: Só não varre a sua porta antes de domingo. Dá azar.`),
   // A irmã de Mirela: as duas ficaram uma de cada lado do cerco.
   tale('zulmira:carta', 'zulmira', open('carta'), `
     Ele: Eu trouxe uma carta para você. É da Mirela, do Refúgio.
@@ -49,7 +72,7 @@ export const CITY_SCENES: readonly Scene[] = [
     Zulmira: Obrigada. De verdade.`),
   // ---------------------------------------------------------------------------------------------------------------------------------- Quim
   tale('quim', 'quim', null, `
-    Quim: Boa noite. Dá licença, que eu preciso acender este aqui.
+    Quim: Água quente. Dá licença, que eu preciso acender este aqui.
     ...
     Quim: Pronto. Agora só faltam trinta.
     Ele: Você acende todos sozinho?
@@ -155,6 +178,150 @@ export const CITY_SCENES: readonly Scene[] = [
       Caetano: Eu perguntei. Ela disse que é para o fogão.
     Caetano: Eu não sou o vilão desta história. Eu só não posso errar.
     Caetano: Se eu errar, tem uma cidade inteira do lado errado do muro.`),
+  // -------------------------------------------------------------------------------------------------------------- as missões à parte
+  ...asked('nomes', 'zulmira', `
+    Zulmira: Eu tenho um trabalho para você. São trinta anos de cerco, e o jornal nunca deu o nome de nenhum deles.
+    Ele: Dos soldados?
+    Zulmira: É. Eles tinham nome. Tinham mãe também.
+    Zulmira: Os oficiais usam uma insígnia com o nome gravado atrás. Eles ficam na Segunda Linha, ao norte do acampamento. Me traz quatro?
+    > Eles vieram roubar a cidade.
+      Zulmira: Vieram. E eu vou escrever isso também. Jornal é para contar tudo.
+    > Por que só agora?
+      Zulmira: Porque agora tem alguém que vai lá e volta.`, `
+    Ele: Aqui estão as quatro insígnias.
+    Zulmira: Deixa eu ler. Américo Vidal. Bento Sá. E estes dois são irmãos: Prado e Prado.
+    ...
+    Zulmira: Vai sair na primeira página. Em cima, os nomes deles. Embaixo, os nossos, que morreram no mesmo ano.
+    > Na mesma página?
+      Zulmira: Na mesma página, e do mesmo tamanho.
+    > Vai ter gente brava com você.
+      Zulmira: Toda semana tem. É assim que eu sei que leram.
+    Zulmira: A Isaura fez um anel com uma das insígnias. Passa na loja dela.`),
+  ...asked('mulas', 'dalva', `
+    Dalva: Preciso te contar uma coisa, e não é bonita.
+    Dalva: O meu pai fez doze mulas a vapor, para trazer carvão. No dia em que o cerco fechou, elas estavam do lado de fora.
+    Dalva: Ninguém desligou. Elas bebem no rio e queimam o que acham pelo chão. Faz trinta anos que andam sozinhas.
+    Ele: E os guardas de ferro?
+    Dalva: Eram para proteger as mulas. Também continuam.
+    Dalva: Ficam no Ferro-Velho, depois da usina. Para quinze delas para mim, do jeito que der.
+    > Você não quer ir comigo?
+      Dalva: Eu aprendi a montar na primeira. Não consigo bater nela.
+    > O jeito que dá é batendo.
+      Dalva: Eu sei. Bate por trás, que elas viram devagar. E sai da frente quando começarem a tremer.`, `
+    Ele: Parei quinze. Quando param, elas apitam baixinho.
+    Dalva: É a válvula. O meu pai fez assim, para a gente saber em casa que estava tudo bem.
+    ...
+    Dalva: Obrigada. Trinta anos é tempo demais de trabalho, até para uma mula de ferro.
+    > Você está falando das mulas?
+      Dalva: Estou. E de mais gente.
+    > O seu pai fez um bom serviço.
+      Dalva: Fez. Só esqueceu de ensinar elas a parar.
+    Dalva: Com a peça de uma delas eu fiz um pistão para a sua foice. Dá uma olhada.`),
+  ...asked('trabuco', 'caetano', `
+    Caetano: Eu li o jornal. Achei de mau gosto. Li duas vezes.
+    Caetano: O senhor foi até a Segunda Linha. Viu o que eles estão armando lá?
+    Ele: Uma máquina enorme, de madeira.
+    Caetano: É um trabuco. Atira pedra. Daquela distância, acerta esta casa, e a minha tia está sempre aqui dentro.
+    Caetano: Eu não estou mandando. Estou pedindo. Derrube vinte e quatro deles, antes que terminem.
+    > O senhor, pedindo?
+      Caetano: Não se acostume.
+    > Faz trinta anos que eles não terminam.
+      Caetano: Eu não posso arriscar a minha tia para saber se vão terminar.`, `
+    Ele: Foram vinte e quatro. Não tem mais ninguém perto do trabuco.
+    Caetano: Obrigado.
+    ...
+    Caetano: Faz tempo que eu não digo essa palavra.
+    > Não doeu.
+      Caetano: Um pouco.
+    > O senhor devia dormir mais.
+      Caetano: Nesta casa, todo mundo devia.
+    Caetano: A Dalva consertou uma casaca de oficial que veio de lá. Se lhe servir, está com ela.`),
+  // --------------------------------------------------------------------------------------------------------------------------------- Isaura
+  tale('isaura', 'isaura', null, `
+    Isaura: Um segundo.
+    ...
+    Isaura: Pronto. Este aqui voltou a andar. Boa noite.
+    Ele: Boa noite. Você conserta relógio?
+    Isaura: Relógio, anel e amuleto. É tudo peça pequena. Eu sou a Isaura.
+    ? O relógio da torre está certo?
+      Isaura: Está, porque eu acerto. Ele atrasa um minuto por mês.
+      Isaura: Toda semana eu subo lá de madrugada e empurro o ponteiro. Não conta para ninguém.
+    ? Por que de madrugada?
+      Isaura: Porque de dia iam ver, e iam parar de confiar nele.
+    > Posso ver o que você faz?
+      Isaura: Pode. Só não encosta no que estiver andando.
+    > Eu volto depois.
+      Isaura: Depois quando? Eu gosto de hora certa.`),
+  ...asked('relogio', 'isaura', `
+    Isaura: Você sai da cidade, não sai? Eu preciso de engrenagem, e aqui dentro já usei todas.
+    Isaura: Até a do meu próprio relógio foi parar na torre.
+    Ele: Onde tem?
+    Isaura: No Ferro-Velho, a leste, depois da usina. As máquinas de lá ainda andam, e estão cheias de peça boa.
+    Isaura: Me traz dez. Aí eu troco as gastas, e o relógio para de atrasar.
+    > Essas máquinas atacam?
+      Isaura: Atacam. Acham que você foi roubar. E você foi mesmo.
+    > E se o relógio parar de atrasar, você dorme?
+      Isaura: Eu vou sentir falta da escada. Mas durmo.`, `
+    Ele: Dez engrenagens. Uma ainda está girando.
+    Isaura: Deixa ela girar.
+    Isaura: Hoje eu subo pela última vez. Amanhã a cidade acorda na hora certa, e ninguém vai perceber.
+    > Você não se importa que ninguém saiba?
+      Isaura: Relógio bom é assim. Só reparam nele quando para.
+    > Eu vou saber.
+      Isaura: Então já somos dois.
+    Isaura: Troquei também o ponteiro grande, que estava torto. Do velho eu fiz um amuleto. Está na loja.`),
+  // ---------------------------------------------------------------------------------------------------------------------------------- Benta
+  tale('benta', 'benta', null, `
+    Benta: Água quente! Olha o café! Quer dizer, é quase café.
+    Ele: Quase?
+    Benta: É cevada torrada. Café de verdade acabou no segundo ano do cerco.
+    Benta: Eu sou a Benta. Cozinho com o vapor do cano, que é de graça.
+    ? O que você vende?
+      Benta: Comida quente, tônico e frasco de luar.
+      Benta: O frasco eu aprendi num livro velho. Até hoje eu não sabia para que servia.
+    ? Como vocês têm comida, com o cerco?
+      Benta: Horta no quintal, peixe do rio e muita sopa.
+      Benta: Eu tinha uma horta grande, lá no brejo. Depois eu te conto dessa.
+    > Me dá uma caneca.
+      Benta: Cuidado, que está fervendo. Aqui tudo está fervendo.
+    > Depois eu provo.
+      Benta: Todo mundo fala isso.`),
+  ...asked('horta', 'benta', `
+    Benta: Ao sul da cidade tem um brejo de água morna. A água sai daqui, pelo cano.
+    Benta: Eu tinha uma horta lá. Couve, abóbora, batata. Ficava verde o ano inteiro.
+    Ele: E o que aconteceu?
+    Benta: Javali. Eles acharam um lugar quente e cheio de comida, e não foram mais embora.
+    Benta: Cresceram tanto que ninguém tem coragem de ir lá. Derruba doze para mim?
+    > Doze é muito javali.
+      Benta: É porque você não viu quantos tem.
+    > E o que eu ganho?
+      Benta: Javali assado. Com molho.`, `
+    Ele: Derrubei os doze. Da horta, sobrou um pé de couve.
+    Benta: Um já serve. Couve é teimosa.
+    Benta: Toma. Este aqui saiu do forno agora.
+    > Está muito bom.
+      Benta: É a fome. Mas obrigada.
+    > Eles vão voltar.
+      Benta: Vão. E eu vou precisar de você de novo. É assim que se faz um freguês.`),
+  ...asked('jantar', 'benta', `
+    Benta: Sabe por que javali cava tanto? É atrás de trufa. Cresce naquele barro morno, debaixo das árvores.
+    Benta: Domingo faz cinquenta e dois anos que a dona Ofélia cuida das caldeiras. Ninguém vai dizer nada, porque o Caetano não gosta de festa.
+    Benta: Então eu vou mandar um jantar para ela. Me traz quatro trufas?
+    > Ela merece.
+      Benta: Merece férias. Mas isso eu não sei cozinhar.
+    > O Caetano vai deixar entrar?
+      Benta: Comida ele deixa. Ele também come.`, `
+    Ele: Quatro trufas. Um dos javalis não queria largar a última.
+    Benta: Que cheiro! Espera aí, que é rápido.
+    ...
+    Benta: Pronto. Mandei o prato, e ele já voltou. Limpo, e com um bilhete.
+    Ele: E o que diz o bilhete?
+    Benta: Que fazia tempo que ela não jantava quente.
+    > Ela ferve a água da cidade inteira e janta frio?
+      Benta: Pois é. Eu não paro de pensar nisso.
+    > Manda outro amanhã.
+      Benta: Já está no fogo.
+    Benta: Ah, e a Isaura fez um colar com os dentes dos javalis. Ficou feio de um jeito bonito.`),
 ];
 
 type Chat = readonly { readonly when?: (j: Journey) => boolean; readonly beats: ReturnType<typeof script> }[];
@@ -162,6 +329,7 @@ const chat = (text: string, when?: (j: Journey) => boolean): Chat[number] => ({ 
 export const CITY_CHAT: Readonly<Partial<Record<NeighborId, Chat>>> = {
   zulmira: [
     chat(`Zulmira: A manchete de amanhã é "Foice continua na cidade". Não aconteceu mais nada.`),
+    chat(`Zulmira: Água quente! Agora você responde "mão leve". Isso. Já parece daqui.`),
     chat(`
       Zulmira: A água do chafariz é morna porque vem das caldeiras. No frio, a praça enche.
       Zulmira: A estátua é da primeira Ferraz. Dizem que ela fervia chá na palma da mão.`),
@@ -173,6 +341,9 @@ export const CITY_CHAT: Readonly<Partial<Record<NeighborId, Chat>>> = {
     chat(`
       Quim: Este aqui apaga com vento do norte. Aquele ali, só quando chove.
       Quim: Lampião é igual gente. Cada um tem o seu motivo.`),
+    chat(`
+      Quim: Na Semana do Papel, eu passo mais devagar. Cada poste tem a fita de alguém.
+      Quim: Quando uma desbota, eu troco. Ninguém precisa pedir.`),
     chat(`Quim: De noite, do coreto, dá para contar quinze acesos. Se você contar catorze, me chama.`),
     chat(`
       Quim: O pessoal lá da estrada levantou de novo. Mas os lampiões continuam acesos.
@@ -187,9 +358,31 @@ export const CITY_CHAT: Readonly<Partial<Record<NeighborId, Chat>>> = {
       Ele: E funciona?
       Dalva: Funciona. Já quebrou o meu braço duas vezes.`),
     chat(`Dalva: O relógio da torre atrasa um minuto por mês. Ninguém repara. Eu reparo.`),
+    chat(`
+      Dalva: Aqui, com sete anos, toda criança ganha uma chave de apertar cano.
+      Dalva: A minha era maior que o meu braço. Eu dormia com ela.`),
+  ],
+  isaura: [
+    chat(`
+      Isaura: Quando o relógio bate seis, cada um encosta a mão no cano da própria casa. É a hora da mão.
+      Isaura: Dizem que é para sentir se está quente. Eu acho que é um jeito de agradecer.`),
+    chat(`Isaura: Tem gente que chega atrasada e culpa o relógio. Eu conheço todos pelo nome.`),
+    chat(`
+      Isaura: O Quim acende o primeiro lampião sempre às seis e quatro. Nunca erra.
+      Isaura: Eu acerto o meu relógio por ele. Só não conta.`),
+    chat(`Isaura: O relógio da torre está há uma semana sem atrasar. Eu acordo de madrugada do mesmo jeito.`, closed('relogio')),
+  ],
+  benta: [
+    chat(`
+      Benta: O segredo da sopa é a água. A da cidade já vem quente.
+      Benta: Isso não é segredo nenhum, na verdade.`),
+    chat(`
+      Benta: Na Semana do Papel eu embrulho bolinho em jornal velho. Cada um vem com uma notícia boa.
+      Benta: Demora para achar notícia boa. Por isso eu começo em março.`),
+    chat(`Benta: Agora a dona Ofélia janta quente todo dia. Hoje ela pediu mais couve.`, closed('jantar')),
   ],
   caetano: [
-    chat(`Caetano: As visitas à casa estão suspensas.`), chat(`Caetano: O senhor ainda está aqui.`),
+    chat(`Caetano: As visitas à casa estão suspensas.`), chat(`Caetano: Todo ano entra confete nas caldeiras. Todo ano alguém acha graça. Eu, não.`), chat(`Caetano: O senhor ainda está aqui.`),
     chat(`
       Caetano: Soube que os lampiões da estrada estão acesos.
       Caetano: Ficou bonito. Eu só preferia que ninguém visse a cidade de longe.`, closed('lampioes')),

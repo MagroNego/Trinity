@@ -2,6 +2,8 @@
 import { boat, cart, Crows, haystack, scarecrow, shrine } from '../../models/life';
 import { rainVillage, VILA_AIR } from './chuva';
 import { CIDADE_AIR, CITIZENS, steamCity } from './cidade';
+import { BREJO_AIR, eastside } from './leste';
+import { MIRE } from '../../world/leste';
 import { DRY, FIELDS, FLOCKS, GRAVES, LEAVINGS, OLD_MILL, PASS, REFUGE, SOUTH, VILLAGE } from '../../world/bosque';
 import type { Model } from '../../models/cast';
 import { LAKE, pass } from './passo';
@@ -143,6 +145,7 @@ export function bosque(engine: AsciiEngine, model: Model): Realm {
   rainVillage(site, disc);
   const square = haven(site, model, (r, seed) => part(disc(r, seed), 'praca-ouro'));
   const city = steamCity(site, model, () => !!realm.place.freed?.('pagina:lampioes'));
+  eastside(site, disc);
   southGate(site, disc);
   const cold = pass(site, disc, () => !!realm.place.freed?.('neve'));
   // Os túmulos da Vigília: lajes de pé, tortas, cada uma com a sua altura.
@@ -180,9 +183,10 @@ export function bosque(engine: AsciiEngine, model: Model): Realm {
     scenes: { vila: { at: site.at(VILLAGE.at[0] - 1.4, VILLAGE.at[1] + 3.4), up: 1.2, zoom: 100 }, passo: { at: site.at(PASS.hut[0] - 2.2, PASS.hut[1] + 2.6), up: 1.4, zoom: 118 }, cidade: { at: site.at(CITY.at[0] - 3, CITY.at[1] + 5), up: 2.2, zoom: 74 }, refugio: { at: site.at(REFUGE.at[0] + 1.4, REFUGE.at[1] + 3.4), up: 1.6, zoom: 88 } },
     // Perto das saídas o tempo já é o do vizinho: a chuva começa antes da Vila.
     // O temporal inteiro cobre também a Várzea Alagada, a cinquenta metros da praça.
-    near: [{ at: bosqueLand.mark('vila'), r: 98, core: 62, most: 1, get air() { return clearing; }, place: 'vila' }, { at: bosqueLand.mark('refugio'), r: 46, core: 15, most: 1, air: REFUGIO_AIR, place: 'refugio' }, { at: site.at(CITY.at[0], CITY.at[1] + 14), r: 82, core: 50, most: 1, air: CIDADE_AIR, place: 'cidade' }, { at: bosqueLand.mark('passo'), r: 0, most: 1, get air() { return cold.air; }, place: 'passo', near: cold.near }],
+    near: [{ at: bosqueLand.mark('vila'), r: 98, core: 62, most: 1, get air() { return clearing; }, place: 'vila' }, { at: bosqueLand.mark('refugio'), r: 46, core: 15, most: 1, air: REFUGIO_AIR, place: 'refugio' }, { at: site.at(CITY.at[0], CITY.at[1] + 14), r: 82, core: 50, most: 1, air: CIDADE_AIR, place: 'cidade' }, { at: bosqueLand.mark('brejo'), r: 34, core: 17, most: 1, air: BREJO_AIR, place: 'bosque' }, { at: bosqueLand.mark('passo'), r: 0, most: 1, get air() { return cold.air; }, place: 'passo', near: cold.near }],
     // Perto do que é grande, o quadro abre: a cachoeira, o moinho, a boca da mina e a árvore.
     views: [
+      { at: bosqueLand.mark('ferro'), r: 24, zoom: 108, up: 2, lift: 0.6 }, { at: bosqueLand.mark('linha'), r: 18, zoom: 110, up: 2, lift: 0.6 }, { at: site.at(...MIRE.outfall.slice(0, 2) as [number, number]), r: 7, zoom: 94, up: 2.2, lift: 0.8 },
       { at: site.at(CITY.at[0] + 1, CITY.at[1] - 5.6), r: 3.4, zoom: 50, up: 9.5, lift: 6.5 },       { at: site.at(CITY.at[0], CITY.at[1]), r: 11, zoom: 62, up: 6.4, lift: 3.4 }, { at: site.at(CITY.at[0] - 27, CITY.at[1]), r: 16, zoom: 76, up: 4.4, lift: 2.2 }, { at: site.at(CITY.at[0] + 28, CITY.at[1]), r: 16, zoom: 74, up: 4.4, lift: 2.2 },
       { at: site.at(CITY.at[0] - 25, CITY.at[1] + 26), r: 14, zoom: 88, up: 2.4, lift: 1.2 }, { at: site.at(CITY.at[0] + 25, CITY.at[1] + 26), r: 14, zoom: 88, up: 2.4, lift: 1.2 }, { at: site.at(CITY.at[0], CITY.at[1] + 24), r: 10, zoom: 72, up: 4.6, lift: 2 }, { at: site.at(CITY.at[0], CITY.at[1] + 38), r: 6, zoom: 84, up: 2, lift: 0.8 }, { at: site.at(CITY.at[0] - 16, CITY.at[1] + 48), r: 9, zoom: 92, up: 2.4, lift: 1 },
       { at: site.at(20.2, 3), r: 4.6, zoom: 84, up: 3.6, lift: 1.4 }, { at: site.at(mu, mv + 5), r: 6, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(OLD_MILL[0], OLD_MILL[1] + 5.4), r: 5, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(...VILLAGE.at), r: 9, zoom: 100, up: 0.8, lift: 0.2 }, { at: site.at(REFUGE.at[0] + 3, REFUGE.at[1] - 5.4), r: 4.6, zoom: 78, up: 3.4, lift: 1.2 }, { at: site.at(...REFUGE.at), r: 9.4, zoom: 112, up: 0.6, lift: 0.2 }, { at: site.at(...SOUTH.at), r: 7, zoom: 104, up: 0.8, lift: 0.3 }, { at: site.at(PASS.stairs[0], PASS.stairs[1] + 2.4), r: 5, zoom: 84, up: 3, lift: 1.6 }, { at: site.at(...PASS.lake), r: 8, zoom: 98, up: 0.8, lift: 0.2 }, { at: site.at(99, 64), r: 4.2, zoom: 112, up: 1.6, lift: 0.4 }, { at: site.at(-116, 112.6), r: 5, zoom: 88, up: 3.4, lift: 1.2 }, { at: site.at(12, 188.4), r: 4.4, zoom: 112, up: 1.2, lift: 0.3 }, { at: site.at(tu, tv + 0.6), r: 6.4, zoom: 88, up: 2.6, lift: 0.8 }],

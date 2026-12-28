@@ -46,6 +46,11 @@ const SHAPES: Readonly<Record<Loot, () => readonly [BufferGeometry, string]>> = 
   medula: () => [mergeGeometries([bare(new CylinderGeometry(0.09, 0.09, 0.34, 9)), bare(new TorusGeometry(0.1, 0.045, 5, 12).rotateX(Math.PI / 2).translate(0, 0.18, 0)), bare(new TorusGeometry(0.1, 0.045, 5, 12).rotateX(Math.PI / 2).translate(0, -0.18, 0))]).rotateZ(0.5), 'espolio-pluma'],
   adamantita: () => [mergeGeometries([[0, 0, 0.3], [-0.12, 0.5, 0.2], [0.12, -0.5, 0.22]].map(([x, r, h]) => bare(new OctahedronGeometry(1, 0).scale(0.08, h!, 0.08).rotateZ(r!).translate(x!, 0, 0)))), 'espolio-adamantita'],
   pluma: () => [mergeGeometries([bare(new SphereGeometry(0.1, 8, 8).scale(1, 3, 0.3).translate(0, 0.1, 0)), bare(new CylinderGeometry(0.014, 0.01, 0.34, 5).translate(0, -0.28, 0))]).rotateZ(-0.45), 'espolio-pluma'],
+  navalha: () => [mergeGeometries(Array.from({ length: 8 }, (_, i) => { const a = -0.4 + i * 0.27; return bare(new SphereGeometry(0.07 - 0.0065 * i, 7, 6).translate(Math.cos(a) * 0.2 - 0.12, Math.sin(a) * 0.2 - 0.06, 0)); })), 'espolio-pluma'],
+  trufa: () => [mergeGeometries([bare(new SphereGeometry(0.15, 9, 7)), ...[0, 1, 2, 3, 4].map((i) => bare(new SphereGeometry(0.07, 7, 5).translate(Math.cos(i * 1.26) * 0.13, 0.06 * Math.sin(i * 2.4), Math.sin(i * 1.26) * 0.13)))]), 'espolio-couro'],
+  engrenagem: () => [mergeGeometries([bare(new TorusGeometry(0.15, 0.045, 6, 18)), ...Array.from({ length: 8 }, (_, i) => bare(new BoxGeometry(0.07, 0.08, 0.07).translate(0, 0.21, 0).rotateZ((i / 8) * Math.PI * 2)))]), 'espolio-placa'],
+  valvula: () => [mergeGeometries([bare(new TorusGeometry(0.15, 0.028, 6, 18).translate(0, 0.1, 0)), ...[0, 1, 2].map((i) => bare(new BoxGeometry(0.3, 0.026, 0.026).rotateZ((i / 3) * Math.PI).translate(0, 0.1, 0))), bare(new CylinderGeometry(0.05, 0.07, 0.22, 9).translate(0, -0.16, 0))]), 'espolio-selo'],
+  insignia: () => [mergeGeometries([bare(new BoxGeometry(0.13, 0.2, 0.02).translate(0, 0.17, 0)), ...[0, 1, 2, 3].map((i) => bare(new OctahedronGeometry(1, 0).scale(0.05, 0.19, 0.035).rotateZ((i / 4) * Math.PI).translate(0, -0.07, 0)))]), 'espolio-selo'],
   selo: () => [mergeGeometries([bare(new CylinderGeometry(0.2, 0.2, 0.05, 18).rotateX(Math.PI / 2)), bare(new TorusGeometry(0.2, 0.035, 5, 18)), bare(new OctahedronGeometry(0.09, 0).translate(0, 0, 0.05))]), 'espolio-selo'],
 };
 

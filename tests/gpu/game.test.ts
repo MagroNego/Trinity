@@ -248,6 +248,8 @@ describe('menus', () => {
     await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
     await page.waitForFunction(() => document.querySelector('#boot')?.classList.contains('on'), null, { timeout: 45_000 });
     await page.clock.pauseAt(3_600_000);
+    // Daqui em diante só se conferem telas e regras: não é preciso desenhar a cena.
+    await page.evaluate("import('/src/game/main.ts').then(({ game }) => { game.engine.render = () => {}; })");
     expect(await page.evaluate("[localStorage.getItem('trinity.espaco'), JSON.parse(localStorage.getItem('trinity.jornada.1')).level]")).toEqual(['1', 9]);
     await play(page, 2);
     expect([(await place()).id, await screen()]).toEqual(['bosque', null]);
@@ -263,9 +265,11 @@ describe('menus', () => {
     await press('Escape');
     expect(await screen()).toBe('pausa');
     await press('ArrowDown', 'Enter');
+    expect(await screen()).toBe('skills');
+    await press('Enter');
     expect(await screen()).toBe('combos');
     expect(await page.locator('.combos .linha').first().locator('.golpe .rato').count()).toBe(5);
-    await press('Escape');
+    await press('Escape', 'Escape');
     expect(await screen()).toBe('pausa');
     const x = await page.evaluate("import('/src/game/main.ts').then(({ game }) => game.fight.since)");
     await play(page, 0.5);
@@ -281,16 +285,16 @@ describe('o que se lê', () => {
     const { page, errors } = await visit('index.html', true), bad: string[] = [];
     for (const [width, height] of [[1920, 1080], [1652, 1079], [1280, 720], [1024, 768]] as const) {
       await page.setViewportSize({ width, height });
-      for (const name of ['opcoes', 'controles', 'combos', 'vender']) {
+      for (const name of ['opcoes', 'controles', 'combos', 'skills', 'vender']) {
         const found = await page.evaluate(`(async () => {
           const { screens: { menu } } = await import('/src/game/main.ts'), out = [];
           menu.open('${name}');
-          const root = [...document.querySelectorAll('.tela.${name}:not(.sai)')].at(-1), rows = root.querySelectorAll('.linha');
+          const root = [...document.querySelectorAll('.tela.${name}:not(.sai)')].at(-1), rows = root.querySelectorAll('.tabela .linha, .altar button');
           root.querySelectorAll('*').forEach((e) => { e.style.animation = 'none'; e.style.transition = 'none'; });
           for (const at of [0, rows.length >> 1, rows.length - 1]) {
             menu.select(at);
             if (getComputedStyle(rows[at]).visibility === 'hidden') out.push('${name}: linha ' + at + ' fora de vista');
-            const list = [...rows].filter((r) => getComputedStyle(r).visibility !== 'hidden').at(-1).getBoundingClientRect(), about = root.querySelector('.sobre').getBoundingClientRect(), tips = root.querySelector('.dica').getBoundingClientRect(), head = root.querySelector('h1').getBoundingClientRect(), first = root.querySelector('.tabela').getBoundingClientRect();
+            const list = [...rows].filter((r) => getComputedStyle(r).visibility !== 'hidden').at(-1).getBoundingClientRect(), about = root.querySelector('.sobre').getBoundingClientRect(), tips = root.querySelector('.dica').getBoundingClientRect(), head = root.querySelector('h1').getBoundingClientRect(), first = root.querySelector('.tabela, .altar').getBoundingClientRect();
             if (list.bottom > about.top && root.querySelector('.sobre').textContent) out.push('${name}: lista sobre a explicação em ${width}x${height}');
             if (about.bottom > tips.top) out.push('${name}: explicação sobre as dicas em ${width}x${height}');
             if (head.bottom > first.top) out.push('${name}: título sobre a lista em ${width}x${height}');
@@ -638,6 +642,11 @@ describe('o mapa', () => {
     await play(page, 1);
     expect(await key('KeyM')).toEqual([true, '']);
     expect(await key('KeyN')).toEqual([false, 'diario']);
+    expect(await key('KeyK')).toEqual([false, 'skills']);
+    // As skills se veem de qualquer lugar; subir de nível e acender vela, só com a irmã Celeste.
+    const lit = () => page.evaluate("import('/src/game/main.ts').then(({ screens: { menu } }) => JSON.stringify([menu.host.journey.level, menu.host.journey.skills]))"), before = await lit();
+    for (const code of ['ArrowDown', 'Enter', 'ArrowDown', 'ArrowDown', 'Enter', 'KeyE', 'KeyQ']) await key(code);
+    expect([await lit(), await key('ArrowUp')]).toEqual([before, [false, 'skills']]);
     expect(await key('KeyI')).toEqual([false, 'equipamento']);
     expect(await key('KeyM')).toEqual([true, '']);
     expect(await key('KeyL')).toEqual([false, 'lanterna']);

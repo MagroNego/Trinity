@@ -27,10 +27,10 @@ describe('o diário', () => {
   it('jogando do começo ao fim, todas as páginas abrem e fecham', () => {
     const j = start();
     for (let turn = 0; turn < 40 && j.diary.done.length < PAGES.length; turn++) {
-      for (const who of ['tobias', 'firmina', 'mirela', 'bastiao', 'noa', 'celeste', 'quim', 'dalva'] as const) if (j.diary.done.includes('sino')) meet(j, who);
+      for (const who of ['tobias', 'firmina', 'mirela', 'bastiao', 'noa', 'celeste', 'quim', 'dalva', 'zulmira', 'caetano', 'isaura', 'benta'] as const) if (j.diary.done.includes('sino')) meet(j, who);
       for (const p of openPages(j)) {
         const { goal: g } = p;
-        if ('fell' in g) for (let i = 0; i < g.n; i++) felled(j, g.fell === 'gente' ? 'guerreiro' : g.fell as 'urso', g.at);
+        if ('fell' in g) for (let i = 0; i < g.n; i++) felled(j, g.fell === 'gente' ? 'guerreiro' : g.fell === 'maquina' ? 'mula' : g.fell as 'urso', g.at);
         else if ('bring' in g) j.bag[g.bring] += g.n;
         else if ('gift' in g) j.gifts.push(g.gift);
         else if ('reach' in g) reached(j, g.reach);

@@ -4,7 +4,7 @@
 import type { FoeKind } from './place';
 
 /** A família: é dela que vem o jeito de lutar. */
-export type Clan = 'gente' | 'lobo' | 'cervo' | 'urso' | 'druida' | 'arvore' | 'atlante' | 'gigante' | 'pomareiro' | 'dragao' | 'leviata';
+export type Clan = 'gente' | 'lobo' | 'cervo' | 'urso' | 'druida' | 'arvore' | 'atlante' | 'gigante' | 'pomareiro' | 'dragao' | 'leviata' | 'javali' | 'maquina';
 /** O que um golpe deixa nele, conforme a terra: o gelo prende o passo, a brasa segue queimando, a chuva leva lua. */
 export type Touch = 'gelo' | 'brasa' | 'chuva' | 'mare';
 /**
@@ -125,6 +125,21 @@ export const LEVIATHAN_BLOWS = { mordida: 0, queda: 1, jato: 2, jorro: 3 } as co
 /** Abaixo desta fração da vida, cada volta da água traz dois atlantes, até haver `most` de pé. */
 export const TIDE_CALL = { below: 0.55, most: 3 } as const;
 
+/**
+ * O javali do brejo avisa pouco e vem reto. De perto levanta a cabeça de lado, com o dente; de longe corre, e quem sai da frente o deixa bater no que houver atrás.
+ */
+const BOAR = {
+  clan: 'javali', tall: 1.5, chest: 0.72, tough: false, radius: 0.5, speed: 5, rest: 1.05, grit: 6, sight: 5.2, warn: 0.75,
+  reach: 1.55, arc: 0.85, from: 0.42, to: 0.54, end: 1, lunge: 0.7,
+} as const;
+const RUSH = { shape: 'carga', from: 0.62, to: 1.18, end: 1.8, reach: 0.35, arc: 0, lunge: 0, run: 7.8, near: 2.6, far: 8.2 } as const;
+/**
+ * As máquinas do Ferro-Velho andam sozinhas há trinta anos. Viram-se devagar, e é nisso que se ganha delas. A mula escoiceia, e quando a pressão sobe solta tudo pela
+ * frente: o vapor queima quem fica, e enquanto ela esfria não faz mais nada.
+ */
+const IRON = { clan: 'maquina', touch: 'brasa' } as const;
+const VENT = { shape: 'sopro', from: 0.9, to: 1.75, end: 2.75, reach: 4.3, arc: 0.42, lunge: 0, near: 0, far: 4, often: 0.45 } as const;
+
 /** `lunge` é quanto ele avança no golpe. Depois de `grit` cortes seguidos ele para de recuar e revida: é hora de sair, aparar ou jogá-lo para cima. */
 export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
   guerreiro: { ...MAN, name: 'Soldado caído', life: 260, radius: 0.38, speed: 3.5, reach: 1.75, arc: 0.85, from: 0.4, to: 0.52, end: 1, damage: 15, rest: 0.8, lunge: 0.9, grit: 6 },
@@ -157,6 +172,12 @@ export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
     { shape: 'baque', from: 1.5, to: 1.57, end: 2.4, reach: 0, arc: 0, lunge: 0, ahead: 0, radius: 3.3, near: 5, far: 24, damage: 44, leap: true },
     { ...ROOTS, from: 1.2, to: 1.27, end: 1.8, radius: 2, near: 4, far: 18, damage: 30 },
   ] },
+  // Os da Cidade do Vapor: o brejo de água morna, as máquinas que ninguém desligou, e quem ainda comanda o cerco.
+  javali: { ...BOAR, name: 'Javali do brejo', life: 560, damage: 18, more: [{ ...RUSH, damage: 27 }] },
+  'javali-velho': { ...BOAR, name: 'Javali velho', tall: 2.15, chest: 1.05, tough: true, radius: 0.78, speed: 4.3, rest: 1.2, grit: 99, sight: 6, warn: 1.1, reach: 2.15, arc: 1, from: 0.52, to: 0.66, end: 1.3, lunge: 1, life: 1650, damage: 30, more: [{ ...RUSH, from: 0.82, to: 1.5, end: 2.3, run: 9.6, near: 3.2, far: 10, damage: 42 }] },
+  mula: { ...IRON, name: 'Mula de ferro', tall: 2.3, chest: 1.2, tough: true, radius: 0.8, speed: 3.1, rest: 1.2, grit: 99, turn: 2.3, reach: 2.2, arc: 0.7, from: 0.66, to: 0.8, end: 1.5, lunge: 0.6, life: 1450, damage: 31, more: [{ ...VENT, damage: 12 }] },
+  guarda: { ...IRON, name: 'Guarda de corda', tall: 2.25, chest: 1.2, tough: false, radius: 0.4, speed: 3, rest: 1.05, grit: 8, turn: 3.2, reach: 2.75, arc: 0.95, from: 0.7, to: 0.86, end: 1.45, lunge: 0.8, life: 520, damage: 23 },
+  alferes: { ...MAN, name: 'Porta-estandarte', tall: 2.4, chest: 1.15, life: 640, radius: 0.38, speed: 3.2, reach: 2.6, arc: 0.3, from: 0.62, to: 0.74, end: 1.25, damage: 20, rest: 1.3, lunge: 1.2, grit: 6, sight: 8, more: [CHANT] },
   leviata: { ...LEVIATHAN, name: 'Leviatã da nascente', touch: 'mare', chief: 'a água aprendeu a ter fome', life: 19500, damage: 46, more: LEVIATHAN_MORE },
   arvore: { ...TREE, name: 'Árvore que anda', life: 1500, damage: 32, more: [{ ...STOMP, damage: 42 }] },
   andarilho: { ...STRIDER, name: 'Andarilho de casca', tall: 4.3, chest: 2.4, radius: 0.72, speed: 3.6, life: 1900, damage: 34, more: [{ ...TREAD, damage: 44 }, { ...MARCH, damage: 46 }] },
@@ -166,6 +187,8 @@ export const FOE_KINDS = Object.keys(FOES) as readonly FoeKind[];
 /** O golpe que ele está dando: o de sempre, ou um dos outros. */
 export const blowOf = (f: { readonly kind: FoeKind; readonly blow: number }): Blow => FOES[f.kind].more?.[f.blow - 1] ?? FOES[f.kind];
 export const isWolf = (kind: FoeKind): boolean => FOES[kind].clan === 'lobo';
+/** Quem fica atrás e fortalece os outros do grupo: o druida cantando, e o porta-estandarte com a bandeira. */
+export const isSinger = (kind: FoeKind): boolean => kind === 'druida' || kind === 'alferes';
 /** Bicho, e não gente. */
 export const isBeast = (kind: FoeKind): boolean => FOES[kind].clan !== 'gente';
 /** A que altura do chão fica o alto da cabeça de cada um. */

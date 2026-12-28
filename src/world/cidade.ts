@@ -45,10 +45,10 @@ export const STREET_TREES: readonly Uv[] = [[-7.6, 11], [7.6, 11], [-7.6, 17.4],
 /** O chafariz de água morna, no meio da praça. */
 export const SPRING = { at: [0, 0.6], r: 1.9 } as const;
 /** Coisas de rua que se contornam: a banca de jornal, o carro a vapor, a caixa de correio e os caixotes do cais. */
-export const STREET = { news: [-10.4, -2.6], car: [17.4, 2.2], post: [9.6, 6], crates: [33.8, 27.3] } as const satisfies Record<string, Uv>;
+export const STREET = { news: [-10.4, -2.6], clock: [-22, -4.1], cafe: [23.6, -4.1], car: [17.4, 2.2], post: [9.6, 6], crates: [33.8, 27.3] } as const satisfies Record<string, Uv>;
 
 /** Quem tem nome na cidade: onde fica e para que lado olha. A jornaleira na banca, o acendedor debaixo de um lampião, a mecânica junto do carro, e o sobrinho na porta da casa. */
-export const CITY_FOLK = { zulmira: [-9.6, -1.1, 0.25], quim: [-15.2, -2.7, -0.2], dalva: [15.6, 3.8, 0.3], caetano: [2.7, -5, -0.25] } as const;
+export const CITY_FOLK = { zulmira: [-9.6, -1.1, 0.25], quim: [-15.2, -2.7, -0.2], dalva: [15.6, 3.8, 0.3], caetano: [2.7, -5, -0.25], isaura: [-20.4, -4.3, 0.15], benta: [21.6, -4.2, -0.2] } as const;
 /** Por onde anda quem passa na rua. Os de `loop` dão a volta; os outros vão, param um pouco e voltam. */
 export const STROLLS: readonly { readonly way: readonly Uv[]; readonly loop?: true; readonly pace: number }[] = [
   { way: [[-44, -5.5], [-12.4, -5.5]], pace: 1.15 }, { way: [[-12, 1.4], [-43, 1]], pace: 1.3 }, { way: [[11, 4.95], [45, 4.95]], pace: 1.05 }, { way: [[13.4, -5.6], [44, -5.5]], pace: 0.95 },
@@ -76,7 +76,7 @@ export const CITY_BLOCKS: readonly BlockDef[] = [
 export const CITY_POSTS: readonly (readonly [u: number, v: number, r: number])[] = [
   ...STREETLAMPS.map(([u, v]) => [...off([u, v]), 0.24] as const), ...BENCHES.map(([u, v]) => [...off([u, v]), 0.62] as const),
   ...Object.values(CITY_FOLK).map(([u, v]) => [...off([u, v]), 0.42] as const), ...ROAD_LAMPS.map(([u, v]) => [u, v, 0.24] as const), ...SIEGE.banners.map(([u, v]) => [SIEGE.at[0] + u, SIEGE.at[1] + v, 0.2] as const),
-  ...STREET_TREES.map(([u, v]) => [...off([u, v]), 0.5] as const), [...off(SPRING.at), SPRING.r], [...off(BANDSTAND.at), BANDSTAND.r], [...off(STREET.news), 0.95], [...off(STREET.post), 0.3], [...off(STREET.crates), 1],
+  ...STREET_TREES.map(([u, v]) => [...off([u, v]), 0.5] as const), [...off(SPRING.at), SPRING.r], [...off(BANDSTAND.at), BANDSTAND.r], [...off(STREET.news), 0.95], [...off(STREET.clock), 0.26], [...off(STREET.cafe), 0.8], [...off(STREET.post), 0.3], [...off(STREET.crates), 1],
 ];
 /** Dentro da cidade nada nasce do chão sozinho. */
 export const paved = (u: number, v: number): boolean => { const du = u - CITY.at[0], dv = v - CITY.at[1]; return (Math.abs(du) < 57 && dv > -20 && dv < 36.6) || Math.hypot(du - BANDSTAND.at[0], dv - BANDSTAND.at[1]) < 9 || (Math.abs(du) < 9 && dv < 46 && dv > 30); };

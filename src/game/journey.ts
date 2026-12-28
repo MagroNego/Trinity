@@ -15,7 +15,7 @@ export const RANKS = ['comum', 'incomum', 'rara', 'epica', 'lendaria'] as const;
 export type Rank = (typeof RANKS)[number];
 export const RANK_NAMES: Readonly<Record<Rank, string>> = { comum: 'Comum', incomum: 'Incomum', rara: 'Rara', epica: 'Épica', lendaria: 'Lendária' };
 
-export type Loot = 'retalho' | 'ponta' | 'placa' | 'presa' | 'galhada' | 'couro' | 'brasa' | 'gota' | 'geada' | 'casca' | 'semente' | 'escama' | 'medula' | 'adamantita' | 'pluma' | 'selo';
+export type Loot = 'retalho' | 'ponta' | 'placa' | 'presa' | 'galhada' | 'couro' | 'brasa' | 'gota' | 'geada' | 'casca' | 'semente' | 'escama' | 'medula' | 'adamantita' | 'pluma' | 'selo' | 'navalha' | 'trufa' | 'engrenagem' | 'valvula' | 'insignia';
 export const LOOT: Readonly<Record<Loot, { name: string; many: string; price: number; rank: Rank; about: string }>> = {
   retalho: { name: 'Retalho de estandarte', many: 'Retalhos de estandarte', price: 6, rank: 'comum', about: 'Pano da bandeira dos soldados. A Mirela aproveita o cobre da borda.' },
   ponta: { name: 'Ponta de lança', many: 'Pontas de lança', price: 9, rank: 'comum', about: 'Da lança de um soldado. O Bastião derrete.' },
@@ -32,6 +32,11 @@ export const LOOT: Readonly<Record<Loot, { name: string; many: string; price: nu
   medula: { name: 'Medula de gigante', many: 'Medulas de gigante', price: 140, rank: 'rara', about: 'Osso de gigante. Flutua: segure firme.' },
   adamantita: { name: 'Lasca de adamantita', many: 'Lascas de adamantita', price: 260, rank: 'epica', about: 'O metal mais duro que existe. Vem do fundo da mina.' },
   pluma: { name: 'Pluma de prata', many: 'Plumas de prata', price: 160, rank: 'epica', about: 'Caiu das asas da Valquíria.' },
+  navalha: { name: 'Dente de javali', many: 'Dentes de javali', price: 15, rank: 'comum', about: 'Curvo e afiado dos dois lados. Os caçadores chamam de navalha.' },
+  trufa: { name: 'Trufa do brejo', many: 'Trufas do brejo', price: 52, rank: 'incomum', about: 'O javali cava para achar. A Benta compra qualquer quantidade.' },
+  engrenagem: { name: 'Engrenagem', many: 'Engrenagens', price: 16, rank: 'incomum', about: 'De uma máquina do Ferro-Velho. Se soprar, ela ainda gira.' },
+  valvula: { name: 'Válvula de latão', many: 'Válvulas de latão', price: 64, rank: 'rara', about: 'Segura o vapor. Sem ela, a máquina explode.' },
+  insignia: { name: 'Insígnia de oficial', many: 'Insígnias de oficial', price: 84, rank: 'rara', about: 'Do exército que cercou a Cidade do Vapor. Tem um nome gravado atrás.' },
   selo: { name: 'Selo da torre', many: 'Selos da torre', price: 70, rank: 'rara', about: 'Cada guardião da Torre de Babel tem um.' },
 };
 export const LOOTS = Object.keys(LOOT) as readonly Loot[];
@@ -59,6 +64,11 @@ export const SPOILS: Readonly<Record<FoeKind, Spoil>> = {
   gigante: { coins: 90, sparks: 300, loot: 'medula', chance: 0.6 },
   leviata: { coins: 380, sparks: 1150, loot: 'escama', chance: 1, count: 8 },
   pomareiro: { coins: 520, sparks: 1700, loot: 'medula', chance: 1, count: 6 },
+  javali: { coins: 3, sparks: 30, loot: 'navalha', chance: 0.5, rare: ['trufa', 0.12] },
+  'javali-velho': { coins: 8, sparks: 84, loot: 'navalha', chance: 1, count: 2, rare: ['trufa', 0.4] },
+  mula: { coins: 9, sparks: 68, loot: 'engrenagem', chance: 0.9, count: 2, rare: ['valvula', 0.14] },
+  guarda: { coins: 6, sparks: 26, loot: 'engrenagem', chance: 0.36, rare: ['valvula', 0.025] },
+  alferes: { coins: 22, sparks: 74, loot: 'insignia', chance: 0.5 },
   arvore: { coins: 6, sparks: 66, loot: 'casca', chance: 0.5 },
   andarilho: { coins: 16, sparks: 130, loot: 'casca', chance: 0.7, rare: ['semente', 0.1] },
   anciao: { coins: 44, sparks: 330, loot: 'casca', chance: 1, count: 2, rare: ['semente', 0.3] },
@@ -82,7 +92,7 @@ export interface Gift {
   /** Quanto as skills batem a mais na postura. */ heavy?: number;
   /** Chance de golpe crítico a mais. */ crit?: number;
 }
-export interface Item extends Gift { id: string; kind: Kind; name: string; about: string; price: number; /** Despojos que o artesão pede, além das moedas. */ needs?: Partial<Record<Loot, number>>; /** Não se vende: só se acha numa arca. */ found?: true }
+export interface Item extends Gift { id: string; kind: Kind; name: string; about: string; price: number; /** Despojos que o artesão pede, além das moedas. */ needs?: Partial<Record<Loot, number>>; /** Não se vende: só se acha numa arca. */ found?: true; /** Quem faz e vende mora na Cidade do Vapor, e não no Refúgio. */ city?: true }
 export const ITEMS = [
   { id: 'dente', kind: 'amuleto', name: 'Dente de corvo', about: 'Um colar simples. Deixa os golpes mais fortes.', price: 220, power: 0.1 },
   { id: 'ambar', kind: 'amuleto', name: 'Âmbar do outono', about: 'Tem uma folha presa dentro.', price: 1000, needs: { retalho: 14 }, power: 0.22 },
@@ -120,6 +130,15 @@ export const ITEMS = [
   { id: 'concha', kind: 'encaixe', name: 'Concha muda', about: 'Do leviatã da Cisterna. Encoste no ouvido, e não se ouve nada.', price: 2800, found: true, magic: 0.2, moon: 0.2 },
   { id: 'tesoura', kind: 'encaixe', name: 'Tesoura de poda', about: 'Do Pomareiro, o gigante que ensinou todo mundo a podar.', price: 3200, found: true, power: 0.1, crit: 0.08 },
   { id: 'pressagio', kind: 'encaixe', name: 'Presságio', about: 'Um corvo avisa a hora certa de bater.', price: 2000, needs: { presa: 18, ponta: 10 }, crit: 0.15 },
+  // As peças da Cidade do Vapor. Nenhuma é melhor em tudo que uma do Refúgio: cada uma puxa para outro lado, e `tests/unit/gear.test.ts` cobra isso.
+  { id: 'ponteiro', kind: 'amuleto', city: true, name: 'Ponteiro parado', about: 'Do relógio antigo da torre. Marca sempre a mesma hora.', price: 2700, needs: { engrenagem: 10, valvula: 1 }, power: 0.3, riposte: 0.4 },
+  { id: 'colar', kind: 'amuleto', city: true, name: 'Colar de navalhas', about: 'Oito dentes de javali num cordão. Faz barulho quando você corre.', price: 3400, needs: { navalha: 18, trufa: 2 }, power: 0.34, thirst: 3 },
+  { id: 'mola', kind: 'anel', city: true, name: 'Anel de mola', about: 'Aperta o dedo na hora do golpe, e empurra junto.', price: 2150, needs: { engrenagem: 8 }, guard: 0.13, heavy: 0.15 },
+  { id: 'sinete', kind: 'anel', city: true, name: 'Sinete de oficial', about: 'Carimbava as ordens do cerco. A última nunca foi enviada.', price: 3200, needs: { insignia: 3, ponta: 14 }, guard: 0.17, power: 0.06 },
+  { id: 'avental', kind: 'armadura', city: true, name: 'Avental de caldeireiro', about: 'Couro de javali com placas de cobre. Aguenta fogo e pancada.', price: 3500, needs: { navalha: 12, engrenagem: 6 }, life: 76, guard: 0.1 },
+  { id: 'casaca', kind: 'armadura', city: true, name: 'Casaca de oficial', about: 'Botões dos dois lados e placa por baixo. A Dalva tirou os furos.', price: 5200, needs: { insignia: 5, placa: 14 }, life: 94, guard: 0.11, crit: 0.05 },
+  { id: 'pistao', kind: 'encaixe', city: true, name: 'Pistão', about: 'Empurra a lâmina no fim do golpe.', price: 2700, needs: { engrenagem: 12, valvula: 1 }, magic: 0.18, heavy: 0.2 },
+  { id: 'apito', kind: 'encaixe', city: true, name: 'Apito de vapor', about: 'Apita quando a foice acha o ponto fraco. A lua escuta.', price: 2900, needs: { valvula: 2, navalha: 8 }, moon: 0.25, crit: 0.09 },
 ] as const satisfies readonly Item[];
 export type ItemId = (typeof ITEMS)[number]['id'];
 export const itemOf = (id: ItemId): Item => ITEMS.find((i) => i.id === id)!;

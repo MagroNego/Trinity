@@ -1,6 +1,6 @@
 /** A Cidade do Vapor, no mesmo chão do Bosque: a avenida, a praça da água morna, a Casa das Caldeiras, o mercado de vidro, o cais e o parque do outro lado do rio. */
 import { type Object3D, PlaneGeometry, Shape, ShapeGeometry, Vector2 } from 'three';
-import { bandstand, banner, bench, boilerHouse, CITY_MATERIALS, gasLamp, glassMarket, ironBridge, kiosk, postbox, quay, stakes, steam, steamCar, steamPipe, streetTree, tent, terrace, warmSpring, works } from '../../models/city';
+import { bandstand, banner, bench, boilerHouse, CITY_MATERIALS, coffeeCart,  gasLamp, glassMarket, ironBridge, kiosk, postbox, quay, stakes, steam, steamCar, steamPipe, streetClock, streetTree, tent, terrace, warmSpring, works } from '../../models/city';
 import { barrel } from '../../models/buildings';
 import type { Model } from '../../models/cast';
 import { type FolkId, outfitOf, person } from '../../models/folk';
@@ -8,14 +8,15 @@ import { CITY_CLOTHS, PASSERS, strollers } from '../../models/townsfolk';
 import { Kit } from '../../models/kit';
 import { part } from '../../models/lamps';
 import { bush, tree } from '../../models/nature';
+import { bunting, CONFETTI, confettiPath, litter, PAPER_MATERIALS, ribbon, streamers } from '../../models/paper';
 import { BANDSTAND, BENCHES, BOILERS, CANAL, CITY, CITY_FOLK, MARKET, PAIR, ROAD_LAMPS, SIEGE, SPRING, STREET, STREET_TREES, STREETLAMPS, STROLLS, tallOfTerrace, TERRACES, WORKS } from '../../world/cidade';
 import { bosqueLand } from '../../world/bosque';
 import { bare } from '../arena';
 import type { Spot } from '../place';
-import { type Air, annulus, byName, FACING, type Site } from './common';
+import { type Air, annulus, byName, FACING, type Site, Tiles } from './common';
 
 /** Entram no fim da fila de materiais: é pelo lugar nela que se sorteiam as letras, e os outros lugares ficam como eram. */
-export const CITY_DEFS = { ...CITY_MATERIALS, ...CITY_CLOTHS };
+export const CITY_DEFS = { ...CITY_MATERIALS, ...CITY_CLOTHS, ...PAPER_MATERIALS };
 const [CU, CV] = CITY.at;
 /** Com quem se fala na cidade, nas medidas da terra. */
 export const CITIZENS = (Object.entries(CITY_FOLK) as [FolkId, readonly [number, number, number]][]).map(([id, [u, v]]) => [id, CU + u, CV + v] as const);
@@ -67,6 +68,9 @@ export function steamCity(site: Site, model: Model, cleared: () => boolean): (ti
   site.lay(well.water, CU + SPRING.at[0], CV + SPRING.at[1], FACING);
   put(kiosk(), STREET.news[0], STREET.news[1]);
   put(postbox(), STREET.post[0], STREET.post[1]);
+  put(streetClock(), ...STREET.clock);
+  const cafe = coffeeCart();
+  put(cafe.object, ...STREET.cafe);
   const car = steamCar();
   put(car.object, STREET.car[0], STREET.car[1]);
   for (const [u, v, turn] of BENCHES) put(bench(), u, v, turn);
@@ -85,6 +89,16 @@ export function steamCity(site: Site, model: Model, cleared: () => boolean): (ti
   for (const [u, v, h, r] of [[-0.5, 0, 0.74, 0.25], [0.12, 0.3, 0.6, 0.22], [0.5, -0.2, 0.74, 0.25]] as const) put(barrel(h, r), STREET.crates[0] + u, STREET.crates[1] + v);
   { const k = new Kit(); for (const [x, z, s] of [[-0.2, -0.6, 0.7], [0.6, -0.75, 0.55]] as const) k.box('tabua', x - s / 2, 0, z - s / 2, x + s / 2, s, z + s / 2); for (const m of k.build()) put(m, ...STREET.crates); }
 
+  // A Semana do Papel: bandeirinhas de poste a poste, uma fita em quase todo poste, papel pelo chão, e o que ainda está caindo.
+  const hang = (list: readonly number[], y: number) => list.slice(1).map((k, i) => { const [a, b] = [STREETLAMPS[list[i]!]!, STREETLAMPS[k]!]; return [[a[0], y, a[1]], [b[0], y, b[1]], 0.1 + 0.03 * Math.abs(b[0] - a[0])] as const; });
+  put(bunting([...hang([0, 1, 2, 12], 3.02), ...hang([13, 3, 4, 5], 3.02), ...hang([16, 17, 18, 23], 3.02), ...hang([24, 19, 20, 21, 22], 3.02), ...hang([14, 29], 3.02), ...hang([15, 30], 3.02)]), 0, 0);
+  STREETLAMPS.forEach(([u, v], i) => { if (i % 5 !== 3) put(ribbon(i, i * 1.7), u, v); });
+  put(litter(1500, (i) => { const q = (k: number) => { const s = Math.sin(i * 12.9 + k * 78.2) * 43758.5453; return s - Math.floor(s); }; const [u0, u1, v0, v1] = q(1) < 0.55 ? [-45, 55, -7, 6.6] : q(1) < 0.72 ? [-9, 9, 7, 20.6] : [-42, 42, 23.4, 29.4]; const u = u0 + (u1 - u0) * q(2), v = v0 + (v1 - v0) * q(3); return Math.hypot(u - SPRING.at[0], v - SPRING.at[1]) < SPRING.r + 0.2 ? null : [u, v]; }, 0.05), 0, 0);
+  const paper = new Tiles(15, CONFETTI, confettiPath), middle = site.at(CU, CV + 10);
+  paper.share = (p) => Math.min(1, Math.max(0, (54 - Math.hypot(p.x - middle.x, p.z - middle.z)) / 14));
+  site.swarm(paper);
+  site.float(...streamers(([[-39, -1], [-31, 2.6], [-25, -1.8], [-18, 1.4], [-11.6, 3.6], [-4.6, -1.6], [-1.8, 5.2], [3.4, 6], [5.8, 0.6], [11, 2.6], [15, -2.4], [21, 3.4], [27, 0], [33, 3.4], [38, -1.4], [44, 2], [-4, 12], [4.6, 15.6], [-3, 19], [-36, 25.6], [-28, 27], [-19, 25], [-9, 27.4], [7, 25.4], [15, 27], [24, 25.2], [31, 27.6], [39, 25.6]] as const).map(([u, v]) => { const p = site.at(CU + u, CV + v); return [p.x, p.z] as const; })));
+
   // O parque.
   site.lay(part(round(6.4), 'passeio'), CU + BANDSTAND.at[0], CV + BANDSTAND.at[1] + 0.6, 0, 'scenery', 0.016);
   floor('passeio', -14, 1.6, 41.4, 43.6, 0.014);
@@ -98,7 +112,7 @@ export function steamCity(site: Site, model: Model, cleared: () => boolean): (ti
   const at = (u: number, v: number, y: number, power: number) => { const p = site.at(CU + u, CV + v); return [p.x, y, p.z, power] as const; };
   site.float(steam([
     ...house.stacks.map((p) => at(BOILERS.at[0] + p.x, BOILERS.at[1] + p.z, p.y, 3.4)), ...plant.stacks.map((p) => at(WORKS.at[0] + p.x, WORKS.at[1] + p.z, p.y, 3)),
-    at(STREET.car[0] + car.stack.x, STREET.car[1], car.stack.y, 0.8),
+    at(STREET.car[0] + car.stack.x, STREET.car[1], car.stack.y, 0.8), at(STREET.cafe[0] + cafe.stack.x, STREET.cafe[1], cafe.stack.y, 0.6),
   ], 30), steam([
     ...[[-31, 0.6], [-14.6, 2], [26.4, 0.4], [38, 1.4], [-24, 25.6], [18, 25.4], [33.4, 25.8]].map(([u, v]) => at(u!, v!, 0.06, 0.95)), ...[[-17.7, -6.7], [28.4, -6.7], [-10.1, 21.4], [10.1, 21.4]].map(([u, v]) => at(u!, v!, 1.4, 0.45)),
     ...[[-0.9, 0.9], [0.8, 0.2], [0.1, 1.6]].map(([u, v]) => at(u!, v!, 0.5, 0.5)),

@@ -37,7 +37,7 @@ const gown = (t: Tailor, material: string, trim: string) => {
   t.rigid(CHEST, trim, torus(0.082, 0.016).rotateX(1.3).translate(0, 1.47, 0.04));
 };
 
-type CityId = 'zulmira' | 'quim' | 'dalva' | 'caetano';
+type CityId = 'zulmira' | 'quim' | 'dalva' | 'caetano' | 'isaura' | 'benta';
 export const CITY_BODIES: Readonly<Record<CityId, Body>> = {
   // Jornaleira: chapéu de palha de aba larga, xale mostarda e a edição do dia debaixo do braço.
   zulmira: {
@@ -103,6 +103,37 @@ export const CITY_BODIES: Readonly<Record<CityId, Body>> = {
     },
     pose: stand([-0.2, 1.0, 0.27], [0.05, 1, -0.02], [-0.06, 1.05, 0.26], { look: [-0.22, 0, 0], left: [0.08, 0, 0.02, 0.15], right: [-0.08, 0, 0, -0.2] }), act: { free: [0.14, 1.2, 0.26], look: [-0.18, -0.3, 0], bend: [-0.02, -0.12, 0] },
     holds: () => new Group().add(part(bare(tube(0.014, 0.012, 1, 8).translate(0, -0.42, 0)), 'gente-couro'), part(bare(ball(0, 0.1, 0, 0.034, 0.034, 0.034)), 'gente-ouro')),
+  },
+  // Relojoeira: cabelo branco preso, lupa num olho, colete cheio de correntes e um relógio de bolso aberto na mão.
+  isaura: {
+    bulk: 0.88, size: 0.93, chest: 'gente-rosa', arms: 'gente-linho', legs: 'gente-cinza',
+    wear(t) {
+      face(t, 'gente-grisalho');
+      hair(t, 'gente-grisalho');
+      t.rigid(H, 'gente-grisalho', ball(0, 1.83, -0.1, 0.066, 0.064, 0.06));
+      t.rigid(H, 'gente-ouro', torus(0.034, 0.011, 14).translate(0.047, 1.706, 0.128), tube(0.024, 0.034, 0.05, 10).rotateX(Math.PI / 2).translate(0.047, 1.706, 0.15));
+      t.rigid(H, 'vidro-quente', ball(0.047, 1.706, 0.176, 0.022, 0.022, 0.008));
+      gown(t, 'gente-cinza', 'gente-preto');
+      t.rigid(CHEST, 'gente-ouro', ...[-1, 1].flatMap((s) => Array.from({ length: 5 }, (_, i) => ball(s * (0.03 + i * 0.022), 1.2 - 0.026 * Math.sin((i / 4) * Math.PI), 0.158, 0.01, 0.01, 0.008))), ...[0, 1, 2].map((i) => ball(0, 1.12 + i * 0.09, 0.16, 0.012, 0.012, 0.01)));
+      t.rigid(CHEST, 'gente-linho', torus(0.088, 0.02).rotateX(1.35).translate(0, 1.475, 0.03));
+    },
+    pose: stand([-0.13, 1.22, 0.3], [0, 1, 0.1], [0.1, 1.14, 0.3], { look: [0.3, 0, 0], left: [0.08, 0, 0.02, 0.15], right: [-0.08, 0, 0, -0.2] }), act: { grip: [-0.12, 1.36, 0.3], look: [-0.05, 0.2, 0], bend: [0.04, 0.05, 0] },
+    holds: () => new Group().add(part(mergeGeometries([bare(tube(0.062, 0.062, 0.022, 18).rotateX(Math.PI / 2).translate(0, 0.07, 0)), bare(torus(0.022, 0.007, 10).translate(0, 0.152, 0))]), 'gente-ouro'), part(bare(tube(0.05, 0.05, 0.006, 18).rotateX(Math.PI / 2).translate(0, 0.07, 0.014)), 'gente-linho')),
+  },
+  // Do café: lenço na cabeça, avental branco até o pé, manga dobrada, e o bule que nunca sai da mão.
+  benta: {
+    bulk: 1.24, size: 0.97, skin: 'gente-pele-escura', chest: 'gente-vinho', arms: 'gente-pele-escura', legs: 'gente-vinho',
+    wear(t) {
+      face(t);
+      hair(t);
+      t.rigid(H, 'gente-mostarda', dome(0, 1.745, -0.02, 0.136, [1, 1.02, 1.04], 0.5), ball(0.05, 1.7, -0.14, 0.05, 0.035, 0.03), ball(-0.03, 1.66, -0.14, 0.03, 0.06, 0.025));
+      gown(t, 'gente-vinho', 'gente-terra');
+      t.rigid(CHEST, 'gente-linho', box(0, 1.27, 0.17, 0.24, 0.3, 0.026), ...[-1, 1].map((s) => box(s * 0.095, 1.45, 0.115, 0.036, 0.13, 0.05)));
+      t.rigid(HIPS, 'gente-linho', box(0, 0.68, 0.26, 0.36, 0.68, 0.024).rotateX(-0.06));
+      belt(t, 'gente-linho', 1.04, 0.05);
+    },
+    pose: stand([-0.3, 1.06, 0.24], [0, 1, 0.1], [0.22, 1.0, 0.16]), act: { grip: [-0.26, 1.34, 0.32], way: [0.35, 0.9, 0.2], look: [-0.1, 0.2, 0], bend: [0.02, 0.1, 0] },
+    holds: () => new Group().add(part(mergeGeometries([bare(tube(0.05, 0.1, 0.17, 14).translate(0.02, 0.0, 0.03)), bare(tube(0.012, 0.024, 0.16, 8).rotateZ(-0.7).translate(0.13, 0.04, 0.03)), bare(torus(0.055, 0.012, 12).translate(-0.085, 0.01, 0.03))]), 'gente-ouro'), part(bare(ball(0.02, 0.105, 0.03, 0.03, 0.026, 0.03)), 'gente-couro')),
   },
 };
 

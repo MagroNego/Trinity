@@ -88,6 +88,32 @@ ficou ali para que ninguém mais caísse na mesma conversa. "Ela não veio te le
 
 O enredo está em `docs/historia.md`.
 
+### Como se vive lá
+
+- **A saudação.** Um diz "água quente", e o outro responde "mão leve". É o bom dia deles, e é para Ofélia: que o dia dela não pese. Todo mundo fala, e quase ninguém pensa no que está dizendo.
+- **A Semana do Papel.** No primeiro ano, o exército jogou milhares de papéis por cima do muro, todos com a mesma palavra: "rendam-se". A cidade picou tudo e jogou de volta. Desde então, todo ano o jornal velho vira confete e serpentina, e o vapor dos canos segura o papel no ar por dias. Não se varre a porta antes de domingo.
+- **As fitas.** Cada fita num poste é por alguém que está do lado de fora. Nem todas são por causa do cerco, e disso não se fala. Quim troca as que desbotam. A amarela da ponte é de Zulmira, por Mirela.
+- **A hora da mão.** Quando o relógio bate seis, cada um encosta a mão no cano da própria casa. Dizem que é para sentir se está quente.
+- **O que se come.** Sopa, peixe do rio e bolinho no vapor. O café é cevada torrada. Na festa, o bolinho vem embrulhado numa notícia boa.
+- **Crescer.** Com sete anos, a criança ganha uma chave de apertar cano.
+- **O que não se diz.** Que Ofélia está cansada. A cidade inteira deseja mão leve a ela três vezes por dia, e ninguém nunca perguntou.
+
+### O molde de uma cidade grande
+
+Toda cidade grande do jogo responde a estas perguntas antes de ganhar a primeira casa. A cultura sai de um fato do lugar, e nunca de um enfeite.
+
+| Pergunta | Cidade do Vapor |
+|---|---|
+| O que quase a acabou? | Um cerco de trinta anos |
+| O que ela fez disso? | Festa: o papel que mandava se render virou confete |
+| Como um cumprimenta o outro? | "Água quente." "Mão leve." |
+| O que se faz junto, todo dia? | A hora da mão, às seis |
+| Como se lembra de quem falta? | Uma fita no poste |
+| O que se come na rua? | Bolinho de vapor, embrulhado em jornal |
+| O que marca que alguém cresceu? | A chave de apertar cano |
+| O que todos sabem e ninguém diz? | Que Ofélia está cansada |
+| O que se vê disso andando na rua? | Confete, serpentina, bandeirinha, fita e canos em toda fachada |
+
 ## A cidade do alto da torre
 
 - No alto da torre não há Deus nem céu: há uma cidade vazia e apagada, mais velha que a torre. Os homens subiam atrás de Deus e bateram nela.
