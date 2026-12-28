@@ -62,7 +62,7 @@ export const BOSQUE: LandDef = {
   ],
   roads: [
     { material: 'terra', points: [[24.4, 3.6, 0.7], [21.4, 3.7, 1], [17.4, 3.3, 1.1], [13, 3.2, 1], [8.5, 4.4, 1.1], [4, 3, 1.15], [0, 3.4, 1.1], [-3.4, 2.2, 1], [-7, 1.4, 1.2]] },
-    // A Clareira Insone: do lago se entra nela, e a trilha dá a volta pelos três postos.
+    // A Clareira dos Soldados: do lago se entra nela, e a trilha dá a volta pelos três postos.
     { material: 'terra', points: [[17.4, 3.3, 0.8], [16.2, 9.4, 0.8], [13.6, 15.6, 1], [12.6, 22.4, 0.8], [17.6, 29, 1], [23.6, 26, 0.8], [26, 18.6, 1], [20, 14.2, 0.8], [13.6, 15.6, 1]] },
     // Do templo e do lago para o sul, até a ponte grande.
     { material: 'terra', points: [[8.5, 4.4, 0.9], [7, 12, 1], [2, 24, 1.1], [-6, 36, 1.1], [-9, 48, 1.1], [-8.4, 57.4, 1.1]] },
@@ -80,7 +80,7 @@ export const BOSQUE: LandDef = {
     // Da toca até a ponte branca, e da ponte, pela mata que ninguém queria, até os túmulos.
     { material: 'neve-pisada', points: [[-43, 396, 0.7], [-62, 389, 0.7], [-84, 376, 0.7], [-104, 362, 0.75], [-111.6, 350, 0.8]] },
     { material: 'terra', points: [[-112, 341, 0.8], [-117, 324, 0.75], [-130, 302, 0.7], [-142, 278, 0.7], [-152, 258, 0.8], [-162, 248, 0.9]] },
-    // A Vigília: a volta pelos quatro cantos do cemitério, e a saída para a Mata do Coro.
+    // A Vigília: a volta pelos quatro cantos do cemitério, e a saída para a Mata dos Druidas.
     { material: 'terra', points: [[-162, 248, 0.9], [-183, 246, 0.9], [-184, 236, 0.8], [-179, 226, 0.9], [-160, 220, 0.9], [-157, 234, 0.8], [-162, 248, 0.9]] },
     // Do coro para dentro da mata fechada: a trilha é larga, de passo comprido.
     { material: 'terra', points: [[-117, 177, 0.8], [-127, 173, 0.9], [-136, 168, 0.95], [-146, 163, 1], [-160, 155, 1], [-172, 159, 0.95], [-174, 168, 1], [-167, 177, 0.95], [-156, 180, 1], [-148, 173, 0.95], [-146, 163, 1]] },
@@ -96,7 +96,7 @@ export const BOSQUE: LandDef = {
     { material: 'terra', points: [[-162, 43, 0.9], [-171, 54, 0.85], [-176, 66, 0.9], [-187, 76, 0.9], [-184, 90, 0.8], [-172, 95, 0.9], [-163, 84, 0.8], [-165, 72, 0.8], [-176, 66, 0.9]] },
     { material: 'terra', points: [[-172, 95, 0.7], [-160, 99, 0.7], [-150, 101.4, 0.7]] },
     { material: 'terra', points: [[-142.6, 107.8, 0.7], [-130, 113, 0.65], [-116, 113, 0.7]] },
-    // A Eira dos Caídos, entre o trigal e a mina.
+    // A Campo da Colheita, entre o trigal e a mina.
     { material: 'terra', points: [[52, 112, 0.8], [64, 107, 0.8], [76, 101, 0.9], [87, 93, 0.9], [99, 95, 0.8], [104, 104, 0.9], [92, 110, 0.8], [79, 109, 0.8], [76, 101, 0.9]] },
     { material: 'terra', points: [[87, 93, 0.6], [88, 80, 0.6], [86, 66, 0.7]] },
     { material: 'terra', points: [[-62, 40, 0.8], [-68, 54, 0.85], [-71, 71.6, 0.85]] },
@@ -111,12 +111,12 @@ export const BOSQUE: LandDef = {
     { material: 'terra', points: [[-80, 96, 0.55], [-70, 104, 0.6], [-58, 112, 0.6], [-48, 114, 0.7]] },
     // Do outro lado da ponte torta, até a cisterna.
     { material: 'terra', points: [[1.4, 163.8, 0.6], [2, 172, 0.7], [7, 181, 0.7], [12, 187.4, 0.8]] },
-    // O Pasto das Galhadas: do moinho velho, a trilha dá a volta nos três grupos e sai na ponte torta.
+    // O Pasto dos Cervos: do moinho velho, a trilha dá a volta nos três grupos e sai na ponte torta.
     { material: 'terra', points: [[-48, 114, 0.7], [-36, 115.6, 0.7], [-25, 114.4, 0.8], [-17, 118, 0.9], [-9.4, 126.6, 0.8], [-14, 134, 0.8], [-26, 133, 0.9], [-31, 124.6, 0.8], [-25, 114.4, 0.8]] },
     { material: 'terra', points: [[-9.4, 126.6, 0.55], [-3, 136.6, 0.55], [2, 145.6, 0.55]] },
-    // A Barranca do Musgo: sai da estrada da mina e sobe pela mata.
+    // A Barranco dos Ursos: sai da estrada da mina e sobe pela mata.
     { material: 'terra', points: [[66, 70, 0.7], [64.4, 60, 0.7], [68, 50, 0.9], [77, 43, 0.8], [84, 33, 0.9], [76, 24, 0.8], [65, 29, 0.9], [61.6, 40, 0.8], [68, 50, 0.9]] },
-    // A Várzea Afogada: da última casa da vila para o oeste, rente ao riacho.
+    // A Várzea Alagada: da última casa da vila para o oeste, rente ao riacho.
     { material: 'terra', points: [[81, 274.6, 0.7], [73.6, 281, 0.7], [66.4, 288.4, 0.8], [56, 292, 0.9], [46, 299, 0.8], [52, 308, 0.9], [66, 309.6, 0.8], [72.6, 300, 0.9], [66.4, 288.4, 0.8]] },
     // A trilha que se perde na mata do sul, para quem procura.
     { material: 'terra', points: [[58, 126, 0.6], [40, 128, 0.6], [20, 134, 0.55], [2, 145.6, 0.55]] },
@@ -133,40 +133,40 @@ export const BOSQUE: LandDef = {
   marks: [
     { id: 'lago', kind: 'lago', name: 'Lago da Queda', at: [20, -1], clear: 0 },
     { id: 'templo', kind: 'templo', name: 'Templo Caído', at: [-13, 0], clear: 10.5 },
-    { id: 'clareira', kind: 'ronda', name: 'Clareira Insone', at: [19.4, 20.8], clear: 2.4 },
-    { id: 'pasto', kind: 'ronda', name: 'Pasto das Galhadas', at: [-20.6, 124.4], clear: 2.4 },
-    { id: 'barranca', kind: 'ronda', name: 'Barranca do Musgo', at: [73, 36.6], clear: 2.4 },
-    { id: 'varzea', kind: 'ronda', name: 'Várzea Afogada', at: [59.4, 300], clear: 2.4 },
-    { id: 'coro', kind: 'ronda', name: 'Mata do Coro', at: [-111, 195], clear: 2.4 },
+    { id: 'clareira', kind: 'ronda', name: 'Clareira dos Soldados', at: [19.4, 20.8], clear: 2.4 },
+    { id: 'pasto', kind: 'ronda', name: 'Pasto dos Cervos', at: [-20.6, 124.4], clear: 2.4 },
+    { id: 'barranca', kind: 'ronda', name: 'Barranco dos Ursos', at: [73, 36.6], clear: 2.4 },
+    { id: 'varzea', kind: 'ronda', name: 'Várzea Alagada', at: [59.4, 300], clear: 2.4 },
+    { id: 'coro', kind: 'ronda', name: 'Mata dos Druidas', at: [-111, 195], clear: 2.4 },
     { id: 'coracao', kind: 'ronda', name: 'Coração da Mata', at: [-160, 167.4], clear: 2.4 },
-    { id: 'covil', kind: 'ronda', name: 'Covil da Alcateia', at: [-174.6, 81], clear: 2.4 },
-    { id: 'eira', kind: 'ronda', name: 'Eira dos Caídos', at: [90, 102], clear: 2.4 },
+    { id: 'covil', kind: 'ronda', name: 'Covil dos Lobos', at: [-174.6, 81], clear: 2.4 },
+    { id: 'eira', kind: 'ronda', name: 'Campo da Colheita', at: [90, 102], clear: 2.4 },
     { id: 'branco', kind: 'ronda', name: 'Campo Branco', at: [25, 395], clear: 2.4 },
     { id: 'toca', kind: 'ronda', name: 'Toca do Urso Branco', at: [-30, 399], clear: 2.4 },
-    { id: 'vigilia', kind: 'ronda', name: 'Túmulos da Vigília', at: [-171, 235], clear: 2.4 },
+    { id: 'vigilia', kind: 'ronda', name: 'Cemitério da Vigília', at: [-171, 235], clear: 2.4 },
     { id: 'moinho', kind: 'moinho', name: 'Moinho Parado', at: [36, 108], clear: 7.5 },
     { id: 'mina', kind: 'masmorra', name: 'Mina das Raízes', at: [99, 60], clear: 6 },
     { id: 'moinho-velho', kind: 'moinho', name: 'Moinho Velho', at: [-47, 113.4], clear: 6.5 },
     { id: 'cisterna', kind: 'masmorra', name: 'Cisterna Afogada', at: [12, 186], clear: 6 },
     { id: 'pomar', kind: 'masmorra', name: 'Pomar Suspenso', at: [-116, 110], clear: 7 },
-    { id: 'pouso-lago', kind: 'pouso', name: 'Pouso do Lago', at: [18.2, 1.3], clear: 0 },
-    { id: 'pouso-ponte', kind: 'pouso', name: 'Pouso da Ponte', at: [-14.4, 53.6], clear: 2.6 },
-    { id: 'pouso-campo', kind: 'pouso', name: 'Pouso do Campo', at: [47, 119], clear: 2.6 },
-    { id: 'pouso-velho', kind: 'pouso', name: 'Pouso do Pasto', at: [-36.4, 121.4], clear: 2.6 },
-    { id: 'pouso-barranca', kind: 'pouso', name: 'Pouso da Barranca', at: [58.4, 62], clear: 2.6 },
-    { id: 'pouso-mata', kind: 'pouso', name: 'Pouso da Mata', at: [-100.6, 149], clear: 2.6 },
-    { id: 'pouso-coracao', kind: 'pouso', name: 'Pouso do Coração', at: [-131, 167.4], clear: 2.6 },
-    { id: 'pouso-oeste', kind: 'pouso', name: 'Pouso do Oeste', at: [-90, 33.4], clear: 2.6 },
-    { id: 'pouso-sul', kind: 'pouso', name: 'Pouso do Sul', at: [82, 192], clear: 2.6 },
-    { id: 'pouso-praca', kind: 'pouso', name: 'Pouso da Praça', at: [88, 278], clear: 2.6 },
-    { id: 'pouso-refugio', kind: 'pouso', name: 'Pouso do Refúgio', at: [-163.4, 30.4], clear: 0 },
-    { id: 'pouso-covil', kind: 'pouso', name: 'Pouso do Covil', at: [-168, 60], clear: 2.6 },
-    { id: 'pouso-eira', kind: 'pouso', name: 'Pouso da Eira', at: [66, 111.6], clear: 2.6 },
-    { id: 'pouso-portao', kind: 'pouso', name: 'Pouso do Portão', at: [101, 306], clear: 2.6 },
-    { id: 'pouso-passo', kind: 'pouso', name: 'Pouso da Cabana', at: [108.6, 399.4], clear: 2.6 },
-    { id: 'pouso-branco', kind: 'pouso', name: 'Pouso do Campo Branco', at: [52, 401], clear: 2.6 },
-    { id: 'pouso-toca', kind: 'pouso', name: 'Pouso da Toca', at: [-6, 401.6], clear: 2.6 },
-    { id: 'pouso-vigilia', kind: 'pouso', name: 'Pouso da Vigília', at: [-147, 262], clear: 2.6 },
+    { id: 'pouso-lago', kind: 'pouso', name: 'Fogueira do Lago', at: [18.2, 1.3], clear: 0 },
+    { id: 'pouso-ponte', kind: 'pouso', name: 'Fogueira da Ponte', at: [-14.4, 53.6], clear: 2.6 },
+    { id: 'pouso-campo', kind: 'pouso', name: 'Fogueira do Trigal', at: [47, 119], clear: 2.6 },
+    { id: 'pouso-velho', kind: 'pouso', name: 'Fogueira do Pasto', at: [-36.4, 121.4], clear: 2.6 },
+    { id: 'pouso-barranca', kind: 'pouso', name: 'Fogueira do Barranco', at: [58.4, 62], clear: 2.6 },
+    { id: 'pouso-mata', kind: 'pouso', name: 'Fogueira da Mata', at: [-100.6, 149], clear: 2.6 },
+    { id: 'pouso-coracao', kind: 'pouso', name: 'Fogueira do Coração da Mata', at: [-131, 167.4], clear: 2.6 },
+    { id: 'pouso-oeste', kind: 'pouso', name: 'Fogueira do Oeste', at: [-90, 33.4], clear: 2.6 },
+    { id: 'pouso-sul', kind: 'pouso', name: 'Fogueira do Sul', at: [82, 192], clear: 2.6 },
+    { id: 'pouso-praca', kind: 'pouso', name: 'Fogueira da Praça', at: [88, 278], clear: 2.6 },
+    { id: 'pouso-refugio', kind: 'pouso', name: 'Fogueira do Refúgio', at: [-163.4, 30.4], clear: 0 },
+    { id: 'pouso-covil', kind: 'pouso', name: 'Fogueira do Covil', at: [-168, 60], clear: 2.6 },
+    { id: 'pouso-eira', kind: 'pouso', name: 'Fogueira da Colheita', at: [66, 111.6], clear: 2.6 },
+    { id: 'pouso-portao', kind: 'pouso', name: 'Fogueira do Portão', at: [101, 306], clear: 2.6 },
+    { id: 'pouso-passo', kind: 'pouso', name: 'Fogueira da Cabana', at: [108.6, 399.4], clear: 2.6 },
+    { id: 'pouso-branco', kind: 'pouso', name: 'Fogueira do Campo Branco', at: [52, 401], clear: 2.6 },
+    { id: 'pouso-toca', kind: 'pouso', name: 'Fogueira da Toca', at: [-6, 401.6], clear: 2.6 },
+    { id: 'pouso-vigilia', kind: 'pouso', name: 'Fogueira da Vigília', at: [-147, 262], clear: 2.6 },
     { id: 'vila', kind: 'vila', name: 'Vila da Chuva', at: [VILLAGE.at[0], VILLAGE.at[1]], clear: 13 },
     { id: 'portao-sul', kind: 'templo', name: 'Portão do Sul', at: [SOUTH.at[0], SOUTH.at[1]], clear: SOUTH.r + 1.6 },
     { id: 'passo', kind: 'vila', name: 'Passo da Nevasca', at: [PASS.hut[0], PASS.hut[1] + 2.4], clear: 5 },

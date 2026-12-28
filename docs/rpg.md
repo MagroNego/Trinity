@@ -88,13 +88,13 @@ os números de cada bicho em `src/game/foes.ts`.
 
 | Lugar | Nível | Quem | Volta em | Só se acha ali |
 |---|---|---|---|---|
-| Clareira Insone | 1 a 4 | Guerreiros, lanceiros, um bruto | 12 s | Retalhos, pontas, placas |
+| Clareira dos Soldados | 1 a 4 | Guerreiros, lanceiros, um bruto | 12 s | Retalhos, pontas, placas |
 | Covil da Encosta | 3 a 6 | Só lobos, em matilhas de seis | 12 s | |
-| Pasto das Galhadas | 4 a 7 | Cervos de brasa, e lobos atrás deles | 13 s | Pontas de galhada, brasa mansa |
-| Barranca do Musgo | 7 a 10 | Ursos de musgo, com lobos em volta | 18 s | Couro de urso |
-| Eira dos Caídos | 8 a 12 | Guerreiros, lanceiros e brutos, em fila | 15 s | O melhor lugar para moeda, até a Vigília |
-| Várzea Afogada | 10 a 14 | Lobos, cervos e um urso, molhados | 16 s | Gota parada |
-| Mata do Coro | 14 a 18 | Druidas e as árvores que eles não deixam dormir | 20 s | Casca que anda, semente cantada |
+| Pasto dos Cervos | 4 a 7 | Cervos de brasa, e lobos atrás deles | 13 s | Pontas de galhada, brasa mansa |
+| Barranco dos Ursos | 7 a 10 | Ursos de musgo, com lobos em volta | 18 s | Couro de urso |
+| Campo da Colheita | 8 a 12 | Guerreiros, lanceiros e brutos, em fila | 15 s | O melhor lugar para moeda, até a Vigília |
+| Várzea Alagada | 10 a 14 | Lobos, cervos e um urso, molhados | 16 s | Gota parada |
+| Mata dos Druidas | 14 a 18 | Druidas e as árvores que eles não deixam dormir | 20 s | Casca que anda, semente cantada |
 | Eclusas, embaixo da Cisterna Afogada | 14 a 18 | Atlantes, com mareantes em cada grupo | 20 s | Escama de atlante |
 | Campo Branco | 16 a 20 | Lobos e cervos brancos, quatro grupos | 16 s | |
 | Veio Fundo, dentro da Mina das Raízes | 18 a 22 | Lobos e ursos que beberam da água do veio | 20 s | Lasca de adamantita, rara |
@@ -130,7 +130,7 @@ os números de cada bicho em `src/game/foes.ts`.
   os cristais acabam perto da metade dela. A toca tem 48 por 36 m, e ele a segue inteira: só desiste de quem sai pela galeria.
 - **Molhados**, os três levam 22 de lua a cada golpe. No Passo há cervos e um urso brancos, que prendem o passo.
 - **O que se mediu na 0.9**, com um jogador simulado que perde duas esquivas em cinco, hesita e não usa poção, 8 minutos em cada lugar, no nível de entrada: caiu nenhuma vez na Clareira, 5 no
-  Covil, 5 no Pasto, 4 na Barranca, 2 na Eira, 7 na Várzea, 4 na Mata do Coro, 5 no Campo Branco, 3 na Toca, nenhuma na Vigília e 3 no Coração da Mata. `tests/unit/hunt.test.ts` cobra que cada grupo se vença
+  Covil, 5 no Pasto, 4 na Barranca, 2 na Eira, 7 na Várzea, 4 na Mata dos Druidas, 5 no Campo Branco, 3 na Toca, nenhuma na Vigília e 3 no Coração da Mata. `tests/unit/hunt.test.ts` cobra que cada grupo se vença
   no nível de entrada, e que não caia depressa demais.
 
 ## Os chefes da terra
@@ -237,7 +237,7 @@ de *O que falta* para *O que já foi*. **Enter** marca o lugar no mapa.
 - **Quem escreve.** A Lua puxa o fio principal: o sino do Refúgio, os três dons e a torre. O resto são pedidos dos moradores, que entram no diário quando se fala com
   eles; um abre o seguinte. Cada pedido leva a um lugar, a um bicho e, quase sempre, a uma peça que alguém aprende a fazer.
 - **Entregar** é com quem pediu, na primeira linha da lista dele.
-- **As peças ensinadas** aparecem na loja desde o começo, como *por aprender*: Galho em brasa, Anel de orvalho, Pele da barranca, Manto do inverno e Galope.
+- **As peças ensinadas** aparecem na loja desde o começo, como *por aprender*: Galho em brasa, Anel de orvalho, Pele de urso, Manto do inverno e Galope.
 - **Quem já jogava** não perde nada: os dons colhidos contam como páginas fechadas, sem prêmio de novo.
 - As páginas e as regras estão em `src/game/diary.ts`; a forma como se leem, em `src/game/ui/notebook.ts`. Página nova é uma entrada em `PAGES`.
 
@@ -265,7 +265,7 @@ cai para 7,4 a 8,5: é o prêmio de quem chega lá, com 2.779 a 2.951 centelhas 
 | Marca da Caçada | O alvo sofre mais 8% de dano, e dura 10% a mais |
 | Vazante | 22% de dano, e derruba por 0,15 s a mais |
 
-A régua é o tempo que um jogador simulado leva para limpar os grupos da Várzea e da Mata do Coro no nível 13, em 24 repetições. Até a 0.8.1 todo ponto dava 16% de dano à skill
+A régua é o tempo que um jogador simulado leva para limpar os grupos da Várzea e da Mata dos Druidas no nível 13, em 24 repetições. Até a 0.8.1 todo ponto dava 16% de dano à skill
 dele e a Ceifa dava 9% a tudo: doze pontos em Ceifa, Colheita e Condensação deixavam a luta 55% mais rápida, e os mesmos doze em Chute, Marca e Encalço, 1% mais lenta.
 Agora são 28% e 20%. `tests/unit/church.test.ts` não deixa os jeitos de gastar se separarem de novo. Os números estão em `PER_SKILL` (`src/game/journey.ts`).
 

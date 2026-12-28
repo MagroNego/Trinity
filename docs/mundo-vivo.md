@@ -10,7 +10,7 @@ O estado do jogo na versão 0.3.1. O que veio antes está em [mundo-e-menus.md](
 - **Combate.** Sequência de cinco golpes, golpe carregado no meio dela, golpes no ar, magias que marcam e se juntam umas com as outras, e o
   *fervor*, que cresce com a sequência. Inimigo comum aguenta mais, avança e revida entre golpes; os primeiros chefes têm mais vida e dano.
 - **Vida e postura** ficam em cima de cada inimigo na briga: a vida em vermelho, e a postura, que enche em ouro, embaixo.
-- **Clareira Insone**, o primeiro lugar de caça, ao lado do Lago da Queda. Três grupos em volta de uma trilha (cinco guerreiros; três e duas lanças; um
+- **Clareira dos Soldados**, o primeiro lugar de caça, ao lado do Lago da Queda. Três grupos em volta de uma trilha (cinco guerreiros; três e duas lanças; um
   bruto com escolta), de pé nos postos. Quando um nota ou apanha, o grupo dele vem; quem foge mais de 17 m do posto os deixa voltar, inteiros. Cada
   grupo renasce 12 s depois de o último cair, e a tela diz quanto ele levou. Têm o dobro da vida dos da estrada, para algumas voltas caberem neles,
   metade do dano, e rendem metade. Limpar um grupo devolve um quarto da vida. Medido com jogador simulado, 12 minutos cada: quem joga a rotação

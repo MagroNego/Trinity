@@ -127,7 +127,7 @@ export const TIDE_CALL = { below: 0.55, most: 3 } as const;
 
 /** `lunge` é quanto ele avança no golpe. Depois de `grit` cortes seguidos ele para de recuar e revida: é hora de sair, aparar ou jogá-lo para cima. */
 export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
-  guerreiro: { ...MAN, name: 'Guerreiro caído', life: 260, radius: 0.38, speed: 3.5, reach: 1.75, arc: 0.85, from: 0.4, to: 0.52, end: 1, damage: 15, rest: 0.8, lunge: 0.9, grit: 6 },
+  guerreiro: { ...MAN, name: 'Soldado caído', life: 260, radius: 0.38, speed: 3.5, reach: 1.75, arc: 0.85, from: 0.4, to: 0.52, end: 1, damage: 15, rest: 0.8, lunge: 0.9, grit: 6 },
   lanceiro: { ...MAN, name: 'Lanceiro caído', life: 210, radius: 0.36, speed: 3.2, reach: 2.8, arc: 0.24, from: 0.62, to: 0.74, end: 1.2, damage: 19, rest: 1.05, lunge: 1.5, grit: 5 },
   bruto: { ...MAN, name: 'Bruto caído', tall: 2.5, life: 900, radius: 0.55, speed: 2.6, reach: 2.5, arc: 0.6, from: 0.92, to: 1.04, end: 1.8, damage: 32, rest: 1.4, tough: true, lunge: 0.7, grit: 99 },
   lobo: { ...WOLF, name: 'Lobo do Bosque', life: 120, radius: 0.36, speed: 5.4, reach: 1.25, from: 0.46, to: 0.6, end: 1, damage: 11, rest: 1.1, grit: 3 },
@@ -146,7 +146,7 @@ export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
     // Dois nos ombros, dois nos quadris, um no peito e um na raiz da cauda.
     gems: { at: [[0.9, 4.8, 0.9], [-0.9, 4.8, 0.9], [0.8, 3.4, -1.1], [-0.8, 3.4, -1.1], [0, 3.2, 2.3], [0, 3.3, -2.4]], life: 0.075, shell: 0.12, daze: 1.1, open: 5 },
   },
-  druida: { ...DRUID, name: 'Druida do coro', life: 330, damage: 12, more: [{ ...ROOTS, damage: 17 }, CHANT] },
+  druida: { ...DRUID, name: 'Druida da mata', life: 330, damage: 12, more: [{ ...ROOTS, damage: 17 }, CHANT] },
   // Os da água funda. O atlante bate pouco e atrasa muito; o mareante fica longe, e enquanto ele está de pé nada volta na hora.
   atlante: { clan: 'atlante', name: 'Atlante', touch: 'mare', tall: 2.25, chest: 1.2, tough: false, life: 330, radius: 0.38, speed: 3.9, reach: 2.8, arc: 0.3, from: 0.62, to: 0.74, end: 1.2, damage: 15, rest: 0.95, lunge: 1.7, grit: 5 },
   mareante: { ...DRUID, clan: 'atlante', name: 'Mareante', touch: 'mare', tall: 2.45, life: 420, damage: 12, speed: 3, more: [{ ...ROOTS, radius: 1.7, damage: 18 }] },
@@ -158,7 +158,7 @@ export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
     { ...ROOTS, from: 1.2, to: 1.27, end: 1.8, radius: 2, near: 4, far: 18, damage: 30 },
   ] },
   leviata: { ...LEVIATHAN, name: 'Leviatã da nascente', touch: 'mare', chief: 'a água aprendeu a ter fome', life: 19500, damage: 46, more: LEVIATHAN_MORE },
-  arvore: { ...TREE, name: 'Árvore desperta', life: 1500, damage: 32, more: [{ ...STOMP, damage: 42 }] },
+  arvore: { ...TREE, name: 'Árvore que anda', life: 1500, damage: 32, more: [{ ...STOMP, damage: 42 }] },
   andarilho: { ...STRIDER, name: 'Andarilho de casca', tall: 4.3, chest: 2.4, radius: 0.72, speed: 3.6, life: 1900, damage: 34, more: [{ ...TREAD, damage: 44 }, { ...MARCH, damage: 46 }] },
   anciao: { ...STRIDER, name: 'Ancião da mata', tall: 5.6, chest: 3, radius: 1, speed: 2.6, reach: 5, rest: 1.15, life: 4200, damage: 42, more: [{ ...TREAD, radius: 4.1, ahead: 1.9, far: 5.4, damage: 56 }] },
 };

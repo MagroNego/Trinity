@@ -31,14 +31,14 @@ export const REGIONS = ['bosque', 'vila', 'passo', 'refugio'] as const satisfies
 export const isRegion = (id: string): id is Region => (REGIONS as readonly string[]).includes(id);
 /** Os capítulos, na ordem da história. */
 export const REALMS: readonly { id: Chapter; numeral: string; name: string; line: string }[] = [
-  { id: 'bosque', numeral: 'I', name: 'Bosque das Folhas', line: 'O outono não acabou aqui. Alguém o prendeu.' },
-  { id: 'vila', numeral: 'II', name: 'Vila da Chuva', line: 'As janelas estão acesas. Ninguém abre a porta.' },
-  { id: 'passo', numeral: 'III', name: 'Passo da Nevasca', line: 'O gelo do lago guarda o reflexo de quem passou.' },
-  { id: 'lua', numeral: 'IV', name: 'Arena da Lua', line: 'Ela desce quando a última tocha tremer.' },
+  { id: 'bosque', numeral: 'I', name: 'Bosque das Folhas', line: 'Uma família segurava o outono aqui.' },
+  { id: 'vila', numeral: 'II', name: 'Vila da Chuva', line: 'Uma mulher segurou a chuva no céu por quarenta anos.' },
+  { id: 'passo', numeral: 'III', name: 'Passo da Nevasca', line: 'Para atravessar a serra, se pagava com calor.' },
+  { id: 'lua', numeral: 'IV', name: 'Arena da Lua', line: 'Alguém espera por você no alto da escada.' },
 ];
 
 /** Onde ninguém luta: as lojas, a igreja e a porta da torre. */
-export const HAVEN = { id: 'refugio', name: 'Refúgio da Vigília', line: 'Aqui o sino ainda toca por quem volta.' } as const;
+export const HAVEN = { id: 'refugio', name: 'Refúgio da Vigília', line: 'Aqui mora quem largou a lanterna.' } as const;
 /** O que vem escrito no cartão de entrada de um lugar. */
 /** O nome vem de fora (endereço da página, linha de comando): só passa se o lugar existir. */
 export const isRealm = (id: string): id is RealmId => id === 'refugio' || REALMS.some((r) => r.id === id) || FLOORS.some((f) => f.id === id);
