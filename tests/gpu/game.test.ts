@@ -427,7 +427,7 @@ describe('o que se lê', () => {
 
 describe('o refúgio', () => {
   it('Firmina vende poções, e a bolsa as mostra e diz que cabem dois anéis', async () => {
-    const { page, errors } = await visit('index.html?capitulo=refugio', true, { coins: 70, level: 3 });
+    const { page, errors } = await visit('index.html?capitulo=refugio', true, { coins: 70, level: 3, heard: ['cena:firmina'], diary: { open: ['outono', 'galhada', 'espantalho'], done: ['sino'], tally: {}, follow: null } });
     const screen = () => page.evaluate("document.querySelector('.tela:not(#hud):not(.sai)')?.classList[1] ?? null"), game = (what: string) => page.evaluate(`import('/src/game/main.ts').then(({ game }) => { const f = game.fight; return ${what}; })`);
     await play(page, 6);
     expect(await game('[f.place.id, f.stage]')).toEqual(['bosque', 'refugio']);
@@ -436,6 +436,10 @@ describe('o refúgio', () => {
     await play(page, 0.3);
     expect(await game('f.near')).toBe('firmina');
     await page.keyboard.press('KeyT');
+    // Sem novidade, é direto ao balcão: a primeira resposta é a loja.
+    await play(page, 1.8);
+    expect(await page.locator('.conversa .respostas button span').allTextContents()).toEqual(['Ver poções, comidas e frascos', 'Conversar', 'Até logo']);
+    await page.keyboard.press('Enter');
     await play(page, 1);
     expect(await screen()).toBe('loja');
     // Os dois pedidos dela vêm no alto; o que se vende, embaixo.
@@ -477,8 +481,41 @@ describe('o refúgio', () => {
     expect(errors).toEqual([]);
     await page.close();
   }, 90_000);
+  it('a conversa: ele se põe ao lado, a frase se completa antes de passar, a pergunta espera resposta, e cortar leva ao balcão', async () => {
+    const { page, errors } = await visit('index.html?capitulo=refugio', true, { coins: 70, level: 3, diary: { open: ['outono'], done: ['sino'], tally: {}, follow: null } });
+    const game = (what: string) => page.evaluate(`import('/src/game/main.ts').then(({ game }) => { const f = game.fight; return ${what}; })`), saved = (what: string) => page.evaluate(`JSON.parse(localStorage.getItem('trinity.jornada.1')).${what}`);
+    const said = () => page.evaluate("[...document.querySelectorAll('.conversa .quem, .conversa .dito')].map((e) => e.textContent)"), shown = () => page.evaluate("document.querySelector('.conversa .dito').firstChild.textContent.length"), answers = () => page.locator('.conversa .respostas button span').allTextContents(), key = async (k: string, t = 0.12) => { await page.keyboard.press(k); await play(page, t); };
+    await play(page, 1);
+    await game("(() => { const n = f.place.folk.find((k) => k.id === 'firmina'), a = f.place.arena, d = Math.hypot(a.x - n.x, a.z - n.z); Object.assign(f.hero, { x: n.x + ((a.x - n.x) / d) * 1.4, z: n.z + ((a.z - n.z) / d) * 1.4, act: null }); })()");
+    await key('KeyT', 1.8);
+    expect(await game("(() => { const n = f.place.folk.find((k) => k.id === 'firmina'); return Math.hypot(n.x - f.hero.x, n.z - f.hero.z) > 1; })()")).toBe(true);
+    for (const [who, line] of [['Firmina', 'Ah, não. De novo?'], ['', 'A gente se conhece?'], ['Firmina', 'Você, não. Ela. Eu carreguei essa aí onze meses.'], ['Lua', 'Dez.'], ['Firmina', 'Onze, e quem carregava era eu. Você comeu?']]) {
+      expect(await said()).toEqual([who, line]);
+      if ((await shown() as number) < line!.length) { await key('Enter'); expect(await said()).toEqual([who, line]); }
+      if (who !== 'Firmina' || !line!.endsWith('comeu?')) await key('Enter');
+    }
+    expect(await answers()).toEqual(['Comi.', 'Não.']);
+    await play(page, 0.4);
+    await key('ArrowDown'); await key('Enter');
+    expect(await said()).toEqual(['', 'Não.']);
+    // Ela tem dois pedidos, e faz um por conversa.
+    for (const [n, asks] of [[1, 'galhada'], [2, 'espantalho']] as const) {
+      await key('Escape', 0.5);
+      expect(await answers()).toEqual(['Ver poções, comidas e frascos', 'Conversar', 'Até logo']);
+      await key('ArrowDown'); await key('Enter');
+      expect(await saved('diary.open')).toHaveLength(n);
+      await key('Escape', 0.5);
+      expect(await saved('diary.open')).toContain(asks);
+      if (n === 1) { await key('ArrowDown', 0.4); await key('Enter'); }
+      else break;
+    }
+    await key('Escape', 0.4);
+    expect(await page.evaluate("document.querySelector('.conversa').classList.contains('on')")).toBe(false);
+    expect(errors).toEqual([]);
+    await page.close();
+  }, 90_000);
   it('um pedido vai da conversa à entrega: entra no diário, conta na caçada, e ensina a peça nova', async () => {
-    const { page, errors } = await visit('index.html?capitulo=bosque', true, { level: 5, coins: 9000, bag: { brasa: 2, galhada: 30 }, heard: ['bosque', 'mapa'], diary: { open: ['outono', 'clareira'], done: ['sino', 'galhada'], tally: { clareira: 10 }, follow: null } });
+    const { page, errors } = await visit('index.html?capitulo=bosque', true, { level: 5, coins: 9000, bag: { brasa: 2, galhada: 30 }, heard: ['bosque', 'mapa'], diary: { open: ['outono', 'clareira', 'brasa'], done: ['sino', 'galhada'], tally: { clareira: 10 }, follow: null } });
     const game = (what: string) => page.evaluate(`import('/src/game/main.ts').then(({ game, screens }) => { const f = game.fight, j = () => JSON.parse(localStorage.getItem('trinity.jornada.1')); return ${what}; })`), note = () => page.locator('#hud .aviso').textContent();
     await play(page, 0.5);
     // Dois caídos da Clareira fecham a conta; quem cai em outro lugar não conta.

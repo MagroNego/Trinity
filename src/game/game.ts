@@ -43,7 +43,7 @@ import { AIR, aloft, blowOf, type Boss, BOSS, calm, DASH, Fight, type Foe, type 
 /** Zoom de cada parte. No caminho vê-se o personagem; na arena, quem vem; com ela, ela inteira. */
 /** A câmera da subida: em que ângulo, a partir do meio da tela, ela vira; quanto e em quantos segundos; e o zoom no caminho e na porta. */
 const LEDGE = { corner: 1.1, turn: 2, time: 0.75, zoom: 88, door: 108 } as const;
-const SHOTS = { caminho: 172, arena: 146, chefe: 112, solto: 98, alto: 122, conversa: 236, lanterna: 450, bolsa: 346 } as const;
+const SHOTS = { caminho: 172, arena: 146, chefe: 112, solto: 98, alto: 122, conversa: 236, cena: 208, lanterna: 450, bolsa: 346 } as const;
 /** O que o quadro de um chefe guarda livre, em pixels na altura 1080: a barra de vida em cima, um respiro embaixo. */
 const ROOM = { top: 132, foot: 64 } as const;
 /** Em quantos degraus o quadro se abre quando os dois se afastam. São poucos: a cada mudança de zoom a grade inteira se refaz. */
@@ -94,7 +94,7 @@ export interface Game {
   /** Enquadra o herói numa fração da tela: 0,5 e 0,5 é o meio. O passeio da câmera até lá leva uns décimos. */
   frame(x: number, y: number, zoom: number, dt: number): void;
   /** Conversa: a câmera chega perto de alguém e o deixa à direita, para a lista caber ao lado. */
-  approach(who: { x: number; z: number }, dt: number): void;
+  approach(who: { x: number; z: number }, dt: number, talking?: boolean): void;
   /** Onde o herói, ou outro ponto do chão, está na tela, de 0 a 1 a partir do alto, à esquerda. */
   spot(who?: { x: number; z: number }, up?: number): readonly [x: number, y: number];
   /** Mostra um item girando num ponto da tela, com `size` metros de raio; `null` o guarda. Só num menu: quem o anima é `idle`. */
@@ -1009,12 +1009,15 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       camera.target.copy(settled.lerp(goal, k));
       fitLetters(engine, graphics, near.want);
     },
-    approach(who, dt) {
+    approach(who, dt, talking = false) {
       const { camera } = engine, k = 1 - Math.exp(-4.5 * dt);
       // O herói e quem fala com ele cabem os dois; ao sair, `follow` abre o quadro a partir daqui.
-      Object.assign(from, { now: from.now + (SHOTS.conversa - from.now) * k, zoomTo: NaN });
+      const h = fight.hero, floor = fight.place.land?.floor?.(who.x, who.z) ?? 0;
+      Object.assign(from, { now: from.now + ((talking ? SHOTS.cena : SHOTS.conversa) - from.now) * k, zoomTo: NaN });
       camera.pixelsPerUnit = Math.round(from.now * (height / 1080));
-      goal.set((who.x * 2 + fight.hero.x) / 3, 1.05, (who.z * 2 + fight.hero.z) / 3).sub(camera.groundDirection(1, 0, side).multiplyScalar((0.27 * engine.renderer.domElement.width) / camera.pixelsPerUnit));
+      // Numa cena os dois ficam no meio e um pouco para cima, porque a fala ocupa o pé da tela. Na loja, à direita da lista.
+      if (talking) goal.set((who.x + h.x) / 2, floor + 0.35, (who.z + h.z) / 2);
+      else goal.set((who.x * 2 + h.x) / 3, floor + 1.05, (who.z * 2 + h.z) / 3).sub(camera.groundDirection(1, 0, side).multiplyScalar((0.27 * engine.renderer.domElement.width) / camera.pixelsPerUnit));
       camera.target.copy(settled.lerp(goal, k));
       fitLetters(engine, graphics, near.want);
     },

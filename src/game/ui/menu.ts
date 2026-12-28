@@ -208,7 +208,8 @@ export class Menu {
   get now(): ScreenName | null { return this.stack.at(-1) ?? null; }
   open(name: ScreenName): void { this.stack.length = 0; this.remembered.clear(); this.push(name); }
   /** Abre a conversa com alguém da praça: a loja, a igreja ou a escada da torre. */
-  talk(id: NeighborId): void { this.who = id; const [asks] = this.host.meet(id); this.fresh = asks ? asks.ask : null; this.visits.set(id, (this.visits.get(id) ?? -1) + 1); this.open(FOLK[id].sells ? 'loja' : id === 'celeste' ? 'igreja' : 'torre'); }
+  /** O que pedem já foi dito na conversa: aqui é só o balcão. */
+  talk(id: NeighborId): void { this.who = id; this.fresh = null; this.visits.set(id, (this.visits.get(id) ?? -1) + 1); this.open(FOLK[id].sells ? 'loja' : id === 'celeste' ? 'igreja' : 'torre'); }
   /** O que a pessoa acabou de pedir, se é a primeira vez que se ouve. */
   private fresh: string | null = null;
   close(): void { this.stack.length = 0; this.leaveScreen(); this.rows = []; this.nodes = []; }

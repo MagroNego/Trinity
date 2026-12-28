@@ -112,7 +112,7 @@ const flaskRow = (desk: Desk): Row => bulkRow(desk, { name: 'Frascos de luar', a
 /** Uma poção ou comida à venda. */
 const goodRow = (desk: Desk, id: Good): Row => bulkRow(desk, { name: PANTRY[id].name, art: id, price: PANTRY[id].price, steps: [1, 5, 10], have: () => desk.journey.pantry[id], most: LARDER.most, buy: (n) => buyGood(desk.journey, id, n), about: PANTRY[id].about });
 /** O que uma página paga, por extenso. */
-const wages = ({ pay: { coins: c, sparks: s, goods = [], opens = [] } }: Page): string => list([...(c ? [`${c} moedas`] : []), ...(s ? [`${s} centelhas`] : []), ...goods.map(([g, n]) => `${n} ${(n > 1 ? PANTRY[g].many : PANTRY[g].name).toLowerCase()}`), ...opens.map((id) => `a peça ${itemOf(id).name}`)]);
+export const wages = ({ pay: { coins: c, sparks: s, goods = [], opens = [] } }: Page): string => list([...(c ? [`${c} moedas`] : []), ...(s ? [`${s} centelhas`] : []), ...goods.map(([g, n]) => `${n} ${(n > 1 ? PANTRY[g].many : PANTRY[g].name).toLowerCase()}`), ...opens.map((id) => `a peça ${itemOf(id).name}`)]);
 /** Quanto falta, curto: "5 de 8". */
 const count = (j: Journey, p: Page): string => { const [have, need] = progress(j, p); return need > 1 ? `${have} de ${need}` : have ? 'feito' : 'aberta'; };
 /** O que alguém pediu, no alto da lista dele: quanto falta, e a entrega quando está pronto. `onClose` avisa o que se ganhou. */

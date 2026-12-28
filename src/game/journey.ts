@@ -441,7 +441,7 @@ export function restoreJourney(text: string | null): Journey {
     const words = (v: unknown, most: number): string[] => (Array.isArray(v) ? [...new Set(v.filter((c): c is string => typeof c === 'string' && c.length < 40))].slice(0, most) : []);
     j.chests = words(old.chests, 64);
     j.gifts = words(old.gifts, 3);
-    j.heard = words(old.heard, 400);
+    j.heard = words(old.heard, 1200);
     j.seen = words(old.seen, 4000);
     j.found = words(old.found, 200);
     j.goal = typeof old.goal === 'string' ? old.goal : null;
