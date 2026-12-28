@@ -49,13 +49,17 @@ export function leviathan(): Beast {
   head.add(ember);
 
   const now: Pose = { ...REST, ...UNDER }, goal: Pose = { ...REST };
-  let yaw = 0, clock = Math.random() * 9, round = Math.random() * 6;
+  /** `veer` é quanto o rumo do nado está virado em relação ao dele, sempre pelo lado curto: a volta que ele dá na bacia não se acumula. */
+  let yaw = 0, clock = Math.random() * 9, round = Math.random() * 6, veer = 0;
+  const near = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
   const place = () => {
     const wave = Math.sin(clock * 1.3), swim = now.swim;
-    root.rotation.y = yaw * (1 - swim);
-    // Lá embaixo ele nada em roda, e só a vela aparece.
-    drift.position.set(Math.sin(round) * 2.7 * swim, 0, Math.cos(round) * 2.7 * swim);
-    drift.rotation.y = (round + Math.PI / 2) * swim;
+    root.rotation.y = yaw;
+    // Lá embaixo ele nada em roda, e só a vela aparece. No meio da subida o lado não troca: segue o que já vinha.
+    const off = round + Math.PI / 2 - yaw;
+    veer = swim > 0.98 || swim < 0.02 ? near(off) : veer + near(off - veer);
+    drift.position.set(Math.sin(round - yaw) * 2.7 * swim, 0, Math.cos(round - yaw) * 2.7 * swim);
+    drift.rotation.y = veer * swim;
     trunk.position.set(0, now.y + 0.07 * wave * (1 - 0.6 * swim), now.z + at.get('trunk')!.z * swim);
     trunk.rotation.set(now.trunk + 0.025 * wave, now.yaw * 0.25, now.roll, 'YXZ');
     chest.rotation.set(now.chest + 0.02 * Math.sin(clock * 1.3 - 0.5), now.yaw * 0.35 - 0.1 * swim * Math.sin(clock * 1.8), 0, 'YXZ');
