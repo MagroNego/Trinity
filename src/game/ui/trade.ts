@@ -1,4 +1,5 @@
 /** As linhas das telas de compra, venda, equipamento, igreja e torre: o que cada uma diz e o que faz. Só contas e texto, sem página. */
+import { sources } from '../bounty';
 import { FLASK, type Move, MOVES } from '../skills';
 import { FOLK, type NeighborId } from '../folk';
 import { leaves } from './notebook';
@@ -210,7 +211,7 @@ export function pantryRows({ journey: j, done, deny }: Desk, use: (id: Good) => 
 export function lootRows({ journey: j }: Desk): Row[] {
   return LOOTS.map((l): Row => ({
     name: LOOT[l].name, item: () => l, off: () => !j.bag[l], value: () => (j.bag[l] ? String(j.bag[l]) : 'nenhum'),
-    about: () => { const w = wanted(j, l); return `${RANK_NAMES[LOOT[l].rank]}. ${LOOT[l].about}\n${awaited(j, l)}${w.length ? `Serve para fazer ${list(w)}.` : 'Nenhum artesão pede mais isto.'}`; },
+    about: () => { const w = wanted(j, l); const from = sources(l); return `${RANK_NAMES[LOOT[l].rank]}. ${LOOT[l].about}\n${from.length ? `Cai em: ${list(from.slice(0, 3))}.\n` : ''}${awaited(j, l)}${w.length ? `Serve para fazer ${list(w)}.` : 'Nenhum artesão pede mais isto.'}`; },
   }));
 }
 /** Quantos espaços há para o que está guardado: cabe tudo o que se pode ter. */

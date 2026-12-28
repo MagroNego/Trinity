@@ -1,4 +1,5 @@
 /** Junta as regras (`rules.ts`) com a cena: a cada passo, lê o estado da luta e põe corpos, golpes, efeitos e câmera no lugar. */
+import type { Figure } from './mapstage';
 import { Waders } from './waders';
 import { type AnimationClip, MathUtils, type Mesh, type Object3D, PointLight, Quaternion, type SkinnedMesh, Vector3 } from 'three';
 import type { AsciiEngine } from '../engine';
@@ -102,6 +103,8 @@ export interface Game {
   /** Onde ficam na tela o pescoço, o peito, as duas mãos, a lâmina e o cabo dele: os lugares do equipamento. */
   body(): readonly (readonly [x: number, y: number])[];
   /** Onde a chama da lanterna está na tela, de 0 a 1. */
+  /** Um corpo de cada tipo, só para mostrar: parado, fora das regras. Quem pede o põe na cena. */
+  figure(kind: FoeKind, heading: number): Figure;
   flame(): readonly [x: number, y: number];
   /** O lugar do mundo sob um ponto da tela, em metros a partir do herói. É a mira do mouse. */
   under(x: number, y: number): { x: number; z: number };
@@ -125,6 +128,8 @@ const COMET = 5;
 const UPWARD = new Vector3(0, 1, 0), TURNED = new Quaternion(), TILTED = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.12);
 /** Altura, em metros, em que a mira do mouse encontra o mundo. */
 const AIM = 0.9;
+/** Um bicho que só está ali, para `figure`. */
+const FIGURE = { state: 'vigia', t: 0, x: 0, z: 0, side: 1, down: 0 } as const;
 /** O segundo da queda em que ele já está no chão, e quanto leva para se levantar. */
 const DOWN = { lie: 1.5, rise: 0.42 } as const;
 /** Quanto a lâmina acesa cresce. */
@@ -1028,6 +1033,18 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       const seen = () => { at.project(engine.camera.object); return [(at.x + 1) / 2, (1 - at.y) / 2] as const; }, { object, crown, heel } = hero.weapon;
       const bone = (name: string) => { hero.root.getObjectByName(name)!.getWorldPosition(at); return seen(); };
       return [bone('DEF-neck'), bone('DEF-spine003'), bone('DEF-handL'), bone('DEF-handR'), (object.localToWorld(at.copy(crown)), seen()), (object.localToWorld(at.copy(heel).multiplyScalar(-0.35)), seen())];
+    },
+    figure(kind, heading) {
+      const beast = beastOf(kind);
+      if (beast) {
+        const still = { ...FIGURE, heading }, ahead = { x: Math.sin(heading) * 9, z: Math.cos(heading) * 9 };
+        beast.reset(still);
+        return { root: beast.root, idle(dt) { still.t += dt; beast.update(still, dt, ahead); } };
+      }
+      const actor = makers[kind as keyof typeof makers](), puppet = new Puppet(model, actor.root, [], actor.moves.carry);
+      puppet.animator.footLock = false;
+      actor.root.rotation.y = heading;
+      return { root: actor.root, idle(dt) { puppet.blend(dt); puppet.animator.update(dt); } };
     },
     flame() { at.copy(lantern.heart).project(engine.camera.object); return [(at.x + 1) / 2, (1 - at.y) / 2]; },
     spot(who = hero.root.position, up = 1.1) { at.set(who.x, up + (who === hero.root.position ? demo.ground.y : effects.floor(who.x, who.z)), who.z).project(engine.camera.object); return [(at.x + 1) / 2, (1 - at.y) / 2]; },

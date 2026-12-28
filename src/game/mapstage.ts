@@ -1,10 +1,12 @@
 /** A maquete do mapa em cena: a terra em miniatura, longe de tudo, com o céu e a câmera dela. */
-import { Vector3 } from 'three';
+import { type Object3D, Vector3 } from 'three';
 import type { AsciiEngine } from '../engine';
 import { GlyphAtlas } from '../engine/atlas/glyph-atlas';
-import { type Diorama, diorama } from '../models/diorama';
+import { type Diorama, diorama, PIECE } from '../models/diorama';
 import { bosqueLand } from '../world/bosque';
-import type { Land } from '../world/land';
+import type { FoeKind, Land } from '../world/land';
+import { FACES } from './bounty';
+import { FOES } from './foes';
 import { FINEST } from './graphics';
 import { type Air, byName, FACING } from './realms/common';
 import type { Worlds } from './realms';
@@ -18,10 +20,15 @@ const AIR: Air = {
   grade: { saturation: 1.02, contrast: 1.06, light: [1.02, 1, 0.98], shadow: [0.004, 0.008, 0.035] }, shafts: 0, halos: 0.4, lamp: 0,
 };
 
+/** Um corpo só para olhar: parado, respirando, virado para `heading`. */
+export interface Figure { readonly root: Object3D; idle(dt: number): void }
+
 export class MapStage {
+  private readonly pieces: Figure[] = [];
+  private clock = 0;
   private model: Diorama | null = null;
   private readonly at = new Vector3();
-  constructor(private readonly engine: AsciiEngine, private readonly worlds: Pick<Worlds, 'lend'>, readonly land: Land = bosqueLand) {}
+  constructor(private readonly engine: AsciiEngine, private readonly worlds: Pick<Worlds, 'lend'>, private readonly figure: (kind: FoeKind, heading: number) => Figure, readonly land: Land = bosqueLand) {}
   /** Monta a maquete, se ainda não existe. Leva meio segundo: quem chama escolhe uma hora em que ninguém vê. */
   prepare(): Diorama {
     if (this.model) return this.model;
@@ -35,6 +42,19 @@ export class MapStage {
     for (const g of places) g.removeFromParent();
     this.engine.add(d.object, { layer: (m) => (/^chao:/.test(m.name) ? 'scenery' : 'detail'), material: byName, castShadow: (m) => !/^chao:agua/.test(m.name) });
     for (const g of places) d.object.add(this.engine.add(g, { layer: 'detail', material: byName }));
+    // De três quartos: é de lado que se conhece um bicho.
+    for (const [id, kind] of Object.entries(FACES)) {
+      const base = d.marks.get(id);
+      if (!base) continue;
+      const f = this.figure(kind, 0.85), size = PIECE.tall / Math.max(FOES[kind].tall, 2.7);
+      this.engine.add(f.root, { layer: 'character', material: byName });
+      f.root.position.set(0, PIECE.high, 0);
+      f.root.scale.multiplyScalar(size);
+      base.add(f.root);
+      // Um pouco acesa: a peça tem de saltar da mesa.
+      this.engine.look(f.root, { color: '#fff0d8', flash: 0.16 });
+      this.pieces.push(f);
+    }
     return d;
   }
   /** `known` diz que lugares aparecem. */
@@ -57,7 +77,12 @@ export class MapStage {
     if (now) this.engine.look(now, { color: '#dce8ff', flash: 0.2 + 0.16 * beat });
     this.lit = id;
   }
-  update(time: number, lit: (id: string) => boolean): void { this.model?.update(time, lit); }
+  update(time: number, lit: (id: string) => boolean): void {
+    this.model?.update(time, lit);
+    const dt = Math.min(0.05, Math.max(0, time - this.clock));
+    this.clock = time;
+    for (const p of this.pieces) p.idle(dt);
+  }
 
   /** Aponta a câmera para um ponto da terra, a `scale` pixels por unidade; `x` e `y` dizem em que fração da tela ele fica. */
   aim(point: { x: number; z: number }, scale: number, x = 0.5, y = 0.5): void {

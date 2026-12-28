@@ -2,6 +2,14 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.10.5
+- **Mapa:** cada lugar de caça tem a miniatura do bicho dali e o nível recomendado, na cor de quem está cedo, na hora ou já passou dele. **V** mostra o que cai ali, com a chance de cada coisa, também nas masmorras, na torre e na Escadaria da Lua. Na bolsa, cada despojo diz onde cai. Os nomes não se cobrem mais.
+- **Caça:** os grupos voltam em menos da metade do tempo, e quase todos têm mais bichos. O dragão, o leviatã e o Pomareiro voltam em cinco minutos.
+- **Ilhas do Pomar:** a mira, o dano escrito e as barras de vida acompanham a altura da ilha: no terraço de cima a mira errava 31 graus. Quem é erguido no ar não cai mais para fora da tela. As pedras que andam encostam nas ilhas, e se sobe nelas andando, sem ficar marcando passo.
+- **Dragão, gigantes e outros grandes:** não saem mais do chão, e depois da guarda quebrada firmam os pés e respondem. Antes, erguer o dragão recomeçava o tempo em que ele ficava aberto, e ele não se mexia mais.
+- **Uma tela por vez:** abrir o diário, a bolsa ou a lanterna com o mapa aberto troca de tela, em vez de travar o jogo.
+- Na Cisterna, quem mora embaixo não aparece mais através da pedra.
+
 ## 0.10.4
 - Em tela rápida, os dois quadros que se revezam pesam quase o mesmo: num sai a cena, no outro as sombras e as letras dela. Antes um levava quase tudo, e era ele que atrasava. A imagem é idêntica, pixel a pixel.
 - O painel da luta custa bem menos ao processador e, em tela rápida, é pintado em quatro quadros em vez de um.

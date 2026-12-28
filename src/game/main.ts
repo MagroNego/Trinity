@@ -117,7 +117,7 @@ async function start(): Promise<Game> {
   /** O que acontece daqui a pouco, no relógio do jogo. */
   let later: { t: number; run: () => void }[] = [];
   const after = (t: number, run: () => void) => { later.push({ t, run }); };
-  const stage = new MapStage(engine, game.worlds), guide = new Guide(engine);
+  const stage = new MapStage(engine, game.worlds, (kind, heading) => game.figure(kind, heading)), guide = new Guide(engine);
   /** Ele vai sozinho pela rota do mapa, até chegar, até alguém mandar nele ou até aparecer um inimigo. */
   let walking = false;
   const busy = () => fight.fighting || (!!fight.boss && fight.boss.state !== 'vencida') || fight.stage === 'onda' || fight.stage === 'pausa' || fight.stage === 'derrota';
@@ -138,6 +138,7 @@ async function start(): Promise<Game> {
       const at = m.kind === 'torre' ? arrival('refugio') : { x: m.x, z: m.z + 1.2, heading: Math.PI / 4 }, there = regionAt(at.x, at.z);
       void cinema.cross(LOOKS[there], () => { tally = freshTally(); enter('bosque', at); after(0.5, () => { game.effects.ring('lua', fight.hero.x, fight.hero.z, 2.4, 0.6); game.effects.burst('luar', fight.hero.x, 0.2, fight.hero.z); }); });
     },
+    level: () => journey.level,
     walk() {
       if (fight.place.land !== bosqueLand) return 'só dá para ir andando na terra aberta';
       if (busy()) return 'acabe a luta primeiro';

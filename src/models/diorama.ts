@@ -11,7 +11,7 @@ import { camp } from './camp';
 import { bareTree, brokenBridge, cisternHouse, mineMouth, skyRope, windmill } from './countryside';
 import { babel } from './haven';
 import { rocks } from './nature';
-import { banner, pillar } from './tower';
+import { pillar } from './tower';
 
 /** Um metro da terra, em unidades da maquete. A terra inteira cabe na tela com a mesma escala de letras do jogo. */
 export const TINY = 0.06;
@@ -45,6 +45,8 @@ export interface Diorama {
   update(time: number, lit: (id: string) => boolean): void;
 }
 
+/** A base da peça de um lugar de caça, na escala de antes de encolher: meia largura e altura; e a altura da peça, sem a base. */
+export const PIECE = { wide: 2.3, high: 0.42, tall: 5.4 } as const;
 export function diorama(land: Land): Diorama {
   const { bounds: b, origin } = land.def, object = new Group(), marks = new Map<string, Group>(), at = (u: number, v: number) => { const p = land.at(u, v); return [(p.x - origin.x) * TINY, (p.z - origin.z) * TINY] as const; };
   const rainy = land.def.streams.find((s) => s.id === 'riacho-vila')?.bed;
@@ -139,7 +141,8 @@ export function diorama(land: Land): Diorama {
       }
     },
     pouso(k) { const c = camp(3); c.light.intensity = 0; c.object.remove(c.light); c.object.traverse((o) => { if ('isLight' in o) o.visible = false; }); stand(k, 0.34, c.object); fires.push({ id: k.id, burn: (t, lit) => { c.burn(t, lit); c.light.visible = false; } }); },
-    ronda(k) { stand(k, 0.2, move(banner(1.2, 3.4), -1.6, 0, 0.12), move(banner(1.2, 3.4), 1.6, 0.2, -0.12), ...[0, 1, 2, 3, 4].map((i) => move(rocks(i + 3, 0.5, 1), Math.sin(i * 1.26) * 2.6, Math.cos(i * 1.26) * 2.6))); },
+    // Uma base redonda, como a de uma peça de tabuleiro: quem monta o mapa põe em cima dela o bicho dali.
+    ronda(k) { stand(k, 0.2, new Mesh(bare(new CylinderGeometry(PIECE.wide, PIECE.wide + 0.22, PIECE.high, 28)).translate(0, PIECE.high / 2, 0), plain('muro-claro')), new Mesh(bare(new CylinderGeometry(PIECE.wide - 0.3, PIECE.wide - 0.3, 0.06, 28)).translate(0, PIECE.high + 0.02, 0), plain('terra'))); },
     arvore(k) { stand(k, 0.2, bareTree()); },
     dom(k) { stand(k, 0.24, new Mesh(bare(new ConeGeometry(0.7, 2.6, 5)).translate(0, 1.6, 0), plain('passagem-luz'))); },
     saida(k) {
