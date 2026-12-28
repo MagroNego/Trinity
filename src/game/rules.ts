@@ -31,7 +31,7 @@ export const HERO = { radius: 0.36, life: 100, speed: 5.1, gain: 28, turn: 15, m
  * preciso esperar `rest`. Quem esquiva uma por vez, no tempo dos golpes, nunca chega nela. Tempos contados do começo de cada uma.
  */
 /** Quanto se anda com a água na canela. */
-export const WADE = 0.6;
+export const WADE = 0.74;
 export const DASH = { time: 0.23, distance: 3.9, safe: 0.2, links: 3, link: 0.27, /** Parou antes da última: passado isto, as três voltam. */ lull: 1, /** Gastou a última. */ rest: 2 } as const;
 /**
  * A corrida Lúmen: a lua da lanterna desce para as pernas, e ele atravessa a terra a `speed` metros por segundo. Não começa no meio de uma luta; quem já

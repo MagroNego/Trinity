@@ -13,7 +13,7 @@ export const RIVER_MATERIALS: Record<string, AsciiMaterialDef> = {
   // A do lago: verde-água, como os fios da queda, com o céu por cima e uma onda pequena.
   lago: { glyphs: '.~=', color: '#1f5c62', core: '#a8efe2', ink: [0.34, 0.8], fill: 0.9, gamma: 1.9, variety: 0, contour: 0, water: { waves: 0.42, mirror: 0.2, current: '#8fe6d6', speed: 0.8 } },
   // A dos riachos: clara, com o fundo de pedras à vista, o reflexo da margem por cima e poucos glifos passando.
-  riacho: { glyphs: ' .,~=', color: '#0a4a54', core: '#e4fbf5', ink: [0.3, 0.9], fill: 0.92, gamma: 2, variety: 0, contour: 0, mirror: 0.8, water: { waves: 0.5, mirror: 0.8, current: '#a9e6d8', speed: 0.8, clear: { stone: '#6f8a84', sand: '#4a4630' } } },
+  riacho: { glyphs: ' .,:~=+oO0', color: '#0a4a54', core: '#e4fbf5', ink: [0.1, 1], fill: 0.7, gamma: 2.1, variety: 0, contour: 0, mirror: 0.93, water: { waves: 0.5, mirror: 0.9, current: '#a9e6d8', speed: 0.8, clear: { stone: '#8f9a86', sand: '#6b5f3c' } } },
   margem: { glyphs: ' .:;', color: '#4a4a58', ink: [0.02, 0.5], gamma: 2.4, fill: 0.2, shade: 1, contour: 0, crease: 0 },
   'pedra-rio': { glyphs: ".:~=+*oxs0%#", color: '#9ea3b2', ink: [0, 1.05], gamma: 1.1, variety: 1.2, fill: 0.3, shade: 1, contour: 0, crease: 0, pattern: { kind: 'cells', size: [0.24, 0.18], strength: 0.5, relief: 0.9, grain: 0.8 } },
   cascalho: { glyphs: '.:~=+*oxs', color: '#8d92a6', ink: [0.02, 0.95], gamma: 1.3, variety: 1.4, fill: 0.1, shade: 1, contour: 0, crease: 0 },

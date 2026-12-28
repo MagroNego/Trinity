@@ -48,7 +48,8 @@ it('no bosque ninguém anda sobre o lago nem dentro do paredão, por mais que sa
     let p = { x: place.start.x, z: place.start.z };
     for (let n = 0; n < 26 / step; n++) {
       p = keepNear({ x: p.x + Math.sin((k * Math.PI) / 36) * step, z: p.z + Math.cos((k * Math.PI) / 36) * step }, 0.36, place);
-      near = Math.min(near, way.shore(p.x, p.z));
+      // Só perto do lago: mais abaixo o riacho tem um raso, e ali se entra na água.
+      if (bosqueLand.pondEdge(p.x, p.z) < 3) near = Math.min(near, way.shore(p.x, p.z));
       const { u, v } = bosqueLand.from(p.x, p.z);
       close = Math.min(close, bosqueLand.rock(u, v).away);
       expect(fall.level(p.x, p.z), `direção ${k * 5}°, em ${u.toFixed(1)}, ${v.toFixed(1)}`).toBe(0);

@@ -65,6 +65,27 @@ describe('terra aberta', () => {
       expect(left(), `${w.id}, lado ${side}, a ${off} m do meio`).toBeLessThan(0.5);
     }
   });
+  it('todo raso se atravessa de um lado ao outro, e por dentro dele se anda até onde afunda', () => {
+    for (const r of BOSQUE.shallows!) {
+      const p = land.at(...r.at), s = land.streams.near(p.x, p.z), mid = { x: p.x - s.dz * s.across, z: p.z + s.dx * s.across }, name = r.at.join(',');
+      expect(land.wading(mid.x, mid.z) && land.shallow(mid.x, mid.z) > 0.9, name).toBe(true);
+      for (const side of [1, -1]) {
+        let at: Point = { x: mid.x + s.dz * side * (s.half + 1.4), z: mid.z - s.dx * side * (s.half + 1.4) };
+        for (let i = 0; i < 90; i++) at = land.stand({ x: at.x - s.dz * side * 0.08, z: at.z + s.dx * side * 0.08 }, R);
+        expect(((at.x - mid.x) * s.dz - (at.z - mid.z) * s.dx) * -side, `${name}, para o lado ${side}`).toBeGreaterThan(s.half);
+        // Seguindo a corrente: anda alguns metros molhado, e no fim para dentro d'água, em vez de pular para a margem.
+        at = mid;
+        let wet = 0, jump = 0;
+        for (let i = 0; i < 200; i++) { const n = land.streams.near(at.x, at.z), to = land.stand({ x: at.x + n.dx * side * 0.08, z: at.z + n.dz * side * 0.08 }, R), go = Math.hypot(to.x - at.x, to.z - at.z); jump = Math.max(jump, go); at = to; if (land.wading(at.x, at.z)) wet += go; }
+        expect(wet, `${name}, por dentro`).toBeGreaterThan(r.half - 1);
+        expect(jump, `${name}, no fim`).toBeLessThan(0.3);
+        expect(land.wading(at.x, at.z), `${name}, no fim`).toBe(true);
+      }
+    }
+  });
+  it('perto das pontes quebradas não há raso: elas só se passam saltando', () => {
+    for (const b of land.bridges.filter((k) => k.gap)) for (const r of BOSQUE.shallows!) { const p = land.at(...r.at); expect(Math.hypot(p.x - b.x, p.z - b.z), `${b.id} e ${r.at.join(',')}`).toBeGreaterThan(25); }
+  });
   it('no vau se anda mais devagar', () => {
     const f = new Fight(place.start, 3, place), at = land.at(...BOSQUE.fords[0]!.at), s = land.streams.near(at.x, at.z);
     for (const c of land.camps) f.woken.add(c.id);

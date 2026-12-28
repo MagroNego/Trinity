@@ -20,6 +20,8 @@ const plain = (name: string) => Object.assign(new MeshBasicMaterial(), { name })
 const smooth = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** Malha da água e do corte da margem, e o quadrado grande do chão seco, em metros. */
 const FINE = 0.25, TILE = 1;
+/** Num raso o fundo está sempre tão perto quanto a esta distância da margem; e quanta espuma ele levanta. */
+const SHALLOW = 0.5, RIFFLE = 0.09;
 const LEAF = /folha|pinheiro/;
 /** Quantas árvores perdem as folhas quando o outono termina. */
 const BARE = 0.64;
@@ -80,9 +82,10 @@ function* carving(land: Land, i: number, j: number, foam: (x: number, z: number)
     if (id !== undefined) return id;
     ids.set(key, (id = wet.length / 3));
     wet.push(x, LEVEL, z);
-    shoal.push(Math.max(0, -land.shore(x, z)));
-    const s = land.streams.near(x, z);
-    flow.push(s.across, s.along, smooth(-0.12, 0.12, -s.edge) * (0.45 + 0.55 * smooth(-0.8, 0.1, land.pondEdge(x, z))), foam(x, z));
+    const s = land.streams.near(x, z), deep = Math.max(0, -land.shore(x, z)), raso = land.shallow(x, z);
+    shoal.push(deep + (Math.min(deep, SHALLOW) - deep) * raso);
+    // No raso a corrente quebra em cima das pedras: uns flocos brancos, e mais onde ele acaba.
+    flow.push(s.across, s.along, smooth(-0.12, 0.12, -s.edge) * (0.45 + 0.55 * smooth(-0.8, 0.1, land.pondEdge(x, z))), Math.max(foam(x, z), RIFFLE * raso * smooth(0.1, 0.5, deep)));
     return id;
   };
   const corners = [[0, 0], [0, 1], [1, 1], [1, 0]] as const;

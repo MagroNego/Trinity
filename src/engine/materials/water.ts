@@ -138,6 +138,7 @@ export const CLEAR_GLSL = /* glsl */ `
 in float vShoal;
 uniform vec3 uStone;
 uniform vec3 uSand;
+uniform float uOpen; // quanto do céu ela devolve
 uniform vec4 uRipples[${MAX_RIPPLES}]; // onde, idade e força
 uniform int uRippleCount;
 uniform vec4 uBodies[${MAX_BODIES}]; // onde, e a velocidade da água em relação ao corpo
@@ -176,19 +177,32 @@ vec4 stirred(vec2 p) {
   }
   return sum;
 }
-/** O fundo: seixos sobre areia. rgb: cor; a: o vão escuro entre as pedras. */
-vec4 riverbed(vec2 p) {
-  vec2 q = p / 0.36, i = floor(q), f = fract(q);
+/** Uma camada de pedras de lado \`size\`: x é o tom de cada uma; y, quanto dela aparece, que cai a zero no vão. */
+vec2 pebbles(vec2 p, float size, int layer) {
+  vec2 q = p / size, i = floor(q), f = fract(q);
   float first = 9.0, second = 9.0, tone = 0.0;
   for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) {
-    ivec3 c = ivec3(ivec2(i) + ivec2(a, b), 3);
+    ivec3 c = ivec3(ivec2(i) + ivec2(a, b), layer);
     vec2 to = vec2(a, b) + 0.15 + 0.7 * vec2(hash3(c), hash3(c + ivec3(0, 0, 40))) - f;
     float d = dot(to, to);
     if (d < first) { second = first; first = d; tone = hash3(c + ivec3(0, 0, 80)); } else second = min(second, d);
   }
-  float gap = sqrt(second) - sqrt(first), stony = step(0.44, valueNoise(vec3((i + 0.5) * 0.21, 6.0)) * 0.7 + 0.3 * tone);
-  vec3 stone = uStone * (0.45 + 0.75 * tone) * (0.12 + 0.88 * smoothstep(0.05, 0.24, gap)), sand = uSand * (0.75 + 0.5 * valueNoise(vec3(p * vec2(5.0, 5.0), 2.0)));
-  return vec4(mix(sand, stone, stony), 1.0);
+  return vec2(tone, smoothstep(0.06, 0.3, sqrt(second) - sqrt(first)));
+}
+/** O fundo: pedras grandes, umas claras e outras quase pretas, e areia ondulada entre os montes delas. */
+vec3 riverbed(vec2 p) {
+  vec2 rock = pebbles(p, 0.7, 3), grit = pebbles(p + 7.0, 0.27, 5);
+  float ripple = 0.5 + 0.5 * sin((p.x + p.y) * 7.0 + 5.0 * valueNoise(vec3(p * 1.1, 2.0))), heap = smoothstep(0.34, 0.5, valueNoise(vec3(p * 0.5, 6.0)) * 0.6 + 0.4 * rock.x);
+  // O olho lê o fundo pelo contraste: umas pedras claras, outras quase pretas, e o vão entre elas mais preto ainda.
+  vec3 low = mix(uSand * (0.3 + 0.5 * ripple), uStone * 0.75 * grit.x * grit.y, 0.55);
+  return mix(low, uStone * (0.1 + 1.5 * rock.x * rock.x * rock.x) * rock.y, heap * smoothstep(0.0, 0.25, rock.y));
+}
+/** O céu que a água devolve: escuro no alto, claro e da cor do sol na beira, com nuvens que passam devagar. */
+vec3 heaven(vec3 world, vec3 ray) {
+  vec2 at = world.xz * 0.13 + ray.xz / max(ray.y, 0.3) * 0.55 + uTime * vec2(0.016, 0.009);
+  float cloud = smoothstep(0.4, 0.74, valueNoise(vec3(at * 1.4, 3.0)) * 0.66 + valueNoise(vec3(at * 3.3, 8.0)) * 0.34);
+  vec3 low = uSky * 1.4 + (uDirCount > 0 ? uDirColor[0] * 0.12 : vec3(0.0));
+  return mix(low, uSky, smoothstep(0.35, 0.95, ray.y)) * (0.45 + 1.1 * cloud);
 }
 vec3 clearColor(vec3 world, vec3 toCamera) {
   float t = uTime * uCurrentSpeed, depth = 0.04 + 0.6 * smoothstep(0.0, 1.7, vShoal) + 1.1 * smoothstep(1.3, 3.6, vShoal);
@@ -196,18 +210,24 @@ vec3 clearColor(vec3 world, vec3 toCamera) {
   vec4 stir = stirred(world.xz);
   // A superfície ondula com a corrente e entorta o que está embaixo.
   vec2 bend = (vec2(valueNoise(vec3(q.x * 1.7, q.y * 0.8, uTime * 0.12)), valueNoise(vec3(q.x * 1.7, q.y * 0.8, 40.0 + uTime * 0.12))) - 0.5) * 0.5 + stir.xy * 0.55;
+  vec2 chop = waves(world.xz).xy;
   vec3 light = scatteredLight(world);
   vec2 floorAt = world.xz - toCamera.xz / toCamera.y * depth * 0.75 + bend * depth;
-  float murk = 1.0 - exp(-depth * 1.5);
-  vec3 bed = riverbed(floorAt).rgb;
+  // Água limpa come primeiro o vermelho: o raso tem a cor das pedras, e o fundo vai ficando verde-azulado sem deixar de ser visto.
+  vec3 through = exp(-depth * vec3(1.25, 0.62, 0.56));
+  vec3 bed = riverbed(floorAt);
   // Luz juntada pela ondulação, no raso.
   float web = abs(valueNoise(vec3(floorAt * 2.3 + bend, uTime * 0.22)) - valueNoise(vec3(floorAt.yx * 2.3 - bend, 20.0 + uTime * 0.22)));
-  bed *= 1.0 + 0.7 * (1.0 - smoothstep(0.0, 0.09, web)) * (1.0 - murk);
-  // O olho lê o fundo pelo contraste: o vão entre as pedras fica quase preto.
-  vec3 color = mix(bed, uAlbedo, murk) * light * 0.72 + uSky * 0.03;
+  bed *= 0.75 + 2.6 * (1.0 - smoothstep(0.0, 0.055, web)) * through.g;
+  // A cor é a da água e das pedras: a da luz entra pela metade, ou o entardecer deixaria tudo lilás.
+  vec3 color = (bed * through + uAlbedo * (0.3 + 2.0 * (1.0 - through.g))) * mix(vec3(max(light.r, max(light.g, light.b))), light, 0.45) * 0.42;
+  // Vista de cima a água é vidro; na face da onda que se deita, é espelho.
+  vec3 facing = normalize(vec3(-chop.x * 0.3 - bend.x * 0.4, 1.0, -chop.y * 0.3 - bend.y * 0.4));
+  float lean = max(toCamera.y - dot(facing, toCamera), 0.0), glass = min(0.06 + 3.6 * lean, 0.7) * uOpen;
+  color = mix(color, heaven(world, reflect(-toCamera, facing)) * 0.55, glass);
   // Lanternas e lampiões riscam a água.
   vec3 mirror = vec3(0.0);
-  vec2 calm = bend * 0.5 + waves(world.xz).xy * 0.16;
+  vec2 calm = bend * 0.5 + chop * 0.16;
   for (int i = 0; i < uDirCount; i++) mirror += uDirColor[i] * glint(calm, uDirDirection[i], toCamera) * 0.35 * sunlit(i, world, vec3(0.0, 1.0, 0.0));
   for (int i = 0; i < uPointCount; i++) {
     vec3 to = uPointPosition[i] - world;
@@ -217,7 +237,7 @@ vec3 clearColor(vec3 world, vec3 toCamera) {
   color += ownHue(mirror) * uMirror;
   // Poucos fios finos descendo, a crista dos anéis, e a espuma onde a água bate.
   vec3 pearl = mix(uCurrent, vec3(0.95, 0.99, 0.98), 0.4) * light;
-  color = mix(color, pearl, streaks(q).x * vFlow.z * 0.3);
+  color = mix(color, pearl, streaks(q).x * vFlow.z * 0.14);
   color *= 1.0 - 0.45 * clamp(-stir.z, 0.0, 1.0);
   color = mix(color, pearl, clamp(stir.z, 0.0, 1.0) * 0.62);
   float lap = (1.0 - smoothstep(0.02, 0.1, vShoal)) * smoothstep(0.4, 0.7, valueNoise(vec3(q.x * 2.0, q.y * 2.6, uTime * 0.5)));

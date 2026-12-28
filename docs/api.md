@@ -267,7 +267,7 @@ unidades por segundo). É o `flow` que faz a chama subir.
 | `mirror` | `1` | Quanto ela espelha as luzes, de 0 a 1. Baixo, ela clareia perto do fogo mas continua da própria cor |
 | `current` | nenhuma | Cor dos riscos que descem com a corrente. Sem ela, a água é parada |
 | `speed` | `1` | Velocidade da corrente, em unidades por segundo |
-| `clear` | nenhum | Água transparente: `{ stone, sand }`, a cor dos seixos e a da areia do fundo. Só com `current`. A malha precisa também do atributo `shoal`, a distância até a margem em metros: é dela que sai a profundidade. No raso se vê o fundo entortado pela corrente, no fundo fica a cor do material |
+| `clear` | nenhum | Água transparente: `{ stone, sand, sky }`: a cor dos seixos, a da areia do fundo e quanto do céu ela devolve nas faces da onda, de 0 (debaixo da terra) a 1, que é o padrão. Só com `current`. A malha precisa também do atributo `shoal`, a distância até a margem em metros: é dela que sai a profundidade. No raso se vê o fundo entortado pela corrente; mais fundo ele vai ficando da cor do material, sem deixar de ser visto. Com `mirror` do material acima de 0,9, o reflexo do que está na margem passa por cima do fundo em vez de tapá-lo |
 | `fall` | `false` | Queda d'água: fios soltos na cor do material, com a cor de `current` nas beiradas. Nos vãos não há água, e aparece o que estiver atrás |
 
 Com `current`, a malha precisa do atributo `flow`, com quatro números por vértice: posição de margem a margem,

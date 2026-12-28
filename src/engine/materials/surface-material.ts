@@ -130,7 +130,7 @@ void main() {
   if (uRim > 0.0) color += (uSky + vec3(0.10, 0.13, 0.19)) * uRim * pow(1.0 - clamp(dot(facing, toCamera), 0.0, 1.0), 2.5);
   color += mix(uAlbedo, uCore, smoothstep(0.3, 0.8, abs(dot(facing, toCamera)))) * uGlow * grain;
   color = mix(color, uFlash.rgb, max(uFlash.a, eaten * 0.9));
-  vec4 seen = applyFog(color, vWorld, toCamera.y);
+  ${water?.clear ? '// Neblina em cima de água clara a deixaria leitosa: só chega nela a do alto.\n  vec4 seen = applyFog(color, vWorld + vec3(0.0, 0.7, 0.0), toCamera.y);' : 'vec4 seen = applyFog(color, vWorld, toCamera.y);'}
   oColor = vec4(seen.rgb, 1.0 + unlit); // de 1 a 2: existe superfície aqui, e quanto dela está na sombra
   oNormalDepth = vec4(normalize(vViewNormal) * side, vDepth);
   // Neblina densa vira material próprio, com glifos dela. No personagem não: a silhueta vem primeiro.
@@ -171,7 +171,7 @@ export function createSurfaceMaterial(def: AsciiMaterialRecord, lights: LightRig
       uMirror: { value: def.water?.mirror ?? 1 },
       uCurrent: { value: def.water?.current ?? def.color },
       uCurrentSpeed: { value: def.water?.speed ?? 0 },
-      ...(def.water?.clear && { uStone: { value: def.water.clear.stone }, uSand: { value: def.water.clear.sand } }),
+      ...(def.water?.clear && { uStone: { value: def.water.clear.stone }, uSand: { value: def.water.clear.sand }, uOpen: { value: def.water.clear.sky } }),
       ...lights.maps,
       ...weather,
       ...layer,

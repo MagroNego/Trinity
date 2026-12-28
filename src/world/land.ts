@@ -17,6 +17,8 @@ export type MarkKind = 'vila' | 'torre' | 'masmorra' | 'moinho' | 'templo' | 'la
 export interface MarkDef { readonly id: string; readonly kind: MarkKind; readonly name: string; readonly at: Uv; /** Raio limpo em volta: nada nasce ali. */ readonly clear: number; /** Não aparece no mapa até ser achado. */ readonly secret?: boolean }
 export interface BridgeDef { readonly id: string; readonly name: string; readonly at: Uv; readonly width: number; /** Quanto falta no meio, em metros. Zero é uma ponte inteira. */ readonly gap: number }
 export interface FordDef { readonly id: string; readonly at: Uv; readonly half: number }
+/** Um trecho em que o riacho é raso de margem a margem, e se anda por dentro dele: um ponto do leito e quanto se estende para cada lado, em metros. */
+export interface ShallowDef { readonly at: Uv; readonly half: number }
 /** Bloco que ninguém atravessa: uma casa, um morro. `turn` 0 fica de frente para quem olha. */
 export interface BlockDef { readonly at: Uv; readonly half: Uv; readonly turn?: number }
 export interface CampDef { readonly id: string; readonly at: Uv; readonly foes: readonly (readonly [kind: FoeKind, du: number, dv: number])[]; readonly wake?: number }
@@ -34,6 +36,7 @@ export interface LandDef {
   readonly marks: readonly MarkDef[];
   readonly bridges: readonly BridgeDef[];
   readonly fords: readonly FordDef[];
+  readonly shallows?: readonly ShallowDef[];
   readonly blocks: readonly BlockDef[];
   /** Serras e paredões: contornos fechados em que ninguém entra. */
   readonly cliffs?: readonly (readonly Uv[])[];
@@ -56,6 +59,7 @@ export interface LandDef {
 export interface Tier { readonly life: number; readonly harm: number; readonly gain: number; /** Sangue frio: aguentam menos cortes calados antes de revidar, e descansam menos entre um golpe e outro. 1 é o da arena da lua. */ readonly nerve?: number }
 
 const HALF = Math.SQRT1_2;
+const smooth = (a: number, b: number, v: number): number => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const hash = (a: number, b = 0, k = 0): number => { const s = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
 /** Ruído macio de 0 a 1. */
 export function haze(x: number, y: number, k = 0): number {
@@ -161,6 +165,8 @@ export class Land {
   private readonly cliffs: readonly Outline[];
   private readonly thickets: readonly Outline[];
   private readonly posts: readonly (Point & { r: number })[];
+  /** Todo raso, com nome ou sem: em que riacho, a que altura dele, e quanto se estende. */
+  private readonly rasos: readonly { id: number; along: number; half: number }[];
   private readonly plants = new Map<string, readonly Plant[]>();
 
   constructor(readonly def: LandDef) {
@@ -175,6 +181,7 @@ export class Land {
     this.rounds = (def.rounds ?? []).map(({ packs, ...r }) => ({ ...r, packs: packs.map(({ at, foes }, i) => { const p = this.at(...at); return { id: `${r.id}-${i}`, ...p, foes: foes.map(([kind, du, dv]) => { const q = this.at(at[0] + du, at[1] + dv); return [kind, q.x - p.x, q.z - p.z] as const; }) }; }) }));
     this.posts = def.posts.map(([u, v, r]) => ({ ...this.at(u, v), r }));
     this.blocks = def.blocks.map(({ at, half, turn = 0 }) => ({ ...this.at(...at), hx: half[0], hz: half[1], cos: Math.cos(turn + Math.PI / 4), sin: Math.sin(turn + Math.PI / 4) }));
+    this.rasos = [...def.fords, ...(def.shallows ?? [])].map(({ at, half }) => { const p = this.at(...at), s = this.streams.near(p.x, p.z); return { id: s.id, along: s.along, half }; });
     // A ponte se acerta sozinha: atravessada na água, com o comprimento do riacho ali.
     this.bridges = def.bridges.map(({ at, ...b }) => { const p = this.at(...at), s = this.streams.near(p.x, p.z); return { ...b, x: p.x - s.dz * s.across, z: p.z + s.dx * s.across, dx: s.dz, dz: -s.dx, length: 2 * s.half + 1.7 }; });
   }
@@ -220,12 +227,21 @@ export class Land {
     }
     return null;
   }
-  /** Num vau a água bate na canela: dá para passar, mais devagar. */
+  /** Num raso a água bate na canela: dá para passar, mais devagar. */
   wading(x: number, z: number): boolean { return this.shore(x, z) <= 0 && this.fording(x, z); }
-  /** A faixa por onde se atravessa, contando as duas margens. */
-  private fording(x: number, z: number): boolean {
-    return this.def.fords.some((f) => { const p = this.at(...f.at), s = this.streams.near(p.x, p.z); return Math.hypot(x - p.x, z - p.z) < 5 && Math.abs((x - p.x) * s.dx + (z - p.z) * s.dz) < f.half; });
+  /** Metros que faltam para o fim do raso, seguindo o riacho: positivo dentro dele, contando as duas margens. `way` é para que lado da corrente ele acaba. */
+  private within(x: number, z: number): { left: number; way: number; dx: number; dz: number } {
+    const s = this.streams.near(x, z), out = { left: -99, way: 1, dx: s.dx, dz: s.dz };
+    for (const r of this.rasos) {
+      if (r.id !== s.id) continue;
+      const far = (s.along - r.along) * s.speed, left = r.half - Math.abs(far);
+      if (left > out.left) { out.left = left; out.way = Math.sign(far) || 1; }
+    }
+    return out;
   }
+  private fording(x: number, z: number): boolean { return this.within(x, z).left > 0; }
+  /** Quão raso é o riacho num ponto, de 0 (fundo) a 1. É o que a água mostra; o pé vai até onde isto passa de zero. */
+  shallow(x: number, z: number): number { return smooth(-1.5, 0.7, this.within(x, z).left + 0.8 * (haze(x * 0.7, z * 0.7, 21) - 0.5)); }
   /** Do que é o chão ali, para quem pisa: tábua de ponte, calçada, terra batida da estrada ou folha caída. */
   underfoot(x: number, z: number): 'madeira' | 'pedra' | 'relva' | 'folha' | 'neve' {
     if (this.onBridge(x, z)) return 'madeira';
@@ -256,7 +272,10 @@ export class Land {
         return { x, z };
       }
       // A faixa vale já na margem: se só valesse dentro d'água, a beira o empurraria de volta antes de ele se molhar.
-      if (!this.fording(x, z)) {
+      const raso = this.within(x, z);
+      // Quem desce o riacho por dentro do raso para onde ele afunda, em vez de ser jogado para a margem.
+      if (raso.left <= 0 && raso.left > -0.9 && wet < -0.35) { const back = raso.way * (raso.left - 0.06); x += raso.dx * back; z += raso.dz * back; }
+      else if (raso.left <= 0) {
         const e = 0.05, gx = this.shore(x + e, z) - this.shore(x - e, z), gz = this.shore(x, z + e) - this.shore(x, z - e), l = Math.hypot(gx, gz) || 1;
         x += (gx / l) * (need - wet);
         z += (gz / l) * (need - wet);
@@ -297,6 +316,8 @@ export class Land {
     if (h > 0.3) for (const r of this.rounds) for (const p of r.packs) if (Math.hypot(x - p.x, z - p.z) < GLADE + margin) return false;
     for (const b of this.bridges) if (Math.hypot(x - b.x, z - b.z) < b.length / 2 + margin + 0.6) return false;
     for (const f of this.def.fords) { const p = this.at(...f.at); if (Math.hypot(x - p.x, z - p.z) < 3 + margin) return false; }
+    // Na beira de um raso só fica o que se pisa: a entrada é larga e se vê de longe.
+    if (h > 0.3 && this.def.shallows && this.shore(x, z) < 1.7 + margin && this.fording(x, z)) return false;
     for (const c of this.blocks) { const px = x - c.x, pz = z - c.z; if (Math.abs(px * c.cos - pz * c.sin) < c.hx + margin && Math.abs(px * c.sin + pz * c.cos) < c.hz + margin) return false; }
     for (const p of this.posts) if (Math.hypot(x - p.x, z - p.z) < p.r + margin) return false;
     // Uma copa não pode tapar a estrada que passa atrás dela.

@@ -132,6 +132,12 @@ export const BOSQUE: LandDef = {
     { id: 'ponte-branca', name: 'Ponte Branca', at: [-112, 346], width: 2, gap: 0 },
   ],
   fords: [{ id: 'vau-pedras', at: [31, 44.4], half: 1.7 }, { id: 'vau-fundo', at: [-54, 214], half: 1.7 }, { id: 'vau-covil', at: [-146.4, 104.4], half: 1.8 }],
+  // Onde o riacho é raso e se anda por dentro dele. Longe das duas pontes quebradas, que só se passam saltando.
+  shallows: [
+    { at: [38.4, 20], half: 5 }, { at: [12, 56], half: 5 }, { at: [-33, 62.8], half: 6 }, { at: [-106, 86.4], half: 6.5 }, { at: [-127, 91], half: 4.5 }, { at: [-173, 115.4], half: 6 },
+    { at: [112, 122], half: 6 }, { at: [84, 136], half: 5 }, { at: [36, 144.2], half: 5.5 }, { at: [-24, 171], half: 6 }, { at: [-57.2, 236], half: 6.5 }, { at: [-60.6, 280], half: 6.5 }, { at: [-68, 326], half: 5 }, { at: [-134, 344.6], half: 5 },
+    { at: [84, 249], half: 5.5 }, { at: [58, 256.8], half: 6 }, { at: [20, 270], half: 6 }, { at: [-24, 280], half: 6 },
+  ],
   marks: [
     { id: 'lago', kind: 'lago', name: 'Lago da Queda', at: [20, -1], clear: 0 },
     { id: 'templo', kind: 'templo', name: 'Templo Caído', at: [-13, 0], clear: 10.5 },

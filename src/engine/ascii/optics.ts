@@ -217,6 +217,8 @@ void main() {
       strength = 0.2 * uWet + 0.62 * wet;
     }
   }
+  // Água clara: o reflexo passa por cima do fundo, em vez de tapá-lo.
+  float limpid = wet > 0.0 ? 0.0 : smoothstep(0.86, 0.91, strength);
   strength *= uReflect;
   if (strength <= 0.004) return;
   // Pedra fosca só guarda um tom do que está em cima dela; superfície polida guarda a figura, mais longe e mais clara.
@@ -224,6 +226,8 @@ void main() {
   float polish = smoothstep(0.38, 0.85, strength) * (wet > 0.0 ? 0.0 : 1.0);
   // A superfície treme: anéis de chuva e ondas curtas empurram o reflexo para os lados.
   float sway = (valueNoise(vec3(world.x * 3.1, world.z * 3.1, uTime * (0.9 + 2.2 * uRainy))) - 0.5) * (0.6 + 1.6 * uRainy);
+  // Na água a onda corre deitada na tela e quebra a figura em faixas, em vez de borrá-la.
+  if (limpid > 0.0) sway = mix(sway, (valueNoise(vec3((world.x + world.z) * 4.6, (world.x - world.z) * 0.7, uTime * 1.1)) - 0.5) * (1.1 + 1.6 * uRainy), limpid);
   float rise = 0.0, stride = float(uFine.y) * 0.8, emits = 0.0;
   vec3 color = vec3(0.0);
   bool found = false;
@@ -246,12 +250,13 @@ void main() {
     color *= mix(0.55, 0.7, polish) + 0.6 * min(1.0, emits) * (1.0 - 0.3 * polish);
     // Fonte muito clara não vira chapa branca no chão: o teto guarda a cor dela.
     float most = max(color.r, max(color.g, color.b));
-    if (most > 0.0) color *= mix(0.5, 0.62, polish) * (1.0 - exp(-most * 2.4)) / most;
+    if (most > 0.0) color *= mix(mix(0.5, 0.62, polish), 0.8, limpid) * (1.0 - exp(-most * 2.4)) / most;
     // Quem devolve a luz é a superfície, com a cor dela.
     float full = max(own.r, max(own.g, own.b));
-    if (full > 0.0) color *= mix(vec3(1.0), own / full, mix(0.65, 0.3, polish));
+    if (full > 0.0) color *= mix(vec3(1.0), own / full, mix(mix(0.65, 0.3, polish), 0.12, limpid));
     float a = strength * mix(0.3, 1.0, fade);
-    oColor = vec4(color * fade * a, a);
+    a *= mix(1.0, 0.72 * fade, limpid);
+    oColor = vec4(color * mix(fade, 1.0, limpid) * a, a);
     oLetter = vec4(letter, 0.0, 0.0);
   } else if (wet > 0.0) oColor = vec4(uAir * 0.075 * strength * 0.7, strength * 0.7);
 }`;

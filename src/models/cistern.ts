@@ -8,7 +8,7 @@ import { Kit } from './kit';
 export const CISTERN_MATERIALS: Record<string, AsciiMaterialDef> = {
   'piso-cisterna': { glyphs: `.,'\`:;=+ox`, color: '#7d93a0', ink: [0.1, 0.8], gamma: 1.7, variety: 0.7, shade: 1, fill: 0.3, mirror: 0.3, contour: 0, pattern: { kind: 'cells', size: [0.98, 0.98], strength: 0.95, relief: 0.6, grain: 0.35, tint: '#5f7686' } },
   'muro-cisterna': { glyphs: '.:;=+oxsS#', color: '#8597a4', ink: [0.1, 0.92], gamma: 1.25, variety: 0.6, fill: 0.34, shade: 1, contour: 0.5, crease: 0.4, pattern: { kind: 'stones', size: [0.72, 0.31], strength: 0.65, relief: 0.6, grain: 0.3, tint: '#617789' } },
-  'agua-funda': { glyphs: ' .,~=', color: '#0a4452', core: '#dff8ff', ink: [0.3, 0.9], fill: 0.92, gamma: 2, variety: 0, contour: 0, mirror: 0.85, water: { waves: 0.35, mirror: 0.9, current: '#9fdcec', speed: 0.25, clear: { stone: '#5f7f8c', sand: '#3c4f58' } } },
+  'agua-funda': { glyphs: ' .,~=', color: '#0a4452', core: '#dff8ff', ink: [0.3, 0.9], fill: 0.92, gamma: 2, variety: 0, contour: 0, mirror: 0.85, water: { waves: 0.35, mirror: 0.9, current: '#9fdcec', speed: 0.25, clear: { stone: '#4a6a76', sand: '#2c3f48', sky: 0 } } },
   limo: { glyphs: `.,;:"*`, color: '#5f8f62', ink: [0.2, 0.8], variety: 0.9, contour: 0, crease: 0 },
 };
 /** Altura da parede do fundo. */
