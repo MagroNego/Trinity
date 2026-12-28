@@ -1,36 +1,52 @@
-# glifo3d
+<h1 align="center">Trinity</h1>
 
-Engine gráfica ASCII para jogos 3D, em TypeScript e WebGL2, e um jogo curto feito com ela. A engine
-(`src/engine`) é só a parte gráfica: cena, câmera, luz, animação e desenho em caracteres. O jogo
-(`src/game`) tem as regras, os menus, um Bosque aberto com mapa, riachos, moinhos e três masmorras (uma mina, uma cisterna alagada e um
-pomar no ar), mais a vila, o passo de neve, a arena da lua, um refúgio com lojas e igreja e a Torre de Babel, de dez andares.
+<p align="center"><b>Um RPG de ação 3D em que tudo o que se vê é letra.</b><br>
+Mundo aberto, combate de combo e uma lanterna que fala demais.</p>
 
-**Situação:** as quatro etapas estão implementadas: [1](docs/etapa-1.md) (cena, câmera e célula),
-[2](docs/etapa-2.md) (personagem andando), [3](docs/etapa-3.md) (água, chuva, neblina, sombras e luzes) e
-[4](docs/etapa-4.md) (API e exemplo jogável), mais um [refino visual](docs/refino-visual.md), uma rodada
-de [cores, magia e personagem](docs/cores-e-personagem.md), outra de
-[cachoeira, rio, folhas e montante](docs/agua-folhas-montante.md), a do
-[jogo: foice, arena e valquíria](docs/arena-da-lua.md) e a de
-[lente, mundo, menus, refúgio e torre](docs/mundo-e-menus.md), [combate, torre por fora, salas e programa](docs/mundo-vivo.md) e [som](docs/som.md). O [mundo aberto](docs/mundo-aberto.md) está em andamento, com a
-[lore](docs/lore.md) que o guia. A meta de 60 FPS em 1080p
-foi medida numa RX 6650 XT, em luta: p50 de 7 a 8 ms, p95 de 9 a 11 ms, p99 de 11 a 17 ms, contra os 16,7 ms da meta.
+<p align="center">
+  <a href="https://github.com/MagroNego/Trinity/releases/latest"><img alt="Baixar para Windows" src="https://img.shields.io/badge/baixar-Windows-e8324a"></a>
+  <a href="https://github.com/MagroNego/Trinity/releases"><img alt="Versão" src="https://img.shields.io/github/v/release/MagroNego/Trinity?label=vers%C3%A3o&color=7ea6ff"></a>
+  <a href="https://github.com/MagroNego/Trinity/actions/workflows/testes.yml"><img alt="Testes" src="https://github.com/MagroNego/Trinity/actions/workflows/testes.yml/badge.svg"></a>
+  <img alt="TypeScript e WebGL2" src="https://img.shields.io/badge/TypeScript-WebGL2-e8c874">
+</p>
 
-**Autor:** [MagroNego](https://github.com/MagroNego).
+![Trinity](docs/img/capa.jpg)
 
-**Para usar no seu jogo:** [referência da API](docs/api.md).
+Você corta trigo por diária. Pegou uma lanterna no chão porque estava escuro. Ela fala, está perdida, quer voltar para casa, e a casa dela fica no alto de
+uma torre. Você só queria devolvê-la.
 
-## Rodar
+Cada quadro é um mundo 3D de verdade, com luz, sombra, água e chuva, desenhado célula por célula com os caracteres do teclado. Nenhum pixel da cena 3D
+chega à tela: a engine olha a forma de cada pedaço da imagem e escolhe a letra que mais se parece com ele.
 
-Precisa de Node 22 ou mais novo e de um navegador Chromium (Chrome, Chromium, Brave...).
+## Jogar
 
-```sh
-npm ci
-npm run dev          # o jogo; no endereço, `?capitulo=vila` (bosque, passo, lua, refugio, andar1 a andar10) pula o título, e `?onda=9` vai ao chefe
-npm run example      # exemplo jogável mínimo: WASD ou setas andam, F guarda e pega a tocha, E acende e apaga a lâmina da foice
-npm run demo         # o quintal da engine; WASD ou setas andam, Shift só gira, R volta ao percurso, 1 a 7 ligam os efeitos, 8 mostra a cachoeira inteira
-npm test             # unidade + GPU (sobe um Chromium sem janela)
-npm run bench        # tempo de quadro em 1080p, quintal limpo, quintal completo e luta nos perfis Cinema e Equilibrado: p50, p95 e p99
-```
+1. Baixe o `Trinity-Windows.zip` da [versão mais recente](https://github.com/MagroNego/Trinity/releases/latest).
+2. Extraia a pasta inteira.
+3. Abra `Trinity.exe`.
+
+Não precisa instalar nada. O jogo está em desenvolvimento: dá para jogar do Bosque ao alto da torre, e o final da história ainda não existe.
+
+## O que tem
+
+- **Uma terra só, sem telas de carregamento** entre o Refúgio, o Bosque, a Vila da Chuva e o Passo de neve, com mapa, rotas e fogueiras para viajar.
+- **Combate de combo:** nove skills de foice que se encadeiam, aparo na hora certa, golpe pelas costas, e inimigos que cercam e fintam.
+- **Três masmorras com fundo e chefe:** a mina do Dragão de Adamantita, a cisterna do Leviatã, que só se vence sem água, e o pomar suspenso do Pomareiro.
+- **A Torre de Babel,** de dez andares, que se sobe por fora.
+- **A Lua,** a voz da lanterna, com 168 falas gravadas e legenda em português.
+- **Gente com assunto:** o Refúgio conversa, faz pedidos e lembra do que você respondeu.
+
+| | |
+|---|---|
+| ![Luta no Bosque](docs/img/luta.jpg) | ![Vila da Chuva](docs/img/vila.jpg) |
+| ![Refúgio](docs/img/refugio.jpg) | ![Passo de neve](docs/img/passo.jpg) |
+
+## Controles
+
+As teclas se trocam em Opções, Controles. Os principais: **WASD** anda, o **mouse** mira, **botão esquerdo** ataca, **botão direito** apara, **Shift** investe,
+**T** fala, **M** abre o mapa.
+
+<details>
+<summary>Todas as teclas, no teclado e no controle</summary>
 
 | No jogo | Teclado e mouse | Controle |
 |---|---|---|
@@ -64,50 +80,30 @@ npm run bench        # tempo de quadro em 1080p, quintal limpo, quintal completo
 
 As teclas se trocam em Opções, Controles. Quem ataca pelo teclado mira para onde anda.
 
-Outros: `npm run views` (seis câmeras fixas; com `-- --flicker` ou `-- --time`, mede cintilação e tempo),
-`npm run capture` (imagens em `saida/`; com `-- --video`, o percurso em vídeo),
-`npm run sheet` (folhas com as poses), `npm run stability` (cintilação com a câmera andando),
-`npm run stability:walk` (cintilação do personagem), `npm run stability:weather` (o que troca sozinho no
-cenário), `npm run fight` (imagens de momentos da luta),
-`npm run game:single`, `npm run demo:single` e `npm run example:single` (jogo, demo e exemplo em um HTML só, em `saida/`). Se o navegador não for achado:
-`CHROME_PATH=/usr/bin/brave npm run bench`.
+</details>
 
-**Como programa**, sem navegador: `npm run launcher` monta `saida/programa/Trinity-win32-x64` (com `-- linux-x64`, a de Linux). O fluxo
-`programa`, em Actions, faz o mesmo numa máquina Windows, abre o jogo nela para conferir a imagem e publica o `.zip` em Releases.
+## Por dentro
 
-**No Windows**, os mesmos comandos funcionam no Prompt de Comando. Chrome, Brave, Vivaldi e Edge são achados sozinhos; para usar
-outro, `set CHROME_PATH=C:\pasta\navegador.exe` antes. No PowerShell, se o `npm` for bloqueado, escreva `npm.cmd`.
+A engine, `glifo3d`, foi escrita do zero em TypeScript e WebGL2. O Three.js cuida da cena, dos modelos e da animação; a escolha das letras, a luz, a sombra,
+a água, a chuva e a composição são dela. Ela funciona separada do jogo.
 
-## Como a imagem nasce
-
-| Passo | Módulo | O que faz |
-|---|---|---|
-| 1. Cena | `src/engine/scene`, `materials/surface-material.ts` | Desenha a cena 3D pequena, com 5×8 amostras por célula, e grava cor iluminada, normal, profundidade e ID |
-| 2. Bordas | `ascii/edge-pass.ts` | Marca silhueta (salto de profundidade) e dobra (quina entre normais) |
-| 3. Escolha | `ascii/select-pass.ts` | Um cálculo por célula: compara a forma da célula com a de cada glifo permitido |
-| 4. Composição | `ascii/compose-pass.ts` | Monta a tela só com glifo, cor e fundo; não recebe nenhuma textura da cena |
-
-Personagens repetem 1 a 3 em uma grade própria, com células de metade do tamanho, presa ao corpo do
-personagem principal (`engine.characterAnchor`). A chuva também tem grade própria. Sombra, luzes, neblina e
-água entram no passo 1, na cor de cada amostra (`scene/shadow.ts`, `lights.ts`, `weather.ts` e
-`materials/water.ts`). Outros módulos: `atlas` (glifos e suas formas),
-`camera` (alinhamento às grades), `animation` (passada e apoio dos pés), `metrics` (tempos de quadro).
-
-## Uso
-
-```ts
-import { AsciiEngine } from 'glifo3d';
-
-const engine = new AsciiEngine({ canvas, width: 1920, height: 1080 }); // célula 12×20
-engine.materials.define('pedra', { glyphs: '8@%&#0S$xo=+:', color: '#a4a7ad' });
-engine.add(rochedo, { material: 'pedra' });
-engine.add(heroi, { layer: 'character', material: 'pedra' });
-engine.scene.add(sol);                 // DirectionalLight, PointLight e HemisphereLight do Three.js
-engine.camera.target.copy(heroi.position);
-engine.render();                       // uma vez por quadro
+```sh
+npm ci
+npm run dev    # o jogo no navegador
+npm test       # testes de unidade e de vídeo
 ```
 
-Um jogo inteiro em um arquivo, a instalação em outro projeto, materiais, luzes, clima e animação estão em
-[docs/api.md](docs/api.md). O código do exemplo está em [examples/minimo/main.ts](examples/minimo/main.ts).
+- [Guia de desenvolvimento](docs/desenvolvimento.md): comandos, empacotamento e como a imagem nasce
+- [Referência da API](docs/api.md) da engine
+- [Desempenho](docs/desempenho.md): o que foi medido, e como
+- [Registro de mudanças](CHANGELOG.md) e [o que falta para a 1.0](docs/caminho-1.0.md)
 
-Fontes e licenças de modelos e fonte: [assets/CREDITOS.md](assets/CREDITOS.md).
+## In English
+
+Trinity is a 3D action RPG drawn entirely with keyboard characters: an open world, combo combat and a lantern that talks too much. It runs on a custom
+TypeScript + WebGL2 engine that picks, for every cell of the screen, the glyph whose shape best matches the 3D scene. The text is in Brazilian Portuguese;
+the lantern speaks English. [Download for Windows](https://github.com/MagroNego/Trinity/releases/latest).
+
+## Autor
+
+Criado por [MagroNego](https://github.com/MagroNego). Modelos, fontes e sons de terceiros, com as licenças de cada um: [créditos](assets/CREDITOS.md).

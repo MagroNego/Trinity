@@ -1,0 +1,103 @@
+# Registro de mudanças
+
+Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
+
+## 0.10.1
+- Número de dano e nome de item no chão nunca se cobrem.
+- O pano do casaco e do capuz pesa um quarto do que pesava no processador, com o mesmo desenho.
+- O programa do Windows traz o nome do autor.
+
+## 0.10.0
+- A Lua fala: 168 falas gravadas, com legenda, volume próprio e hora certa para cada uma.
+- Conversas de verdade no Refúgio, com respostas à escolha, e a história reescrita.
+- Fechar o mapa, investir e chegar a um lugar novo não travam mais.
+- Contador de FPS e quadros gerados, nas opções.
+- O leviatã não gira mais sobre si mesmo ao sair da água.
+
+## 0.9.4
+- O Pomar de cima: três terraços de gigantes, duas ilhas escondidas e o Pomareiro na copa, onde o chão cai.
+- Avisos de golpe, anéis e clarões saem na altura certa do chão.
+
+## 0.9.3
+- A Cisterna de baixo: as Eclusas, duas salas escondidas e o Leviatã da nascente, que só se vence sem água.
+
+## 0.9.2
+- Um chão só, do Refúgio ao Passo, sem portal.
+- Três chefes a céu aberto, seis lugares de caça e árvores que andam.
+- Atlantes na Cisterna e gigantes no Pomar Suspenso.
+- Torre e Valquíria medidas para as nove skills, três espaços de jornada e as primeiras lições, uma de cada vez.
+
+## 0.8.4
+- O Dragão de Adamantita esculpido: corpo de uma pele só, boca que abre e cristais em espinhos.
+
+## 0.8.3
+- A mina funda, com o Dragão de Adamantita, paredes falsas e arcas.
+
+## 0.8.2
+- Skills e nível refeitos: cada poder dá algo só dele, e a igreja ficou mais simples de ler.
+
+## 0.8.1
+- Druidas e árvores: o canto fortalece, o elo segura, e sem o druida a árvore murcha. A Mata do Coro.
+
+## 0.8.0
+- Cervos e ursos, com o elemento de cada terra; três lugares de caça novos e raridade nos despojos.
+- O Diário, com os pedidos dos moradores.
+
+## 0.7.4
+- Painel da luta refeito: a vida é a lâmina da foice em brasa.
+
+## 0.7.3
+- Herói novo, de casaco bordado, com capuz e foice de gala.
+- O mundo inteiro na letra fina, perfil para telas de 144 Hz e a bolsa numa tela só.
+
+## 0.7.2
+- Passos gravados, conforme o chão debaixo do pé.
+
+## 0.7.1
+- Bolsa com poções e comidas, teclas rápidas e Firmina, a boticária.
+
+## 0.7.0
+- Som gravado: golpes conforme a matéria de quem apanha, vozes das criaturas, ambientes e músicas por lugar.
+
+## 0.6.0
+- Mapa em maquete 3D, com pontos, rota e teleporte.
+- Vazante, Corrida Lúmen, golpe crítico e dano pelas costas.
+
+## 0.5.3
+- A lanterna bebe os frascos sozinha, no risco que se marca no painel dela.
+
+## 0.5.2
+- A rotação das skills fecha em qualquer ordem; frascos de luar.
+
+## 0.5.1
+- Clareira Insone, o primeiro lugar de caça.
+
+## 0.5.0
+- As nove skills da foice, postura e guarda, inimigos que cercam e lobos em matilha.
+
+## 0.4.4
+- Pedra, tijolo e rocha na letra fina, com forma.
+- Inimigos que seguram o golpe e saltam atrás de quem fugiu cedo.
+
+## 0.4.3
+- Inimigos mais duros no mapa e nas masmorras.
+
+## 0.4.2
+- A casa da ponte da Vila não tapa mais quem chega.
+
+## 0.4.1
+- Anéis finos na água, uma força para cada dom e fogueira certa ao acordar.
+
+## 0.4.0
+- O Bosque aberto, com riachos, pontes, moinho, mapa e a voz da Lua.
+- A Cisterna Afogada, o Pomar Suspenso e a Vila da Chuva no mesmo chão.
+
+## 0.3.1
+- A subida da torre por fora, nas mãos do jogador.
+
+## 0.3.0
+- Entrar nas construções: a igreja e uma casa da vila.
+
+## 0.2.0
+- Programa para Windows e Linux.
+- Sequência de cinco golpes, espólios, menu de equipamento e som.

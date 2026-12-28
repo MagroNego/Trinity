@@ -40,4 +40,9 @@ jobs:
           $tag = "v$v-$(git rev-parse --short HEAD)"
           Move-Item saida\programa\Trinity-win32-x64.zip saida\programa\Trinity-Windows.zip
           $fotos = (Get-ChildItem saida\prova\*.png).FullName
-          gh release create $tag saida\programa\Trinity-Windows.zip $fotos --target (git rev-parse HEAD) --title "Trinity $v" --notes "Baixe o Trinity-Windows.zip, extraia a pasta inteira e abra Trinity.exe."
+          # As notas saem do CHANGELOG.md, da parte desta versão.
+          $log = Get-Content CHANGELOG.md -Raw -Encoding utf8
+          $m = [regex]::Match($log, "(?ms)^## $([regex]::Escape($v))\s*?\r?\n(.*?)(?=^## |\z)")
+          $notas = "$($m.Groups[1].Value.Trim())`n`n### Como jogar`nBaixe o ``Trinity-Windows.zip``, extraia a pasta inteira e abra ``Trinity.exe``."
+          Set-Content notas.md $notas.Trim() -Encoding utf8
+          gh release create $tag saida\programa\Trinity-Windows.zip $fotos --target (git rev-parse HEAD) --title "Trinity $v" --notes-file notas.md
