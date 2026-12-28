@@ -1,5 +1,5 @@
 /** As páginas do diário, já escritas: à esquerda, os títulos; à direita, o que ele anotou sobre o da vez. Só texto e traço, sem estado. */
-import { current, openPages, type Page, pageOf, progress, ready, recap, taskOf } from '../diary';
+import { calls, current, homeOf, openPages, type Page, pageOf, progress, ready, recap, taskOf } from '../diary';
 import { FOLK } from '../folk';
 import { itemOf, type Journey } from '../journey';
 import { PANTRY } from '../pantry';
@@ -8,7 +8,7 @@ import { PANTRY } from '../pantry';
 export const LINES = 8;
 export interface Spread { readonly head: string; readonly from: number; readonly to: number }
 /** A folha que não é pedido de ninguém: a história até aqui, para quem quer lembrar. Fica depois do que falta. */
-export const STORY: Page = { id: 'historia', art: 'selo', title: 'A história até aqui', by: 'lua', tale: '', close: '', task: '', goal: { learned: '' }, where: '', pay: {} };
+export const STORY: Page = { id: 'historia', art: 'selo', title: 'A história até aqui', by: 'lua', tale: '', close: '', task: '', short: '', goal: { learned: '' }, where: '', pay: {} };
 /** Todas as páginas dele, na ordem do caderno: as abertas, com a que ele segue no alto, e as fechadas, da última para a primeira. */
 export function leaves(j: Journey): Page[] {
   const now = current(j);
@@ -39,5 +39,5 @@ export function entry(j: Journey, p: Page): string {
 export function note(j: Journey, p: Page): string {
   if (p === STORY) return `<h2>${p.title}</h2>${recap(j).map((t) => `<p class="resumo">${t}</p>`).join('')}`;
   const done = j.diary.done.includes(p.id), [have, need] = progress(j, p), full = ready(j, p) && p.by !== 'lua';
-  return `<h2>${p.title}</h2><p>${p.tale}</p>${done ? `<p class="depois">${p.close}</p>` : `<p class="fazer">${full ? `Está tudo aqui. Levar a ${writer(p)}, no Refúgio.` : taskOf(j, p)}</p>${need > 1 ? `<div class="conta">${strokes(have, need)}</div>` : ''}<p class="paga">Em troca: ${pay(p)}.</p>`}`;
+  return `<h2>${p.title}</h2><p>${p.tale}</p>${done ? `<p class="depois">${p.close}</p>` : `<p class="fazer">${full ? `Está tudo aqui. Levar para ${calls(p.by)}, ${homeOf(p.by) === 'cidade' ? 'na Cidade do Vapor' : 'no Refúgio'}.` : taskOf(j, p)}</p>${need > 1 ? `<div class="conta">${strokes(have, need)}</div>` : ''}<p class="paga">Em troca: ${pay(p)}.</p>`}`;
 }

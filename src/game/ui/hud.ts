@@ -2,6 +2,7 @@
 import type { Lessons } from '../lessons';
 import { type Box, Room } from './room';
 import { FOLK, type NeighborId } from '../folk';
+import type { brief } from '../diary';
 import type { Door } from '../place';
 import { ELEMENTS } from '../guardians';
 import { chestAt, type Journey, type Loot, LOOT } from '../journey';
@@ -70,6 +71,11 @@ export class Hud {
   private readonly lunar = el('div', 'luar solta');
   /** A beira da tela que sangra quando resta pouca vida. */
   private readonly peril = el('div', 'perigo');
+  /** O canto de cima, à direita, numa coluna só: a missão, a bolsa e os achados. Um empurra o outro, e nunca se cobrem. */
+  private readonly corner = el('div', 'canto');
+  private readonly quest = el('div', 'missao solta');
+  /** O que a missão mostrava, e há quanto tempo mudou: quando muda, ela clareia. */
+  private readonly errand = { key: '', t: 9 };
   private readonly purse = el('div', 'bolsa solta');
   private readonly finds = el('div', 'achados solta');
   private readonly way = el('div', 'rumo solta');
@@ -92,7 +98,8 @@ export class Hud {
 
   constructor(private readonly settings: Settings) {
     this.root.id = 'hud';
-    this.root.append(this.peril, this.sheet.canvas, this.plate.cells.canvas, ...this.powers.map((p) => p.e), ...this.quicks.map((q) => q.e), this.vita, this.lunar, this.fed, this.lady, this.chain, this.note, this.stats, this.purse, this.finds, this.way);
+    this.root.append(this.peril, this.sheet.canvas, this.plate.cells.canvas, ...this.powers.map((p) => p.e), ...this.quicks.map((q) => q.e), this.vita, this.lunar, this.fed, this.lady, this.chain, this.note, this.stats, this.corner, this.way);
+    this.corner.append(this.quest, this.purse, this.finds);
   }
 
   /** Só mexe na página quando o texto muda. */
@@ -111,6 +118,17 @@ export class Hud {
     this.way.classList.toggle('on', name !== null);
     if (name === null) return;
     this.write(this.way, `<b style="rotate:${Math.round((angle * 180) / Math.PI / 5) * 5}deg">&gt;</b>${name}<i>${Math.round(away)} m</i>`);
+  }
+  /** A missão que ele segue. Sem nenhuma, o canto fica limpo. */
+  mission(now: ReturnType<typeof brief>, dt: number): void {
+    const { errand, quest } = this, key = now ? `${now.id} ${now.text} ${now.count?.[0] ?? ''}` : '';
+    // A primeira vez que aparece não é novidade: ele acabou de abrir o jogo.
+    errand.t = key === errand.key ? errand.t + dt : errand.key ? 0 : 9;
+    errand.key = key;
+    quest.classList.toggle('on', !!now);
+    quest.classList.toggle('nova', errand.t < 1.4);
+    quest.classList.toggle('pronta', !!now?.done);
+    if (now) this.write(quest, `<b>${now.title}</b><span>${now.text}${now.count ? `<i>${now.count[0]}/${now.count[1]}</i>` : ''}</span>`);
   }
   private told = { text: '', left: 0 };
   private shout(text: string): void { this.cry.text = text; this.cry.t = 0; }

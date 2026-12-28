@@ -22,7 +22,7 @@ import { TalkBox } from './ui/talk';
 import { wages } from './ui/trade';
 import { Lantern } from './lantern';
 import { Voice } from './ui/voice';
-import { pageOf } from './diary';
+import { brief, pageOf } from './diary';
 import { chatter, SCENES } from './stories';
 import { ENDINGS, MOON_SCENES, type MoonScene, OPENING } from './stories/lua';
 import { Film } from './film';
@@ -679,7 +679,7 @@ async function start(): Promise<Game> {
         ...(gpu.samples.summary().count ? [`placa p50 ${line(gpu.samples)} ms`, ...[...gpu.stages].map(([name, r]) => { const { p50, p95 } = r.summary(); return `  ${name.padEnd(8)}${p50.toFixed(2).padStart(6)}  p95 ${p95.toFixed(2)}`; })] : []),
       ].join('\n') : '';
     }
-    if (playing) { hud.update(fight, dt, stats, journey); spoils.update(fight, game.spot, hud.mark('coletar'), dt); }
+    if (playing) { hud.update(fight, dt, stats, journey); hud.mission(brief(journey), dt); spoils.update(fight, game.spot, hud.mark('coletar'), dt); }
   };
   Object.assign(screens, { menu, map, hud, lantern, film, box });
   await reached(4);

@@ -3,7 +3,7 @@ import { sources } from '../bounty';
 import { FLASK, type Move, MOVES } from '../skills';
 import { FOLK, type NeighborId } from '../folk';
 import { leaves, STORY } from './notebook';
-import { closePage, locked, openPages, type Page, progress, ready, taskOf, teacher, whereOf } from '../diary';
+import { aimOf, closePage, locked, openPages, type Page, progress, ready, taskOf, teacher } from '../diary';
 import { type Good, GOODS, LARDER, PANTRY } from '../pantry';
 import {
   assign, BODY, buy, buyFlasks, buyGood, choices, equip, freePoints, type Gift, type Item, type ItemId, itemOf, ITEMS, type Journey, type Kind, lacks, levelUp, type Loot, LOOT, LOOTS, type Might, might, PER_LEVEL, PER_SKILL, sell, type Skill, SKILLS, SLOTS, TOP_LEVEL, TOP_SKILL, toNext, tune, wear, wornOf, RANK_NAMES,
@@ -129,7 +129,7 @@ export function askedRows({ journey: j, done, deny }: Desk, who: NeighborId, onC
 export function diaryRows({ journey: j, done, deny }: Desk): Row[] {
   return leaves(j).map((p): Row => ({
     name: p.title, about: '', off: () => p === STORY || j.diary.done.includes(p.id),
-    go() { if (p === STORY || j.diary.done.includes(p.id)) return deny(); j.diary.follow = p.id; j.goal = ready(j, p) && p.by !== 'lua' ? 'refugio' : whereOf(j, p); done(true); },
+    go() { if (p === STORY || j.diary.done.includes(p.id)) return deny(); j.diary.follow = p.id; j.goal = aimOf(j, p); done(true); },
   }));
 }
 /** Tudo o que alguém vende, e a porta para vender. */

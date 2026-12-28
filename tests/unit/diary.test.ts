@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closePage, current, felled, freshDiary, locked, meet, openPages, PAGES, pageOf, progress, reached, ready, teacher, turnPages, whereOf } from '../../src/game/diary';
+import { aimOf, brief, closePage, current, felled, freshDiary, locked, meet, openPages, PAGES, pageOf, progress, reached, ready, teacher, turnPages, whereOf } from '../../src/game/diary';
 import { FOLK } from '../../src/game/folk';
 import { buy, freshJourney, ITEMS, itemOf, type Journey, LOOTS, restoreJourney, SPOILS } from '../../src/game/journey';
 import { MOON_SAYS } from '../../src/game/moon';
@@ -54,6 +54,27 @@ describe('o diário', () => {
     expect(j.coins).toBe(pageOf('sino')!.pay.coins);
     expect(meet(j, 'firmina').map((p) => p.id)).toEqual(['galhada', 'espantalho']);
     expect(meet(j, 'firmina')).toEqual([]);
+  });
+  it('o canto da tela diz a missão em poucas palavras, conta, e manda de volta para quem pediu', () => {
+    // Cabe numa linha do canto, em qualquer ponto da história.
+    for (const p of PAGES) for (const j of [start(), start({ found: ['arvore'], heard: ['cena:celeste:segredo', 'cena:mirela:promessa', 'cena:zulmira:carta'] })]) {
+      const text = typeof p.short === 'string' ? p.short : p.short(j);
+      expect(text.length, `${p.id}: ${text}`).toBeLessThanOrEqual(34);
+      expect(text, p.id).not.toMatch(/[.!]$/);
+    }
+    const j = start({ diary: { ...freshDiary(), done: ['sino'] } });
+    expect(brief(j)).toMatchObject({ id: 'outono', count: null, done: false });
+    meet(j, 'quim');
+    j.diary.follow = 'lampioes';
+    felled(j, 'guerreiro', 'cerco');
+    expect(brief(j)).toMatchObject({ id: 'lampioes', text: 'Soldados do Cerco', count: [1, 15], done: false });
+    expect(aimOf(j, pageOf('lampioes')!)).toBe('cerco');
+    for (let i = 0; i < 14; i++) felled(j, 'guerreiro', 'cerco');
+    expect(brief(j)).toMatchObject({ text: 'Volte e fale com o Quim', count: null, done: true });
+    // Quem mora na cidade recebe na cidade, e não no Refúgio.
+    expect(aimOf(j, pageOf('lampioes')!)).toBe('cidade');
+    closePage(j, 'lampioes');
+    expect(brief(j)!.id).toBe('outono');
   });
   it('só conta quem cai no lugar pedido, e para na conta certa', () => {
     const j = start({ diary: { ...freshDiary(), done: ['sino'] } });
