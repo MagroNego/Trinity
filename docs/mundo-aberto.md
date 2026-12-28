@@ -39,7 +39,7 @@ O Trinity passa a ser um jogo de mundo aberto. Este documento separa o que já e
 - **A água** é transparente, reflete o que está na margem e sente quem passa: anéis, rastro em V, espuma nas pernas e respingo.
 - **Trechos rasos** (`shallows`): vinte e um pontos dos riachos em que se anda por dentro d'água. O pé e o olho usam a mesma conta: onde a água mostra o fundo claro, dá
   para pisar. Nenhum fica perto de ponte quebrada, que só se passa investindo.
-- **A Cidade do Vapor**, a leste: `src/world/cidade.ts` diz onde fica cada quarteirão, poste, banco e passante; `src/models/city.ts` desenha; `src/game/realms/cidade.ts`
+- **Montferraz**, a leste: `src/world/cidade.ts` diz onde fica cada quarteirão, poste, banco e passante; `src/models/city.ts` desenha; `src/game/realms/cidade.ts`
   monta. As casas do cais são mais baixas que as da avenida, para não a tapar. Iluminam os seis lampiões mais perto de onde se olha; os outros têm só o vidro aceso.
 - **Em volta da cidade** (`src/world/leste.ts`): o Brejo Morno, com um riacho raso de ponta a ponta; o Ferro-Velho; e a Segunda Linha. O barro é cortado na margem da água por conta, em `src/game/realms/leste.ts`. O que há neles
   está em `src/models/outskirts.ts`, e os bichos, em `src/models/eastern.ts`.

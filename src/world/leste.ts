@@ -1,5 +1,5 @@
 /**
- * O que há em volta da Cidade do Vapor, só em números: o brejo para onde escorre a água quente dela, o ferro-velho das máquinas que ninguém desligou, e a segunda
+ * O que há em volta de Montferraz, só em números: o brejo para onde escorre a água quente dela, o ferro-velho das máquinas que ninguém desligou, e a segunda
  * linha do cerco, onde ficaram os oficiais. As regras, o cenário e o mapa leem daqui. Medidas da terra, em metros.
  */
 import type { BlockDef, RoundDef, StreamDef } from './land';

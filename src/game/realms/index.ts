@@ -41,7 +41,7 @@ export const REALMS: readonly { id: Chapter; numeral: string; name: string; line
 /** Onde ninguém luta: as lojas, a igreja e a porta da torre. */
 export const HAVEN = { id: 'refugio', name: 'Refúgio da Vigília', line: 'Aqui mora quem largou a lanterna.' } as const;
 /** Fora do caminho da torre: aqui a família ainda está viva, e o dom também. */
-export const STEAM_CITY = { id: 'cidade', name: 'Cidade do Vapor', line: 'Uma família ferve a água da cidade inteira com a mão.' } as const;
+export const STEAM_CITY = { id: 'cidade', name: 'Montferraz', line: 'Uma família ferve a água da cidade inteira com a mão.' } as const;
 /** O que vem escrito no cartão de entrada de um lugar. */
 /** O nome vem de fora (endereço da página, linha de comando): só passa se o lugar existir. */
 export const isRealm = (id: string): id is RealmId => id === 'refugio' || id === 'cidade' || REALMS.some((r) => r.id === id) || FLOORS.some((f) => f.id === id);

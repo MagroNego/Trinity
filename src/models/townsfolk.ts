@@ -1,5 +1,5 @@
 /**
- * A gente da Cidade do Vapor: a jornaleira, o acendedor de lampiões, a mecânica e o homem que cuida da casa; e quem passa na rua, que anda, para e dá passagem.
+ * A gente de Montferraz: a jornaleira, o acendedor de lampiões, a mecânica e o homem que cuida da casa; e quem passa na rua, que anda, para e dá passagem.
  * Cartola, casaca, boina e saia armada: roupa de quem mora numa cidade onde faz calor de caldeira e frio de rio.
  */
 import { type AnimationAction, AnimationMixer, Group, type Object3D } from 'three';

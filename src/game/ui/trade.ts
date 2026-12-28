@@ -153,8 +153,8 @@ export function sellRows({ journey: j, done, deny }: Desk): Row[] {
   ];
 }
 const PLACES: Readonly<Record<Kind, readonly [names: readonly string[], maker: string]>> = {
-  amuleto: [['Pescoço'], 'Mirela faz amuletos no Refúgio, e Isaura, na Cidade do Vapor.'], armadura: [['Peito'], 'Bastião faz armaduras no Refúgio, e Dalva, na Cidade do Vapor.'],
-  anel: [['Anel da lanterna', 'Anel da foice'], 'Mirela faz anéis no Refúgio, e Isaura, na Cidade do Vapor.'], encaixe: [['Encaixe da lâmina', 'Encaixe do cabo'], 'Noa faz encaixes para a foice no Refúgio, e Dalva, na Cidade do Vapor.'],
+  amuleto: [['Pescoço'], 'Mirela faz amuletos no Refúgio, e Isaura, em Montferraz.'], armadura: [['Peito'], 'Bastião faz armaduras no Refúgio, e Dalva, em Montferraz.'],
+  anel: [['Anel da lanterna', 'Anel da foice'], 'Mirela faz anéis no Refúgio, e Isaura, em Montferraz.'], encaixe: [['Encaixe da lâmina', 'Encaixe do cabo'], 'Noa faz encaixes para a foice no Refúgio, e Dalva, em Montferraz.'],
 };
 /** O que muda nas contas do herói ao trocar uma coisa por outra; vazio, nada. */
 function change(from: Might, to: Might): string {
@@ -194,7 +194,7 @@ export function bodyRows({ journey: j, done, deny }: Desk): Row[] {
 /** As teclas rápidas, na ordem: como se chamam na tela é com quem chama. */
 const KEYS = [0, 1] as const;
 /** Quem faz mais, quando acaba. */
-export const refill = (id: Good): string => (PANTRY[id].city ? 'Acabou. Benta faz na Cidade do Vapor.' : 'Acabou. Firmina faz no Refúgio.');
+export const refill = (id: Good): string => (PANTRY[id].city ? 'Acabou. Benta faz em Montferraz.' : 'Acabou. Firmina faz no Refúgio.');
 /** A bolsa: cada poção e comida, o que faz, quantas restam e em que tecla está. `use` a toma na hora; `mark` diz o nome de uma tecla. */
 export function pantryRows({ journey: j, done, deny }: Desk, use: (id: Good) => string | null, mark: (key: 0 | 1) => string): Row[] {
   return GOODS.map((id): Row => {
@@ -238,7 +238,7 @@ export function bagRows(desk: Desk, use: (id: Good) => string | null, mark: (key
   });
   const spoils: Row[] = [
     ...lootRows(desk).map((r, i): Row => ({ ...r, zone: 'despojo', count: () => j.bag[LOOTS[i]!], act: () => '' })),
-    { name: 'Frascos de luar', zone: 'despojo', item: () => 'luar', off: () => !j.flasks, count: () => j.flasks, badge: () => '', act: () => '', about: 'A lanterna bebe sozinha quando a lua cai abaixo do risco, e a tecla do frasco bebe na hora.\nFirmina vende no Refúgio, e Benta, na Cidade do Vapor.' },
+    { name: 'Frascos de luar', zone: 'despojo', item: () => 'luar', off: () => !j.flasks, count: () => j.flasks, badge: () => '', act: () => '', about: 'A lanterna bebe sozinha quando a lua cai abaixo do risco, e a tecla do frasco bebe na hora.\nFirmina vende no Refúgio, e Benta, em Montferraz.' },
   ];
   const body = bodyRows(desk).map((r, i): Row => {
     const { kind, slot } = BODY[i]!, now = () => wornOf(j, kind)[slot] ?? null, first = () => choices(j, kind, slot).find((c) => c !== null && c !== now()) ?? null;

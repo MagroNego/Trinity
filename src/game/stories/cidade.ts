@@ -1,5 +1,5 @@
 /**
- * As conversas da Cidade do Vapor. É uma história à parte, que não depende da torre nem ela dele: aqui a família ainda está viva, e o problema não é uma força
+ * As conversas de Montferraz. É uma história à parte, que não depende da torre nem ela dele: aqui a família ainda está viva, e o problema não é uma força
  * presa, é uma pessoa cansada. O enredo inteiro, com o que cada um esconde, está em `docs/historia.md`. Aqui fica o primeiro ato: ele chega, conhece quatro
  * pessoas e descobre que alguma coisa não vai bem.
  */
@@ -21,7 +21,7 @@ export const CITY_SCENES: readonly Scene[] = [
     Zulmira: Passou? Isso é primeira página!
     Zulmira: Eu sou a Zulmira. Escrevo o jornal, imprimo o jornal e vendo o jornal.
     ? Que lugar é este?
-      Zulmira: A Cidade do Vapor. Aqui tudo funciona com água fervendo: as máquinas, os fogões, o relógio da torre.
+      Zulmira: Montferraz. Aqui tudo funciona com água fervendo: as máquinas, os fogões, o relógio da torre.
       Zulmira: Quem ferve a água é a dona Ofélia Ferraz, com a mão. É a força da família dela.
       Ele: Então essa família ainda está viva.
       Zulmira: Vivíssima. Por isso a cidade está de pé.

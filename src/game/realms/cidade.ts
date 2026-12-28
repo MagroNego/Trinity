@@ -1,4 +1,4 @@
-/** A Cidade do Vapor, no mesmo chão do Bosque: a avenida, a praça da água morna, a Casa das Caldeiras, o mercado de vidro, o cais e o parque do outro lado do rio. */
+/** Montferraz, no mesmo chão do Bosque: a avenida, a praça da água morna, a Casa das Caldeiras, o mercado de vidro, o cais e o parque do outro lado do rio. */
 import { type Object3D, PlaneGeometry, Shape, ShapeGeometry, Vector2 } from 'three';
 import { bandstand, banner, bench, boilerHouse, CITY_MATERIALS, coffeeCart,  gasLamp, glassMarket, ironBridge, kiosk, postbox, quay, stakes, steam, steamCar, steamPipe, streetClock, streetTree, tent, terrace, warmSpring, works } from '../../models/city';
 import { barrel } from '../../models/buildings';

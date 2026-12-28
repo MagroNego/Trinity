@@ -97,7 +97,7 @@ os números de cada bicho em `src/game/foes.ts`.
 | Brejo Morno | 14 a 18 | Javalis novos e velhos, em volta do riacho de água quente | 17 s | Trufa do brejo; dente de javali em quantidade |
 | Ferro-Velho | 17 a 21 | Guardas de corda e mulas de ferro | 18 s | Engrenagem em quantidade; válvula de latão, rara |
 | Segunda Linha | 21 a 25 | Os oficiais do cerco: soldados, lanceiros e brutos, com um porta-estandarte em cada grupo | 18 s | Insígnia de oficial |
-| Acampamento do Cerco | 12 a 16 | Os soldados que cercaram a Cidade do Vapor: guerreiros, lanceiros e brutos | 16 s | Placa rachada, em quantidade |
+| Acampamento do Cerco | 12 a 16 | Os soldados que cercaram Montferraz: guerreiros, lanceiros e brutos | 16 s | Placa rachada, em quantidade |
 | Mata dos Druidas | 14 a 18 | Druidas e as árvores que eles não deixam dormir | 20 s | Casca que anda, semente cantada |
 | Eclusas, embaixo da Cisterna Afogada | 14 a 18 | Atlantes, com mareantes em cada grupo | 20 s | Escama de atlante |
 | Campo Branco | 16 a 20 | Lobos e cervos brancos, quatro grupos | 16 s | |
@@ -143,7 +143,7 @@ os números de cada bicho em `src/game/foes.ts`.
   Covil, 5 no Pasto, 4 na Barranca, 2 na Eira, 7 na Várzea, 4 na Mata dos Druidas, 5 no Campo Branco, 3 na Toca, nenhuma na Vigília e 3 no Coração da Mata. `tests/unit/hunt.test.ts` cobra que cada grupo se vença
   no nível de entrada, e que não caia depressa demais.
 
-### Os lugares em volta da Cidade do Vapor, contra os antigos
+### Os lugares em volta de Montferraz, contra os antigos
 
 O mesmo jogador simulado em todos: perde duas esquivas em cinco, hesita e não usa poção. A coluna do dinheiro soma as moedas e o que os despojos valem vendidos. As partidas são de 8 a 16 minutos por linha: servem para
 comparar um lugar com o outro, e não como promessa de quanto se ganha.
@@ -309,7 +309,7 @@ As magias (Crescente, Constelação, Eclipse, Lâmina Acesa, Lua Cheia), o golpe
 as regras e os efeitos continuam no código, no conjunto `antigo` de `Fight.kit`, e os testes deles continuam rodando. O jogo inteiro como era está no
 commit `794275a`. Os pontos gastos neles na igreja voltaram para o jogador.
 
-## As peças da Cidade do Vapor
+## As peças de Montferraz
 
 | Peça | Tipo | O que dá | Preço | Pede |
 |---|---|---|---|---|
@@ -351,8 +351,8 @@ Firmina, no Refúgio, faz todas:
 | Torta do pomar | luar +30% | 10 min | 88 |
 | Guisado de caça | crítico +8%, +2 de vida por caído | 10 min | 105 |
 | Peixe defumado | dano recebido -10% | 10 min | 105 |
-| Javali com trufa, só na Cidade do Vapor | dano +7%, vida +20 | 10 min | 118 |
-| Tônico de vapor, só na Cidade do Vapor | mais uma investida seguida | 75 s | 72 |
+| Javali com trufa, só em Montferraz | dano +7%, vida +20 | 10 min | 118 |
+| Tônico de vapor, só em Montferraz | mais uma investida seguida | 75 s | 72 |
 
 Tomando ou comendo ele não para: só o braço da lanterna e a cabeça fazem o gesto (`src/game/sip.ts`). Os frascos de luar são da lanterna, e viram em cima da chama.
 Uma poção e uma comida ao mesmo tempo; outra do mesmo tipo toma o lugar. O tempo só corre jogando. Regras em `src/game/pantry.ts` e `journey.ts`.

@@ -36,7 +36,7 @@ export const LOOT: Readonly<Record<Loot, { name: string; many: string; price: nu
   trufa: { name: 'Trufa do brejo', many: 'Trufas do brejo', price: 52, rank: 'incomum', about: 'O javali cava para achar. A Benta compra qualquer quantidade.' },
   engrenagem: { name: 'Engrenagem', many: 'Engrenagens', price: 16, rank: 'incomum', about: 'De uma máquina do Ferro-Velho. Se soprar, ela ainda gira.' },
   valvula: { name: 'Válvula de latão', many: 'Válvulas de latão', price: 64, rank: 'rara', about: 'Segura o vapor. Sem ela, a máquina explode.' },
-  insignia: { name: 'Insígnia de oficial', many: 'Insígnias de oficial', price: 84, rank: 'rara', about: 'Do exército que cercou a Cidade do Vapor. Tem um nome gravado atrás.' },
+  insignia: { name: 'Insígnia de oficial', many: 'Insígnias de oficial', price: 84, rank: 'rara', about: 'Do exército que cercou Montferraz. Tem um nome gravado atrás.' },
   selo: { name: 'Selo da torre', many: 'Selos da torre', price: 70, rank: 'rara', about: 'Cada guardião da Torre de Babel tem um.' },
 };
 export const LOOTS = Object.keys(LOOT) as readonly Loot[];
@@ -92,7 +92,7 @@ export interface Gift {
   /** Quanto as skills batem a mais na postura. */ heavy?: number;
   /** Chance de golpe crítico a mais. */ crit?: number;
 }
-export interface Item extends Gift { id: string; kind: Kind; name: string; about: string; price: number; /** Despojos que o artesão pede, além das moedas. */ needs?: Partial<Record<Loot, number>>; /** Não se vende: só se acha numa arca. */ found?: true; /** Quem faz e vende mora na Cidade do Vapor, e não no Refúgio. */ city?: true }
+export interface Item extends Gift { id: string; kind: Kind; name: string; about: string; price: number; /** Despojos que o artesão pede, além das moedas. */ needs?: Partial<Record<Loot, number>>; /** Não se vende: só se acha numa arca. */ found?: true; /** Quem faz e vende mora em Montferraz, e não no Refúgio. */ city?: true }
 export const ITEMS = [
   { id: 'dente', kind: 'amuleto', name: 'Dente de corvo', about: 'Um colar simples. Deixa os golpes mais fortes.', price: 220, power: 0.1 },
   { id: 'ambar', kind: 'amuleto', name: 'Âmbar do outono', about: 'Tem uma folha presa dentro.', price: 1000, needs: { retalho: 14 }, power: 0.22 },
@@ -130,7 +130,7 @@ export const ITEMS = [
   { id: 'concha', kind: 'encaixe', name: 'Concha muda', about: 'Do leviatã da Cisterna. Encoste no ouvido, e não se ouve nada.', price: 2800, found: true, magic: 0.2, moon: 0.2 },
   { id: 'tesoura', kind: 'encaixe', name: 'Tesoura de poda', about: 'Do Pomareiro, o gigante que ensinou todo mundo a podar.', price: 3200, found: true, power: 0.1, crit: 0.08 },
   { id: 'pressagio', kind: 'encaixe', name: 'Presságio', about: 'Um corvo avisa a hora certa de bater.', price: 2000, needs: { presa: 18, ponta: 10 }, crit: 0.15 },
-  // As peças da Cidade do Vapor. Nenhuma é melhor em tudo que uma do Refúgio: cada uma puxa para outro lado, e `tests/unit/gear.test.ts` cobra isso.
+  // As peças de Montferraz. Nenhuma é melhor em tudo que uma do Refúgio: cada uma puxa para outro lado, e `tests/unit/gear.test.ts` cobra isso.
   { id: 'ponteiro', kind: 'amuleto', city: true, name: 'Ponteiro parado', about: 'Do relógio antigo da torre. Marca sempre a mesma hora.', price: 2700, needs: { engrenagem: 10, valvula: 1 }, power: 0.3, riposte: 0.4 },
   { id: 'colar', kind: 'amuleto', city: true, name: 'Colar de navalhas', about: 'Oito dentes de javali num cordão. Faz barulho quando você corre.', price: 3400, needs: { navalha: 18, trufa: 2 }, power: 0.34, thirst: 3 },
   { id: 'mola', kind: 'anel', city: true, name: 'Anel de mola', about: 'Aperta o dedo na hora do golpe, e empurra junto.', price: 2150, needs: { engrenagem: 8 }, guard: 0.13, heavy: 0.15 },

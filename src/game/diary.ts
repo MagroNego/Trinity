@@ -138,9 +138,9 @@ export const PAGES: readonly Page[] = [
   },
   {
     id: 'carta', art: 'retalho', title: 'Uma carta para o leste', by: 'mirela', after: ['chuva', 'brasa'],
-    tale: 'A Mirela nasceu numa cidade a leste, a Cidade do Vapor. Um exército cercou o lugar há trinta anos, e a irmã dela, Zulmira, ficou lá dentro. Eu vou levar uma carta.',
+    tale: 'A Mirela nasceu numa cidade a leste, Montferraz. Um exército cercou o lugar há trinta anos, e a irmã dela, Zulmira, ficou lá dentro. Eu vou levar uma carta.',
     close: 'A Zulmira leu a carta na minha frente, duas vezes. A Mirela não me cobrou nada. Nunca vi isso acontecer.',
-    task: (j) => (j.heard.includes('cena:zulmira:carta') ? 'Volte ao Refúgio e conte para a Mirela que a carta chegou.' : 'Leve a carta para a Zulmira, na Cidade do Vapor. A estrada para o leste sai da estrada do sul, antes da vila.'),
+    task: (j) => (j.heard.includes('cena:zulmira:carta') ? 'Volte ao Refúgio e conte para a Mirela que a carta chegou.' : 'Leve a carta para a Zulmira, em Montferraz. A estrada para o leste sai da estrada do sul, antes da vila.'),
     short: (j) => (j.heard.includes('cena:zulmira:carta') ? 'Conte para a Mirela' : 'Leve a carta para a Zulmira'),
     goal: { learned: 'zulmira:carta' }, where: (j) => (j.heard.includes('cena:zulmira:carta') ? 'refugio' : 'cidade'), pay: { coins: 420, sparks: 900 },
   },
@@ -296,7 +296,7 @@ export const PAGES: readonly Page[] = [
     short: 'Vença o Pomareiro',
     goal: { fell: 'pomareiro', n: 1 }, where: 'pomar', pay: { coins: 1800, sparks: 5200 },
   },
-  // A Cidade do Vapor.
+  // Montferraz.
   {
     id: 'lampioes', art: 'ponta', title: 'Nove lampiões', by: 'quim',
     tale: 'O Quim acende os lampiões da cidade. Os nove da estrada do oeste estão apagados há trinta anos, porque os soldados do cerco não deixam ele chegar perto.',

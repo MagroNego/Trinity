@@ -172,7 +172,7 @@ export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
     { shape: 'baque', from: 1.5, to: 1.57, end: 2.4, reach: 0, arc: 0, lunge: 0, ahead: 0, radius: 3.3, near: 5, far: 24, damage: 44, leap: true },
     { ...ROOTS, from: 1.2, to: 1.27, end: 1.8, radius: 2, near: 4, far: 18, damage: 30 },
   ] },
-  // Os da Cidade do Vapor: o brejo de água morna, as máquinas que ninguém desligou, e quem ainda comanda o cerco.
+  // Os de Montferraz: o brejo de água morna, as máquinas que ninguém desligou, e quem ainda comanda o cerco.
   javali: { ...BOAR, name: 'Javali do brejo', life: 560, damage: 18, more: [{ ...RUSH, damage: 27 }] },
   'javali-velho': { ...BOAR, name: 'Javali velho', tall: 2.15, chest: 1.05, tough: true, radius: 0.78, speed: 4.3, rest: 1.2, grit: 99, sight: 6, warn: 1.1, reach: 2.15, arc: 1, from: 0.52, to: 0.66, end: 1.3, lunge: 1, life: 1650, damage: 30, more: [{ ...RUSH, from: 0.82, to: 1.5, end: 2.3, run: 9.6, near: 3.2, far: 10, damage: 42 }] },
   mula: { ...IRON, name: 'Mula de ferro', tall: 2.3, chest: 1.2, tough: true, radius: 0.8, speed: 3.1, rest: 1.2, grit: 99, turn: 2.3, reach: 2.2, arc: 0.7, from: 0.66, to: 0.8, end: 1.5, lunge: 0.6, life: 1450, damage: 31, more: [{ ...VENT, damage: 12 }] },

@@ -1,4 +1,4 @@
-/** O que há fora da Cidade do Vapor: o cano que solta a água quente, os montes de ferro-velho, o guindaste do carvão e o trabuco que nunca atirou. De frente para +z, com a origem no chão. */
+/** O que há fora de Montferraz: o cano que solta a água quente, os montes de ferro-velho, o guindaste do carvão e o trabuco que nunca atirou. De frente para +z, com a origem no chão. */
 import { BoxGeometry, type BufferGeometry, CylinderGeometry, Group, SphereGeometry, TorusGeometry, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Kit } from './kit';

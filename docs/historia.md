@@ -58,7 +58,7 @@ ela era a escolhida. "Para mim ela disse que estava escuro."
 **8. A esquina** (`lua:topo`). A cidade está vazia e apagada. "Achei que iam ter deixado uma acesa." Ele escolhe: pô-la no poste, ou levá-la com ele. Cada escolha
 tem o seu fim, e nos dois ela volta ao Refúgio, porque é o que ela sempre faz, e o jogo continua.
 
-## A Cidade do Vapor: uma história à parte
+## Montferraz: uma história à parte
 
 Fica no chão da terra aberta, a leste da estrada do sul, e não no alto da torre. Não depende do fio principal, nem ele dela: dá para fazer antes, depois ou nunca.
 A cidade do topo da torre, a da Lua, continua sendo outra.

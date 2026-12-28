@@ -1,5 +1,5 @@
 /**
- * A Cidade do Vapor, só em números: quarteirões, lampiões e o que se contorna. As regras, o cenário e o mapa leem daqui. As medidas são a partir
+ * Montferraz, só em números: quarteirões, lampiões e o que se contorna. As regras, o cenário e o mapa leem daqui. As medidas são a partir
  * do meio da praça, em metros: `u` para a direita e `v` para quem olha. A avenida corre de um lado ao outro, as casas do cais ficam na frente dela e
  * são mais baixas, para não a tapar, e o rio passa no pé da cidade.
  */

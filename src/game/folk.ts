@@ -23,7 +23,7 @@ export const FOLK: Readonly<Record<NeighborId, Neighbor>> = {
   firmina: { name: 'Firmina', trade: 'Boticária e cozinheira', ask: 'ver poções, comidas e frascos', sells: [], pantry: true, says: ['Come antes de sair. Lá fora você não vai ter mão livre.', 'Uma comida e uma poção de cada vez.', 'Tem sopa. Sempre tem sopa.'] },
   celeste: { name: 'Irmã Celeste', trade: 'Igreja da Vigília', ask: 'subir de nível e escolher poderes', says: ['Traz as centelhas, e você sobe de nível.', 'Escolhe sem medo. Aqui dá para desfazer.', 'A porta não tem tranca. Volta sempre.'] },
   tobias: { name: 'Tobias', trade: 'Porteiro da Torre de Babel', ask: 'subir a Torre de Babel', says: ['São dez andares, e cada um tem um guardião.', 'Lá em cima ninguém fala a nossa língua.', 'Se cair, sobe de novo. Eu não conto para ninguém.'] },
-  // A Cidade do Vapor. Quem vende, vende o que só há ali.
+  // Montferraz. Quem vende, vende o que só há ali.
   zulmira: { name: 'Zulmira', trade: 'Jornaleira', ask: '', says: [''] },
   quim: { name: 'Quim', trade: 'Acendedor de lampiões', ask: '', says: [''] },
   dalva: { name: 'Dalva', trade: 'Mecânica', ask: 'ver armaduras e encaixes', sells: ['armadura', 'encaixe'], says: ['Tudo aqui já foi outra coisa.', 'Se esquentar, é normal. Se apitar, corre.', 'Me traz peça do Ferro-Velho, que eu devolvo pronta.'] },

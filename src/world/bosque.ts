@@ -1,4 +1,4 @@
-/** A terra inteira num chão só, 498 x 468 m: o Bosque das Folhas, o Refúgio a oeste, a Vila da Chuva ao sul, depois dela o Passo da Nevasca, e a leste a Cidade do Vapor. */
+/** A terra inteira num chão só, 498 x 468 m: o Bosque das Folhas, o Refúgio a oeste, a Vila da Chuva ao sul, depois dela o Passo da Nevasca, e a leste Montferraz. */
 import { CITY, CITY_BLOCKS, CITY_POSTS, inCity, paved } from './cidade';
 import { haze, Land, type LandDef } from './land';
 import { cleared, EAST_BLOCKS, EAST_POSTS, EAST_ROUNDS, LINE, MIRE, SCRAP, WARM_BROOK, WARM_SHALLOWS } from './leste';
@@ -204,7 +204,7 @@ export const BOSQUE: LandDef = {
     { id: 'pouso-ferro', kind: 'pouso', name: 'Fogueira do Ferro-Velho', at: [260.6, 186.4], clear: 2.6 },
     { id: 'pouso-linha', kind: 'pouso', name: 'Fogueira da Segunda Linha', at: [207, 141.4], clear: 2.6 },
     { id: 'vila', kind: 'vila', name: 'Vila da Chuva', at: [VILLAGE.at[0], VILLAGE.at[1]], clear: 13 },
-    { id: 'cidade', kind: 'vila', name: 'Cidade do Vapor', at: [CITY.at[0], CITY.at[1]], clear: 13 },
+    { id: 'cidade', kind: 'vila', name: 'Montferraz', at: [CITY.at[0], CITY.at[1]], clear: 13 },
     { id: 'portao-sul', kind: 'templo', name: 'Portão do Sul', at: [SOUTH.at[0], SOUTH.at[1]], clear: SOUTH.r + 1.6 },
     { id: 'passo', kind: 'vila', name: 'Passo da Nevasca', at: [PASS.hut[0], PASS.hut[1] + 2.4], clear: 5 },
     { id: 'lago-gelado', kind: 'templo', name: 'Lago do Pedágio', at: [PASS.lake[0], PASS.lake[1]], clear: PASS.r + 1.8 },

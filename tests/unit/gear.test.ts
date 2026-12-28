@@ -1,4 +1,4 @@
-/** As peças da Cidade do Vapor contra as do Refúgio: nenhuma manda para o lixo o que já existia, e nenhuma nasce inútil. */
+/** As peças de Montferraz contra as do Refúgio: nenhuma manda para o lixo o que já existia, e nenhuma nasce inútil. */
 import { describe, expect, it } from 'vitest';
 import { freshJourney, type Gift, type Item, type ItemId, itemOf, ITEMS, LOOT, type Loot, might, SPOILS } from '../../src/game/journey';
 import { PANTRY } from '../../src/game/pantry';
@@ -12,7 +12,7 @@ const score = (i: Item) => KEYS.reduce((n, k) => n + (i[k] ?? 0) * WORTH[k], 0),
 /** O que um item custa de verdade: as moedas, e o que os despojos dele valeriam se fossem vendidos. */
 const cost = (i: Item) => i.price + Object.entries(i.needs ?? {}).reduce((n, [l, k]) => n + LOOT[l as Loot].price * k!, 0);
 
-describe('as peças da Cidade do Vapor', () => {
+describe('as peças de Montferraz', () => {
   it('são duas de cada tipo, e há comida e poção que só há lá', () => {
     for (const kind of ['amuleto', 'anel', 'armadura', 'encaixe']) expect(city.filter((i) => i.kind === kind).length, kind).toBe(2);
     expect(Object.values(PANTRY).filter((p) => p.city).map((p) => p.dish).sort()).toEqual(['comida', 'pocao']);

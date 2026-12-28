@@ -1,5 +1,5 @@
 /**
- * A Cidade do Vapor: casas geminadas de tijolo, ardósia e janela saliente, a Casa das Caldeiras com a torre do relógio, o mercado de ferro e vidro, e o que
+ * Montferraz: casas geminadas de tijolo, ardósia e janela saliente, a Casa das Caldeiras com a torre do relógio, o mercado de ferro e vidro, e o que
  * há na rua. Tudo por código, de frente para +z, com a origem no meio da frente, no chão. As medidas estão em metros.
  */
 import { type BufferGeometry, BoxGeometry, ConeGeometry, CylinderGeometry, ExtrudeGeometry, Group, LatheGeometry, type Mesh, Path, PointLight, Shape, SphereGeometry, TorusGeometry, Vector2, Vector3 } from 'three';

@@ -364,7 +364,7 @@ async function start(): Promise<Game> {
   /** Toma uma poção ou comida. Devolve por que não deu, ou nulo. */
   const take = (id: Good): string | null => {
     const { name, heal } = PANTRY[id];
-    if (journey.pantry[id] < 1) return `sem ${name.toLowerCase()}: ${PANTRY[id].city ? 'Benta faz na Cidade do Vapor' : 'Firmina faz no Refúgio'}`;
+    if (journey.pantry[id] < 1) return `sem ${name.toLowerCase()}: ${PANTRY[id].city ? 'Benta faz em Montferraz' : 'Firmina faz no Refúgio'}`;
     if (heal) { const why = fight.noHeal(); if (why) return why === 'cheia' ? 'a vida está inteira' : why === 'tempo' ? `a próxima só em ${Math.ceil(fight.sip)} s` : 'tarde demais'; fight.heal(heal, LARDER.sip); }
     consume(journey, id);
     saves.save(journey);

@@ -1,4 +1,4 @@
-/** Os três lugares em volta da Cidade do Vapor: o Brejo Morno, o Ferro-Velho e a Segunda Linha. O que se contorna e quem mora neles está em `src/world/leste.ts`. */
+/** Os três lugares em volta de Montferraz: o Brejo Morno, o Ferro-Velho e a Segunda Linha. O que se contorna e quem mora neles está em `src/world/leste.ts`. */
 import { banner, stakes, steam, steamCar, tent } from '../../models/city';
 import { boat } from '../../models/life';
 import { brazier, lamp } from '../../models/lamps';

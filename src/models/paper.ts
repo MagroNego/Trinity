@@ -1,5 +1,5 @@
 /**
- * A Semana do Papel, na Cidade do Vapor: jornal velho que vira confete e serpentina, bandeirinhas de poste a poste, e a fita que cada um amarra por quem ficou do
+ * A Semana do Papel, em Montferraz: jornal velho que vira confete e serpentina, bandeirinhas de poste a poste, e a fita que cada um amarra por quem ficou do
  * lado de fora. O papel cai devagar porque o vapor dos canos o segura no ar.
  */
 import { BufferAttribute, BufferGeometry, Group } from 'three';

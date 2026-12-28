@@ -105,7 +105,7 @@ um modo com o outro, e não para dizer quantos quadros uma placa de verdade faz.
 | Leve | 247 | 256 | 257 | 218 | 183 |
 | PC fraco | 164 | 161 | 161 | 148 | 115 |
 
-A Cidade do Vapor (0.12.0), medida sozinha do mesmo jeito, na praça e na avenida: Cinema 888 e 895, Equilibrado 612 e 642, Leve 292 e 235, PC fraco 175 e 143. No
+Montferraz (0.12.0), medida sozinha do mesmo jeito, na praça e na avenida: Cinema 888 e 895, Equilibrado 612 e 642, Leve 292 e 235, PC fraco 175 e 143. No
 processador, com nove passantes e quatro moradores, a praça leva 1,2 ms por quadro, contra 1,1 na mata.
 
 A água nova, em 1600 x 900, antes e depois, na ponte grande, no vau, na vila e com árvore na margem: Equilibrado 374, 353, 430, 357 e 352, 352, 425, 360; Leve 148, 151,

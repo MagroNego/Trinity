@@ -1,4 +1,4 @@
-/** A Cidade do Vapor: anda-se por ela inteira, quem passa na rua não atravessa nada, e o que ela pede leva a algum lugar. */
+/** Montferraz: anda-se por ela inteira, quem passa na rua não atravessa nada, e o que ela pede leva a algum lugar. */
 import { describe, expect, it } from 'vitest';
 import { LAYOUT } from '../../src/game/realms/bosque';
 import { layPlace } from '../../src/game/realms/common';
@@ -11,7 +11,7 @@ import { CANAL, CITY, CITY_BLOCKS, CITY_FOLK, ROAD_LAMPS, STREETLAMPS, STROLLS }
 import { Router } from '../../src/world/route';
 
 const at = (u: number, v: number) => land.at(CITY.at[0] + u, CITY.at[1] + v);
-describe('a Cidade do Vapor', () => {
+describe('Montferraz', () => {
   it('da estrada do oeste e da vila se chega andando à praça, ao cais, ao parque e à escadinha do rio', () => {
     const router = new Router(land);
     for (const from of [land.at(104, 214), land.at(121, 274)]) for (const [u, v] of [[0, 5], [-30, 1], [34, 1], [-24, 26], [24, 26], [-14, 50.5], [-28, 31.6]] as const) {

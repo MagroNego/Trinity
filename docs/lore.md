@@ -77,7 +77,7 @@ ficou ali para que ninguém mais caísse na mesma conversa. "Ela não veio te le
 - Para eles, o monstro enviado é o ceifador.
 - Falam em letras embaralhadas, e a lanterna traduz. Quem traduz é a Lua, **e nem sempre certo**.
 
-## A Cidade do Vapor
+## Montferraz
 
 - Fica no chão, a leste, na beira do riacho que passa na Vila da Chuva. **Não está em ruínas: está viva**, e é de outra dinastia, os **Ferraz**.
 - A força deles é ferver água encostando a mão. Quem a tem hoje é **Ofélia**, de setenta e um anos: são oito caldeiras, quatro vezes por dia, desde os dezenove.
@@ -102,7 +102,7 @@ O enredo está em `docs/historia.md`.
 
 Toda cidade grande do jogo responde a estas perguntas antes de ganhar a primeira casa. A cultura sai de um fato do lugar, e nunca de um enfeite.
 
-| Pergunta | Cidade do Vapor |
+| Pergunta | Montferraz |
 |---|---|
 | O que quase a acabou? | Um cerco de trinta anos |
 | O que ela fez disso? | Festa: o papel que mandava se render virou confete |
@@ -117,8 +117,8 @@ Toda cidade grande do jogo responde a estas perguntas antes de ganhar a primeira
 ## A cidade do alto da torre
 
 - No alto da torre não há Deus nem céu: há uma cidade vazia e apagada, mais velha que a torre. Os homens subiam atrás de Deus e bateram nela.
-- **A lanterna é um lampião dela**, da esquina de uma rua que só ela lembra. Não é a Cidade do Vapor, embora os postes se pareçam. Ninguém sabe por quê.
+- **A lanterna é um lampião dela**, da esquina de uma rua que só ela lembra. Não é Montferraz, embora os postes se pareçam. Ninguém sabe por quê.
 
 ## Em aberto
 
-Quem respondeu à torre. Quem morou na cidade do alto e para onde foram todos. Por que os postes de lá e os da Cidade do Vapor são tão parecidos. O nome Trinity ganha só uma pista: três dons numa lanterna, num mundo em que cada pessoa carrega um.
+Quem respondeu à torre. Quem morou na cidade do alto e para onde foram todos. Por que os postes de lá e os de Montferraz são tão parecidos. O nome Trinity ganha só uma pista: três dons numa lanterna, num mundo em que cada pessoa carrega um.

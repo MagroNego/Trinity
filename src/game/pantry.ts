@@ -9,7 +9,7 @@ export type Dish = 'pocao' | 'comida';
 /** O que uma delas dá enquanto dura: o mesmo que um item, e mais duas coisas que só se bebem. */
 export interface Boon extends Gift { /** Recarga das skills a menos, em fração. */ quick?: number; /** O frio e o peso da água não prendem o passo. */ warm?: boolean }
 export interface Provision {
-  readonly name: string; readonly many: string; readonly dish: Dish; readonly about: string; readonly price: number; /** Só se vende na Cidade do Vapor. */ readonly city?: true;
+  readonly name: string; readonly many: string; readonly dish: Dish; readonly about: string; readonly price: number; /** Só se vende em Montferraz. */ readonly city?: true;
   /** Quanto da vida inteira volta na hora. */
   readonly heal?: number;
   /** Quanto dura, em segundos, e o que dá nesse tempo. */

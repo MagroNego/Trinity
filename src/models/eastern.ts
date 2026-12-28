@@ -1,5 +1,5 @@
 /**
- * Os bichos do leste, em volta da Cidade do Vapor: o javali do brejo, novo e velho, e a mula de ferro. Andam no mesmo esqueleto de quatro patas do cervo e do urso.
+ * Os bichos do leste, em volta de Montferraz: o javali do brejo, novo e velho, e a mula de ferro. Andam no mesmo esqueleto de quatro patas do cervo e do urso.
  */
 import { BoxGeometry, type BufferGeometry, CatmullRomCurve3, CylinderGeometry, Group, type Object3D, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from 'three';
 import type { AsciiMaterialDef } from 'glifo3d';
