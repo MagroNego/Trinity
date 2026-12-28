@@ -51,7 +51,7 @@ it('todas as terras, com chuva, cabem no limite de materiais', async () => {
     for (const { id } of [...REALMS, ...FLOORS]) game.travel(id);
     // A maquete do mapa e o fio de luz também: eles só usam materiais que a terra já tem.
     const { MapStage } = await import('/src/game/mapstage.ts'), before = materials.records.length;
-    new MapStage(game.engine, game.worlds).prepare();
+    new MapStage(game.engine, game.worlds, (kind, heading) => game.figure(kind, heading)).prepare();
     if (materials.records.length !== before) throw new Error('a maquete trouxe material novo: ' + materials.records.slice(before).map((r) => r.name));
     return materials.records.length + ['chuva', 'respingo'].filter((n) => !materials.records.some((r) => r.name === n)).length;
   })()`);
