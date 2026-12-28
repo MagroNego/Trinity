@@ -104,6 +104,42 @@ Lia, do número três do cais, e a cidade inteira finge que não sabe. Depois di
 
 **O que fica para depois.** Dalva tem uma lança de abrir pedra, com um foguete atrás, que já quebrou o braço dela duas vezes. É por aí que entra a arma nova.
 
+## Amparo: a segunda parte da história de Montferraz
+
+**Em uma frase.** Um vilarejo para onde a cidade manda quem está virando árvore, e onde essa gente aprendeu a escolher o lugar em que vai ficar.
+
+**De onde vem.** Dos obscuros. Quando o cerco fechou a estrada do carvão, Montferraz mandou uma turma derrubar a maior árvore da mata. Na nona noite a lanterna deles
+apagou, e o escuro entrou na árvore pelo corte. Quem pegou uma farpa dela tem o escuro crescendo por dentro, feito madeira; e quem é tocado por um obscuro e escapa traz a mesma farpa. Leva anos: um lugar duro na mão, uma folha no meio do cabelo, o pé que não desgruda do
+chão. A madeira está na cidade inteira, em porta, mesa e lenha.
+
+**O que a cidade faz.** Tem medo de pegar. Quem mostra a primeira folha vai embora de noite, de barco, com uma ordem assinada pelo Caetano. O barco leva
+uma lanterna acesa na proa, e os obscuros o deixam passar. "Foi para o Amparo", dizem, como quem diz que mudou de rua. Ninguém nunca pegou de ninguém, e há uma carta dizendo
+isso na gaveta do Caetano. Há onze.
+
+**O que eles fizeram disso.** Cada um escolhe o seu lugar: com sol de tarde, perto de alguém, com vista. Quando chega a hora, pendura as botas num galho e alguém
+põe uma cadeira embaixo, para as visitas. À tardinha é a hora da cadeira: cada um senta debaixo de alguém e conta o dia. O cumprimento é "boa sombra", e a resposta,
+"e boa companhia". A quem chega, dizem que não dói.
+
+**Dói.** Combinaram de dizer que não por causa da Dita, que tem nove anos. Ela sabe.
+
+| Quem | Como fala | O que quer | O que esconde |
+|---|---|---|---|
+| Anselmo, zelador, era lenhador | Devagar, faz enquanto fala | Que ninguém chegue sozinho | A primeira machadada foi dele, e o óleo da lanterna que apagou também era com ele |
+| Inês, vidreira, mulher do Quim | Faz graça | Saber se ele ainda acende os postes | Que de noite dói muito |
+| Vera, médica, veio porque quis | Curta, irritada com quem não está ali | Uma resposta da cidade | Já achou uma folha no próprio braço |
+| Dita, nove anos | Pergunta tudo, mede tudo | Ficar mais alta que o pai | Sabe que o pai não responde, e lê para ele mesmo assim |
+| Horácio, professor de dança | Elegante, treina ficar parado | O lugar perfeito | Tem pavor de escolher |
+
+As árvores que andam na mata são outra coisa. Nunca foram gente, e a Vera diz isso logo.
+
+**O fio.** Quim pede que ele leve uma fita nova para a mulher. Vera pede lascas vivas da Derrubada, onde o escuro ficou no lugar dos lenhadores e continua cortando uma árvore que já caiu, e
+descobre que todas batem juntas, como um coração só: enquanto o toco viver, a farpa cresce. Anselmo conta do machado. Terminar o que não termina é o serviço do
+ceifador. Derrubado o toco, a madeira de dentro das pessoas para, e começa a soltar. Falta a cidade: ele leva a Caetano as onze cartas, e Caetano, que sabe de cor os
+quarenta e um nomes que assinou, vai pessoalmente abrir o portão.
+
+**O que não se conserta.** Quem já tinha virado árvore não volta. Mas naquele outono elas nunca tinham dado flor, e agora dão. Dita continua lendo para o pai. Inês
+volta com o Quim, devagar. Horácio dança mal, e muito. Vera e Anselmo ficam: sempre vai haver alguém precisando de uma cadeira.
+
 ## Como se escreve
 
 - **Quem nunca jogou tem de entender.** Na primeira conversa a pessoa diz o nome, o que faz e o que teve com a lanterna. Todo pedido diz o quê, onde e por quê.

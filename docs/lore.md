@@ -49,7 +49,7 @@ encaixam direito, e no meio delas aparece uma falha vermelha. Eles se movem aos 
 
 - **Odeiam luz**, e vão atrás dela. Onde há poste aceso não entram. O que está aceso e sozinho, eles apagam.
 - **Não quebram nada.** Onde passam, tudo fica no lugar, sem luz e sem ninguém.
-- **Quem eles tocam e escapa volta doente.** É daí que vem a praga do Amparo, ao sul: a pessoa vai parando, aos poucos, e vira árvore. *(O Amparo ainda não está no jogo.)*
+- **Quem eles tocam e escapa volta doente.** É daí que vem a praga do Amparo: a pessoa vai parando, aos poucos, e vira árvore. A maior árvore da mata foi a primeira coisa em que eles entraram.
 - **A Lua os conhece**, e não gosta de dizer de onde: "é o que fica no lugar, quando alguém leva a luz embora".
 
 | Quem | O que é | O que faz |
@@ -58,6 +58,7 @@ encaixam direito, e no meio delas aparece uma falha vermelha. Eles se movem aos 
 | Vulto | Comprido, sem rosto, fora de foco | Some e aparece nas costas dele |
 | Estaca | Uma cerca que se levantou | Quase não anda, e varre uma linha vermelha de longe |
 | Breu | Um monte de escuro com braços pesados | Bate no chão e deixa um buraco que prende o passo |
+| Machadeiro | O que ficou no lugar de quem derrubava a árvore: uma pilha de achas, com um machado no lugar do braço | Corta de lado e racha o chão. Não sabe fazer outra coisa |
 | O Apagador | Alto, com uma vara e um sino de abafar vela | Apaga os postes. No escuro, quase nada o fere |
 
 ## Os bichos
@@ -120,17 +121,17 @@ O enredo está em `docs/historia.md`.
 
 Toda cidade grande do jogo responde a estas perguntas antes de ganhar a primeira casa. A cultura sai de um fato do lugar, e nunca de um enfeite.
 
-| Pergunta | Montferraz |
-|---|---|
-| O que quase a acabou? | Um cerco de trinta anos |
-| O que ela fez disso? | Festa: no dia em que o medo acabou, choveu papel |
-| Como um cumprimenta o outro? | "Água quente." "Mão leve." |
-| O que se faz junto, todo dia? | A hora da mão, às seis |
-| Como se lembra de quem falta? | Uma fita no poste |
-| O que se come na rua? | Bolinho de vapor, embrulhado em jornal |
-| O que marca que alguém cresceu? | A chave de apertar cano |
-| O que todos sabem e ninguém diz? | Que Ofélia está cansada |
-| O que se vê disso andando na rua? | Confete, serpentina, bandeirinha, fita e canos em toda fachada |
+| Pergunta | Montferraz | Amparo |
+|---|---|---|
+| O que quase a acabou? | Um cerco de trinta anos | Uma farpa de escuro que não para de crescer |
+| O que ela fez disso? | Festa: no dia em que o medo acabou, choveu papel | Costume: cada um escolhe o lugar em que vai criar raiz |
+| Como um cumprimenta o outro? | "Água quente." "Mão leve." | "Boa sombra." "E boa companhia." |
+| O que se faz junto, todo dia? | A hora da mão, às seis | A hora da cadeira, à tardinha |
+| Como se lembra de quem falta? | Uma fita no poste | As botas penduradas no galho, e uma cadeira embaixo |
+| O que se come na rua? | Bolinho de vapor, embrulhado em jornal | Sopa, porque nem todo mundo ainda mastiga |
+| O que marca que alguém cresceu? | A chave de apertar cano | Um risco no poste, que a Dita confere todo dia |
+| O que todos sabem e ninguém diz? | Que Ofélia está cansada | Que dói |
+| O que se vê disso andando na rua? | Confete, serpentina, bandeirinha, fita e canos em toda fachada | Árvores com botas, cadeiras vazias viradas para elas, e jornal lido até rasgar |
 
 ## A cidade do alto da torre
 

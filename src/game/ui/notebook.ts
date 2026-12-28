@@ -40,5 +40,5 @@ export function entry(j: Journey, p: Page): string {
 export function note(j: Journey, p: Page): string {
   if (p === STORY) return `<h2>${p.title}</h2>${recap(j).map((t) => `<p class="resumo">${t}</p>`).join('')}`;
   const done = j.diary.done.includes(p.id), [have, need] = progress(j, p), full = ready(j, p) && p.by !== 'lua';
-  return `<h2>${p.title}</h2><p class="laia">${INKED[isMain(p) ? 'campanha' : 'pedido']}${isMain(p) ? 'Campanha' : `Pedido de ${writer(p)}`}</p><p>${p.tale}</p>${done ? `<p class="depois">${p.close}</p>` : `<p class="fazer">${full ? `Está tudo aqui. Levar para ${calls(p.by)}, ${homeOf(p.by) === 'cidade' ? 'em Montferraz' : 'no Refúgio'}.` : taskOf(j, p)}</p>${need > 1 ? `<div class="conta">${strokes(have, need)}</div>` : ''}<p class="paga">Em troca: ${pay(p)}.</p>`}`;
+  return `<h2>${p.title}</h2><p class="laia">${INKED[isMain(p) ? 'campanha' : 'pedido']}${isMain(p) ? 'Campanha' : `Pedido de ${writer(p)}`}</p><p>${p.tale}</p>${done ? `<p class="depois">${p.close}</p>` : `<p class="fazer">${full ? `Está tudo aqui. Levar para ${calls(p.by)}, ${homeOf(p.by) === 'cidade' ? 'em Montferraz' : homeOf(p.by) === 'amparo' ? 'no Amparo' : 'no Refúgio'}.` : taskOf(j, p)}</p>${need > 1 ? `<div class="conta">${strokes(have, need)}</div>` : ''}<p class="paga">Em troca: ${pay(p)}.</p>`}`;
 }

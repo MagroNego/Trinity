@@ -107,5 +107,5 @@ describe('o arquivo de voz', () => {
     for (const p of Object.values(falas)) expect(new TextDecoder('latin1').decode(file.slice(p).slice(0, 4))).toBe('OggS');
   });
   it('cada uma dura o que o texto pede: um corte errado emendaria ou comeria uma fala', () => { for (const { voice } of lines) { const text = voice!.replace(/\[[^\]]*\]/g, '').trim(), pace = text.length / falas[voiceKey(voice!)]![2]; expect(pace, text).toBeLessThan(26); if (text.length > 12) expect(pace, text).toBeGreaterThan(9); } });
-  it('não traz som solto para quem abre o arquivo', () => { expect(raw.includes('OggS')).toBe(false); expect(raw.length).toBeLessThan(4.6e6); });
+  it('não traz som solto para quem abre o arquivo', () => { expect(raw.includes('OggS')).toBe(false); expect(raw.length).toBeLessThan(5.2e6); });
 });

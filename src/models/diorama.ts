@@ -2,6 +2,7 @@
  * A maquete do mapa: a mesma descrição de que a terra é feita, em miniatura. O chão tem relevo, água e estradas; a mata é de árvores de brinquedo; e cada
  * lugar é o modelo dele no jogo, encolhido menos do que o chão, para se reconhecer de longe. Nenhum material novo: só os que a terra já usa.
  */
+import { hut, rooted } from './amparo';
 import { boilerHouse, gasLamp, glassMarket, terrace } from './city';
 import { BOILERS, MARKET, TERRACES } from '../world/cidade';
 import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, Euler, Group, IcosahedronGeometry, Matrix4, Mesh, MeshBasicMaterial, type Object3D, Quaternion, Vector3 } from 'three';
@@ -146,6 +147,8 @@ export function diorama(land: Land): Diorama {
         stand(k, 0.085, ...all);
         return;
       }
+      // O Amparo é a árvore do meio, mais duas, e as casas de palha: é das árvores que se lembra.
+      if (k.id === 'amparo') { stand(k, 0.2, ...([[0, -0.6, 1.5, 1], [-5, 1.6, 1.1, 2], [4.6, 2.4, 1.1, 8]] as const).map(([x, z, s, seed]) => { const r = rooted(seed, s); r.bloom.visible = false; return move(r.object, x, z); }), ...([[-5.4, -4.4, 0.3, 2], [4.4, -4.6, -0.3, 2.2]] as const).map(([x, z, turn, wide], i) => move(hut(wide, i).object, x, z, turn))); return; }
       stand(k, 0.2, ...([[-6.6, -2.2, 0.15, 1], [-2.2, -4.6, 0, 1.1], [2.8, -4.2, -0.1, 1], [6.1, -0.6, -0.25, 1], [-4.4, 2.6, 0.2, 0.95], [4.2, 3, -0.15, 1]] as const).map(([x, z, turn, s], i) => { const h = house({ width: 3.4, length: 3.2, walls: 2.4 + 0.3 * (i % 3), roof: 1.7 }); h.light.visible = i % 2 === 0; return move(h.object, x, z, turn, s); }));
     },
     // O Refúgio inteiro cabe na torre dele: é ela que se vê de longe.

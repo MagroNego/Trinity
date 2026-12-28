@@ -16,7 +16,7 @@ export const RANKS = ['comum', 'incomum', 'rara', 'epica', 'lendaria'] as const;
 export type Rank = (typeof RANKS)[number];
 export const RANK_NAMES: Readonly<Record<Rank, string>> = { comum: 'Comum', incomum: 'Incomum', rara: 'Rara', epica: 'Épica', lendaria: 'Lendária' };
 
-export type Loot = 'retalho' | 'ponta' | 'placa' | 'presa' | 'galhada' | 'couro' | 'brasa' | 'gota' | 'geada' | 'casca' | 'semente' | 'escama' | 'medula' | 'adamantita' | 'pluma' | 'selo' | 'navalha' | 'trufa' | 'engrenagem' | 'valvula' | 'insignia' | 'fuligem' | 'pavio';
+export type Loot = 'retalho' | 'ponta' | 'placa' | 'presa' | 'galhada' | 'couro' | 'brasa' | 'gota' | 'geada' | 'casca' | 'semente' | 'escama' | 'medula' | 'adamantita' | 'pluma' | 'selo' | 'navalha' | 'trufa' | 'engrenagem' | 'valvula' | 'insignia' | 'fuligem' | 'pavio' | 'farpa' | 'miolo';
 export const LOOT: Readonly<Record<Loot, { name: string; many: string; price: number; rank: Rank; about: string }>> = {
   retalho: { name: 'Retalho de estandarte', many: 'Retalhos de estandarte', price: 6, rank: 'comum', about: 'Pano da bandeira dos soldados. A Mirela aproveita o cobre da borda.' },
   ponta: { name: 'Ponta de lança', many: 'Pontas de lança', price: 9, rank: 'comum', about: 'Da lança de um soldado. O Bastião derrete.' },
@@ -40,6 +40,8 @@ export const LOOT: Readonly<Record<Loot, { name: string; many: string; price: nu
   insignia: { name: 'Etiqueta de mala', many: 'Etiquetas de mala', price: 84, rank: 'rara', about: 'De alguém que tentou sair de Montferraz. O nome está escrito atrás, e ainda dá para ler.' },
   fuligem: { name: 'Fuligem', many: 'Punhados de fuligem', price: 18, rank: 'incomum', about: 'O que sobra de um obscuro. Não suja a mão: a mão é que some um pouco onde ela encosta.' },
   pavio: { name: 'Pavio apagado', many: 'Pavios apagados', price: 240, rank: 'epica', about: 'O Apagador guardava um de cada poste. Se soprar, ele acende.' },
+  farpa: { name: 'Lasca viva', many: 'Lascas vivas', price: 46, rank: 'incomum', about: 'Madeira da Derrubada, com um fio vermelho por dentro. É quente. Encoste no ouvido: ela bate.' },
+  miolo: { name: 'Miolo do toco', many: 'Miolos do toco', price: 420, rank: 'epica', about: 'Bateu por trinta anos. Agora é só madeira.' },
   selo: { name: 'Selo da torre', many: 'Selos da torre', price: 70, rank: 'rara', about: 'Cada guardião da Torre de Babel tem um.' },
 };
 export const LOOTS = Object.keys(LOOT) as readonly Loot[];
@@ -77,6 +79,8 @@ export const SPOILS: Readonly<Record<FoeKind, Spoil>> = {
   estaca: { coins: 10, sparks: 44, loot: 'fuligem', chance: 0.8, count: 2, rare: ['insignia', 0.16] },
   breu: { coins: 18, sparks: 66, loot: 'placa', chance: 0.85, rare: ['insignia', 0.3] },
   apagador: { coins: 460, sparks: 1600, loot: 'pavio', chance: 1, count: 3, rare: ['insignia', 0.5] },
+  lenhador: { coins: 8, sparks: 46, loot: 'farpa', chance: 0.42 },
+  toco: { coins: 480, sparks: 2600, loot: 'miolo', chance: 1 },
   arvore: { coins: 6, sparks: 66, loot: 'casca', chance: 0.5 },
   andarilho: { coins: 16, sparks: 130, loot: 'casca', chance: 0.7, rare: ['semente', 0.1] },
   anciao: { coins: 44, sparks: 330, loot: 'casca', chance: 1, count: 2, rare: ['semente', 0.3] },
@@ -149,6 +153,9 @@ export const ITEMS = [
   { id: 'negrume', kind: 'encaixe', city: true, name: 'Negrume', about: 'Um pedaço de escuro preso no vidro. Às vezes a foice corta antes de você decidir.', price: 3900, needs: { fuligem: 24, pavio: 1 }, power: 0.09, crit: 0.1 },
   { id: 'pistao', kind: 'encaixe', city: true, name: 'Pistão', about: 'Empurra a lâmina no fim do golpe.', price: 2700, needs: { engrenagem: 12, valvula: 1 }, magic: 0.18, heavy: 0.2 },
   { id: 'apito', kind: 'encaixe', city: true, name: 'Apito de vapor', about: 'Apita quando a foice acha o ponto fraco. A lua escuta.', price: 2900, needs: { valvula: 2, navalha: 8 }, moon: 0.25, crit: 0.09 },
+  // As do Amparo: duas, e nenhuma se compra antes de alguém ensinar.
+  { id: 'fitinha', kind: 'anel', city: true, name: 'Fita azul', about: 'Um pedaço da fita da Inês, com laço. O laço está torto, e está ótimo.', price: 3300, needs: { farpa: 8 }, guard: 0.175, thirst: 2 },
+  { id: 'machadada', kind: 'encaixe', city: true, name: 'Última machadada', about: 'O fio do machado do Anselmo. Só servia para terminar uma coisa.', price: 3600, needs: { farpa: 14, placa: 6 }, power: 0.12, heavy: 0.18 },
 ] as const satisfies readonly Item[];
 export type ItemId = (typeof ITEMS)[number]['id'];
 export const itemOf = (id: ItemId): Item => ITEMS.find((i) => i.id === id)!;

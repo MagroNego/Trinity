@@ -98,6 +98,8 @@ os números de cada bicho em `src/game/foes.ts`.
 | Ferro-Velho | 17 a 21 | Guardas de corda e mulas de ferro | 18 s | Engrenagem em quantidade; válvula de latão, rara |
 | Bairro Velho | 21 a 25 | Obscuros: vultos, estacas, breus e manchas, em ruas sem luz | 18 s | Etiqueta de mala, fuligem |
 | Praça dos Quatro Postes | 23 a 27 | O Apagador | 5 min | Três pavios apagados |
+| Derrubada | 19 a 23 | Obscuros: machadeiros, com manchas, uma estaca e um vulto | 18 s | Lasca viva, fuligem |
+| O toco, no meio da Derrubada | 21 a 24 | O toco, só enquanto o Anselmo pede por ele | uma vez | Miolo do toco |
 | Estrada Apagada | 12 a 16 | Obscuros: manchas e vultos, uma estaca e um breu | 16 s | Fuligem, placa rachada |
 | Mata dos Druidas | 14 a 18 | Druidas e as árvores que eles não deixam dormir | 20 s | Casca que anda, semente cantada |
 | Eclusas, embaixo da Cisterna Afogada | 14 a 18 | Atlantes, com mareantes em cada grupo | 20 s | Escama de atlante |
@@ -129,6 +131,9 @@ os números de cada bicho em `src/game/foes.ts`.
 - **Os obscuros** não lutam como gente (`DARK`, em `src/game/foes.ts`; provas em `tests/unit/obscuros.test.ts`). A **mancha** entra no chão a até 7,5 m, corre por baixo e brota onde o herói está: vê-se a poça vindo. O **vulto**, a
   distância, falha e aparece nas costas dele; o risco vermelho no chão diz onde, 0,86 s antes. A **estaca** quase não anda, e varre uma linha estreita de até 10 m por mais de um segundo: anda-se em
   volta dela. O **breu** bate no chão e abre um buraco por 6 s, onde o herói anda a 42% da velocidade; também varre em volta.
+- **O machadeiro** é o escuro no lugar de quem derrubava a árvore: corta de lado, na altura da cintura, ou racha o chão à frente, 0,98 s depois de erguer o machado. Só mora na Derrubada.
+- **O toco** não sai do lugar (`STUMP` e `STUMP_CALL`; provas em `tests/unit/amparo.test.ts`). De perto varre e desce uma raiz do alto; de longe, a raiz sai do chão debaixo de quem parou. Abaixo de 62% da vida chama machadeiros, até três. Só existe
+  enquanto a missão pede, e não volta.
 - **O Apagador** é o chefe do Bairro Velho. Na praça há quatro postes, e a cada 8 s ele vai apagar um. Longe de um poste aceso ele leva 25% do dano e anda mais depressa; encostar a lanterna num poste apagado o
   acende de novo. Os números estão em `GLOOM` e `SNUFF`.
 - **O porta-estandarte** está fora do mapa desde que o cerco mudou, e fica no código para quem vier depois. Segue a regra do druida (`SONG` e `isSinger`, em `src/game/foes.ts`): fica atrás, e a cada 8,5 s ergue a bandeira. Quem está no grupo dele bate 18% mais forte, anda mais depressa e
@@ -162,6 +167,7 @@ comparar um lugar com o outro, e não como promessa de quanto se ganha.
 | Campo Branco | 18 | 1.278 | 393 | nenhuma em 16 min |
 | **Ferro-Velho** | 17 e 19 | 1.126 e 1.248 | 370 e 430 | 2 e 1 em 12 min |
 | Toca do Urso Branco | 20 | 1.446 | 396 | 1 em 16 min |
+| **Derrubada** | 19 e 21 | 1.488 e 1.573 | 507 e 550 | 1 e 1 em 12 min |
 | **Bairro Velho** | 21 e 23 | 1.420 e 1.533 | 557 e 623 | 3 e 4 em 12 min |
 | Cemitério da Vigília | 24 | 1.411 | 642 | 2 em 16 min |
 
@@ -336,6 +342,8 @@ commit `794275a`. Os pontos gastos neles na igreja voltaram para o jogador.
 | Colar de navalhas | Amuleto | dano +34%, 3 de vida por caído | 3.400 | 18 dentes, 2 trufas. Depois de "Um prato quente" |
 | Anel de mola | Anel | dano recebido -13%, postura +15% | 2.150 | 8 engrenagens |
 | Anel de etiqueta | Anel | dano recebido -17%, dano +6% | 3.200 | 3 etiquetas, 12 fuligens. Depois de "O nome de cada um" |
+| Fita azul | Anel | dano recebido -17,5%, cada caído devolve 2 de vida | 3.300 | 8 lascas. Depois de "A fita azul" |
+| Última machadada | Encaixe | dano +12%, postura +18% | 3.600 | 14 lascas, 6 placas. Depois de "A primeira machadada" |
 | Anel de pavio | Anel | dano recebido -21%, lua +12% | 4.300 | 2 pavios, 14 fuligens. Depois de "Quem apaga os postes" |
 | Negrume | Encaixe | dano +9%, crítico +10% | 3.900 | 1 pavio, 24 fuligens. Depois de "Quem apaga os postes" |
 | Avental de caldeireiro | Armadura | vida +76, dano recebido -10% | 3.500 | 12 dentes, 6 engrenagens |

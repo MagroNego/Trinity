@@ -13,7 +13,9 @@ export interface Drop { readonly loot: Loot; readonly chance: number; /** Quem o
 export interface Haunt { readonly id: string; readonly name: string; readonly level: readonly [from: number, to: number]; readonly foes: readonly string[]; readonly drops: readonly Drop[] }
 
 /** De quem é a miniatura que fica de pé em cada lugar de caça: o mais difícil dali, ou o que só há ali. */
-export const FACES: Readonly<Record<string, FoeKind>> = { clareira: 'guerreiro', covil: 'lobo', pasto: 'cervo', barranca: 'urso', eira: 'bruto', varzea: 'cervo-chuva', cerco: 'mancha', brejo: 'javali-velho', ferro: 'mula', linha: 'vulto', praca: 'apagador', coro: 'druida', branco: 'glacial', toca: 'urso-neve', vigilia: 'guerreiro', coracao: 'anciao' };
+export const FACES: Readonly<Record<string, FoeKind>> = { clareira: 'guerreiro', covil: 'lobo', pasto: 'cervo', barranca: 'urso', eira: 'bruto', varzea: 'cervo-chuva', cerco: 'mancha', brejo: 'javali-velho', ferro: 'mula', linha: 'vulto', praca: 'apagador', coro: 'druida', branco: 'glacial', toca: 'urso-neve', vigilia: 'guerreiro', coracao: 'anciao', derrubada: 'lenhador' };
+/** Quem divide o lugar com outro: o toco fica no meio da Derrubada, e só enquanto pedem por ele. */
+const SHARED: Readonly<Record<string, readonly (readonly [round: string, name: string])[]>> = { derrubada: [['toco', 'O toco']] };
 /** Os lugares de caça de dentro das masmorras, que não têm nome no mapa. */
 const INSIDE: Readonly<Record<string, { readonly rounds: readonly Round[]; readonly names: Readonly<Record<string, string>> }>> = {
   mina: { rounds: mina.rounds, names: { veio: 'Veio Fundo', ninho: 'Ninho do Dragão' } },
@@ -47,7 +49,7 @@ const duel = (g: Guardian, level: readonly [number, number]): Haunt => ({ id: g.
 /** O que há para caçar num lugar do mapa. Vazio, se ali não se caça nada. */
 export function haunts(m: Pick<Mark, 'id' | 'name' | 'kind'>): readonly Haunt[] {
   const round = bosqueLand.rounds.find((r) => r.id === m.id), inside = INSIDE[m.id];
-  if (round) return [hunt(round, m.name)];
+  if (round) return [hunt(round, m.name), ...(SHARED[m.id] ?? []).map(([id, name]) => hunt(bosqueLand.rounds.find((r) => r.id === id)!, name))];
   if (inside) return inside.rounds.map((r) => hunt(r, inside.names[r.id] ?? r.id));
   if (m.kind === 'torre') return [{ id: 'torre', name: 'Guardiões da torre', level: [FLOOR_LEVELS[0], FLOOR_LEVELS.at(-1)!], foes: ['dez andares, um guardião em cada'], drops: [{ loot: 'selo', chance: 1, upto: false, count: Math.max(...TOWER_GUARDS.map((g) => g.spoils.count)), from: TOWER_GUARDS.map((g) => g.name) }] }];
   return (ARENAS[m.id] ?? []).map(([g, level]) => duel(g, level));

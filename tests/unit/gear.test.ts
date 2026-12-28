@@ -13,8 +13,8 @@ const score = (i: Item) => KEYS.reduce((n, k) => n + (i[k] ?? 0) * WORTH[k], 0),
 const cost = (i: Item) => i.price + Object.entries(i.needs ?? {}).reduce((n, [l, k]) => n + LOOT[l as Loot].price * k!, 0);
 
 describe('as peças de Montferraz', () => {
-  it('são duas ou três de cada tipo, e há comida e poção que só há lá', () => {
-    expect(['amuleto', 'anel', 'armadura', 'encaixe'].map((kind) => city.filter((i) => i.kind === kind).length)).toEqual([2, 3, 2, 3]);
+  it('são de duas a quatro de cada tipo, e há comida e poção que só há lá', () => {
+    expect(['amuleto', 'anel', 'armadura', 'encaixe'].map((kind) => city.filter((i) => i.kind === kind).length)).toEqual([2, 4, 2, 4]);
     expect(Object.values(PANTRY).filter((p) => p.city).map((p) => p.dish).sort()).toEqual(['comida', 'pocao']);
   });
   it('nenhuma é melhor em tudo que outra do mesmo tipo e mais cara, nem pior em tudo que outra mais barata', () => {
@@ -36,7 +36,7 @@ describe('as peças de Montferraz', () => {
   it('o que elas pedem cai nos lugares em volta da cidade, e o mapa sabe dizer onde', () => {
     for (const c of city) for (const l of Object.keys(c.needs ?? {}) as Loot[]) {
       expect(Object.values(SPOILS).some((s) => s.loot === l || s.rare?.[0] === l), `${c.id} pede ${l}`).toBe(true);
-      expect(sources(l).some((s) => ['Brejo Morno', 'Ferro-Velho', 'Bairro Velho', 'Estrada Apagada', 'Praça dos Quatro Postes'].includes(s)), `${l} cai em ${sources(l).join(', ')}`).toBe(true);
+      expect(sources(l).some((s) => ['Brejo Morno', 'Ferro-Velho', 'Bairro Velho', 'Estrada Apagada', 'Praça dos Quatro Postes', 'Derrubada'].includes(s)), `${l} cai em ${sources(l).join(', ')}`).toBe(true);
     }
     for (const id of ['brejo', 'ferro', 'linha', 'praca']) { const [h] = haunts(bosqueLand.mark(id)); expect(h!.drops.length, id).toBeGreaterThan(1); }
   });

@@ -25,7 +25,7 @@ export const SEARAS: readonly Seara[] = [
   // Cinco moitas longe umas das outras: é para quem investe.
   seara('queda', 'Seara da Cachoeira', [-49.5, 58], [patch(0, 0, 6), patch(-4.6, -2.8, 6), patch(4.6, -2.8, 6), patch(-4.4, 3, 6), patch(4.4, 3, 6)].flat(), 9.6),
   // Um caracol, de fora para dentro.
-  seara('fundo', 'Seara do Vale', [37, 209], Array.from({ length: 34 }, (_, i): Uv => { const a = Math.sqrt(i + 1.2) * 2.35, r = 0.93 * Math.sqrt(i + 1); return [Math.cos(a) * r, Math.sin(a) * r]; }), 8.8),
+  seara('fundo', 'Seara do Vale', [54, 172], Array.from({ length: 34 }, (_, i): Uv => { const a = Math.sqrt(i + 1.2) * 2.35, r = 0.93 * Math.sqrt(i + 1); return [Math.cos(a) * r, Math.sin(a) * r]; }), 8.8),
   // Duas luas de costas.
   seara('leste', 'Seara da Estrada', [140, 190.5], [...ring(4.8, 13, 0.3, 0.7), ...ring(3.4, 9, 0.32, 0.68), ...ring(4.8, 13, 0.8, 1.2), ...ring(3.4, 9, 0.82, 1.18)], 9.3),
   // Tudo de uma vez, sem folga.

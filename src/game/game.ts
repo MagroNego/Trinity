@@ -35,6 +35,7 @@ import { backdrop, gear, GEAR_MATERIALS } from '../models/gear';
 import { ARTS } from './arts';
 import { MOVES } from './skills';
 import { BEAST_MATERIALS, beastOf } from '../models/beasts';
+import { AMPARO_MATERIALS } from '../models/amparo';
 import { CRAG_MATERIALS } from '../models/crag';
 import { OBSCURE_MATERIALS } from '../models/obscuros';
 import { DEED_MATERIALS } from './realms/provas';
@@ -925,7 +926,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     glide(ascent.a > CLIMB.to - 0.75 ? LEDGE.door : LEDGE.zoom, dt);
   };
   // A vitrine: o item da vez, virado para a câmera, à frente de tudo e com luz própria.
-  for (const [name, def] of Object.entries({ ...GEAR_MATERIALS, ...EASTERN_MATERIALS, ...CRAG_MATERIALS, ...OBSCURE_MATERIALS, ...DEED_MATERIALS })) engine.materials.define(name, def);
+  for (const [name, def] of Object.entries({ ...GEAR_MATERIALS, ...EASTERN_MATERIALS, ...CRAG_MATERIALS, ...OBSCURE_MATERIALS, ...DEED_MATERIALS, ...AMPARO_MATERIALS })) engine.materials.define(name, def);
   const gears = new Map<ItemId | Good | Loot | 'luar', Object3D>(), vitrine = { item: null as ItemId | Good | Loot | 'luar' | null, o: null as Object3D | null, x: 0.5, y: 0.4, size: 1, t: 0, night: backdrop(), light: new PointLight('#e8eeff', 16, 9, 1.2) };
   vitrine.light.visible = false;
   vitrine.night.forEach((m, i) => { m.visible = false; engine.add(m, { layer: 'character', material: byName, castShadow: false }); engine.look(m, { vanish: i / 6 }); });

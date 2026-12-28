@@ -9,7 +9,7 @@ import { BufferGeometry, ConeGeometry, CylinderGeometry, Euler, Float32BufferAtt
 import type { AsciiMaterialDef } from 'glifo3d';
 import { bare, type Beast, type Prey, skin } from './quadruped';
 
-export type Dark = 'mancha' | 'vulto' | 'estaca' | 'breu' | 'apagador';
+export type Dark = 'mancha' | 'vulto' | 'estaca' | 'breu' | 'apagador' | 'lenhador';
 export const OBSCURE_MATERIALS: Record<string, AsciiMaterialDef> = {
   // O corpo é um buraco na tela: umas poucas letras apagadas, que trocam sozinhas, e a beira, que é quem o desenha.
   obscuro: { glyphs: ' .:+x01', color: '#a8304a', ink: [0.03, 0.3], gamma: 1.7, variety: 3, contour: 1.7, crease: 0.7, inner: 1, shade: 0.6, hold: 0.25 },
@@ -255,7 +255,60 @@ const mound = (): Beast => broken([
 });
 
 /** O corpo de um obscuro, pelo nome dele. */
-export function obscure(kind: Dark): Beast { return kind === 'mancha' ? stain() : kind === 'vulto' ? figure() : kind === 'estaca' ? stake() : kind === 'breu' ? mound() : snuffer(); }
+export function obscure(kind: Dark): Beast { return kind === 'mancha' ? stain() : kind === 'vulto' ? figure() : kind === 'estaca' ? stake() : kind === 'breu' ? mound() : kind === 'lenhador' ? feller() : snuffer(); }
+
+// --------------------------------------------------------------------------------------------------------- o Machadeiro
+
+/** Uma acha de lenha, deitada de lado a lado: casca torta por fora. */
+const log = (long: number, r: number, seed: number): BufferGeometry => {
+  const g = bare(new CylinderGeometry(r, r * 0.94, long, 7, 2)), p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.round(((Math.atan2(z, x) / (2 * Math.PI) + 1) % 1) * 7) % 7, k = 0.82 + 0.34 * wild(a * 3.7 + seed + Math.round(p.getY(i) * 4)); p.setXYZ(i, x * k, p.getY(i), z * k); }
+  g.computeVertexNormals();
+  return g.rotateZ(Math.PI / 2);
+};
+/** O corte das duas pontas dela, onde o vermelho aparece. */
+const ends = (long: number, r: number): BufferGeometry[] => [-1, 1].map((s) => bare(new CylinderGeometry(r * 0.6, r * 0.6, 0.02, 7)).rotateZ(Math.PI / 2).translate(s * (long / 2 + 0.006), 0, 0));
+/**
+ * O que ficou no lugar de quem derrubava a árvore. Não é ele: é o escuro, e só sabe fazer o que se fazia ali quando a luz se apagou. O corpo é uma pilha de achas de lenha
+ * que não se encostam, com o corte vermelho nas pontas, e o braço direito é um machado inteiro.
+ */
+function feller(): Beast {
+  const axe = () => [bare(new CylinderGeometry(0.03, 0.04, 1.5, 6)).translate(0, -1.05, 0), bare(new CylinderGeometry(0.42, 0.42, 0.055, 12, 1, false, -0.8, 1.6)).rotateX(Math.PI / 2).rotateZ(-Math.PI / 2).translate(-0.02, -1.62, 0), bare(new CylinderGeometry(0.09, 0.09, 0.24, 5)).translate(0.02, -1.62, 0)];
+  const arm = (seed: number) => log(0.52, 0.1, seed).rotateZ(Math.PI / 2).translate(0, -0.26, 0);
+  return broken([
+    [[deep(pool(0.52, 0.42, 9))], slab(0.5, 0.42, 0.05, 9)],
+    [[dark(log(0.82, 0.13, 3).rotateZ(Math.PI / 2).translate(0, 0.41, 0))], log(0.82, 0.13, 3).rotateZ(Math.PI / 2).translate(0, 0.41, 0)],
+    [[dark(log(0.78, 0.12, 5).rotateZ(Math.PI / 2).translate(0, 0.39, 0))], log(0.78, 0.12, 5).rotateZ(Math.PI / 2).translate(0, 0.39, 0)],
+    [[dark(log(0.56, 0.16, 7)), red(...ends(0.56, 0.16))], log(0.58, 0.16, 7)],
+    [[dark(log(0.7, 0.17, 9)), red(...ends(0.7, 0.17))], log(0.72, 0.17, 9)],
+    [[dark(log(0.82, 0.18, 11).translate(0, 0, 0.03), log(0.66, 0.15, 12).translate(0.04, 0.02, -0.2)), red(...ends(0.82, 0.18), ...ends(0.66, 0.15).map((g) => g.translate(0.04, 0.02, -0.2)))], log(0.84, 0.18, 11)],
+    [[dark(log(1.12, 0.15, 13)), red(...ends(1.12, 0.15))], log(1.14, 0.15, 13)],
+    // A cabeça: um cepo de rachar lenha, com o talho aberto no meio.
+    [[dark(log(0.34, 0.17, 15).rotateZ(Math.PI / 2).translate(0, 0.17, 0)), red(bare(new CylinderGeometry(0.012, 0.03, 0.26, 4)).translate(0.03, 0.2, 0.165), bare(new CylinderGeometry(0.1, 0.1, 0.015, 7)).translate(0, 0.345, 0))], log(0.36, 0.18, 15).rotateZ(Math.PI / 2).translate(0, 0.17, 0)],
+    [[dark(arm(17), ...axe()), red(bare(new CylinderGeometry(0.44, 0.44, 0.03, 12, 1, true, -0.8, 1.6)).rotateX(Math.PI / 2).rotateZ(-Math.PI / 2).translate(-0.02, -1.62, 0))], mergeOne([arm(17), ...axe()])],
+    [[dark(arm(19), log(0.44, 0.085, 21).rotateZ(Math.PI / 2).translate(0.03, -0.78, 0.04)), red(bare(new CylinderGeometry(0.05, 0.05, 0.02, 7)).translate(0.03, -1.01, 0.04))], mergeOne([arm(19), log(0.44, 0.085, 21).rotateZ(Math.PI / 2).translate(0.03, -0.78, 0.04)])],
+  ], (f, clock, p) => {
+    const { t } = f, strike = f.state === 'golpe', b = strike ? f.blow ?? 0 : -1, k = loose(f), up = born(f), limp = f.state === 'aparado' ? 0.5 : f.state === 'derrubado' ? 1 : f.state === 'ar' ? 0.6 : 0;
+    // 0 derruba: o machado passa de lado, na altura da cintura. 1 racha: sobe inteiro e desce no chão.
+    const cock = b === 0 ? smooth(0.05, 0.5, t) * (1 - smooth(0.62, 0.74, t)) : 0, past = b === 0 ? smooth(0.64, 0.8, t) * (1 - smooth(1.08, 1.4, t)) : 0, lift = b === 1 ? smooth(0.05, 0.6, t) * (1 - smooth(0.96, 1.03, t)) : 0, slam = b === 1 ? smooth(0.97, 1.05, t) * (1 - smooth(1.5, 1.95, t)) : 0;
+    const step = f.state === 'anda' || f.state === 'retorna' ? Math.sin(clock * 6.4) : 0, bow = 0.1 + 0.03 * Math.sin(clock * 1.5) + 0.5 * limp + 0.6 * slam - 0.22 * lift, twist = -0.75 * cock + 0.95 * past, y = (n: number) => n * up * (1 - 0.5 * limp);
+    p[0]!.at.y = 0.03; p[0]!.size.set(up, 1, up);
+    for (const [i, s] of [[1, 1], [2, -1]] as const) { p[i]!.at.set(s * 0.17, 0.02, 0.2 * step * s + 0.16 * (slam + past) * s); p[i]!.turn.set(-0.3 * step * s - 0.25 * (slam + past) * s, 0, -0.06 * s); p[i]!.size.y = up * (1 - 0.5 * limp); }
+    // O peito é uma pilha, e cada acha vira um pouco depois da de baixo.
+    for (const [i, h, lag] of [[3, 0.98, 0.25], [4, 1.24, 0.5], [5, 1.54, 0.8], [6, 1.84, 1]] as const) { p[i]!.at.set(0.03 * Math.sin(clock * 1.7 + i * 2), y(h) - 0.25 * slam * (h - 0.9), (h - 0.9) * bow * 0.95); p[i]!.turn.set(bow * 0.5, twist * lag + 0.05 * Math.sin(clock * 1.1 + i), 0.05 * Math.sin(clock * 1.3 + i * 1.7) + 0.05 * step * lag); p[i]!.size.setScalar(up); }
+    const top = y(1.84) - 0.25 * slam * 0.94, out = 0.94 * bow * 0.95;
+    p[7]!.at.set(0.02 * step, top + 0.2 * up, out + 0.06); p[7]!.turn.set(bow * 0.4, twist * 0.5 + (wild(Math.floor(clock * 1.1) + f.side) < 0.1 ? 1.6 : 0), 0.06 * Math.sin(clock * 0.8)); p[7]!.size.setScalar(up);
+    // O machado: arrastado ao lado; atrás, na cintura, e daí para o outro lado; ou no alto, e daí para o chão.
+    const reach = 0.56 * Math.cos(twist), deep2 = -0.56 * Math.sin(twist), a = p[8]!, l = p[9]!;
+    a.at.set(-reach, top - 0.03, out - deep2);
+    a.turn.set(0.35 + 0.1 * step - 1.5 * cock * 0.35 - 1.45 * past - 2.75 * lift - 0.85 * slam, twist * 1.15, -0.18 - 1.0 * cock + 0.35 * past);
+    l.at.set(reach, top - 0.05, out + deep2);
+    l.turn.set(-0.12 - 0.2 * step - 2.3 * lift - 0.8 * slam - 0.7 * past, twist, 0.22 + 0.2 * cock);
+    a.size.setScalar(up); l.size.setScalar(up);
+    p.forEach((q, i) => scatter(q, i, k));
+    return Math.max(shaken(f), 0.35 * (cock + lift), 0.7 * (past + slam));
+  });
+}
 
 // ---------------------------------------------------------------------------------------------------------- o Apagador
 

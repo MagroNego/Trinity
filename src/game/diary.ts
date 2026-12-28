@@ -373,6 +373,47 @@ export const PAGES: readonly Page[] = [
     short: 'Vença o Apagador na praça velha',
     goal: { fell: 'obscuro', n: 1, at: 'praca' }, where: 'praca', pay: { coins: 1800, sparks: 9000, opens: ['mecha', 'negrume'] },
   },
+  // Amparo.
+  {
+    id: 'fita', art: 'fitinha', title: 'A fita azul', by: 'quim', level: 15, after: ['lampioes'],
+    tale: 'A Inês, mulher do Quim, foi mandada para o Amparo há dois anos. É para lá que a cidade manda quem está virando árvore. O Quim troca a fita dela no poste catorze, e quer que ela tenha uma igual.',
+    close: 'A Inês conta os postes toda noite, até o Quim terminar. Ele demora no catorze, que é o da fita dela.',
+    task: (j) => (j.heard.includes('cena:ines:fita') ? 'Volte a Montferraz e conte para o Quim.' : 'Leve a fita para a Inês, no alto da beira do vale do Amparo. A trilha sai da estrada do sul, para o lado do poente.'),
+    short: (j) => (j.heard.includes('cena:ines:fita') ? 'Conte para o Quim' : 'Leve a fita para a Inês'),
+    goal: { learned: 'ines:fita' }, where: (j) => (j.heard.includes('cena:ines:fita') ? 'cidade' : 'amparo'), pay: { coins: 520, sparks: 2400, opens: ['fitinha'] },
+  },
+  {
+    id: 'leitura', art: 'retalho', title: 'O jornal de março', by: 'dita', level: 15,
+    tale: 'A Dita tem nove anos e lê jornal para o pai, que já virou árvore. O jornal é de dois anos atrás, e rasgou na parte boa. Ela inventa o que falta.',
+    close: 'A Dita começou pelo de março, que tem o cachorro pescador. Ela jura que o pai riu.',
+    task: (j) => (j.heard.includes('cena:zulmira:jornais') ? 'Leve os jornais para a Dita, no Amparo.' : 'Peça jornais para a Zulmira, na praça de Montferraz.'),
+    short: (j) => (j.heard.includes('cena:zulmira:jornais') ? 'Leve os jornais para a Dita' : 'Peça jornais para a Zulmira'),
+    goal: { learned: 'zulmira:jornais' }, where: (j) => (j.heard.includes('cena:zulmira:jornais') ? 'amparo' : 'cidade'), pay: { coins: 180, sparks: 2200, goods: [['caldo', 3]] },
+  },
+  {
+    id: 'lascas', art: 'farpa', title: 'A mesma batida', by: 'vera', level: 18,
+    tale: 'A doença do Amparo começa com uma farpa de uma árvore só, derrubada há trinta anos. A lanterna dos lenhadores apagou, e o escuro entrou nela pelo corte. A Vera, que é médica, precisa de madeira viva dessa árvore.',
+    close: 'As lascas batem todas juntas, e batem igual à dona Aurora. Não são quarenta e uma doenças. É uma árvore só, que ainda está viva.',
+    task: 'Traga seis lascas vivas para a Vera. Os machadeiros da Derrubada, a oeste do Amparo, são feitos dela.',
+    short: 'Lascas vivas da Derrubada',
+    goal: { bring: 'farpa', n: 6 }, where: 'derrubada', pay: { coins: 640, sparks: 3600, goods: [['seiva', 5]] },
+  },
+  {
+    id: 'toco', art: 'machadada', title: 'A primeira machadada', by: 'anselmo', level: 19, after: ['lascas'],
+    tale: 'O Anselmo recebe todo mundo que chega no Amparo. Foi ele que deu a primeira machadada naquela árvore, há trinta anos, e era ele que cuidava do óleo na noite em que a lanterna apagou. O machado ainda está preso no toco, e o escuro ainda está lá dentro.',
+    close: 'O toco parou. O Anselmo pendurou o machado do lado das botas. Pela primeira vez, as árvores do Amparo deram flor.',
+    task: 'Termine o toco, no meio da Derrubada. Ele não sai do lugar, mas as raízes saem: não fique parado.',
+    short: 'O toco da Derrubada',
+    goal: { fell: 'toco', n: 1 }, where: 'derrubada', pay: { coins: 1200, sparks: 7000, opens: ['machadada'] },
+  },
+  {
+    id: 'portao', art: 'selo', title: 'Onze cartas', by: 'vera', level: 19, after: ['toco'],
+    tale: 'A madeira parou de crescer, e eles podem voltar para casa. Só que a ordem que mandou todo mundo embora ainda vale, e quem assina é o Caetano. A Vera escreveu onze cartas para ele. Nenhuma teve resposta.',
+    close: 'O Caetano leu as onze quando chegaram, e guardou. Sabia de cor os quarenta e um nomes. Desta vez não mandou papel: foi até lá.',
+    task: (j) => (j.heard.includes('cena:caetano:cartas') ? 'Volte ao Amparo e dê a resposta para a Vera.' : 'Entregue as cartas da Vera ao Caetano, na porta da Casa das Caldeiras, em Montferraz.'),
+    short: (j) => (j.heard.includes('cena:caetano:cartas') ? 'Dê a resposta para a Vera' : 'Leve as cartas ao Caetano'),
+    goal: { learned: 'caetano:cartas' }, where: (j) => (j.heard.includes('cena:caetano:cartas') ? 'amparo' : 'cidade'), pay: { coins: 1500, sparks: 6500, goods: [['tonico', 3]] },
+  },
 ];
 export const pageOf = (id: string): Page | undefined => PAGES.find((p) => p.id === id);
 /** A vez dela chegou, sem contar o nível. */
@@ -396,9 +437,10 @@ export const taskOf = (j: Journey, p: Page): string => (typeof p.task === 'strin
 export const whereOf = (j: Journey, p: Page): string => (typeof p.where === 'string' ? p.where : p.where(j));
 /** Onde mora quem pediu: é para lá que se volta com o que ele quer. */
 const TOWNSFOLK: readonly NeighborId[] = ['zulmira', 'quim', 'dalva', 'caetano', 'isaura', 'benta'];
-export const homeOf = (who: NeighborId): 'cidade' | 'refugio' => (TOWNSFOLK.includes(who) ? 'cidade' : 'refugio');
+const VALEFOLK: readonly NeighborId[] = ['anselmo', 'vera', 'dita', 'horacio', 'ines'];
+export const homeOf = (who: NeighborId): 'cidade' | 'refugio' | 'amparo' => (TOWNSFOLK.includes(who) ? 'cidade' : VALEFOLK.includes(who) ? 'amparo' : 'refugio');
 /** Como ele chama cada um: "o Quim", "a Mirela". Noa é só Noa. */
-export const calls = (who: NeighborId): string => ({ mirela: 'a Mirela', bastiao: 'o Bastião', noa: 'Noa', firmina: 'a Firmina', celeste: 'a irmã Celeste', tobias: 'o Tobias', zulmira: 'a Zulmira', quim: 'o Quim', dalva: 'a Dalva', caetano: 'o Caetano', isaura: 'a Isaura', benta: 'a Benta', lua: 'a lanterna' })[who];
+export const calls = (who: NeighborId): string => ({ mirela: 'a Mirela', bastiao: 'o Bastião', noa: 'Noa', firmina: 'a Firmina', celeste: 'a irmã Celeste', tobias: 'o Tobias', zulmira: 'a Zulmira', quim: 'o Quim', dalva: 'a Dalva', caetano: 'o Caetano', isaura: 'a Isaura', benta: 'a Benta', anselmo: 'o Anselmo', vera: 'a Vera', dita: 'a Dita', horacio: 'o Horácio', ines: 'a Inês', lua: 'a lanterna' })[who];
 /** Para onde o mapa aponta agora: com tudo na mão, para quem pediu. */
 export const aimOf = (j: Journey, p: Page): string => (ready(j, p) && p.by !== 'lua' ? homeOf(p.by) : whereOf(j, p));
 /** O que o canto da tela mostra da missão que ele segue: o nome, o que falta em poucas palavras, e a conta. */

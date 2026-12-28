@@ -5,7 +5,7 @@
 import { type Element, type Guardian, hard, type Pattern } from './guardians';
 import { freshJourney, type Loot, type Might, might, SPOILS } from './journey';
 import type { Camp } from '../world/land';
-import { blowOf, BOND, DRAGON_BLOWS, EBB, FOES, GLOOM, HOLE, isSinger, isWolf, KEEPER_BLOWS, KEEPER_WAY, LEVIATHAN_BLOWS, SNARE, SNUFF, SONG, TIDE_CALL, type Touch, TOUCH } from './foes';
+import { blowOf, BOND, DRAGON_BLOWS, EBB, FOES, GLOOM, HOLE, isSinger, isWolf, KEEPER_BLOWS, KEEPER_WAY, LEVIATHAN_BLOWS, SNARE, SNUFF, SONG, STUMP_BLOWS, STUMP_CALL, TIDE_CALL, type Touch, TOUCH } from './foes';
 import { type Art, ART_NAMES, artFor, ARTS, CHORD, idle } from './arts';
 import { BACK, BASIC, CRIT, EMBER, FELLED, FIRM, FLASK, GUARD, HARSH, MOVES, MOVE_NAMES, type Move, POSTURE, REAPED, TIDE, YIELD, restedMoves } from './skills';
 import type { Round } from '../world/land';
@@ -1840,7 +1840,7 @@ export class Fight {
       const sly = !wolf || still || f.t > PACK.wait || Math.abs(wrapAngle(toward(h, f) - h.heading)) > PACK.blind || h.act?.kind === 'golpe' || h.act?.kind === 'skill';
       const turn = singer ? f.rest <= 0 && h.life > 0 : sly && f.rest <= 0 && busy < (wolf ? Math.min(2, bold) : bold) + (still ? CUNNING.rush : 0) && h.life > 0, near = singer ? 7.6 : k.clan === 'cervo' ? (turn ? (f.side > 0 ? 5.4 : k.reach * 0.72) : 5 + (f.id % 3) * 0.6) : wolf ? (turn ? PACK.spring * 0.8 : PACK.ring + (f.id % 3) * PACK.spread) : turn ? k.reach * 0.72 : 3 + (f.id % 3) * 0.45;
       f.heading = turnTo(f.heading, angle, (k.turn ?? 5) * dt);
-      const off = Math.abs(wrapAngle(angle - f.heading)), close = away < (wolf ? PACK.spring : k.reach * 0.86), lash = k.clan === 'dragao' && off > 1.7 && away < 5.2, aimed = turn && (off < 0.35 || lash), other = lash ? DRAGON_BLOWS.cauda : aimed ? this.other(f, away, close) : 0;
+      const off = Math.abs(wrapAngle(angle - f.heading)), close = away < (wolf ? PACK.spring : k.reach * 0.86), lash = (k.clan === 'dragao' && off > 1.7 && away < 5.2) || (k.clan === 'toco' && off > 1.25 && away < 5.4), aimed = turn && (off < 0.35 || lash), other = lash ? (k.clan === 'toco' ? STUMP_BLOWS.volta : DRAGON_BLOWS.cauda) : aimed ? this.other(f, away, close) : 0;
       if (aimed && (close || other)) {
         f.struck = false;
         f.spot = null;
@@ -1868,6 +1868,7 @@ export class Fight {
     }
     f.speed = speed;
     if (k.swims) { this.swim(f, dt); return; }
+    if (f.kind === 'toco') { this.rooted(f); return; }
     let to = this.settle(before, { x: before.x + dx, z: before.z + dz }, k.radius);
     // O chão sumiu debaixo dele: dá um passo para o que sobrou.
     if (k.hide && this.place.land?.hollow?.(to.x, to.z)) { const s = this.place.land.steady!(to), d = distance(s, to) || 1, go = Math.min(d, 9 * dt); to = { x: to.x + ((s.x - to.x) / d) * go, z: to.z + ((s.z - to.z) / d) * go }; }
@@ -1916,6 +1917,21 @@ export class Fight {
     return -Math.sign(off) * Math.min(1, Math.abs(off)) * (turn ? 0.35 : 0.8);
   }
   /** Onde um inimigo que estava em `from` pode parar. */
+  /** O toco não sai do lugar. Ferido, chama de volta quem morreu cortando: um de cada vez, longe do alcance da foice. */
+  private rooted(f: Foe): void {
+    if (f.post) { f.x = f.post.x; f.z = f.post.z; }
+    if (!f.post || (f.state !== 'anda' && f.state !== 'golpe') || f.life > f.most * STUMP_CALL.below || this.clock < this.summon) return;
+    this.summon = this.clock + STUMP_CALL.every;
+    const h = this.hero, { post } = f, mates = this.foes.filter((o) => o !== f && o.state !== 'morto' && o.post?.pack === post.pack).length;
+    for (let i = mates; i < Math.min(STUMP_CALL.most, mates + 2); i++) {
+      const a = toward(f, h) + (i % 2 ? 2 : -2) + (this.roll() - 0.5), p = this.place.land?.stand({ x: f.x + Math.sin(a) * 6, z: f.z + Math.cos(a) * 6 }, FOES.lenhador.radius);
+      if (!p) continue;
+      const o = this.spawn('lenhador', p), life = this.full('lenhador', 1.6);
+      Object.assign(o, { life, most: life, post: { ...post, ...p }, hunt: 0 });
+    }
+  }
+  /** Quando o toco pode chamar de novo. */
+  private summon = 0;
   /** O lugar livre mais perto de `p` em que o herói cabe, na terra ou numa sala. */
   fitting(p: Spot): Spot { return this.place.land ? this.place.land.stand(p, HERO.radius) : keepIn(p, p, HERO.radius, this.closed, this.place); }
   private settle(from: Spot, to: Spot, radius: number): Spot { return fromCenter(from.x, from.z, this.place) < this.place.arena.r ? keepIn(from, to, radius, true, this.place) : this.place.land?.stand(to, radius) ?? to; }
@@ -1930,6 +1946,8 @@ export class Fight {
     }
     // Perto, varre ou desce a árvore; longe, ou com um buraco no meio, salta ou chama a raiz.
     if (f.kind === 'pomareiro') { const roll = this.roll(); return close ? (roll < 0.42 ? KEEPER_BLOWS.varrida : KEEPER_BLOWS.marreta) : away > 6.4 || f.t > KEEPER_WAY.wait ? (roll < 0.62 ? KEEPER_BLOWS.salto : KEEPER_BLOWS.raiz) : 0; }
+    // O toco: de perto varre ou desce uma raiz do alto; de longe, ela sai do chão.
+    if (f.kind === 'toco') { const roll = this.roll(); return close ? (roll < 0.46 ? STUMP_BLOWS.varrida : roll < 0.78 ? STUMP_BLOWS.queda : STUMP_BLOWS.volta) : away < 6.2 && roll < 0.5 ? STUMP_BLOWS.queda : STUMP_BLOWS.raiz; }
     // Na bacia: perto, morde ou cai de peito; longe, o jato, ou a água debaixo de quem foge.
     if (f.kind === 'leviata') { const roll = this.roll(); return close ? (roll < 0.45 ? LEVIATHAN_BLOWS.mordida : roll < 0.8 ? LEVIATHAN_BLOWS.queda : LEVIATHAN_BLOWS.jato) : away < 9 && roll < 0.6 ? LEVIATHAN_BLOWS.jato : LEVIATHAN_BLOWS.jorro; }
     // O Apagador: de tempos em tempos vai a um poste. De perto varre ou desce o sino; de longe, some.

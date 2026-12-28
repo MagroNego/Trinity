@@ -13,7 +13,8 @@ describe('o que se caça em cada lugar', () => {
       expect([h!.foes.length > 0, h!.drops.length > 0], m.id).toEqual([true, true]);
       expect(kinds, m.id).toContain(FACES[m.id]);
     }
-    expect(Object.keys(FACES)).toHaveLength(land.rounds.length);
+    // Cada lugar com nome no mapa tem a sua miniatura; o toco divide o lugar com a Derrubada.
+    expect(Object.keys(FACES).sort()).toEqual(land.rounds.filter((r) => land.marks.some((m) => m.id === r.id)).map((r) => r.id).sort());
   });
   it('as chances são as das regras: o raro entra no lugar do de sempre, e a maior vale quando há mais de uma fonte', () => {
     const [h] = haunts(mark('barranca')), couro = h!.drops.find((d) => d.loot === 'couro')!, { chance, rare } = SPOILS.urso;

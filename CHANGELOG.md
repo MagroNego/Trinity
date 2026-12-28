@@ -2,6 +2,14 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.16.0
+- **Amparo.** Um vilarejo no fundo de um vale, a oeste de Montferraz, para onde a cidade manda, de noite e de barco, quem está virando árvore. Cinco moradores novos, cinco missões e muita conversa. Começa com o Quim, que quer mandar uma fita para a mulher dele.
+- **De onde vem a doença:** dos obscuros. Uma turma de lenhadores saiu para derrubar a maior árvore da mata, a lanterna deles apagou, e o escuro entrou pelo corte. Quem pega uma farpa dela tem o escuro crescendo por dentro.
+- **A Derrubada:** lugar de caça novo, com o **machadeiro**, um obscuro feito de achas de lenha com um machado no lugar do braço.
+- **O toco:** um chefe que não sai do lugar, com as raízes no chão inteiro. Só aparece quando alguém pede, e uma vez terminado não volta. O vilarejo muda depois dele.
+- **Itens:** Fita azul e Última machadada, na Isaura e na Dalva. A lanterna ganhou cinco falas gravadas.
+- A Seara do Vale mudou de lugar, mais ao norte: o vale agora tem gente. Quem já a ceifou continua com a vida que ganhou.
+
 ## 0.15.1
 - **Searas:** seis trigais velhos espalhados pela terra, cada um com uma forma. Quem começa tem uns dez segundos para ceifar tudo, e cada um rende **10 de vida, para sempre**.
 - **Postes perdidos:** oito postes apagados no meio do mato. A chama foge, para e espera, e é preciso alcançá-la em cada parada, correndo, até trazê-la de volta. Cada um rende **6 de lua, para sempre**, e fica aceso.

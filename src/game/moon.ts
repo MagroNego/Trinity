@@ -140,6 +140,14 @@ export const MOON_SAYS = {
   'obscuro': luta(`Lua: Eu conheço isso. É o que fica no lugar, quando alguém leva a luz embora. | [uneasy] I know what this is. It's what stays behind when someone takes the light away.`),
   'escuro': luta(`Lua: No escuro ele quase não sente! Acende um poste! | [urgent] He hardly feels it in the dark! Light a lamp!`),
   'marco:cerco': lugar(`Lua: Olha quantas malas. Estas pessoas só queriam sair. | [quietly] Look at all the suitcases. They only wanted to leave.`),
+  // ---------------------------------------------------------------------------------------------------------------------------------- Amparo
+  'marco:amparo': lugar(`Lua: Que lugar quieto. Ninguém aqui está com pressa. | [softly] What a quiet place. Nobody here is in a hurry.`),
+  'marco:derrubada': lugar(`Lua: Tem alguma coisa batendo debaixo da terra. Devagar. | [uneasy] Something's beating under the ground. Slowly.`),
+  'toco': luta(`Lua: A árvore ainda está viva aí dentro. É o escuro que não deixa ela terminar. | [low] The tree's still alive in there. It's the dark that won't let it finish.`),
+  'toco:fim': historia(`
+    Lua: Pronto. Agora você pode descansar. | [gently] There. You can rest now.
+    ...
+    Ele: Parou de bater.`),
   // --------------------------------------------------------------------------------------------------------------------------------- o Passo
   'marco:portao-sul': lugar(`Lua: Depois deste portão é só subida e neve. Mas tem uma mulher lavando roupa no meio do caminho. | After this gate it's all uphill, and snow. But there's a woman doing laundry right in our way.`),
   'passo': lugar(`

@@ -22,7 +22,7 @@ import { TalkBox } from './ui/talk';
 import { wages } from './ui/trade';
 import { Lantern } from './lantern';
 import { Voice } from './ui/voice';
-import { brief, pageOf } from './diary';
+import { brief, pageOf, ready } from './diary';
 import { chatter, SCENES } from './stories';
 import { ENDINGS, MOON_SCENES, type MoonScene, OPENING } from './stories/lua';
 import { Film } from './film';
@@ -269,7 +269,7 @@ async function start(): Promise<Game> {
     skin.look = LOOKS[to];
     document.documentElement.style.setProperty('--lugar', `rgb(${skin.look.accent.map((v) => Math.round(v * 255)).join(' ')})`);
     sound.region(to);
-    if (to !== 'refugio' && to !== 'cidade' && settings.reached !== to) { settings.reached = to; save(settings); }
+    if (to !== 'refugio' && to !== 'cidade' && to !== 'amparo' && settings.reached !== to) { settings.reached = to; save(settings); }
     if (!met.has(to)) { met.add(to); if (!quiet) cinema.chapter(cardOf(to)); }
     explorer.arrived(to);
     if (to === 'passo' && !journey.gifts.includes('neve')) after(4.6, () => explorer.say('passo'));
@@ -488,6 +488,8 @@ async function start(): Promise<Game> {
   delve();
   for (const field of silenced(journey)) fight.won.add(field);
   game.worlds.onBorder = (place, k, rain) => sound.border(place, k, rain);
+  // O toco só está na Derrubada enquanto o Anselmo espera por ele.
+  bosqueLand.quests = (id) => { const p = pageOf(id); return !!p && journey.diary.open.includes(id) && !ready(journey, p); };
   game.worlds.freed = (id) => (id.startsWith('pagina:') ? journey.diary.done.includes(id.slice(7)) : journey.gifts.includes(id));
   hud.news = (who) => eager(journey, who, SCENES);
   hud.emptied = game.worlds.opened = (id) => journey.chests.includes(id);
@@ -595,6 +597,7 @@ async function start(): Promise<Game> {
         else if (e.type === 'avisa' && e.foe.kind === 'leviata') explorer.say('nascente');
         else if (e.type === 'avisa' && e.foe.kind === 'pomareiro') explorer.say('copa');
         else if (e.type === 'nasce' && FOES[e.foe.kind].clan === 'obscuro' && e.foe.kind !== 'apagador') explorer.say('obscuro');
+        else if (e.type === 'avisa' && e.foe.kind === 'toco') explorer.say('toco');
         else if (e.type === 'desaba') explorer.say('desaba');
         else if (e.type === 'avisa' && e.foe.kind === 'dragao') { explorer.say('ninho');
         }
@@ -613,7 +616,7 @@ async function start(): Promise<Game> {
           saves.save(journey);
           explorer.say(fight.place.land instanceof Isles ? 'no' : 'parede');
         }
-        else if (e.type === 'morte') explorer.slew(e.foe.kind, e.foe.post?.round.id);
+        else if (e.type === 'morte') { explorer.slew(e.foe.kind, e.foe.post?.round.id); if (e.foe.kind === 'toco') after(2.6, () => explorer.say('toco:fim')); }
         // Guardado a cada queda: fechar a página no meio da luta não perde nada.
         else if (e.type === 'marulhou') explorer.say('mare');
         else if (e.type === 'abafou') explorer.say(e.foe.kind === 'pomareiro' ? 'casca' : e.foe.kind === 'apagador' ? 'escuro' : 'abafou');

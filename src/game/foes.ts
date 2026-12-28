@@ -4,7 +4,7 @@
 import type { FoeKind } from './place';
 
 /** A família: é dela que vem o jeito de lutar. */
-export type Clan = 'gente' | 'lobo' | 'cervo' | 'urso' | 'druida' | 'arvore' | 'atlante' | 'gigante' | 'pomareiro' | 'dragao' | 'leviata' | 'javali' | 'maquina' | 'obscuro';
+export type Clan = 'gente' | 'lobo' | 'cervo' | 'urso' | 'druida' | 'arvore' | 'atlante' | 'gigante' | 'pomareiro' | 'dragao' | 'leviata' | 'javali' | 'maquina' | 'obscuro' | 'toco';
 /** O que um golpe deixa nele, conforme a terra: o gelo prende o passo, a brasa segue queimando, a chuva leva lua. */
 export type Touch = 'gelo' | 'brasa' | 'chuva' | 'mare';
 /**
@@ -153,6 +153,24 @@ export const GLOOM = { take: 0.25, speed: 1.25, reach: 7.6, touch: 1.9, every: 8
 /** Num buraco de escuro ele anda nesta fração do passo. A investida sai de dentro dele. */
 export const HOLE = { walk: 0.42 } as const;
 
+/**
+ * O toco da Derrubada não sai do lugar, e não precisa: as raízes dele estão no chão inteiro. De perto varre em leque e em volta; de longe, a raiz nasce debaixo de
+ * quem parou. Quem fica colado nele e se mexe apanha menos. Abaixo de `STUMP_CALL.below` da vida, ele chama de volta quem morreu cortando.
+ */
+const STUMP = {
+  clan: 'toco', tall: 3.4, chest: 1.5, tough: true, radius: 1.75, speed: 0, rest: 0.95, grit: 99, leash: 30, sight: 9.5, warn: 1.9, turn: 1.9,
+  reach: 4.9, arc: 0.9, from: 0.82, to: 0.98, end: 1.6, lunge: 0,
+} as const;
+const STUMP_MORE = [
+  { shape: 'baque', from: 1.2, to: 1.27, end: 2.15, reach: 0, arc: 0, lunge: 0, ahead: 3.6, radius: 3, near: 0, far: 6.4, damage: 58 },
+  { shape: 'cauda', from: 0.95, to: 1.2, end: 1.9, reach: 6, arc: 0.5, lunge: 0, near: 0, far: 6, damage: 46 },
+  { shape: 'raiz', from: 1.05, to: 1.1, end: 1.7, reach: 0, arc: 0, lunge: 0, radius: 1.9, near: 4.6, far: 26, damage: 38 },
+] as const satisfies readonly Blow[];
+/** Os golpes dele pelo nome; zero é a varrida. */
+export const STUMP_BLOWS = { varrida: 0, queda: 1, volta: 2, raiz: 3 } as const;
+/** Quando ele começa a chamar, de quanto em quanto tempo, e quantos lenhadores há de pé no máximo. */
+export const STUMP_CALL = { below: 0.62, every: 13, most: 3 } as const;
+
 /** `lunge` é quanto ele avança no golpe. Depois de `grit` cortes seguidos ele para de recuar e revida: é hora de sair, aparar ou jogá-lo para cima. */
 export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
   guerreiro: { ...MAN, name: 'Soldado caído', life: 260, radius: 0.38, speed: 3.5, reach: 1.75, arc: 0.85, from: 0.4, to: 0.52, end: 1, damage: 15, rest: 0.8, lunge: 0.9, grit: 6 },
@@ -191,6 +209,9 @@ export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
   mula: { ...IRON, name: 'Mula de ferro', tall: 2.3, chest: 1.2, tough: true, radius: 0.8, speed: 3.1, rest: 1.2, grit: 99, turn: 2.3, reach: 2.2, arc: 0.7, from: 0.66, to: 0.8, end: 1.5, lunge: 0.6, life: 1450, damage: 31, more: [{ ...VENT, damage: 12 }] },
   guarda: { ...IRON, name: 'Guarda de corda', tall: 2.25, chest: 1.2, tough: false, radius: 0.4, speed: 3, rest: 1.05, grit: 8, turn: 3.2, reach: 2.75, arc: 0.95, from: 0.7, to: 0.86, end: 1.45, lunge: 0.8, life: 520, damage: 23 },
   alferes: { ...MAN, name: 'Porta-estandarte', tall: 2.4, chest: 1.15, life: 640, radius: 0.38, speed: 3.2, reach: 2.6, arc: 0.3, from: 0.62, to: 0.74, end: 1.25, damage: 20, rest: 1.3, lunge: 1.2, grit: 6, sight: 8, more: [CHANT] },
+  // Os da Derrubada: o que ficou no lugar de quem cortava, e a árvore em que o escuro entrou.
+  lenhador: { ...DARK, name: 'Machadeiro', tall: 2.3, tough: false, chest: 1.15, life: 720, radius: 0.42, speed: 2.9, reach: 2.2, arc: 0.95, from: 0.66, to: 0.8, end: 1.4, damage: 26, rest: 1, lunge: 0.95, grit: 8, more: [{ shape: 'baque', from: 0.98, to: 1.05, end: 1.95, reach: 0, arc: 0, lunge: 0, ahead: 1.6, radius: 1.5, near: 0, far: 2.6, often: 0.34, damage: 39 }] },
+  toco: { ...STUMP, name: 'O toco', chief: 'o escuro entrou nele por um corte de machado', life: 31000, damage: 46, more: STUMP_MORE },
   leviata: { ...LEVIATHAN, name: 'Leviatã da nascente', touch: 'mare', chief: 'a água aprendeu a ter fome', life: 19500, damage: 46, more: LEVIATHAN_MORE },
   mancha: { ...DARK, name: 'Mancha', tall: 1.05, chest: 0.45, tough: false, life: 200, radius: 0.42, speed: 4.7, reach: 1.35, arc: 0.85, from: 0.42, to: 0.52, end: 1, damage: 13, rest: 1.05, lunge: 0.7, grit: 4, more: [{ shape: 'baque', leap: true, from: 0.95, to: 1, end: 1.8, reach: 0, arc: 0, lunge: 0, ahead: 0, radius: 1.25, near: 2.2, far: 7.5, damage: 21 }] },
   vulto: { ...DARK, name: 'Vulto', tall: 2.6, chest: 1.35, tough: false, life: 360, radius: 0.36, speed: 3.3, reach: 2.15, arc: 0.75, from: 0.46, to: 0.58, end: 1.2, damage: 19, rest: 1.1, lunge: 0.9, grit: 5, more: [{ shape: 'pisca', from: 0.86, to: 0.98, end: 1.65, reach: 2.2, arc: 0.85, lunge: 0.5, near: 3, far: 9.5, damage: 25 }] },

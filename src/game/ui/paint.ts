@@ -16,6 +16,7 @@ export const LOOKS: Record<RealmId | 'queda', Look> = {
   passo: { accent: rgb('#a9d2f5'), bright: rgb('#ffffff'), dark: rgb('#1a2847'), falls: '*.+.o', count: 110, drop: 0.12, drift: 0.2, sway: 1.2 },
   lua: { accent: rgb('#8a9dff'), bright: rgb('#f2f0ff'), dark: rgb('#15143a'), falls: '.*.+', count: 26, drop: 0.02, drift: 0.01, sway: 0.5 },
   refugio: { accent: rgb('#e8a676'), bright: rgb('#ffe9c9'), dark: rgb('#2b1a22'), falls: 'v*.o', count: 30, drop: 0.045, drift: 0.05, sway: 1.5 },
+  amparo: { accent: rgb('#a9c27a'), bright: rgb('#f2f6d8'), dark: rgb('#141c14'), falls: '*o.\'', count: 20, drop: 0.05, drift: 0.09, sway: 2 },
   cidade: { accent: rgb('#d9a05a'), bright: rgb('#ffe7b8'), dark: rgb('#14201f'), falls: 'oO~.', count: 26, drop: -0.05, drift: 0.05, sway: 1.8 },
   queda: { accent: BLOOD, bright: rgb('#ffc0b8'), dark: rgb('#26080f'), falls: '.:.', count: 40, drop: 0.05, drift: 0.02, sway: 0.8 },
 };

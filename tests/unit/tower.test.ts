@@ -12,6 +12,7 @@ import { layPlace } from '../../src/game/realms/common';
 import { LAYOUT as HAVEN } from '../../src/game/realms/bosque';
 import { arrival, bosqueLand } from '../../src/world/bosque';
 import { CITY_FOLK } from '../../src/world/cidade';
+import { AMPARO_FOLK } from '../../src/world/amparo';
 import { Router } from '../../src/world/route';
 import { ROOM_LAYOUTS } from '../../src/game/realms/salas';
 import { dressing, floorLayout } from '../../src/game/realms/torre';
@@ -92,11 +93,11 @@ describe('torre', () => {
 });
 
 describe('refúgio', () => {
-  const land = layPlace(HAVEN), haven = land.havens![0]!, town = new Set<string>(Object.keys(CITY_FOLK)), mine = (id: string) => (FOLK_IDS as readonly string[]).includes(id) && !town.has(id), place = { ...land, folk: land.folk!.filter((p) => mine(p.id)), start: { ...arrival('refugio') } };
+  const land = layPlace(HAVEN), haven = land.havens![0]!, town = new Set<string>(Object.keys(CITY_FOLK)), vale = new Set<string>(Object.keys(AMPARO_FOLK)), away = (id: string) => town.has(id) || vale.has(id), mine = (id: string) => (FOLK_IDS as readonly string[]).includes(id) && !away(id), place = { ...land, folk: land.folk!.filter((p) => mine(p.id)), start: { ...arrival('refugio') } };
   it('todos os moradores estão lá, ao alcance, e nenhum perto demais do outro', () => {
     // A Irmã Celeste atende dentro da igreja; os outros, na praça.
     const folk = place.folk!, inside = ROOM_LAYOUTS.capela.folk!.map(([id]) => id);
-    expect([...folk.map((p) => p.id), ...inside].sort()).toEqual(FOLK_IDS.filter((id) => !town.has(id)).sort());
+    expect([...folk.map((p) => p.id), ...inside].sort()).toEqual(FOLK_IDS.filter((id) => !away(id)).sort());
     for (const [i, p] of folk.entries()) {
       expect(Math.hypot(p.x - haven.x, p.z - haven.z), p.id).toBeLessThan(haven.r);
       for (const q of folk.slice(i + 1)) expect(Math.hypot(p.x - q.x, p.z - q.z), `${p.id} e ${q.id}`).toBeGreaterThan(2.4);
@@ -112,9 +113,10 @@ describe('refúgio', () => {
       expect(f.hero.life).toBe(f.might.life);
     }
   });
-  it('na cidade é igual: cada um no seu lugar, dentro de onde ninguém luta, e dá para andar até ele e falar', () => {
-    const folk = land.folk!.filter((p) => town.has(p.id)), safe = land.havens![1]!, there = { ...land, folk, start: arrival('cidade') };
-    expect(folk).toHaveLength(town.size);
+  it.each([['na cidade', 'cidade', 1], ['no Amparo', 'amparo', 2]] as const)('%s é igual: cada um no seu lugar, dentro de onde ninguém luta, e dá para andar até ele e falar', (_where, region, n) => {
+    // A Inês mora fora do vilarejo, no alto da beira: escolheu a vista. O resto fica dentro dele.
+    const who = region === 'cidade' ? town : vale, folk = land.folk!.filter((p) => who.has(p.id)), safe = land.havens![n]!, there = { ...land, folk, start: arrival(region) };
+    expect(folk).toHaveLength(who.size);
     for (const [i, who] of folk.entries()) {
       expect(Math.hypot(who.x - safe.x, who.z - safe.z), who.id).toBeLessThan(safe.r - 4);
       for (const q of folk.slice(i + 1)) expect(Math.hypot(who.x - q.x, who.z - q.z), `${who.id} e ${q.id}`).toBeGreaterThan(2.4);

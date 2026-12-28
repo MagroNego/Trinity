@@ -84,7 +84,7 @@ function limb(points: Vector3[], radii: number[], sides = 9, rings = 12): Buffer
 }
 
 /** Tufo de folhas: bola amassada, com pontas do tamanho de uma ou duas células. */
-function clump(at: Vector3, size: Vector3, heart: Vector3, seed: number, rough = 1, detail = 6): BufferGeometry {
+export function clump(at: Vector3, size: Vector3, heart: Vector3, seed: number, rough = 1, detail = 6): BufferGeometry {
   const g = new IcosahedronGeometry(1, detail);
   const p = g.getAttribute('position'), normal = g.getAttribute('normal');
   const d = new Vector3(), v = new Vector3(), n = new Vector3(), s = seed * 7.31;
