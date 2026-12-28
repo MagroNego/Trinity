@@ -1,5 +1,4 @@
-import { Color, type DirectionalLight, DynamicDrawUsage, type HemisphereLight, type Light, Matrix4, type Mesh, type Object3D, type PointLight, type Scene, Uniform, UniformsGroup, Vector2, Vector3, Vector4 } from 'three';
-import type { LooseGlyphs } from './loose-glyphs';
+import { Color, type DirectionalLight, DynamicDrawUsage, type HemisphereLight, type Light, Matrix4, type Object3D, type PointLight, type Scene, Uniform, UniformsGroup, Vector2, Vector3, Vector4 } from 'three';
 import { pointShadowGlsl, shadowReach } from './point-shadow';
 import type { ShadowView } from './shadow';
 
@@ -96,17 +95,19 @@ export class LightRig {
    * centro dela. `onDrawable` recebe o que mais estiver visível e tiver material, para
    * aproveitar a passada.
    */
-  collect(scene: Scene, view: ShadowView, onDrawable: (o: Object3D) => void = () => {}): void {
+  /** `found` é o que está à vista, como `walk` o devolve; o que não é luz ele deixa passar. */
+  collect(found: readonly Object3D[], view: ShadowView): void {
     const u = this.uniforms;
     let dirs = 0, extra = 0;
     this.seen.length = 0;
     u.uSky.value.setRGB(0, 0, 0);
     u.uGround.value.setRGB(0, 0, 0);
     u.uShadowLight.value = -1;
-    scene.traverseVisible((o) => {
+    for (const o of found) {
+      if (!(o as Light).isLight) continue;
       unseen(o);
       if ((o as DirectionalLight).isDirectionalLight) {
-        if (dirs === MAX_DIRECTIONAL) { extra++; return; }
+        if (dirs === MAX_DIRECTIONAL) { extra++; continue; }
         const l = o as DirectionalLight;
         l.target.updateMatrixWorld();
         u.uDirDirection.value[dirs]!.setFromMatrixPosition(l.matrixWorld)
@@ -116,18 +117,18 @@ export class LightRig {
         dirs++;
       } else if ((o as PointLight).isPointLight) {
         const l = o as PointLight;
-        if (l.intensity <= 0) return;
+        if (l.intensity <= 0) continue;
         const at = new Vector3().setFromMatrixPosition(l.matrixWorld), d = this.tmp.copy(at).sub(view.center);
         const x = Math.abs(d.dot(view.right)), y = Math.abs(d.dot(view.up));
         // O alcance é um círculo na tela: conta a distância até a borda, também nas quinas.
-        if (l.distance > 0 && Math.hypot(Math.max(0, x - view.width / 2), Math.max(0, y - view.height / 2)) >= l.distance) return;
+        if (l.distance > 0 && Math.hypot(Math.max(0, x - view.width / 2), Math.max(0, y - view.height / 2)) >= l.distance) continue;
         this.seen.push({ light: l, at, away: Math.hypot(x, y) });
       } else if ((o as HemisphereLight).isHemisphereLight) {
         const l = o as HemisphereLight;
         u.uSky.value.add(l.color.clone().multiplyScalar(l.intensity));
         u.uGround.value.add(l.groundColor.clone().multiplyScalar(l.intensity));
-      } else if ((o as Mesh).material || (o as LooseGlyphs).isLooseGlyphs) onDrawable(o);
-    });
+      }
+    }
     u.uDirCount.value = dirs;
     let limit = Infinity;
     if (this.seen.length > MAX_POINT) {

@@ -1,4 +1,4 @@
-import { AttachedBindMode, Bone, BufferAttribute, BufferGeometry, Color, type ColorRepresentation, HalfFloatType, InstancedMesh, type Material, Matrix4, Mesh, NearestFilter, NoToneMapping, type Object3D, Scene, type ShaderMaterial, Skeleton, SkinnedMesh, type Texture, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { AttachedBindMode, Bone, BufferAttribute, BufferGeometry, Color, type ColorRepresentation, HalfFloatType, InstancedMesh, type Light, type Material, Matrix4, Mesh, NearestFilter, NoToneMapping, type Object3D, Scene, type ShaderMaterial, Skeleton, SkinnedMesh, type Texture, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
 import type { FontWeight, GlyphAtlas } from './atlas/glyph-atlas';
 import { createComposePass, sheetTexture } from './ascii/compose-pass';
 import { MAX_OBJECT } from './ascii/ids';
@@ -14,6 +14,7 @@ import { type LooseGlyphs, LoosePass } from './scene/loose-glyphs';
 import { RainField } from './scene/rain';
 import { PointShadows } from './scene/point-shadow';
 import { createDepthMaterial, ShadowMap } from './scene/shadow';
+import { walk } from './scene/walk';
 import { Weather } from './scene/weather';
 
 /**
@@ -474,7 +475,7 @@ export class AsciiEngine {
       character.invalidateHistory();
       this.lastAnchor = this.characterAnchor;
     }
-    if (!between) { this.scene.updateMatrixWorld(); if (this.generate) this.track(); }
+    if (!between) { walk(this.scene, this.found); if (this.generate) this.track(); }
     this.scene.matrixWorldAutoUpdate = false; // já está em dia; são várias passadas por quadro
     if (!between) { this.casters.length = this.swarms.length = 0; for (const { scene } of this.stages) scene.children.length = 0; for (const scene of this.casting) scene.children.length = 0; }
     this.detailed = false;
@@ -482,8 +483,8 @@ export class AsciiEngine {
     const now = { x: Math.round(view.center.dot(view.right) * ppu), y: Math.round(view.center.dot(view.up) * ppu), step: Math.round(view.center.dot(view.back) / DEPTH_STEP) };
     const relay = this.relay && !this.generate && this.optics.mix === 0, old = relay || between ? this.slide(now) : null, world = !between && (!old || old.turn === 'luz'), light = !between && (!old || !world);
     // As luzes e o mapa de sombra delas andam juntos: a ordem delas na lista é a do mapa.
-    if (between) { /* as do quadro de verdade servem */ } else if (light) this.lights.collect(this.scene, view, this.inspect);
-    else this.scene.traverseVisible((o) => { unseen(o); if ((o as Mesh).material || (o as LooseGlyphs).isLooseGlyphs) this.inspect(o); });
+    if (!between) for (const o of this.found) if ((o as Light).isLight) unseen(o); else this.inspect(o);
+    if (light) this.lights.collect(this.found, view);
     if (!world) this.detailed = old!.detailed;
     if (!between) this.lights.collectContacts(this.contacts, view);
     this.weather.update(this.materials);
@@ -667,6 +668,8 @@ export class AsciiEngine {
     for (let p = o.parent; p && p !== this.scene; p = p.parent) if ((p as Mesh).isMesh && p.layers.mask & bit) return true;
     return false;
   }
+  /** O que está à vista neste quadro: luzes, malhas e glifos soltos. */
+  private readonly found: Object3D[] = [];
   private readonly inspect = (o: Object3D): void => {
     if ((o as LooseGlyphs).isLooseGlyphs) { if ((o as LooseGlyphs).playing(this.weather.time)) this.swarms.push(o as LooseGlyphs); return; }
     if (this.originals.has(o)) {
