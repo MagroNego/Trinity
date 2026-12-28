@@ -317,13 +317,14 @@ export const BOSQUE: LandDef = {
     { at: [32, 406], foes: [['glacial', 0, 0], ['glacial', -2.2, 1], ['glacial', 2.2, 1], ['cervo-neve', 0, -2.6], ['glacial', 0, 2.8], ['cervo-neve', -2.5, -1.8]] },
   ] },
   EAST_ROUNDS.ferro,
+  FELLING_ROUND,
   // O urso branco não congela, e quem dorme perto dele também não: por isso nunca está só.
   { id: 'toca', level: [20, 24], every: 20, life: 2.6, harm: 1.8, gain: 1.7, packs: [
     { at: [-30, 389], foes: [['urso-neve', 0, 0], ['glacial', -2.8, 1.2], ['glacial', 2.8, 1.2], ['glacial', 0, 3.1], ['glacial', 0.2, -2.9]] },
     { at: [-42, 401], foes: [['urso-neve', -1.6, 0], ['urso-neve', 1.7, 0.7], ['glacial', 0, 3.2], ['glacial', 0, -2.9]] },
     { at: [-24, 409], foes: [['urso-neve', 0, 0], ['cervo-neve', -2.7, 1.4], ['cervo-neve', 2.7, 1.2], ['glacial', 0, 3], ['glacial', -1.8, -2.4], ['glacial', 1.8, -2.4]] },
   ] },
-  EAST_ROUNDS.linha, EAST_ROUNDS.praca, FELLING_ROUND, STUMP_ROUND,
+  STUMP_ROUND, EAST_ROUNDS.linha, EAST_ROUNDS.praca,
   // Os que juraram vigiar e não ouviram o sino. Levantam em ordem de batalha, com um druida cantando atrás.
   { id: 'vigilia', level: [24, 28], every: 18, life: 4.6, harm: 3.3, gain: 1.9, packs: [
     { at: [-160, 220], foes: [['bruto', 0, 0], ['lanceiro', -2.1, 1], ['lanceiro', 2.1, 1], ['guerreiro', -1, -2], ['guerreiro', 1.2, -2], ['guerreiro', 0, 2.4]] },

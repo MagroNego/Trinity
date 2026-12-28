@@ -35,7 +35,9 @@ describe('lugar de caça', () => {
       r.packs.forEach((a, i) => r.packs.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.z - b.z), `${a.id} e ${b.id}`).toBeGreaterThan(9)));
       expect(r.level[0], r.id).toBeGreaterThanOrEqual(before);
       before = r.level[0];
-      expect(land.mark(r.id).kind).toBe('ronda');
+      // Quem só aparece enquanto um pedido está aberto não tem marco no mapa: o pedido aponta para o lugar em volta dele.
+      if (r.packs.every((p) => p.quest)) expect(land.marks!.some((m) => m.id === r.id), r.id).toBe(false);
+      else expect(land.mark(r.id).kind).toBe('ronda');
     }
   });
   it('esperam no posto sem contar como luta; quando um apanha, o grupo dele vem, e só o dele', () => {
