@@ -1,6 +1,6 @@
 /**
- * O que há em volta de Montferraz, só em números: o brejo para onde escorre a água quente dela, o ferro-velho das máquinas que ninguém desligou, e a segunda
- * linha do cerco, onde ficaram os oficiais. As regras, o cenário e o mapa leem daqui. Medidas da terra, em metros.
+ * O que há em volta de Montferraz, só em números: o brejo para onde escorre a água quente dela, o ferro-velho das máquinas que ninguém desligou, e o
+ * bairro que ficou do lado de fora quando os obscuros chegaram. As regras, o cenário e o mapa leem daqui. Medidas da terra, em metros.
  */
 import type { BlockDef, RoundDef, StreamDef } from './land';
 
@@ -23,28 +23,43 @@ export const SCRAP = {
   crane: [264.4, 165.4], wreck: [256.4, 164.8, 0.7], soil: [[254, 169, 7.4], [268.6, 178.6, 7.6], [262, 150.4, 8], [263, 161.4, 6.6], [271.4, 166.4, 5], [251.4, 158.6, 4.6]], lamps: [[260.4, 180.4], [257.4, 154.6], [271.4, 170.6]], vents: [[263.6, 153.4], [250.6, 171.6], [273.6, 176.6]],
 } as const satisfies { at: Uv; heaps: readonly (readonly [number, number, number])[]; crane: Uv; wreck: readonly [number, number, number]; /** Terra batida, preta de carvão. */ soil: readonly (readonly [number, number, number])[]; lamps: readonly Uv[]; vents: readonly Uv[] };
 
-/** A Segunda Linha: a barraca do comando, os estandartes, e o trabuco que eles nunca terminaram de armar. */
-export const LINE = {
-  at: [234.6, 133.4], tents: [[214.4, 132.4, 0.4], [225, 123.4, 0.1], [241.4, 119.8, -0.1], [256.4, 122.4, -0.4], [225.4, 148, 0.2]], banners: [[219, 129.6], [237, 122], [252.6, 119.6], [229.6, 146.4], [243.4, 140.4]],
-  stakes: [[228, 152.4, 0.1], [241, 150.6, -0.1], [250, 146.4, -0.35], [215.6, 145.4, 0.5]], engine: [241.6, 133.2, 0.5], fires: [[221.6, 126.8], [247, 131.4], [231.6, 137.6]],
-} as const satisfies { at: Uv; tents: readonly (readonly [number, number, number])[]; banners: readonly Uv[]; stakes: readonly (readonly [number, number, number])[]; engine: readonly [number, number, number]; fires: readonly Uv[] };
+/**
+ * O Bairro Velho: a parte de Montferraz que estava do lado de fora na noite em que os postes se apagaram. As casas estão inteiras, e as mesas, postas. No meio há uma
+ * praça com quatro postes, e é lá que o Apagador fica.
+ */
+export const OLD_TOWN = {
+  at: [235, 134], square: 13, houses: [[218.6, 122.6, 2, 21], [228.4, 120.4, 3, 22], [241.6, 120.4, 3, 23], [251.4, 122.6, 2, 24]], lamps: [[228, 129.4], [242, 129.4], [228, 139.4], [242, 139.4]],
+  car: [251.4, 134.4, 1.2], carts: [[219.6, 131.8, 0.5]], bags: [[229.6, 124.4], [243.6, 124.2], [223.2, 137.6], [248.6, 140.6]],
+} as const satisfies { at: Uv; square: number; /** Onde fica o meio da frente, quantos andares, e a semente. */ houses: readonly (readonly [number, number, 2 | 3, number])[]; lamps: readonly Uv[]; car: readonly [number, number, number]; carts: readonly (readonly [number, number, number])[]; bags: readonly Uv[] };
+/** A Estrada Apagada: até onde chegou quem tentou sair pelo norte. O que ficou, a partir do meio dela. */
+export const DARK_ROAD = {
+  at: [198, 158], car: [-1.6, -12.6, -0.25], carts: [[-16, -5.4, 0.4], [12.6, -11, -0.7], [18.4, 1.4, 1.1]], bags: [[-12.6, -8], [-4.8, -9.6], [6.4, -12.4], [14.8, -7.6], [-18, 6.4], [2.6, 11.8]], fallen: [[-9.4, 11.4, 0.4], [9.6, 11, -0.9]], pits: [[-13, 1, 1.5], [0.6, -4, 1.9], [12, 3.4, 1.4], [-5, 7.6, 1.2]],
+} as const satisfies { at: Uv; car: readonly [number, number, number]; carts: readonly (readonly [number, number, number])[]; bags: readonly Uv[]; fallen: readonly (readonly [number, number, number])[]; /** Manchas de escuro no chão, só para ver. */ pits: readonly (readonly [number, number, number])[] };
+/** A cerca: onde ela corta cada estrada que sai de Montferraz, e para que lado ela corre. Nunca de perfil para quem olha. Ninguém passa; quem leva um poste na mão passa. */
+export const FENCE = [[160, 204.6, 1], [172.6, 190.4, 0.2], [266.5, 198, 0.12], [221, 250.3, 0], [200.6, 260.2, -1]] as const satisfies readonly (readonly [u: number, v: number, way: number])[];
+/** Meia largura do vão por onde se passa, e a distância de um moirão ao outro dali para fora. */
+export const FENCE_HALF = 2.1, FENCE_STEP = 2.3;
+/** Os moirões de uma cerca: três de cada lado do vão. */
+export const fencePosts = ([u, v, way]: (typeof FENCE)[number]): Uv[] => [-1, 1].flatMap((s) => [0, 1, 2].map((k): Uv => { const d = s * (FENCE_HALF + k * FENCE_STEP); return [u + Math.cos(way) * d, v + Math.sin(way) * d]; }));
 
 export const EAST_BLOCKS: readonly BlockDef[] = [
   { at: [MIRE.outfall[0] + 0.8, MIRE.outfall[1] - 2], half: [2, 1.5], turn: MIRE.outfall[2] }, { at: [SCRAP.wreck[0], SCRAP.wreck[1]], half: [1.8, 1], turn: SCRAP.wreck[2] },
-  ...LINE.tents.map(([u, v, turn]) => ({ at: [u, v - 1.2] as const, half: [1.35, 1.25] as const, turn })), ...LINE.stakes.map(([u, v, turn]) => ({ at: [u, v] as const, half: [1.5, 0.35] as const, turn })),
-  { at: [LINE.engine[0], LINE.engine[1]], half: [2.2, 1.3], turn: LINE.engine[2] },
+  ...OLD_TOWN.houses.map(([u, v]) => ({ at: [u, v - 2.8] as const, half: [3.75, 3.1] as const })), { at: [OLD_TOWN.car[0], OLD_TOWN.car[1]], half: [1.75, 0.85], turn: OLD_TOWN.car[2] },
+  { at: [DARK_ROAD.at[0] + DARK_ROAD.car[0], DARK_ROAD.at[1] + DARK_ROAD.car[1]], half: [1.75, 0.85], turn: DARK_ROAD.car[2] },
 ];
 export const EAST_POSTS: readonly (readonly [u: number, v: number, r: number])[] = [
   ...SCRAP.heaps.map(([u, v, r]) => [u, v, r * 0.86] as const), [SCRAP.crane[0], SCRAP.crane[1], 0.8], ...SCRAP.lamps.map(([u, v]) => [u, v, 0.24] as const),
-  ...LINE.banners.map(([u, v]) => [u, v, 0.2] as const), ...LINE.fires.map(([u, v]) => [u, v, 0.42] as const), [MIRE.boat[0], MIRE.boat[1], 0.9],
+  ...OLD_TOWN.lamps.map(([u, v]) => [u, v, 0.24] as const), ...OLD_TOWN.carts.map(([u, v]) => [u, v, 1] as const), ...OLD_TOWN.bags.map(([u, v]) => [u, v, 0.55] as const),
+  ...DARK_ROAD.carts.map(([u, v]) => [DARK_ROAD.at[0] + u, DARK_ROAD.at[1] + v, 1] as const), ...DARK_ROAD.bags.map(([u, v]) => [DARK_ROAD.at[0] + u, DARK_ROAD.at[1] + v, 0.55] as const),
+  ...FENCE.flatMap((f) => fencePosts(f).map(([u, v]) => [u, v, 0.34] as const)), [MIRE.boat[0], MIRE.boat[1], 0.9],
 ];
 /** Lugar aberto: quanto da mata sobra ali. */
 export const cleared = (u: number, v: number): number => {
   const open = (at: Uv, a: number, b: number, most: number) => most * Math.max(0, 1 - Math.hypot((u - at[0]) / a, (v - at[1]) / b) ** 3);
-  return 1 - Math.max(open([247, 274], 27, 26, 0.72), open([262, 164], 23, 30, 0.95), open([235, 134], 29, 20, 0.86));
+  return 1 - Math.max(open([247, 274], 27, 26, 0.72), open([262, 164], 23, 30, 0.95), open([235, 134], 31, 24, 0.94));
 };
 
-export const EAST_ROUNDS: Readonly<Record<'brejo' | 'ferro' | 'linha', RoundDef>> = {
+export const EAST_ROUNDS: Readonly<Record<'brejo' | 'ferro' | 'linha' | 'praca', RoundDef>> = {
   // A água é morna o ano inteiro, e os javalis daqui nunca passaram fome. O velho anda com os novos.
   brejo: { id: 'brejo', level: [14, 18], every: 17, life: 2.3, harm: 1.45, gain: 1.62, packs: [
     { at: [262, 271], foes: [['javali', 0, 0], ['javali', -2.4, 1.1], ['javali', 2.3, 1.2], ['javali', 0, 2.9]] },
@@ -57,11 +72,13 @@ export const EAST_ROUNDS: Readonly<Record<'brejo' | 'ferro' | 'linha', RoundDef>
     { at: [269, 180], foes: [['mula', 0, 0], ['guarda', -2.6, 1.2], ['guarda', 2.6, 1.2], ['guarda', 0, 2.9]] },
     { at: [262.4, 149], foes: [['mula', -1.6, 0], ['mula', 1.8, 0.8], ['guarda', 0, 3.1], ['guarda', -0.2, -2.7]] },
   ] },
-  // Os oficiais. Cada grupo tem um estandarte, e enquanto ele está de pé ninguém recua.
-  linha: { id: 'linha', level: [21, 25], every: 18, life: 4, harm: 2.65, gain: 1.92, packs: [
-    { at: [219.6, 138.6], foes: [['guerreiro', 0, 0], ['guerreiro', -1.9, 0.7], ['guerreiro', 1.9, 0.7], ['lanceiro', -0.9, 2.4], ['lanceiro', 1, 2.4], ['alferes', 0, -2.6]] },
-    { at: [232, 127.4], foes: [['bruto', 0, 0], ['lanceiro', -2.2, 1], ['lanceiro', 2.2, 1], ['guerreiro', 0, 2.5], ['alferes', 0.2, -2.7]] },
-    { at: [249.6, 126.4], foes: [['bruto', -1.6, 0], ['bruto', 1.6, 0.5], ['guerreiro', -0.2, 2.6], ['lanceiro', -2.8, 2], ['alferes', 0, -2.8]] },
-    { at: [236, 143.6], foes: [['bruto', 0, 0], ['guerreiro', -2.1, 0.7], ['guerreiro', 2.1, 0.7], ['lanceiro', 0, 2.5], ['alferes', 0.2, -2.7]] },
+  // As ruas do Bairro Velho. O breu fica no meio, a estaca atrás, e os vultos aparecem onde ninguém está olhando.
+  linha: { id: 'linha', level: [21, 25], every: 18, life: 2.75, harm: 1.9, gain: 2.3, packs: [
+    { at: [212.6, 133.4], foes: [['vulto', 0, 0], ['vulto', -2.1, 0.9], ['vulto', 2.1, 0.9], ['estaca', 0, -3], ['mancha', -1.1, 2.6], ['mancha', 1.1, 2.6]] },
+    { at: [221, 147.4], foes: [['breu', 0, 0], ['mancha', -2.4, 1.2], ['mancha', 2.4, 1.2], ['vulto', 0, 3], ['vulto', 0.2, -3]] },
+    { at: [249.6, 147], foes: [['breu', -2, 0], ['breu', 2, 0.6], ['estaca', 0, -3.4], ['mancha', 0, 3]] },
+    { at: [261.4, 131.6], foes: [['vulto', -1.4, 0], ['vulto', 1.4, 0.5], ['estaca', -2.6, -2.4], ['estaca', 2.6, -2.2], ['mancha', -0.8, 2.8], ['mancha', 1, 2.8]] },
   ] },
+  // Um só, e só ele: volta a cada cinco minutos, como os outros chefes.
+  praca: { id: 'praca', level: [23, 27], every: 300, life: 1, harm: 1, gain: 1, packs: [{ at: [OLD_TOWN.at[0], OLD_TOWN.at[1]], foes: [['apagador', 0, 0]] }] },
 };

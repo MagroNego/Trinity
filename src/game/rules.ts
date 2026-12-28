@@ -5,7 +5,7 @@
 import { type Element, type Guardian, hard, type Pattern } from './guardians';
 import { freshJourney, type Loot, type Might, might, SPOILS } from './journey';
 import type { Camp } from '../world/land';
-import { blowOf, BOND, DRAGON_BLOWS, EBB, FOES, isSinger, isWolf, KEEPER_BLOWS, KEEPER_WAY, LEVIATHAN_BLOWS, SNARE, SONG, TIDE_CALL, TOUCH, type Touch } from './foes';
+import { blowOf, BOND, DRAGON_BLOWS, EBB, FOES, GLOOM, HOLE, isSinger, isWolf, KEEPER_BLOWS, KEEPER_WAY, LEVIATHAN_BLOWS, SNARE, SNUFF, SONG, TIDE_CALL, type Touch, TOUCH } from './foes';
 import { type Art, ART_NAMES, artFor, ARTS, CHORD, idle } from './arts';
 import { BACK, BASIC, CRIT, EMBER, FELLED, FIRM, FLASK, GUARD, HARSH, MOVES, MOVE_NAMES, type Move, POSTURE, REAPED, TIDE, YIELD, restedMoves } from './skills';
 import type { Round } from '../world/land';
@@ -269,7 +269,9 @@ export type GameEvent =
   | { type: 'perigo'; hazard: Hazard } | { type: 'gelo'; hazard: Hazard } | { type: 'aviso'; move: BossMove; x: number; z: number; heading: number; time: number }
   /** Ela saiu do chão: o ponto da queda já está decidido. */
   | { type: 'alvo'; x: number; z: number; radius: number; time: number }
-  | { type: 'pancada'; x: number; z: number; radius: number } | { type: 'portao'; closed: boolean } | { type: 'dominio'; field: string; x: number; z: number } | { type: 'onda'; index: number } | { type: 'chefe' } | { type: 'pouso'; x: number; z: number } | { type: 'furia' } | { type: 'passagem'; x: number; z: number } | { type: 'travessia' } | { type: 'joelhos' } | { type: 'vitoria' };
+  /** Um obscuro sumiu de um lugar e apareceu em outro; abriu um buraco de escuro; e um poste se apagou, ou a lanterna o reacendeu. */
+  | { type: 'falha'; foe: Foe; from: Spot; to: Spot } | { type: 'buraco'; x: number; z: number; radius: number; time: number } | { type: 'poste'; lamp: number; on: boolean; x: number; z: number }
+  | { type: 'pancada'; x: number; z: number; radius: number; /** Quem bateu é obscuro. */ dark?: boolean } | { type: 'portao'; closed: boolean } | { type: 'dominio'; field: string; x: number; z: number } | { type: 'onda'; index: number } | { type: 'chefe' } | { type: 'pouso'; x: number; z: number } | { type: 'furia' } | { type: 'passagem'; x: number; z: number } | { type: 'travessia' } | { type: 'joelhos' } | { type: 'vitoria' };
 
 /** Uma vez por passo. As ações são verdadeiras só no passo em que a tecla desce. */
 /** O vulto que o eco deixa: corta em volta quando `t` chega em `ARTS.eco.fuse`. */
@@ -398,6 +400,11 @@ export class Fight {
   /** Quando cada grupo caído volta, e quando a briga com cada um começou. */
   private readonly fallen = new Map<string, number>();
   private readonly begun = new Map<string, number>();
+  /** Buracos de escuro no chão: `t` é quanto falta para se fecharem. */
+  readonly holes: { x: number; z: number; r: number; t: number }[] = [];
+  /** Os postes de quem os apaga: quais estão acesos, e há quanto tempo o último se apagou. */
+  lit: boolean[] = [];
+  private snuffed = 0;
   private camp: Camp | null = null;
   /** O último pouso em que ele sentou: é onde acorda se cair numa terra aberta. */
   private hearth: (Spot & { heading: number }) | null = null;
@@ -453,6 +460,7 @@ export class Fight {
     for (const s of this.place.land?.drops?.() ?? []) this.events.push({ type: 'desaba', x: s.x, z: s.z });
     if (this.nine) this.chase(dt);
     this.moveHero(dt, orders);
+    this.gloom(dt);
     this.magic(dt);
     this.tie(dt);
     for (const f of this.foes) this.moveFoe(f, dt);
@@ -683,7 +691,7 @@ export class Fight {
     else if (!rush.on && !act && moves && orders.run && !this.fighting) { rush.on = true; this.events.push({ type: 'lumen' }); }
     this.lumen = clamp(this.lumen + (rush.on ? dt : -dt) / LUMEN.glow, 0, 1);
     if (!act) {
-      const wants = moves, wet = this.place.land?.wading?.(h.x, h.z), goal = wants ? (rush.on ? LUMEN.speed * (wet ? LUMEN.wade : 1) : HERO.speed * (wet ? WADE : 1)) * (h.chill > 0 ? TOUCH.gelo.walk : 1) * (h.snare > 0 ? SNARE.walk : 1) : 0;
+      const wants = moves, wet = this.place.land?.wading?.(h.x, h.z), goal = wants ? (rush.on ? LUMEN.speed * (wet ? LUMEN.wade : 1) : HERO.speed * (wet ? WADE : 1)) * (h.chill > 0 ? TOUCH.gelo.walk : 1) * (h.snare > 0 ? SNARE.walk : this.sunk ? HOLE.walk : 1) : 0;
       // Parado, ele fica como o jogador o deixou. A mira só vira o corpo na hora do golpe.
       if (wants) h.heading = turnTo(h.heading, Math.atan2(orders.x, orders.z), HERO.turn * dt);
       h.speed = goal > h.speed ? Math.min(goal, h.speed + (h.speed >= HERO.speed ? LUMEN.gain : HERO.gain) * dt) : Math.max(goal, h.speed - HERO.gain * 1.3 * dt);
@@ -1434,9 +1442,27 @@ export class Fight {
     if (t.life > 0 && t.hurt >= t.guard.poise && t.y <= 0) { t.hurt = 0; this.turnBoss(t, 'joelhos'); this.events.push({ type: 'joelhos' }); }
   }
 
-  /** Quem tem cristais no corpo: o golpe vai para o mais perto de quem bate, e o corpo só leva a casca dele. Devolve quanto o corpo leva. */
+  /** Há um poste aceso perto? Onde não há postes, conta como se houvesse. */
+  lamplit(at: Spot): boolean { const all = this.place.land?.lamps ?? []; return !all.length || all.some((l, i) => this.lit[i] !== false && distance(l, at) < GLOOM.reach); }
+  /** Ele está com o pé num buraco de escuro? */
+  get sunk(): boolean { return this.holes.some((o) => distance(o, this.hero) < o.r); }
+  /** Os buracos se fecham, e a lanterna reacende o poste em que encosta. Sem o Apagador de pé, todos voltam. */
+  private gloom(dt: number): void {
+    for (const o of this.holes) o.t -= dt;
+    for (let i = this.holes.length; i--;) if (this.holes[i]!.t <= 0) this.holes.splice(i, 1);
+    const all = this.place.land?.lamps ?? [];
+    this.snuffed += dt;
+    if (!all.length || !this.lit.includes(false)) return;
+    const awake = this.foes.some((f) => f.kind === 'apagador' && f.state !== 'morto' && !calm(f));
+    all.forEach((l, i) => { if (this.lit[i] !== false || (awake && (this.hero.life <= 0 || distance(l, this.hero) > GLOOM.touch))) return; this.lit[i] = true; this.events.push({ type: 'poste', lamp: i, on: true, x: l.x, z: l.z }); });
+  }
+  /**
+   * Quanto do golpe chega ao corpo. No escuro o Apagador quase não sente. Quem tem cristais protege o corpo com eles: o golpe vai para o mais perto de quem bate, e o corpo
+   * só leva a casca dele.
+   */
   private chip(t: Foe, damage: number): number {
     const { gems, swims, hide } = FOES[t.kind];
+    if (t.kind === 'apagador' && t.state !== 'aparado' && !this.lamplit(t)) { this.events.push({ type: 'abafou', foe: t }); return Math.max(1, Math.round(damage * GLOOM.take)); }
     if (hide && t.state !== 'aparado') { this.events.push({ type: 'abafou', foe: t }); return Math.max(1, Math.round(damage * hide)); }
     if (swims && !t.dry) { this.events.push({ type: 'abafou', foe: t }); return Math.max(1, Math.round(damage * swims)); }
     if (!gems || !t.gems.some((v) => v > 0)) return damage;
@@ -1749,8 +1775,9 @@ export class Fight {
         if (b.leap && f.spot && f.t > lock && was < b.from) { const k = Math.min(1, (f.t - Math.max(was, lock)) / Math.max(1e-6, b.from - Math.max(was, lock))); f.x += (f.spot.x - f.x) * k; f.z += (f.spot.z - f.z) * k; f.speed = 0; if (f.t < b.from) return; before.x = f.x; before.z = f.z; }
         if (f.t >= b.from && was < b.from && f.spot) {
           const full = h.life;
-          this.events.push({ type: 'pancada', ...f.spot, radius: b.radius! });
+          this.events.push({ type: 'pancada', ...f.spot, radius: b.radius!, ...(k.clan === 'obscuro' && { dark: true }) });
           if (distance(f.spot, h) < b.radius! + HERO.radius * 0.6) this.strike(this.force(f), distance(f, h) > 0.05 ? toward(f, h) : f.heading, f, true);
+          if (b.hole) { this.holes.push({ ...f.spot, r: b.radius! * 0.86, t: b.hole }); this.events.push({ type: 'buraco', ...f.spot, radius: b.radius! * 0.86, time: b.hole }); }
           if (b.stuck) {
             for (const s of this.place.land?.crack?.(f.spot, f, f.life < f.most * KEEPER_WAY.rage ? 2 : 1) ?? []) this.events.push({ type: 'racha', x: s.x, z: s.z });
             if (h.life === full && (f.state as string) === 'golpe') { f.open = b.stuck; this.shift(f, 'aparado'); this.events.push({ type: 'prendeu', foe: f }); }
@@ -1777,6 +1804,19 @@ export class Fight {
           // Fere a cada terço de segundo quem continua dentro dele.
           if (Math.floor((f.t - b.from) / 0.34) !== Math.floor((was - b.from) / 0.34) && this.reaches(f, b.reach, b.arc)) this.strike(this.force(f), f.heading, f, true);
         }
+      } else if (b.shape === 'pisca' || b.shape === 'apaga') {
+        // Some onde está e aparece onde quer: atrás dele, ou ao lado do poste aceso mais perto. Quem ouve o estalo tem tempo de se virar e aparar.
+        const go = b.from * (b.shape === 'pisca' ? 0.42 : 0.14), lamps = this.place.land?.lamps ?? [], near = b.shape === 'apaga' ? lamps.map((l, i) => ({ ...l, i })).filter((l) => this.lit[l.i] !== false).sort((p, q) => distance(p, f) - distance(q, f))[0] : undefined;
+        if (f.t >= go && was < go && (b.shape === 'pisca' || near)) {
+          const back = h.heading + Math.PI + (this.roll() - 0.5) * 1.1, want = near ? { x: near.x + Math.sin(toward(near, h)) * 1.2, z: near.z + Math.cos(toward(near, h)) * 1.2 } : { x: h.x + Math.sin(back) * (b.reach * 0.72), z: h.z + Math.cos(back) * (b.reach * 0.72) }, to = this.settle(h, want, k.radius), from = { x: f.x, z: f.z };
+          Object.assign(f, to);
+          Object.assign(before, to);
+          dx = dz = 0;
+          f.heading = toward(f, near ?? h);
+          this.events.push({ type: 'falha', foe: f, from, to });
+        }
+        if (b.shape === 'apaga') { if (near) f.heading = turnTo(f.heading, toward(f, near), 8 * dt); if (f.t >= b.from && was < b.from && near && distance(near, f) < 2.6) { this.lit[near.i] = false; this.snuffed = 0; this.events.push({ type: 'poste', lamp: near.i, on: false, x: near.x, z: near.z }); } }
+        else if (!f.struck && f.t > b.from && was < b.to && this.reaches(f, b.reach, b.arc)) { f.struck = true; this.strike(this.force(f), f.heading, f); }
       } else if (b.shape === 'canto') { if (f.t >= b.from && was < b.from) this.sing(f, b.radius!); }
       else if (!b.shape && !f.struck && f.t > b.from && was < b.to && this.reaches(f, b.reach, b.arc)) { f.struck = true; this.strike(this.force(f), f.heading, f); }
       if (f.t >= b.end && f.state === 'golpe') { f.rest = ((k.rest * (0.7 + this.roll() * 0.7)) / this.nerve) * (k.chief && !f.gems.some((v) => v > 0) ? 0.55 : 1); this.shift(f, 'anda'); }
@@ -1813,7 +1853,7 @@ export class Fight {
         let mx = Math.sin(angle) * go + Math.cos(angle) * round, mz = Math.cos(angle) * go - Math.sin(angle) * round;
         // A árvore do coro fica no caminho: entre ele e quem canta, mais perto dele.
         if (wall && !turn) { const d = distance(h, wall), gap = Math.min(2.9, d * 0.5), px = h.x + ((wall.x - h.x) / (d || 1)) * gap - f.x, pz = h.z + ((wall.z - h.z) / (d || 1)) * gap - f.z, l = Math.hypot(px, pz); mx = l > 0.3 ? px / l : 0; mz = l > 0.3 ? pz / l : 0; }
-        const pace = k.speed * (f.sung > 0 && !singer ? SONG.speed : 1);
+        const pace = k.speed * (f.kind === 'apagador' && !this.lamplit(f) ? GLOOM.speed : 1) * (f.sung > 0 && !singer ? SONG.speed : 1);
         dx += mx * pace * dt;
         dz += mz * pace * dt;
         speed = Math.hypot(mx, mz) * pace;
@@ -1885,6 +1925,12 @@ export class Fight {
     if (f.kind === 'pomareiro') { const roll = this.roll(); return close ? (roll < 0.42 ? KEEPER_BLOWS.varrida : KEEPER_BLOWS.marreta) : away > 6.4 || f.t > KEEPER_WAY.wait ? (roll < 0.62 ? KEEPER_BLOWS.salto : KEEPER_BLOWS.raiz) : 0; }
     // Na bacia: perto, morde ou cai de peito; longe, o jato, ou a água debaixo de quem foge.
     if (f.kind === 'leviata') { const roll = this.roll(); return close ? (roll < 0.45 ? LEVIATHAN_BLOWS.mordida : roll < 0.8 ? LEVIATHAN_BLOWS.queda : LEVIATHAN_BLOWS.jato) : away < 9 && roll < 0.6 ? LEVIATHAN_BLOWS.jato : LEVIATHAN_BLOWS.jorro; }
+    // O Apagador: de tempos em tempos vai a um poste. De perto varre ou desce o sino; de longe, some.
+    if (f.kind === 'apagador') {
+      const roll = this.roll();
+      if (this.place.land?.lamps?.length && this.snuffed > GLOOM.every && this.place.land.lamps.some((_, i) => this.lit[i] !== false)) return SNUFF.apaga;
+      return close ? (roll < 0.52 ? SNUFF.varrida : SNUFF.sino) : away > 3.8 && roll < 0.75 ? SNUFF.pisca : 0;
+    }
     // Quem canta escolhe pela falta: canta quando há quem ouvir, chama a raiz de longe, e de perto usa o cajado.
     if (f.kind === 'druida') return f.sung <= 0 && this.choir(f, CHOIR).length ? 2 : away > FOES.druida.more![0]!.near! && away < FOES.druida.more![0]!.far! ? 1 : 0;
     if (f.kind === 'alferes') return f.sung <= 0 && this.choir(f, CHOIR).length ? 1 : 0;

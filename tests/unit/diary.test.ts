@@ -32,7 +32,7 @@ describe('o diário', () => {
       for (const who of ['tobias', 'firmina', 'mirela', 'bastiao', 'noa', 'celeste', 'quim', 'dalva', 'zulmira', 'caetano', 'isaura', 'benta'] as const) if (j.diary.done.includes('sino')) meet(j, who);
       for (const p of openPages(j)) {
         const { goal: g } = p;
-        if ('fell' in g) for (let i = 0; i < g.n; i++) felled(j, g.fell === 'gente' ? 'guerreiro' : g.fell === 'maquina' ? 'mula' : g.fell as 'urso', g.at);
+        if ('fell' in g) for (let i = 0; i < g.n; i++) felled(j, g.fell === 'gente' ? 'guerreiro' : g.fell === 'maquina' ? 'mula' : g.fell === 'obscuro' ? 'mancha' : g.fell as 'urso', g.at);
         else if ('bring' in g) j.bag[g.bring] += g.n;
         else if ('gift' in g) j.gifts.push(g.gift);
         else if ('reach' in g) reached(j, g.reach);
@@ -87,10 +87,10 @@ describe('o diário', () => {
     expect(brief(j)).toMatchObject({ id: 'outono', count: null, done: false });
     meet(j, 'quim');
     j.diary.follow = 'lampioes';
-    felled(j, 'guerreiro', 'cerco');
-    expect(brief(j)).toMatchObject({ id: 'lampioes', text: 'Soldados do Cerco', count: [1, 15], done: false });
+    felled(j, 'mancha', 'cerco');
+    expect(brief(j)).toMatchObject({ id: 'lampioes', text: 'Obscuros da Estrada Apagada', count: [1, 15], done: false });
     expect(aimOf(j, pageOf('lampioes')!)).toBe('cerco');
-    for (let i = 0; i < 14; i++) felled(j, 'guerreiro', 'cerco');
+    for (let i = 0; i < 14; i++) felled(j, 'mancha', 'cerco');
     expect(brief(j)).toMatchObject({ text: 'Volte e fale com o Quim', count: null, done: true });
     // Quem mora na cidade recebe na cidade, e não no Refúgio.
     expect(aimOf(j, pageOf('lampioes')!)).toBe('cidade');

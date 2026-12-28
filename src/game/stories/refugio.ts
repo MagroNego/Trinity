@@ -227,7 +227,7 @@ export const REFUGE_SCENES: readonly Scene[] = [
     Mirela: Você vai para o leste algum dia?
     Ele: Posso ir. O que tem lá?
     Mirela: Uma cidade. Montferraz. Eu nasci nela.
-    Mirela: Saí para vender numa feira, e naquela semana um exército cercou tudo. Faz trinta anos. A minha irmã ficou lá dentro.
+    Mirela: Saí para vender numa feira, e naquela semana a estrada se apagou. Faz trinta anos. A minha irmã ficou lá dentro.
     Mirela: Eu escrevi uma carta. Você entrega para a Zulmira? A estrada sai da estrada do sul, antes da vila.
     > E se ela não estiver mais lá?
       Mirela: Aí você me traz a carta de volta, e eu vendo o papel.

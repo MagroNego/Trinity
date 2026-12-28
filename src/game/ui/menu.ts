@@ -142,7 +142,7 @@ const CLOSED = 0.056, OPENED = 0.15, GAP = 0.036;
 export const archCenter = (at: number, n = REALMS.length): number => (1 - 2 * (CLOSED * (n - 1) + OPENED) - GAP * (n - 1)) / 2 + at * (2 * CLOSED + GAP) + OPENED;
 
 /** A bolsa: o lado de um espaço, em `rem`; onde fica o meio do herói; e em que coluna e altura fica cada lugar do corpo dele, na ordem de `BODY`. */
-export const BAG = { side: 3.76, hero: 96.6 } as const;
+export const BAG = { side: 3.42, hero: 96.6 } as const;
 const PINNED: readonly (readonly [right: boolean, y: number, name: string])[] = [[true, 12, 'Pescoço'], [true, 21.4, 'Peito'], [true, 44, 'Anel da lanterna'], [false, 30, 'Anel da foice'], [false, 16, 'Lâmina'], [false, 44, 'Cabo']];
 const ZONES: Readonly<Record<Exclude<Zone, 'corpo'>, string>> = { despensa: 'Poções e comidas', guardado: 'Guardado', despojo: 'Despojos' };
 

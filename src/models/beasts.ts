@@ -8,6 +8,7 @@ import { dragon, DRAGON_MATERIALS } from './dragon';
 import { boar, mule } from './eastern';
 import { GROVE_MATERIALS, tree } from './grove';
 import { leviathan, LEVIATHAN_MATERIALS } from './leviathan';
+import { obscure } from './obscuros';
 import { strider, STRIDER_MATERIALS } from './striders';
 import { type Coat, wolf, WOLF_MATERIALS } from './wolf';
 
@@ -152,6 +153,7 @@ export function beastOf(kind: FoeKind): Beast | null {
   if (kind.startsWith('urso')) return quadruped(bearPlan(kind as Bear));
   if (kind === 'javali' || kind === 'javali-velho') return boar(kind === 'javali-velho');
   if (kind === 'mula') return mule();
+  if (kind === 'mancha' || kind === 'vulto' || kind === 'estaca' || kind === 'breu' || kind === 'apagador') return obscure(kind);
   if (kind === 'arvore') return tree();
   if (kind === 'andarilho' || kind === 'anciao') return strider(kind);
   if (kind === 'leviata') return leviathan();

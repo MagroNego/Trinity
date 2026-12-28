@@ -36,7 +36,7 @@ import { Land } from '../world/land';
 import { density } from '../models/density';
 import { goodText } from './ui/trade';
 import { progress } from './diary';
-import { calm, isBeast, type Orders, PARRY, tallOf } from './rules';
+import { calm, FOES, isBeast, type Orders, PARRY, tallOf } from './rules';
 import { Cinema } from './ui/cinema';
 import { freshTally, Hud } from './ui/hud';
 import { Input } from './ui/input';
@@ -553,6 +553,7 @@ async function start(): Promise<Game> {
         }
         else if (e.type === 'avisa' && e.foe.kind === 'leviata') explorer.say('nascente');
         else if (e.type === 'avisa' && e.foe.kind === 'pomareiro') explorer.say('copa');
+        else if (e.type === 'nasce' && FOES[e.foe.kind].clan === 'obscuro' && e.foe.kind !== 'apagador') explorer.say('obscuro');
         else if (e.type === 'desaba') explorer.say('desaba');
         else if (e.type === 'avisa' && e.foe.kind === 'dragao') { explorer.say('ninho');
         }
@@ -574,7 +575,7 @@ async function start(): Promise<Game> {
         else if (e.type === 'morte') explorer.slew(e.foe.kind, e.foe.post?.round.id);
         // Guardado a cada queda: fechar a página no meio da luta não perde nada.
         else if (e.type === 'marulhou') explorer.say('mare');
-        else if (e.type === 'abafou') explorer.say(e.foe.kind === 'pomareiro' ? 'casca' : 'abafou');
+        else if (e.type === 'abafou') explorer.say(e.foe.kind === 'pomareiro' ? 'casca' : e.foe.kind === 'apagador' ? 'escuro' : 'abafou');
         else if (e.type === 'bebeu') { journey.flasks = fight.flasks; saves.save(journey); }
         else if (e.type === 'coleta') { for (const d of e.drops) { journey.coins += d.coins; journey.sparks += d.sparks; if (d.loot) journey.bag[d.loot] += d.count; } for (const l of new Set(e.drops.flatMap((d) => d.loot ?? []))) explorer.gathered(l); saves.save(journey); }
       }

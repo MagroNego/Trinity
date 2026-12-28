@@ -10,7 +10,8 @@ import { bosqueLand as land } from '../../src/world/bosque';
 const WEARS: Readonly<Record<string, readonly ItemId[]>> = { coracao: ['lasca', 'alianca', 'vigilia', 'veio', 'cantiga', 'picareta'], clareira: [], brejo: ['galho', 'cobre', 'orvalho', 'musgo', 'eco', 'pressagio'], ferro: ['ponteiro', 'orvalho', 'mola', 'avental', 'pistao', 'zenite'], linha: ['estilhaco', 'vigilia', 'sinete', 'casaca', 'apito', 'picareta'], covil: ['dente', 'cobre', 'viagem'], eira: ['ambar', 'cobre', 'sal', 'lamelar', 'eco', 'sede'], branco: ['galho', 'orvalho', 'vigilia', 'cerne', 'mare', 'cantiga'], toca: ['lasca', 'orvalho', 'vigilia', 'inverno', 'cantiga', 'galope'], cerco: ['galho', 'sal', 'orvalho', 'musgo', 'mare', 'bigorna'], vigilia: ['lasca', 'alianca', 'vigilia', 'veio', 'cantiga', 'picareta'], pasto: ['dente', 'cobre', 'viagem'], barranca: ['ambar', 'cobre', 'sal', 'lamelar', 'eco', 'sede'], varzea: ['galho', 'sal', 'orvalho', 'musgo', 'mare', 'bigorna'], coro: ['galho', 'orvalho', 'vigilia', 'noturna', 'mare', 'bigorna'] };
 const TRAINS: readonly Skill[] = ['foice', 'encalco', 'colheita', 'condensacao', 'preamar', 'chute', 'aparo'];
 
-it.each(land.rounds.map((r) => [r.id, r] as const))('%s: no nível de entrada se vence, mas não de graça', (id, round) => {
+// A praça do Apagador fica de fora: é um chefe, e tem conta própria em `obscuros.test.ts`.
+it.each(land.rounds.filter((r) => r.id !== 'praca').map((r) => [r.id, r] as const))('%s: no nível de entrada se vence, mas não de graça', (id, round) => {
   const j = freshJourney(), [level] = round.level, place = layPlace(LAYOUT), f = new Fight(place.start, 7, place), bot = createBot();
   Object.assign(j, { level, owned: [...WEARS[id]!], worn: [...WEARS[id]!] });
   for (let k = 0; k < level - 1; k++) j.skills[TRAINS[k % TRAINS.length]!]++;

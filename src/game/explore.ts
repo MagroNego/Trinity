@@ -1,6 +1,7 @@
 /** O que acontece por andar numa terra aberta: o que se descobre, o que a Lua comenta e para onde o mapa aponta. Sem tela. */
 import { CHUNK, Land, type Mark } from '../world/land';
 import { bosqueLand, FALLEN_LAMP } from '../world/bosque';
+import { FENCE } from '../world/leste';
 import { Router, Trip } from '../world/route';
 import { current, felled, meet, openPages, type Page, progress, reached, ready, taskOf, turnPages, whereOf } from './diary';
 import type { NeighborId } from './folk';
@@ -106,6 +107,7 @@ export class Explorer {
     // Do poste caído ela só fala depois de ter falado da vila: é outro assunto, e mais quieto.
     const post = bosqueLand.at(...FALLEN_LAMP);
     if (land === bosqueLand && near(post.x, post.z, 7.5) && heard.includes('marco:vila')) this.say('poste');
+    if (land === bosqueLand && FENCE.some(([u, v]) => { const p = land.at(u, v); return near(p.x, p.z, 6.5); })) this.say('cerca');
     const { pins } = journey, goal = this.goal(fight);
     if (pins.length && near(pins[0]!.x, pins[0]!.z, 2.4)) { pins.shift(); this.trip = null; this.onPoint(pins.length); fresh = true; }
     else if (!pins.length && goal && near(goal.x, goal.z, Math.max(3.5, goal.clear))) { journey.goal = null; this.trip = null; this.onPoint(0); fresh = true; }

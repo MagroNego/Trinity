@@ -2,6 +2,15 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.15.0
+- **Os obscuros.** Uma raça nova, de escuro que se levantou: corpo preto em lascas que não se encostam, movimento aos trancos, e uma cópia vermelha, rasgada em tiras, onde o corpo falha. São cinco, e nenhum luta como os outros: a **mancha** corre por baixo do chão e brota nos pés dele; o **vulto** some e aparece nas costas; a **estaca** é um pedaço de cerca que varre uma linha vermelha de longe; o **breu** abre buracos no chão que prendem o passo.
+- **O cerco de Montferraz mudou.** Não há mais exército. Há trinta anos os obscuros estão em volta da cidade, e só não entram porque ela é acesa. Uma cerca de escuro corta as cinco estradas; perto da lanterna os fios falham, e ele passa.
+- **Dois lugares no lugar do acampamento:** a **Estrada Apagada**, com as malas de quem tentou sair, e o **Bairro Velho**, com as casas inteiras e nenhuma luz. Os dois têm ar próprio, quase sem sol.
+- **O Apagador**, chefe do Bairro Velho, numa praça de quatro postes. Ele os apaga, um a um, e no escuro quase nada o fere. Encostar a lanterna num poste apagado o acende de novo.
+- **História reescrita para combinar:** a Zulmira, o Quim, a Dalva e o Caetano contam o cerco de outro jeito, a Semana do Papel tem outra origem, e o Quim tem um pedido novo. A lanterna ganhou sete falas gravadas.
+- **Itens:** fuligem, pavio apagado, Anel de pavio e Negrume. A insígnia de oficial virou etiqueta de mala; quem já tinha alguma continua com ela.
+- **Bolsa:** doze espaços por fileira, para caber tudo o que se pode ter.
+
 ## 0.14.1
 - **Corrigido: quinze fogueiras estavam enterradas.** O relevo levantou o chão, e elas continuaram na altura antiga. Agora ficam em cima dele, e um teste confere.
 - **Fogueira fácil de achar:** um mastro com um lampião azul, um fio de fumaça que passa das copas, e o fogo que continua aceso depois de achado. Fora da vista, uma chama pequena na beira da tela diz para que lado está a mais perto, e a quantos metros.

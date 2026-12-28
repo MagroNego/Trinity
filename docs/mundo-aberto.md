@@ -46,7 +46,7 @@ O Trinity passa a ser um jogo de mundo aberto. Este documento separa o que já e
 - **Morros de pedra** (`src/world/crags.ts` diz onde e quanto; `src/models/crag.ts` desenha): semeados à vista das estradas, longe de água, casa e grupo. A rocha barra corpo (`hold`) e golpe (`parted`), e a rota os contorna.
 - **Montferraz**, a leste: `src/world/cidade.ts` diz onde fica cada quarteirão, poste, banco e passante; `src/models/city.ts` desenha; `src/game/realms/cidade.ts`
   monta. As casas do cais são mais baixas que as da avenida, para não a tapar. Iluminam os seis lampiões mais perto de onde se olha; os outros têm só o vidro aceso.
-- **Em volta da cidade** (`src/world/leste.ts`): o Brejo Morno, com um riacho raso de ponta a ponta; o Ferro-Velho; e a Segunda Linha. O barro é cortado na margem da água por conta, em `src/game/realms/leste.ts`. O que há neles
+- **Em volta da cidade** (`src/world/leste.ts`): o Brejo Morno, com um riacho raso de ponta a ponta; o Ferro-Velho; e o Bairro Velho, com a praça de quatro postes (`Land.lamps`) e a cerca de escuro que corta as cinco estradas. O barro é cortado na margem da água por conta, em `src/game/realms/leste.ts`. O que há neles
   está em `src/models/outskirts.ts`, e os bichos, em `src/models/eastern.ts`.
 - **A Semana do Papel** (`src/models/paper.ts`): o confete é um ladrilho de letras como o das folhas; cada serpentina é um fio de 24 letras que desce a mesma espiral, uma atrás da outra.
 - **Fogueiras**: sentado numa, o mapa leva a qualquer outra em que ele já sentou. O mapa também diz, em uma frase, o que há para fazer agora.

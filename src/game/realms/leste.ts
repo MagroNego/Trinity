@@ -1,16 +1,17 @@
-/** Os três lugares em volta de Montferraz: o Brejo Morno, o Ferro-Velho e a Segunda Linha. O que se contorna e quem mora neles está em `src/world/leste.ts`. */
-import { banner, stakes, steam, steamCar, tent } from '../../models/city';
-import { boat } from '../../models/life';
-import { brazier, lamp } from '../../models/lamps';
-import { part } from '../../models/lamps';
+/** Os três lugares em volta de Montferraz: o Brejo Morno, o Ferro-Velho, e a estrada e o bairro que os obscuros tomaram. O que se contorna e quem mora neles está em `src/world/leste.ts`. */
+import { darkPost, darkWire, luggage } from '../../models/cerca';
+import { gasLamp, steam, steamCar, terrace } from '../../models/city';
+import { boat, cart } from '../../models/life';
+import { lamp, part } from '../../models/lamps';
 import { reeds } from '../../models/nature';
-import { crane, outfall, rails, scrapHeap, trebuchet } from '../../models/outskirts';
-import { LINE, MIRE, SCRAP } from '../../world/leste';
-import { type BufferGeometry, Shape, ShapeGeometry, Vector2 } from 'three';
+import { crane, outfall, rails, scrapHeap } from '../../models/outskirts';
+import { PAIR, tallOfTerrace } from '../../world/cidade';
+import { DARK_ROAD, FENCE, FENCE_HALF, FENCE_STEP, fencePosts, MIRE, OLD_TOWN, SCRAP } from '../../world/leste';
+import { type BufferGeometry, Group, type Object3D, Shape, ShapeGeometry, Vector2 } from 'three';
 import { bosqueLand } from '../../world/bosque';
 import { bare } from '../arena';
 import { drape } from './drape';
-import { type Air, FACING, type Site } from './common';
+import { type Air, dress, FACING, type Site } from './common';
 
 /** O ar do brejo: abafado, dourado, com a neblina baixa que sai da água morna. */
 export const BREJO_AIR: Air = {
@@ -18,8 +19,14 @@ export const BREJO_AIR: Air = {
   wet: 0.7, rain: 0, wind: [0.25, -0.1], fog: { density: 0.17, height: 0.8, patches: 0.95, color: '#c6bda2' },
   grade: { saturation: 1.02, contrast: 1.05, light: [1.03, 1, 0.94], shadow: [0.014, 0.016, 0.026] }, shafts: 0.2, halos: 0.6, lamp: 0.3,
 };
+/** O ar de onde os obscuros estão: quase sem sol, sem cor, e com uma neblina preta rente ao chão. O que brilha é só o que está aceso. */
+export const ESCURO_AIR: Air = {
+  sun: { color: '#a3a2c4', intensity: 2.1, from: [-4.6, 5.2, 3] }, sky: { color: '#4d5068', ground: '#2c2430', intensity: 0.86 }, fill: { color: '#6a5878', intensity: 0.42 },
+  wet: 0.2, rain: 0, wind: [0.1, -0.05], fog: { density: 0.15, height: 1, patches: 0.95, color: '#1f1a26' },
+  grade: { saturation: 0.74, contrast: 1.1, light: [0.95, 0.94, 1.02], shadow: [0.02, 0.008, 0.02] }, shafts: 0, halos: 1, lamp: 1,
+};
 /** `disc` corta uma mancha redonda de chão, de beira irregular. */
-export function eastside(site: Site, disc: (r: number, seed: number) => BufferGeometry): void {
+export function eastside(site: Site, disc: (r: number, seed: number) => BufferGeometry): { /** Acende ou apaga um dos quatro postes da praça. */ lamps(lamp: number, on: boolean): void; update(time: number, dt: number, hero: { x: number; z: number }): void } {
   const patch = (material: string, all: readonly (readonly [number, number, number])[], y: number) => all.forEach(([u, v, r], i) => site.lay(part(disc(r, i * 3 + 7), material), u, v, i, 'scenery', y + 0.0007 * i));
   // O barro acaba onde a água começa: cada mancha cresce do meio para fora e para na margem.
   MIRE.mud.forEach(([u, v, r], i) => {
@@ -42,10 +49,36 @@ export function eastside(site: Site, disc: (r: number, seed: number) => BufferGe
   for (const [u, v, long, turn] of [[264, 190.4, 9.8, 1.35], [267.4, 170.6, 7, 0.9]] as const) site.build(rails(long), u, v, FACING + turn);
   for (const [u, v] of SCRAP.lamps) site.light(lamp(1.7, 'vidro-quente', '#ffb066', 7, 7), u, v, FACING);
   site.float(steam(SCRAP.vents.map((p) => at(p, 0.1, 1.6)), 16));
-  // A segunda linha.
-  LINE.tents.forEach(([u, v, turn], i) => { const o = tent(i * 3 + 20); if (i === 1) o.scale.setScalar(1.5); site.screen(site.build(o, u, v, FACING + turn), u, v, 2.7, 2.5, i === 1 ? 3 : 2); });
-  LINE.banners.forEach(([u, v], i) => site.build(banner(i * 7 + 3), u, v, FACING + 0.2 * (i - 2)));
-  for (const [u, v, turn] of LINE.stakes) site.build(stakes(), u, v, FACING + turn);
-  { const [u, v, turn] = LINE.engine; site.screen(site.build(trebuchet(), u, v, FACING + turn), u, v, 5, 2.6, 5); }
-  LINE.fires.forEach(([u, v], i) => site.light(brazier(i * 4 + 2), u, v, FACING));
+  // A estrada por onde se tentou sair: um carro parado de porta aberta, carroças, malas, postes caídos. As manchas no chão são de escuro.
+  const [RU, RV] = DARK_ROAD.at, there = (u: number, v: number) => [RU + u, RV + v] as const, cold = <T extends Object3D>(o: T): T => dress(o, { vidraca: 'vidraca-fria', 'vidro-gas': 'vidro-apagado' });
+  { const [u, v, turn] = DARK_ROAD.car; site.build(cold(steamCar().object), ...there(u, v), FACING + turn); }
+  for (const [u, v, turn] of DARK_ROAD.carts) site.build(cart(), ...there(u, v), FACING + turn);
+  DARK_ROAD.bags.forEach(([u, v], i) => site.build(luggage(i * 5 + 1), ...there(u, v), FACING + i * 1.7));
+  for (const [u, v, turn] of DARK_ROAD.fallen) { const l = gasLamp(0, 1); l.set(false); l.object.rotation.z = 1.5; const lying = site.build(new Group().add(l.object), ...there(u, v), FACING + turn); lying.position.y += 0.14; }
+  patch('obscuro-fundo', DARK_ROAD.pits.map(([u, v, r]) => [...there(u, v), r] as const), 0.02);
+  // O Bairro Velho: casas inteiras, sem uma luz. O chão da praça é o mesmo da cidade.
+  site.lay(part(disc(OLD_TOWN.square, 31), 'calcada-cidade'), OLD_TOWN.at[0], OLD_TOWN.at[1], 0.3, 'scenery', 0.003);
+  for (const [u, v, floors, seed] of OLD_TOWN.houses) { const o = site.build(cold(terrace({ at: [0, 0], floors, brick: seed % 2 ? 'tijolo-escuro' : 'tijolo', ground: ['porta', seed % 3 ? 'porta' : 'loja'], seed })), u, v, FACING); site.screen(o, u, v, PAIR.wide, PAIR.deep, tallOfTerrace(floors)); }
+  { const [u, v, turn] = OLD_TOWN.car; site.build(cold(steamCar().object), u, v, FACING + turn); }
+  for (const [u, v, turn] of OLD_TOWN.carts) site.build(cart(), u, v, FACING + turn);
+  OLD_TOWN.bags.forEach(([u, v], i) => site.build(luggage(i * 5 + 31), u, v, FACING + i * 1.3));
+  const posts = OLD_TOWN.lamps.map(([u, v]) => site.light(gasLamp(30, 12), u, v, FACING));
+  // A cerca: três moirões de cada lado da estrada e os fios entre eles. Perto da lanterna os fios falham, e somem até ele se afastar.
+  const fence = FENCE.map(([u, v, way], i) => {
+    fencePosts(FENCE[i]!).forEach((p, k) => site.build(darkPost(i * 7 + k), p[0], p[1], FACING));
+    // Os fios de fora ficam; os do vão são os que falham.
+    for (const s of [-1, 1]) for (const k of [0, 1]) { const d = s * (FENCE_HALF + (k + 0.5) * FENCE_STEP); site.build(darkWire(FENCE_STEP - 0.2, i * 9 + k * 2 + s), u + Math.cos(way) * d, v + Math.sin(way) * d, FACING - way); }
+    return { wire: site.build(darkWire(FENCE_HALF * 2 - 0.2, i * 9 + 4), u, v, FACING - way, 'detail'), ...site.at(u, v), gone: 0 };
+  });
+  return {
+    lamps: (i, on) => posts[i]?.set(on),
+    update(time, dt, hero) {
+      for (const f of fence) {
+        const near = Math.hypot(hero.x - f.x, hero.z - f.z) < 7.5;
+        f.gone = Math.min(1, Math.max(0, f.gone + (near ? dt * 2.2 : -dt * 1.1)));
+        // Entre estar e não estar ela pisca, fora de ritmo, como lâmpada com mau contato.
+        f.wire.visible = f.gone < 0.98 && Math.sin(time * 31 + f.x) * Math.sin(time * 17.3) > f.gone * 1.9 - 0.95;
+      }
+    },
+  };
 }

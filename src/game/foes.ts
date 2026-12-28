@@ -4,21 +4,22 @@
 import type { FoeKind } from './place';
 
 /** A família: é dela que vem o jeito de lutar. */
-export type Clan = 'gente' | 'lobo' | 'cervo' | 'urso' | 'druida' | 'arvore' | 'atlante' | 'gigante' | 'pomareiro' | 'dragao' | 'leviata' | 'javali' | 'maquina';
+export type Clan = 'gente' | 'lobo' | 'cervo' | 'urso' | 'druida' | 'arvore' | 'atlante' | 'gigante' | 'pomareiro' | 'dragao' | 'leviata' | 'javali' | 'maquina' | 'obscuro';
 /** O que um golpe deixa nele, conforme a terra: o gelo prende o passo, a brasa segue queimando, a chuva leva lua. */
 export type Touch = 'gelo' | 'brasa' | 'chuva' | 'mare';
 /**
  * Um golpe. `corte` pega quem está no leque à frente; `carga` corre em linha reta `run` metros, e o corpo é a arma; `baque` cai `ahead` metros à
  * frente e pega o que estiver em `radius`. `raiz` nasce no chão onde o herói estiver, de longe, e o prende; `canto` não fere: fortalece quem está em
  * volta. `cauda` varre tudo em volta, menos o que está à frente dele; `sopro` dura de `from` a `to`, virando devagar atrás de quem foge. `near` e `far` são
- * as distâncias de que ele sai.
+ * as distâncias de que ele sai. `pisca`: some, aparece nas costas do herói e corta dali. `apaga`: some, aparece ao lado de um poste aceso e o apaga.
  */
 export interface Blow {
-  readonly shape?: 'corte' | 'carga' | 'baque' | 'raiz' | 'canto' | 'cauda' | 'sopro';
+  readonly shape?: 'corte' | 'carga' | 'baque' | 'raiz' | 'canto' | 'cauda' | 'sopro' | 'pisca' | 'apaga';
   readonly from: number; readonly to: number; readonly end: number;
   readonly reach: number; readonly arc: number; readonly damage: number; readonly lunge: number;
   readonly run?: number; readonly ahead?: number; readonly radius?: number;
   /** O baque parte o chão onde cai; errando, a arma fica presa por `stuck` segundos, e ele com a guarda aberta. */ readonly stuck?: number;
+  /** O baque deixa um buraco de escuro onde caiu, por este tempo: dentro dele o passo prende. */ readonly hole?: number;
   /** O baque é o corpo inteiro: ele salta até onde o herói está. */ readonly leap?: true;
   readonly near?: number; readonly far?: number; /** Na distância dele, com que frequência sai. */ readonly often?: number;
 }
@@ -140,6 +141,18 @@ const RUSH = { shape: 'carga', from: 0.62, to: 1.18, end: 1.8, reach: 0.35, arc:
 const IRON = { clan: 'maquina', touch: 'brasa' } as const;
 const VENT = { shape: 'sopro', from: 0.9, to: 1.75, end: 2.75, reach: 4.3, arc: 0.42, lunge: 0, near: 0, far: 4, often: 0.45 } as const;
 
+/**
+ * Os obscuros: o escuro que se levantou. Nenhum luta como gente. A mancha corre por baixo do chão e brota onde o herói está; o vulto some e aparece nas costas dele; a
+ * estaca quase não anda, e varre uma linha de longe; o breu deixa buracos no chão. Quem manda neles é o Apagador, que só se fere de verdade perto de um poste aceso.
+ */
+const DARK = { clan: 'obscuro' } as const;
+/** Os golpes do Apagador pelo nome; zero é a varrida da vara. */
+export const SNUFF = { varrida: 0, sino: 1, pisca: 2, apaga: 3 } as const;
+/** Quanto do dano passa no escuro, quanto ele corre a mais nele, até onde um poste alcança, de que distância a lanterna o reacende, e o respiro entre um poste e outro. */
+export const GLOOM = { take: 0.25, speed: 1.25, reach: 7.6, touch: 1.9, every: 8 } as const;
+/** Num buraco de escuro ele anda nesta fração do passo. A investida sai de dentro dele. */
+export const HOLE = { walk: 0.42 } as const;
+
 /** `lunge` é quanto ele avança no golpe. Depois de `grit` cortes seguidos ele para de recuar e revida: é hora de sair, aparar ou jogá-lo para cima. */
 export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
   guerreiro: { ...MAN, name: 'Soldado caído', life: 260, radius: 0.38, speed: 3.5, reach: 1.75, arc: 0.85, from: 0.4, to: 0.52, end: 1, damage: 15, rest: 0.8, lunge: 0.9, grit: 6 },
@@ -179,6 +192,15 @@ export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
   guarda: { ...IRON, name: 'Guarda de corda', tall: 2.25, chest: 1.2, tough: false, radius: 0.4, speed: 3, rest: 1.05, grit: 8, turn: 3.2, reach: 2.75, arc: 0.95, from: 0.7, to: 0.86, end: 1.45, lunge: 0.8, life: 520, damage: 23 },
   alferes: { ...MAN, name: 'Porta-estandarte', tall: 2.4, chest: 1.15, life: 640, radius: 0.38, speed: 3.2, reach: 2.6, arc: 0.3, from: 0.62, to: 0.74, end: 1.25, damage: 20, rest: 1.3, lunge: 1.2, grit: 6, sight: 8, more: [CHANT] },
   leviata: { ...LEVIATHAN, name: 'Leviatã da nascente', touch: 'mare', chief: 'a água aprendeu a ter fome', life: 19500, damage: 46, more: LEVIATHAN_MORE },
+  mancha: { ...DARK, name: 'Mancha', tall: 1.05, chest: 0.45, tough: false, life: 200, radius: 0.42, speed: 4.7, reach: 1.35, arc: 0.85, from: 0.42, to: 0.52, end: 1, damage: 13, rest: 1.05, lunge: 0.7, grit: 4, more: [{ shape: 'baque', leap: true, from: 0.95, to: 1, end: 1.8, reach: 0, arc: 0, lunge: 0, ahead: 0, radius: 1.25, near: 2.2, far: 7.5, damage: 21 }] },
+  vulto: { ...DARK, name: 'Vulto', tall: 2.6, chest: 1.35, tough: false, life: 360, radius: 0.36, speed: 3.3, reach: 2.15, arc: 0.75, from: 0.46, to: 0.58, end: 1.2, damage: 19, rest: 1.1, lunge: 0.9, grit: 5, more: [{ shape: 'pisca', from: 0.86, to: 0.98, end: 1.65, reach: 2.2, arc: 0.85, lunge: 0.5, near: 3, far: 9.5, damage: 25 }] },
+  estaca: { ...DARK, name: 'Estaca', tall: 3.6, chest: 1.5, tough: true, life: 760, radius: 0.55, speed: 1.1, reach: 1.9, arc: 3.2, from: 0.62, to: 0.74, end: 1.6, damage: 24, rest: 1.5, lunge: 0, grit: 99, turn: 1.7, sight: 9, more: [{ shape: 'sopro', from: 1.05, to: 2.4, end: 3, reach: 10, arc: 0.085, lunge: 0, near: 2.2, far: 9.6, damage: 12 }] },
+  breu: { ...DARK, name: 'Breu', tall: 2.8, chest: 1.4, tough: true, life: 1450, radius: 0.95, speed: 2.4, reach: 2.75, arc: 0.8, from: 0.9, to: 1.02, end: 2, damage: 36, rest: 1.3, lunge: 0.9, grit: 99, turn: 2.8, more: [{ shape: 'baque', from: 1.15, to: 1.22, end: 2.3, reach: 0, arc: 0, lunge: 0, ahead: 2.1, radius: 2.5, near: 0, far: 5, often: 0.5, damage: 44, hole: 6 }, { shape: 'cauda', from: 0.85, to: 1.12, end: 1.7, reach: 3.1, arc: 0, lunge: 0, near: 0, far: 3.4, often: 0.4, damage: 30 }] },
+  apagador: { ...DARK, name: 'O Apagador', chief: 'apaga um poste por noite, há trinta anos', tall: 2.75, chest: 1.4, tough: true, life: 19000, radius: 0.5, speed: 3.7, reach: 3.5, arc: 1.2, from: 0.56, to: 0.72, end: 1.45, damage: 44, rest: 0.95, lunge: 1, grit: 99, turn: 4.2, leash: 22, sight: 9.5, more: [
+    { shape: 'baque', from: 1.02, to: 1.08, end: 1.95, reach: 0, arc: 0, lunge: 0, ahead: 2.9, radius: 1.95, near: 0, far: 5, damage: 56, hole: 5 },
+    { shape: 'pisca', from: 0.76, to: 0.88, end: 1.5, reach: 3.3, arc: 0.45, lunge: 0.9, near: 3.6, far: 16, damage: 48 },
+    { shape: 'apaga', from: 1.9, to: 1.95, end: 2.3, reach: 0, arc: 0, lunge: 0, near: 0, far: 30, damage: 0 },
+  ] },
   arvore: { ...TREE, name: 'Árvore que anda', life: 1500, damage: 32, more: [{ ...STOMP, damage: 42 }] },
   andarilho: { ...STRIDER, name: 'Andarilho de casca', tall: 4.3, chest: 2.4, radius: 0.72, speed: 3.6, life: 1900, damage: 34, more: [{ ...TREAD, damage: 44 }, { ...MARCH, damage: 46 }] },
   anciao: { ...STRIDER, name: 'Ancião da mata', tall: 5.6, chest: 3, radius: 1, speed: 2.6, reach: 5, rest: 1.15, life: 4200, damage: 42, more: [{ ...TREAD, radius: 4.1, ahead: 1.9, far: 5.4, damage: 56 }] },

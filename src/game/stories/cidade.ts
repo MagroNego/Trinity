@@ -26,9 +26,9 @@ export const CITY_SCENES: readonly Scene[] = [
       Ele: Então essa família ainda está viva.
       Zulmira: Vivíssima. Por isso a cidade está de pé.
     ? Que cerco é esse?
-      Zulmira: Um exército. Vieram roubar a força da dona Ofélia, há trinta anos, e morreram do lado de fora.
-      Zulmira: Só que lá fora ninguém termina de morrer. Então eles continuam cercando.
-      Zulmira: Ninguém entra e ninguém sai. A gente se acostumou.
+      Zulmira: A gente chama de obscuros. Parecem sombra, mas não são sombra de ninguém.
+      Zulmira: Uma noite, há trinta anos, os postes da estrada se apagaram, um por um. De manhã eles estavam em volta da cidade.
+      Zulmira: Quem tenta sair não volta. Ou volta doente. A gente se acostumou.
     > Eu não quero sair no jornal.
       Zulmira: Tarde demais. Já tenho até o título: "Homem com foice não quer sair no jornal".
       Zulmira: Vai vender muito.
@@ -37,9 +37,10 @@ export const CITY_SCENES: readonly Scene[] = [
   tale('zulmira:papel', 'zulmira', knows('zulmira'), `
     Ele: Por que está chovendo papel?
     Zulmira: É a Semana do Papel! A maior festa daqui.
-    Zulmira: No primeiro ano do cerco, eles jogaram papel por cima do muro. Milhares. Em todos estava escrito: "rendam-se".
+    Zulmira: No primeiro ano do cerco, ninguém saía de casa, de tanto medo. A rua ficou vazia uma semana inteira.
     Ele: E o que vocês fizeram?
-    Zulmira: Picamos tudo e jogamos de volta.
+    Zulmira: Eu subi na torre do relógio e joguei pela janela todo o papel que havia no jornal.
+    Zulmira: As crianças saíram para ver. Os pais saíram para buscar as crianças. E ninguém mais voltou para dentro.
     ? De onde vem o papel de agora?
       Zulmira: Do meu jornal. Notícia velha vira confete. É o melhor uso que ela já teve.
       Ele: Ele cai tão devagar.
@@ -49,8 +50,8 @@ export const CITY_SCENES: readonly Scene[] = [
       Ele: São muitas fitas.
       ...
       Zulmira: São. Nem todas são por causa do cerco.
-    > É uma boa resposta para um "rendam-se".
-      Zulmira: Eles nunca mais mandaram papel. Uma pena. Era papel bom.
+    > Foi uma boa ideia.
+      Zulmira: Foi a melhor primeira página que eu já fiz. E não tinha nada escrito.
     Zulmira: Só não varre a sua porta antes de domingo. Dá azar.`),
   // A irmã de Mirela: as duas ficaram uma de cada lado do cerco.
   tale('zulmira:carta', 'zulmira', open('carta'), `
@@ -80,14 +81,16 @@ export const CITY_SCENES: readonly Scene[] = [
       Quim: Igual, não. O vidro é muito mais velho que os meus. Mas quem fez entendia do serviço.
       Lua: Você ouviu? Entendia do serviço. | [pleased] Did you hear that? They knew their trade.
     ? Por que acender, se ninguém chega de fora?
-      Quim: Por causa de quem está dentro. Tem gente que sai tarde do trabalho.
+      Quim: Porque os obscuros não entram onde tem luz. São quatrocentos e doze postes. Enquanto arderem, a cidade é nossa.
+      Ele: E se um deles apagar?
+      Quim: Eu acendo de novo. É por isso que eu durmo tarde.
     > Boa sorte com os trinta.
       Quim: Obrigado. Se passar por um apagado, me avisa.`),
   ...asked('lampioes', 'quim', `
     Quim: A estrada do oeste tem nove lampiões. Faz trinta anos que eu não consigo acender nenhum.
     Ele: Por causa do cerco?
-    Quim: É. Eu chego com esta vara, e eles pensam que é uma lança.
-    Quim: Você derruba quinze para mim? O acampamento fica ao norte da estrada. É só para dar tempo de eu ir e voltar.
+    Quim: É. Os obscuros ficam ali do lado, na Estrada Apagada. Quando eu chego perto com o fogo, vêm todos em cima de mim.
+    Quim: Você derruba quinze para mim? É logo ao norte da estrada. É só para dar tempo de eu ir e voltar.
     > Não é melhor deixar a estrada no escuro?
       Quim: E se alguém estiver vindo? Você veio.
     > Eu vou. Deixa o óleo pronto.
@@ -97,7 +100,7 @@ export const CITY_SCENES: readonly Scene[] = [
     Quim: Eu nem lembrava que aquela estrada fazia uma curva.
     > Ficou bonita.
       Quim: Ficou. Hoje eu volto para casa pelo caminho mais comprido.
-    > E se eles levantarem de novo?
+    > E se eles voltarem?
       Quim: Aí eu já sei quem chamar.
     Quim: Toma. É o que eu guardei esse tempo todo para comprar óleo. Já não preciso.`),
   // Depois que ele sabe o que ela é, o acendedor também descobre.
@@ -132,7 +135,8 @@ export const CITY_SCENES: readonly Scene[] = [
     Dalva: Passa aqui depois. Talvez eu precise de alguém que entre e saia da cidade.`),
   ...asked('caldeira', 'dalva', `
     Dalva: Preciso de ferro grosso. Aqui dentro acabou, e com o cerco não chega mais.
-    Dalva: Os soldados grandes usam umas placas que servem. Traz cinco para mim, mesmo rachadas.
+    Dalva: Tem um obscuro grande, o breu, que engole tudo em que encosta. Quando ele cai, o ferro fica no chão.
+    Dalva: Traz cinco placas para mim, mesmo rachadas. Eles ficam na Estrada Apagada.
     Ele: É para consertar uma caldeira?
     Dalva: É para construir uma.
     Ele: Mas a cidade já tem oito.
@@ -147,7 +151,7 @@ export const CITY_SCENES: readonly Scene[] = [
     Dalva: Poderia dormir uma noite inteira. Há dois anos a água demora mais para ferver, e só eu e o Caetano sabemos.
     ...
     > Por que ele não conta para a cidade?
-      Dalva: Tem medo. Se souberem lá fora que ela está fraca, vem outro exército. Um vivo.
+      Dalva: Tem medo. Sem vapor não tem gás, e sem gás os postes se apagam. Aí os obscuros entram.
     > E ela, o que acha?
       Dalva: Eu não sei. Ninguém perguntou para ela.
     Dalva: Ainda falta muito para ficar pronta. Quando ficar, eu te chamo.`),
@@ -161,7 +165,7 @@ export const CITY_SCENES: readonly Scene[] = [
     Caetano: Não pode. Ela está trabalhando.
     ? O que acontece com a força se ela morrer?
       Caetano: Passa na mesma hora para outra pessoa da família. Pode ser eu. Pode ser uma criança.
-      Caetano: É por isso que cercaram a cidade. Queriam estar perto nesse dia.
+      Caetano: Mas a água leva um dia para ferver de novo. São quatrocentos e doze postes apagados, por um dia inteiro.
     > Eu não vim levar nada.
       Caetano: Espero que não. Aproveite a cidade, e faça uma boa viagem.
     > A sua tia sabe que o senhor responde por ela?
@@ -177,23 +181,24 @@ export const CITY_SCENES: readonly Scene[] = [
     Caetano: Se eu errar, tem uma cidade inteira do lado errado do muro.`),
   // -------------------------------------------------------------------------------------------------------------- as missões à parte
   ...asked('nomes', 'zulmira', `
-    Zulmira: Eu tenho um trabalho para você. São trinta anos de cerco, e o jornal nunca deu o nome de nenhum deles.
-    Ele: Dos soldados?
-    Zulmira: É. Eles tinham nome. Tinham mãe também.
-    Zulmira: Os oficiais usam uma insígnia com o nome gravado atrás. Eles ficam na Segunda Linha, ao norte do acampamento. Me traz quatro?
-    > Eles vieram roubar a cidade.
-      Zulmira: Vieram. E eu vou escrever isso também. Jornal é para contar tudo.
+    Zulmira: Eu tenho um trabalho para você. Em trinta anos, duzentas e seis pessoas tentaram sair daqui.
+    Ele: E quantas conseguiram?
+    Zulmira: Eu não sei. Ninguém sabe. As famílias esperam uma notícia até hoje.
+    Zulmira: Mas todo mundo sai com mala, e mala tem etiqueta com o nome. Os obscuros carregam o que pegam. Me traz quatro?
+    > E se for de alguém que você conhece?
+      ...
+      Zulmira: Aí eu publico do mesmo jeito.
     > Por que só agora?
       Zulmira: Porque agora tem alguém que vai lá e volta.`, `
-    Ele: Aqui estão as quatro insígnias.
+    Ele: Aqui estão as quatro etiquetas.
     Zulmira: Deixa eu ler. Américo Vidal. Bento Sá. E estes dois são irmãos: Prado e Prado.
     ...
-    Zulmira: Vai sair na primeira página. Em cima, os nomes deles. Embaixo, os nossos, que morreram no mesmo ano.
-    > Na mesma página?
-      Zulmira: Na mesma página, e do mesmo tamanho.
-    > Vai ter gente brava com você.
-      Zulmira: Toda semana tem. É assim que eu sei que leram.
-    Zulmira: A Isaura fez um anel com uma das insígnias. Passa na loja dela.`),
+    Zulmira: Eu fui à escola com o Bento. A mãe dele mora em cima da relojoaria.
+    > Você quer que eu conte para ela?
+      Zulmira: Não. Eu conto. Depois eu escrevo.
+    > Sinto muito.
+      Zulmira: Eu também. Mas agora ela já pode parar de pôr o prato dele na mesa.
+    Zulmira: Sai amanhã, na primeira página. Só os nomes. A Isaura fez um anel com uma das etiquetas. Passa na loja dela.`),
   ...asked('mulas', 'dalva', `
     Dalva: Preciso te contar uma coisa, e não é bonita.
     Dalva: O meu pai fez doze mulas a vapor, para trazer carvão. No dia em que o cerco fechou, elas estavam do lado de fora.
@@ -215,16 +220,17 @@ export const CITY_SCENES: readonly Scene[] = [
       Dalva: Fez. Só esqueceu de ensinar elas a parar.
     Dalva: Com a peça de uma delas eu fiz um pistão para a sua foice. Dá uma olhada.`),
   ...asked('trabuco', 'caetano', `
-    Caetano: Eu li o jornal. Achei de mau gosto. Li duas vezes.
-    Caetano: O senhor foi até a Segunda Linha. Viu o que eles estão armando lá?
-    Ele: Uma máquina enorme, de madeira.
-    Caetano: É um trabuco. Atira pedra. Daquela distância, acerta esta casa, e a minha tia está sempre aqui dentro.
-    Caetano: Eu não estou mandando. Estou pedindo. Derrube vinte e quatro deles, antes que terminem.
+    Caetano: Eu li o jornal. Li duas vezes. O Américo Vidal me ensinou a nadar.
+    Caetano: O senhor viu as casas apagadas, ao norte da estrada? É o Bairro Velho. Era o bairro mais bonito daqui.
+    Ele: As casas estão inteiras.
+    Caetano: Estão. Os obscuros não quebram nada. Eles apagam. E agora estão apagando os postes do lado norte, um por noite.
+    Caetano: Faltam onze para chegar ao muro. Eu não estou mandando. Estou pedindo. Derrube vinte e quatro deles.
     > O senhor, pedindo?
       Caetano: Não se acostume.
-    > Faz trinta anos que eles não terminam.
-      Caetano: Eu não posso arriscar a minha tia para saber se vão terminar.`, `
-    Ele: Foram vinte e quatro. Não tem mais ninguém perto do trabuco.
+    > E se eu não conseguir?
+      Caetano: Então daqui a onze noites eu vou ter que contar para a cidade. E eu não sei como se conta uma coisa dessas.`, `
+    Ele: Foram vinte e quatro.
+    Caetano: Eu sei. Ontem nenhum poste se apagou.
     Caetano: Obrigado.
     ...
     Caetano: Faz tempo que eu não digo essa palavra.
@@ -232,7 +238,32 @@ export const CITY_SCENES: readonly Scene[] = [
       Caetano: Um pouco.
     > O senhor devia dormir mais.
       Caetano: Nesta casa, todo mundo devia.
-    Caetano: A Dalva consertou uma casaca de oficial que veio de lá. Se lhe servir, está com ela.`),
+    Caetano: A Dalva achou uma casaca de gala numa das malas que o senhor trouxe. Se lhe servir, está com ela.`),
+  // O que apaga os postes. Só o Quim o viu de perto, e só ele sabe que aquilo tem jeito de gente do ofício.
+  ...asked('apagador', 'quim', `
+    Quim: Eu preciso te contar uma coisa. Eu nunca contei para ninguém.
+    Quim: Na noite em que tudo começou, eu estava na praça do Bairro Velho. Eu vi quem apagou os postes.
+    Ele: Quem foi?
+    Quim: Eu não sei o que é. É alto, e tem uma vara com um sino na ponta, de abafar vela. Ele apaga um poste do mesmo jeito que eu acendo.
+    ...
+    Quim: Com cuidado. Como quem faz isso há muito tempo.
+    > Onde ele está agora?
+      Quim: Na mesma praça. São quatro postes. Ele fica no meio.
+    > Por que você nunca contou?
+      Quim: Porque eu larguei a minha vara e corri. Tinha gente na rua, e eu corri.
+    Quim: No escuro, nada pega nele. Perto de um poste aceso, pega. Ele vai tentar apagar os quatro. Não deixa.`, `
+    Ele: Ele caiu. Os quatro postes ficaram acesos.
+    ...
+    Quim: Eu vi daqui. Primeiro um, depois o outro.
+    Lua: Ele guardava um pavio de cada poste que apagou. | [quietly] He kept a wick from every lamp he ever put out.
+    Quim: De cada um?
+    Ele: Aqui. São seus.
+    Quim: Eu conheço este aqui. É da porta da minha mãe.
+    > Você não tinha como parar aquilo sozinho.
+      Quim: Eu sei disso há trinta anos. Hoje é a primeira vez que eu acredito.
+    > Quer ir até lá comigo?
+      Quim: Quero. Deixa só eu pegar a minha vara.
+    Quim: A Isaura faz um anel com pavio, e a Dalva sabe usar a fuligem deles. Fala com elas.`),
   // --------------------------------------------------------------------------------------------------------------------------------- Isaura
   tale('isaura', 'isaura', null, `
     Isaura: Um segundo.
@@ -343,8 +374,8 @@ export const CITY_CHAT: Readonly<Partial<Record<NeighborId, Chat>>> = {
       Quim: Quando uma desbota, eu troco. Ninguém precisa pedir.`),
     chat(`Quim: De noite, do coreto, dá para contar quinze acesos. Se você contar catorze, me chama.`),
     chat(`
-      Quim: O pessoal lá da estrada levantou de novo. Mas os lampiões continuam acesos.
-      Quim: Acho que eles gostaram.`, closed('lampioes')),
+      Quim: Os obscuros voltaram para a Estrada Apagada. Mas os nove lampiões continuam acesos.
+      Quim: Eles ficam olhando de longe.`, closed('lampioes')),
   ],
   dalva: [
     chat(`
@@ -382,6 +413,6 @@ export const CITY_CHAT: Readonly<Partial<Record<NeighborId, Chat>>> = {
     chat(`Caetano: As visitas à casa estão suspensas.`), chat(`Caetano: Todo ano entra confete nas caldeiras. Todo ano alguém acha graça. Eu, não.`), chat(`Caetano: O senhor ainda está aqui.`),
     chat(`
       Caetano: Soube que os lampiões da estrada estão acesos.
-      Caetano: Ficou bonito. Eu só preferia que ninguém visse a cidade de longe.`, closed('lampioes')),
+      Caetano: Ficou bonito. Eu só tenho medo do que olha para eles do lado de fora.`, closed('lampioes')),
   ],
 };

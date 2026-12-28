@@ -9,7 +9,7 @@ import { type Crag, hold, scatter, spans } from './crags';
 import { Relief, type ReliefDef } from './relief';
 
 /** Quem se enfrenta. Os números de cada um estão em `src/game/foes.ts`. */
-export type FoeKind = 'guerreiro' | 'lanceiro' | 'bruto' | 'lobo' | 'encharcado' | 'glacial' | 'cervo' | 'cervo-chuva' | 'cervo-neve' | 'urso' | 'urso-chuva' | 'urso-neve' | 'druida' | 'atlante' | 'mareante' | 'gigante' | 'pomareiro' | 'arvore' | 'andarilho' | 'anciao' | 'lobo-veio' | 'urso-veio' | 'dragao' | 'leviata' | 'javali' | 'javali-velho' | 'mula' | 'guarda' | 'alferes';
+export type FoeKind = 'guerreiro' | 'lanceiro' | 'bruto' | 'lobo' | 'encharcado' | 'glacial' | 'cervo' | 'cervo-chuva' | 'cervo-neve' | 'urso' | 'urso-chuva' | 'urso-neve' | 'druida' | 'atlante' | 'mareante' | 'gigante' | 'pomareiro' | 'arvore' | 'andarilho' | 'anciao' | 'lobo-veio' | 'urso-veio' | 'dragao' | 'leviata' | 'javali' | 'javali-velho' | 'mula' | 'guarda' | 'alferes' | 'mancha' | 'vulto' | 'estaca' | 'breu' | 'apagador';
 export interface Point { readonly x: number; readonly z: number }
 type Uv = readonly [u: number, v: number];
 /** Do alto para a foz: lugar, meia largura e velocidade da água. */
@@ -36,6 +36,8 @@ export interface LandDef {
   readonly pond?: { readonly at: Uv; readonly radiusX: number; readonly radiusZ: number };
   readonly roads: readonly RoadDef[];
   readonly marks: readonly MarkDef[];
+  /** Os postes da arena de quem os apaga: perto de um aceso ele se vê e se fere. */
+  readonly lamps?: readonly (readonly [u: number, v: number])[];
   readonly bridges: readonly BridgeDef[];
   readonly fords: readonly FordDef[];
   readonly shallows?: readonly ShallowDef[];
@@ -166,6 +168,7 @@ export class Land {
   readonly roads: Lines;
   readonly bridges: readonly Bridge[];
   readonly marks: readonly Mark[];
+  readonly lamps: readonly Point[];
   readonly camps: readonly Camp[];
   readonly rounds: readonly Round[];
   private readonly blocks: readonly Block[];
@@ -188,6 +191,7 @@ export class Land {
     this.marks = def.marks.map(({ at, secret = false, ...m }) => ({ ...m, secret, ...this.at(...at) }));
     this.camps = def.camps.map((c) => { const p = this.at(...c.at); return { id: c.id, ...p, wake: c.wake ?? 6, foes: c.foes.map(([kind, du, dv]) => { const q = this.at(c.at[0] + du, c.at[1] + dv); return [kind, q.x - p.x, q.z - p.z] as const; }) }; });
     this.rounds = (def.rounds ?? []).map(({ packs, ...r }) => ({ ...r, packs: packs.map(({ at, foes }, i) => { const p = this.at(...at); return { id: `${r.id}-${i}`, ...p, foes: foes.map(([kind, du, dv]) => { const q = this.at(at[0] + du, at[1] + dv); return [kind, q.x - p.x, q.z - p.z] as const; }) }; }) }));
+    this.lamps = (def.lamps ?? []).map(([u, v]) => this.at(u, v));
     this.posts = def.posts.map(([u, v, r]) => ({ ...this.at(u, v), r }));
     this.blocks = def.blocks.map(({ at, half, turn = 0 }) => ({ ...this.at(...at), hx: half[0], hz: half[1], cos: Math.cos(turn + Math.PI / 4), sin: Math.sin(turn + Math.PI / 4) }));
     this.rasos = [...def.fords, ...(def.shallows ?? [])].map(({ at, half }) => { const p = this.at(...at), s = this.streams.near(p.x, p.z); return { id: s.id, along: s.along, half }; });

@@ -55,6 +55,12 @@ export const FOE_BODIES: Readonly<Record<FoeKind, Body>> = {
   mula: { matter: 'metal', under: ['golpe-pedra', 0.4, 0.7], hurt: ['armadura-ataca', 0.5, 0.62], dies: ['armadura-cai', 1.2, 0.62], roar: ['teleporte', 0.5, 0.6] },
   guarda: { matter: 'metal', hurt: ['armadura-ataca', 0.4, 1.5], dies: ['armadura-cai', 0.9, 1.3], roar: ['armadura-ataca', 0.7, 1.55] },
   alferes: { ...SOLDIER, matter: 'metal', under: ['golpe-carne', 0.5, 0.85], roar: ['gigante-ruge', 0.6, 1.5] },
+  // Os obscuros não têm garganta: o que se ouve é o estalo do gelo, a pedra ao contrário e o sopro do portal, fora de altura.
+  mancha: { matter: 'cristal', hurt: ['golpe-gelo', 0.4, 0.55], dies: ['teleporte', 0.4, 0.53], roar: ['golpe-gelo', 0.6, 0.53] },
+  vulto: { matter: 'cristal', hurt: ['golpe-gelo', 0.45, 0.7], dies: ['teleporte', 0.55, 0.53], roar: ['teleporte', 0.6, 1.55] },
+  estaca: { matter: 'pedra', under: ['golpe-gelo', 0.5, 0.53], hurt: ['golpe-pedra', 0.4, 0.53], dies: ['teleporte', 0.7, 0.53], roar: ['druida-canta', 0.7, 0.53] },
+  breu: { matter: 'pedra', under: ['golpe-carne', 0.5, 0.53], hurt: ['golpe-pedra', 0.5, 0.53], dies: ['gigante-ruge', 0.9, 0.53], roar: ['gigante-ruge', 0.9, 0.62] },
+  apagador: { matter: 'metal', under: ['golpe-gelo', 0.5, 0.6], hurt: ['armadura-ataca', 0.4, 0.53], dies: ['teleporte', 1, 0.53], roar: ['druida-canta', 0.9, 0.53] },
   arvore: { matter: 'madeira', hurt: ['arvore-geme', 0.3, 1.3], dies: ['arvore-cai', 1], roar: ['arvore-geme', 0.95] },
   andarilho: { matter: 'madeira', hurt: ['arvore-geme', 0.32, 1.12], dies: ['arvore-cai', 1.1, 0.92], roar: ['arvore-geme', 1.05, 0.86] },
   anciao: { matter: 'madeira', under: ['golpe-pedra', 0.35, 0.7], hurt: ['arvore-geme', 0.36, 0.9], dies: ['arvore-cai', 1.3, 0.76], roar: ['arvore-geme', 1.25, 0.66] },

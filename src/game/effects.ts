@@ -82,6 +82,9 @@ const BURSTS = {
   jorro: { pool: 4, make: once({ count: 150, period: 1.25, steps: 20, glyphs: ".:oO*'", colors: ['#f0fffb', '#b9e9de', '#6fc7cf', '#3f8fa8'], glow: 0.65, tint: 0.4, size: [0.9, 1.7], at: (q, t) => { const a = q(1) * 6.28, late = Math.max(0, t - 0.16 * q(4)), up = 3.4 * (0.35 + 0.65 * q(3)) * Math.sin(Math.min(1, late * 1.5) * Math.PI) ** 0.8, far = (0.12 + 0.85 * q(2) ** 0.7) * (0.45 + 1.1 * late * late * 2.2); return [Math.cos(a) * far, Math.max(0, up), Math.sin(a) * far, late <= 0 ? 0 : Math.min(1, late * 12) * (1 - t ** 3)]; } }) },
   // O jato do leviatã: água sob pressão, num fio que se abre no fim. Um punhado a cada décimo de segundo.
   jato: { pool: 9, make: once({ count: 120, period: 0.6, steps: 12, glyphs: "oO*:.'", colors: ['#ffffff', '#cdf3ee', '#7fd0d6', '#3f8fa8'], size: [0.9, 1.9], full: 80, glow: 0.8, at: (q, t) => { const far = 0.1 + (2.2 + 8.2 * q(2)) * out(t, 1.8), a = (q(1) - 0.5) * (0.12 + 0.02 * far); return [Math.sin(a) * far, (q(3) - 0.5) * (0.12 + 0.05 * far) - 0.16 * far + 0.02 * far * far * 0.4, Math.cos(a) * far, Math.min(1, t * 9) * (1 - t ** 3)]; } }) },
+  // O erro: um estouro de letras vermelhas que não voa, troca de lugar. E a linha que a estaca varre.
+  falha: { pool: 8, make: once({ count: 46, period: 0.42, steps: 9, glyphs: '#%&?!10x', colors: ['#ff2f45', '#ff6a5c', '#ffd0c4', '#8e1a30'], size: [0.8, 1.5], glow: 1, plate: 0.6, at: (q, t) => { const beat = Math.floor(t * 5), a = q(1 + beat) * 6.28, r = (0.12 + 0.62 * q(8 + beat)) * (0.7 + 0.5 * t); return [Math.cos(a) * r, 0.1 + 2.3 * q(14 + beat), Math.sin(a) * r * 0.6, t > 0.1 + 0.9 * q(3) ? 0 : 1]; } }) },
+  risco: { pool: 9, make: once({ count: 120, period: 0.24, steps: 5, glyphs: '#=%x!10', colors: ['#ff2f45', '#ff8a78', '#ffe0d8', '#c01c34'], size: [0.8, 1.35], full: 80, glow: 1, plate: 0.5, at: (q, t) => [(q(1) - 0.5) * 0.34, (q(2) - 0.5) * 0.16, 0.5 + 9.6 * q(3), t < 0.75 ? 1 : 0] }) },
   poeira: { pool: 8, make: once({ count: 22, period: 0.7, glyphs: ".,:o'", colors: ['#8f93a6', '#6f7488', '#b3b7c6'], glow: 0.55, tint: 0.4, size: [0.8, 1.2], at: (q, t) => { const a = q(1) * 6.28, far = 0.3 + (0.5 + 0.9 * q(2)) * out(t); return [Math.cos(a) * far, 0.08 + 0.45 * q(3) * out(t, 2), Math.sin(a) * far, (1 - t) * 0.8]; } }) },
   estilhaco: { pool: 14, make: once({ count: 18, period: 0.6, glyphs: "*+x'.", colors: COLD, size: [0.8, 1.3], turn: 0.9, at: (q, t) => { const a = q(1) * 6.28, far = 0.2 + (0.4 + 1.1 * q(2)) * out(t, 2); return [Math.cos(a) * far, 0.3 + (1.3 + 1.6 * q(3)) * t * 1.6 - 3.4 * t * t, Math.sin(a) * far, 1 - t ** 3]; } }) },
   // Fica no caminho da investida, soltando-se conforme ele passa.
@@ -333,6 +336,14 @@ export class Effects {
     return this.take(`disco-${material}`, () => new Group().add(part(ground(new RingGeometry(0.93, 1, 56)), material), new Group().add(part(ground(new RingGeometry(0.9, 0.96, 48)), material), part(ground(new RingGeometry(0, 0.9, 40)), material === 'aviso' ? 'aviso-fundo' : 'alvo-fundo'))));
   }
   private wave(material: string) { return this.take(`onda-${material}`, () => part(ground(new RingGeometry(0.9, 1, 64)), material)); }
+  /** Beira quebrada, vermelha, e o fundo preto: um pedaço de chão que não está ali. */
+  private hole() {
+    return this.take('buraco', () => {
+      const edge = (r: number, k: number) => Array.from({ length: 22 }, (_, i) => { const a = (i / 22) * Math.PI * 2, d = r * (0.86 + 0.2 * wild(i * 3.3 + k)); return new Vector2(Math.cos(a) * d, Math.sin(a) * d); });
+      const rim = new Shape(edge(1.04, 0)); rim.holes.push(new Shape(edge(0.95, 0)));
+      return new Group().add(part(ground(new ShapeGeometry(new Shape(edge(1, 0)))), 'obscuro-fundo'), part(ground(new ShapeGeometry(rim)), 'obscuro-falha'));
+    });
+  }
   private lane() {
     return this.take('faixa', () => {
       const side = (x: number) => new Shape([new Vector2(x - 0.05, 0), new Vector2(x + 0.05, 0), new Vector2(x + 0.05, 1), new Vector2(x - 0.05, 1)]);
@@ -502,6 +513,13 @@ export class Effects {
     return { cut: (dt, on) => t.update(dt, on), clear: () => t.clear() };
   }
 
+  /** Buraco de escuro: abre de uma vez, fica, e no fim fecha das beiras para o meio. */
+  pit(x: number, z: number, radius: number, time: number): void {
+    const o = this.hole();
+    o.position.set(x, this.floor(x, z) + 0.035, z);
+    o.rotation.y = x * 3.1 + z;
+    this.run(time, (k) => { const r = radius * Math.min(1, (k * time) / 0.18) * (1 - Math.max(0, k - 0.86) / 0.14) * (1 + 0.03 * Math.sin(k * time * 9)); o.scale.set(Math.max(0.02, r), 1, Math.max(0.02, r)); o.children[1]!.visible = Math.sin(k * time * 23) > -0.55; }, () => { o.visible = false; });
+  }
   /** Anel que corre pelo chão. */
   ring(kind: 'lua' | 'gelo', x: number, z: number, radius: number, time = 0.45): void {
     const o = this.wave(kind === 'lua' ? 'magia-lua' : 'rastro-gelo');

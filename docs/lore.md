@@ -42,6 +42,24 @@ Cada uma é de uma dinastia extinta. O objetivo é achar **a única coisa fora d
 
 Os **caídos** são soldados de outras dinastias que vieram buscar esses dons. Num lugar parado, ninguém termina de morrer. A foice termina.
 
+## Os obscuros
+
+Escuro que se levantou. Não são gente, nem bicho, nem morto: ninguém enterra um obscuro, porque dele só fica fuligem. O corpo é preto e não tem peso, feito de fatias que não se
+encaixam direito, e no meio delas aparece uma falha vermelha. Eles se movem aos trancos, como se pedaços do movimento faltassem.
+
+- **Odeiam luz**, e vão atrás dela. Onde há poste aceso não entram. O que está aceso e sozinho, eles apagam.
+- **Não quebram nada.** Onde passam, tudo fica no lugar, sem luz e sem ninguém.
+- **Quem eles tocam e escapa volta doente.** É daí que vem a praga do Amparo, ao sul: a pessoa vai parando, aos poucos, e vira árvore. *(O Amparo ainda não está no jogo.)*
+- **A Lua os conhece**, e não gosta de dizer de onde: "é o que fica no lugar, quando alguém leva a luz embora".
+
+| Quem | O que é | O que faz |
+|---|---|---|
+| Mancha | Uma poça com braços | Corre por baixo do chão e brota onde o herói está |
+| Vulto | Comprido, sem rosto, fora de foco | Some e aparece nas costas dele |
+| Estaca | Uma cerca que se levantou | Quase não anda, e varre uma linha vermelha de longe |
+| Breu | Um monte de escuro com braços pesados | Bate no chão e deixa um buraco que prende o passo |
+| O Apagador | Alto, com uma vara e um sino de abafar vela | Apaga os postes. No escuro, quase nada o fere |
+
 ## Os bichos
 
 - **Cervos.** A galhada cai todo outono e nasce outra. No Bosque o outono não acaba: ela nunca caiu, e só cresce. Na ponta mora um fogo manso.
@@ -82,7 +100,7 @@ ficou ali para que ninguém mais caísse na mesma conversa. "Ela não veio te le
 - Fica no chão, a leste, na beira do riacho que passa na Vila da Chuva. **Não está em ruínas: está viva**, e é de outra dinastia, os **Ferraz**.
 - A força deles é ferver água encostando a mão. Quem a tem hoje é **Ofélia**, de setenta e um anos: são oito caldeiras, quatro vezes por dia, desde os dezenove.
 - De ferro, vidro e vapor: casas de tijolo com janela saliente, lampiões a gás, uma torre de relógio, um mercado de vidro, uma ponte de ferro.
-- **O cerco.** Um exército a cercou há trinta anos para levar quem herdasse a força. Morreram do lado de fora, no outono parado, e continuam cercando.
+- **O cerco.** Há trinta anos os obscuros estão em volta dela. Não entram onde há luz, e a luz dos postes vem do vapor, que vem da mão de Ofélia. Quem tenta sair não volta, ou volta doente.
 - **A Lua não tira nada de gente viva.** É a única terra em que ele chega e não há força presa para colher.
 - É por ela que o técnico entra na história, aos poucos: uma caldeira a carvão, um carro, e a **lança mecânica** da Dalva, com um foguete para dar impulso aos golpes.
 
@@ -91,7 +109,7 @@ O enredo está em `docs/historia.md`.
 ### Como se vive lá
 
 - **A saudação.** Um diz "água quente", e o outro responde "mão leve". É o bom dia deles, e é para Ofélia: que o dia dela não pese. Todo mundo fala, e quase ninguém pensa no que está dizendo.
-- **A Semana do Papel.** No primeiro ano, o exército jogou milhares de papéis por cima do muro, todos com a mesma palavra: "rendam-se". A cidade picou tudo e jogou de volta. Desde então, todo ano o jornal velho vira confete e serpentina, e o vapor dos canos segura o papel no ar por dias. Não se varre a porta antes de domingo.
+- **A Semana do Papel.** No primeiro ano do cerco ninguém saía de casa, de medo. Zulmira subiu na torre do relógio e jogou pela janela todo o papel que havia no jornal: as crianças saíram para ver, e os pais, para buscar as crianças. Desde então, todo ano o jornal velho vira confete e serpentina, e o vapor dos canos segura o papel no ar por dias. Não se varre a porta antes de domingo.
 - **As fitas.** Cada fita num poste é por alguém que está do lado de fora. Nem todas são por causa do cerco, e disso não se fala. Quim troca as que desbotam. A amarela da ponte é de Zulmira, por Mirela.
 - **A hora da mão.** Quando o relógio bate seis, cada um encosta a mão no cano da própria casa. Dizem que é para sentir se está quente.
 - **O que se come.** Sopa, peixe do rio e bolinho no vapor. O café é cevada torrada. Na festa, o bolinho vem embrulhado numa notícia boa.
@@ -105,7 +123,7 @@ Toda cidade grande do jogo responde a estas perguntas antes de ganhar a primeira
 | Pergunta | Montferraz |
 |---|---|
 | O que quase a acabou? | Um cerco de trinta anos |
-| O que ela fez disso? | Festa: o papel que mandava se render virou confete |
+| O que ela fez disso? | Festa: no dia em que o medo acabou, choveu papel |
 | Como um cumprimenta o outro? | "Água quente." "Mão leve." |
 | O que se faz junto, todo dia? | A hora da mão, às seis |
 | Como se lembra de quem falta? | Uma fita no poste |

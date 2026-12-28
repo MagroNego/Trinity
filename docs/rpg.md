@@ -96,8 +96,9 @@ os números de cada bicho em `src/game/foes.ts`.
 | Várzea Alagada | 10 a 14 | Lobos, cervos e um urso, molhados | 16 s | Gota parada |
 | Brejo Morno | 14 a 18 | Javalis novos e velhos, em volta do riacho de água quente | 17 s | Trufa do brejo; dente de javali em quantidade |
 | Ferro-Velho | 17 a 21 | Guardas de corda e mulas de ferro | 18 s | Engrenagem em quantidade; válvula de latão, rara |
-| Segunda Linha | 21 a 25 | Os oficiais do cerco: soldados, lanceiros e brutos, com um porta-estandarte em cada grupo | 18 s | Insígnia de oficial |
-| Acampamento do Cerco | 12 a 16 | Os soldados que cercaram Montferraz: guerreiros, lanceiros e brutos | 16 s | Placa rachada, em quantidade |
+| Bairro Velho | 21 a 25 | Obscuros: vultos, estacas, breus e manchas, em ruas sem luz | 18 s | Etiqueta de mala, fuligem |
+| Praça dos Quatro Postes | 23 a 27 | O Apagador | 5 min | Três pavios apagados |
+| Estrada Apagada | 12 a 16 | Obscuros: manchas e vultos, uma estaca e um breu | 16 s | Fuligem, placa rachada |
 | Mata dos Druidas | 14 a 18 | Druidas e as árvores que eles não deixam dormir | 20 s | Casca que anda, semente cantada |
 | Eclusas, embaixo da Cisterna Afogada | 14 a 18 | Atlantes, com mareantes em cada grupo | 20 s | Escama de atlante |
 | Campo Branco | 16 a 20 | Lobos e cervos brancos, quatro grupos | 16 s | |
@@ -125,7 +126,12 @@ os números de cada bicho em `src/game/foes.ts`.
   cabeça no que houver atrás. O **velho** corre mais longe, não se dobra a golpe leve e deixa duas presas de uma vez.
 - **A mula de ferro** vira-se a 2,3 radianos por segundo, contra 5 de um soldado: quem dá a volta bate de graça. De perto escoiceia ou solta um jato de vapor de 0,85 s, que fere a cada terço de
   segundo e deixa queimando; depois dele leva um segundo inteiro para esfriar. O **guarda de corda** varre largo com a alabarda, e também é lento para se virar.
-- **O porta-estandarte** segue a regra do druida (`SONG` e `isSinger`, em `src/game/foes.ts`): fica atrás, e a cada 8,5 s ergue a bandeira. Quem está no grupo dele bate 18% mais forte, anda mais depressa e
+- **Os obscuros** não lutam como gente (`DARK`, em `src/game/foes.ts`; provas em `tests/unit/obscuros.test.ts`). A **mancha** entra no chão a até 7,5 m, corre por baixo e brota onde o herói está: vê-se a poça vindo. O **vulto**, a
+  distância, falha e aparece nas costas dele; o risco vermelho no chão diz onde, 0,86 s antes. A **estaca** quase não anda, e varre uma linha estreita de até 10 m por mais de um segundo: anda-se em
+  volta dela. O **breu** bate no chão e abre um buraco por 6 s, onde o herói anda a 42% da velocidade; também varre em volta.
+- **O Apagador** é o chefe do Bairro Velho. Na praça há quatro postes, e a cada 8 s ele vai apagar um. Longe de um poste aceso ele leva 25% do dano e anda mais depressa; encostar a lanterna num poste apagado o
+  acende de novo. Os números estão em `GLOOM` e `SNUFF`.
+- **O porta-estandarte** está fora do mapa desde que o cerco mudou, e fica no código para quem vier depois. Segue a regra do druida (`SONG` e `isSinger`, em `src/game/foes.ts`): fica atrás, e a cada 8,5 s ergue a bandeira. Quem está no grupo dele bate 18% mais forte, anda mais depressa e
   recupera 10% da vida. Derrubá-lo primeiro é a luta.
 - **Os atlantes** moram na Cisterna Afogada. O **atlante** tem um tridente que alcança longe, e cada acerto dele prende o passo por 1,3 s e soma 1,2 s a toda skill que já estava voltando, sem passar da
   espera inteira dela. O **mareante**, de medusa acesa na cabeça, fica longe e chama a água para debaixo de quem está parado; enquanto ele está de pé a menos de 13 m, as recargas andam a 55%. Derrubá-lo
@@ -150,13 +156,13 @@ comparar um lugar com o outro, e não como promessa de quanto se ganha.
 
 | Lugar | Nível | Centelhas por minuto | Dinheiro por minuto | Quedas |
 |---|---|---|---|---|
-| Acampamento do Cerco | 14 | 732 | 415 | 5 em 16 min |
+| Estrada Apagada | 14 | 843 | 422 | 4 em 12 min |
 | Mata dos Druidas | 14 | 857 | 220 | 3 em 16 min |
 | **Brejo Morno** | 14 e 16 | 751 e 842 | 204 e 236 | 6 em 12 min |
 | Campo Branco | 18 | 1.278 | 393 | nenhuma em 16 min |
 | **Ferro-Velho** | 17 e 19 | 1.126 e 1.248 | 370 e 430 | 2 e 1 em 12 min |
 | Toca do Urso Branco | 20 | 1.446 | 396 | 1 em 16 min |
-| **Segunda Linha** | 21 e 23 | 1.456 e 1.582, antes de baixar 4% | 662 | 3 e 2 em 8 min |
+| **Bairro Velho** | 21 e 23 | 1.420 e 1.533 | 557 e 623 | 3 e 4 em 12 min |
 | Cemitério da Vigília | 24 | 1.411 | 642 | 2 em 16 min |
 
 ## Os chefes da terra
@@ -318,9 +324,11 @@ commit `794275a`. Os pontos gastos neles na igreja voltaram para o jogador.
 | Ponteiro parado | Amuleto | dano +30%, contra-ataque +40% | 2.700 | 10 engrenagens, 1 válvula. Depois de "A hora certa" |
 | Colar de navalhas | Amuleto | dano +34%, 3 de vida por caído | 3.400 | 18 dentes, 2 trufas. Depois de "Um prato quente" |
 | Anel de mola | Anel | dano recebido -13%, postura +15% | 2.150 | 8 engrenagens |
-| Sinete de oficial | Anel | dano recebido -17%, dano +6% | 3.200 | 3 insígnias, 14 pontas. Depois de "O nome de cada um" |
+| Anel de etiqueta | Anel | dano recebido -17%, dano +6% | 3.200 | 3 etiquetas, 12 fuligens. Depois de "O nome de cada um" |
+| Anel de pavio | Anel | dano recebido -21%, lua +12% | 4.300 | 2 pavios, 14 fuligens. Depois de "Quem apaga os postes" |
+| Negrume | Encaixe | dano +9%, crítico +10% | 3.900 | 1 pavio, 24 fuligens. Depois de "Quem apaga os postes" |
 | Avental de caldeireiro | Armadura | vida +76, dano recebido -10% | 3.500 | 12 dentes, 6 engrenagens |
-| Casaca de oficial | Armadura | vida +94, dano recebido -11%, crítico +5% | 5.200 | 5 insígnias, 14 placas. Depois de "O Caetano pede" |
+| Casaca de gala | Armadura | vida +94, dano recebido -11%, crítico +5% | 5.200 | 5 etiquetas, 14 placas. Depois de "Onze postes" |
 | Pistão | Encaixe | skills +18%, postura +20% | 2.700 | 12 engrenagens, 1 válvula. Depois de "As mulas de ferro" |
 | Apito de vapor | Encaixe | luar +25%, crítico +9% | 2.900 | 2 válvulas, 8 dentes |
 

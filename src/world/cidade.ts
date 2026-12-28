@@ -57,11 +57,6 @@ export const STROLLS: readonly { readonly way: readonly Uv[]; readonly loop?: tr
 ];
 /** Os nove lampiões da estrada do oeste, nas medidas da terra: estão fora da cidade, e do lado do cerco. */
 export const ROAD_LAMPS: readonly Uv[] = [[110, 211.4], [118, 210.8], [126, 209.6], [134, 208.2], [142, 206.2], [150, 203.8], [158, 202.8], [166, 203.2], [174, 203.4]];
-/** O acampamento de quem cercou a cidade: barracas, estandartes e cavaletes de ponta, a partir do meio dele. */
-export const SIEGE = {
-  at: [198, 158], tents: [[-18, -7, 0.3], [-9, -12, -0.2], [2, -14.4, 0.1], [13, -10, -0.4], [20, -1, -0.2], [-20, 6, 0.5]], banners: [[-14.6, -5], [6.4, -12.6], [17.4, -5.6], [-6, 9]], stakes: [[-10, 12, 0.2], [-2, 13, -0.1], [7, 12.6, 0.15], [15, 10.4, -0.3]],
-} as const satisfies { at: Uv; tents: readonly (readonly [number, number, number])[]; banners: readonly Uv[]; stakes: readonly (readonly [number, number, number])[] };
-
 /** O que ninguém atravessa. */
 export const CITY_BLOCKS: readonly BlockDef[] = [
   ...TERRACES.map(({ at: [u, v] }) => ({ at: off([u, v - PAIR.deep / 2]), half: [PAIR.wide / 2 + 0.05, PAIR.deep / 2 + 0.3] as const })),
@@ -69,13 +64,12 @@ export const CITY_BLOCKS: readonly BlockDef[] = [
   { at: off([MARKET.at[0], MARKET.at[1] - MARKET.deep / 2]), half: [MARKET.wide / 2 + 0.1, MARKET.deep / 2 + 0.1] },
   { at: off([WORKS.at[0], WORKS.at[1] - WORKS.deep / 2]), half: [WORKS.wide / 2 + 0.2, WORKS.deep / 2 + 0.2] },
   { at: off([STREET.car[0], STREET.car[1]]), half: [1.75, 0.85] },
-  ...SIEGE.tents.map(([u, v, turn]) => ({ at: [SIEGE.at[0] + u, SIEGE.at[1] + v - 1.2] as const, half: [1.35, 1.25] as const, turn })), ...SIEGE.stakes.map(([u, v, turn]) => ({ at: [SIEGE.at[0] + u, SIEGE.at[1] + v] as const, half: [1.5, 0.35] as const, turn })),
   // Os quintais das casas do cais, com a cerca viva que dá para a avenida.
   { at: off([-24.8, 12]), half: [15.3, 4.2] }, { at: off([24.8, 12]), half: [15.3, 4.2] },
 ];
 export const CITY_POSTS: readonly (readonly [u: number, v: number, r: number])[] = [
   ...STREETLAMPS.map(([u, v]) => [...off([u, v]), 0.24] as const), ...BENCHES.map(([u, v]) => [...off([u, v]), 0.62] as const),
-  ...Object.values(CITY_FOLK).map(([u, v]) => [...off([u, v]), 0.42] as const), ...ROAD_LAMPS.map(([u, v]) => [u, v, 0.24] as const), ...SIEGE.banners.map(([u, v]) => [SIEGE.at[0] + u, SIEGE.at[1] + v, 0.2] as const),
+  ...Object.values(CITY_FOLK).map(([u, v]) => [...off([u, v]), 0.42] as const), ...ROAD_LAMPS.map(([u, v]) => [u, v, 0.24] as const),
   ...STREET_TREES.map(([u, v]) => [...off([u, v]), 0.5] as const), [...off(SPRING.at), SPRING.r], [...off(BANDSTAND.at), BANDSTAND.r], [...off(STREET.news), 0.95], [...off(STREET.clock), 0.26], [...off(STREET.cafe), 0.8], [...off(STREET.post), 0.3], [...off(STREET.crates), 1],
 ];
 /** Dentro da cidade nada nasce do chão sozinho. */

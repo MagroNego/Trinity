@@ -68,22 +68,26 @@ A cidade do topo da torre, a da Lua, continua sendo outra.
 **A família.** Os **Ferraz** são a única dinastia viva que ele encontra. A força deles é ferver água encostando a mão. Só uma pessoa a tem por vez; quando morre,
 ela passa na mesma hora para outra da família. Foi em volta dessa mão que a cidade se fez: oito caldeiras, e tudo o mais ligado nelas por cano.
 
-**O cerco.** Há trinta anos um exército cercou a cidade para estar perto quando a dona da força morresse e levar quem ficasse com ela. Morreram do lado de fora,
-no outono que não acaba, e lá fora ninguém termina de morrer. Ninguém entra e ninguém sai desde então. É por isso que no Refúgio não se fala dela.
+**O cerco.** Uma noite, há trinta anos, os postes da estrada se apagaram, um por um, e de manhã os **obscuros** estavam em volta da cidade. Não são gente, nem foram: são
+escuro que se levantou. Não entram onde há luz, e por isso a cidade se mantém de pé pelos quatrocentos e doze postes que o Quim acende. O gás dos postes vem do vapor, e o
+vapor vem da mão de Ofélia: se ela parar um dia, os postes se apagam. Quem tentou sair não voltou, ou voltou doente. Ele entra e sai porque leva um poste na mão.
+
+O **Bairro Velho**, ao norte, ficou do lado de fora na primeira noite. As casas estão inteiras, com a mesa posta. Na praça de quatro postes está o **Apagador**, que o Quim viu
+naquela noite e de quem nunca falou a ninguém: ele guarda um pavio de cada poste que apagou.
 
 | Quem | Como fala | O que quer | O que esconde |
 |---|---|---|---|
 | Zulmira, jornaleira | Rápida, transforma tudo em manchete | Uma notícia que preste | Que espera a irmã, a Mirela, há trinta anos |
-| Quim, acendedor de lampiões | Manso, conhece cada poste | Acender os nove da estrada | Que reconheceu a lanterna na hora |
+| Quim, acendedor de lampiões | Manso, conhece cada poste | Acender os nove da estrada | Que viu quem apagou os postes, e correu |
 | Dalva, mecânica | Seca, prática | Uma caldeira que não precise de ninguém | Que já a está construindo |
 | Caetano Ferraz, sobrinho | Educado, fecha portas | Que nada mude | Que a tia está falhando há dois anos |
 | Ofélia Ferraz, dona da força | Calma, faz graça de si mesma | Dormir uma noite inteira | Que foge de madrugada para molhar os pés no rio |
 
-Não há vilão. Caetano mente porque, se souberem lá fora que ela está fraca, vem outro exército, e esse vivo. A pergunta da história é a de quem trabalha: **quem
+Dentro da cidade não há vilão. Caetano mente porque, se a cidade souber que ela está fraca, vai entender na mesma hora que os postes podem se apagar. A pergunta da história é a de quem trabalha: **quem
 cuida de quem segura tudo?** Ele quer voltar a trabalhar, a Lua quer voltar ao posto dela, e Ofélia quer parar.
 
-**Primeiro ato: a cidade que não para.** *(Está no jogo.)* Mirela pede que ele leve uma carta para a irmã. Ele conhece Zulmira, Quim, Dalva e Caetano, abre a
-estrada do cerco, e os nove lampiões acendem. Leva ferro para Dalva e descobre que ela faz uma nona caldeira, a carvão, porque Ofélia está cansada e ninguém diz.
+**Primeiro ato: a cidade que não para.** *(Está no jogo.)* Mirela pede que ele leve uma carta para a irmã. Ele conhece Zulmira, Quim, Dalva e Caetano, limpa a
+Estrada Apagada, e os nove lampiões acendem. Leva ferro para Dalva e descobre que ela faz uma nona caldeira, a carvão, porque Ofélia está cansada e ninguém diz.
 Quem já sabe o que a Lua é tem mais uma conversa com Quim: ele oferece a ela um poste vazio na ponte.
 
 **Segundo ato: a mulher da escadinha.** *(Proposta.)* De madrugada, na escadinha do cais, uma senhora está com os pés na água e puxa conversa sem dizer quem é.

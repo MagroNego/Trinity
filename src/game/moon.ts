@@ -130,8 +130,12 @@ export const MOON_SAYS = {
   'marco:ponte-ferro': lugar(`Lua: Olha quantos lampiões. Todos acesos. | [softly] Look at all those street lamps. Every one of them lit.`),
   'marco:brejo': lugar(`Lua: Esta água é morna. Ela sai da cidade, e os javalis adoraram. | This water's warm. It runs out from the city, and the boars simply love it.`),
   'marco:ferro': lugar(`Lua: Ninguém desligou estas máquinas. Elas ainda esperam o fim do trabalho. | [softly] Nobody ever switched these machines off. They're still waiting for the working day to end.`),
-  'marco:linha': lugar(`Lua: Olha o tamanho daquilo. Queriam atirar pedra na cidade, e nunca terminaram de montar. | Look at the size of that thing. They meant to hurl rocks at the city, and never finished building it.`),
-  'marco:cerco': lugar(`Lua: Estes soldados cercaram a cidade para roubar a força dela. Morreram aqui, e o cerco continua. | These soldiers surrounded the city to steal its power. They died out here, and the siege goes on.`),
+  'marco:linha': lugar(`Lua: As casas estão inteiras. Naquela ali, a mesa ainda está posta. | [softly] The houses are all still standing. There's a table laid in that one.`),
+  'marco:praca': lugar(`Lua: Quatro postes. Se ele apagar algum, me encosta nele, que eu acendo de novo. | Four lamp posts. If he puts one out, hold me up to it and I'll light it again.`),
+  'cerca': lugar(`Lua: Esta é a cerca deles. Pode passar. Eu estou acesa. | [low] This is their fence. Go on through. I'm lit.`),
+  'obscuro': luta(`Lua: Eu conheço isso. É o que fica no lugar, quando alguém leva a luz embora. | [uneasy] I know what this is. It's what stays behind when someone takes the light away.`),
+  'escuro': luta(`Lua: No escuro ele quase não sente! Acende um poste! | [urgent] He hardly feels it in the dark! Light a lamp!`),
+  'marco:cerco': lugar(`Lua: Olha quantas malas. Estas pessoas só queriam sair. | [quietly] Look at all the suitcases. They only wanted to leave.`),
   // --------------------------------------------------------------------------------------------------------------------------------- o Passo
   'marco:portao-sul': lugar(`Lua: Depois deste portão é só subida e neve. Mas tem uma mulher lavando roupa no meio do caminho. | After this gate it's all uphill, and snow. But there's a woman doing laundry right in our way.`),
   'passo': lugar(`

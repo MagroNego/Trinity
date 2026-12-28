@@ -217,7 +217,7 @@ export function lootRows({ journey: j }: Desk): Row[] {
   }));
 }
 /** Quantos espaços há para o que está guardado: cabe tudo o que se pode ter. */
-export const STORED = 44;
+export const STORED = 48;
 /**
  * A bolsa inteira, numa tela: o que se come e bebe, o que está guardado, os despojos, e os seis lugares do corpo. Cada linha é um espaço, sempre o
  * mesmo: gastar, vestir ou tirar muda o que há nele, e nunca onde ele fica.

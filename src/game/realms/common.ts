@@ -106,6 +106,8 @@ export interface Realm {
   enter?(): void;
   /** O chão dali está à vista agora? Onde uma parte do lugar fica escondida, quem está nela também não aparece. Sem isto, tudo está. */
   shows?(x: number, z: number): boolean;
+  /** Acende ou apaga um dos postes da luta contra o Apagador. */
+  lamps?(lamp: number, on: boolean): void;
   /** Zoom no caminho e na arena, quando não é o de sempre. */
   zoom?: readonly [path: number, arena: number];
   /** Onde a câmera abre para mostrar alguma coisa: a menos de `r` metros de `at`, este zoom, olhando `up` metros para o fundo e `lift` para o alto. */

@@ -1,6 +1,6 @@
 /** Montferraz, no mesmo chão do Bosque: a avenida, a praça da água morna, a Casa das Caldeiras, o mercado de vidro, o cais e o parque do outro lado do rio. */
 import { type Object3D, PlaneGeometry, Shape, ShapeGeometry, Vector2 } from 'three';
-import { bandstand, banner, bench, boilerHouse, CITY_MATERIALS, coffeeCart,  gasLamp, glassMarket, ironBridge, kiosk, postbox, quay, stakes, steam, steamCar, steamPipe, streetClock, streetTree, tent, terrace, warmSpring, works } from '../../models/city';
+import { bandstand, bench, boilerHouse, CITY_MATERIALS, coffeeCart, gasLamp, glassMarket, ironBridge, kiosk, postbox, quay, steam, steamCar, steamPipe, streetClock, streetTree, terrace, warmSpring, works } from '../../models/city';
 import { barrel } from '../../models/buildings';
 import type { Model } from '../../models/cast';
 import { type FolkId, outfitOf, person } from '../../models/folk';
@@ -9,7 +9,7 @@ import { Kit } from '../../models/kit';
 import { part } from '../../models/lamps';
 import { bush, tree } from '../../models/nature';
 import { bunting, CONFETTI, confettiPath, litter, PAPER_MATERIALS, ribbon, streamers } from '../../models/paper';
-import { BANDSTAND, BENCHES, BOILERS, CANAL, CITY, CITY_FOLK, MARKET, PAIR, ROAD_LAMPS, SIEGE, SPRING, STREET, STREET_TREES, STREETLAMPS, STROLLS, tallOfTerrace, TERRACES, WORKS } from '../../world/cidade';
+import { BANDSTAND, BENCHES, BOILERS, CANAL, CITY, CITY_FOLK, MARKET, PAIR, ROAD_LAMPS, SPRING, STREET, STREET_TREES, STREETLAMPS, STROLLS, tallOfTerrace, TERRACES, WORKS } from '../../world/cidade';
 import { bosqueLand } from '../../world/bosque';
 import { bare } from '../arena';
 import type { Spot } from '../place';
@@ -120,12 +120,8 @@ export function steamCity(site: Site, model: Model, cleared: () => boolean): (ti
   // Os ralos de onde ele sai.
   { const k = new Kit(); for (const [u, v] of [[-31, 0.6], [-14.6, 2], [26.4, 0.4], [38, 1.4], [-24, 25.6], [18, 25.4], [33.4, 25.8]] as const) for (let i = 0; i < 4; i++) k.box('ferro-fundido', u - 0.34, 0, v - 0.24 + i * 0.14, u + 0.34, 0.045, v - 0.17 + i * 0.14); for (const m of k.build()) put(m, 0, 0); }
 
-  // A estrada do oeste: nove lampiões que ninguém acende há trinta anos. E, ao norte, quem não deixa.
+  // A estrada do oeste: nove lampiões que ninguém acende há trinta anos.
   const road = ROAD_LAMPS.map(([u, v]) => { const l = site.light(gasLamp(24, 11), u, v, FACING); l.set(false); return { l, ...site.at(u, v), on: false }; });
-  const [SU, SV] = SIEGE.at;
-  SIEGE.tents.forEach(([u, v, turn], i) => { site.screen(site.build(tent(i * 3), SU + u, SV + v, FACING + turn), SU + u, SV + v, 2.7, 2.5, 2); });
-  SIEGE.banners.forEach(([u, v], i) => site.build(banner(i * 7), SU + u, SV + v, FACING + 0.2 * (i - 1.5)));
-  for (const [u, v, turn] of SIEGE.stakes) site.build(stakes(), SU + u, SV + v, FACING + turn);
 
   // Gente: quem tem nome fica no lugar; os outros andam pela calçada, param um pouco e voltam.
   const stay = (Object.entries(CITY_FOLK) as [FolkId, readonly [number, number, number]][]).map(([id, [u, v, turn]]) => { const { x, z } = site.at(CU + u, CV + v), p = person(model, id, x, z, FACING + turn); engine.add(p.root, { layer: 'character', material: byName }); engine.contact(p.root, 0.36, 0.45); site.roots.push(p.root); return { p, x, z }; });

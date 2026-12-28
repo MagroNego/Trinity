@@ -36,6 +36,7 @@ import { ARTS } from './arts';
 import { MOVES } from './skills';
 import { BEAST_MATERIALS, beastOf } from '../models/beasts';
 import { CRAG_MATERIALS } from '../models/crag';
+import { OBSCURE_MATERIALS } from '../models/obscuros';
 import { EASTERN_MATERIALS } from '../models/eastern';
 import { sculpt } from '../models/dragon';
 import { sculptLeviathan } from '../models/leviathan';
@@ -328,7 +329,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         b.root.rotation.y = e.foe.heading;
         b.puppet?.reset();
         b.beast?.reset(e.foe);
-        effects.burst('poeira', e.foe.x, 0, e.foe.z);
+        effects.burst(FOES[e.foe.kind].clan === 'obscuro' ? 'falha' : 'poeira', e.foe.x, 0, e.foe.z);
         break;
       }
       case 'colhe': effects.spark('derrama', lantern.heart.x, lantern.heart.y, lantern.heart.z); effects.ring('lua', h.x, h.z, GATHER.reach * 0.7, 0.45); break;
@@ -444,16 +445,19 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       // O dragão avisa no chão por onde vem: em volta, na cauda; em faixa, no sopro e na corrida.
       case 'bote': {
         const f = e.foe, b = blowOf(f), alive = () => f.state === 'golpe' && f.t < b.from;
-        if (!FOES[f.kind].chief) break;
+        if (!FOES[f.kind].chief && f.kind !== 'estaca') break;
         if (b.shape === 'cauda') effects.warnCircle(f.x, f.z, b.reach, b.from);
-        else if (b.shape === 'sopro') effects.warnLane(f, 1.6, () => b.reach, b.from, alive);
+        else if (b.shape === 'sopro') effects.warnLane(f, f.kind === 'estaca' ? 0.62 : 1.6, () => b.reach, b.from, alive);
         else if (b.shape === 'carga') effects.warnLane(f, FOES[f.kind].radius + 0.2, () => b.run!, b.from, alive);
         break;
       }
-      case 'sopro': if (e.foe.kind === 'mula') { effects.spark('vapor', e.foe.x + Math.sin(e.foe.heading) * 1.7, base(e.foe) + 1.15, e.foe.z + Math.cos(e.foe.heading) * 1.7, e.foe.heading); break; } { const jet = e.foe.kind === 'leviata', far = jet ? 3.2 : 4.3; effects.spark(jet ? 'jato' : 'sopro', e.foe.x + Math.sin(e.foe.heading) * far, base(e.foe) + (jet ? 2.1 : 1.9), e.foe.z + Math.cos(e.foe.heading) * far, e.foe.heading); effects.shake = Math.max(effects.shake, 0.03); break; }
+      case 'sopro': if (e.foe.kind === 'estaca') { effects.spark('risco', e.foe.x, base(e.foe) + 1.25, e.foe.z, e.foe.heading); effects.flash('#ff3a4c', e.foe.x, 1.3, e.foe.z, 9, 0.16); break; } if (e.foe.kind === 'mula') { effects.spark('vapor', e.foe.x + Math.sin(e.foe.heading) * 1.7, base(e.foe) + 1.15, e.foe.z + Math.cos(e.foe.heading) * 1.7, e.foe.heading); break; } { const jet = e.foe.kind === 'leviata', far = jet ? 3.2 : 4.3; effects.spark(jet ? 'jato' : 'sopro', e.foe.x + Math.sin(e.foe.heading) * far, base(e.foe) + (jet ? 2.1 : 1.9), e.foe.z + Math.cos(e.foe.heading) * far, e.foe.heading); effects.shake = Math.max(effects.shake, 0.03); break; }
       case 'cristal': effects.spark('cristal', e.x, base(e) + e.y, e.z); effects.flash('#7ff5d8', e.x, e.y, e.z, e.left ? 18 : 34, e.left ? 0.35 : 0.8); effects.shake = Math.max(effects.shake, e.left ? 0.11 : 0.2); if (!e.left) effects.ring('lua', e.foe.x, e.foe.z, 6, 0.8); break;
       case 'trombou': effects.burst('poeira', e.foe.x + Math.sin(e.foe.heading) * 1.5, 0, e.foe.z + Math.cos(e.foe.heading) * 1.5, 0, 1.6); effects.shake = Math.max(effects.shake, FOES[e.foe.kind].chief ? 0.2 : 0.07); break;
-      case 'pancada': effects.ring('gelo', e.x, e.z, e.radius); effects.burst('estilhaco', e.x, 0.1, e.z, 0, 1.3); effects.burst('poeira', e.x, 0, e.z, 0, 1.5); effects.flash(effects.tone, e.x, 1.2, e.z, 12, 0.35); effects.shake = Math.max(effects.shake, 0.13); break;
+      case 'falha': for (const p of [e.from, e.to]) { effects.burst('falha', p.x, 0, p.z, 0, tallOf(e.foe.kind) / 2.3); effects.flash('#ff2f45', p.x, 1.2, p.z, 8, 0.2); } break;
+      case 'buraco': effects.pit(e.x, e.z, e.radius, e.time); break;
+      case 'poste': worlds.now.lamps?.(e.lamp, e.on); if (e.on) { effects.burst('faisca', e.x, 2.6, e.z); effects.flash('#ffc074', e.x, 2.8, e.z, 26, 0.6); } else { effects.burst('falha', e.x, 0.6, e.z, 0, 1.3); effects.shake = Math.max(effects.shake, 0.1); } break;
+      case 'pancada': if (e.dark) { effects.burst('falha', e.x, 0, e.z, 0, e.radius / 1.1); effects.burst('poeira', e.x, 0, e.z, 0, 1.4); effects.flash('#ff2f45', e.x, 0.8, e.z, 13, 0.3); effects.shake = Math.max(effects.shake, 0.12); break; } effects.ring('gelo', e.x, e.z, e.radius); effects.burst('estilhaco', e.x, 0.1, e.z, 0, 1.3); effects.burst('poeira', e.x, 0, e.z, 0, 1.5); effects.flash(effects.tone, e.x, 1.2, e.z, 12, 0.35); effects.shake = Math.max(effects.shake, 0.13); break;
       case 'pouso': effects.ring('gelo', e.x, e.z, 5, 0.7); effects.burst('nevasca', e.x, 0, e.z, 0, 1.4); effects.flash(effects.tone, e.x, 2, e.z, 24, 0.9); effects.shake = Math.max(effects.shake, 0.22); break;
       case 'furia': { const b = fight.boss!; effects.ring('gelo', b.x, b.z, 6, 0.8); effects.burst('nevasca', b.x, 0, b.z, 1, 1.5); effects.flash(effects.tone, b.x, 3, b.z, 22, 0.9); break; }
       case 'joelhos': { const b = fight.boss!; effects.ring('lua', b.x, b.z, 4, 0.6); effects.shake = Math.max(effects.shake, 0.12); break; }
@@ -692,7 +696,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       puppet.animator.update(dt);
       }
       // Acende em claro quente na hora de aparar, e pulsa em azul enquanto está de guarda aberta.
-      const k = blowOf(f), now = f.state === 'golpe' && !f.struck && (k.shape === undefined || k.shape === 'carga') && f.t > k.from - PARRY.window && f.t < k.from, open = f.state === 'aparado';
+      const k = blowOf(f), now = f.state === 'golpe' && !f.struck && (k.shape === undefined || k.shape === 'carga' || k.shape === 'pisca') && f.t > k.from - PARRY.window && f.t < k.from, open = f.state === 'aparado';
       engine.look(root, { color: f.state === 'nasce' ? effects.tone : now ? TELL : open || ((f.mark > 0 || f.hunt > 0) && b.flash < 0.1) ? '#8fb6ff' : '#dce8ff', flash: Math.max(b.flash * 0.85, now ? 0.55 : 0, open ? 0.2 + 0.14 * Math.sin(f.t * 16) : 0, f.mark > 0 || f.hunt > 0 ? 0.3 : 0), vanish: f.state === 'nasce' ? 1 - rise : gone });
       if ((f.mark > 0 || f.hunt > 0) && f.state !== 'morto') moonmark(f, f.y + tallOf(f.kind), dt);
     }
@@ -920,7 +924,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     glide(ascent.a > CLIMB.to - 0.75 ? LEDGE.door : LEDGE.zoom, dt);
   };
   // A vitrine: o item da vez, virado para a câmera, à frente de tudo e com luz própria.
-  for (const [name, def] of Object.entries({ ...GEAR_MATERIALS, ...EASTERN_MATERIALS, ...CRAG_MATERIALS })) engine.materials.define(name, def);
+  for (const [name, def] of Object.entries({ ...GEAR_MATERIALS, ...EASTERN_MATERIALS, ...CRAG_MATERIALS, ...OBSCURE_MATERIALS })) engine.materials.define(name, def);
   const gears = new Map<ItemId | Good | Loot | 'luar', Object3D>(), vitrine = { item: null as ItemId | Good | Loot | 'luar' | null, o: null as Object3D | null, x: 0.5, y: 0.4, size: 1, t: 0, night: backdrop(), light: new PointLight('#e8eeff', 16, 9, 1.2) };
   vitrine.light.visible = false;
   vitrine.night.forEach((m, i) => { m.visible = false; engine.add(m, { layer: 'character', material: byName, castShadow: false }); engine.look(m, { vanish: i / 6 }); });

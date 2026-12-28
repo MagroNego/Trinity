@@ -108,6 +108,8 @@ export interface Ground {
   drops?(): readonly Spot[];
   steady?(to: Spot): Spot;
   hollow?(x: number, z: number): boolean;
+  /** Postes que alguém apaga no meio da luta, e que a lanterna reacende. */
+  readonly lamps?: readonly Spot[];
   firm?(x: number, z: number): boolean;
 }
 export type RoomId = 'capela' | 'casa' | 'mina' | 'cisterna' | 'pomar';

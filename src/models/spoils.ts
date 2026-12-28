@@ -50,7 +50,9 @@ const SHAPES: Readonly<Record<Loot, () => readonly [BufferGeometry, string]>> = 
   trufa: () => [mergeGeometries([bare(new SphereGeometry(0.15, 9, 7)), ...[0, 1, 2, 3, 4].map((i) => bare(new SphereGeometry(0.07, 7, 5).translate(Math.cos(i * 1.26) * 0.13, 0.06 * Math.sin(i * 2.4), Math.sin(i * 1.26) * 0.13)))]), 'espolio-couro'],
   engrenagem: () => [mergeGeometries([bare(new TorusGeometry(0.15, 0.045, 6, 18)), ...Array.from({ length: 8 }, (_, i) => bare(new BoxGeometry(0.07, 0.08, 0.07).translate(0, 0.21, 0).rotateZ((i / 8) * Math.PI * 2)))]), 'espolio-placa'],
   valvula: () => [mergeGeometries([bare(new TorusGeometry(0.15, 0.028, 6, 18).translate(0, 0.1, 0)), ...[0, 1, 2].map((i) => bare(new BoxGeometry(0.3, 0.026, 0.026).rotateZ((i / 3) * Math.PI).translate(0, 0.1, 0))), bare(new CylinderGeometry(0.05, 0.07, 0.22, 9).translate(0, -0.16, 0))]), 'espolio-selo'],
-  insignia: () => [mergeGeometries([bare(new BoxGeometry(0.13, 0.2, 0.02).translate(0, 0.17, 0)), ...[0, 1, 2, 3].map((i) => bare(new OctahedronGeometry(1, 0).scale(0.05, 0.19, 0.035).rotateZ((i / 4) * Math.PI).translate(0, -0.07, 0)))]), 'espolio-selo'],
+  insignia: () => [mergeGeometries([bare(new BoxGeometry(0.24, 0.32, 0.03).translate(0, -0.03, 0)), bare(new TorusGeometry(0.05, 0.02, 5, 12).translate(0, 0.19, 0))]).rotateZ(0.25), 'espolio-selo'],
+  fuligem: () => [mergeGeometries([bare(new SphereGeometry(0.16, 9, 7).scale(1.1, 0.7, 1)), ...[0, 1, 2, 3].map((i) => bare(new OctahedronGeometry(0.05, 0).translate(Math.cos(i * 1.6) * 0.15, 0.12 + 0.05 * i, Math.sin(i * 1.6) * 0.1)))]), 'espolio-couro'],
+  pavio: () => [mergeGeometries([...Array.from({ length: 7 }, (_, i) => bare(new SphereGeometry(0.045, 7, 6).translate(0.06 * Math.sin(i * 1.5), -0.2 + i * 0.065, 0))), bare(new OctahedronGeometry(0.075, 0).translate(0.03, 0.29, 0))]), 'espolio-selo'],
   selo: () => [mergeGeometries([bare(new CylinderGeometry(0.2, 0.2, 0.05, 18).rotateX(Math.PI / 2)), bare(new TorusGeometry(0.2, 0.035, 5, 18)), bare(new OctahedronGeometry(0.09, 0).translate(0, 0, 0.05))]), 'espolio-selo'],
 };
 

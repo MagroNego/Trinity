@@ -67,20 +67,3 @@ export function rails(long: number): Group {
   for (const z of [-0.42, 0.42]) k.box('ferro-fundido', -long / 2, 0.06, z - 0.035, long / 2, 0.15, z + 0.035);
   return new Group().add(...k.build());
 }
-/** O trabuco: dois cavaletes, o braço comprido com a funda, e a caixa de pedra que devia puxar. */
-export function trebuchet(): Group {
-  const g = new Group(), k = new Kit(), wood: BufferGeometry[] = [], axle = v(0.4, 3.5, 0), tail = v(-4.1, 1.15, 0), head = v(1.75, 4.95, 0);
-  for (const z of [-1.15, 1.15]) k.box('viga', -2.2, 0.1, z - 0.13, 2.2, 0.36, z + 0.13);
-  for (const x of [-1.9, 0, 1.9]) k.box('viga', x - 0.12, 0.34, -1.3, x + 0.12, 0.54, 1.3);
-  k.box('muro', 1.15, 3.1, -0.62, 2.45, 4.35, 0.62);
-  k.box('viga', 1.08, 3.02, -0.7, 2.52, 3.18, 0.7);
-  k.box('viga', 1.08, 4.2, -0.7, 2.52, 4.34, 0.7);
-  g.add(...k.build());
-  for (const z of [-1.1, 1.1]) wood.push(bar(v(-1.7, 0.4, z), v(axle.x, axle.y, z * 0.55), 0.1), bar(v(1.8, 0.4, z), v(axle.x, axle.y, z * 0.55), 0.1), bar(v(-0.8, 1.6, z * 0.86), v(1.2, 1.6, z * 0.86), 0.06));
-  add(g, 'viga', ...wood, bar(tail, head, 0.12, 8), bare(new CylinderGeometry(0.09, 0.09, 1.7, 10).rotateX(Math.PI / 2).translate(axle.x, axle.y, 0)));
-  add(g, 'ferro-fundido', ...[0.2, 0.5, 0.8].map((t) => { const p = tail.clone().lerp(head, t); return bare(new TorusGeometry(0.15, 0.03, 6, 12).rotateY(Math.PI / 2).translate(p.x, p.y, 0)); }), bare(new SphereGeometry(0.15, 10, 8).translate(axle.x, axle.y, 0.86)), bare(new SphereGeometry(0.15, 10, 8).translate(axle.x, axle.y, -0.86)));
-  // A funda, com a pedra que ficou nela.
-  add(g, 'lona', bar(tail, v(-3.2, 0.36, 0.24), 0.026, 5), bar(tail, v(-3.2, 0.36, -0.24), 0.026, 5), bare(new SphereGeometry(0.46, 12, 7, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).translate(-3.1, 0.46, 0)));
-  add(g, 'muro-claro', bare(new SphereGeometry(0.36, 9, 7).scale(1, 0.92, 1).translate(-3.1, 0.52, 0)));
-  return g;
-}
