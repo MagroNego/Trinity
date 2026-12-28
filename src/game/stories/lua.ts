@@ -111,7 +111,7 @@ export const MOON_SCENES = {
     ? O que você me disse que era mentira?
       Lua: Quase nada. No topo eu solto a sua mão, isso é verdade. As terras melhoram, isso também é verdade. | Hardly anything. I will let go of your hand at the top. That's true. The lands do get better. That's true as well.
       Lua: Eu só não contei que a viagem era para mim. | I just never told you the journey was for me.
-    ? E o que você prometeu para os outros?
+      Ele: E o que você prometeu para os outros?
       Lua: Para a Mirela, um ducado. Para o Tobias, perdão. Para o Bastião, a melhor espada do mundo. | A duchy, for Mirela. Forgiveness, for Tobias. The finest sword in the world, for Bastião.
       Lua: Eu não tinha nada disso para dar. | [ashamed] I didn't have any of it to give.
     > Eu te levo para casa.

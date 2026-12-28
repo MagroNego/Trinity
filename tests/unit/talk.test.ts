@@ -76,11 +76,15 @@ describe('as cenas do jogo', () => {
   it('cada fala cabe na caixa, e se escreve como as outras', () => {
     for (const [id, beats] of every) for (const { text } of spoken(beats)) { expect(text.length, `${id}: ${text}`).toBeLessThanOrEqual(140); expect(text, id).toMatch(/[.?!]$/); expect(text, id).not.toMatch(/[—–…]|  | $/); }
   });
+  it('nunca há mais de quatro respostas à vista, e cada uma cabe numa linha', () => {
+    const dig = (id: string, beats: readonly Beat[]): void => { for (const b of beats) if ('ask' in b) { expect(b.ask.length, `${id}: ${b.ask[0]!.text}`).toBeLessThanOrEqual(4); for (const a of b.ask) { expect(a.text.length, `${id}: ${a.text}`).toBeLessThanOrEqual(64); dig(id, a.then); } } };
+    for (const [id, beats] of every) dig(id, beats);
+  });
   it('quem atende abre a conversa à toa, e ela não acaba', () => { const j = freshJourney(); for (const who of Object.keys(CHAT) as (keyof typeof CHAT)[]) for (let n = 0; n < 9; n++) { const [b] = chatter(j, who, n); expect(b && 'who' in b && b.who, who).toBe(who); } });
 
   /** Uma jornada inteira: fala com todos até ninguém ter novidade, cumpre tudo o que pediram, colhe o dom seguinte, e de novo. */
   it('numa jornada inteira toda cena acontece uma vez, e nenhuma entrega vem antes do pedido', () => {
-    const j = freshJourney(), heard: string[] = [], people = [...new Set(SCENES.map((s) => s.who))];
+    const j = Object.assign(freshJourney(), { level: 30 }), heard: string[] = [], people = [...new Set(SCENES.map((s) => s.who))];
     j.diary.done.push('sino');
     const round = () => { for (let moved = true; moved;) { moved = false; for (const who of people) for (let s = cue(j, who, SCENES); s; s = cue(j, who, SCENES)) { heard.push(s.id); settle(j, s); moved = true; expect(heard.length).toBeLessThan(SCENES.length * 2); } for (const id of [...j.diary.open]) { const { goal: g } = pageOf(id)!; if ('bring' in g) j.bag[g.bring] = Math.max(j.bag[g.bring], g.n); else if ('fell' in g && j.diary.tally[id] !== g.n) { j.diary.tally[id] = g.n; moved = true; } else if ('quiet' in g && !j.found.includes(`arena:${g.quiet}`)) { j.found.push(`arena:${g.quiet}`); moved = true; } } } };
     round();

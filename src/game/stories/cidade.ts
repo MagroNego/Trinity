@@ -30,9 +30,8 @@ export const CITY_SCENES: readonly Scene[] = [
       Zulmira: Só que lá fora ninguém termina de morrer. Então eles continuam cercando.
       Zulmira: Ninguém entra e ninguém sai. A gente se acostumou.
     > Eu não quero sair no jornal.
-      Zulmira: Tarde demais. Eu já escolhi o título.
-    > Pode escrever que eu só estou de passagem.
-      Zulmira: "Homem com foice diz que só está de passagem." Vai vender muito.
+      Zulmira: Tarde demais. Já tenho até o título: "Homem com foice não quer sair no jornal".
+      Zulmira: Vai vender muito.
     Zulmira: Fala com o Quim, que acende os lampiões, e com a Dalva, que conserta as máquinas. Eles vão querer te conhecer.`),
   // A festa que ele está vendo, e a saudação que todo mundo usa sem pensar no que diz.
   tale('zulmira:papel', 'zulmira', knows('zulmira'), `
@@ -43,17 +42,13 @@ export const CITY_SCENES: readonly Scene[] = [
     Zulmira: Picamos tudo e jogamos de volta.
     ? De onde vem o papel de agora?
       Zulmira: Do meu jornal. Notícia velha vira confete. É o melhor uso que ela já teve.
-    ? Por que ele cai tão devagar?
+      Ele: Ele cai tão devagar.
       Zulmira: É o vapor dos canos, que segura o papel no ar. Tem confete de ontem que ainda não chegou no chão.
     ? O que são essas fitas nos postes?
       Zulmira: Cada uma é por alguém que está do lado de fora. A amarela da ponte é minha, pela Mirela.
       Ele: São muitas fitas.
       ...
       Zulmira: São. Nem todas são por causa do cerco.
-    > E esse "água quente" que todo mundo fala?
-      Zulmira: É o nosso bom dia. Um diz "água quente", e o outro responde "mão leve".
-      Ele: Mão leve?
-      Zulmira: É para a dona Ofélia. Para o dia dela não pesar.
     > É uma boa resposta para um "rendam-se".
       Zulmira: Eles nunca mais mandaram papel. Uma pena. Era papel bom.
     Zulmira: Só não varre a sua porta antes de domingo. Dá azar.`),
@@ -124,14 +119,16 @@ export const CITY_SCENES: readonly Scene[] = [
     ? Para que servem esses canos?
       Dalva: Levam o vapor. Ele sai da Casa das Caldeiras, aquele prédio com o relógio, e faz tudo funcionar.
       Dalva: Se o vapor para, para tudo. O hospital também.
-    ? É verdade que uma pessoa ferve tudo com a mão?
-      Dalva: É. São oito caldeiras. Quatro vezes por dia, a dona Ofélia encosta a mão em cada uma.
+    ? E quem ferve tanta água?
+      Dalva: A dona Ofélia Ferraz. São oito caldeiras, e quatro vezes por dia ela encosta a mão em cada uma.
       Dalva: Ela tem setenta e um anos. Faz isso desde os dezenove, e nunca tirou um dia de folga.
-    > E se ela ficar doente?
-      ...
-      Dalva: Você é a primeira pessoa que me pergunta isso em voz alta.
-    > Ela deve estar cansada.
-      Dalva: Deve. Mas aqui ninguém fala disso.
+      > Ela deve estar cansada.
+        Dalva: Deve. Mas aqui ninguém fala disso.
+      > E se ela ficar doente?
+        ...
+        Dalva: Você é a primeira pessoa que me pergunta isso em voz alta.
+    > Eu não quero atrapalhar.
+      Dalva: Não atrapalha. Eu conserto e falo ao mesmo tempo.
     Dalva: Passa aqui depois. Talvez eu precise de alguém que entre e saia da cidade.`),
   ...asked('caldeira', 'dalva', `
     Dalva: Preciso de ferro grosso. Aqui dentro acabou, e com o cerco não chega mais.
@@ -160,8 +157,8 @@ export const CITY_SCENES: readonly Scene[] = [
     Caetano: E sei quem o senhor é. Uma terra atrás da outra, o senhor leva as forças embora.
     Ele: Só de onde não sobrou ninguém da família.
     Caetano: Aqui sobrou. A dona Ofélia é minha tia, e está muito bem de saúde.
-    ? Eu posso falar com ela?
-      Caetano: Não pode. Ela está trabalhando.
+    Ele: Eu posso falar com ela?
+    Caetano: Não pode. Ela está trabalhando.
     ? O que acontece com a força se ela morrer?
       Caetano: Passa na mesma hora para outra pessoa da família. Pode ser eu. Pode ser uma criança.
       Caetano: É por isso que cercaram a cidade. Queriam estar perto nesse dia.
@@ -246,7 +243,7 @@ export const CITY_SCENES: readonly Scene[] = [
     ? O relógio da torre está certo?
       Isaura: Está, porque eu acerto. Ele atrasa um minuto por mês.
       Isaura: Toda semana eu subo lá de madrugada e empurro o ponteiro. Não conta para ninguém.
-    ? Por que de madrugada?
+      Ele: Por que de madrugada?
       Isaura: Porque de dia iam ver, e iam parar de confiar nele.
     > Posso ver o que você faz?
       Isaura: Pode. Só não encosta no que estiver andando.
@@ -276,16 +273,16 @@ export const CITY_SCENES: readonly Scene[] = [
     Ele: Quase?
     Benta: É cevada torrada. Café de verdade acabou no segundo ano do cerco.
     Benta: Eu sou a Benta. Cozinho com o vapor do cano, que é de graça.
-    ? O que você vende?
-      Benta: Comida quente, tônico e frasco de luar.
-      Benta: O frasco eu aprendi num livro velho. Até hoje eu não sabia para que servia.
+    Benta: Tem comida, tônico e frasco de luar. O frasco eu aprendi num livro velho, e até hoje não sabia para que servia.
+    ? Por que você disse "água quente"?
+      Benta: É o nosso bom dia. Um diz "água quente", e o outro responde "mão leve".
+      Ele: Mão leve?
+      Benta: É para a dona Ofélia, que ferve a água de todo mundo. Para o dia dela não pesar.
     ? Como vocês têm comida, com o cerco?
       Benta: Horta no quintal, peixe do rio e muita sopa.
       Benta: Eu tinha uma horta grande, lá no brejo. Depois eu te conto dessa.
     > Me dá uma caneca.
-      Benta: Cuidado, que está fervendo. Aqui tudo está fervendo.
-    > Depois eu provo.
-      Benta: Todo mundo fala isso.`),
+      Benta: Cuidado, que está fervendo. Aqui tudo está fervendo.`),
   ...asked('horta', 'benta', `
     Benta: Ao sul da cidade tem um brejo de água morna. A água sai daqui, pelo cano.
     Benta: Eu tinha uma horta lá. Couve, abóbora, batata. Ficava verde o ano inteiro.
