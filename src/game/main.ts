@@ -588,7 +588,7 @@ async function start(): Promise<Game> {
       const { interval, cpu, gpu } = engine.stats, line = (r: SampleRing) => { const { p50, p95, p99 } = r.summary(); return `${p50.toFixed(1)}  p95 ${p95.toFixed(1)}  p99 ${p99.toFixed(1)}`; };
       stats = settings.stats ? [
         `quadro p50 ${line(interval)} ms`, `jogo p50 ${line(own)} ms`, `desenho p50 ${line(cpu)} ms`,
-        ...(gpu.samples.summary().count ? [`placa p50 ${line(gpu.samples)} ms`, ...[...gpu.stages].map(([name, r]) => `${name} ${r.summary().p50.toFixed(2)}`)] : []),
+        ...(gpu.samples.summary().count ? [`placa p50 ${line(gpu.samples)} ms`, ...[...gpu.stages].map(([name, r]) => { const { p50, p95 } = r.summary(); return `  ${name.padEnd(8)}${p50.toFixed(2).padStart(6)}  p95 ${p95.toFixed(2)}`; })] : []),
       ].join('\n') : '';
     }
     if (playing) { hud.update(fight, dt, stats, journey); spoils.update(fight, game.spot, hud.mark('coletar'), dt); }

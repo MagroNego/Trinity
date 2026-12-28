@@ -32,6 +32,22 @@ sete lugares contra a versão anterior, sem nenhuma diferença:
 | **Processador do desenho, por quadro** | **5,1 ms** | **2,7 ms** |
 | **Ordens à placa, por quadro** | **3.712** | **2.344** |
 
+## O que atrasava um quadro em cada tantos
+
+Num vídeo da 0.10.3, em 144 Hz a 1080p numa RX 6650 XT, metade dos quadros saía em 6,9 ms, no limite da tela, e a taxa mesmo assim oscilava entre 104 e
+144. O que pesava eram os picos. Estas três mudanças vão neles, com a imagem idêntica nos sete lugares, em Cinema e em 144 Hz:
+
+| Mudança | Antes | Depois |
+| --- | --- | --- |
+| O painel da luta relê só as células com desenho, reaproveita o ruído e, em tela rápida, sai em quatro quadros (`Hud.steps`) | 4,6 ms num quadro só (p95 5,9) | até 1,3 ms por quadro (p95 1,9) |
+| Uma volta só pela cena, sem o que está escondido (`src/engine/scene/walk.ts`) | desenho em 3,5 ms | 3,0 ms |
+| Os dois quadros do revezamento: a cena num, as sombras e as letras dela no outro | 288 e 411 ms | 365 e 313 ms |
+
+As duas primeiras são tempo de processador numa máquina sem placa de vídeo. A última é o quadro inteiro desenhado por software, em 720p: serve para
+comparar um com o outro, não para dizer quanto leva numa placa. **Na RX 6650 XT ainda não foi medido.**
+
+Uma tentativa ficou de fora: trocar o seno e o cosseno da sombra de canto por uma tabela deixou essa passada mais lenta, de 95 para 145 ms.
+
 ## A imagem não muda sozinha
 
 Até a 0.10.1, com meta de quadros ligada, o jogo tirava efeitos, trocava a letra do herói e encolhia a imagem até 70% para tentar alcançar a meta. Numa
@@ -61,5 +77,5 @@ Vale a pena em tela de 120 Hz ou mais. A 60 Hz, se o jogo já faz 60, ele só at
 ## Como medir
 
 "Contador de FPS" mostra, no canto de cima, quantos quadros chegam à tela e quantos deles são gerados. "Tempo de quadro" mostra quanto levam a metade,
-95% e 99% deles, separando o jogo, o desenho no processador e a placa. Embaixo vem o peso de cada etapa na placa, em milissegundos: a placa só aceita um
-cronômetro por vez, então cada quadro mede uma.
+95% e 99% deles, separando o jogo, o desenho no processador e a placa. Embaixo vem o peso de cada etapa na placa, em milissegundos, e o pico
+dela (p95): a placa só aceita um cronômetro por vez, então cada quadro mede uma. Com "Tela rápida", "mundo" e "letras" caem em quadros diferentes.

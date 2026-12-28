@@ -26,7 +26,7 @@ O estado do jogo na versão 0.3.1. O que veio antes está em [mundo-e-menus.md](
 - **Equipamento.** **I** ou Tab: o corpo com os seis lugares, e cada item modelado, girando, em letras. As lojas mostram o mesmo.
 - **Densidade.** No perfil Cinema e no de 144 Hz o mundo inteiro usa a letra fina, que antes era só da torre e dos pisos. Os materiais de construção têm uma
   versão própria para ela em `src/models/density.ts`: o tom enche a célula e a letra marca só onde pega luz.
-- **144 Hz.** Perfil próprio em *Qualidade*, no jogo e na janela de entrada. Os quadros se revezam: num, o mundo; no outro, sombras, reflexos e brilho
+- **144 Hz.** Perfil próprio em *Qualidade*, no jogo e na janela de entrada. Os quadros se revezam: num, a cena; no outro, sombras, letras, reflexos e brilho
   (`engine.relay`). A imagem é a mesma do Cinema, sem o rastro de movimento. Medido só no desenho por software, em 720p: 33% menos tempo por quadro no Refúgio e 29% no Bosque. **Na RX 6650 XT ainda não foi medido.**
 - **Câmera.** Segurar **Z** e rolar o mouse; também em Opções.
 - **Som e música.** Gravações por cima do que é feito na hora: golpes que soam conforme quem apanha, voz de cada criatura, ambiente e música por

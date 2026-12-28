@@ -152,7 +152,7 @@ export class AsciiEngine {
   layers!: Record<LayerName, AsciiLayer>;
 
   /**
-   * Revezamento, para telas rápidas: num quadro o mundo é redesenhado; no outro, as sombras, os reflexos e o brilho. Os personagens, os efeitos
+   * Revezamento, para telas rápidas: num quadro sai a cena; no outro, as sombras, as letras dessa cena, os reflexos e o brilho. Os personagens, os efeitos
    * soltos e a câmera andam em todos. Como a câmera é ortográfica e as letras são presas ao mundo, a parte que esperou só desliza, sem borrar e sem
    * trocar de letra. O que se mexe no mundo, como água e folha, passa a andar na metade da taxa: ligue acima de uns 100 quadros por segundo.
    */

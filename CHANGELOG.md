@@ -2,6 +2,12 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.10.4
+- Em tela rápida, os dois quadros que se revezam pesam quase o mesmo: num sai a cena, no outro as sombras e as letras dela. Antes um levava quase tudo, e era ele que atrasava. A imagem é idêntica, pixel a pixel.
+- O painel da luta custa bem menos ao processador e, em tela rápida, é pintado em quatro quadros em vez de um.
+- Uma volta só pela cena acha a posição e o que está à vista de tudo; o que está escondido não gasta nada.
+- "Tempo de quadro" foi para a esquerda, longe do contador de golpes, e mostra também o pico de cada etapa.
+
 ## 0.10.3
 - Mandar um quadro à placa custa quase metade do que custava ao processador, com a imagem idêntica, pixel a pixel.
 - "Tempo de quadro" mostra o peso de cada etapa do desenho na placa.

@@ -23,7 +23,7 @@ export interface Graphics {
   keen: boolean;
   shadows: boolean;
   shake: number;
-  /** Tela rápida: acima de 100, o mundo e a luz se revezam entre os quadros (`engine.relay`), com a mesma imagem. 0 é cada quadro inteiro. */
+  /** Tela rápida: acima de 100, a cena e as letras dela se revezam entre os quadros (`engine.relay`), com a mesma imagem. 0 é cada quadro inteiro. */
   pace: number;
 }
 export type Quality = 'leve' | 'equilibrado' | 'cinema' | 'fluido';

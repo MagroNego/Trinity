@@ -111,7 +111,7 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 .moedas, .centelhas { margin-left: 1.8rem; color: var(--claro); } .moedas::before { content: "o"; margin-right: .5rem; color: var(--ouro); } .centelhas::before { content: "*"; margin-right: .5rem; color: var(--lua); }
 #hud .achados { position: absolute; right: 2.4rem; top: 4.3rem; text-align: right; line-height: 1.7; color: #e9d9b0; } .achados div { animation: chega-dir .3s both, some .6s 3s forwards; }
 @keyframes chega-dir { from { translate: 2rem 0; opacity: 0; } }
-#hud .quadro { position: absolute; right: 2.4rem; top: 13rem; text-align: right; white-space: pre; font-size: .8rem; color: var(--apagado); }
+#hud .quadro { position: absolute; left: 1.2rem; top: 3.6rem; white-space: pre; font-size: .8rem; color: var(--apagado); }
 @media (prefers-reduced-motion: reduce) { .item, .linha, .tela { animation-duration: .01s !important; animation-delay: 0s !important; } }
 /* O nome do que está no chão. A posição vem do jogo, quadro a quadro. */
 .espolios { position: absolute; inset: 0; }
