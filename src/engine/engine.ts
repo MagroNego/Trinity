@@ -192,6 +192,11 @@ export class AsciiEngine {
   private readonly lights = new LightRig();
   private readonly rain = new RainField(this.weather, this.lights);
   private shadow: ShadowMap | null = null;
+  /**
+   * Numa cena quase parada, por quantos quadros a sombra do sol pode ser reaproveitada enquanto a câmera não se mexe. Zero, o normal, a refaz sempre. É para uma
+   * maquete ou um menu: o que anda ficaria com a sombra atrasada.
+   */
+  stillShadows = 0;
   /** @internal */
   pointShadows: PointShadows | null = null;
   private readonly compose = createComposePass();
@@ -757,7 +762,7 @@ export class AsciiEngine {
     const { sun } = EFFORT[this.work];
     if (this.shadow && this.shadow.size !== sun) { this.shadow.dispose(); this.shadow = null; }
     this.shadow ??= new ShadowMap(CASTERS, sun);
-    this.shadow.render(this.renderer, this.casting, u.uDirDirection.value[index]!, this.camera.view(this.width, this.height));
+    this.shadow.render(this.renderer, this.casting, u.uDirDirection.value[index]!, this.camera.view(this.width, this.height), this.stillShadows);
     u.tShadow.value = this.shadow.texture;
     u.uShadowMatrix.value.copy(this.shadow.matrix);
     u.uShadowOffset.value = this.shadow.offset;

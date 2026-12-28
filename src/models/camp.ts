@@ -2,7 +2,7 @@
  * O pouso: um tronco para sentar e um círculo de pedras com gravetos, onde a lanterna aberta serve de fogueira. As medidas são as do
  * corpo de quem senta, com a frente em +z.
  */
-import { type BufferGeometry, CircleGeometry, CylinderGeometry, Group, IcosahedronGeometry, PointLight, Vector3 } from 'three';
+import { type BufferGeometry, CircleGeometry, CylinderGeometry, Group, IcosahedronGeometry, type Object3D, PointLight, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type AsciiMaterialDef, LooseGlyphs } from '../engine';
 import { fire, part } from './lamps';
@@ -28,6 +28,8 @@ export interface Camp {
   object: Group;
   /** A fumaça sobe solta, fora do grupo: quem o põe no mundo a põe também. */
   smoke: LooseGlyphs;
+  /** O fogo, à parte: é a única peça que se mexe. */
+  flames: Object3D;
   light: PointLight;
   /** `lit` é o quanto o fogo está alto, de 0 (brasa) a 1. */
   burn(time: number, lit: number): void;
@@ -67,7 +69,7 @@ export function camp(seed = 1): Camp {
   object.add(post);
   const smoke = plume(seed);
   return {
-    object, light, smoke,
+    object, light, smoke, flames: flames.object,
     burn(time, lit) {
       flames.burn(time);
       const k = 0.02 + 0.98 * lit;

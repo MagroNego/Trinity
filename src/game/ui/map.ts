@@ -106,6 +106,9 @@ export class MapView {
     this.hero = { x: hero.x, z: hero.z };
     this.stage.show((id) => { const m = land.marks.find((k) => k.id === id); return !!m && this.host.known(m); }, this.host.sharp());
     this.parent.append(this.root);
+    this.frames = null;
+    this.misted.key = '';
+    for (const e of [this.title, this.task, this.list, this.card, this.tip, this.loot]) this.watch?.observe(e);
     Object.assign(this.goal, { x: hero.x, z: hero.z, k: OPENS });
     Object.assign(this.eye, { x: hero.x, z: hero.z, k: OPENS * 0.86 });
     this.bound(this.eye);
@@ -119,6 +122,8 @@ export class MapView {
   hide(): void { this.stage.hide(); this.root.remove(); }
   resize(width: number, height: number, ratio: number): void {
     Object.assign(this, { width, height, ratio });
+    this.frames = null;
+    this.misted.key = '';
     this.cells.resize(width, height, ratio);
     this.mist.width = Math.ceil(width / MIST.w);
     this.mist.height = Math.ceil(height / MIST.h);
@@ -310,7 +315,7 @@ export class MapView {
   /** Para que nível um lugar foi medido, na cor de quem está cedo, na hora ou já passou dele. Não tranca nada: é aviso. */
   private grade({ level }: Haunt): string { return `<i class="${fits(this.host.level(), level)}">nv ${level[0]} a ${level[1]}</i>`; }
   /** Mostra ou esconde o que cai ali. */
-  private reveal(): void { if (!this.chosen || !haunts(this.chosen).length) { this.host.sound('nega'); return; } this.looting = !this.looting; this.host.sound('passaItem'); Object.assign(this.goal, { x: this.chosen.x, z: this.chosen.z }); this.anchor = null; this.tell(); this.settle(); }
+  private reveal(): void { if (!this.chosen || !haunts(this.chosen).length) { this.host.sound('nega'); return; } this.looting = !this.looting; this.frames = null; this.host.sound('passaItem'); Object.assign(this.goal, { x: this.chosen.x, z: this.chosen.z }); this.anchor = null; this.tell(); this.settle(); }
   private spread(all: readonly Haunt[]): void {
     const open = this.looting && all.length > 0, pct = (k: number) => (k >= 1 ? 'sempre' : k >= 0.1 ? `${Math.round(k * 100)}%` : `${(k * 100).toFixed(1).replace('.', ',')}%`);
     this.loot.classList.toggle('on', open);
@@ -356,27 +361,46 @@ export class MapView {
   }
 
   /** Os nomes e os pontos seguem a câmera. Nome em cima de nome não se lê: quem fala mais baixo se cala. */
+  /**
+   * As caixas de texto que já estão na tela. Perguntar o tamanho delas logo depois de mover os nomes obriga o navegador a remontar a página na hora: por quadro,
+   * eram quinze milésimos de segundo. Agora só se pergunta quando uma delas muda.
+   */
+  private frames: [number, number, number, number][] | null = null;
+  private placed = '';
+  private readonly watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { this.frames = null; });
   private settle(): void {
     if (!this.labels.length) return;
+    // A largura da janela também se lê uma vez só: entre um nome e outro, cada leitura remontaria a página.
+    // O escolhido também: ele refaz a lista de lugares cada vez que se pergunta.
+    const { eye, chosen } = this, { goal } = this.host.journey, W = innerWidth, H = innerHeight, now = `${eye.x.toFixed(3)} ${eye.z.toFixed(3)} ${eye.k.toFixed(4)} ${this.middle.toFixed(4)} ${chosen?.id} ${goal} ${this.posts.map((p) => `${p.x.toFixed(2)},${p.z.toFixed(2)}`).join(';')} ${this.looting} ${W}x${H}`;
+    // Mapa parado: os nomes já estão no lugar.
+    if (this.frames && now === this.placed) return;
+    this.placed = now;
+    this.frames ??= [this.title, this.task, this.list, this.card, this.tip, ...(this.looting ? [this.loot] : [])].map((e) => { const b = e.getBoundingClientRect(); return [b.left - 6, b.top - 6, b.right + 6, b.bottom + 6]; });
     // O título, a lista, o cartão e a legenda também ocupam lugar.
-    const boxes = [this.title, this.task, this.list, this.card, this.tip, ...(this.looting ? [this.loot] : [])].map((e): [number, number, number, number] => { const b = e.getBoundingClientRect(); return [b.left - 6, b.top - 6, b.right + 6, b.bottom + 6]; }), k = this.eye.k, order = [...this.labels].sort((a, b) => this.rank(a.m) - this.rank(b.m));
+    const rank = new Map(this.labels.map((l) => [l, l.m === chosen ? -2 : l.m.id === goal ? -1 : LOUD[l.m.kind] * 10 + (l.m.kind === 'torre' || l.m.kind === 'vila' ? 0 : 1)] as const)), one = (this.whole * eye.k) / this.ratio;
+    const boxes = [...this.frames], k = this.eye.k, order = [...this.labels].sort((a, b) => rank.get(a)! - rank.get(b)!);
     // E as peças: nome de um lugar não passa por cima do bicho de outro.
-    const one = (this.whole * k) / this.ratio;
-    for (const l of order) if (l.m.kind === 'ronda') { const [x, y] = this.stage.screen(l.foot), X = x * innerWidth, Y = y * innerHeight; boxes.push([X - 0.38 * one, Y - 0.95 * one, X + 0.38 * one, Y + 0.2 * one]); }
+    for (const l of order) if (l.m.kind === 'ronda') { const [x, y] = this.stage.screen(l.foot), X = x * W, Y = y * H; boxes.push([X - 0.38 * one, Y - 0.95 * one, X + 0.38 * one, Y + 0.2 * one]); }
     for (const l of order) {
-      const on = l.m === this.chosen, [x, y] = this.stage.screen(l.foot), w = l.wide, h = l.tall, left = x * innerWidth - w / 2, top = y * innerHeight + 5 + (l.m.kind === 'ronda' ? (BASE * this.whole * k) / this.ratio : 0), mine: [number, number, number, number] = [left - 4, top - 2, left + w + 4, top + h + 2];
-      const show = (on || l.m.id === this.host.journey.goal || k >= LOUD[l.m.kind]) && x > -0.05 && x < 1.05 && y > -0.05 && y < 1.02 && !boxes.some((b) => mine[0] < b[2] && mine[2] > b[0] && mine[1] < b[3] && mine[3] > b[1]);
-      l.e.style.opacity = show ? '1' : '0';
+      const on = l.m === chosen, [x, y] = this.stage.screen(l.foot), w = l.wide, h = l.tall, left = x * W - w / 2, top = y * H + 5 + (l.m.kind === 'ronda' ? BASE * one : 0), mine: [number, number, number, number] = [left - 4, top - 2, left + w + 4, top + h + 2];
+      const show = (on || l.m.id === goal || k >= LOUD[l.m.kind]) && x > -0.05 && x < 1.05 && y > -0.05 && y < 1.02 && !boxes.some((b) => mine[0] < b[2] && mine[2] > b[0] && mine[1] < b[3] && mine[3] > b[1]);
+      const seen = show ? '1' : '0', at = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+      if (l.e.style.opacity !== seen) l.e.style.opacity = seen;
       if (!show) continue;
       boxes.push(mine);
-      l.e.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+      if (l.e.style.transform !== at) l.e.style.transform = at;
     }
-    [...this.flags.children].forEach((e, i) => { const p = this.posts[i]; if (!p) return; const [x, y] = this.stage.screen(p); (e as HTMLElement).style.transform = `translate(${Math.round(x * innerWidth)}px, ${Math.round(y * innerHeight)}px) translate(-50%, -100%)`; });
+    [...this.flags.children].forEach((e, i) => { const p = this.posts[i]; if (!p) return; const [x, y] = this.stage.screen(p); (e as HTMLElement).style.transform = `translate(${Math.round(x * W)}px, ${Math.round(y * H)}px) translate(-50%, -100%)`; });
   }
-  private rank(m: Mark): number { return m === this.chosen ? -2 : m.id === this.host.journey.goal ? -1 : LOUD[m.kind] * 10 + (m.kind === 'torre' || m.kind === 'vila' ? 0 : 1); }
 
   /** A névoa: um ponto por célula, ampliado pela placa. A borda dela é soprada, e não cortada nos quadrados do que se viu. */
+  /** Onde a névoa foi pintada pela última vez, e quando: ela é lenta, e com a câmera parada bastam oito vezes por segundo. */
+  private misted = { key: '', at: -1 };
   private fog(time: number): void {
+    const { x, z, k } = this.eye, key = `${x.toFixed(3)} ${z.toFixed(3)} ${k.toFixed(4)} ${this.middle.toFixed(4)} ${this.width}x${this.height} ${this.host.journey.seen.length}`;
+    if (key === this.misted.key && Math.abs(time - this.misted.at) < 0.125) return;
+    this.misted = { key, at: time };
     const { mist, land } = this, { width, height } = mist, ctx = mist.getContext('2d')!, image = ctx.createImageData(width, height), { data } = image, seen = new Set<number>();
     for (const s of this.host.journey.seen) { if (!s.startsWith(`${land!.id}:`)) continue; const [i, j] = s.slice(land!.id.length + 1).split(',').map(Number) as [number, number]; seen.add((i + 500) * 1000 + j + 500); }
     // Em volta de um lugar de caça a névoa abre: a peça dele é para ser vista de longe.

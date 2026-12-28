@@ -86,8 +86,15 @@ export class ShadowMap {
 
   get texture() { return this.target.depthTexture; }
 
-  /** `casters` já vêm separados, cada cena com o material de profundidade do feitio dela em `overrideMaterial`. */
-  render(renderer: WebGLRenderer, casters: readonly Scene[], light: Vector3, view: ShadowView): void {
+  /** De onde a última foi tirada, e quantos quadros já serviu. */
+  private readonly last = new Matrix4();
+  private age = Infinity;
+
+  /**
+   * `casters` já vêm separados, cada cena com o material de profundidade do feitio dela em `overrideMaterial`. Com `keep`, a sombra vale por até tantos quadros
+   * enquanto a câmera e o sol não mudarem.
+   */
+  render(renderer: WebGLRenderer, casters: readonly Scene[], light: Vector3, view: ShadowView, keep = 0): void {
     const f = fitShadow(light, view, this.target.width), c = this.camera;
     c.left = -f.halfX; c.right = f.halfX; c.bottom = -f.halfY; c.top = f.halfY;
     c.near = 0; c.far = REACH + 2 * f.halfZ;
@@ -98,6 +105,9 @@ export class ShadowMap {
     this.offset = (4 * Math.max(f.halfX, f.halfY)) / this.target.width;
     this.matrix.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
       .multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
+    if (keep && ++this.age < keep && this.matrix.equals(this.last)) return;
+    this.age = 0;
+    this.last.copy(this.matrix);
 
     renderer.setRenderTarget(this.target);
     renderer.clear(true, true, false);

@@ -29,6 +29,22 @@ const bare = (g: BufferGeometry) => { const n = g.index ? g.toNonIndexed() : g; 
 const wild = (x: number, y = 0, k = 0) => { const s = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
+/** Junta tudo o que há dentro de `g` numa malha por material, menos o que está em `apart`, que é juntado à parte, em cada um. */
+function fuse(g: Object3D, apart: readonly Object3D[] = []): void {
+  const by = new Map<string, BufferGeometry[]>(), old: Mesh[] = [], back = new Matrix4();
+  g.updateMatrixWorld(true);
+  back.copy(g.matrixWorld).invert();
+  const walk = (o: Object3D): void => {
+    if (apart.includes(o) || !o.visible) return;
+    if ((o as Mesh).isMesh) { const m = o as Mesh, name = (m.material as MeshBasicMaterial).name, own = bare(m.geometry.clone()).applyMatrix4(new Matrix4().multiplyMatrices(back, m.matrixWorld)); old.push(m); const l = by.get(name); if (l) l.push(own); else by.set(name, [own]); }
+    for (const c of o.children) walk(c);
+  };
+  walk(g);
+  for (const m of old) { if (m.children.length) { const stay = new Group(); stay.position.copy(m.position); stay.quaternion.copy(m.quaternion); stay.scale.copy(m.scale); stay.add(...m.children); m.parent?.add(stay); } m.removeFromParent(); }
+  for (const [name, all] of by) g.add(new Mesh(mergeGeometries(all), plain(name)));
+  for (const o of apart) fuse(o);
+}
+
 /** Um sólido feito de triângulos soltos, com a normal de cada face. */
 class Soup {
   readonly at: number[] = [];
@@ -107,7 +123,7 @@ export function diorama(land: Land): Diorama {
   // -------------------------------------------------------------------------------------------------------- os lugares
   const spot = (x: number, z: number, up = 0) => { const p = land.from(x, z); return new Vector3((x - origin.x) * TINY, rise(p.u, p.v) + up, (z - origin.z) * TINY); };
   /** De frente para quem olha: a mesma direção em que as construções do jogo são postas. */
-  const FRONT = Math.PI / 4, turning: ((time: number) => void)[] = [], fires: { id: string; burn(time: number, lit: number): void }[] = [];
+  const FRONT = Math.PI / 4, turning: ((time: number) => void)[] = [], /** O que gira ou balança em cada lugar, e por isso continua solto. */ moving = new Map<string, readonly Object3D[]>(), fires: { id: string; burn(time: number, lit: number): void }[] = [];
   const stand = (mark: Pick<Mark, 'id' | 'x' | 'z'>, size: number, ...parts: Object3D[]): Group => {
     const g = new Group();
     g.position.copy(spot(mark.x, mark.z));
@@ -120,7 +136,7 @@ export function diorama(land: Land): Diorama {
   };
   const move = <T extends Object3D>(o: T, x: number, z: number, turn = 0, size = 1, y = 0): T => { o.position.set(x, y, z); o.rotation.y = turn; o.scale.multiplyScalar(size); return o; };
   const build: Partial<Record<Mark['kind'], (k: Mark) => void>> = {
-    moinho(k) { const w = windmill(); stand(k, 0.2, w.object); if (k.id === 'moinho') turning.push((t) => w.turn(t * 0.35)); else w.turn(0.95); },
+    moinho(k) { const w = windmill(); stand(k, 0.2, w.object); if (k.id === 'moinho') { moving.set(k.id, w.moving); turning.push((t) => w.turn(t * 0.35)); } else w.turn(0.95); },
     vila(k) {
       // A cidade é a torre do relógio, o mercado de vidro e a fila de casas: miúda, porque é muita coisa.
       if (k.id === 'cidade') {
@@ -151,10 +167,19 @@ export function diorama(land: Land): Diorama {
         // O pomar está no céu: a corda sobe, e lá em cima há uma ilha com uma árvore.
         const isle = new Group().add(move(rocks(5, 1.5, 3), 0, 0, 0, 1, 7.7), new Mesh(mergeGeometries([[0, 9.7, 0, 1.25], [0.9, 9.3, 0.3, 0.8], [-0.8, 9.35, -0.2, 0.85]].map(([x, y, z, r]) => put(blob[0]!, x!, y!, z!, r!))), plain('folha-rubra')));
         stand(k, 0.19, skyRope(), isle);
+        moving.set(k.id, [isle]);
         turning.push((t) => { isle.position.y = 0.18 * Math.sin(t * 0.7); });
       }
     },
-    pouso(k) { const c = camp(3); c.light.intensity = 0; c.object.remove(c.light); c.object.traverse((o) => { if ('isLight' in o) o.visible = false; }); stand(k, 0.34, c.object); fires.push({ id: k.id, burn: (t, lit) => { c.burn(t, lit); c.light.visible = false; } }); },
+    pouso(k) {
+      const c = camp(3);
+      c.burn(k.x, 1);
+      c.light.removeFromParent();
+      const fire = c.flames, g = stand(k, 0.34, c.object);
+      fuse(fire);
+      fuse(g, [fire]);
+      fires.push({ id: k.id, burn: (t, lit) => { fire.visible = lit > 0; fire.scale.set(1, 1 + 0.16 * Math.sin(t * 9 + k.x) * Math.sin(t * 5.3 + k.z), 1); fire.rotation.y = 0.5 * Math.sin(t * 1.7 + k.x); } });
+    },
     // Uma base redonda, como a de uma peça de tabuleiro: quem monta o mapa põe em cima dela o bicho dali.
     ronda(k) { stand(k, 0.2, new Mesh(bare(new CylinderGeometry(PIECE.wide, PIECE.wide + 0.22, PIECE.high, 28)).translate(0, PIECE.high / 2, 0), plain('muro-claro')), new Mesh(bare(new CylinderGeometry(PIECE.wide - 0.3, PIECE.wide - 0.3, 0.06, 28)).translate(0, PIECE.high + 0.02, 0), plain('terra'))); },
     arvore(k) { stand(k, 0.2, bareTree()); },
@@ -166,8 +191,13 @@ export function diorama(land: Land): Diorama {
     },
   };
   for (const k of land.marks) build[k.kind]?.(k);
+  // O que não se mexe em cada lugar vira uma malha por material: solta, a maquete tinha mais de mil peças, e cada uma é um pedido à placa por passada.
+  for (const [id, g] of marks) { const kind = land.marks.find((k) => k.id === id)!.kind; if (kind !== 'pouso') fuse(g, moving.get(id)); }
   // As pontes, um pouco maiores do que a conta manda: são elas que dizem por onde se passa.
-  for (const k of land.bridges) { const o = k.gap ? brokenBridge(k.length, k.width * 1.5, k.gap) : bridge(k.length, k.width * 1.5); o.position.copy(spot(k.x, k.z, 0.05)); o.rotation.y = Math.atan2(-k.dz, k.dx); o.scale.setScalar(TINY * 1.35); object.add(o); }
+  const spans = new Group();
+  for (const k of land.bridges) { const o = k.gap ? brokenBridge(k.length, k.width * 1.5, k.gap) : bridge(k.length, k.width * 1.5); o.position.copy(spot(k.x, k.z, 0.05)); o.rotation.y = Math.atan2(-k.dz, k.dx); o.scale.setScalar(TINY * 1.35); spans.add(o); }
+  fuse(spans);
+  object.add(spans);
 
   return {
     object, marks, spot,

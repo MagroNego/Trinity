@@ -1,5 +1,5 @@
 /** O que há pelo campo: moinho de vento, ponte caída, boca de mina, placa de estrada, trigal e a árvore que perdeu as folhas. */
-import { BoxGeometry, type BufferGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, TubeGeometry, CatmullRomCurve3, Vector3 } from 'three';
+import { type Object3D, BoxGeometry, type BufferGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, TubeGeometry, CatmullRomCurve3, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { AsciiMaterialDef } from 'glifo3d';
 import { Kit } from './kit';
@@ -21,7 +21,7 @@ const wild = (n: number) => { const s = Math.sin(n * 91.7 + 13.1) * 43758.5453; 
 const add = (g: Group, material: string, ...parts: BufferGeometry[]) => { const m = new Mesh(parts.length > 1 ? mergeGeometries(parts) : parts[0]!, plain(material)); g.add(m); return m; };
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 
-export interface Windmill { object: Group; /** Vira as pás, em radianos. */ turn(angle: number): void }
+export interface Windmill { object: Group; /** Vira as pás, em radianos. */ turn(angle: number): void; /** As pás: o que gira. */ readonly moving: readonly Object3D[] }
 /** Torre de pedra e madeira, chapéu de telha e quatro pás de treliça com pano. De frente para +z; a origem é o meio da torre, no chão. */
 export function windmill(): Windmill {
   const object = new Group(), k = new Kit(), drum = (y0: number, y1: number, r0: number, r1: number, sides = 12) => bare(new CylinderGeometry(r1, r0, y1 - y0, sides).rotateY(Math.PI / sides).translate(0, (y0 + y1) / 2, 0));
@@ -51,7 +51,7 @@ export function windmill(): Windmill {
   object.add(sails);
   const turn = (a: number) => { sails.rotation.z = a; };
   turn(0.42);
-  return { object, turn };
+  return { object, turn, moving: [sails] };
 }
 
 /** Ponte que perdeu o meio: as duas pontas, com tábuas quebradas de comprimentos diferentes. No mesmo jeito da inteira. */

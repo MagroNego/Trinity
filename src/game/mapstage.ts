@@ -24,7 +24,8 @@ const AIR: Air = {
 export interface Figure { readonly root: Object3D; idle(dt: number): void }
 
 export class MapStage {
-  private readonly pieces: Figure[] = [];
+  private readonly pieces: (Figure & { readonly id: string; wait: number })[] = [];
+  private beat = 0;
   private clock = 0;
   private model: Diorama | null = null;
   private readonly at = new Vector3();
@@ -53,7 +54,7 @@ export class MapStage {
       base.add(f.root);
       // Um pouco acesa: a peça tem de saltar da mesa.
       this.engine.look(f.root, { color: '#fff0d8', flash: 0.16 });
-      this.pieces.push(f);
+      this.pieces.push({ root: f.root, idle: (dt) => f.idle(dt), id, wait: 0 });
     }
     return d;
   }
@@ -63,12 +64,13 @@ export class MapStage {
     for (const [id, g] of d.marks) g.visible = known(id);
     d.object.visible = true;
     this.worlds.lend(AIR);
+    this.engine.stillShadows = 12;
     // Na maquete tudo é miúdo: a menor letra que há. Ao fechar, o ar do lugar devolve a do jogo.
     if (sharp && this.engine.layers.scenery.options.cellWidth > FINEST.width) this.engine.setCell(FINEST);
     // Nada aqui está longe do herói nem corre: sem foco raso e sem rastro.
     Object.assign(this.engine.optics, { blur: 0, motion: 0, mix: 0 });
   }
-  hide(): void { this.light(null); if (this.model) this.model.object.visible = false; this.worlds.lend(null); }
+  hide(): void { this.engine.stillShadows = 0; this.light(null); if (this.model) this.model.object.visible = false; this.worlds.lend(null); }
   private lit: string | null = null;
   /** Acende um lugar, e apaga o que estava aceso. `beat` vai de 0 a 1. */
   light(id: string | null, beat = 0): void {
@@ -81,7 +83,9 @@ export class MapStage {
     this.model?.update(time, lit);
     const dt = Math.min(0.05, Math.max(0, time - this.clock));
     this.clock = time;
-    for (const p of this.pieces) p.idle(dt);
+    // Peças do tamanho de um dedo: cada uma respira um quadro a cada quatro, com o tempo dos quatro. A escolhida, sempre.
+    this.beat++;
+    this.pieces.forEach((p, i) => { p.wait += dt; if (p.id !== this.lit && (this.beat + i) % 4) return; p.idle(p.wait); p.wait = 0; });
   }
 
   /** Aponta a câmera para um ponto da terra, a `scale` pixels por unidade; `x` e `y` dizem em que fração da tela ele fica. */

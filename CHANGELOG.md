@@ -9,6 +9,8 @@ Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/
 - **Conversas:** as respostas ficam embaixo da fala, longe da beira da tela, e nunca passam de quatro. Pergunta que depende de outra só aparece depois dela, e seis conversas de Montferraz foram reescritas por isso.
 - **Sinais de missão:** a lanterna é a campanha, a carta com lacre é o pedido de alguém. Aparecem em cima de quem tem algo para ele, no canto da tela e no diário. Com um visto verde, é hora de entregar; cinza, falta nível, e de perto diz qual.
 - **Pedidos com nível:** trinta e uma das missões paralelas só aparecem para quem já chegou perto do nível do lugar para onde mandam. A campanha nunca espera por nível, e nenhuma área se tranca.
+- **O mapa voltou a ser leve.** Arrumar os nomes dos lugares gastava uns quinze milésimos de segundo por quadro; agora, menos de um. A maquete passou de quase mil e quinhentos pedidos de desenho para uns trezentos e cinquenta com o mapa parado, e a imagem é a mesma.
+- **Pausa:** com todas as linhas, "Sair" ficava em cima da explicação. Agora cabe tudo, com folga, e um teste confere em quatro tamanhos de janela.
 - **Relevo refeito onde estava estranho:** os morros de pedra são rochedos amontoados, e não mais blocos que pareciam ruína; a ladeira clareia do lado do sol e escurece do outro; e sumiram as manchas de pedra lisa nas encostas.
 
 ## 0.14.0
