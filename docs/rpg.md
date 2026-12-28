@@ -88,23 +88,23 @@ os números de cada bicho em `src/game/foes.ts`.
 
 | Lugar | Nível | Quem | Volta em | Só se acha ali |
 |---|---|---|---|---|
-| Clareira Insone | 1 a 4 | Guerreiros, lanceiros, um bruto | 25 s | Retalhos, pontas, placas |
-| Covil da Encosta | 3 a 6 | Só lobos, em matilhas de quatro e cinco | 28 s | |
-| Pasto das Galhadas | 4 a 7 | Cervos de brasa, e lobos atrás deles | 28 s | Pontas de galhada, brasa mansa |
-| Barranca do Musgo | 7 a 10 | Ursos de musgo; um grupo com lobos | 40 s | Couro de urso |
-| Eira dos Caídos | 8 a 12 | Guerreiros, lanceiros e brutos, em fila | 34 s | O melhor lugar para moeda, até a Vigília |
-| Várzea Afogada | 10 a 14 | Lobos, cervos e um urso, molhados | 36 s | Gota parada |
-| Mata do Coro | 14 a 18 | Druidas e as árvores que eles não deixam dormir | 40 s | Casca que anda, semente cantada |
-| Eclusas, embaixo da Cisterna Afogada | 14 a 18 | Atlantes, com mareantes em cada grupo | 45 s | Escama de atlante |
-| Campo Branco | 16 a 20 | Lobos e cervos brancos, quatro grupos | 36 s | |
-| Veio Fundo, dentro da Mina das Raízes | 18 a 22 | Lobos e ursos que beberam da água do veio | 45 s | Lasca de adamantita, rara |
-| Toca do Urso Branco | 20 a 24 | Ursos brancos, com lobos e cervos | 44 s | Geada |
-| Vigília | 24 a 28 | Os que juraram vigiar: brutos e lanceiros em ordem, e druidas atrás | 42 s | |
-| Coração da Mata | 26 a 30 | As árvores que andam em duas pernas: andarilhos e anciões | 40 s | O lugar que mais rende centelhas no jogo |
-| Nascente, no fundo da Cisterna | 17 a 20 | O leviatã | 10 min | Oito escamas de atlante |
-| Terraços, acima do mirante do Pomar | 21 a 25 | Gigantes, com caídos no primeiro e no último | 60 s | Medula de gigante |
-| Copa, no alto do Pomar | 23 a 27 | O Pomareiro | 10 min | Seis medulas de gigante |
-| Ninho, no fim do veio | 20 a 24 | O Dragão de Adamantita | 10 min | Três lascas de adamantita |
+| Clareira Insone | 1 a 4 | Guerreiros, lanceiros, um bruto | 12 s | Retalhos, pontas, placas |
+| Covil da Encosta | 3 a 6 | Só lobos, em matilhas de seis | 12 s | |
+| Pasto das Galhadas | 4 a 7 | Cervos de brasa, e lobos atrás deles | 13 s | Pontas de galhada, brasa mansa |
+| Barranca do Musgo | 7 a 10 | Ursos de musgo, com lobos em volta | 18 s | Couro de urso |
+| Eira dos Caídos | 8 a 12 | Guerreiros, lanceiros e brutos, em fila | 15 s | O melhor lugar para moeda, até a Vigília |
+| Várzea Afogada | 10 a 14 | Lobos, cervos e um urso, molhados | 16 s | Gota parada |
+| Mata do Coro | 14 a 18 | Druidas e as árvores que eles não deixam dormir | 20 s | Casca que anda, semente cantada |
+| Eclusas, embaixo da Cisterna Afogada | 14 a 18 | Atlantes, com mareantes em cada grupo | 20 s | Escama de atlante |
+| Campo Branco | 16 a 20 | Lobos e cervos brancos, quatro grupos | 16 s | |
+| Veio Fundo, dentro da Mina das Raízes | 18 a 22 | Lobos e ursos que beberam da água do veio | 20 s | Lasca de adamantita, rara |
+| Toca do Urso Branco | 20 a 24 | Ursos brancos, com lobos e cervos | 20 s | Geada |
+| Vigília | 24 a 28 | Os que juraram vigiar: brutos e lanceiros em ordem, e druidas atrás | 18 s | |
+| Coração da Mata | 26 a 30 | As árvores que andam em duas pernas: andarilhos e anciões | 22 s | O lugar que mais rende centelhas no jogo |
+| Nascente, no fundo da Cisterna | 17 a 20 | O leviatã | 5 min | Oito escamas de atlante |
+| Terraços, acima do mirante do Pomar | 21 a 25 | Gigantes, com caídos no primeiro e no último | 28 s | Medula de gigante |
+| Copa, no alto do Pomar | 23 a 27 | O Pomareiro | 5 min | Seis medulas de gigante |
+| Ninho, no fim do veio | 20 a 24 | O Dragão de Adamantita | 5 min | Três lascas de adamantita |
 
 - **O cervo** pasta, e só briga se esbarram nele. Cava o chão, baixa a galhada e corre em linha reta: quem sai de lado o faz bater de cabeça no que houver atrás, e
   ele fica tonto. A brasa queima aos poucos; pisar na água a apaga.

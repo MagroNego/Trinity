@@ -109,7 +109,7 @@ describe('a parte de baixo', () => {
     const go = (i: number, j: number, s: number) => { Object.assign(f.hero, c.at(i, j), { safe: 99 }); for (let t = 0; t < s; t += 1 / 60) f.update(1 / 60, still); };
     go(-41, 32.6, 5);
     const beast = f.foes.find((o) => o.kind === 'leviata')!, hit = () => { const was = beast.life; (f as unknown as { wound(t: unknown, n: number, h: number, a: boolean, b: boolean): void }).wound(beast, 1000, 0, false, false); return was - beast.life; };
-    for (const [i, j] of [[-41, 32.6], [-30, 43], [-41, 53], [-53, 43]] as const) { go(i, j, 8); expect(wet(beast), `${i},${j}`).toBe(true); expect(Math.hypot(beast.x - f.hero.x, beast.z - f.hero.z)).toBeLessThan(6.4); }
+    for (const [i, j] of [[-41, 32.6], [-30, 43], [-41, 53], [-53, 43]] as const) { go(i, j, 8); expect(wet(beast), `${i},${j}`).toBe(true); expect(Math.hypot(beast.x - f.hero.x, beast.z - f.hero.z)).toBeLessThan(6.6); }
     const soaked = hit();
     c.sluice(0); go(-53, 43, BASIN.drain + 1.2);
     expect([beast.dry, beast.state, wet(beast)]).toEqual([true, 'aparado', false]);

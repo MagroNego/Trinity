@@ -205,70 +205,70 @@ export const BOSQUE: LandDef = {
   cliffs: [[[-1.6, -400], [-1, -15.6], [1.2, -14.4], [3.6, -13.4], [8.4, -11.4], [11.4, -9.6], [16, -7.4], [17, -6], [23.6, -6], [47.4, 8.6], [48.4, -400]]],
   posts: [[VILLAGE.at[0], VILLAGE.at[1], 1.3], [5.6, -0.9, 0.75], [30.2, 109.4, 0.75], [94.8, 63.4, 0.3], [103.4, 63.2, 0.3], ...HAVEN_POSTS.map(([u, v, r]) => [REFUGE.at[0] + u, REFUGE.at[1] + v, r] as const), ...GRAVES.map(([u, v]) => [u, v, 0.34] as const), ...LEAVINGS.map(([, u, v, , r]) => [u, v, r] as const)],
   // Os caídos daqui levantam de novo. Aguentam uma rotação inteira e batem menos que os da estrada: é lugar de treinar. Um grupo leve, um de lanças e um com quem não sobe na Preamar e pune a Caça às Bruxas.
-  rounds: [{ id: 'clareira', level: [1, 4], every: 25, life: 1.9, harm: 0.6, gain: 0.4, packs: [
-    { at: [13.6, 15.6], foes: [['guerreiro', 0, 0], ['guerreiro', -1.5, 0.9], ['guerreiro', 1.5, 0.7], ['guerreiro', 0.2, 1.9], ['guerreiro', -0.6, -1.6]] },
+  rounds: [{ id: 'clareira', level: [1, 4], every: 12, life: 1.9, harm: 0.6, gain: 0.34, packs: [
+    { at: [13.6, 15.6], foes: [['guerreiro', 0, 0], ['guerreiro', -1.5, 0.9], ['guerreiro', 1.5, 0.7], ['guerreiro', 0.2, 1.9], ['guerreiro', -0.6, -1.6], ['guerreiro', 1.9, -1.4]] },
     { at: [26, 18.6], foes: [['guerreiro', 0, 0], ['lanceiro', 1.6, 0.9], ['guerreiro', -1.5, 0.7], ['lanceiro', 0.3, 2], ['guerreiro', 0.8, -1.6]] },
-    { at: [17.6, 29], foes: [['bruto', 0, 0], ['guerreiro', -1.8, 0.8], ['guerreiro', 1.8, 0.8], ['lanceiro', 0, 2.2]] },
+    { at: [17.6, 29], foes: [['bruto', 0, 0], ['guerreiro', -1.8, 0.8], ['guerreiro', 1.8, 0.8], ['lanceiro', 0, 2.2], ['guerreiro', -1.2, -1.8], ['guerreiro', 1.4, -1.8]] },
   ] },
   // Só lobos, e nunca poucos: quem fica no meio apanha dos dois lados. Do lado do Refúgio, para quem ainda volta muito a ele.
-  { id: 'covil', level: [3, 6], every: 28, life: 2.1, harm: 1, gain: 0.95, packs: [
-    { at: [-187, 76], foes: [['lobo', 0, 0], ['lobo', -2.2, 0.9], ['lobo', 2.1, 1.1], ['lobo', 0.3, 2.6]] },
-    { at: [-172, 95], foes: [['lobo', 0, 0], ['lobo', -2.3, -0.8], ['lobo', 2.2, -1], ['lobo', -1.2, 2.2], ['lobo', 1.6, 2]] },
-    { at: [-164, 78], foes: [['lobo', 0, 0], ['lobo', -2, 1.2], ['lobo', 2.2, 0.8], ['lobo', 0, -2.4], ['lobo', -2.6, -1.4]] },
+  { id: 'covil', level: [3, 6], every: 12, life: 2.1, harm: 0.72, gain: 0.85, packs: [
+    { at: [-187, 76], foes: [['lobo', 0, 0], ['lobo', -2.2, 0.9], ['lobo', 2.1, 1.1], ['lobo', 0.3, 2.6], ['lobo', -1.4, -2.2], ['lobo', 1.6, -2]] },
+    { at: [-172, 95], foes: [['lobo', 0, 0], ['lobo', -2.3, -0.8], ['lobo', 2.2, -1], ['lobo', -1.2, 2.2], ['lobo', 1.6, 2], ['lobo', 0, -2.8]] },
+    { at: [-164, 78], foes: [['lobo', 0, 0], ['lobo', -2, 1.2], ['lobo', 2.2, 0.8], ['lobo', 0, -2.4], ['lobo', -2.6, -1.4], ['lobo', 0.4, 2.8]] },
   ] },
   // Campo aberto, com espaço para o cervo correr e para sair da frente dele. O segundo grupo tem lobos atrás dos cervos.
-  { id: 'pasto', level: [4, 7], every: 28, life: 1.75, harm: 0.68, gain: 1, packs: [
-    { at: [-17, 118], foes: [['cervo', 0, 0], ['cervo', -2.2, 1.2], ['cervo', 2, 1.4]] },
-    { at: [-12.4, 131.4], foes: [['cervo', 0, 0], ['cervo', 2.3, 0.8], ['lobo', -2.6, 1.6], ['lobo', -1.6, -2.2], ['lobo', 1.6, 2.8]] },
-    { at: [-29, 129.6], foes: [['cervo', 0, 0], ['cervo', -2.2, -1], ['cervo', 2.1, -1.2]] },
+  { id: 'pasto', level: [4, 7], every: 13, life: 1.75, harm: 0.42, gain: 0.85, packs: [
+    { at: [-17, 118], foes: [['cervo', 0, 0], ['cervo', -2.2, 1.2], ['cervo', 2, 1.4], ['cervo', -0.4, 2.9]] },
+    { at: [-12.4, 131.4], foes: [['cervo', 0, 0], ['cervo', 2.3, 0.8], ['lobo', -2.6, 1.6], ['lobo', -1.6, -2.2], ['lobo', 1.6, 2.8], ['cervo', 0.8, -2.8]] },
+    { at: [-29, 129.6], foes: [['cervo', 0, 0], ['cervo', -2.2, -1], ['cervo', 2.1, -1.2], ['cervo', 0.2, 2.6], ['lobo', -2.6, 2]] },
   ] },
   // Um urso, dois, e um com o que a matilha espera sobrar.
-  { id: 'barranca', level: [7, 10], every: 40, life: 1.7, harm: 1.05, gain: 1.25, packs: [
-    { at: [68, 50], foes: [['urso', 0, 0]] },
-    { at: [84, 33], foes: [['urso', -1.5, 0], ['urso', 1.7, 0.8]] },
-    { at: [65, 29], foes: [['urso', 0, 0], ['lobo', -2.8, 1.2], ['lobo', 2.8, 1.4], ['lobo', 0.2, 3]] },
+  { id: 'barranca', level: [7, 10], every: 18, life: 1.7, harm: 0.78, gain: 1.25, packs: [
+    { at: [68, 50], foes: [['urso', 0, 0], ['lobo', -2.7, 1.2], ['lobo', 2.7, 1], ['lobo', 0, -2.9]] },
+    { at: [84, 33], foes: [['urso', -1.5, 0], ['urso', 1.7, 0.8], ['lobo', 0, 3.1], ['lobo', -0.2, -2.8]] },
+    { at: [65, 29], foes: [['urso', 0, 0], ['lobo', -2.8, 1.2], ['lobo', 2.8, 1.4], ['lobo', 0.2, 3], ['lobo', -1.8, -2.5], ['lobo', 2, -2.4]] },
   ] },
   // Os que ceifavam continuam em fila. É gente: moeda, retalho, lança e escudo.
-  { id: 'eira', level: [8, 12], every: 34, life: 2.6, harm: 1.75, gain: 1.35, packs: [
-    { at: [87, 93], foes: [['guerreiro', 0, 0], ['guerreiro', -1.8, 0.8], ['guerreiro', 1.8, 0.8], ['lanceiro', -0.8, 2.4], ['lanceiro', 1, 2.4], ['guerreiro', 0, -1.9]] },
-    { at: [104, 104], foes: [['bruto', 0, 0], ['lanceiro', -2.1, 1], ['lanceiro', 2.1, 1], ['guerreiro', 0, 2.3], ['guerreiro', 0.4, -2.2]] },
-    { at: [79, 109], foes: [['bruto', -1.4, 0], ['bruto', 1.6, 0.6], ['guerreiro', 0, 2.3], ['lanceiro', -2.8, 1.8], ['guerreiro', 3, -1]] },
+  { id: 'eira', level: [8, 12], every: 15, life: 2.6, harm: 1.75, gain: 1.12, packs: [
+    { at: [87, 93], foes: [['guerreiro', 0, 0], ['guerreiro', -1.8, 0.8], ['guerreiro', 1.8, 0.8], ['lanceiro', -0.8, 2.4], ['lanceiro', 1, 2.4], ['guerreiro', 0, -1.9], ['guerreiro', -2.2, -1.6]] },
+    { at: [104, 104], foes: [['bruto', 0, 0], ['lanceiro', -2.1, 1], ['lanceiro', 2.1, 1], ['guerreiro', 0, 2.3], ['guerreiro', 0.4, -2.2], ['guerreiro', -1.7, -1.7]] },
+    { at: [79, 109], foes: [['bruto', -1.4, 0], ['bruto', 1.6, 0.6], ['guerreiro', 0, 2.3], ['lanceiro', -2.8, 1.8], ['guerreiro', 3, -1], ['guerreiro', 0.2, -2.4]] },
   ] },
   // Os três bichos juntos, molhados até o osso: cada golpe deles leva lua.
-  { id: 'varzea', level: [10, 14], every: 36, life: 2.5, harm: 1.45, gain: 1.6, packs: [
-    { at: [56, 292], foes: [['encharcado', 0, 0], ['encharcado', -2.4, 1], ['encharcado', 2.4, 0.8], ['encharcado', -0.8, 2.8], ['encharcado', 1.2, -2.4]] },
-    { at: [52, 308], foes: [['cervo-chuva', 0, 0], ['cervo-chuva', -2.3, 1], ['cervo-chuva', 2.2, 1.2], ['encharcado', 0, -2.8], ['encharcado', 0.4, 3]] },
-    { at: [72.6, 300], foes: [['urso-chuva', 0, 0], ['cervo-chuva', -2.6, 1.6], ['cervo-chuva', 2.6, 1.2]] },
+  { id: 'varzea', level: [10, 14], every: 16, life: 2.5, harm: 1.45, gain: 1.28, packs: [
+    { at: [56, 292], foes: [['encharcado', 0, 0], ['encharcado', -2.4, 1], ['encharcado', 2.4, 0.8], ['encharcado', -0.8, 2.8], ['encharcado', 1.2, -2.4], ['encharcado', -1.6, -2.2]] },
+    { at: [52, 308], foes: [['cervo-chuva', 0, 0], ['cervo-chuva', -2.3, 1], ['cervo-chuva', 2.2, 1.2], ['encharcado', 0, -2.8], ['encharcado', 0.4, 3], ['encharcado', -2.6, -1.6]] },
+    { at: [72.6, 300], foes: [['urso-chuva', 0, 0], ['cervo-chuva', -2.6, 1.6], ['cervo-chuva', 2.6, 1.2], ['encharcado', -1.4, -2.6], ['encharcado', 1.6, -2.5]] },
   ] },
   // O coro canta em roda, em volta da árvore que já dorme. As outras estão de pé, e enquanto ele cantar não caem.
-  { id: 'coro', level: [14, 18], every: 40, life: 1.5, harm: 1.4, gain: 1, packs: [
-    { at: [-117, 177], foes: [['druida', 0, 1.6], ['arvore', -2.1, -0.8], ['arvore', 2.1, -0.8]] },
-    { at: [-121, 207], foes: [['druida', 0, 1.8], ['arvore', 0, -1.2], ['cervo', -2.5, 0.2], ['cervo', 2.5, 0.2]] },
+  { id: 'coro', level: [14, 18], every: 20, life: 1.5, harm: 1.05, gain: 1.0, packs: [
+    { at: [-117, 177], foes: [['druida', 0, 1.6], ['arvore', -2.1, -0.8], ['arvore', 2.1, -0.8], ['cervo', -2.7, 1.8], ['cervo', 2.7, 1.8]] },
+    { at: [-121, 207], foes: [['druida', 0, 1.8], ['arvore', 0, -1.2], ['cervo', -2.5, 0.2], ['cervo', 2.5, 0.2], ['arvore', 0.2, -3.1]] },
     { at: [-101, 217], foes: [['druida', -1.4, 1.9], ['druida', 1.4, 1.9], ['arvore', -2.6, -0.8], ['arvore', 0, -1.9], ['arvore', 2.6, -0.8]] },
   ] },
   // Neve aberta, sem onde se esconder: os lobos brancos cercam, e os cervos vêm de longe.
-  { id: 'branco', level: [16, 20], every: 36, life: 2.9, harm: 2.1, gain: 1.55, packs: [
-    { at: [32, 389], foes: [['glacial', 0, 0], ['glacial', -2.3, 0.9], ['glacial', 2.3, 0.8], ['glacial', 0.2, 2.7], ['glacial', -1, -2.3]] },
-    { at: [18, 385], foes: [['cervo-neve', 0, 0], ['cervo-neve', -2.4, 1], ['cervo-neve', 2.4, 1.2], ['glacial', 0.2, 2.9]] },
+  { id: 'branco', level: [16, 20], every: 16, life: 2.9, harm: 2.1, gain: 1.55, packs: [
+    { at: [32, 389], foes: [['glacial', 0, 0], ['glacial', -2.3, 0.9], ['glacial', 2.3, 0.8], ['glacial', 0.2, 2.7], ['glacial', -1, -2.3], ['glacial', 1.8, -2.2]] },
+    { at: [18, 385], foes: [['cervo-neve', 0, 0], ['cervo-neve', -2.4, 1], ['cervo-neve', 2.4, 1.2], ['glacial', 0.2, 2.9], ['glacial', -1.6, -2.4], ['glacial', 1.7, -2.3]] },
     { at: [16, 404], foes: [['cervo-neve', -1.4, 0], ['cervo-neve', 1.6, 0.4], ['glacial', -2.8, -1.8], ['glacial', 2.8, -1.8], ['glacial', 0, 2.8]] },
-    { at: [32, 406], foes: [['glacial', 0, 0], ['glacial', -2.2, 1], ['glacial', 2.2, 1], ['cervo-neve', 0, -2.6], ['glacial', 0, 2.8]] },
+    { at: [32, 406], foes: [['glacial', 0, 0], ['glacial', -2.2, 1], ['glacial', 2.2, 1], ['cervo-neve', 0, -2.6], ['glacial', 0, 2.8], ['cervo-neve', -2.5, -1.8]] },
   ] },
   // O urso branco não congela, e quem dorme perto dele também não: por isso nunca está só.
-  { id: 'toca', level: [20, 24], every: 44, life: 2.6, harm: 1.8, gain: 2.1, packs: [
-    { at: [-30, 389], foes: [['urso-neve', 0, 0], ['glacial', -2.8, 1.2], ['glacial', 2.8, 1.2]] },
-    { at: [-42, 401], foes: [['urso-neve', -1.6, 0], ['urso-neve', 1.7, 0.7]] },
-    { at: [-24, 409], foes: [['urso-neve', 0, 0], ['cervo-neve', -2.7, 1.4], ['cervo-neve', 2.7, 1.2], ['glacial', 0, 3]] },
+  { id: 'toca', level: [20, 24], every: 20, life: 2.6, harm: 1.8, gain: 1.7, packs: [
+    { at: [-30, 389], foes: [['urso-neve', 0, 0], ['glacial', -2.8, 1.2], ['glacial', 2.8, 1.2], ['glacial', 0, 3.1], ['glacial', 0.2, -2.9]] },
+    { at: [-42, 401], foes: [['urso-neve', -1.6, 0], ['urso-neve', 1.7, 0.7], ['glacial', 0, 3.2], ['glacial', 0, -2.9]] },
+    { at: [-24, 409], foes: [['urso-neve', 0, 0], ['cervo-neve', -2.7, 1.4], ['cervo-neve', 2.7, 1.2], ['glacial', 0, 3], ['glacial', -1.8, -2.4], ['glacial', 1.8, -2.4]] },
   ] },
   // Os que juraram vigiar e não ouviram o sino. Levantam em ordem de batalha, com um druida cantando atrás.
-  { id: 'vigilia', level: [24, 28], every: 42, life: 4.6, harm: 3.3, gain: 1.9, packs: [
-    { at: [-160, 220], foes: [['bruto', 0, 0], ['lanceiro', -2.1, 1], ['lanceiro', 2.1, 1], ['guerreiro', -1, -2], ['guerreiro', 1.2, -2]] },
-    { at: [-179, 226], foes: [['guerreiro', 0, 0], ['guerreiro', -1.9, 0.6], ['guerreiro', 1.9, 0.6], ['lanceiro', -1, 2.4], ['lanceiro', 1, 2.4], ['druida', 0, -3]] },
-    { at: [-183, 246], foes: [['bruto', -1.5, 0], ['bruto', 1.5, 0], ['lanceiro', 0, 2.4], ['druida', 0.2, -3]] },
+  { id: 'vigilia', level: [24, 28], every: 18, life: 4.6, harm: 3.3, gain: 1.9, packs: [
+    { at: [-160, 220], foes: [['bruto', 0, 0], ['lanceiro', -2.1, 1], ['lanceiro', 2.1, 1], ['guerreiro', -1, -2], ['guerreiro', 1.2, -2], ['guerreiro', 0, 2.4]] },
+    { at: [-179, 226], foes: [['guerreiro', 0, 0], ['guerreiro', -1.9, 0.6], ['guerreiro', 1.9, 0.6], ['lanceiro', -1, 2.4], ['lanceiro', 1, 2.4], ['druida', 0, -3], ['guerreiro', -2.4, -1.6]] },
+    { at: [-183, 246], foes: [['bruto', -1.5, 0], ['bruto', 1.5, 0], ['lanceiro', 0, 2.4], ['druida', 0.2, -3], ['guerreiro', -2.3, 2], ['guerreiro', 2.3, 2]] },
     { at: [-162, 248], foes: [['bruto', 0, 0], ['guerreiro', -2.2, 0.4], ['guerreiro', 2.2, 0.4], ['lanceiro', -1.2, 2.5], ['lanceiro', 1.2, 2.5], ['guerreiro', 0, -2.2]] },
   ] },
   // As que aprenderam a andar em duas pernas. É o último lugar de caça, e o que mais rende: nenhuma delas é pequena.
-  { id: 'coracao', level: [26, 30], every: 40, life: 2.2, harm: 1.75, gain: 1.9, packs: [
-    { at: [-146, 163], foes: [['andarilho', -1.7, 0], ['andarilho', 1.7, 0.6]] },
+  { id: 'coracao', level: [26, 30], every: 22, life: 2.2, harm: 1.2, gain: 2.3, packs: [
+    { at: [-146, 163], foes: [['andarilho', -1.7, 0], ['andarilho', 1.7, 0.6], ['druida', 0, -3]] },
     { at: [-160, 155], foes: [['anciao', 0, 0], ['andarilho', -3, 1.2]] },
     { at: [-174, 168], foes: [['andarilho', 0, 0], ['andarilho', -2.8, 1.4], ['andarilho', 2.8, 1.2]] },
     { at: [-156, 180], foes: [['anciao', 0, -0.6], ['andarilho', 3, 0.8], ['druida', -1.4, 2.6]] },

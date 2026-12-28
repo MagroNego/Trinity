@@ -79,13 +79,13 @@ export class Cistern extends Delved<CisternZone> {
     const pack = (id: string, at: readonly [number, number], foes: Round['packs'][number]['foes']) => ({ id, ...this.at(...at), foes });
     this.rounds = [
       // A casa deles. Em cada grupo há quem segure a maré.
-      { id: 'eclusas', level: [14, 18], every: 45, life: 2.1, harm: 1.3, gain: 0.9, packs: [
-        pack('eclusas-0', [-18.5, 23], [['atlante', 0, 0], ['atlante', -2.4, 0.6], ['atlante', 2.4, 0.4], ['mareante', 0.2, -2.6]]),
+      { id: 'eclusas', level: [14, 18], every: 20, life: 2.1, harm: 1.3, gain: 0.9, packs: [
+        pack('eclusas-0', [-18.5, 23], [['atlante', 0, 0], ['atlante', -2.4, 0.6], ['atlante', 2.4, 0.4], ['mareante', 0.2, -2.6], ['atlante', 0, 2.6]]),
         pack('eclusas-1', [-22, -2.4], [['atlante', -2, 0], ['atlante', 2, 0.4], ['mareante', -1.4, -3], ['mareante', 1.8, -3], ['atlante', 0, 2.4]]),
         pack('eclusas-2', [-39, 15.8], [['atlante', 0, 0], ['atlante', -2.2, 1.6], ['atlante', 2.2, 1.6], ['mareante', 0, -2.8], ['atlante', 0, 3.4]]),
       ] },
-      // Ele nada em roda na bacia. Quem o deita tem dez minutos antes de a nascente trazer outro.
-      { id: 'nascente', level: [17, 20], every: 600, life: 1, harm: 1, gain: 1, packs: [pack('nascente-0', [-41, 43], [['leviata', 0, 0]])] },
+      // Ele nada em roda na bacia. Quem o deita tem cinco minutos antes de a nascente trazer outro.
+      { id: 'nascente', level: [17, 20], every: 300, life: 1, harm: 1, gain: 1, packs: [pack('nascente-0', [-41, 43], [['leviata', 0, 0]])] },
     ];
   }
 

@@ -48,13 +48,13 @@ export class Mine extends Delved<Zone> {
     const ready = () => this.deep, pack = (id: string, at: readonly [number, number], foes: Round['packs'][number]['foes']) => ({ id, ...this.at(...at), foes, ready });
     this.rounds = [
       // Os bichos que beberam da água do veio. O urso tem um cristal só, nas costas: é nele que se aprende o que o dragão cobra.
-      { id: 'veio', level: [18, 22], every: 45, life: 2, harm: 1.7, gain: 1.05, packs: [
+      { id: 'veio', level: [18, 22], every: 20, life: 2, harm: 1.7, gain: 1.05, packs: [
         pack('veio-0', [-21, 9.5], [['lobo-veio', 0, 0], ['lobo-veio', -2.4, 1], ['lobo-veio', 2.4, 0.8], ['lobo-veio', -0.8, 2.8], ['lobo-veio', 1.2, -2.4]]),
-        pack('veio-1', [-40, 8], [['urso-veio', 0, 0], ['lobo-veio', -2.8, 1.4], ['lobo-veio', 2.8, 1.4], ['lobo-veio', 0, 3]]),
-        pack('veio-2', [-34, 30.5], [['urso-veio', -2, 0], ['urso-veio', 2.2, 0.6], ['lobo-veio', 0, -2.8], ['lobo-veio', 0, 3]]),
+        pack('veio-1', [-40, 8], [['urso-veio', 0, 0], ['lobo-veio', -2.8, 1.4], ['lobo-veio', 2.8, 1.4], ['lobo-veio', 0, 3], ['lobo-veio', 0.2, -2.8]]),
+        pack('veio-2', [-34, 30.5], [['urso-veio', -2, 0], ['urso-veio', 2.2, 0.6], ['lobo-veio', 0, -2.8], ['lobo-veio', 0, 3], ['lobo-veio', -2.8, 2.4]]),
       ] },
-      // Ele dorme encostado no veio. Quem o deita tem dez minutos antes de o veio o refazer.
-      { id: 'ninho', level: [20, 24], every: 600, life: 1, harm: 1, gain: 1, packs: [pack('ninho-0', [-34, 60], [['dragao', 0, 0]])] },
+      // Ele dorme encostado no veio. Quem o deita tem cinco minutos antes de o veio o refazer.
+      { id: 'ninho', level: [20, 24], every: 300, life: 1, harm: 1, gain: 1, packs: [pack('ninho-0', [-34, 60], [['dragao', 0, 0]])] },
     ];
   }
   /** Esta parte já se abriu? A funda não é parede: é a raiz que a tapava. */

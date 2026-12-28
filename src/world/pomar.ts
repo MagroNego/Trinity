@@ -89,12 +89,12 @@ export class Isles {
     const pack = (id: string, at: readonly [number, number], foes: Round['packs'][number]['foes']) => ({ id, ...this.at(...at), foes });
     this.rounds = [
       // Um terraço por vez, de baixo para cima, e cada um com mais gigante que o outro.
-      { id: 'terracos', level: [21, 25], every: 60, life: 1.2, harm: 1.2, gain: 0.85, packs: [
+      { id: 'terracos', level: [21, 25], every: 28, life: 1.2, harm: 1.2, gain: 0.85, packs: [
         pack('terracos-0', [15.5, -57.4], [['gigante', 0, 0], ['lanceiro', -2.6, 1.6], ['lanceiro', 2.6, 1.6]]),
-        pack('terracos-1', [0.6, -66], [['gigante', -2.4, 0], ['gigante', 2.4, 0.6]]),
-        pack('terracos-2', [17, -76], [['gigante', -2.6, 0.4], ['gigante', 2.6, 0.4], ['bruto', 0, -2.8]]),
+        pack('terracos-1', [0.6, -66], [['gigante', -2.4, 0], ['gigante', 2.4, 0.6], ['lanceiro', -0.4, 3], ['guerreiro', 0, -3]]),
+        pack('terracos-2', [17, -76], [['gigante', -2.6, 0.4], ['gigante', 2.6, 0.4], ['bruto', 0, -2.8], ['lanceiro', 0, 3]]),
       ] },
-      { id: 'copa', level: [23, 27], every: 600, life: 1, harm: 1, gain: 1, packs: [pack('copa-0', [-6, -100], [['pomareiro', 0, 0]])] },
+      { id: 'copa', level: [23, 27], every: 300, life: 1, harm: 1, gain: 1, packs: [pack('copa-0', [-6, -100], [['pomareiro', 0, 0]])] },
     ];
     const { at: mid, gap } = ORCHARD.crown, slabs: Slab[] = [];
     for (let r = -2; r <= 2; r++) for (let q = Math.max(-2, -2 - r); q <= Math.min(2, 2 - r); q++) slabs.push({ u: mid[0] + gap * (q + r / 2), v: mid[1] + gap * Math.sin(Math.PI / 3) * r, keep: r === 2 && q === -1, state: 'inteira', t: 0 });
