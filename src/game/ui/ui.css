@@ -66,15 +66,10 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 .feito { animation: feito .5s; } @keyframes feito { from { color: var(--ouro); } }
 .nega { animation: nega .3s; } @keyframes nega { 20%, 60% { translate: .8rem 0; } 40%, 80% { translate: 2rem 0; } }
 
-.carta { position: absolute; top: 0; bottom: 0; border: 0; padding: 0; background: none; color: var(--tinta); font: inherit; text-align: center; cursor: pointer; }
-.carta .numeral { position: absolute; left: 0; right: 0; bottom: calc(100% - var(--topo)); font-size: 2.8rem; color: var(--lugar); }
-.carta .nome { position: absolute; left: 50%; translate: -50% 0; top: calc(var(--chao) + 2.4rem); font-size: 2.1rem; white-space: nowrap; transition: font-size .2s, color .2s; }
-.carta .frase { position: absolute; left: 50%; translate: -50% 0; top: calc(var(--chao) + 6.9rem); white-space: nowrap; color: var(--lugar); opacity: 0; transition: opacity .25s; }
-.carta.on { color: #fff; } .carta.on .nome { font-size: 4rem; } .carta.on .frase { opacity: 1; }
-
-.placar { position: absolute; left: 41rem; top: 25rem; width: 14.5rem; animation: chega .5s .5s both; }
-.placar .nota { font-size: 9rem; color: #fff; margin-bottom: 1rem; }
-.placar div { display: flex; justify-content: space-between; line-height: 2; color: var(--tinta); } .placar b { color: var(--claro); }
+/* O placar de uma luta vencida: a nota à esquerda, desenhada em células, e o que aconteceu ao lado dela. */
+.proeza { position: absolute; left: 50%; top: 9rem; translate: -50% 0; display: flex; align-items: center; gap: 1.6rem; color: #fff; animation: proeza 6.8s both; } .proeza .grau { width: 11rem; height: 12.6rem; }
+.proeza b { display: block; font-weight: 400; font-size: 3.4rem; line-height: 1.1; white-space: nowrap; } .proeza dl { display: grid; grid-template-columns: repeat(3, auto); gap: .5rem 2.4rem; margin: .9rem 0 0; } .proeza dl div { display: flex; justify-content: space-between; gap: .9rem; }
+.proeza dt { color: #aeb8d8; } .proeza dd { margin: 0; font-weight: 700; } @keyframes proeza { 0% { opacity: 0; } 7%, 91% { opacity: 1; } 100% { opacity: 0; } }
 
 .capitulo { position: absolute; left: 7.6rem; bottom: 23rem; animation: cartao 4s both; }
 .capitulo .numeral { color: var(--lugar); font-size: 2.4rem; margin-bottom: 14.1rem; } .capitulo .frase { font-size: 1.15rem; }

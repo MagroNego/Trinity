@@ -51,46 +51,6 @@ export function moon(c: Cells, look: Look, cx: number, cy: number, radius: numbe
   weather(c, look, t, 0.3 * k, (x, y) => Math.hypot((x + 0.5) * w - cx + ox, (y + 0.5) * h - cy - oy) < inner - w);
 }
 
-export interface Arch { x: number; half: number; spring: number; look: Look; open: number }
-/** Distância até a borda do arco, em pixels: negativa dentro dele. */
-function archEdge(px: number, py: number, half: number, spring: number, floor: number): number {
-  if (py > spring) return Math.max(Math.abs(px) - half, py - floor);
-  const r = half * 1.5, side = r - half;
-  return Math.max(Math.hypot(px + side, py - spring) - r, Math.hypot(px - side, py - spring) - r);
-}
-/** A parede de pedra com um arco para cada capítulo. O arco aberto deixa ver o lugar, vivo. */
-export function wall(c: Cells, arches: readonly Arch[], floor: number, k: number, t: number): void {
-  const { w, h } = c;
-  for (let y = 0; y < c.rows; y++) for (let x = 0; x < c.cols; x++) {
-    const px = (x + 0.5) * w, py = (y + 0.5) * h, r = wild(x, y);
-    let best = Infinity, arch = arches[0]!;
-    for (const a of arches) { const e = archEdge(px - a.x, py, a.half, a.spring, floor); if (e < best) { best = e; arch = a; } }
-    const { look, open, spring } = arch;
-    if (best < 0) {
-      // Fechado, o arco mostra só a cor do céu de lá.
-      const down = clamp((py - (spring - arch.half)) / (floor - spring + arch.half)), a = (1 - open) * k;
-      if (a > 0.02) c.tone(x, y, mix(mix(look.dark, look.accent, 0.42 * (1 - down) ** 1.5), NIGHT, 0.25 + 0.4 * down), a);
-      continue;
-    }
-    // Aduelas: a pedra em volta do vão pega a luz do lugar.
-    const rim = best / w;
-    if (rim < 2.6) {
-      const v = clamp(0.9 - rim * 0.22 + 0.25 * (noise(x * 0.5, y * 0.5, 3) - 0.5) - (py > spring ? 0.25 * ((py - spring) / (floor - spring)) : 0)), c1 = mix(look.accent, look.bright, 0.5 * open);
-      c.tone(x, y, mix(NIGHT, c1, 0.1 + 0.28 * v * (0.5 + 0.5 * open)), k);
-      c.ink(x, y, 'nxos#%08'[Math.floor(clamp(v * 0.9 + r * 0.1) * 7.99)]!, mix(NIGHT, c1, (0.35 + 0.65 * v) * (0.6 + 0.4 * open)), k);
-      continue;
-    }
-    // Parede: blocos em tom, sem letra; um ou outro ponto quebra a pedra.
-    const row = Math.floor(y / 4), bx = (x + (row % 2) * 6) % 12, seam = y % 4 === 0 || bx === 0, block = wild(Math.floor((x + (row % 2) * 6) / 12), row, 9);
-    // Cada vão ilumina a pedra em volta; as luzes se somam, sem emenda.
-    let stone = mix(NIGHT, DEEP, seam ? 0.05 : 0.3 + 0.35 * block), lightOf = 0;
-    for (const a of arches) { const l = Math.exp(-(archEdge(px - a.x, py, a.half, a.spring, floor) / w - 2.6) / 8) * (0.3 + 0.7 * a.open); lightOf = Math.max(lightOf, l); stone = mix(stone, a.look.accent, 0.17 * l * (seam ? 0.3 : 1)); }
-    c.tone(x, y, stone, k);
-    if (!seam && r > 0.93) c.ink(x, y, r > 0.985 ? ':' : '.', mix(DEEP, look.accent, 0.3 + 0.4 * lightOf), 0.8 * k);
-  }
-  for (const a of arches) if (a.open < 0.95) weather(c, a.look, t, (1 - a.open) * k, (x, y) => archEdge((x + 0.5) * w - a.x, (y + 0.5) * h, a.half, a.spring, floor) < -w);
-}
-
 /** Uma lâmina de foice deitada: grossa na base, à esquerda, e fina na ponta, que sobe. `k` é quanto dela já passou. */
 export function blade(c: Cells, x: number, y: number, long: number, thick: number, k: number, from: Rgb, to: Rgb, t: number, alpha = 1, fill: (s: number) => 'cheia' | 'vazia' | 'perdida' = () => 'cheia'): void {
   const { w, h } = c, n = Math.ceil((long * clamp(k)) / w);

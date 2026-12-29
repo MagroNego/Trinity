@@ -31,7 +31,9 @@ const PURSE = 4.5, FOUND = 3.6;
 export interface Tally { time: number; hits: number; best: number; hurt: number; evades: number; parries: number; falls: number }
 export const freshTally = (): Tally => ({ time: 0, hits: 0, best: 0, hurt: 0, evades: 0, parries: 0, falls: 0 });
 /** Nota de uma partida: conta o dano que levou e quantas vezes caiu. */
-export function rank({ hurt, falls }: Pick<Tally, 'hurt' | 'falls'>): 'S' | 'A' | 'B' | 'C' { const d = hurt + falls * 90; return d <= 30 ? 'S' : d <= 100 ? 'A' : d <= 220 ? 'B' : 'C'; }
+export type Grade = 'S' | 'A' | 'B' | 'C';
+/** `life` é a vida inteira dele: o que conta é que parte dela se perdeu, e não o número. */
+export function rank({ hurt, falls }: Pick<Tally, 'hurt' | 'falls'>, life = 100): Grade { const d = (hurt * 100) / life + falls * 90; return d <= 30 ? 'S' : d <= 100 ? 'A' : d <= 220 ? 'B' : 'C'; }
 
 const ENTER: Readonly<Record<Door['to'], string>> = { capela: 'entrar na igreja', casa: 'entrar na casa', mina: 'entrar na mina', cisterna: 'descer à cisterna', pomar: 'subir pela corda', fora: 'sair', lua: 'subir a escadaria', passo: 'descer ao Passo' };
 /** As skills da tecla de combinar, e a tecla de que cada uma é a outra metade. Na tela elas ficam em cima, menores. */
@@ -466,6 +468,7 @@ export class Hud {
     if (f.hero.act?.kind === 'descanso') return f.hero.act.t > 1 && f.hero.act.t < 5 ? 'ande para levantar' : '';
     if (f.place.ring) return f.since < 6 ? `suba até a porta acesa\n${key('falar')} pular a subida` : '';
     if (f.door && !f.near) return f.door.after && !f.won.has(f.door.after) ? 'o gelo tapa os degraus\nquem o segura está no lago' : `${key('falar')} ${ENTER[f.door.to]}`;
+    if (f.leaving) return `${key('falar')} voltar ao Refúgio`;
     if (f.near === 'arca' || f.near?.startsWith('bau')) return this.emptied(chestAt(f.near, f.place.id)) ? 'a arca está vazia' : `${key('falar')} abrir a arca`;
     if (f.near?.startsWith('comporta')) return `${key('falar')} girar a comporta`;
     const trial = f.near ? this.trial(f.near) : null;

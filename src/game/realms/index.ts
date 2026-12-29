@@ -31,12 +31,12 @@ export type RealmId = Chapter | 'refugio' | 'cidade' | 'amparo' | 'farol' | Floo
 /** As partes da terra: não se carregam, só se anda até elas. Todas são o mesmo lugar montado, o do Bosque. */
 export const REGIONS = ['bosque', 'vila', 'passo', 'refugio', 'cidade', 'amparo'] as const satisfies readonly Region[];
 export const isRegion = (id: string): id is Region => (REGIONS as readonly string[]).includes(id);
-/** Os capítulos, na ordem da história. */
-export const REALMS: readonly { id: Chapter; numeral: string; name: string; line: string }[] = [
-  { id: 'bosque', numeral: 'I', name: 'Bosque das Folhas', line: 'Uma família segurava o outono aqui.' },
-  { id: 'vila', numeral: 'II', name: 'Vila da Chuva', line: 'Uma mulher segurou a chuva no céu por quarenta anos.' },
-  { id: 'passo', numeral: 'III', name: 'Passo da Nevasca', line: 'Para atravessar a serra, se pagava com calor.' },
-  { id: 'lua', numeral: 'IV', name: 'Arena da Lua', line: 'Alguém espera por você no alto da escada.' },
+/** As terras da história, na ordem em que ela as conta. */
+export const REALMS: readonly { id: Chapter; name: string; line: string }[] = [
+  { id: 'bosque', name: 'Bosque das Folhas', line: 'Uma família segurava o outono aqui.' },
+  { id: 'vila', name: 'Vila da Chuva', line: 'Uma mulher segurou a chuva no céu por quarenta anos.' },
+  { id: 'passo', name: 'Passo da Nevasca', line: 'Para atravessar a serra, se pagava com calor.' },
+  { id: 'lua', name: 'Arena da Lua', line: 'Alguém espera por você no alto da escada.' },
 ];
 
 /** Onde ninguém luta: as lojas, a igreja e a porta da torre. */
@@ -56,7 +56,7 @@ export function cardOf(id: RealmId): { over: string; name: string; line: string 
   if (id === 'farol') return { over: 'Depois do décimo andar', name: MOON_CITY.name, line: MOON_CITY.line };
   if (id === 'amparo') return { over: '', name: VALE.name, line: VALE.line };
   if (id === 'cidade') return { over: '', name: STEAM_CITY.name, line: STEAM_CITY.line };
-  return r ? { over: `Capítulo ${r.numeral}`, name: r.name, line: r.line } : { over: '', name: HAVEN.name, line: HAVEN.line };
+  return { over: '', name: (r ?? HAVEN).name, line: (r ?? HAVEN).line };
 }
 
 const MOON_AIR: Air = {

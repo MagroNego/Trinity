@@ -56,6 +56,8 @@ const LEDGE = { corner: 1.1, turn: 2, time: 0.75, zoom: 88, door: 108 } as const
 const SHOTS = { caminho: 172, arena: 146, chefe: 112, solto: 98, alto: 122, conversa: 236, cena: 208, segredo: 262, lanterna: 450, bolsa: 346 } as const;
 /** O que o quadro de um chefe guarda livre, em pixels na altura 1080: a barra de vida em cima, um respiro embaixo. */
 const ROOM = { top: 132, foot: 64 } as const;
+/** Conversa com quem é gigante: quanto da altura da tela os dois ocupam, e a que altura do pé dela ficam os pés dele. A fala ocupa o que está embaixo. */
+const TALK = { room: 0.56, foot: 0.31 } as const;
 /** Em quantos degraus o quadro se abre quando os dois se afastam. São poucos: a cada mudança de zoom a grade inteira se refaz. */
 const WIDER = [1, 0.8, 0.64, 0.52] as const;
 
@@ -910,7 +912,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     sight = view;
     if (view) goal.add(camera.groundDirection(0, 1, side).multiplyScalar(view.up)).setY(goal.y + view.lift);
     let wide = 0;
-    const giant = b ? (b.state === 'vencida' ? null : { x: b.x, z: b.z, tall: queen.tall * (b.state === 'desce' ? 0.8 : 1) }) : lord ? { x: lord.x, z: lord.z, tall: 1.12 * tallOf(lord.kind) } : null, base = b ? SHOTS.chefe / (0.5 + 0.5 * b.guard.size) : lord && isMaster(lord.kind) ? SHOTS.arena : lord && !FOES[lord.kind].chief ? SHOTS.alto : SHOTS.solto;
+    const giant = b ? { x: b.x, z: b.z, tall: queen.tall * (b.state === 'desce' ? 0.8 : b.state === 'vencida' ? 0.7 : 1) } : lord ? { x: lord.x, z: lord.z, tall: 1.12 * tallOf(lord.kind) } : null, base = b ? SHOTS.chefe / (0.5 + 0.5 * b.guard.size) : lord && isMaster(lord.kind) ? SHOTS.arena : lord && !FOES[lord.kind].chief ? SHOTS.alto : SHOTS.solto;
     if (giant) {
       // Quanto os dois ocupam de alto a baixo da tela, em metros: a cabeça de quem estiver mais em cima e os pés de quem estiver mais embaixo.
       const sin = Math.sin(camera.pitch), cos = Math.cos(camera.pitch), away = (p: { x: number; z: number }) => -(p.x * Math.sin(FACING) + p.z * Math.cos(FACING)) * sin;
@@ -919,7 +921,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       if (wide < 0) wide = WIDER.length - 1;
       // Só fecha de novo com folga, para não ficar indo e vindo na divisa.
       if (wide < opened && base * WIDER[wide]! * 1.14 > fits) wide = opened;
-      const px = base * WIDER[wide]! * near.now, at = away(goal) + (goal.y) * cos, high = top - (540 - ROOM.top) / px, low = foot + (540 - ROOM.foot) / px;
+      const px = base * WIDER[wide]! * near.now, at = away(goal) + (goal.y) * cos, /* Com as tarjas na tela, a folga de cima é maior; e no salto o quadro sobe com ela, sem mudar de tamanho. */ roof = b && (fight.stage === 'descida' || (fight.stage === 'chefe' && fight.since < 2)) ? ROOM.top + 56 : ROOM.top, high = top + (b?.state === 'salto' ? b.y * cos : 0) - (540 - roof) / px, low = foot + (540 - ROOM.foot) / px;
       // O herói manda: se não couber tudo, o que sai do quadro é a ponta de cima do chefe.
       goal.y += (Math.min(Math.max(at, high), low) - at) / cos;
     }
@@ -1122,10 +1124,12 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       const { camera } = engine, k = 1 - Math.exp(-4.5 * dt);
       // O herói e quem fala com ele cabem os dois; ao sair, `follow` abre o quadro a partir daqui.
       const h = fight.hero, floor = fight.place.land?.floor?.(who.x, who.z) ?? 0;
-      Object.assign(from, { now: from.now + ((talking ? SHOTS.cena * (huge ? 0.62 : 1) : SHOTS.conversa) - from.now) * k, zoomTo: NaN });
+      // Quem é bem maior que gente manda no quadro: cabem a cabeça dela, em cima, e os pés dele, por cima da fala.
+      const sin = Math.sin(camera.pitch), cos = Math.cos(camera.pitch), away = (p: { x: number; z: number }) => -(p.x * Math.sin(FACING) + p.z * Math.cos(FACING)) * sin, top = away(who) + 0.74 * queen.tall * cos, foot = Math.min(away(h), away(who)), scene = huge ? Math.min(SHOTS.cena, (1080 * TALK.room) / (top - foot)) : SHOTS.cena;
+      Object.assign(from, { now: from.now + ((talking ? scene : SHOTS.conversa) - from.now) * k, zoomTo: NaN });
       camera.pixelsPerUnit = Math.round(from.now * (height / 1080));
       // Numa cena os dois ficam no meio e um pouco para cima, porque a fala ocupa o pé da tela. Na loja, à direita da lista.
-      if (talking) goal.set((who.x + h.x) / 2, floor + (huge ? 1.35 : 0.35), (who.z + h.z) / 2);
+      if (talking) { goal.set((who.x + h.x) / 2, floor + 0.35, (who.z + h.z) / 2); if (huge) goal.y = (foot + (1080 * (0.5 - TALK.foot)) / scene - away(goal)) / cos; }
       else goal.set((who.x * 2 + h.x) / 3, floor + 1.05, (who.z * 2 + h.z) / 3).sub(camera.groundDirection(1, 0, side).multiplyScalar((0.27 * engine.renderer.domElement.width) / camera.pixelsPerUnit));
       camera.target.copy(settled.lerp(goal, k));
       fitLetters(engine, graphics, near.want);

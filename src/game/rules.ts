@@ -2439,6 +2439,20 @@ export class Fight {
     this.enter('passagem');
   }
 
+  /** Não há mais nada ali, nem porta: só resta ir embora. */
+  get leaving(): boolean { return this.stage === 'caminho' && this.passage === 'aberta' && !this.place.land && !this.place.doors?.length; }
+  /** Vencido o último de um lugar, e dito o que havia a dizer: o portão se abre e ele anda por ali à vontade. */
+  onward(): void {
+    if (this.stage !== 'vitoria') return;
+    this.collect(this.drops);
+    this.boss = null;
+    this.closed = false;
+    this.passage = 'aberta';
+    this.hero.life = this.might.life;
+    this.events.push({ type: 'portao', closed: false });
+    this.enter('caminho');
+  }
+
   private close(): void { this.closed = true; this.events.push({ type: 'portao', closed: true }); this.enter('entrada'); }
 
   private start(index: number): void {
