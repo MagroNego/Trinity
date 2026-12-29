@@ -297,12 +297,6 @@ export const BOSQUE: LandDef = {
     { at: [52, 308], foes: [['cervo-chuva', 0, 0], ['cervo-chuva', -2.3, 1], ['cervo-chuva', 2.2, 1.2], ['encharcado', 0, -2.8], ['encharcado', 0.4, 3], ['encharcado', -2.6, -1.6]] },
     { at: [72.6, 300], foes: [['urso-chuva', 0, 0], ['cervo-chuva', -2.6, 1.6], ['cervo-chuva', 2.6, 1.2], ['encharcado', -1.4, -2.6], ['encharcado', 1.6, -2.5]] },
   ] },
-  // Até onde chegou quem tentou sair. Eles ainda estão em volta das malas.
-  { id: 'cerco', level: [12, 16], every: 16, life: 3.1, harm: 1.6, gain: 1.8, packs: [
-    { at: [185, 160], foes: [['mancha', 0, 0], ['mancha', -1.9, 0.8], ['mancha', 1.9, 0.9], ['mancha', -0.9, 2.5], ['vulto', 0.6, -2.4]] },
-    { at: [197, 151], foes: [['estaca', 0, -1.6], ['mancha', -2.2, 1], ['mancha', 2.2, 1], ['vulto', -1.3, 2.7], ['vulto', 1.4, 2.7]] },
-    { at: [211, 158], foes: [['breu', 0, 0], ['mancha', -2.6, 1.6], ['mancha', 2.6, 1.4], ['vulto', 0, 3.1], ['mancha', 0.2, -2.9]] },
-  ] },
   EAST_ROUNDS.brejo,
   // O coro canta em roda, em volta da árvore que já dorme. As outras estão de pé, e enquanto ele cantar não caem.
   { id: 'coro', level: [14, 18], every: 20, life: 1.5, harm: 1.05, gain: 1.0, packs: [
@@ -318,14 +312,12 @@ export const BOSQUE: LandDef = {
     { at: [32, 406], foes: [['glacial', 0, 0], ['glacial', -2.2, 1], ['glacial', 2.2, 1], ['cervo-neve', 0, -2.6], ['glacial', 0, 2.8], ['cervo-neve', -2.5, -1.8]] },
   ] },
   EAST_ROUNDS.ferro,
-  FELLING_ROUND,
   // O urso branco não congela, e quem dorme perto dele também não: por isso nunca está só.
   { id: 'toca', level: [20, 24], every: 20, life: 2.6, harm: 1.8, gain: 1.7, packs: [
     { at: [-30, 389], foes: [['urso-neve', 0, 0], ['glacial', -2.8, 1.2], ['glacial', 2.8, 1.2], ['glacial', 0, 3.1], ['glacial', 0.2, -2.9]] },
     { at: [-42, 401], foes: [['urso-neve', -1.6, 0], ['urso-neve', 1.7, 0.7], ['glacial', 0, 3.2], ['glacial', 0, -2.9]] },
     { at: [-24, 409], foes: [['urso-neve', 0, 0], ['cervo-neve', -2.7, 1.4], ['cervo-neve', 2.7, 1.2], ['glacial', 0, 3], ['glacial', -1.8, -2.4], ['glacial', 1.8, -2.4]] },
   ] },
-  STUMP_ROUND, EAST_ROUNDS.linha, EAST_ROUNDS.praca,
   // Os que juraram vigiar e não ouviram o sino. Levantam em ordem de batalha, com um druida cantando atrás.
   { id: 'vigilia', level: [24, 28], every: 18, life: 4.6, harm: 3.3, gain: 1.9, packs: [
     { at: [-160, 220], foes: [['bruto', 0, 0], ['lanceiro', -2.1, 1], ['lanceiro', 2.1, 1], ['guerreiro', -1, -2], ['guerreiro', 1.2, -2], ['guerreiro', 0, 2.4]] },
@@ -333,13 +325,24 @@ export const BOSQUE: LandDef = {
     { at: [-183, 246], foes: [['bruto', -1.5, 0], ['bruto', 1.5, 0], ['lanceiro', 0, 2.4], ['druida', 0.2, -3], ['guerreiro', -2.3, 2], ['guerreiro', 2.3, 2]] },
     { at: [-162, 248], foes: [['bruto', 0, 0], ['guerreiro', -2.2, 0.4], ['guerreiro', 2.2, 0.4], ['lanceiro', -1.2, 2.5], ['lanceiro', 1.2, 2.5], ['guerreiro', 0, -2.2]] },
   ] },
-  // As que aprenderam a andar em duas pernas. É o último lugar de caça, e o que mais rende: nenhuma delas é pequena.
+  // As que aprenderam a andar em duas pernas. É o último lugar de caça antes dos obscuros: nenhuma delas é pequena.
   { id: 'coracao', level: [26, 30], every: 22, life: 2.2, harm: 1.2, gain: 2.3, packs: [
     { at: [-146, 163], foes: [['andarilho', -1.7, 0], ['andarilho', 1.7, 0.6], ['druida', 0, -3]] },
     { at: [-160, 155], foes: [['anciao', 0, 0], ['andarilho', -3, 1.2]] },
     { at: [-174, 168], foes: [['andarilho', 0, 0], ['andarilho', -2.8, 1.4], ['andarilho', 2.8, 1.2]] },
     { at: [-156, 180], foes: [['anciao', 0, -0.6], ['andarilho', 3, 0.8], ['druida', -1.4, 2.6]] },
-  ] }],
+  ] },
+  // Os obscuros ficam para o fim: nenhum lugar deles é para quem ainda não chegou ao último nível.
+  // Até onde chegou quem tentou sair. Eles ainda estão em volta das malas.
+  { id: 'cerco', level: [30, 30], every: 16, life: 7.4, harm: 4.1, gain: 4.6, packs: [
+    { at: [185, 160], foes: [['mancha', 0, 0], ['mancha', -1.9, 0.8], ['mancha', 1.9, 0.9], ['mancha', -0.9, 2.5], ['vulto', 0.6, -2.4]] },
+    { at: [197, 151], foes: [['estaca', 0, -1.6], ['mancha', -2.2, 1], ['mancha', 2.2, 1], ['vulto', -1.3, 2.7], ['vulto', 1.4, 2.7]] },
+    { at: [211, 158], foes: [['breu', 0, 0], ['mancha', -2.6, 1.6], ['mancha', 2.6, 1.4], ['vulto', 0, 3.1], ['mancha', 0.2, -2.9]] },
+    // Estes ficam no alto, olhando a estrada de quem chega à cidade. Não descem até ela.
+    { at: [160, 186], foes: [['mancha', -1.4, 0], ['mancha', 1.5, 0.6], ['mancha', 0, 2.2], ['vulto', 0.2, -2]] },
+  ] },
+  FELLING_ROUND, STUMP_ROUND, EAST_ROUNDS.linha, EAST_ROUNDS.praca,
+  ],
   camps: [
     { id: 'estrada', at: [2.4, 2.8], wake: 4.6, foes: [['guerreiro', -1, 0.2], ['guerreiro', -2.4, 1.2]] },
     { id: 'curva', at: [-7, 40], foes: [['guerreiro', -1.4, -1], ['lanceiro', 1.6, 0.6], ['guerreiro', 0.2, 2]] },
@@ -356,7 +359,6 @@ export const BOSQUE: LandDef = {
     { id: 'vila-praca', at: [96.6, 275.4], wake: 7.6, foes: [['guerreiro', -1.6, 0], ['lanceiro', 1.2, 1.4], ['guerreiro', 1.6, -1], ['lanceiro', -0.8, 2.6]] },
     { id: 'vila-beco', at: [118.4, 258.4], wake: 5.6, foes: [['bruto', 0, 0], ['guerreiro', -2, 0.8], ['lanceiro', 1.8, -0.6]] },
     { id: 'vila-sul', at: [95.6, 298], foes: [['bruto', -1.4, 0], ['guerreiro', 1.4, 0.6], ['guerreiro', 0, 2.2], ['lanceiro', 0.2, -2.2]] },
-    { id: 'leste', at: [152, 206.6], foes: [['mancha', -1.4, 0], ['mancha', 1.5, 0.6], ['mancha', 0, 2.2], ['vulto', 0.2, -2]] },
     { id: 'margem', at: [176, 262.4], foes: [['encharcado', -1.8, 0], ['encharcado', 1.8, 0.8], ['cervo-chuva', 0.2, 2.6]] },
     { id: 'subida', at: [112, 358], foes: [['glacial', -1.4, -0.6], ['glacial', -2.6, 1], ['glacial', 1.6, 1.4]] },
     { id: 'curva-branca', at: [120.6, 384], foes: [['lanceiro', -1.4, 0], ['cervo-neve', 1.2, 1], ['guerreiro', 0, -2]] },

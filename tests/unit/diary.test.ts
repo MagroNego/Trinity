@@ -83,7 +83,7 @@ describe('o diário', () => {
       expect(text.length, `${p.id}: ${text}`).toBeLessThanOrEqual(34);
       expect(text, p.id).not.toMatch(/[.!]$/);
     }
-    const j = start({ level: 12, diary: { ...freshDiary(), done: ['sino'] } });
+    const j = start({ level: 30, diary: { ...freshDiary(), done: ['sino'] } });
     expect(brief(j)).toMatchObject({ id: 'outono', count: null, done: false });
     meet(j, 'quim');
     j.diary.follow = 'lampioes';

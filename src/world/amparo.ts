@@ -37,7 +37,7 @@ export const FELLING = {
   piles: [[-11, 212, 0.4], [-31.4, 226.6, -0.3]], cart: [-15.4, 230.4, 0.5],
 } as const satisfies { at: Uv; stump: Uv; trunk: readonly [number, number, number]; stumps: readonly (readonly [number, number, number])[]; piles: readonly (readonly [number, number, number])[]; cart: readonly [number, number, number] };
 /** O que sobrou da árvore. Só está ali para lutar enquanto o Anselmo pedir, e uma vez terminado não volta. */
-export const STUMP_ROUND: RoundDef = { id: 'toco', level: [21, 24], every: 40, life: 1, harm: 1, gain: 1, packs: [{ at: [FELLING.stump[0], FELLING.stump[1]], foes: [['toco', 0, 0]], quest: 'toco' }] };
+export const STUMP_ROUND: RoundDef = { id: 'toco', level: [30, 30], every: 40, life: 1.7, harm: 1.4, gain: 1.6, packs: [{ at: [FELLING.stump[0], FELLING.stump[1]], foes: [['toco', 0, 0]], quest: 'toco' }] };
 
 export const AMPARO_BLOCKS: readonly BlockDef[] = [
   { at: off([TENT.at[0], TENT.at[1] - 1.2]), half: [1.6, 1.3], turn: TENT.turn }, { at: [FELLING.trunk[0], FELLING.trunk[1]], half: [7.4, 1.05], turn: FELLING.trunk[2] },
@@ -56,7 +56,7 @@ export const thinned = (u: number, v: number): number => {
 /** No vilarejo, no alto da beira e em volta do toco não nasce mais nada além de capim. */
 export const tended = (u: number, v: number): boolean => Math.hypot(u - AMPARO.at[0], (v - AMPARO.at[1] - 1) * 1.05) < 21 || Math.hypot(u - LOOKOUT[0], v - LOOKOUT[1]) < 5.5 || Math.hypot(u - FELLING.stump[0], v - FELLING.stump[1] - 2) < 14;
 /** O escuro continua o serviço de quem estava ali. Corta o que já caiu, e quem chega perto. */
-export const FELLING_ROUND: RoundDef = { id: 'derrubada', level: [19, 23], every: 18, life: 4.8, harm: 3.5, gain: 1.95, packs: [
+export const FELLING_ROUND: RoundDef = { id: 'derrubada', level: [30, 30], every: 18, life: 8.4, harm: 5.5, gain: 3.6, packs: [
   { at: [-12.6, 222], foes: [['lenhador', 0, 0], ['lenhador', -2, 0.9], ['mancha', 2, 0.8], ['mancha', 0.1, 2.6], ['lenhador', -0.3, -2.3]] },
   { at: [-36, 221.2], foes: [['lenhador', 0, 0], ['lenhador', -2.1, 0.9], ['estaca', 0.4, -2.8], ['mancha', 1.8, 2.2]] },
   { at: [-21.8, 227.6], foes: [['lenhador', -1.5, 0], ['lenhador', 1.6, 0.4], ['vulto', 0, 2.5], ['lenhador', 0.2, -2.4], ['mancha', -3, -0.9]] },

@@ -73,12 +73,12 @@ export const EAST_ROUNDS: Readonly<Record<'brejo' | 'ferro' | 'linha' | 'praca',
     { at: [262.4, 149], foes: [['mula', -1.6, 0], ['mula', 1.8, 0.8], ['guarda', 0, 3.1], ['guarda', -0.2, -2.7]] },
   ] },
   // As ruas do Bairro Velho. O breu fica no meio, a estaca atrás, e os vultos aparecem onde ninguém está olhando.
-  linha: { id: 'linha', level: [21, 25], every: 18, life: 3.7, harm: 2.2, gain: 3.3, packs: [
+  linha: { id: 'linha', level: [30, 30], every: 18, life: 5.6, harm: 3.7, gain: 6, packs: [
     { at: [212.6, 133.4], foes: [['vulto', 0, 0], ['vulto', -2.1, 0.9], ['vulto', 2.1, 0.9], ['estaca', 0, -3], ['mancha', -1.1, 2.6], ['mancha', 1.1, 2.6]] },
     { at: [221, 147.4], foes: [['breu', 0, 0], ['mancha', -2.4, 1.2], ['mancha', 2.4, 1.2], ['vulto', 0, 3], ['vulto', 0.2, -3]] },
     { at: [249.6, 147], foes: [['breu', -2, 0], ['breu', 2, 0.6], ['estaca', 0, -3.4], ['mancha', 0, 3]] },
     { at: [261.4, 131.6], foes: [['vulto', -1.4, 0], ['vulto', 1.4, 0.5], ['estaca', -2.6, -2.4], ['estaca', 2.6, -2.2], ['mancha', -0.8, 2.8], ['mancha', 1, 2.8]] },
   ] },
   // Um só, e só ele: volta a cada cinco minutos, como os outros chefes.
-  praca: { id: 'praca', level: [23, 27], every: 300, life: 1, harm: 1, gain: 1, packs: [{ at: [OLD_TOWN.at[0], OLD_TOWN.at[1]], foes: [['apagador', 0, 0]] }] },
+  praca: { id: 'praca', level: [30, 30], every: 300, life: 1.7, harm: 1.4, gain: 1.6, packs: [{ at: [OLD_TOWN.at[0], OLD_TOWN.at[1]], foes: [['apagador', 0, 0]] }] },
 };

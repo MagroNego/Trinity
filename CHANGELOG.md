@@ -2,6 +2,12 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.19.2
+- **Obscuros são para o fim do jogo.** Estrada Apagada, Bairro Velho, Praça dos Quatro Postes e Derrubada passam a ser de nível **30+**, com muito mais vida, dano e recompensa. As missões que mandam lutar com eles só aparecem no nível 30.
+- **A estrada para Montferraz continua aberta para todos.** O grupo que ficava em cima dela subiu para o alto do morro, e não desce.
+- **Montferraz e Amparo não esperam pelo nível 30.** O ferro da caldeira da Dalva agora vem dos brutos do Campo da Colheita, e a fita azul do Quim vem depois dela.
+- **O número da versão aparece na tela de início.**
+
 ## 0.19.1
 - **A Berta não fala mais no lugar errado.** A conversa dela tocava depois de vencer O Espantalho do Templo Caído, a lavadeira do Portão do Sul ou o Cobrador do lago. Agora só vem depois da luta com ela, na escadaria.
 - **O save se conserta sozinho.** Quem ouviu a cena antes da hora volta a poder ouvi-la no lugar certo. A verdade sobre a Lua, que ela liberava cedo demais, também espera a hora dela.

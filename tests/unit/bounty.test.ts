@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { FACES, fits, haunts, sources } from '../../src/game/bounty';
+import { FACES, fits, haunts, sources, span } from '../../src/game/bounty';
+import { PAGES } from '../../src/game/diary';
 import { FOES } from '../../src/game/foes';
-import { LOOT, LOOTS, SPOILS } from '../../src/game/journey';
+import { LOOT, LOOTS, SPOILS, TOP_LEVEL } from '../../src/game/journey';
 import { bosqueLand as land } from '../../src/world/bosque';
 
 const mark = (id: string) => land.marks.find((m) => m.id === id)!;
@@ -33,4 +34,14 @@ describe('o que se caça em cada lugar', () => {
     expect(sources('adamantita')[0]).toBe('Ninho do Dragão (Mina das Raízes)');
   });
   it('o nível dele se compara com o do lugar', () => { expect([2, 3, 6, 7].map((n) => fits(n, [3, 6]))).toEqual(['cedo', 'justo', 'justo', 'facil']); });
+});
+
+it('todo lugar com obscuro é para o último nível, no mapa e nos pedidos', () => {
+  const dark = land.rounds.filter((r) => r.packs.some((p) => p.foes.some(([k]) => FOES[k].clan === 'obscuro')));
+  expect(dark.map((r) => r.id).sort()).toEqual(['cerco', 'derrubada', 'linha', 'praca']);
+  for (const r of [...dark, land.rounds.find((o) => o.id === 'toco')!]) { expect(r.level[0], r.id).toBe(TOP_LEVEL); expect(span(r.level)).toBe('30+'); }
+  // Nem na estrada, fora dos lugares de caça, se esbarra num deles.
+  expect(land.camps.flatMap((c) => c.foes.map(([k]) => FOES[k].clan))).not.toContain('obscuro');
+  for (const p of PAGES) if ('where' in p && typeof p.where === 'string' && [...dark.map((r) => r.id)].includes(p.where)) expect(p.level, p.id).toBe(TOP_LEVEL);
+  expect(span([12, 16])).toBe('12 a 16');
 });

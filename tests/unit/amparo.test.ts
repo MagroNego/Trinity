@@ -16,8 +16,8 @@ const STEP = 1 / 60, place = layPlace(LAYOUT), post = land.rounds.find((r) => r.
 
 describe('a história do Amparo', () => {
   it('anda da fita do Quim até o portão aberto, e cada um muda depois', () => {
-    const j = Object.assign(freshJourney(), { level: 24 }), talk = (who: Parameters<typeof cue>[1]) => { const s = cue(j, who, SCENES); if (s) settle(j, s); return s?.id; };
-    j.diary.done.push('sino', 'lampioes');
+    const j = Object.assign(freshJourney(), { level: 30 }), talk = (who: Parameters<typeof cue>[1]) => { const s = cue(j, who, SCENES); if (s) settle(j, s); return s?.id; };
+    j.diary.done.push('sino', 'lampioes', 'caldeira');
     for (const who of ['quim', 'zulmira', 'caetano', 'dalva'] as const) talk(who);
     // Às vezes a pessoa tem outra coisa para dizer antes: fala-se com ela até chegar no que se quer.
     const until = (who: Parameters<typeof cue>[1], id: string) => { for (let i = 0; i < 12; i++) if (talk(who) === id) return true; return false; };

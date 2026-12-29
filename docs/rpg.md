@@ -96,11 +96,11 @@ os números de cada bicho em `src/game/foes.ts`.
 | Várzea Alagada | 10 a 14 | Lobos, cervos e um urso, molhados | 16 s | Gota parada |
 | Brejo Morno | 14 a 18 | Javalis novos e velhos, em volta do riacho de água quente | 17 s | Trufa do brejo; dente de javali em quantidade |
 | Ferro-Velho | 17 a 21 | Guardas de corda e mulas de ferro | 18 s | Engrenagem em quantidade; válvula de latão, rara |
-| Bairro Velho | 21 a 25 | Obscuros: vultos, estacas, breus e manchas, em ruas sem luz | 18 s | Etiqueta de mala, fuligem |
-| Praça dos Quatro Postes | 23 a 27 | O Apagador | 5 min | Três pavios apagados |
-| Derrubada | 19 a 23 | Obscuros: machadeiros, com manchas, uma estaca e um vulto | 18 s | Lasca viva, fuligem |
-| O toco, no meio da Derrubada | 21 a 24 | O toco, só enquanto o Anselmo pede por ele | uma vez | Miolo do toco |
-| Estrada Apagada | 12 a 16 | Obscuros: manchas e vultos, uma estaca e um breu | 16 s | Fuligem, placa rachada |
+| Bairro Velho | 30+ | Obscuros: vultos, estacas, breus e manchas, em ruas sem luz | 18 s | Etiqueta de mala, fuligem |
+| Praça dos Quatro Postes | 30+ | O Apagador | 5 min | Três pavios apagados |
+| Derrubada | 30+ | Obscuros: machadeiros, com manchas, uma estaca e um vulto | 18 s | Lasca viva, fuligem |
+| O toco, no meio da Derrubada | 30+ | O toco, só enquanto o Anselmo pede por ele | uma vez | Miolo do toco |
+| Estrada Apagada | 30+ | Obscuros: manchas e vultos, uma estaca e um breu | 16 s | Fuligem, placa rachada |
 | Mata dos Druidas | 14 a 18 | Druidas e as árvores que eles não deixam dormir | 20 s | Casca que anda, semente cantada |
 | Eclusas, embaixo da Cisterna Afogada | 14 a 18 | Atlantes, com mareantes em cada grupo | 20 s | Escama de atlante |
 | Campo Branco | 16 a 20 | Lobos e cervos brancos, quatro grupos | 16 s | |
@@ -171,7 +171,14 @@ comparar um lugar com o outro, e não como promessa de quanto se ganha.
 | **Bairro Velho** | 21 e 23 | 1.792 e 1.629 | 712 e 636 | 5 e 6 em 12 min |
 | Cemitério da Vigília | 24 | 1.411 | 642 | 2 em 16 min |
 
-Os três lugares de obscuros (Estrada Apagada, Bairro Velho e Derrubada) foram medidos de novo na 0.18.1, com mais vida (de 29% a 41%) e mais dano (de 7% a 35%): no nível de entrada se cai mais, e cada um que cai paga mais.
+As linhas de Estrada Apagada, Bairro Velho e Derrubada são de antes da 0.19.2. Desde ela, todo lugar de obscuro é de nível 30+. Medido no nível 30, com o melhor que se tem sem ter lutado com eles, 10 minutos por lugar:
+
+| Lugar | Centelhas por minuto | Moedas por minuto | Quedas em 10 min | Duração de uma luta |
+|---|---|---|---|---|
+| Estrada Apagada | 1.992 | 474 | 4 | 21 s |
+| Bairro Velho | 2.615 | 619 | 6 | 22 s |
+| Derrubada | 2.231 | 415 | 4 | 24 s |
+| Cemitério da Vigília, para comparar | 1.644 | 598 | nenhuma | 12 s |
 
 ## As provas da terra
 

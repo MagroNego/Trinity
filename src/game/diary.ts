@@ -343,7 +343,7 @@ export const PAGES: readonly Page[] = [
   },
   // Montferraz.
   {
-    id: 'lampioes', art: 'ponta', title: 'Nove lampiões', by: 'quim', level: 11,
+    id: 'lampioes', art: 'ponta', title: 'Nove lampiões', by: 'quim', level: 30,
     tale: 'O Quim acende os lampiões da cidade. Os nove da estrada do oeste estão apagados há trinta anos, porque os obscuros não deixam ele chegar perto. Ninguém sabe o que eles são. Têm medo de luz.',
     close: 'O Quim acendeu os nove. Agora, de longe, dá para ver que tem alguém morando ali.',
     task: 'Derrube quinze obscuros na Estrada Apagada, ao norte da estrada, a oeste da cidade.',
@@ -351,12 +351,12 @@ export const PAGES: readonly Page[] = [
     goal: { fell: 'obscuro', n: 15, at: 'cerco' }, where: 'cerco', pay: { coins: 420, sparks: 950, goods: [['seiva', 4]] },
   },
   {
-    id: 'caldeira', art: 'placa', title: 'A nona caldeira', by: 'dalva', level: 12, after: ['lampioes'],
+    id: 'caldeira', art: 'placa', title: 'A nona caldeira', by: 'dalva', level: 8,
     tale: 'A Dalva conserta as máquinas da cidade. Está construindo uma caldeira nova, escondida do Caetano, e não quis me dizer por quê. Precisa de ferro grosso.',
     close: 'A caldeira nova funciona com carvão. A dona Ofélia está cansada, e a cidade não sabe. A Dalva vai me chamar quando estiver pronta.',
-    task: 'Traga cinco placas rachadas para a Dalva. Os breus da Estrada Apagada, os obscuros grandes, engolem ferro. Quando caem, ele fica.',
+    task: 'Traga cinco placas rachadas para a Dalva. Os brutos do Campo da Colheita, ao lado da mina, vestem armadura grossa.',
     short: 'Placas rachadas',
-    goal: { bring: 'placa', n: 5 }, where: 'cerco', pay: { coins: 520, sparks: 1200, goods: [['caldo', 2]] },
+    goal: { bring: 'placa', n: 5 }, where: 'eira', pay: { coins: 520, sparks: 1200, goods: [['caldo', 2]] },
   },
   {
     id: 'horta', art: 'navalha', title: 'A horta da Benta', by: 'benta', level: 12,
@@ -391,7 +391,7 @@ export const PAGES: readonly Page[] = [
     goal: { fell: 'maquina', n: 15, at: 'ferro' }, where: 'ferro', pay: { coins: 620, sparks: 2400, opens: ['pistao'] },
   },
   {
-    id: 'nomes', art: 'insignia', title: 'O nome de cada um', by: 'zulmira', level: 19, after: ['lampioes'],
+    id: 'nomes', art: 'insignia', title: 'O nome de cada um', by: 'zulmira', level: 30, after: ['lampioes'],
     tale: 'Em trinta anos, duzentas e seis pessoas tentaram sair de Montferraz. Ninguém sabe quem conseguiu. Mas toda mala tem uma etiqueta com nome, e os obscuros carregam o que pegam. A Zulmira quer dar a notícia às famílias.',
     close: 'Saiu na primeira página, só com os nomes. A mãe do Bento parou de pôr o prato dele na mesa.',
     task: 'Traga quatro etiquetas de mala para a Zulmira. Os obscuros do Bairro Velho, ao norte da Estrada Apagada, carregam algumas.',
@@ -399,7 +399,7 @@ export const PAGES: readonly Page[] = [
     goal: { bring: 'insignia', n: 4 }, where: 'linha', pay: { coins: 760, sparks: 3400, opens: ['sinete'] },
   },
   {
-    id: 'trabuco', art: 'casaca', title: 'Onze postes', by: 'caetano', level: 20, after: ['nomes'],
+    id: 'trabuco', art: 'casaca', title: 'Onze postes', by: 'caetano', level: 30, after: ['nomes'],
     tale: 'O Bairro Velho ficou do lado de fora na primeira noite. Agora os obscuros de lá estão apagando os postes do norte da cidade, um por noite. Faltam onze para o muro. O Caetano não mandou. Pediu.',
     close: 'Naquela noite nenhum poste se apagou. O Caetano disse obrigado, e parecia que doía.',
     task: 'Derrube vinte e quatro obscuros no Bairro Velho. O vulto some e aparece nas suas costas: vire-se e apare.',
@@ -407,7 +407,7 @@ export const PAGES: readonly Page[] = [
     goal: { fell: 'obscuro', n: 24, at: 'linha' }, where: 'linha', pay: { coins: 900, sparks: 5200, opens: ['casaca'] },
   },
   {
-    id: 'apagador', art: 'pavio', title: 'Quem apaga os postes', by: 'quim', level: 22, after: ['trabuco'],
+    id: 'apagador', art: 'pavio', title: 'Quem apaga os postes', by: 'quim', level: 30, after: ['trabuco'],
     tale: 'Na noite em que tudo começou, o Quim viu quem apagou os postes: uma coisa alta, com uma vara e um sino na ponta. Ele correu, e nunca contou para ninguém. Aquilo ainda está na praça do Bairro Velho.',
     close: 'Tinha um pavio de cada poste que apagou. O Quim achou o da porta da mãe dele, e foi comigo até lá acender.',
     task: 'Vença o Apagador na Praça dos Quatro Postes. No escuro quase nada o fere: encoste a lanterna num poste apagado, e ele acende.',
@@ -416,7 +416,7 @@ export const PAGES: readonly Page[] = [
   },
   // Amparo.
   {
-    id: 'fita', art: 'fitinha', title: 'A fita azul', by: 'quim', level: 15, after: ['lampioes'],
+    id: 'fita', art: 'fitinha', title: 'A fita azul', by: 'quim', level: 15, after: ['caldeira'],
     tale: 'A Inês, mulher do Quim, foi mandada para o Amparo há dois anos. É para lá que a cidade manda quem está virando árvore. O Quim troca a fita dela no poste catorze, e quer que ela tenha uma igual.',
     close: 'A Inês conta os postes toda noite, até o Quim terminar. Ele demora no catorze, que é o da fita dela.',
     task: (j) => (j.heard.includes('cena:ines:fita') ? 'Volte a Montferraz e conte para o Quim.' : 'Leve a fita para a Inês, no alto da beira do vale do Amparo. A trilha sai da estrada do sul, para o lado do poente.'),
@@ -432,7 +432,7 @@ export const PAGES: readonly Page[] = [
     goal: { learned: 'zulmira:jornais' }, where: (j) => (j.heard.includes('cena:zulmira:jornais') ? 'amparo' : 'cidade'), pay: { coins: 180, sparks: 2200, goods: [['caldo', 3]] },
   },
   {
-    id: 'lascas', art: 'farpa', title: 'A mesma batida', by: 'vera', level: 18,
+    id: 'lascas', art: 'farpa', title: 'A mesma batida', by: 'vera', level: 30, after: ['fita'],
     tale: 'A doença do Amparo começa com uma farpa de uma árvore só, derrubada há trinta anos. A lanterna dos lenhadores apagou, e o escuro entrou nela pelo corte. A Vera, que é médica, precisa de madeira viva dessa árvore.',
     close: 'As lascas batem todas juntas, e batem igual à dona Aurora. Não são quarenta e uma doenças. É uma árvore só, que ainda está viva.',
     task: 'Traga seis lascas vivas para a Vera. Os machadeiros da Derrubada, a oeste do Amparo, são feitos dela.',
@@ -440,7 +440,7 @@ export const PAGES: readonly Page[] = [
     goal: { bring: 'farpa', n: 6 }, where: 'derrubada', pay: { coins: 640, sparks: 3600, goods: [['seiva', 5]] },
   },
   {
-    id: 'toco', art: 'machadada', title: 'A primeira machadada', by: 'anselmo', level: 19, after: ['lascas'],
+    id: 'toco', art: 'machadada', title: 'A primeira machadada', by: 'anselmo', level: 30, after: ['lascas'],
     tale: 'O Anselmo recebe todo mundo que chega no Amparo. Foi ele que deu a primeira machadada naquela árvore, há trinta anos, e era ele que cuidava do óleo na noite em que a lanterna apagou. O machado ainda está preso no toco, e o escuro ainda está lá dentro.',
     close: 'O toco parou. O Anselmo pendurou o machado do lado das botas. Pela primeira vez, as árvores do Amparo deram flor.',
     task: 'Termine o toco, no meio da Derrubada. Ele não sai do lugar, mas as raízes saem: não fique parado.',
@@ -448,7 +448,7 @@ export const PAGES: readonly Page[] = [
     goal: { fell: 'toco', n: 1 }, where: 'derrubada', pay: { coins: 1200, sparks: 7000, opens: ['machadada'] },
   },
   {
-    id: 'portao', art: 'selo', title: 'Onze cartas', by: 'vera', level: 19, after: ['toco'],
+    id: 'portao', art: 'selo', title: 'Onze cartas', by: 'vera', level: 30, after: ['toco'],
     tale: 'A madeira parou de crescer, e eles podem voltar para casa. Só que a ordem que mandou todo mundo embora ainda vale, e quem assina é o Caetano. A Vera escreveu onze cartas para ele. Nenhuma teve resposta.',
     close: 'O Caetano leu as onze quando chegaram, e guardou. Sabia de cor os quarenta e um nomes. Desta vez não mandou papel: foi até lá.',
     task: (j) => (j.heard.includes('cena:caetano:cartas') ? 'Volte ao Amparo e dê a resposta para a Vera.' : 'Entregue as cartas da Vera ao Caetano, na porta da Casa das Caldeiras, em Montferraz.'),

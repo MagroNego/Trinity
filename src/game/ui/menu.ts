@@ -1,4 +1,5 @@
 /** Os menus: título, opções, controles, pausa e fim. Cada tela é uma lista de linhas; teclado, mouse e controle andam nela do mesmo jeito. */
+import { version } from '../../../launcher/package.json';
 import { dated, hours, saves, SLOTS } from '../saves';
 import { HERO } from '../rules';
 import type { Build } from '../../models/cast';
@@ -466,7 +467,7 @@ export class Menu {
     const box = el('nav', 'lista');
     this.nodes = this.rows.map((r, i) => { const b = el('button', 'item', `<b class="gotica">${r.name}</b>`); b.style.cssText = `--i:${i};left:${name === 'pausa' ? 0 : LIST_X[i % LIST_X.length]}rem;top:${i * (name === 'pausa' ? HUNG_PITCH : pitch(this.rows.length))}rem`; return b; });
     box.append(...this.nodes);
-    if (name === 'titulo') s.append(el('p', 'lema', 'a foice, a lua e o inverno'));
+    if (name === 'titulo') s.append(el('p', 'lema', `a foice, a lua e o inverno · versão ${version}`));
     else if (name !== 'pausa') s.classList.add('fim');
     s.append(box);
   }

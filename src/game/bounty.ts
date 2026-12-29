@@ -6,7 +6,7 @@ import { mina } from '../world/mina';
 import { pomar } from '../world/pomar';
 import { FOES } from './foes';
 import { FLOOR_LEVELS, type Guardian, LAND_GUARDS, MOON_LEVEL, TOWER_GUARDS, VALKYRIE_GUARD } from './guardians';
-import { type Loot, LOOT, RANKS, SPOILS } from './journey';
+import { type Loot, LOOT, RANKS, SPOILS, TOP_LEVEL } from './journey';
 
 /** Uma coisa que cai ali: a chance da melhor fonte, quantas vêm de uma vez e quem a deixa. */
 export interface Drop { readonly loot: Loot; readonly chance: number; /** Quem o deixa tem chances diferentes: `chance` é a maior. */ readonly upto: boolean; readonly count: number; readonly from: readonly string[] }
@@ -54,6 +54,8 @@ export function haunts(m: Pick<Mark, 'id' | 'name' | 'kind'>): readonly Haunt[] 
   if (m.kind === 'torre') return [{ id: 'torre', name: 'Guardiões da torre', level: [FLOOR_LEVELS[0], FLOOR_LEVELS.at(-1)!], foes: ['dez andares, um guardião em cada'], drops: [{ loot: 'selo', chance: 1, upto: false, count: Math.max(...TOWER_GUARDS.map((g) => g.spoils.count)), from: TOWER_GUARDS.map((g) => g.name) }] }];
   return (ARENAS[m.id] ?? []).map(([g, level]) => duel(g, level));
 }
+/** O nível de um lugar por extenso. O que é para quem já chegou ao último não tem teto. */
+export const span = ([from, to]: readonly [number, number]): string => (from >= TOP_LEVEL ? `${from}+` : `${from} a ${to}`);
 /** Como um nível se compara com o de um lugar: é aviso, e não tranca nada. */
 export function fits(level: number, [from, to]: readonly [number, number]): 'cedo' | 'justo' | 'facil' { return level < from ? 'cedo' : level > to ? 'facil' : 'justo'; }
 /** Em que lugares do mapa cai cada despojo, do mais certo ao mais raro. */

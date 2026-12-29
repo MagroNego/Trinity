@@ -140,8 +140,8 @@ export const CITY_SCENES: readonly Scene[] = [
     Dalva: Passa aqui depois. Talvez eu precise de alguém que entre e saia da cidade.`),
   ...asked('caldeira', 'dalva', `
     Dalva: Preciso de ferro grosso. Aqui dentro acabou, e com o cerco não chega mais.
-    Dalva: Tem um obscuro grande, o breu, que engole tudo em que encosta. Quando ele cai, o ferro fica no chão.
-    Dalva: Traz cinco placas para mim, mesmo rachadas. Eles ficam na Estrada Apagada.
+    Dalva: Placa de armadura serve. No Campo da Colheita, ao lado da mina, tem uns soldados enormes que vestem isso.
+    Dalva: Traz cinco para mim, mesmo rachadas.
     Ele: É para consertar uma caldeira?
     Dalva: É para construir uma.
     Ele: Mas a cidade já tem oito.

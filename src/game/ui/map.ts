@@ -7,7 +7,7 @@ import { REWARD } from '../deeds';
 import type { Vector3 } from 'three';
 import type { GlyphAtlas } from '../../engine/atlas/glyph-atlas';
 import { CHUNK, haze, type Land, type Mark, type MarkKind } from '../../world/land';
-import { fits, type Haunt, haunts } from '../bounty';
+import { fits, type Haunt, haunts, span } from '../bounty';
 import { type Journey, LOOT, PINS, RANK_NAMES } from '../journey';
 import type { MapStage } from '../mapstage';
 import { TINY } from '../../models/diorama';
@@ -298,7 +298,7 @@ export class MapView {
     // Os nomes: só se refazem quando a lista muda; escolher outro só troca a classe.
     if (this.labels.length !== all.length || this.labels.some((l, i) => l.m !== all[i])) {
       this.names.replaceChildren();
-      this.labels = all.map((m) => { const e = el('div', '', m.name), h = m.kind === 'ronda' ? haunts(m)[0] : undefined; if (h) e.append(el('em', fits(this.host.level(), h.level), `nível ${h.level[0]} a ${h.level[1]}`)); e.className = `lugar ${m.kind}`; this.names.append(e); return { m, e, foot: this.stage.place(m.x, m.z), body: this.stage.place(m.x, m.z, TALL[m.kind] / 2), wide: 0, tall: 0 }; });
+      this.labels = all.map((m) => { const e = el('div', '', m.name), h = m.kind === 'ronda' ? haunts(m)[0] : undefined; if (h) e.append(el('em', fits(this.host.level(), h.level), `nível ${span(h.level)}`)); e.className = `lugar ${m.kind}`; this.names.append(e); return { m, e, foot: this.stage.place(m.x, m.z), body: this.stage.place(m.x, m.z, TALL[m.kind] / 2), wide: 0, tall: 0 }; });
     }
     this.labels.forEach((l, i) => { l.e.className = `lugar ${l.m.kind}${state(l.m, i)}`; });
     for (const l of this.labels) { l.wide = l.e.offsetWidth; l.tall = l.e.offsetHeight; }
@@ -315,7 +315,7 @@ export class MapView {
   }
   private posts: Vector3[] = [];
   /** Para que nível um lugar foi medido, na cor de quem está cedo, na hora ou já passou dele. Não tranca nada: é aviso. */
-  private grade({ level }: Haunt): string { return `<i class="${fits(this.host.level(), level)}">nv ${level[0]} a ${level[1]}</i>`; }
+  private grade({ level }: Haunt): string { return `<i class="${fits(this.host.level(), level)}">nv ${span(level)}</i>`; }
   /** Mostra ou esconde o que cai ali. */
   private reveal(): void { if (!this.chosen || !haunts(this.chosen).length) { this.host.sound('nega'); return; } this.looting = !this.looting; this.frames = null; this.host.sound('passaItem'); Object.assign(this.goal, { x: this.chosen.x, z: this.chosen.z }); this.anchor = null; this.tell(); this.settle(); }
   private spread(all: readonly Haunt[]): void {

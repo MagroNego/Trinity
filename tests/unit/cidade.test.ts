@@ -43,17 +43,17 @@ describe('Montferraz', () => {
     for (const [u, v] of ROAD_LAMPS) { const p = land.at(u, v); expect(land.roads.near(p.x, p.z).edge, `lampião da estrada em ${u}`).toBeGreaterThan(0.2); }
     expect(CITY_BLOCKS.length).toBeGreaterThan(18);
   });
-  it('o primeiro ato: cada um se apresenta sem que se tenha feito nada antes, e Dalva só confia depois da estrada livre', () => {
-    // Os pedidos dela e do Quim são para quem já aguenta a estrada.
+  it('o primeiro ato: cada um se apresenta sem que se tenha feito nada antes, e o ferro da Dalva não depende de obscuro nenhum: os nove lampiões são para o último nível', () => {
     const j = Object.assign(freshJourney(), { level: 12 });
     for (const who of ['zulmira', 'quim', 'dalva', 'caetano'] as const) { const s = cue(j, who, SCENES)!; expect(s.id).toBe(who); settle(j, s); }
-    expect(cue(j, 'dalva', SCENES)).toBeFalsy();
+    expect(cue(j, 'dalva', SCENES)!.id).toBe('caldeira:pede');
+    expect(cue(j, 'quim', SCENES)).toBeFalsy();
+    j.level = 30;
     settle(j, cue(j, 'quim', SCENES)!);
     expect(j.diary.open).toContain('lampioes');
     j.diary.tally['lampioes'] = 15;
     settle(j, cue(j, 'quim', SCENES)!);
     expect(j.diary.done).toContain('lampioes');
-    expect(cue(j, 'dalva', SCENES)!.id).toBe('caldeira:pede');
     // O acendedor só pergunta à lanterna o que ela é depois que o herói já sabe.
     expect(cue(j, 'quim', SCENES)).toBeFalsy();
     j.heard.push('cena:lua:chama');
