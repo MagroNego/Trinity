@@ -4,8 +4,17 @@ import { GlyphAtlas } from '../../src/engine/atlas/glyph-atlas';
 import { ITEMS, LOOTS } from '../../src/game/journey';
 import { GOODS } from '../../src/game/pantry';
 import { sketch } from '../../src/game/ui/icons';
-import { gear } from '../../src/models/gear';
+import { gear, GEAR_MATERIALS } from '../../src/models/gear';
+import { AMPARO_MATERIALS } from '../../src/models/amparo';
+import { CRAG_MATERIALS } from '../../src/models/crag';
+import { EASTERN_MATERIALS } from '../../src/models/eastern';
+import { OBSCURE_MATERIALS } from '../../src/models/obscuros';
 
+it('todo item, poção, comida e despojo é feito de materiais que existem: um que falte deixa a vitrine da loja vazia', () => {
+  const made = new Set(Object.keys({ ...GEAR_MATERIALS, ...EASTERN_MATERIALS, ...CRAG_MATERIALS, ...OBSCURE_MATERIALS, ...AMPARO_MATERIALS })), lost: string[] = [];
+  for (const id of [...ITEMS.map((i) => i.id), ...GOODS, ...LOOTS, 'luar' as const]) gear(id).traverse((o) => { if (!('material' in o)) return; const { name } = o.material as { name: string }; if (!made.has(name)) lost.push(`${id}: ${name}`); });
+  expect(lost).toEqual([]);
+});
 it('todo item, poção, comida e despojo tem desenho', () => {
   const atlas = new GlyphAtlas({ cellWidth: 4, cellHeight: 6, samplesX: 4, samplesY: 6, weight: 'heavy' }), cols = 19, rows = 13;
   for (const id of [...ITEMS.map((i) => i.id), ...GOODS, ...LOOTS, 'luar' as const]) {

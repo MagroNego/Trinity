@@ -2,6 +2,12 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.19.1
+- **A Berta não fala mais no lugar errado.** A conversa dela tocava depois de vencer O Espantalho do Templo Caído, a lavadeira do Portão do Sul ou o Cobrador do lago. Agora só vem depois da luta com ela, na escadaria.
+- **O save se conserta sozinho.** Quem ouviu a cena antes da hora volta a poder ouvi-la no lugar certo. A verdade sobre a Lua, que ela liberava cedo demais, também espera a hora dela.
+- **O Caroço do pomar tem desenho.** A vitrine da Mirela ficava vazia nesse item. Os outros foram conferidos um por um.
+- As faixas pretas da entrada de um chefe não ficam na tela se ele cair muito depressa.
+
 ## 0.19.0
 - **Sobrou um de cada família.** Simão, Lídia e Abel seguram o outono, a chuva e o calor, cada um por um motivo que já não existe. Não basta mais erguer a lanterna: é preciso ouvir, ajudar e vencer cada um.
 - **Três provas diferentes.** Cortar mais trigo do que o Simão, abrir as três comportas da vila antes de a primeira fechar, e levar uma brasa pelo vento, de braseiro em braseiro, até o Abel.

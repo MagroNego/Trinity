@@ -277,6 +277,16 @@ export function silence(j: Journey, field: string): boolean {
   if (inside.item && !j.owned.includes(inside.item)) j.owned.push(inside.item);
   return true;
 }
+/**
+ * Até a 0.19.0, vencer o chefe de uma masmorra tocava a cena da Berta, a guerreira da escadaria, e ela liberava antes da hora a verdade sobre a
+ * Lua. Quem não tem nada que venha daquela luta volta a não ter ouvido nenhuma das duas, e as ouve no lugar certo.
+ */
+function unhear(j: Journey): void {
+  const early = ['cena:lua:berta', 'cena:lua:berta-antes'], truth = 'cena:lua:chama';
+  if (!early.some((id) => j.heard.includes(id)) || j.bag.pluma > 0 || j.floor > 1 || j.crowned || j.owned.some((id) => itemOf(id).needs?.pluma)) return;
+  const earned = j.diary.done.includes('verdade') || j.gifts.includes('neve') || (j.gifts.length > 1 && j.heard.includes('cena:celeste:segredo'));
+  j.heard = j.heard.filter((id) => !early.includes(id) && (earned || id !== truth));
+}
 /** As arenas que ele já calou. */
 export const silenced = (j: Journey): string[] => j.found.filter((f) => f.startsWith('arena:')).map((f) => f.slice(6));
 export function openChest(j: Journey, id: string): boolean {
@@ -499,6 +509,7 @@ export function restoreJourney(text: string | null): Journey {
     j.owned = known(old.owned);
     for (const id of known(old.worn)) if (j.owned.includes(id) && wornOf(j, itemOf(id).kind).length < SLOTS[itemOf(id).kind]) j.worn.push(id);
     j.diary = restoreDiary(j, old.diary);
+    unhear(j);
   } catch { return freshJourney(); }
   return j;
 }

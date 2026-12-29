@@ -16,7 +16,7 @@ import { type Good, LARDER, PANTRY } from './pantry';
 import { Sound } from './audio/sound';
 import { cardOf, isRegion, type RealmId, REALMS } from './realms';
 import { floorOf, FLOORS } from './tower';
-import { Explorer } from './explore';
+import { Explorer, sceneAfter } from './explore';
 import { Guide } from './guide';
 import { MapStage } from './mapstage';
 import { MapView } from './ui/map';
@@ -714,7 +714,7 @@ async function start(): Promise<Game> {
         }
         else if (e.type === 'senta' && fight.place.land) { if (!owe('lua:chama', 1.4)) explorer.sit(fight); }
         // Vencer um andar abre o seguinte, mesmo que ele não suba agora.
-        else if (e.type === 'vitoria') { const n = floorOf(game.worlds.id); if (!region) feat = { name: `${n ? fight.boss!.guard.name : 'A Valquíria'} caiu` }; if (n) { journey.floor = Math.min(FLOORS.length, Math.max(journey.floor, n + 1)); if (n === FLOORS.length) journey.crowned = true; explorer.leaf(); saves.save(journey); } if (n === 5) owe('lua:escriba', 0); else if (n === FLOORS.length) owe('lua:topo', 0); else if (!n && !owe('lua:berta', 0)) owe('lua:berta-antes', 0); }
+        else if (e.type === 'vitoria') { const n = floorOf(game.worlds.id); if (!region) feat = { name: `${n ? fight.boss!.guard.name : 'A Valquíria'} caiu` }; if (n) { journey.floor = Math.min(FLOORS.length, Math.max(journey.floor, n + 1)); if (n === FLOORS.length) journey.crowned = true; explorer.leaf(); saves.save(journey); } const next = sceneAfter(journey, fight.boss?.guard.id, n); if (next) owe(next, 0); }
         else if ((e.type === 'golpe' || (e.type === 'solta' && e.n === 0)) && (fight.place.land instanceof Delved || fight.place.land instanceof Isles)) {
           const wall = fight.place.land.knock(fight.hero, fight.hero.heading);
           if (!wall) continue;
@@ -750,7 +750,8 @@ async function start(): Promise<Game> {
       if (fight.stage !== 'vitoria' && fight.stage !== 'derrota') tally.time += part;
     } while (dt > 0.001);
     const { stage } = fight;
-    if (stage === 'chefe' && fight.since > 1.2 && fight.since < 2) cinema.letterbox(false);
+    // As tarjas da entrada saem logo; se o chefe cair antes disso, saem com ele.
+    if ((stage === 'chefe' && fight.since > 1.2 && fight.since < 2) || (stage === 'vencido' && fight.since < 0.2)) cinema.letterbox(false);
     if (stage === 'vitoria' && fight.since < 3) cinema.letterbox(true);
     // O placar entra quando há uma folga. Só Berta fala antes dele.
     if (feat && fight.since > 1.5 && !meeting && !box.open && !cinema.busy && !cinema.titled && !owed?.id.startsWith('lua:berta')) {

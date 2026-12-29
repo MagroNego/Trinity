@@ -9,10 +9,16 @@ import { GIFTS, type Journey, type Loot } from './journey';
 import type { FoeKind } from './place';
 import { isLine, type MoonLine } from './moon';
 import type { Fight } from './rules';
+import { type MoonScene, told } from './stories/lua';
+import { FLOORS } from './tower';
 
 /** De quanto em quanto tempo se olha em volta, e quanto o lugar onde ele parou espera para ser guardado. */
 const LOOK = 0.2, KEEP = 3;
 export interface Heading { name: string; /** Direção na tela, em radianos: 0 é a direita, e cresce para baixo. */ angle: number; away: number }
+
+/** A cena que vem depois de um chefe vencido. `floor` é o andar da torre, ou zero. Berta só fala na luta dela: os chefes das masmorras caem calados. */
+export const sceneAfter = (j: Journey, guard: string | undefined, floor: number): MoonScene | null =>
+  floor === 5 ? 'lua:escriba' : floor === FLOORS.length ? 'lua:topo' : !floor && guard === 'valquiria' ? (told(j) ? 'lua:berta' : 'lua:berta-antes') : null;
 
 export class Explorer {
   private wait = 0;

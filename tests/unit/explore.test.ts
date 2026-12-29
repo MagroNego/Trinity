@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Explorer } from '../../src/game/explore';
+import { Explorer, sceneAfter } from '../../src/game/explore';
+import { LAND_GUARDS, TOWER_GUARDS, VALKYRIE_GUARD } from '../../src/game/guardians';
 import { freshJourney, might, restoreJourney } from '../../src/game/journey';
 import { MOON_SAYS } from '../../src/game/moon';
 import { spoken } from '../../src/game/talk';
@@ -139,5 +140,24 @@ describe('explorar', () => {
     // As provas têm a fala delas na hora em que começam, e outra quando acabam.
     for (const id of ['seara', 'seara-pronta', 'poste-fugiu', 'poste-aceso']) expect(MOON_SAYS).toHaveProperty([id]);
     for (const { beats } of Object.values(MOON_SAYS)) for (const { text } of spoken(beats)) expect(text.length, text).toBeLessThan(112);
+  });
+});
+
+describe('a cena da Berta', () => {
+  it('só vem depois da luta dela: os chefes das masmorras e os da torre não a chamam', () => {
+    const j = freshJourney();
+    expect(sceneAfter(j, VALKYRIE_GUARD.id, 0)).toBe('lua:berta-antes');
+    for (const { id } of Object.values(LAND_GUARDS)) expect(sceneAfter(j, id, 0), id).toBeNull();
+    expect(TOWER_GUARDS.map(({ id }, i) => sceneAfter(j, id, i + 1))).toEqual([null, null, null, null, 'lua:escriba', null, null, null, null, 'lua:topo']);
+    j.heard.push('cena:lua:chama');
+    expect(sceneAfter(j, VALKYRIE_GUARD.id, 0)).toBe('lua:berta');
+  });
+  it('quem a ouviu cedo, por engano, volta a poder ouvi-la, e à verdade que ela liberava; quem venceu a luta guarda as duas', () => {
+    const wrong = ['cena:lua:comeco', 'cena:lua:berta-antes', 'cena:lua:chama'], load = (more: object) => restoreJourney(JSON.stringify({ level: 5, heard: wrong, ...more })).heard;
+    expect(load({ found: ['arena:templo'] })).toEqual(['cena:lua:comeco']);
+    // Veio de outro caminho: a verdade fica.
+    expect(load({ gifts: ['bosque', 'chuva', 'neve'] })).toEqual(['cena:lua:comeco', 'cena:lua:chama']);
+    for (const won of [{ bag: { pluma: 1 } }, { floor: 3 }, { crowned: true }]) expect(load(won)).toEqual(wrong);
+    expect(restoreJourney(JSON.stringify({ heard: ['cena:lua:comeco', 'cena:lua:chama'] })).heard).toEqual(['cena:lua:comeco', 'cena:lua:chama']);
   });
 });
