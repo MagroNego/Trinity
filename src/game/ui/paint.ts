@@ -19,6 +19,7 @@ export const LOOKS: Record<RealmId | 'queda', Look> = {
   farol: { accent: rgb('#6f9cf2'), bright: rgb('#e2efff'), dark: rgb('#0b1020'), falls: ".'*", count: 30, drop: 0.03, drift: 0.02, sway: 0.8 },
   amparo: { accent: rgb('#a9c27a'), bright: rgb('#f2f6d8'), dark: rgb('#141c14'), falls: '*o.\'', count: 20, drop: 0.05, drift: 0.09, sway: 2 },
   cidade: { accent: rgb('#d9a05a'), bright: rgb('#ffe7b8'), dark: rgb('#14201f'), falls: 'oO~.', count: 26, drop: -0.05, drift: 0.05, sway: 1.8 },
+  crowford: { accent: rgb('#a5b0ff'), bright: rgb('#f3efff'), dark: rgb('#12143a'), falls: '*+.*', count: 30, drop: 0.03, drift: 0.02, sway: 0.7 },
   queda: { accent: BLOOD, bright: rgb('#ffc0b8'), dark: rgb('#26080f'), falls: '.:.', count: 40, drop: 0.05, drift: 0.02, sway: 0.8 },
 };
 

@@ -7,7 +7,7 @@ import type { FoeKind } from '../world/land';
 import type { FoeDef } from './foes';
 import type { Might } from './journey';
 
-export type MasterKind = Extract<FoeKind, `mestre-${string}` | `herdeir${string}` | 'cientista'>;
+export type MasterKind = Extract<FoeKind, `mestre-${string}` | `herdeir${string}` | 'cientista' | 'serpentario'>;
 /** Os três que sobraram das famílias que cuidavam do tempo. */
 export type HeirKind = Extract<FoeKind, `herdeir${string}`>;
 /** Uma sequência: os golpes pelo número, na ordem, e de que distância ela serve. */
@@ -25,7 +25,7 @@ const still = { reach: 0, arc: 0, lunge: 0 } as const, away = { shape: 'passo', 
 const HUMAN = { clan: 'gente', tall: 2.05, chest: 1.15, tough: true, radius: 0.36, grit: 99, turn: 7 } as const;
 
 interface Master { readonly def: FoeDef; readonly duel: Duel }
-const master = (name: string, line: string, def: Omit<FoeDef, 'name' | 'chief' | keyof typeof HUMAN> & Partial<Pick<FoeDef, 'tall' | 'chest' | 'radius'>>, duel: Omit<Duel, 'line'>): Master => ({ def: { ...HUMAN, name, chief: line, ...def }, duel: { ...duel, line } });
+const master = (name: string, line: string, def: Omit<FoeDef, 'name' | 'chief' | keyof typeof HUMAN> & Partial<Pick<FoeDef, 'tall' | 'chest' | 'radius' | 'clan'>>, duel: Omit<Duel, 'line'>): Master => ({ def: { ...HUMAN, name, chief: line, ...def }, duel: { ...duel, line } });
 const chain = (near: number, far: number, weight: number, ...blows: number[]): Chain => ({ blows, near, far, weight }), late = (near: number, far: number, weight: number, ...blows: number[]): Chain => ({ ...chain(near, far, weight, ...blows), late: true });
 
 export const MASTERS: Readonly<Record<MasterKind, Master>> = {
@@ -100,6 +100,21 @@ export const MASTERS: Readonly<Record<MasterKind, Master>> = {
       { shape: 'sentenca', from: 3.2, to: 3.3, end: 9, ...still, damage: 0 },
     ],
   }, { space: 4.6, slip: 0.5, reply: [7, 4], every: 4.2, chains: [chain(0, 3.2, 3, 0, 1, 0), chain(0, 3.2, 3, 0, 1, 2), chain(0, 4, 2, 6), chain(3, 11, 3, 3, 1), chain(3.2, 20, 2, 4), chain(3.6, 12, 2, 8, 0), chain(5, 20, 1.2, 5), late(2.6, 12, 4, 3, 1, 3, 1), late(0, 4, 3, 7, 4, 4), late(3.4, 12, 3, 8, 6), late(4, 20, 2, 5, 3, 1), late(0, 4.4, 3, 0, 1, 0, 2)] }),
+  // O décimo terceiro: Heitor Crowford, inteiro por fora. As serpentes de estrela enroladas nos braços é que batem, e antes de cada golpe ele tira uma carta.
+  serpentario: master('Heitor, o décimo terceiro', 'faz trinta anos que ele voltou, e ninguém contou para ele', {
+    clan: 'serpentario', tall: 2.1, chest: 1.2, life: 72000, speed: 4.4, rest: 0.9, damage: 47, reach: 2.7, arc: 1.05, from: 0.48, to: 0.58, end: 1.15, link: 0.68, lunge: 1.1,
+    more: [
+      { from: 0.28, to: 0.38, end: 1, link: 0.48, reach: 2.7, arc: 1.05, lunge: 0.9, damage: 42 },
+      { shape: 'gancho', from: 0.72, to: 0.84, end: 1.5, link: 1.02, reach: 5.6, arc: 0.24, lunge: 0, damage: 50 },
+      { shape: 'signo', sign: 'serpentario', radius: 3.4, fuse: 1.25, from: 0.62, to: 0.72, end: 1.4, link: 0.95, ...still, damage: 74 },
+      { shape: 'dardo', from: 0.6, to: 0.66, end: 1.2, link: 0.9, reach: 15, arc: 0, lunge: 0, count: 5, fan: 0.95, fast: 14, damage: 42 },
+      { shape: 'baque', from: 0.98, to: 1.04, end: 1.95, link: 1.45, ...still, ahead: 2, radius: 1.7, damage: 78, crack: 7 },
+      { shape: 'pisca', from: 0.78, to: 0.9, end: 1.5, link: 1.06, reach: 2.7, arc: 0.95, lunge: 0.6, damage: 60 },
+      { ...away, from: 0.03, to: 0.29, end: 0.38, link: 0.33, run: 4.4, veer: Math.PI },
+      { shape: 'chuva', from: 0.84, to: 0.9, end: 1.7, link: 1.2, ...still, count: 9, damage: 46 },
+      { shape: 'cauda', from: 0.86, to: 1.06, end: 1.8, link: 1.36, reach: 3.9, arc: 0, lunge: 0, damage: 58 },
+    ],
+  }, { space: 4.8, slip: 0.45, reply: [7, 4], every: 4.4, chains: [chain(0, 3.4, 3, 0, 1, 0), chain(0, 3.4, 2.4, 0, 1, 9), chain(2.6, 6, 3, 2, 0, 1), chain(2.5, 14, 2.2, 3), chain(4, 18, 2, 4), chain(3, 12, 1.8, 6, 1), chain(0, 8, 1.6, 5), chain(6, 18, 1.2, 8), late(2.5, 14, 4, 3, 4), late(0, 5, 3, 7, 3, 2), late(3, 12, 3, 6, 1, 9), late(4, 18, 2.4, 8, 3), late(0, 8, 2, 5, 5)] }),
   // Os herdeiros. Os números são os do nível 30: na luta eles se ajustam ao herói (`HEIR.temper`), porque se chega a eles em qualquer nível.
   // O do outono: duas foices curtas. Aprende olhando: devolve a skill que viu, e a segunda igual ele apara.
   'herdeiro-outono': master('Simão, o último ceifeiro', 'faz vinte anos que é o mesmo dia de colheita', {

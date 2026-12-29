@@ -27,6 +27,7 @@ export const AMBIENCES: Readonly<Record<string, Ambience>> = {
   vila: { rain: 0.8, wind: 0.2, leaves: 0.15, fire: 0.2, ground: 'pedra' }, bosque: { wind: 0.4, water: 0.2, leaves: 0.8, ground: 'folha' }, passo: { wind: 0.85, snow: 1, ground: 'neve' }, lua: { wind: 0.35, water: 0.35, sky: 0.4, ground: 'relva' },
   pomar: { wind: 0.8, sky: 0.9, leaves: 0.3, ground: 'folha' }, mina: { hollow: 0.55, ground: 'pedra' }, cisterna: { hollow: 0.4, water: 0.4, deep: 0.9, ground: 'pedra' }, capela: { hollow: 0.3, fire: 0.2, ground: 'pedra' }, casa: { fire: 0.6, ground: 'madeira' },
   amparo: { wind: 0.34, leaves: 0.5, fire: 0.14, water: 0.06, ground: 'relva' },
+  crowford: { wind: 0.42, fire: 0.26, hollow: 0.22, ground: 'pedra' },
   cidade: { wind: 0.16, water: 0.24, fire: 0.42, hollow: 0.18, ground: 'pedra' },
   refugio: { wind: 0.12, leaves: 0.3, fire: 0.5, water: 0.18, ground: 'pedra' }, andar1: { wind: 0.3, hollow: 0.5, fire: 0.3, ground: 'pedra' }, andar2: { hollow: 0.5, ground: 'pedra' }, andar3: { hollow: 0.5, fire: 1, ground: 'pedra' },
   andar4: { water: 0.5, hollow: 0.4, deep: 0.9, ground: 'agua' }, andar5: { hollow: 0.35, fire: 0.2, ground: 'madeira' }, andar6: { wind: 0.4, water: 0.25, leaves: 0.6, ground: 'relva' }, andar7: { wind: 0.5, sky: 0.5, hollow: 0.5, ground: 'pedra' },
@@ -336,6 +337,9 @@ export class Sound {
       case 'leu': this.play('revida', 1, side(e.foe)); break;
       case 'devolve': this.play('crescente', 0.7, side(e.foe)); break;
       case 'barrou': this.play('guarda', 1, side(e.foe)); break;
+      case 'porteira': this.play('guarda', 0.7, side(e.foe)); break;
+      case 'semporta': this.tape(['arvore-cai', 0.7, 1.3], 1, side(e.foe)); break;
+      case 'fechou': this.play('acertoMagia', e.hit ? 1 : 0.6, side(e.sign)); break;
       case 'encheu': this.play('baque', 0.8, side(e.foe)); this.splash(2.4, side(e.foe)); break;
       case 'aqueceu': this.play('colhe', 0.3, side(e.foe)); break;
       case 'roubou': this.play('silencio', 0.5, side(e.foe)); break;

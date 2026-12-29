@@ -13,6 +13,7 @@ import { LAYOUT as HAVEN } from '../../src/game/realms/bosque';
 import { arrival, bosqueLand } from '../../src/world/bosque';
 import { CITY_FOLK } from '../../src/world/cidade';
 import { AMPARO_FOLK } from '../../src/world/amparo';
+import { CROWFOLK } from '../../src/game/realms/crowford';
 import { Router } from '../../src/world/route';
 import { ROOM_LAYOUTS } from '../../src/game/realms/salas';
 import { dressing, floorLayout } from '../../src/game/realms/torre';
@@ -94,7 +95,7 @@ describe('torre', () => {
 });
 
 describe('refúgio', () => {
-  const land = layPlace(HAVEN), haven = land.havens![0]!, town = new Set<string>(Object.keys(CITY_FOLK)), vale = new Set<string>(Object.keys(AMPARO_FOLK)), away = (id: string) => town.has(id) || vale.has(id), mine = (id: string) => (FOLK_IDS as readonly string[]).includes(id) && !away(id), place = { ...land, folk: land.folk!.filter((p) => mine(p.id)), start: { ...arrival('refugio') } };
+  const land = layPlace(HAVEN), haven = land.havens![0]!, town = new Set<string>(Object.keys(CITY_FOLK)), vale = new Set<string>(Object.keys(AMPARO_FOLK)), snow = new Set<string>(CROWFOLK.map(([id]) => id)), away = (id: string) => town.has(id) || vale.has(id) || snow.has(id), mine = (id: string) => (FOLK_IDS as readonly string[]).includes(id) && !away(id), place = { ...land, folk: land.folk!.filter((p) => mine(p.id)), start: { ...arrival('refugio') } };
   it('todos os moradores estão lá, ao alcance, e nenhum perto demais do outro', () => {
     // A Irmã Celeste atende dentro da igreja; os outros, na praça.
     const folk = place.folk!, inside = ROOM_LAYOUTS.capela.folk!.map(([id]) => id);
@@ -114,24 +115,26 @@ describe('refúgio', () => {
       expect(f.hero.life).toBe(f.might.life);
     }
   });
-  it.each([['na cidade', 'cidade', 1], ['no Amparo', 'amparo', 2]] as const)('%s é igual: cada um no seu lugar, dentro de onde ninguém luta, e dá para andar até ele e falar', (_where, region, n) => {
+  it.each([['na cidade', 'cidade', 1], ['no Amparo', 'amparo', 2], ['em Crowford', 'crowford', 3]] as const)('%s é igual: cada um no seu lugar, dentro de onde ninguém luta, e dá para andar até ele e falar', (_where, region, n) => {
     // A Inês mora fora do vilarejo, no alto da beira: escolheu a vista. O resto fica dentro dele.
-    const who = region === 'cidade' ? town : vale, folk = land.folk!.filter((p) => who.has(p.id)), safe = land.havens![n]!, there = { ...land, folk, start: arrival(region) };
+    // A Brita também: fica perto da montanha, do lado de fora do portão que fecharam na cara dela.
+    const who = region === 'cidade' ? town : region === 'amparo' ? vale : snow, folk = land.folk!.filter((p) => who.has(p.id)), safe = land.havens![n]!, there = { ...land, folk, start: arrival(region) };
     expect(folk).toHaveLength(who.size);
     for (const [i, who] of folk.entries()) {
-      expect(Math.hypot(who.x - safe.x, who.z - safe.z), who.id).toBeLessThan(safe.r - 4);
+      if (who.id !== 'brita') expect(Math.hypot(who.x - safe.x, who.z - safe.z), who.id).toBeLessThan(safe.r - 4);
       for (const q of folk.slice(i + 1)) expect(Math.hypot(who.x - q.x, who.z - q.z), `${who.id} e ${q.id}`).toBeGreaterThan(2.4);
       const f = new Fight(there.start, 1, there), route = new Router(bosqueLand).find(there.start, who);
       for (const p of route) for (let k = 0; k < 480 && f.near !== who.id && Math.hypot(p.x - f.hero.x, p.z - f.hero.z) > 0.5; k++) { const h = f.hero, d = Math.hypot(p.x - h.x, p.z - h.z); f.update(STEP, { x: (p.x - h.x) / d, z: (p.z - h.z) / d }); }
       f.update(STEP, { x: 0, z: 0, talk: true } as Orders);
       expect(f.events.filter((e) => e.type === 'conversa'), who.id).toEqual([{ type: 'conversa', id: who.id }]);
-      expect(f.foes).toHaveLength(0);
+      // De onde ela está dá para ver os anões; nenhum acorda por causa de uma conversa.
+      expect(who.id === 'brita' ? f.foes.filter((o) => o.state !== 'vigia' && o.state !== 'nasce') : f.foes).toHaveLength(0);
     }
   });
   it('tudo o que existe para comprar tem quem venda, uma vez só em cada cidade', () => {
-    for (const town of ['refugio', 'cidade'] as const) {
+    for (const town of ['refugio', 'cidade', 'crowford'] as const) {
       const sold = (Object.keys(FOLK) as NeighborId[]).filter((who) => homeOf(who) === town).flatMap((who) => FOLK[who].sells ?? []);
-      expect([...sold].sort(), town).toEqual([...new Set(ITEMS.filter((i: Item) => !!i.city === (town === 'cidade')).map((i) => i.kind))].sort());
+      expect([...sold].sort(), town).toEqual([...new Set(ITEMS.filter((i: Item) => i.city === ({ refugio: undefined, cidade: true, crowford: 'crowford' } as const)[town]).map((i) => i.kind))].sort());
     }
     for (const n of Object.values(FOLK)) expect(n.says.length).toBeGreaterThan(0);
   });
@@ -150,13 +153,13 @@ describe('telas de troca', () => {
     expect(d.journey.worn).toEqual([]);
   });
   it('cada loja mostra só o que é dela', () => {
-    for (const who of ['mirela', 'bastiao', 'noa', 'firmina', 'isaura', 'dalva', 'benta'] as const) {
-      const city = homeOf(who) === 'cidade';
+    for (const who of ['mirela', 'bastiao', 'noa', 'firmina', 'isaura', 'dalva', 'benta', 'ciro', 'odete'] as const) {
+      const from = homeOf(who) === 'cidade' ? true : homeOf(who) === 'crowford' ? 'crowford' : undefined, city = !!from;
       const names = shopRows(desk(), who, () => {}).slice(0, -1).map((r) => r.name);
       // Só Firmina tem o que se bebe e se come, e os frascos vêm primeiro, numa linha só.
       const flasks = FOLK[who].pantry ? ['Frascos de luar', ...GOODS.filter((g) => !!PANTRY[g].city === city || g === 'seiva').map((g) => PANTRY[g].name)] : [];
-      expect(flasks.length > 0).toBe(who === 'firmina' || who === 'benta');
-      expect(names).toEqual([...flasks, ...ITEMS.filter((i: Item) => (FOLK[who].sells as readonly string[]).includes(i.kind) && !i.found && !!i.city === city).map((i) => i.name)]);
+      expect(flasks.length > 0).toBe(['firmina', 'benta', 'odete'].includes(who));
+      expect(names).toEqual([...flasks, ...ITEMS.filter((i: Item) => (FOLK[who].sells as readonly string[]).includes(i.kind) && !i.found && i.city === from).map((i) => i.name)]);
       expect(names.length).toBeGreaterThan(2);
     }
   });

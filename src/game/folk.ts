@@ -36,5 +36,13 @@ export const FOLK: Readonly<Record<NeighborId, Neighbor>> = {
   dita: { name: 'Dita', trade: 'Nove anos', ask: '', says: [''] },
   horacio: { name: 'Horácio', trade: 'Professor de dança', ask: '', says: [''] },
   ines: { name: 'Inês', trade: 'Vidreira', ask: '', says: [''] },
+  // Crowford.
+  vicente: { name: 'Vicente', trade: 'Carteiro e porteiro', ask: '', says: [''] },
+  odete: { name: 'Odete', trade: 'Padeira', ask: 'ver comidas, poções e frascos', sells: [], pantry: true, says: ['Come a ponta primeiro.', 'Tudo o que é quente nesta cidade passou por este forno.', 'Leva um para o caminho. E outro para a volta.'] },
+  ciro: { name: 'Ciro', trade: 'Gravador de cartas', ask: 'ver o que ele grava', sells: ['amuleto', 'anel', 'encaixe', 'armadura'], says: ['Pode olhar. Com o olho, por favor.', 'Cada peça demora uma noite. As boas, duas.', 'Se brilhar no escuro, é porque ficou certo.'] },
+  iolanda: { name: 'Iolanda', trade: 'Professora de céu', ask: '', says: [''] },
+  martim: { name: 'Martim', trade: 'Aluno do Instituto', ask: '', says: [''] },
+  augusta: { name: 'Augusta', trade: 'Reitora do Instituto', ask: '', says: [''] },
+  brita: { name: 'Brita', trade: 'Mestra de forno', ask: '', says: [''] },
   lua: { name: 'Passagem da lua', trade: '', ask: 'voltar à jornada', says: [''] },
 };

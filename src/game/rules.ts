@@ -2,6 +2,7 @@
  * As regras do combate, sem cena, sem relógio e sem sorte escondida: a mesma semente e as mesmas teclas dão a mesma luta.
  * Quem desenha lê o estado e a lista `events` do último passo. Medidas em metros, segundos e radianos.
  */
+import { type Sign, STARS } from '../world/crowford';
 import { type Element, type Guardian, hard, type Pattern } from './guardians';
 import { freshJourney, type Loot, type Might, might, SPOILS } from './journey';
 import type { Camp } from '../world/land';
@@ -206,7 +207,7 @@ export type HeroAct =
   | { kind: 'despenca'; t: number }
   | { kind: 'caido'; t: number };
 export interface Hero extends Spot { x: number; z: number; heading: number; speed: number; life: number; moon: number; act: HeroAct | null; /** Ninguém o acerta por mais este tempo. */ safe: number; /** Por mais quanto tempo o frio prende o passo dele, e a brasa queima. */ chill: number; /** E por quanto tempo a raiz o segura. */ snare: number; /** Por quanto tempo o chute ainda lhe deixa a mão firme: mais crítico em tudo. */ keen: number; burn: number; /** Quanto falta para poder beber outro frasco. */ flask: number; dash: number; rest: Record<Spell, number>; /** Quanto falta para cada comando voltar. */ arts: Record<Art, number>; /** E cada uma das nove skills. */ moves: Record<Move, number>; /** Por quanto tempo a lâmina ainda fica acesa. */ lit: number; /** Para onde a mira aponta, em radianos; `null` sem mira. */ look: number | null; /** Quem ele acabou de aparar, e por quanto tempo ainda dá para revidar. */ opening: { target: Foe | Boss; left: number } | null }
-export interface Foe extends Spot { id: number; kind: FoeKind; x: number; z: number; heading: number; speed: number; life: number; /** A vida inteira dele. */ most: number; /** Qual dos golpes dele está saindo (veja `blowOf`), e onde cai o que cai no chão. */ blow: number; /** Vive na água, e está fora dela. */ dry?: boolean; spot: Spot | null; state: 'nasce' | 'vigia' | 'avisa' | 'retorna' | 'anda' | 'golpe' | 'ferido' | 'ar' | 'derrubado' | 'aparado' | 'rendido' | 'morto'; /** Está ali, mas não luta: ninguém o fere, e ele não fere ninguém. `chore` é aonde ele vai trabalhar, `mime` há quanto tempo dá um golpe à toa, e `gone` há quanto tempo está indo embora. */ truce?: boolean; chore?: Spot | null; mime?: number; gone?: number; /** Um herdeiro: o último ato do herói que ele viu, as skills de que lembra, os cortes seguidos, a skill que vai devolver, por quanto tempo a guarda segura tudo, quantas vezes já buscou força, e a fogueira para onde vai. */ seen?: unknown; notes?: string[]; cuts?: number; echo?: string | null; brace?: number; dips?: number; hearth?: Fire | null; scald?: number; /** Subiu na preamar, ou caiu na vazante, há pouco: por mais este tempo, sobe menos e levanta antes. */ weary: number; /** Quanto ele fica no chão, caído. */ down: number; /** Por mais quanto tempo ele está de pés firmes, e quantas vezes a guarda já se abriu: só conta em quem é grande. */ firm: number; breaks: number; /** O posto de quem é de um lugar de caça. */ post?: Post; /** O golpe que ninguém apara já começou: daqui em diante nada o fere nem o para. */ doom?: boolean; /** Um mestre de arma: o que ainda falta da sequência, até quando não sai da frente de nada, se já passou da metade da vida, e por quanto tempo a corrente ainda puxa. */ chain?: readonly number[]; slip?: number; late?: boolean; drag?: number; t: number; rest: number; struck: boolean; push: { x: number; z: number }; side: number; /** Altura e velocidade, no ar. */ y: number; vy: number; /** Foi cravado: ao cair, fere em volta. */ slam: boolean; /** Segundos que a marca da lua ainda dura. */ mark: number; /** Cortes seguidos que levou, e por quanto tempo nada o interrompe. */ fed: number; hard: number; /** Quanto ele ainda segura a arma no alto antes de bater, e quantos metros a mais salta depois disso. */ feint: number; leap: number; /** Quanto da postura já se foi, e há quanto tempo ninguém bate nela. */ posture: number; calm: number; /** Segundos em que a marca da caçada ainda o enfraquece. */ hunt: number; /** Quanto a queda dele é lenta: 1 é a de sempre. */ drift: number; /** Por quanto tempo ele fica de guarda aberta. */ open: number; /** A árvore: o druida que a fortalece agora, ou zero. */ bond: number; /** Por quanto tempo o canto ainda o fortalece; no druida, quanto falta para cantar de novo. */ sung: number; /** Quanto aguenta ainda cada cristal do corpo dele; zero, partiu. */ gems: number[] }
+export interface Foe extends Spot { /** O golem perdeu a porta. */ bare?: boolean; id: number; kind: FoeKind; x: number; z: number; heading: number; speed: number; life: number; /** A vida inteira dele. */ most: number; /** Qual dos golpes dele está saindo (veja `blowOf`), e onde cai o que cai no chão. */ blow: number; /** Vive na água, e está fora dela. */ dry?: boolean; spot: Spot | null; state: 'nasce' | 'vigia' | 'avisa' | 'retorna' | 'anda' | 'golpe' | 'ferido' | 'ar' | 'derrubado' | 'aparado' | 'rendido' | 'morto'; /** Está ali, mas não luta: ninguém o fere, e ele não fere ninguém. `chore` é aonde ele vai trabalhar, `mime` há quanto tempo dá um golpe à toa, e `gone` há quanto tempo está indo embora. */ truce?: boolean; chore?: Spot | null; mime?: number; gone?: number; /** Um herdeiro: o último ato do herói que ele viu, as skills de que lembra, os cortes seguidos, a skill que vai devolver, por quanto tempo a guarda segura tudo, quantas vezes já buscou força, e a fogueira para onde vai. */ seen?: unknown; notes?: string[]; cuts?: number; echo?: string | null; brace?: number; dips?: number; hearth?: Fire | null; scald?: number; /** Subiu na preamar, ou caiu na vazante, há pouco: por mais este tempo, sobe menos e levanta antes. */ weary: number; /** Quanto ele fica no chão, caído. */ down: number; /** Por mais quanto tempo ele está de pés firmes, e quantas vezes a guarda já se abriu: só conta em quem é grande. */ firm: number; breaks: number; /** O posto de quem é de um lugar de caça. */ post?: Post; /** O golpe que ninguém apara já começou: daqui em diante nada o fere nem o para. */ doom?: boolean; /** Um mestre de arma: o que ainda falta da sequência, até quando não sai da frente de nada, se já passou da metade da vida, e por quanto tempo a corrente ainda puxa. */ chain?: readonly number[]; slip?: number; late?: boolean; drag?: number; t: number; rest: number; struck: boolean; push: { x: number; z: number }; side: number; /** Altura e velocidade, no ar. */ y: number; vy: number; /** Foi cravado: ao cair, fere em volta. */ slam: boolean; /** Segundos que a marca da lua ainda dura. */ mark: number; /** Cortes seguidos que levou, e por quanto tempo nada o interrompe. */ fed: number; hard: number; /** Quanto ele ainda segura a arma no alto antes de bater, e quantos metros a mais salta depois disso. */ feint: number; leap: number; /** Quanto da postura já se foi, e há quanto tempo ninguém bate nela. */ posture: number; calm: number; /** Segundos em que a marca da caçada ainda o enfraquece. */ hunt: number; /** Quanto a queda dele é lenta: 1 é a de sempre. */ drift: number; /** Por quanto tempo ele fica de guarda aberta. */ open: number; /** A árvore: o druida que a fortalece agora, ou zero. */ bond: number; /** Por quanto tempo o canto ainda o fortalece; no druida, quanto falta para cantar de novo. */ sung: number; /** Quanto aguenta ainda cada cristal do corpo dele; zero, partiu. */ gems: number[] }
 export interface Post extends Spot { readonly pack: string; readonly round: Round; /** Para onde ele olha enquanto espera. */ readonly look: number }
 /** Ainda não está na briga: espera no posto, volta para ele, ou acabou de se levantar nele. */
 export const calm = (f: Foe): boolean => !!f.truce || f.state === 'rendido' || f.state === 'vigia' || f.state === 'avisa' || f.state === 'retorna' || (f.state === 'nasce' && !!f.post);
@@ -234,6 +235,15 @@ export interface HeirPost { readonly kind: HeirKind; readonly at: Spot; readonly
 export interface Heir { readonly post: HeirPost; readonly foe: Foe; mode: 'espera' | 'luta' | 'rendido'; tide: number; ebb: number; harm: number; readonly fires: Fire[] }
 export interface Dart extends Spot { /** Parado no ar: por mais quanto tempo. */ wait?: number; id: number; by: Foe; x: number; z: number; heading: number; fast: number; left: number; damage: number; struck: boolean }
 /** Perigo no chão: avisa por `fuse` segundos e fere uma vez. */
+/** Quanto a porta cobre, para cada lado da frente dele. */
+export const DOOR = { arc: 1.25 } as const;
+/** A que distância de um fio ainda se é pego, e por quanto tempo a figura some depois de fechar. */
+export const SIGN = { wide: 0.62, fade: 0.45, /** Quantas ficam abertas ao mesmo tempo, e com que frequência quem pode abrir uma a abre. */ most: 2, often: 0.45 } as const;
+/** Uma constelação no chão: qual, onde, de que meia largura, há quanto tempo, e quando fecha. */
+export interface SignMark extends Spot { id: number; sign: Sign | 'serpentario'; size: number; t: number; fuse: number; damage: number; done: boolean; by: Foe }
+/** Na tela, a direita é `x - z`, e para quem olha é `x + z`. */
+export const starsOf = ({ sign, x, z, size }: Pick<SignMark, 'sign' | 'x' | 'z' | 'size'>): Spot[] => STARS[sign].at.map(([u, v]) => ({ x: x + (u + v) * size * Math.SQRT1_2, z: z + (v - u) * size * Math.SQRT1_2 }));
+export const lineAway = (p: Spot, a: Spot, b: Spot): number => { const dx = b.x - a.x, dz = b.z - a.z, k = Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p.x - a.x - dx * k, p.z - a.z - dz * k); };
 export interface Hazard extends Spot { id: number; kind: 'estaca' | 'chuva'; element: Element; radius: number; t: number; fuse: number; damage: number; done: boolean }
 
 /** As magias que se encontram. */
@@ -246,6 +256,7 @@ export type GameEvent =
   | { type: 'gelou' } | { type: 'pegou' } | { type: 'ardeu'; damage: number } | { type: 'encharcou' } | { type: 'marulhou' }
   /** Um bicho avisa que é melhor recuar; e outro bateu de cabeça no que havia no caminho. */
   | { type: 'desafio'; foe: Foe } | { type: 'largou'; foe: Foe } | { type: 'rendeu'; foe: Foe } | { type: 'leu'; foe: Foe; move: string } | { type: 'devolve'; foe: Foe; move: string } | { type: 'barrou'; foe: Foe } | { type: 'encheu'; foe: Foe; tide: number } | { type: 'aqueceu'; foe: Foe } | { type: 'roubou'; foe: Foe } | { type: 'fogueira'; x: number; z: number; lit: boolean }
+  | { type: 'porteira'; foe: Foe; heading: number } | { type: 'semporta'; foe: Foe } | { type: 'fechou'; sign: SignMark; hit: boolean }
   | { type: 'dardo'; foe: Foe } | { type: 'fisgou'; foe: Foe } | { type: 'desvio'; foe: Foe } | { type: 'metade'; foe: Foe }
   /** O golpe final do cientista: a mira travada no herói, a cada pulso, com o que falta; e a hora em que ele acerta. */
   | { type: 'mira'; foe: Foe; left: number } | { type: 'selou'; foe: Foe }
@@ -370,6 +381,8 @@ export class Fight {
   since = 0;
   private queue: { kind: FoeKind; at: number }[] = [];
   /** O que o chefe já chamou e ainda não apareceu no chão. */
+  /** As constelações abertas no chão. */
+  signs: SignMark[] = [];
   private omens: { wait: number; spots: () => readonly Spot[]; radius: number; fuse: number; damage: number }[] = [];
   private calls = 0;
   /** O que ele veste e o que aprendeu, já em multiplicadores. Quem joga troca isto ao comprar, vestir ou subir de nível. */
@@ -604,6 +617,7 @@ export class Fight {
     this.hazards = [];
     this.queue = [];
     this.omens = [];
+    this.signs = [];
     this.calls = 0;
     this.slow = this.frozen = 0;
   }
@@ -1125,6 +1139,7 @@ export class Fight {
     t.posture += hard;
     if (t.posture < this.holds(t)) return;
     Object.assign(t, { posture: 0, open: POSTURE.open, hard: 0, breaks: t.breaks + 1 });
+    if (FOES[t.kind].door && !t.bare) { t.bare = true; this.events.push({ type: 'semporta', foe: t }); }
     // No ar, ele abre a guarda quando cair; caído, quando se levantar.
     if (t.state !== 'ar' && t.state !== 'derrubado') this.shift(t, 'aparado');
     this.events.push({ type: 'quebrou', target: t });
@@ -1426,7 +1441,12 @@ export class Fight {
     // O Simão já viu esta: a guarda dele segura tudo.
     if (isFoe(t) && t.brace) { this.events.push({ type: 'barrou', foe: t }); this.frozen = Math.max(this.frozen, STOP.light); return; }
     if (this.place.land?.parted?.(this.hero, t)) return;
-    const open = !isFoe(t) && t.state === 'joelhos' ? BOSS.open : isFoe(t) && t.state === 'ar' ? AIR.bonus + (this.nine ? this.might.air : 0) : this.nine && isFoe(t) && t.state === 'aparado' ? POSTURE.bonus : isFoe(t) && t.state === 'derrubado' ? FELLED : 1, crit = this.nine && this.fate() < this.might.crit + (this.hero.keen > 0 ? MOVES.chute.crit + this.might.keen : 0), back = this.nine && this.behind(t), damage = Math.round(amount * open * (crit ? CRIT.times : 1) * (back ? BACK.times : 1) * (this.nine && t.hunt > 0 ? MOVES.marca.weak + this.might.weak : 1) * (isFoe(t) && t.bond ? BOND.take : 1) * this.might.power), before = this.fervor;
+    const open = !isFoe(t) && t.state === 'joelhos' ? BOSS.open : isFoe(t) && t.state === 'ar' ? AIR.bonus + (this.nine ? this.might.air : 0) : this.nine && isFoe(t) && t.state === 'aparado' ? POSTURE.bonus : isFoe(t) && t.state === 'derrubado' ? FELLED : 1, crit = this.nine && this.fate() < this.might.crit + (this.hero.keen > 0 ? MOVES.chute.crit + this.might.keen : 0), back = this.nine && this.behind(t);
+    let damage = Math.round(amount * open * (crit ? CRIT.times : 1) * (back ? BACK.times : 1) * (this.nine && t.hunt > 0 ? MOVES.marca.weak + this.might.weak : 1) * (isFoe(t) && t.bond ? BOND.take : 1) * this.might.power);
+    const before = this.fervor;
+    // A porta do golem leva quase todo golpe que vem de frente; pelas costas, ou com ele aberto, vai inteiro.
+    const door = isFoe(t) && !t.bare && !back && t.state !== 'aparado' && t.state !== 'derrubado' && t.state !== 'ar' && Math.abs(wrapAngle(toward(t, this.hero) - t.heading)) < DOOR.arc ? FOES[t.kind].door : undefined;
+    if (door !== undefined) { damage = Math.max(1, Math.round(damage * door)); this.events.push({ type: 'porteira', foe: t as Foe, heading }); }
     t.life -= isFoe(t) ? this.chip(t, damage) : damage;
     // Ninguém o derruba: chegando ao fim da conta dele, é ele que acaba a luta.
     if (isFoe(t) && t.kind === 'cientista') t.life = Math.max(t.life, t.most * DOOM.below * 0.999);
@@ -1897,6 +1917,10 @@ export class Fight {
         }
       } else if (b.shape === 'chuva') {
         if (f.t >= b.from && was < b.from) { for (let i = 0; i < b.count!; i++) this.omens.push({ wait: 0.25 + i * 0.27, spots: () => [{ x: h.x, z: h.z }], radius: 1.15, fuse: 0.72, damage: this.spill(b.damage) }); this.events.push({ type: 'dardo', foe: f }); }
+      } else if (b.shape === 'signo') {
+        if (f.t < b.from) f.heading = turnTo(f.heading, toward(f, h), 5 * dt);
+        // A figura nasce onde ele está, de frente para quem olha: quem conhece o desenho sabe para onde sair.
+        if (f.t >= b.from && was < b.from) this.signs.push({ id: ++this.ids, sign: b.sign!, x: h.x, z: h.z, size: b.radius!, t: 0, fuse: b.fuse!, damage: this.spill(b.damage * this.temper(f)), done: false, by: f });
       } else if (b.shape === 'sentenca') {
         f.heading = turnTo(f.heading, toward(f, h), 9 * dt);
         if (h.life <= 0 || f.t > b.to) return;
@@ -2040,6 +2064,7 @@ export class Fight {
     if (!o) return;
     this.darts = this.darts.filter((d) => d.by !== o.foe);
     this.omens = [];
+    this.signs = [];
     for (const f of o.fires) f.lit = true;
     Object.assign(o, { mode: 'espera', tide: 0, ebb: 0 });
     Object.assign(o.foe, { ...o.post.at, truce: true, state: 'vigia', t: 0, life: o.foe.most, chain: [], y: 0, vy: 0, push: { x: 0, z: 0 }, brace: 0, hearth: null, heading: o.post.look });
@@ -2048,6 +2073,7 @@ export class Fight {
   private surrender(f: Foe): void {
     this.darts = [];
     this.omens = [];
+    this.signs = [];
     Object.assign(f, { life: 0, chain: [], truce: true, y: 0, vy: 0, brace: 0, hearth: null, mark: 0, hunt: 0, push: { x: 0, z: 0 } });
     this.shift(f, 'rendido');
     if (this.heir) this.heir.mode = 'rendido';
@@ -2173,6 +2199,7 @@ export class Fight {
   private condemn(f: Foe): void {
     this.darts = [];
     this.omens = [];
+    this.signs = [];
     this.hazards = [];
     this.unleash(f, [DOOM.blow]);
     Object.assign(f, { doom: true, posture: 0, y: 0, vy: 0, drift: 1, push: { x: 0, z: 0 }, mark: 0, hunt: 0 });
@@ -2289,7 +2316,10 @@ export class Fight {
     // Quem canta escolhe pela falta: canta quando há quem ouvir, chama a raiz de longe, e de perto usa o cajado.
     if (f.kind === 'druida') return f.sung <= 0 && this.choir(f, CHOIR).length ? 2 : away > FOES.druida.more![0]!.near! && away < FOES.druida.more![0]!.far! ? 1 : 0;
     if (f.kind === 'alferes') return f.sung <= 0 && this.choir(f, CHOIR).length ? 1 : 0;
-    return (FOES[f.kind].more ?? []).findIndex((b) => away > (b.near ?? 0) && away < (b.far ?? 99) && (b.often === undefined || (close && this.roll() < b.often))) + 1;
+    // Nunca mais de duas constelações abertas, e nem sempre que daria: sem isto o chão vira uma teia.
+    // Só sorteia quem tem uma para abrir: a sorte das outras lutas não muda por causa delas.
+    const all = FOES[f.kind].more ?? [], sky = all.some((b) => b.shape === 'signo') && this.signs.filter((s) => !s.done).length < SIGN.most && this.roll() < SIGN.often;
+    return all.findIndex((b) => (b.shape !== 'signo' || sky) && away > (b.near ?? 0) && away < (b.far ?? 99) && (b.often === undefined || (close && this.roll() < b.often))) + 1;
   }
   /** Quem ouve o canto dele: os do mesmo grupo, por perto, que não cantam. */
   private choir(f: Foe, radius: number): Foe[] { return this.foes.filter((o) => o !== f && !isSinger(o.kind) && o.state !== 'morto' && o.post?.pack === f.post?.pack && distance(o, f) < radius); }
@@ -2364,6 +2394,7 @@ export class Fight {
       this.turnBoss(b, 'vencida');
       this.hazards = [];
       this.omens = [];
+      this.signs = [];
       this.queue = [];
       for (const f of this.foes) if (f.state !== 'morto') { f.life = 0; this.shift(f, 'morto'); this.events.push({ type: 'morte', foe: f }); }
       this.leaveLoot(b, { coins, sparks, loot, count });
@@ -2498,7 +2529,23 @@ export class Fight {
     }
   }
 
+  /** Onde ficam as estrelas de uma figura aberta, no chão. */
+  private figure(s: SignMark): Spot[] { return starsOf(s); }
+  private constellations(dt: number): void {
+    if (!this.signs.length) return;
+    const h = this.hero;
+    for (const s of this.signs) {
+      s.t += dt;
+      if (s.done || s.t < s.fuse) continue;
+      s.done = true;
+      const at = this.figure(s), hit = STARS[s.sign].lines.some(([a, b]) => lineAway(h, at[a]!, at[b]!) < SIGN.wide);
+      this.events.push({ type: 'fechou', sign: s, hit });
+      if (hit) this.strike(s.damage, distance(s, h) > 0.05 ? toward(s, h) : 0, undefined, true);
+    }
+    this.signs = this.signs.filter((s) => s.t < s.fuse + SIGN.fade && !(s.t < s.fuse && s.by.state === 'morto'));
+  }
   private danger(dt: number): void {
+    this.constellations(dt);
     for (const o of this.omens) if ((o.wait -= dt) <= 0) for (const { x, z } of o.spots()) this.menace('chuva', x, z, o.radius, o.fuse, o.damage);
     this.omens = this.omens.filter((o) => o.wait > 0);
     for (const d of this.hazards) {

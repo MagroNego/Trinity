@@ -13,9 +13,9 @@ export interface Drop { readonly loot: Loot; readonly chance: number; /** Quem o
 export interface Haunt { readonly id: string; readonly name: string; readonly level: readonly [from: number, to: number]; readonly foes: readonly string[]; readonly drops: readonly Drop[] }
 
 /** De quem é a miniatura que fica de pé em cada lugar de caça: o mais difícil dali, ou o que só há ali. */
-export const FACES: Readonly<Record<string, FoeKind>> = { clareira: 'guerreiro', covil: 'lobo', pasto: 'cervo', barranca: 'urso', eira: 'bruto', varzea: 'cervo-chuva', cerco: 'mancha', brejo: 'javali-velho', ferro: 'mula', linha: 'vulto', praca: 'apagador', coro: 'druida', branco: 'glacial', toca: 'urso-neve', vigilia: 'guerreiro', coracao: 'anciao', derrubada: 'lenhador' };
+export const FACES: Readonly<Record<string, FoeKind>> = { portas: 'golem', fornos: 'malho', treze: 'escorpiao', clareira: 'guerreiro', covil: 'lobo', pasto: 'cervo', barranca: 'urso', eira: 'bruto', varzea: 'cervo-chuva', cerco: 'mancha', brejo: 'javali-velho', ferro: 'mula', linha: 'vulto', praca: 'apagador', coro: 'druida', branco: 'glacial', toca: 'urso-neve', vigilia: 'guerreiro', coracao: 'anciao', derrubada: 'lenhador' };
 /** Quem divide o lugar com outro: o toco fica no meio da Derrubada, e só enquanto pedem por ele. */
-const SHARED: Readonly<Record<string, readonly (readonly [round: string, name: string])[]>> = { derrubada: [['toco', 'O toco']] };
+const SHARED: Readonly<Record<string, readonly (readonly [round: string, name: string])[]>> = { derrubada: [['toco', 'O toco']], treze: [['heitor', 'O décimo terceiro']] };
 /** Os lugares de caça de dentro das masmorras, que não têm nome no mapa. */
 const INSIDE: Readonly<Record<string, { readonly rounds: readonly Round[]; readonly names: Readonly<Record<string, string>> }>> = {
   mina: { rounds: mina.rounds, names: { veio: 'Veio Fundo', ninho: 'Ninho do Dragão' } },

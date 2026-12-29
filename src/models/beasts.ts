@@ -1,4 +1,5 @@
 /** O cervo e o urso, de cada terra. O elemento está à vista: nas pontas da galhada de um, e no que o outro tem preso nas costas. */
+import { crowBeast, isCrowFoe } from './crowfoes';
 import { stumpBeast } from './amparo';
 import { type BufferGeometry, CatmullRomCurve3, MathUtils, OctahedronGeometry, TubeGeometry, Vector3 } from 'three';
 import type { AsciiMaterialDef } from 'glifo3d';
@@ -173,6 +174,7 @@ export function beastOf(kind: FoeKind): Beast | null {
   if (kind === 'javali' || kind === 'javali-velho') return boar(kind === 'javali-velho');
   if (kind === 'mula') return mule();
   if (kind === 'mancha' || kind === 'vulto' || kind === 'estaca' || kind === 'breu' || kind === 'apagador' || kind === 'lenhador') return obscure(kind);
+  if (isCrowFoe(kind)) return crowBeast(kind);
   if (kind === 'arvore') return tree();
   if (kind === 'andarilho' || kind === 'anciao') return strider(kind);
   if (kind === 'toco') return stumpBeast();

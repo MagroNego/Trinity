@@ -13,9 +13,10 @@ import { arm, choreographer, type Stance } from './moves';
 import { AMPARO_MATERIALS } from './amparo';
 import { CITY_BODIES, CITY_CLOTHS } from './townsfolk';
 import { AMPARO_BODIES } from './valefolk';
+import { CROW_BODIES, CROW_CLOTHS } from './crowfolk';
 import { dress, type Outfit } from './tailor';
 
-export const FOLK_IDS = ['mirela', 'bastiao', 'noa', 'firmina', 'celeste', 'tobias', 'zulmira', 'quim', 'dalva', 'caetano', 'isaura', 'benta', 'anselmo', 'vera', 'dita', 'horacio', 'ines'] as const;
+export const FOLK_IDS = ['mirela', 'bastiao', 'noa', 'firmina', 'celeste', 'tobias', 'zulmira', 'quim', 'dalva', 'caetano', 'isaura', 'benta', 'anselmo', 'vera', 'dita', 'horacio', 'ines', 'vicente', 'odete', 'ciro', 'iolanda', 'martim', 'augusta', 'brita'] as const;
 export type FolkId = (typeof FOLK_IDS)[number];
 
 export const FOLK_MATERIALS: Record<string, AsciiMaterialDef> = {
@@ -30,7 +31,7 @@ export const FOLK_MATERIALS: Record<string, AsciiMaterialDef> = {
 };
 
 const BODIES: Readonly<Record<FolkId, Body>> = {
-  ...CITY_BODIES, ...AMPARO_BODIES,
+  ...CITY_BODIES, ...AMPARO_BODIES, ...CROW_BODIES,
   // Ourives: vestido comprido, xale claro, coque preso com um alfinete e ouro em tudo.
   mirela: {
     bulk: 0.88, chest: 'gente-vinho', arms: 'gente-vinho', legs: 'gente-vinho',
@@ -150,7 +151,7 @@ const BODIES: Readonly<Record<FolkId, Body>> = {
 /** A roupa de um corpo destes, pronta para o alfaiate. */
 export const outfitOf = ({ bulk, skin = 'gente-pele', chest, arms, legs, feet = 'gente-couro', wear, cape: back }: Body): Outfit => {
   return {
-    materials: { ...FOLK_MATERIALS, ...CITY_CLOTHS, ...AMPARO_MATERIALS, 'vidro-frio': {} as AsciiMaterialDef, 'vidro-quente': {} as AsciiMaterialDef },
+    materials: { ...FOLK_MATERIALS, ...CITY_CLOTHS, ...CROW_CLOTHS, ...AMPARO_MATERIALS, 'vidro-frio': {} as AsciiMaterialDef, 'vidro-quente': {} as AsciiMaterialDef },
     garment(bone, x, y) {
       if (/head|neck|hand|f_|thumb/.test(bone)) return skin;
       if (/upper_arm|forearm/.test(bone)) return Math.abs(x) < 0.24 ? chest : arms;

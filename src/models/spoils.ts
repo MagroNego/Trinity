@@ -54,6 +54,9 @@ const SHAPES: Readonly<Record<Loot, () => readonly [BufferGeometry, string]>> = 
   fuligem: () => [mergeGeometries([bare(new SphereGeometry(0.16, 9, 7).scale(1.1, 0.7, 1)), ...[0, 1, 2, 3].map((i) => bare(new OctahedronGeometry(0.05, 0).translate(Math.cos(i * 1.6) * 0.15, 0.12 + 0.05 * i, Math.sin(i * 1.6) * 0.1)))]), 'espolio-couro'],
   pavio: () => [mergeGeometries([...Array.from({ length: 7 }, (_, i) => bare(new SphereGeometry(0.045, 7, 6).translate(0.06 * Math.sin(i * 1.5), -0.2 + i * 0.065, 0))), bare(new OctahedronGeometry(0.075, 0).translate(0.03, 0.29, 0))]), 'espolio-selo'],
   farpa: () => [mergeGeometries([bare(new OctahedronGeometry(1, 0).scale(0.075, 0.3, 0.05).rotateZ(0.3)), bare(new OctahedronGeometry(1, 0).scale(0.05, 0.18, 0.04).rotateZ(-0.5).translate(0.1, -0.06, 0))]), 'espolio-couro'],
+  cartinha: () => [mergeGeometries([bare(new BoxGeometry(0.28, 0.42, 0.03).rotateZ(0.2)), bare(new OctahedronGeometry(1, 0).scale(0.08, 0.11, 0.03).rotateZ(0.2).translate(0, 0, 0.03))]), 'espolio-pluma'],
+  carvao: () => [mergeGeometries([bare(new OctahedronGeometry(0.17, 0).scale(1.1, 0.8, 1).rotateZ(0.4)), bare(new OctahedronGeometry(0.1, 0).translate(0.16, -0.06, 0.04)), bare(new OctahedronGeometry(0.08, 0).translate(-0.13, 0.1, 0.05))]), 'espolio-brasa'],
+  cisco: () => [mergeGeometries([bare(new OctahedronGeometry(1, 0).scale(0.07, 0.3, 0.07)), bare(new OctahedronGeometry(1, 0).scale(0.22, 0.06, 0.06)), bare(new OctahedronGeometry(1, 0).scale(0.05, 0.05, 0.16))]), 'espolio-adamantita'],
   miolo: () => [mergeGeometries([bare(new CylinderGeometry(0.19, 0.21, 0.2, 14)), ...[0.15, 0.09].map((r) => bare(new TorusGeometry(r, 0.018, 4, 18).rotateX(Math.PI / 2).translate(0, 0.11, 0)))]), 'espolio-selo'],
   selo: () => [mergeGeometries([bare(new CylinderGeometry(0.2, 0.2, 0.05, 18).rotateX(Math.PI / 2)), bare(new TorusGeometry(0.2, 0.035, 5, 18)), bare(new OctahedronGeometry(0.09, 0).translate(0, 0, 0.05))]), 'espolio-selo'],
 };

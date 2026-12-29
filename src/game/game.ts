@@ -26,7 +26,7 @@ import { type Beyond, type Door, fromCenter, type Place, THRONE, toWall } from '
 import { duelOf, HEIR, type MasterKind } from './duelists';
 import { HEIR_MATERIALS, PALCO } from './realms/palco';
 import { Falter, STEADY } from './tear';
-import { CHAIN, dart, masterPaint, NOCKED, swingChain } from '../models/duelists';
+import { tarot, CHAIN, dart, masterPaint, NOCKED, swingChain } from '../models/duelists';
 import { Puppet } from './puppet';
 import { Sips } from './sip';
 import { createWorlds, isRegion, type RealmId, type Worlds } from './realms';
@@ -41,6 +41,11 @@ import { MOVES } from './skills';
 import { BEAST_MATERIALS, beastOf } from '../models/beasts';
 import { AMPARO_MATERIALS } from '../models/amparo';
 import { CRAG_MATERIALS } from '../models/crag';
+import { CROW_MATERIALS } from '../models/crowford';
+import { CROW_CLOTHS } from '../models/crowfolk';
+import { WILD_MATERIALS } from '../models/crowwild';
+import { CROWFOE_MATERIALS } from '../models/crowfoes';
+import { Constellations } from './constellations';
 import { OBSCURE_MATERIALS } from '../models/obscuros';
 import { DEED_MATERIALS } from './realms/provas';
 import { EASTERN_MATERIALS } from '../models/eastern';
@@ -179,7 +184,7 @@ const HEAD = 'DEF-head', crownOf = (root: Object3D): number => {
   return top;
 };
 const isMaster = (kind: FoeKind): kind is MasterKind => !!duelOf(kind);
-interface FoeBody { /** Só do Lázaro: a imagem dele falha. */ falter?: Falter; /** Quanto o corpo está tombado, no ar. */ tip: number; puppet: Puppet | null; actor: Actor<FallenMoves> | null; /** Quem não é gente tem corpo próprio. */ beast: Beast | null; root: Object3D; foe: Foe | null; flash: number; /** Só dos mestres de arma: o rastro da lâmina, a corrente e quanto dela o golpe já tomou, e a flecha no arco. */ arms?: { cleave: { cut: (dt: number, on: boolean) => void; clear: () => void }; chain?: Object3D; arrow?: Object3D; pull: number } }
+interface FoeBody { /** Só do Lázaro: a imagem dele falha. */ falter?: Falter; /** A carta que o Heitor tira. */ card?: ReturnType<typeof tarot>; /** Quanto o corpo está tombado, no ar. */ tip: number; puppet: Puppet | null; actor: Actor<FallenMoves> | null; /** Quem não é gente tem corpo próprio. */ beast: Beast | null; root: Object3D; foe: Foe | null; flash: number; /** Só dos mestres de arma: o rastro da lâmina, a corrente e quanto dela o golpe já tomou, e a flecha no arco. */ arms?: { cleave: { cut: (dt: number, on: boolean) => void; clear: () => void }; chain?: Object3D; arrow?: Object3D; pull: number } }
 
 /** Os de quatro patas. */
 const LONG_BODIES = /^(lobo|encharcado|glacial|cervo|urso|javali|mula)/;
@@ -202,6 +207,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   worlds.enter('lua');
   await reached(3);
   const effects = new Effects(engine, () => (build === 'nobre' ? regalia({ intensity: 3 }) : scythe({ intensity: 3 }))), sips = new Sips(engine, effects), mouth = new Vector3(), belt = new Vector3(), skull = hero.root.getObjectByName('DEF-head')!;
+  const sky = new Constellations(engine);
   const hit = clipOf(model, 'Hit_Chest'), fall = clipOf(model, 'Death01'), { moves } = hero, his = { hit: clipOf(hero.model, 'Hit_Chest'), fall: clipOf(hero.model, 'Death01') };
   const { lantern } = hero;
   lantern.object.visible = true;
@@ -272,7 +278,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     engine.contact(root, FOES[kind].radius * 1.15, 0.45);
     const b: FoeBody = { actor, beast, root, puppet: actor && new Puppet(model, root, [actor.moves.blow.clip, ...(actor.moves.more ?? []).map((m) => m.clip), hit, fall], actor.moves.carry, undefined, isMaster(kind) ? 'DEF-spine001' : undefined), foe: null, flash: 0, tip: 0 };
     if (isMaster(kind)) { const chain = root.getObjectByName(CHAIN), arrow = root.getObjectByName(NOCKED); b.arms = { cleave: effects.trail(actor!.weapon!, 'gelo'), ...(chain && { chain }), ...(arrow && { arrow }), pull: 0 }; }
-    if (kind === 'cientista') { b.falter = new Falter(root, FOES[kind].tall); engine.prepareTear(); }
+    if (kind === 'cientista' || kind === 'serpentario') { b.falter = new Falter(root, FOES[kind].tall); engine.prepareTear(); }
+    if (kind === 'serpentario') { b.card = tarot(); engine.add(b.card.object, { layer: 'character', material: byName, castShadow: false }); }
     if (b.puppet) Object.assign(b.puppet.animator, { sway: 0.8, grip: 0.4 });
     root.visible = false;
     bodies[kind].push(b);
@@ -409,6 +416,9 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       case 'rendeu': effects.ring('lua', e.foe.x, e.foe.z, 7, 1.1); effects.burst('luar', e.foe.x, 0.4, e.foe.z); effects.flash('#a9c4ff', e.foe.x, 2, e.foe.z, 22, 1); effects.shake = Math.max(effects.shake, 0.16); break;
       case 'leu': case 'devolve': effects.burst('brilho', e.foe.x, 1.7, e.foe.z); effects.flash('#ffd98a', e.foe.x, 1.7, e.foe.z, 9, 0.35); break;
       case 'barrou': effects.burst('faisca', e.foe.x + Math.sin(e.foe.heading) * 0.5, 1.4, e.foe.z + Math.cos(e.foe.heading) * 0.5, e.foe.heading); effects.flash('#ffe9c4', e.foe.x, 1.5, e.foe.z, 8, 0.2); break;
+      case 'porteira': effects.burst('estilhaco', e.foe.x + Math.sin(e.foe.heading) * 1, 1.2, e.foe.z + Math.cos(e.foe.heading) * 1, e.heading, 0.7); break;
+      case 'semporta': effects.burst('estilhaco', e.foe.x + Math.sin(e.foe.heading) * 1.1, 1.1, e.foe.z + Math.cos(e.foe.heading) * 1.1, 0, 2); effects.burst('poeira', e.foe.x, 0, e.foe.z, 0, 1.6); effects.shake = Math.max(effects.shake, 0.16); break;
+      case 'fechou': effects.flash('#b9ccff', e.sign.x, 0.8, e.sign.z, 16, 0.32); effects.ring('lua', e.sign.x, e.sign.z, e.sign.size * 1.15, 0.4); effects.shake = Math.max(effects.shake, e.hit ? 0.16 : 0.06); break;
       case 'encheu': effects.ring('gelo', e.foe.x, e.foe.z, 8.5, 1); effects.burst('jorro', e.foe.x, 0, e.foe.z, 0, 1.4); effects.shake = Math.max(effects.shake, 0.12); break;
       case 'aqueceu': effects.burst('alma', e.foe.x, 1, e.foe.z, e.foe.t, 1); break;
       case 'roubou': effects.burst('brilho', h.x, 1.1, h.z); effects.flash('#ffb066', e.foe.x, 1.4, e.foe.z, 9, 0.35); break;
@@ -731,6 +741,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       const { foe: f, root, puppet, actor, beast } = b;
       if (f && !fight.foes.includes(f)) b.foe = null;
       root.visible = !!b.foe && (worlds.now.shows?.(f!.x, f!.z) ?? true);
+      if (b.card) { const from = f && f.blow ? FOES[f.kind].more?.[f.blow - 1]?.from ?? 0 : 0; b.card.show(f?.blow ?? 0, root.visible && f!.state === 'golpe' && from ? 1 - f!.t / from : 0, f?.x ?? 0, (f ? effects.floor(f.x, f.z) : 0) + 2.95, f?.z ?? 0); }
       if (!f || !b.foe) continue;
       b.flash = Math.max(0, b.flash - dt / 0.13);
       if (b.falter) {
@@ -854,6 +865,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     tieVines(pace);
     moveQueen(pace);
     effects.hurled(fight.thrown, pace);
+    sky.update(fight.signs, (x, z) => fight.place.land?.rise?.(x, z) ?? 0);
     effects.update(pace, fight.bolts.length ? [...fight.shots, ...(fight.bolts as unknown as typeof fight.shots)] : fight.shots, lantern.heart);
     effects.lay(fight.drops, pace);
     sparkle(pace);
@@ -994,7 +1006,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     glide(ascent.a > CLIMB.to - 0.75 ? LEDGE.door : LEDGE.zoom, dt);
   };
   // A vitrine: o item da vez, virado para a câmera, à frente de tudo e com luz própria.
-  for (const [name, def] of Object.entries({ ...GEAR_MATERIALS, ...EASTERN_MATERIALS, ...CRAG_MATERIALS, ...OBSCURE_MATERIALS, ...DEED_MATERIALS, ...AMPARO_MATERIALS, ...HEIR_MATERIALS })) engine.materials.define(name, def);
+  for (const [name, def] of Object.entries({ ...GEAR_MATERIALS, ...EASTERN_MATERIALS, ...CRAG_MATERIALS, ...OBSCURE_MATERIALS, ...DEED_MATERIALS, ...AMPARO_MATERIALS, ...HEIR_MATERIALS, ...CROW_MATERIALS, ...CROWFOE_MATERIALS, ...CROW_CLOTHS, ...WILD_MATERIALS })) engine.materials.define(name, def);
   const gears = new Map<ItemId | Good | Loot | 'luar', Object3D>(), vitrine = { item: null as ItemId | Good | Loot | 'luar' | null, o: null as Object3D | null, x: 0.5, y: 0.4, size: 1, t: 0, night: backdrop(), light: new PointLight('#e8eeff', 16, 9, 1.2) };
   vitrine.light.visible = false;
   vitrine.night.forEach((m, i) => { m.visible = false; engine.add(m, { layer: 'character', material: byName, castShadow: false }); engine.look(m, { vanish: i / 6 }); });

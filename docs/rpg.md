@@ -107,7 +107,11 @@ os números de cada bicho em `src/game/foes.ts`.
 | Veio Fundo, dentro da Mina das Raízes | 18 a 22 | Lobos e ursos que beberam da água do veio | 20 s | Lasca de adamantita, rara |
 | Toca do Urso Branco | 20 a 24 | Ursos brancos, com lobos e cervos | 20 s | Geada |
 | Vigília | 24 a 28 | Os que juraram vigiar: brutos e lanceiros em ordem, e druidas atrás | 18 s | |
-| Coração da Mata | 26 a 30 | As árvores que andam em duas pernas: andarilhos e anciões | 22 s | O lugar que mais rende centelhas no jogo |
+| Coração da Mata | 26 a 30 | As árvores que andam em duas pernas: andarilhos e anciões | 22 s | |
+| Portas Velhas | 24 a 28 | Golens de neve com a porta na frente, e os bonecos pequenos | 19 s | Carta de criança, geada |
+| Boca da Montanha | 26 a 30 | Anões: o do malho e o do fole, sempre juntos | 19 s | Carvão aceso, placa |
+| Casa Treze | 30+ | Homúnculos: gêmeos, escorpiões e sagitários | 20 s | Cisco de estrela, fuligem. É o que mais rende centelhas |
+| O décimo terceiro, na Casa Treze | 30+ | O Heitor, só enquanto a Augusta pede por ele | uma vez | Seis ciscos de estrela |
 | Nascente, no fundo da Cisterna | 17 a 20 | O leviatã | 5 min | Oito escamas de atlante |
 | Terraços, acima do mirante do Pomar | 21 a 25 | Gigantes, com caídos no primeiro e no último | 28 s | Medula de gigante |
 | Copa, no alto do Pomar | 23 a 27 | O Pomareiro | 5 min | Seis medulas de gigante |
@@ -136,6 +140,10 @@ os números de cada bicho em `src/game/foes.ts`.
   enquanto a missão pede, e não volta.
 - **O Apagador** é o chefe do Bairro Velho. Na praça há quatro postes, e a cada 8 s ele vai apagar um. Longe de um poste aceso ele leva 25% do dano e anda mais depressa; encostar a lanterna num poste apagado o
   acende de novo. Os números estão em `GLOOM` e `SNUFF`.
+- **O golem de neve** segura uma porta. Pela frente ela deixa passar um quarto do golpe (`door`, em `src/game/foes.ts`), e cai quando a guarda dele quebra; pelas costas o golpe entra inteiro. Os **bonecos** pequenos vêm em grupo.
+- **Os anões** andam em dupla: o do **fole** fica atrás e sopra fogo; o do **malho** chega por baixo da fumaça. Os dois queimam.
+- **Os homúnculos** abrem uma constelação no chão. As estrelas aparecem primeiro, a faixa vermelha mostra por onde os fios vão passar, e de 1,25 a 1,45 s depois eles fecham: só se fere quem está em cima de um fio
+  (`SIGN`, em `src/game/rules.ts`). Nunca há mais de duas abertas. Os **gêmeos** batem em dobro, o **escorpião** tem o ferrão que vem por cima, e o **sagitário** atira de longe.
 - **O porta-estandarte** está fora do mapa desde que o cerco mudou, e fica no código para quem vier depois. Segue a regra do druida (`SONG` e `isSinger`, em `src/game/foes.ts`): fica atrás, e a cada 8,5 s ergue a bandeira. Quem está no grupo dele bate 18% mais forte, anda mais depressa e
   recupera 10% da vida. Derrubá-lo primeiro é a luta.
 - **Os atlantes** moram na Cisterna Afogada. O **atlante** tem um tridente que alcança longe, e cada acerto dele prende o passo por 1,3 s e soma 1,2 s a toda skill que já estava voltando, sem passar da
@@ -179,6 +187,17 @@ As linhas de Estrada Apagada, Bairro Velho e Derrubada são de antes da 0.19.2. 
 | Bairro Velho | 2.615 | 619 | 6 | 22 s |
 | Derrubada | 2.231 | 415 | 4 | 24 s |
 | Cemitério da Vigília, para comparar | 1.644 | 598 | nenhuma | 12 s |
+
+### Os lugares em volta de Crowford
+
+O mesmo jogador simulado, no nível 30, 8 minutos em cada um:
+
+| Lugar | Centelhas por minuto | Moedas por minuto | Quedas em 8 min | Duração de uma luta |
+|---|---|---|---|---|
+| Portas Velhas | 2.167 | 318 | 1 | 18 s |
+| Boca da Montanha | 1.960 | 538 | 4 | 18 s |
+| Casa Treze | 3.736 | 396 | 4 | 28 s |
+
 
 ## As provas da terra
 
@@ -317,6 +336,21 @@ Um em cada terra, ao lado de onde a força está presa (`src/world/heirs.ts`). P
   grupos do caminho não acordam durante uma prova, e durante a luta não há mais ninguém por perto. O peso do golpe de cada um está em `HEIR.weight`. Medido com um jogador simulado, sem frasco, nos níveis 4, 11 e
   20: quem acerta as esquivas vence as 18 lutas de cada um, em 40 a 63 s; quem erra metade delas vence 13 de 18 do Simão, 15 da Lídia e 10 do Abel.
 
+## O décimo terceiro
+
+O Heitor (`serpentario`, em `src/game/duelists.ts`) luta com duas serpentes de luz nos braços e um baralho. Antes de cada golpe grande ele tira uma carta, que aparece acima da cabeça dele e some na hora em que o golpe sai:
+
+| Carta | Golpe | O que fazer |
+|---|---|---|
+| Serpente | O bote, comprido e estreito, a até 5,6 m | Sair para o lado |
+| Xis | A constelação do Serpentário no chão | Ficar entre os fios |
+| Torre | As duas mãos no chão | Sair da frente |
+| Lua | Some e aparece atrás | Virar-se |
+| Estrela | Chuva em volta do herói | Não parar de andar |
+| Roda | Varre tudo em volta dele | Afastar-se |
+
+Os golpes de leque e o baralho atirado não têm carta: são os curtos. Medido no nível 30, com uma poção a cada 12 s: quem acerta as esquivas vence 6 lutas em 6, em 82 s; quem erra metade vence 10 em 18.
+
 ## O treino no espantalho
 
 Na beira da estrada, a oito metros de onde se acorda, um espantalho ensina o combo (`src/game/drill.ts`): encalço, chute, preamar, condensação, colheita, volta, vazante e caça. Primeiro no tempo do
@@ -417,6 +451,16 @@ commit `794275a`. Os pontos gastos neles na igreja voltaram para o jogador.
 
 Nenhuma vence em tudo uma do Refúgio que custe o mesmo ou mais, e `tests/unit/gear.test.ts` cobra isso. No Campo Branco, no nível 18, o conjunto da cidade rendeu 1.212 centelhas por minuto e o do Refúgio, de preço parecido,
 1.209; misturando os dois, 1.332 (16 minutos cada).
+
+## As peças de Crowford
+
+| Peça | Tipo | O que dá | Preço | Pede |
+|---|---|---|---|---|
+| A carta do Louco | Amuleto | dano +54%, crítico +8% | 9.600 | 10 cartas de criança, 10 ciscos. Depois de "As portas sem casa" |
+| Anel de carvão | Anel | dano recebido -21,5%, dano +6% | 5.600 | 14 carvões. Depois de "Quarenta sobrinhos" |
+| Anel do minuto | Anel | dano recebido -24%, crítico +8%, luar +15% | 7.400 | 14 ciscos, 4 cartas. Depois de "O papel do Martim" |
+| Lente da Iolanda | Encaixe | crítico +18%, dano +8% | 5.200 | 8 cartas, 4 carvões. Depois de "Doze estrelas de cor" |
+| Casaco de professor | Armadura | vida +134, dano recebido -13%, skills +15% | 11.200 | 16 ciscos, 10 carvões. Depois de "Contar até treze" |
 
 ## A bolsa
 

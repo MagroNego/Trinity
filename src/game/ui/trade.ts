@@ -135,10 +135,10 @@ export function diaryRows({ journey: j, done, deny }: Desk): Row[] {
 }
 /** Tudo o que alguém vende, e a porta para vender. */
 export function shopRows(desk: Desk, who: NeighborId, toSell: () => void): Row[] {
-  const kinds = FOLK[who].sells ?? [], city = homeOf(who) === 'cidade';
+  const kinds = FOLK[who].sells ?? [], home = homeOf(who), city = home === 'cidade' || home === 'crowford', from = home === 'crowford' ? 'crowford' : home === 'cidade' ? true : undefined;
   return [
     ...(FOLK[who].pantry ? [flaskRow(desk), ...GOODS.filter((g) => !PANTRY[g].city === !city || g === 'seiva').map((g) => goodRow(desk, g))] : []),
-    ...ITEMS.filter((i: Item) => (kinds as readonly string[]).includes(i.kind) && !i.city === !city && (!i.found || desk.journey.owned.includes(i.id as ItemId))).map((i) => itemRow(desk, i)),
+    ...ITEMS.filter((i: Item) => (kinds as readonly string[]).includes(i.kind) && i.city === from && (!i.found || desk.journey.owned.includes(i.id as ItemId))).map((i) => itemRow(desk, i)),
     { name: 'Vender despojos', about: 'O que os caídos deixaram vira moeda aqui.', value: () => { const n = worth(desk.journey); return n ? `vale ${coins(n)}` : 'bolsa vazia'; }, go: toSell },
   ];
 }
@@ -218,7 +218,7 @@ export function lootRows({ journey: j }: Desk): Row[] {
   }));
 }
 /** Quantos espaços há para o que está guardado: cabe tudo o que se pode ter. */
-export const STORED = 48;
+export const STORED = 60;
 /**
  * A bolsa inteira, numa tela: o que se come e bebe, o que está guardado, os despojos, e os seis lugares do corpo. Cada linha é um espaço, sempre o
  * mesmo: gastar, vestir ou tirar muda o que há nele, e nunca onde ele fica.

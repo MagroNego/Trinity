@@ -455,6 +455,55 @@ export const PAGES: readonly Page[] = [
     short: (j) => (j.heard.includes('cena:caetano:cartas') ? 'Dê a resposta para a Vera' : 'Leve as cartas ao Caetano'),
     goal: { learned: 'caetano:cartas' }, where: (j) => (j.heard.includes('cena:caetano:cartas') ? 'amparo' : 'cidade'), pay: { coins: 1500, sparks: 6500, goods: [['tonico', 3]] },
   },
+  // ---- Crowford
+  {
+    id: 'bonecos', art: 'cartinha', title: 'As portas sem casa', by: 'vicente', level: 24,
+    tale: 'Na estrada branca há uma rua só de portas. As casas caíram, e os bonecos de neve que as crianças fizeram para guardá-las cresceram e continuam de guarda. O Vicente quer as cartas que eles levam no peito, para devolver a quem desenhou.',
+    close: 'O Vicente entregou as cartas. A da Lurdes era um cavalo. Aquela era a rua dele.',
+    task: 'Traga seis cartas de criança para o Vicente. Os guarda-portas ficam nas Portas Velhas, a poente de Crowford. A porta só protege a frente deles: ataque por trás.',
+    short: 'Cartas de criança',
+    goal: { bring: 'cartinha', n: 6 }, where: 'portas', pay: { coins: 980, sparks: 5600, opens: ['louco'] },
+  },
+  {
+    id: 'lente', art: 'cisco', title: 'Doze estrelas de cor', by: 'iolanda', level: 24,
+    tale: 'A professora Iolanda confere, toda noite, se a cidade contou todas as estrelas. Ela diz que a lente da luneta está ruim, e quer uma nova.',
+    close: 'A lente estava boa. A professora não enxerga há dois invernos, e contou isso para a cidade inteira, às nove da noite. Agora o Martim olha, e ela diz o nome.',
+    task: (j) => (j.heard.includes('cena:ciro:lente') ? 'Leve a lente para a professora Iolanda, na praça de Crowford.' : 'Peça uma lente nova ao Ciro, na banca das cartas, na praça de Crowford.'),
+    short: (j) => (j.heard.includes('cena:ciro:lente') ? 'Leve a lente para a Iolanda' : 'Peça a lente ao Ciro'),
+    goal: { learned: 'ciro:lente' }, where: 'crowford', pay: { coins: 720, sparks: 4200, opens: ['luneta'] },
+  },
+  {
+    id: 'fornos', art: 'carvao', title: 'Quarenta sobrinhos', by: 'brita', level: 26,
+    tale: 'Os anões trancaram a montanha e queimam tudo o que passa. A Brita é tia deles, e diz que anão só escuta depois de cair.',
+    close: 'A senha era "desculpa, tia". A montanha está abrindo aos poucos. O que desce pelos túneis vem da Casa Treze, e a Brita diz que alguém tem que parar aquilo.',
+    task: 'Derrube quinze anões na Boca da Montanha, a nascente e ao sul de Crowford. Comece pelo que tem o fole.',
+    short: 'Anões da montanha',
+    goal: { fell: 'forja', n: 15, at: 'fornos' }, where: 'fornos', pay: { coins: 1200, sparks: 6400, opens: ['carvoeiro'] },
+  },
+  {
+    id: 'fornada', art: 'carvao', title: 'Gosto de cadeira', by: 'odete', level: 26, after: ['fornos'],
+    tale: 'Sem o carvão da montanha, a Odete está queimando as próprias cadeiras para assar o pão. O carvão dos anões não apaga.',
+    close: 'O forno está aceso com seis pedras, e vai ficar aceso o inverno inteiro. Agora a Odete tem duas cadeiras.',
+    task: 'Traga seis carvões acesos para a Odete. Os anões da Boca da Montanha levam no bolso.',
+    short: 'Carvões acesos',
+    goal: { bring: 'carvao', n: 6 }, where: 'fornos', pay: { coins: 860, sparks: 5200, goods: [['caldo', 5], ['tonico', 3]] },
+  },
+  {
+    id: 'teo', art: 'cisco', title: 'O papel do Martim', by: 'martim', level: 30, after: ['lente'],
+    tale: 'O irmão do Martim virou obscuro na estrada, e o Instituto tentou trazê-lo de volta. Voltou por um minuto. O que se levantou depois anda em volta da Casa Treze, com a carta dos Gêmeos no lugar do rosto.',
+    close: 'Um deles parou antes de cair. Eu li o papel. Ele disse que o Martim demorou.',
+    task: 'Derrube doze homúnculos na Casa Treze, ao sul de Crowford. Quando as estrelas caírem no chão, saia de cima dos fios.',
+    short: 'Homúnculos da Casa Treze',
+    goal: { fell: 'estrela', n: 12, at: 'treze' }, where: 'treze', pay: { coins: 1600, sparks: 8200, opens: ['minuto'] },
+  },
+  {
+    id: 'treze', art: 'louco', title: 'Contar até treze', by: 'augusta', level: 30, after: ['teo'],
+    tale: 'A primeira pessoa que a reitora tentou trazer de volta foi o Heitor, o marido dela. É o único que não rasgou. Está inteiro há trinta anos, na Casa Treze, e não sabe quem é.',
+    close: 'O Heitor voltou por um minuto. A Augusta entrou, tirou o papel do bolso, e ele estava em branco. Ela perguntou se ele estava com frio. À noite, a cidade contou até treze.',
+    task: 'Vença o Heitor, dentro da Casa Treze, ao sul de Crowford. Ele tira uma carta antes de cada golpe.',
+    short: 'Termine o que ela começou',
+    goal: { fell: 'serpentario', n: 1 }, where: 'treze', pay: { coins: 3200, sparks: 12000, opens: ['estrelado'] },
+  },
 ];
 export const pageOf = (id: string): Page | undefined => PAGES.find((p) => p.id === id);
 /** A vez dela chegou, sem contar o nível. */
@@ -479,9 +528,10 @@ export const whereOf = (j: Journey, p: Page): string => (typeof p.where === 'str
 /** Onde mora quem pediu: é para lá que se volta com o que ele quer. */
 const TOWNSFOLK: readonly NeighborId[] = ['zulmira', 'quim', 'dalva', 'caetano', 'isaura', 'benta'];
 const VALEFOLK: readonly NeighborId[] = ['anselmo', 'vera', 'dita', 'horacio', 'ines'];
-export const homeOf = (who: NeighborId): 'cidade' | 'refugio' | 'amparo' => (TOWNSFOLK.includes(who) ? 'cidade' : VALEFOLK.includes(who) ? 'amparo' : 'refugio');
+const CROWFOLK: readonly NeighborId[] = ['vicente', 'odete', 'ciro', 'iolanda', 'martim', 'augusta'];
+export const homeOf = (who: NeighborId): 'cidade' | 'refugio' | 'amparo' | 'crowford' | 'pouso-boca' => (who === 'brita' ? 'pouso-boca' : CROWFOLK.includes(who) ? 'crowford' : TOWNSFOLK.includes(who) ? 'cidade' : VALEFOLK.includes(who) ? 'amparo' : 'refugio');
 /** Como ele chama cada um: "o Quim", "a Mirela". Noa é só Noa. */
-export const calls = (who: NeighborId): string => ({ mirela: 'a Mirela', bastiao: 'o Bastião', noa: 'Noa', firmina: 'a Firmina', celeste: 'a irmã Celeste', tobias: 'o Tobias', zulmira: 'a Zulmira', quim: 'o Quim', dalva: 'a Dalva', caetano: 'o Caetano', isaura: 'a Isaura', benta: 'a Benta', anselmo: 'o Anselmo', vera: 'a Vera', dita: 'a Dita', horacio: 'o Horácio', ines: 'a Inês', lua: 'a lanterna' })[who];
+export const calls = (who: NeighborId): string => ({ mirela: 'a Mirela', bastiao: 'o Bastião', noa: 'Noa', firmina: 'a Firmina', celeste: 'a irmã Celeste', tobias: 'o Tobias', zulmira: 'a Zulmira', quim: 'o Quim', dalva: 'a Dalva', caetano: 'o Caetano', isaura: 'a Isaura', benta: 'a Benta', anselmo: 'o Anselmo', vera: 'a Vera', dita: 'a Dita', horacio: 'o Horácio', ines: 'a Inês', vicente: 'o Vicente', odete: 'a Odete', ciro: 'o Ciro', iolanda: 'a professora Iolanda', martim: 'o Martim', augusta: 'a reitora', brita: 'a Brita', lua: 'a lanterna' })[who];
 /** Para onde o mapa aponta agora: com tudo na mão, para quem pediu. */
 export const aimOf = (j: Journey, p: Page): string => (ready(j, p) && p.by !== 'lua' ? homeOf(p.by) : whereOf(j, p));
 /** O que o canto da tela mostra da missão que ele segue: o nome, o que falta em poucas palavras, e a conta. */

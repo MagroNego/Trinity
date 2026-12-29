@@ -2,10 +2,12 @@
  * Os mestres de arma da Torre: gente do tamanho do herói, de rosto à mostra, cada um com a sua roupa, a sua arma e os seus golpes. Vestem os mesmos nove materiais dos guardiões, porque nunca há
  * dois em cena; quem entra os pinta com a sua paleta (`masterPaint`).
  */
+import { STARS } from '../world/crowford';
 import { type AnimationClip, BoxGeometry, type BufferGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, Group, type Object3D, PointLight, Quaternion, TorusGeometry, TubeGeometry, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { AsciiMaterialDef } from 'glifo3d';
 import type { MasterKind } from '../game/duelists';
+import { CROWFOE_MATERIALS } from './crowfoes';
 import { OBSCURE_MATERIALS, shard } from './obscuros';
 import { bare, type Body, both, bracers, cape, collar, eyes, gem, greaves, hair, outfitOf, paintOf, pauldrons, plate, torus, tube, v } from './guardians';
 import { part } from './lamps';
@@ -173,6 +175,26 @@ const LOOKS: Readonly<Record<MasterKind, Look>> = {
       bracers(t);
     },
   },
+  // O décimo terceiro: casaca de professor, cabelo grisalho penteado, e o peito aberto numa constelação. As serpentes de estrela sobem pelos braços até os ombros.
+  serpentario: {
+    bulk: 0.98, chest: 'guarda-pano', arms: 'guarda-pano', glow: 0.2, plume: hair(0.22, 0.04, 1),
+    paint: { 'guarda-pele': '#dcc0ae', 'guarda-pano': '#4a4488', 'guarda-barra': '#d9b968', 'guarda-malha': '#2f2b56', 'guarda-placa': '#c9cfe6', 'guarda-friso': '#cfdcff', 'guarda-cabelo': '#c4c8d8', 'guarda-olho': '#cfe0ff', 'guarda-cabo': '#8a6a4a' },
+    wear(t) {
+      t.rigid(H, 'guarda-olho', box(0.044, 1.706, 0.113, 0.032, 0.02, 0.024), box(-0.044, 1.706, 0.113, 0.032, 0.02, 0.024)); t.rigid(H, 'guarda-cabelo', box(0.045, 1.738, 0.114, 0.05, 0.013, 0.02), box(-0.045, 1.738, 0.114, 0.05, 0.013, 0.02), ball(0, 1.606, 0.092, 0.052, 0.042, 0.034)); t.rigid(H, 'guarda-pele', box(0, 1.678, 0.125, 0.022, 0.048, 0.026));
+      collar(t, 'guarda-pano', 0.1, 0.17, 1.49, 0.11); t.skirt('guarda-pano', 0.03, 1.5, { lift: 0, gap: 0.3, flare: 0.92 }); t.skirt('guarda-barra', 1.46, 1.52, { lift: 0.004, gap: 0.3, flare: 0.92 });
+      t.band({ material: 'guarda-barra', center: v(0, 1.05, 0), normal: up, width: 0.045, lift: 0.026, reach: 0.34 }); t.rigid(CHEST, 'guarda-barra', ...[-1, 1].map((s) => box(s * 0.085, 1.3, 0.15, 0.014, 0.42, 0.014)));
+      // O peito é um pedaço de céu: o escuro, as nove estrelas dele, e os fios.
+      t.rigid(CHEST, 'homunculo', ball(0, 1.32, 0.09, 0.135, 0.2, 0.085));
+      const at = STARS.serpentario.at.map(([a, b]) => v(a * 0.12, 1.32 - b * 0.17, 0.178 - 0.03 * Math.abs(a))); t.rigid(CHEST, 'homunculo-estrela', ...at.map((p, i) => ball(p.x, p.y, p.z, 0.013 + 0.005 * (i % 2), 0.013 + 0.005 * (i % 2), 0.01)));
+      t.rigid(CHEST, 'homunculo-fio', ...STARS.serpentario.lines.map(([a, b]) => { const p = at[a]!, q = at[b]!; return box(0, 0, 0, Math.hypot(q.x - p.x, q.y - p.y), 0.007, 0.007).rotateZ(Math.atan2(q.y - p.y, q.x - p.x)).translate((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2); }));
+      // As duas serpentes: dão três voltas no braço, passam pelo ombro e olham por cima dele.
+      for (const side of ['L', 'R'] as const) {
+        const s = side === 'L' ? 1 : -1, a = t.joint(`DEF-upper_arm${side}`), e = t.joint(`DEF-forearm${side}`), w = t.joint(`DEF-hand${side}`), wind = (from: typeof a, to: typeof a, turns: number, r: number) => Array.from({ length: turns * 7 }, (_, i) => { const k = i / (turns * 7), q = k * turns * Math.PI * 2; return ball(from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k + Math.sin(q) * r, from.z + (to.z - from.z) * k + Math.cos(q) * r, 0.019, 0.019, 0.019); });
+        t.rigid(`DEF-forearm${side}`, 'homunculo-fio', ...wind(e, w, 2, 0.068)); t.rigid(`DEF-upper_arm${side}`, 'homunculo-fio', ...wind(a, e, 2, 0.088));
+        t.rigid(CHEST, 'homunculo-fio', ...[0, 1, 2, 3, 4].map((i) => ball(s * (0.17 + 0.02 * Math.sin(i * 1.4)), 1.5 + 0.07 * i, 0.02 + 0.03 * Math.sin(i * 0.9), 0.024 - 0.002 * i, 0.03, 0.024))); t.rigid(CHEST, 'homunculo-estrela', ball(s * 0.165, 1.85, 0.07, 0.034, 0.024, 0.052), ball(s * 0.165 + 0.018, 1.862, 0.1, 0.008, 0.008, 0.008));
+      }
+    },
+  },
   // O herdeiro do outono: camisa de colheita sem manga, capa de palha em três voltas, e trigo que ficou preso no cabelo. A palha é a silhueta dele.
   'herdeiro-outono': {
     bulk: 0.95, chest: 'guarda-pano', arms: 'guarda-pele', glow: 0.1, plume: hair(0.26, 0.05, 1.1),
@@ -244,15 +266,37 @@ const LOOKS: Readonly<Record<MasterKind, Look>> = {
 const lost = (x: number, y: number, z: number): boolean => x < -0.012 + 0.03 * Math.sin(y * 31) + 0.02 * Math.sin(y * 73 + z * 40);
 /** O tom do corpo vai por baixo das letras, como no herói: sem ele, de longe, um vestido claro ou um cobertor viram só contorno. */
 const SOLID = 0.55;
-export const masterPaint = (kind: MasterKind): Record<string, AsciiMaterialDef> => (kind === 'cientista' ? paintOf(LOOKS[kind]) : Object.fromEntries(Object.entries(paintOf(LOOKS[kind])).map(([name, def]) => [name, { ...def, body: SOLID }])));
+export const masterPaint = (kind: MasterKind): Record<string, AsciiMaterialDef> => (kind === 'cientista' || kind === 'serpentario' ? paintOf(LOOKS[kind]) : Object.fromEntries(Object.entries(paintOf(LOOKS[kind])).map(([name, def]) => [name, { ...def, body: SOLID }])));
 export function masterOutfit(kind: MasterKind): Outfit {
   const plain = outfitOf(LOOKS[kind]);
+  if (kind === 'serpentario') return { ...plain, materials: { ...plain.materials, ...CROWFOE_MATERIALS } };
   if (kind !== 'cientista') return plain;
   return { ...plain, materials: { ...plain.materials, ...OBSCURE_MATERIALS }, garment: (bone, x, y, z) => (lost(x, y, z) ? 'obscuro' : plain.garment(bone, x, y, z)) };
 }
 
 const stick = (r: number, from: number, to: number, sides = 8) => bare(new CylinderGeometry(r, r, to - from, sides).translate(0, (from + to) / 2, 0));
 const wrap = (...at: readonly (readonly [y: number, r: number])[]) => at.map(([y, r]) => bare(new CylinderGeometry(r, r, 0.05, 9).translate(0, y, 0)));
+/** O desenho de cada carta do Heitor, pelo número do golpe: a serpente, o xis das estrelas no chão, a torre, a lua, a estrela e a roda. */
+const ARCANA: Readonly<Record<number, () => BufferGeometry[]>> = {
+  2: () => { const p = Array.from({ length: 9 }, (_, i) => v(0.13 * Math.sin((i / 8) * Math.PI * 2.4), 0.3 - i * 0.075, 0)); return p.slice(1).map((q, i) => { const o = p[i]!; return box(0, 0, 0, Math.hypot(q.x - o.x, q.y - o.y) + 0.05, 0.075, 0.02).rotateZ(Math.atan2(q.y - o.y, q.x - o.x)).translate((o.x + q.x) / 2, (o.y + q.y) / 2, 0); }); },
+  3: () => [box(0, 0, 0, 0.66, 0.085, 0.02).rotateZ(0.98), box(0, 0, 0, 0.66, 0.085, 0.02).rotateZ(-0.98)],
+  5: () => [box(0, -0.08, 0, 0.22, 0.46, 0.02), box(0, 0.2, 0, 0.34, 0.12, 0.02), ...[-0.13, 0, 0.13].map((x) => box(x, 0.3, 0, 0.08, 0.1, 0.02))],
+  6: () => [plate(Array.from({ length: 22 }, (_, i) => { const a = i < 11 ? -1.25 + (i / 10) * 2.5 : 1.0 - ((i - 11) / 10) * 2.0; return i < 11 ? [0.1 - Math.cos(a) * 0.25, Math.sin(a) * 0.29] as const : [0.23 - Math.cos(a) * 0.24, Math.sin(a) * 0.27] as const; }), 0.02)],
+  8: () => [plate(Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.1 : 0.27; return [Math.cos(a) * r, Math.sin(a) * r] as const; }), 0.02)],
+  9: () => [torus(0.21, 0.04, 20), ...[0, 1.05, 2.09].map((a) => box(0, 0, 0, 0.4, 0.045, 0.02).rotateZ(a))],
+};
+/** A carta que o Heitor tira antes de um golpe, grande e acima da cabeça dele, virada para quem olha. Some na hora em que o golpe sai. */
+export function tarot(): { object: Group; show(blow: number, left: number, x: number, y: number, z: number): void } {
+  const object = new Group(), faces = Object.entries(ARCANA).map(([n, draw]) => { const g = new Group().add(part(bare(box(0, 0, 0, 0.62, 0.94, 0.03)), 'homunculo-carta'), part(mergeGeometries(draw().map((q) => bare(q).translate(0, 0, 0.03))), 'homunculo')); g.name = n; object.add(g); return g; });
+  object.rotation.order = 'YXZ'; object.rotation.set(-0.5, Math.PI / 4, 0); object.visible = false;
+  return { object, show(blow, left, x, y, z) {
+    object.visible = left > 0 && blow in ARCANA; if (!object.visible) return;
+    for (const f of faces) f.visible = f.name === `${blow}`;
+    // Vira de lado para aparecer, e treme no fim.
+    object.position.set(x, y, z); object.scale.set(Math.min(1, 0.15 + (1 - left) * 5), 1, 1); object.rotation.z = left < 0.3 ? 0.09 * Math.sin(left * 90) : 0;
+  } };
+}
+
 /** O nome do pedaço do mangual que se solta do cabo: a corrente e o peso. */
 export const CHAIN = 'corrente';
 /** O nome da flecha no arco: só aparece enquanto ele puxa a corda. */
@@ -308,6 +352,15 @@ export function masterWeapon(kind: MasterKind, color: string): Weapon & { second
     light.intensity = 9;
     light.position.set(0, 0.25, 0.1);
     palm.add(light);
+    return w;
+  }
+  if (kind === 'serpentario') {
+    // Um leque de cartas numa mão, e na outra a que ele acabou de tirar, solta em cima dos dedos.
+    const card = (x: number, tilt: number) => bare(box(0, 0.12, 0, 0.13, 0.2, 0.008)).rotateZ(tilt).translate(x, 0, 0), spot = (x: number, tilt: number) => bare(box(0, 0.12, 0.007, 0.04, 0.04, 0.004)).rotateZ(tilt).translate(x, 0, 0), fan = [-0.6, -0.3, 0, 0.3, 0.6];
+    object.add(part(mergeGeometries(fan.map((a) => card(-a * 0.05, -a))), 'homunculo-carta'), part(mergeGeometries(fan.map((a) => spot(-a * 0.05, -a))), 'homunculo'));
+    const drawn = new Group(), lone = new Group().add(part(bare(box(0, 0.2, 0, 0.17, 0.27, 0.01)), 'homunculo-carta'), part(mergeGeometries([bare(box(0, 0.2, 0.008, 0.02, 0.13, 0.006)), bare(box(0, 0.2, 0.008, 0.1, 0.02, 0.006))]), 'homunculo'));
+    lone.rotation.x = -Math.PI / 2; drawn.add(lone);
+    const w = made([0, 0.1], [0, 0.5], drawn); light.color.set('#a9bcff'); light.intensity = 8; light.position.set(0, 0.2, 0.1);
     return w;
   }
   if (kind === 'herdeiro-outono') {
@@ -435,6 +488,19 @@ export function masterMoves(kind: MasterKind, humanoid: Object3D, idle: Animatio
     return pack(box_, cut('direto', [[0, box_], [0.22, load], [0.3, load], [0.38, jab], [0.5, jab], [0.9, box_]], 0.34, 0.42), cut('esquerda', [[0, jab], [0.14, { ...load, turn: [0, 0.5, 0], bend: [0.08, 0.3, 0] }], [0.2, { ...load, turn: [0, 0.5, 0], bend: [0.08, 0.3, 0] }], [0.27, other], [0.4, other], [0.85, box_]], 0.22, 0.3), cut('empurrão', [[0, box_], [0.34, both_], [0.5, both_], [0.6, shove], [0.9, shove], [1.4, box_]], 0.54, 0.64),
       cut('agarra', [[0, box_], [0.46, reach], [0.66, reach], [0.76, grab], [0.88, grab], [1.05, pull], [1.5, box_]], 0.7, 0.86), cut('chão', [[0, box_], [0.46, high], [0.88, high], [1.01, pound], [1.4, pound], [1.85, box_]], 0.95, 1.01), cut('sopro', [[0, box_], [0.4, curl], [0.82, curl], [0.94, burst], [1.3, burst], [1.75, box_]], 0.86, 1.1), cut('ombro', [[0, box_], [0.36, both_], [0.6, both_], [0.7, ram], [1.02, ram], [1.55, box_]], 0.62, 1),
       cut('recuo', [[0, box_], [0.1, hop], [0.28, hop], [0.36, box_]], 0.03, 0.28), cut('aquece', [[0, box_], [0.5, warm], [2.2, { ...warm, bend: [0.36, 0, 0] }], [4.2, warm], [4.6, box_]], 0.6, 4.2), cut('joelho', [[0, box_], [0.6, knee], [9, knee]], 0, 0.1));
+  }
+  if (kind === 'serpentario') {
+    // Ereto e calmo, como quem dá aula. Quem se mexe são as mãos: uma tira a carta, a outra manda as serpentes.
+    const rest: Stance = { grip: [-0.22, 1.18, 0.3], way: [0.1, 0.94, 0.3], edge: [0, -0.3, 0.95], free: [0.26, 1.28, 0.32], hips: [0, -0.05, 0], turn: [0, -0.1, 0], bend: [-0.02, -0.05, 0], left: [0.15, 0, 0.18, 0.1], right: [-0.18, 0, -0.16, -0.5] };
+    const draw: Stance = { ...rest, free: [0.1, 1.52, 0.36], look: [-0.14, 0.1, 0], turn: [0, 0.2, 0] };
+    const cock: Stance = { ...rest, grip: [-0.46, 1.36, -0.08], way: [-0.6, 0.7, -0.3], turn: [0, -0.7, 0], bend: [0, -0.45, 0], free: [0.3, 1.2, 0.3] }, sweep: Stance = { ...rest, grip: [0.02, 1.2, 0.62], way: [0.4, 0.1, 0.9], turn: [0.08, 0.35, 0], bend: [0.1, 0.35, 0], hips: [0, -0.16, 0.14], left: [0.16, 0, 0.42, 0.1], right: [-0.2, 0.02, -0.36, -0.5] }, past: Stance = { ...sweep, grip: [0.42, 1.1, 0.28], way: [0.9, 0, 0.3], turn: [0.06, 0.7, 0] };
+    const load: Stance = { ...rest, free: [0.5, 1.4, -0.06], grip: [-0.24, 1.1, 0.2], turn: [0, 0.6, 0], bend: [0, 0.35, 0] }, lash: Stance = { ...rest, free: [0.04, 1.24, 0.72], grip: [-0.44, 1.04, -0.06], turn: [0.08, -0.35, 0], bend: [0.08, -0.3, 0], hips: [0, -0.16, 0.16], left: [0.16, 0, 0.46, 0.1], right: [-0.2, 0.02, -0.34, -0.5] }, reel: Stance = { ...load, hips: [0, -0.12, -0.1] };
+    const up_: Stance = { ...rest, grip: [-0.34, 1.86, 0.12], way: [-0.1, 0.98, 0.1], free: [0.36, 1.84, 0.12], hips: [0, 0.04, -0.06], turn: [-0.1, 0, 0], bend: [-0.28, 0, 0], look: [-0.3, 0, 0] }, down: Stance = { ...rest, grip: [-0.3, 0.8, 0.52], way: [0, -0.6, 0.8], free: [0.3, 0.82, 0.52], hips: [0, -0.34, 0.12], turn: [0.34, 0, 0], bend: [0.4, 0, 0], left: [0.24, 0, 0.42, 0.2], right: [-0.24, 0.04, -0.34, -0.4] }, part_: Stance = { ...rest, grip: [-0.62, 1.42, 0.16], way: [-0.7, 0.6, 0.3], free: [0.62, 1.42, 0.16], turn: [-0.06, 0, 0], bend: [-0.16, 0, 0], look: [-0.16, 0, 0] };
+    const curl: Stance = { ...rest, grip: [0.08, 1.24, 0.28], free: [-0.08, 1.2, 0.28], hips: [0, -0.2, 0], bend: [0.34, 0, 0], look: [0.24, 0, 0] }, hop: Stance = { ...rest, hips: [0, -0.18, -0.16], bend: [0.16, 0, 0], left: [0.16, 0.1, 0.32, 0.1], right: [-0.2, 0.06, -0.3, -0.5] };
+    return pack(rest, cut('leque', [[0, rest], [0.32, cock], [0.44, cock], [0.53, sweep], [0.64, past], [0.78, past], [1.15, rest]], 0.48, 0.58), cut('leque de volta', [[0, past], [0.2, { ...past, hips: [0, -0.12, 0] }], [0.26, past], [0.33, sweep], [0.42, cock], [0.56, cock], [1, rest]], 0.28, 0.38),
+      cut('serpente', [[0, rest], [0.18, draw], [0.44, load], [0.68, load], [0.77, lash], [0.92, lash], [1.12, reel], [1.5, rest]], 0.72, 0.84), cut('treze', [[0, rest], [0.24, draw], [0.52, up_], [0.62, up_], [0.7, part_], [1.05, part_], [1.4, rest]], 0.62, 0.72), cut('baralho', [[0, rest], [0.3, cock], [0.56, cock], [0.63, past], [0.84, past], [1.2, rest]], 0.6, 0.66),
+      cut('torre', [[0, rest], [0.24, draw], [0.56, up_], [0.92, up_], [1.02, down], [1.46, down], [1.95, rest]], 0.98, 1.04), cut('lua', [[0, rest], [0.24, draw], [0.36, curl], [0.66, cock], [0.78, cock], [0.85, sweep], [0.98, past], [1.5, rest]], 0.78, 0.9), cut('recuo', [[0, rest], [0.1, hop], [0.28, hop], [0.38, rest]], 0.03, 0.29),
+      cut('estrela', [[0, rest], [0.24, draw], [0.5, up_], [0.86, { ...up_, look: [-0.5, 0, 0] }], [0.95, part_], [1.25, part_], [1.7, rest]], 0.84, 0.9), cut('roda', [[0, rest], [0.36, curl], [0.82, curl], [0.92, part_], [1.2, part_], [1.8, rest]], 0.86, 1.06));
   }
   if (kind === 'cientista') {
     const rest: Stance = { grip: [-0.4, 1.0, 0.16], way: [-0.14, -0.62, 0.76], edge: [0, 0.76, 0.62], free: [0.3, 1.2, 0.38], hips: [0, -0.1, 0], turn: [0.04, -0.14, 0], bend: [0.1, -0.06, 0], left: [0.18, 0, 0.26, 0.1], right: [-0.22, 0, -0.2, -0.6] };

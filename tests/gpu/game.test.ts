@@ -627,6 +627,42 @@ describe('o refúgio', () => {
   }, 110_000);
 });
 
+describe('crowford', () => {
+  it('a reitora pede, o Heitor está na Casa Treze e tira uma carta antes do golpe, e depois dele a cidade muda e o Ciro vende a peça nova', async () => {
+    const { page, errors } = await visit('index.html?capitulo=bosque', true, { level: 30, coins: 90000, gifts: ['bosque', 'chuva', 'neve'], found: ['arvore', 'prova-simao', 'prova-lidia', 'prova-abel'], heard: ['cena:lua:comeco', 'cena:lua:chama', 'cena:lua:calor', 'cena:lua:outono', 'cena:treino', 'licao:andar', 'marco:arvore', 'bosque', 'vila', 'passo', 'cena:augusta', 'cena:augusta:farol', 'cena:ciro'], diary: { open: [], done: ['treino', 'sino', 'outono', 'chuva', 'calor', 'lente', 'teo'], tally: {}, follow: null } });
+    await page.evaluate(`Promise.all([import('/src/game/main.ts'), import('/src/game/bot.ts'), import('/src/world/bosque.ts'), import('/src/game/realms/crowford.ts')]).then(([{ game }, { createBot }, { bosqueLand }, { CROWFOLK }]) => {
+      const f = game.fight, up = f.update.bind(f), bot = createBot(); game.engine.render = () => {};
+      window.beside = (who) => { const [, u, v] = CROWFOLK.find(([id]) => id === who), at = bosqueLand.at(u + 0.9, v + 1.2); Object.assign(f.hero, { x: at.x, z: at.z, act: null }); };
+      window.arena = () => { const p = bosqueLand.rounds.find((r) => r.id === 'heitor').packs[0]; Object.assign(f.hero, bosqueLand.stand({ x: p.x + 4, z: p.z + 4 }, 0.36), { act: null }); };
+      window.saw = { cards: new Set(), foe: false };
+      f.update = (dt, o) => { const h = f.foes.find((q) => q.kind === 'serpentario'); if (h) { saw.foe = true; f.foes = f.foes.filter((q) => q === h); f.hero.life = Math.max(f.hero.life, 60); if (saw.cards.size > 1) h.life = Math.min(h.life, h.most * 0.03); } const back = up(dt, h && h.state !== 'morto' ? { ...o, ...bot(f) } : o); game.engine.scene.traverse((q) => { if (q.name && /^[2-9]$/.test(q.name) && q.visible && q.parent.visible) saw.cards.add(q.name); }); return back; };
+    })`);
+    const now = () => page.evaluate(`import('/src/game/main.ts').then(({ game: { fight: f, engine }, screens: { box, menu, map } }) => { const j = map.host.journey; return { box: box.open, replies: document.querySelectorAll('.conversa .respostas button').length, near: f.near, open: j.diary.open, done: j.diary.done, saw: { foe: saw.foe, cards: saw.cards.size }, foes: f.foes.filter((q) => q.state !== 'morto').map((q) => q.kind), menu: menu.now }; })`) as Promise<{ box: boolean; replies: number; near: string | null; open: string[]; done: string[]; saw: { foe: boolean; cards: number }; foes: string[]; menu: string | null }>;
+    const until = async (what: (o: Awaited<ReturnType<typeof now>>) => boolean, turn: () => Promise<void> = async () => {}) => { let o = await now(); for (let i = 0; i < 90 && !what(o); i++) { await turn(); await play(page, 0.4); o = await now(); } expect(what(o), JSON.stringify(o)).toBe(true); return o; };
+    const talkOut = () => until((o) => !o.box, async () => { const { replies } = await now(); if (replies) await play(page, 0.7); for (let i = 1; i < replies; i++) { await page.keyboard.press('ArrowDown'); await play(page, 0.1); } await page.keyboard.press('Enter'); await play(page, 0.1); });
+    const talk = async (who: string) => { await page.evaluate(`beside('${who}')`); await play(page, 1.2); expect((await now()).near).toBe(who); await page.keyboard.press('KeyT'); await until((o) => o.box); await talkOut(); };
+    // Sem o pedido, a Casa Treze não tem ninguém no meio.
+    await page.evaluate('arena()'); await play(page, 1.5);
+    expect((await now()).saw.foe).toBe(false);
+    await talk('augusta');
+    expect((await now()).open).toContain('treze');
+    await page.evaluate('arena()');
+    await until((o) => o.saw.foe);
+    const fought = await until((o) => o.saw.cards > 1 && !o.foes.includes('serpentario'));
+    expect(fought.saw.cards).toBeGreaterThan(1);
+    await play(page, 2);
+    await talk('augusta');
+    expect((await now()).done).toContain('treze');
+    // A cidade contou até treze, e o Casaco de professor está na banca do Ciro.
+    await page.evaluate("import('/src/game/main.ts').then(({ screens }) => screens.menu.talk('ciro'))"); await play(page, 0.4);
+    const stall = await page.locator('.tela.loja:not(.sai)').textContent();
+    for (const name of ['A carta do Louco', 'Anel do minuto', 'Lente da Iolanda', 'Casaco de professor']) expect(stall).toContain(name);
+    expect(stall).not.toContain('Ponteiro parado');
+    expect(errors).toEqual([]);
+    await page.close();
+  }, 110_000);
+});
+
 describe('os modos de imagem', () => {
   it('os cinco desenham o mundo inteiro, na letra de cada um, e trocar de um para outro no meio do jogo não quebra nada', async () => {
     const { page, errors } = await visit('index.html?capitulo=bosque', true);

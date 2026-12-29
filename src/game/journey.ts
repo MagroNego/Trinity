@@ -16,7 +16,7 @@ export const RANKS = ['comum', 'incomum', 'rara', 'epica', 'lendaria'] as const;
 export type Rank = (typeof RANKS)[number];
 export const RANK_NAMES: Readonly<Record<Rank, string>> = { comum: 'Comum', incomum: 'Incomum', rara: 'Rara', epica: 'Épica', lendaria: 'Lendária' };
 
-export type Loot = 'retalho' | 'ponta' | 'placa' | 'presa' | 'galhada' | 'couro' | 'brasa' | 'gota' | 'geada' | 'casca' | 'semente' | 'escama' | 'medula' | 'adamantita' | 'pluma' | 'selo' | 'navalha' | 'trufa' | 'engrenagem' | 'valvula' | 'insignia' | 'fuligem' | 'pavio' | 'farpa' | 'miolo';
+export type Loot = 'retalho' | 'ponta' | 'placa' | 'presa' | 'galhada' | 'couro' | 'brasa' | 'gota' | 'geada' | 'casca' | 'semente' | 'escama' | 'medula' | 'adamantita' | 'pluma' | 'selo' | 'navalha' | 'trufa' | 'engrenagem' | 'valvula' | 'insignia' | 'fuligem' | 'pavio' | 'farpa' | 'miolo' | 'cartinha' | 'carvao' | 'cisco';
 export const LOOT: Readonly<Record<Loot, { name: string; many: string; price: number; rank: Rank; about: string }>> = {
   retalho: { name: 'Retalho de estandarte', many: 'Retalhos de estandarte', price: 6, rank: 'comum', about: 'Pano da bandeira dos soldados. A Mirela aproveita o cobre da borda.' },
   ponta: { name: 'Ponta de lança', many: 'Pontas de lança', price: 9, rank: 'comum', about: 'Da lança de um soldado. O Bastião derrete.' },
@@ -26,7 +26,7 @@ export const LOOT: Readonly<Record<Loot, { name: string; many: string; price: nu
   couro: { name: 'Couro de urso', many: 'Couros de urso', price: 48, rank: 'incomum', about: 'Grosso e pesado. O Bastião faz casaco com ele.' },
   brasa: { name: 'Brasa mansa', many: 'Brasas mansas', price: 26, rank: 'incomum', about: 'Fogo do chifre dos cervos do Bosque. Não apaga nunca.' },
   gota: { name: 'Gota parada', many: 'Gotas paradas', price: 34, rank: 'incomum', about: 'Água da chuva da vila, que parou no pelo de um bicho e não cai mais.' },
-  geada: { name: 'Lasca de geada', many: 'Lascas de geada', price: 40, rank: 'incomum', about: 'Gelo do pelo dos bichos do Passo. Não derrete nem perto do fogo.' },
+  geada: { name: 'Lasca de geada', many: 'Lascas de geada', price: 40, rank: 'incomum', about: 'Gelo que se junta nos bichos da neve. Não derrete nem perto do fogo.' },
   casca: { name: 'Casca que anda', many: 'Cascas que andam', price: 24, rank: 'incomum', about: 'De uma árvore que anda. Se deixar no chão, ela foge.' },
   semente: { name: 'Semente cantada', many: 'Sementes cantadas', price: 60, rank: 'rara', about: 'O druida cantava com ela na boca. Ainda dá para ouvir a música.' },
   escama: { name: 'Escama de atlante', many: 'Escamas de atlante', price: 36, rank: 'incomum', about: 'Do povo que morava no riacho. Não enferruja.' },
@@ -40,6 +40,9 @@ export const LOOT: Readonly<Record<Loot, { name: string; many: string; price: nu
   insignia: { name: 'Etiqueta de mala', many: 'Etiquetas de mala', price: 84, rank: 'rara', about: 'De alguém que tentou sair de Montferraz. O nome está escrito atrás, e ainda dá para ler.' },
   fuligem: { name: 'Fuligem', many: 'Punhados de fuligem', price: 18, rank: 'incomum', about: 'O que sobra de um obscuro. Não suja a mão: a mão é que some um pouco onde ela encosta.' },
   pavio: { name: 'Pavio apagado', many: 'Pavios apagados', price: 240, rank: 'epica', about: 'O Apagador guardava um de cada poste. Se soprar, ele acende.' },
+  cartinha: { name: 'Carta de criança', many: 'Cartas de criança', price: 42, rank: 'incomum', about: 'Estava no peito de um boneco de neve. O desenho é de quem ainda estava aprendendo a segurar o lápis.' },
+  carvao: { name: 'Carvão aceso', many: 'Carvões acesos', price: 54, rank: 'incomum', about: 'Dos fornos da montanha. Continua aceso no bolso, e não queima o pano.' },
+  cisco: { name: 'Cisco de estrela', many: 'Ciscos de estrela', price: 82, rank: 'rara', about: 'Cai de um homúnculo quando ele se desfaz. É frio e não apaga.' },
   farpa: { name: 'Lasca viva', many: 'Lascas vivas', price: 46, rank: 'incomum', about: 'Madeira da Derrubada, com um fio vermelho por dentro. É quente. Encoste no ouvido: ela bate.' },
   miolo: { name: 'Miolo do toco', many: 'Miolos do toco', price: 420, rank: 'epica', about: 'Bateu por trinta anos. Agora é só madeira.' },
   selo: { name: 'Selo da torre', many: 'Selos da torre', price: 70, rank: 'rara', about: 'Cada guardião da Torre de Babel tem um.' },
@@ -81,6 +84,9 @@ export const SPOILS: Readonly<Record<FoeKind, Spoil>> = {
   apagador: { coins: 460, sparks: 1600, loot: 'pavio', chance: 1, count: 3, rare: ['insignia', 0.5] },
   lenhador: { coins: 8, sparks: 46, loot: 'farpa', chance: 0.42 },
   boneco: { coins: 0, sparks: 0, loot: 'retalho', chance: 0 },
+  golem: { coins: 16, sparks: 96, loot: 'cartinha', chance: 0.6, rare: ['geada', 0.3] }, nevao: { coins: 4, sparks: 30, loot: 'cartinha', chance: 0.16 }, malho: { coins: 14, sparks: 52, loot: 'carvao', chance: 0.4, rare: ['placa', 0.3] }, foleiro: { coins: 12, sparks: 42, loot: 'carvao', chance: 0.32 },
+  serpentario: { coins: 900, sparks: 4200, loot: 'cisco', chance: 1, count: 6 },
+  gemeos: { coins: 6, sparks: 58, loot: 'cisco', chance: 0.26 }, escorpiao: { coins: 10, sparks: 94, loot: 'cisco', chance: 0.46, rare: ['fuligem', 0.4] }, sagitario: { coins: 6, sparks: 54, loot: 'cisco', chance: 0.26 },
   cientista: { coins: 0, sparks: 0, loot: 'selo', chance: 0 },
   // Um herdeiro não cai: o que ele deixa é a força da terra, e essa vai para a lanterna.
   'herdeiro-outono': { coins: 0, sparks: 0, loot: 'fuligem', chance: 0 }, 'herdeira-chuva': { coins: 0, sparks: 0, loot: 'fuligem', chance: 0 }, 'herdeiro-neve': { coins: 0, sparks: 0, loot: 'fuligem', chance: 0 },
@@ -110,7 +116,7 @@ export interface Gift {
   /** Quanto as skills batem a mais na postura. */ heavy?: number;
   /** Chance de golpe crítico a mais. */ crit?: number;
 }
-export interface Item extends Gift { id: string; kind: Kind; name: string; about: string; price: number; /** Despojos que o artesão pede, além das moedas. */ needs?: Partial<Record<Loot, number>>; /** Não se vende: só se acha numa arca. */ found?: true; /** Quem faz e vende mora em Montferraz, e não no Refúgio. */ city?: true }
+export interface Item extends Gift { id: string; kind: Kind; name: string; about: string; price: number; /** Despojos que o artesão pede, além das moedas. */ needs?: Partial<Record<Loot, number>>; /** Não se vende: só se acha numa arca. */ found?: true; /** Quem faz e vende mora em Montferraz, ou em Crowford, e não no Refúgio. */ city?: true | 'crowford' }
 export const ITEMS = [
   { id: 'dente', kind: 'amuleto', name: 'Dente de corvo', about: 'Um colar simples. Deixa os golpes mais fortes.', price: 220, power: 0.1 },
   { id: 'ambar', kind: 'amuleto', name: 'Âmbar do outono', about: 'Tem uma folha presa dentro.', price: 1000, needs: { retalho: 14 }, power: 0.22 },
@@ -162,6 +168,12 @@ export const ITEMS = [
   // As do Amparo: duas, e nenhuma se compra antes de alguém ensinar.
   { id: 'fitinha', kind: 'anel', city: true, name: 'Fita azul', about: 'Um pedaço da fita da Inês, com laço. O laço está torto, e está ótimo.', price: 3300, needs: { farpa: 8 }, guard: 0.175, thirst: 2 },
   { id: 'machadada', kind: 'encaixe', city: true, name: 'Última machadada', about: 'O fio do machado do Anselmo. Só servia para terminar uma coisa.', price: 3600, needs: { farpa: 14, placa: 6 }, power: 0.12, heavy: 0.18 },
+  // Os do Ciro, em Crowford. Pedem o que só há na neve de lá, e são os mais fortes de cada tipo.
+  { id: 'louco', kind: 'amuleto', city: 'crowford', name: 'A carta do Louco', about: 'A que você tirou no portão. O Ciro passou verniz e pôs um cisco de estrela atrás.', price: 9600, needs: { cartinha: 10, cisco: 10 }, power: 0.54, crit: 0.08 },
+  { id: 'carvoeiro', kind: 'anel', city: 'crowford', name: 'Anel de carvão', about: 'Um carvão da montanha preso em ferro. Esquenta o dedo e não queima.', price: 5600, needs: { carvao: 14 }, guard: 0.215, power: 0.06 },
+  { id: 'minuto', kind: 'anel', city: 'crowford', name: 'Anel do minuto', about: 'Tem uma frase gravada por dentro. O Ciro não conta de quem é.', price: 7400, needs: { cisco: 14, cartinha: 4 }, guard: 0.24, crit: 0.08, moon: 0.15 },
+  { id: 'luneta', kind: 'encaixe', city: 'crowford', name: 'Lente da Iolanda', about: 'A quarta lente. Está boa, como as outras três.', price: 5200, needs: { cartinha: 8, carvao: 4 }, crit: 0.18, power: 0.08 },
+  { id: 'estrelado', kind: 'armadura', city: 'crowford', name: 'Casaco de professor', about: 'Pano grosso, com um cisco de estrela em cada botão. Dizem que quem veste não se perde.', price: 11200, needs: { cisco: 16, carvao: 10 }, life: 134, guard: 0.13, magic: 0.15 },
 ] as const satisfies readonly Item[];
 export type ItemId = (typeof ITEMS)[number]['id'];
 export const itemOf = (id: ItemId): Item => ITEMS.find((i) => i.id === id)!;

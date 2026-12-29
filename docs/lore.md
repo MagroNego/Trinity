@@ -125,17 +125,29 @@ O enredo está em `docs/historia.md`.
 
 Toda cidade grande do jogo responde a estas perguntas antes de ganhar a primeira casa. A cultura sai de um fato do lugar, e nunca de um enfeite.
 
-| Pergunta | Montferraz | Amparo |
-|---|---|---|
-| O que quase a acabou? | Um cerco de trinta anos | Uma farpa de escuro que não para de crescer |
-| O que ela fez disso? | Festa: no dia em que o medo acabou, choveu papel | Costume: cada um escolhe o lugar em que vai criar raiz |
-| Como um cumprimenta o outro? | "Água quente." "Mão leve." | "Boa sombra." "E boa companhia." |
-| O que se faz junto, todo dia? | A hora da mão, às seis | A hora da cadeira, à tardinha |
-| Como se lembra de quem falta? | Uma fita no poste | As botas penduradas no galho, e uma cadeira embaixo |
-| O que se come na rua? | Bolinho de vapor, embrulhado em jornal | Sopa, porque nem todo mundo ainda mastiga |
-| O que marca que alguém cresceu? | A chave de apertar cano | Um risco no poste, que a Dita confere todo dia |
-| O que todos sabem e ninguém diz? | Que Ofélia está cansada | Que dói |
-| O que se vê disso andando na rua? | Confete, serpentina, bandeirinha, fita e canos em toda fachada | Árvores com botas, cadeiras vazias viradas para elas, e jornal lido até rasgar |
+| Pergunta | Montferraz | Amparo | Crowford |
+|---|---|---|---|
+| O que quase a acabou? | Um cerco de trinta anos | Uma farpa de escuro que não para de crescer | Uma noite em que um terço da cidade virou obscuro |
+| O que ela fez disso? | Festa: no dia em que o medo acabou, choveu papel | Costume: cada um escolhe o lugar em que vai criar raiz | Uma promessa: ninguém foi embora, porque a reitora jurou trazer todos de volta |
+| Como um cumprimenta o outro? | "Água quente." "Mão leve." | "Boa sombra." "E boa companhia." | "O que saiu hoje?" "Nada que eu não aguente." |
+| O que se faz junto, todo dia? | A hora da mão, às seis | A hora da cadeira, à tardinha | A contagem das nove: cada casa conta em voz alta as estrelas do signo dela |
+| Como se lembra de quem falta? | Uma fita no poste | As botas penduradas no galho, e uma cadeira embaixo | Um papel dobrado no bolso, com o que se diria em um minuto |
+| O que se come na rua? | Bolinho de vapor, embrulhado em jornal | Sopa, porque nem todo mundo ainda mastiga | Pão de anis em forma de estrela |
+| O que marca que alguém cresceu? | A chave de apertar cano | Um risco no poste, que a Dita confere todo dia | O primeiro papel escrito sozinho |
+| O que todos sabem e ninguém diz? | Que Ofélia está cansada | Que dói | Que são treze casas, e não doze |
+| O que se vê disso andando na rua? | Confete, serpentina, bandeirinha, fita e canos em toda fachada | Árvores com botas, cadeiras vazias viradas para elas, e jornal lido até rasgar | O signo em cada fachada, o céu desenhado no chão da praça com um pedaço riscado, um boneco de neve guardando cada porta |
+
+## Crowford
+
+- Fica no fim da neve, a sul e a nascente do Passo. É a terceira dinastia viva: os **Crowford**, que prendem luz de estrela no que desenham. Hoje quem faz isso é **Augusta**, a reitora.
+- **A estrela dá a força, a carta diz o que fazer com ela.** "Estrela sem carta é incêndio. Carta sem estrela é papel." Cada carta serve uma vez. Ninguém ali adivinha o futuro.
+- **A lanterna deles** era um pedaço do farol, como a do ceifador. Apagou na noite da explosão, há trinta anos, e um terço da cidade virou obscuro. O gancho continua no meio da esfera da praça. O **Lázaro** foi aluno de lá.
+- **Os homúnculos** são quem o Instituto tentou trazer de volta. A luz era mais forte do que a pessoa aguentava: rasgou por dentro e levantou de novo, com uma estrela em cada osso e uma carta no lugar do rosto. São mais fortes que os obscuros, e a falha deles é a mesma.
+- **Os golens** são bonecos de neve que as crianças fizeram para guardar a porta de casa. A casa caiu, e ninguém avisou.
+- **Os anões** da montanha fecharam o portão porque o que sai da Casa Treze desce pelos túneis deles.
+- **As manoplas do zodíaco** ainda não existem no jogo: os golpes estão por decidir.
+
+O enredo está em `docs/historia.md`.
 
 ## A cidade do alto da torre
 

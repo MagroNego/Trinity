@@ -166,6 +166,34 @@ quarenta e um nomes que assinou, vai pessoalmente abrir o portão.
 **O que não se conserta.** Quem já tinha virado árvore não volta. Mas naquele outono elas nunca tinham dado flor, e agora dão. Dita continua lendo para o pai. Inês
 volta com o Quim, devagar. Horácio dança mal, e muito. Vera e Anselmo ficam: sempre vai haver alguém precisando de uma cadeira.
 
+## Crowford: contar até treze
+
+**Em uma frase.** Uma cidade inteira esperou trinta anos por uma promessa, e quem prometeu precisa ter coragem de devolvê-la.
+
+**De onde vem.** Na noite em que o farol explodiu, a lanterna de Crowford apagou e um terço da cidade virou obscuro. As famílias trancaram os parentes no porão, porque Augusta, a reitora, jurou que
+traria todos de volta. Foram quarenta e uma tentativas. Em onze, a pessoa voltou por um minuto. Todas as quarenta e uma se levantaram depois, como homúnculos.
+
+**O que a cidade fez disso.** Cada um leva no bolso um papel com o que diria se tivesse o seu minuto. Às nove da noite, cada casa conta em voz alta as estrelas do signo dela: obscuro tapa estrela, e
+a contagem é a guarda da cidade. São doze casas. Há um décimo terceiro signo no céu, o Serpentário, e ninguém o conta.
+
+| Quem | Como fala | O que quer | O que esconde |
+|---|---|---|---|
+| Vicente, carteiro dos corvos | Distraído e gentil | Entregar toda carta, mesmo atrasada | A rua que sumiu era a dele |
+| Odete, padeira | Brinca, dá de comer | Que ninguém passe frio | Está queimando as próprias cadeiras |
+| Ciro, gravador | Seco, com graça | Não ser quem conta | Não leu o papel da irmã. Ou leu |
+| Iolanda, professora de céu | Firme | Que a contagem não pare | Não enxerga há dois invernos |
+| Martim, aluno | Morde, e pede desculpa | Que o irmão pare | Ficou calado no minuto do Téo |
+| Augusta, reitora | Exata | Cumprir a promessa | A primeira tentativa foi com o Heitor, o marido, e ela o deixou na Casa Treze |
+| Brita, mestra de forno | Alta, sem rodeio | A montanha aberta | Nunca tentou pedir desculpa |
+
+**O fio.** As cartas dos bonecos, a lente que não estava ruim, o carvão, os quarenta sobrinhos: cada um mostra uma pessoa que não disse o que precisava. Martim escreve o papel que não tinha escrito, e
+o ceifador o lê para um homúnculo que para antes de cair. Aí Martim para de fazer tinta, e Augusta conta da primeira tentativa. O ceifador vence o Heitor; ele volta por um minuto, e desta vez ela entra.
+O papel dela estava em branco. Pergunta se ele está com frio.
+
+**O que muda.** Ela conta até treze em voz alta, e as tentativas acabam. Na praça, o signo riscado aparece inteiro. Em cada casa há uma vela e um papel aberto: a cidade leu tudo uns para os outros.
+
+**O que não se conserta.** Ninguém volta. As cenas estão em `src/game/stories/crowford.ts`, e o caminho inteiro é jogado em `tests/unit/crowford.test.ts` e `tests/gpu/game.test.ts`.
+
 ## Como se escreve
 
 - **Quem nunca jogou tem de entender.** Na primeira conversa a pessoa diz o nome, o que faz e o que teve com a lanterna. Todo pedido diz o quê, onde e por quê.

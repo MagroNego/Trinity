@@ -1,4 +1,4 @@
-/** As peças de Montferraz contra as do Refúgio: nenhuma manda para o lixo o que já existia, e nenhuma nasce inútil. */
+/** As peças de Montferraz e de Crowford contra as do Refúgio: nenhuma manda para o lixo o que já existia, e nenhuma nasce inútil. */
 import { describe, expect, it } from 'vitest';
 import { freshJourney, type Gift, type Item, type ItemId, itemOf, ITEMS, LOOT, type Loot, might, SPOILS } from '../../src/game/journey';
 import { PANTRY } from '../../src/game/pantry';
@@ -8,9 +8,25 @@ import { bosqueLand } from '../../src/world/bosque';
 const KEYS = ['power', 'guard', 'life', 'moon', 'thirst', 'riposte', 'magic', 'links', 'heavy', 'crit'] as const satisfies readonly (keyof Gift)[];
 /** Quanto vale cada coisa, na mesma régua: um ponto é um por cento a mais de dano, ou de tempo de pé. */
 const WORTH: Readonly<Record<(typeof KEYS)[number], number>> = { power: 100, crit: 60, magic: 62, heavy: 26, guard: 115, life: 0.42, moon: 24, thirst: 1.6, riposte: 14, links: 12 };
-const score = (i: Item) => KEYS.reduce((n, k) => n + (i[k] ?? 0) * WORTH[k], 0), all = ITEMS as readonly Item[], city = all.filter((i) => i.city);
+const score = (i: Item) => KEYS.reduce((n, k) => n + (i[k] ?? 0) * WORTH[k], 0), all = ITEMS as readonly Item[], city = all.filter((i) => i.city === true), snow = all.filter((i) => i.city === 'crowford');
 /** O que um item custa de verdade: as moedas, e o que os despojos dele valeriam se fossem vendidos. */
 const cost = (i: Item) => i.price + Object.entries(i.needs ?? {}).reduce((n, [l, k]) => n + LOOT[l as Loot].price * k!, 0);
+
+describe('as peças de Crowford', () => {
+  it('há de todo tipo, pedem o que só cai em volta dela, e o mapa diz onde', () => {
+    expect([...new Set(snow.map((i) => i.kind))].sort()).toEqual(['amuleto', 'anel', 'armadura', 'encaixe']);
+    for (const c of snow) for (const l of Object.keys(c.needs ?? {}) as Loot[]) expect(sources(l).some((s) => ['Portas Velhas', 'Boca da Montanha', 'Casa Treze'].includes(s)), `${c.id} pede ${l}, que cai em ${sources(l).join(', ')}`).toBe(true);
+    for (const id of ['portas', 'fornos', 'treze']) { const [h] = haunts(bosqueLand.mark(id)); expect(h!.drops.length, id).toBeGreaterThan(1); }
+  });
+  it('rendem pelo preço o mesmo que as peças caras dos outros lugares', () => {
+    for (const c of snow) {
+      const near = all.filter((i) => i.kind === c.kind && i.city !== 'crowford' && !i.found && cost(i) > cost(c) * 0.4), rate = (i: Item) => score(i) / Math.sqrt(cost(i)), mean = near.reduce((n, i) => n + rate(i), 0) / near.length;
+      expect(near.length, c.id).toBeGreaterThan(1);
+      expect(rate(c) / mean, `${c.id}: ${score(c).toFixed(1)} por ${cost(c)}`).toBeGreaterThan(0.72);
+      expect(rate(c) / mean, `${c.id}: ${score(c).toFixed(1)} por ${cost(c)}`).toBeLessThan(1.34);
+    }
+  });
+});
 
 describe('as peças de Montferraz', () => {
   it('são de duas a quatro de cada tipo, e há comida e poção que só há lá', () => {

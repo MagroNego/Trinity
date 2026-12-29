@@ -140,8 +140,22 @@ export const CITY_BODIES: Readonly<Record<CityId, Body>> = {
 // --------------------------------------------------------------------------------------------------------------------------- quem passa na rua
 
 export const PASSERS = ['senhor', 'senhora', 'operario'] as const;
-export type Passer = (typeof PASSERS)[number];
+/** E quem passa em Crowford: o aluno de capa, a moradora de xale e o guarda-noite com a lanterna de estrela no cinto. */
+export const CROW_PASSERS = ['aluno', 'xale', 'vigia'] as const;
+export type Passer = (typeof PASSERS)[number] | (typeof CROW_PASSERS)[number];
 const WALKERS: Readonly<Record<Passer, Omit<Body, 'pose' | 'act'>>> = {
+  aluno: {
+    bulk: 0.9, size: 0.96, chest: 'gente-cinza', arms: 'gente-noite', legs: 'gente-preto',
+    wear(t) { face(t); hair(t); t.rigid(CHEST, 'gente-noite', torus(0.1, 0.036).rotateX(Math.PI / 2 - 0.2).translate(0, 1.5, 0.01), box(-0.07, 1.34, 0.15, 0.075, 0.3, 0.026)); t.rigid(CHEST, 'gente-ouro', box(-0.07, 1.4, 0.166, 0.076, 0.018, 0.008), box(-0.07, 1.28, 0.166, 0.076, 0.018, 0.008)); t.skirt('gente-noite', 0.03, 1.36, { lift: 0.01, gap: 0.3, flare: 0.86 }); belt(t, 'gente-couro', 1.03, 0.045); },
+  },
+  xale: {
+    bulk: 0.94, size: 0.93, chest: 'gente-ameixa', arms: 'gente-ameixa', legs: 'gente-ameixa',
+    wear(t) { face(t); hair(t); t.rigid(H, 'gente-linho', dome(0, 1.735, -0.024, 0.138, [1, 1.02, 1.05], 0.56), box(0, 1.56, -0.13, 0.13, 0.16, 0.03)); t.skirt('gente-ameixa', 0.03, 1.84, { gap: 0.012, flare: 0.86 }); t.rigid(CHEST, 'gente-prata', torus(0.17, 0.05).scale(1.1, 1, 0.86).rotateX(Math.PI / 2 - 0.1).translate(0, 1.42, 0), box(0.03, 1.24, 0.17, 0.12, 0.3, 0.024)); belt(t, 'gente-ouro', 1.04, 0.035); },
+  },
+  vigia: {
+    bulk: 1.08, size: 1.02, chest: 'gente-breu', arms: 'gente-breu', legs: 'gente-preto',
+    wear(t) { face(t); hair(t); beard(t, 'gente-grisalho', 0.05); t.rigid(H, 'gente-preto', dome(0, 1.76, -0.012, 0.13, [1, 1, 1.02], 0.5), tube(0.2, 0.21, 0.016, 18).translate(0, 1.765, 0)); t.skirt('gente-breu', 0.02, 1.56, { gap: 0.1, flare: 0.82 }); t.rigid(CHEST, 'gente-prata', ...[1.4, 1.28, 1.16].map((y) => ball(0, y, 0.165, 0.014, 0.014, 0.01))); belt(t, 'gente-couro', 1.04, 0.06); t.rigid(HIPS, 'gente-signo', ball(0.2, 0.86, 0.08, 0.04, 0.055, 0.04)); t.rigid(HIPS, 'gente-ferro', box(0.2, 0.94, 0.08, 0.05, 0.03, 0.05)); },
+  },
   senhor: { bulk: 1.06, chest: 'gente-terra', arms: 'gente-terra', legs: 'gente-cinza', wear(t) { face(t); hair(t); topHat(t, 'gente-terra', 'gente-preto'); beard(t, 'gente-cabelo', 0.1); coat(t, 'gente-terra', 'gente-mostarda', 1); } },
   senhora: {
     bulk: 0.9, size: 0.95, chest: 'gente-rosa', arms: 'gente-rosa', legs: 'gente-rosa',

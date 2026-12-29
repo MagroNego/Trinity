@@ -28,12 +28,13 @@ Não precisa instalar nada. O jogo está em desenvolvimento: dá para jogar a hi
 
 ## O que tem
 
-- **Uma terra só, sem telas de carregamento** entre o Refúgio, o Bosque, a Vila da Chuva, o Passo de neve e Montferraz, com mapa, rotas e fogueiras para viajar.
+- **Uma terra só, sem telas de carregamento** entre o Refúgio, o Bosque, a Vila da Chuva, o Passo de neve, Montferraz e Crowford, com mapa, rotas e fogueiras para viajar.
 - **Combate de combo:** nove skills de foice que se encadeiam, aparo na hora certa, golpe pelas costas, e inimigos que cercam e fintam.
 - **Três masmorras com fundo e chefe:** a mina do Dragão de Adamantita, a cisterna do Leviatã, que só se vence sem água, e o pomar suspenso do Pomareiro.
 - **A Torre de Babel,** de dez andares, que se sobe por fora, com hordas, dez guardiões e cinco mestres de arma do seu tamanho.
 - **A Lua,** a voz da lanterna, com 251 falas gravadas e legenda em português.
 - **Uma cidade vitoriana viva,** com casas de tijolo, lampiões a gás, gente na rua e uma história só dela.
+- **Uma cidade de magia na neve,** Crowford, onde a estrela dá a força e a carta de tarot diz o que fazer com ela.
 - **Gente com assunto:** o Refúgio conversa, faz pedidos e lembra do que você respondeu.
 
 | | |
@@ -41,6 +42,7 @@ Não precisa instalar nada. O jogo está em desenvolvimento: dá para jogar a hi
 | ![Luta no Bosque](docs/img/luta.jpg) | ![Vila da Chuva](docs/img/vila.jpg) |
 | ![Refúgio](docs/img/refugio.jpg) | ![Passo de neve](docs/img/passo.jpg) |
 | ![Avenida de Montferraz](docs/img/cidade.jpg) | ![Casa das Caldeiras](docs/img/caldeiras.jpg) |
+| ![Rua das casas de signo, em Crowford](docs/img/crowford.jpg) | ![Casa Treze](docs/img/treze.jpg) |
 
 ## Controles
 

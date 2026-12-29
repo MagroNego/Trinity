@@ -1,11 +1,12 @@
 /**
  * Quem luta contra ele, só em números: corpo, golpes e jeito. O bestiário em palavras está em `docs/bestiario.md`; os corpos, em `src/models`.
  */
+import type { Sign } from '../world/crowford';
 import { MASTERS } from './duelists';
 import type { FoeKind } from './place';
 
 /** A família: é dela que vem o jeito de lutar. */
-export type Clan = 'palha' | 'gente' | 'lobo' | 'cervo' | 'urso' | 'druida' | 'arvore' | 'atlante' | 'gigante' | 'pomareiro' | 'dragao' | 'leviata' | 'javali' | 'maquina' | 'obscuro' | 'toco';
+export type Clan = 'palha' | 'gente' | 'lobo' | 'cervo' | 'urso' | 'druida' | 'arvore' | 'atlante' | 'gigante' | 'pomareiro' | 'dragao' | 'leviata' | 'javali' | 'maquina' | 'obscuro' | 'toco' | 'neve' | 'forja' | 'estrela' | 'serpentario';
 /** O que um golpe deixa nele, conforme a terra: o gelo prende o passo, a brasa segue queimando, a chuva leva lua. */
 export type Touch = 'gelo' | 'brasa' | 'chuva' | 'mare';
 /**
@@ -15,7 +16,8 @@ export type Touch = 'gelo' | 'brasa' | 'chuva' | 'mare';
  * as distâncias de que ele sai. `pisca`: some, aparece nas costas do herói e corta dali. `apaga`: some, aparece ao lado de um poste aceso e o apaga.
  */
 export interface Blow {
-  readonly shape?: 'corte' | 'carga' | 'baque' | 'raiz' | 'canto' | 'cauda' | 'sopro' | 'pisca' | 'apaga' | 'passo' | 'dardo' | 'chuva' | 'gancho' | 'sentenca' | 'aquece';
+  readonly shape?: 'corte' | 'carga' | 'baque' | 'raiz' | 'canto' | 'cauda' | 'sopro' | 'pisca' | 'apaga' | 'passo' | 'dardo' | 'chuva' | 'gancho' | 'sentenca' | 'aquece' | 'signo';
+  /** `signo`: as estrelas de uma constelação caem em volta do herói, os fios se ligam, e `fuse` segundos depois a figura fecha e fere quem estiver em cima de um deles. `radius` é a meia largura dela. */ readonly sign?: Sign | 'serpentario'; readonly fuse?: number;
   /** Numa sequência, em que segundo deste golpe começa o seguinte. */ readonly link?: number;
   /** O passo: para que lado, contado da frente dele, ou quanto da volta em torno do herói. */ readonly veer?: number; readonly orbit?: number;
   /** Quantos dardos saem, ou quantas flechas caem; em que abertura, e a quantos metros por segundo. */ readonly count?: number; readonly fan?: number; readonly fast?: number; /** Em vez de sair da mão, os dardos aparecem parados no ar, em volta do herói, e o primeiro espera isto para vir. */ readonly hang?: number;
@@ -41,6 +43,7 @@ export interface FoeDef extends Blow {
   /** Quão depressa ele se vira, em radianos por segundo. Sem isto, 5. */ readonly turn?: number;
   /** Chefe solto pelo mundo: tem a barra grande, a música de chefe, e não se dobra a golpe nenhum. */ readonly chief?: string;
   readonly gems?: Gems;
+  /** Traz uma porta na frente do corpo: é quanto do dano passa por ela. Quebrada a guarda, a porta cai, e ele fica sem. */ readonly door?: number;
   /** Casca de pedra: é quanto do dano passa enquanto ele está de guarda fechada. */ readonly hide?: number;
   /** Vive numa bacia: não anda pelo chão. O número é quanto do dano passa enquanto há água em volta dele. */ readonly swims?: number;
 }
@@ -150,7 +153,7 @@ const VENT = { shape: 'sopro', from: 0.9, to: 1.75, end: 2.75, reach: 4.3, arc: 
  * Os obscuros: o escuro que se levantou. Nenhum luta como gente. A mancha corre por baixo do chão e brota onde o herói está; o vulto some e aparece nas costas dele; a
  * estaca quase não anda, e varre uma linha de longe; o breu deixa buracos no chão. Quem manda neles é o Apagador, que só se fere de verdade perto de um poste aceso.
  */
-const DARK = { clan: 'obscuro' } as const;
+const DARK = { clan: 'obscuro' } as const, SNOW = { clan: 'neve', touch: 'gelo' } as const, DWARF = { clan: 'forja', touch: 'brasa' } as const, STAR = { clan: 'estrela' } as const;
 /** Os golpes do Apagador pelo nome; zero é a varrida da vara. */
 export const SNUFF = { varrida: 0, sino: 1, pisca: 2, apaga: 3 } as const;
 /** Quanto do dano passa no escuro, quanto ele corre a mais nele, até onde um poste alcança, de que distância a lanterna o reacende, e o respiro entre um poste e outro. */
@@ -180,7 +183,7 @@ export const STUMP_CALL = { below: 0.62, every: 13, most: 3 } as const;
 export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
   // O espantalho do treino: apanha, balança e não sai do lugar.
   boneco: { clan: 'palha', name: 'Espantalho', tall: 1.9, chest: 1.1, tough: true, life: 100000, radius: 0.34, speed: 0, reach: 0, arc: 0, from: 9, to: 9, end: 9, damage: 0, rest: 9, lunge: 0, grit: 99 },
-  cientista: MASTERS.cientista.def, 'herdeiro-outono': MASTERS['herdeiro-outono'].def, 'herdeira-chuva': MASTERS['herdeira-chuva'].def, 'herdeiro-neve': MASTERS['herdeiro-neve'].def,
+  cientista: MASTERS.cientista.def, serpentario: MASTERS.serpentario.def, 'herdeiro-outono': MASTERS['herdeiro-outono'].def, 'herdeira-chuva': MASTERS['herdeira-chuva'].def, 'herdeiro-neve': MASTERS['herdeiro-neve'].def,
   // Os mestres de arma da Torre: os números e as sequências de cada um moram em `duelists.ts`.
   'mestre-lanca': MASTERS['mestre-lanca'].def, 'mestre-facas': MASTERS['mestre-facas'].def, 'mestre-arco': MASTERS['mestre-arco'].def, 'mestre-mangual': MASTERS['mestre-mangual'].def, 'mestre-montante': MASTERS['mestre-montante'].def,
   guerreiro: { ...MAN, name: 'Soldado caído', life: 260, radius: 0.38, speed: 3.5, reach: 1.75, arc: 0.85, from: 0.4, to: 0.52, end: 1, damage: 15, rest: 0.8, lunge: 0.9, grit: 6 },
@@ -219,6 +222,28 @@ export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
   mula: { ...IRON, name: 'Mula de ferro', tall: 2.3, chest: 1.2, tough: true, radius: 0.8, speed: 3.1, rest: 1.2, grit: 99, turn: 2.3, reach: 2.2, arc: 0.7, from: 0.66, to: 0.8, end: 1.5, lunge: 0.6, life: 1450, damage: 31, more: [{ ...VENT, damage: 12 }] },
   guarda: { ...IRON, name: 'Guarda de corda', tall: 2.25, chest: 1.2, tough: false, radius: 0.4, speed: 3, rest: 1.05, grit: 8, turn: 3.2, reach: 2.75, arc: 0.95, from: 0.7, to: 0.86, end: 1.45, lunge: 0.8, life: 520, damage: 23 },
   alferes: { ...MAN, name: 'Porta-estandarte', tall: 2.4, chest: 1.15, life: 640, radius: 0.38, speed: 3.2, reach: 2.6, arc: 0.3, from: 0.62, to: 0.74, end: 1.25, damage: 20, rest: 1.3, lunge: 1.2, grit: 6, sight: 8, more: [CHANT] },
+  // Os de Crowford. O golem guarda uma porta que já não tem casa; o nevão é um boneco menor, que se joga de barriga.
+  golem: { ...SNOW, name: 'Guarda-porta', tall: 3, chest: 1.5, tough: true, radius: 0.85, speed: 2.1, rest: 1.35, grit: 99, turn: 1.7, door: 0.25, life: 1500, reach: 2.5, arc: 1, from: 0.74, to: 0.88, end: 1.65, lunge: 0.9, damage: 34, more: [
+    { shape: 'carga', from: 0.95, to: 1.7, end: 2.5, reach: 0.5, arc: 0, lunge: 0, run: 7.5, near: 3.4, far: 9, damage: 44 }, { shape: 'baque', from: 1.1, to: 1.16, end: 2.3, reach: 0, arc: 0, lunge: 0, ahead: 2, radius: 2.3, near: 0, far: 4.4, often: 0.42, damage: 48 },
+  ] },
+  nevao: { ...SNOW, name: 'Boneco torto', tall: 1.7, chest: 0.85, tough: false, radius: 0.5, speed: 3.9, rest: 1.15, grit: 6, life: 430, reach: 1.6, arc: 0.9, from: 0.44, to: 0.56, end: 1.1, lunge: 0.8, damage: 22, more: [{ shape: 'baque', leap: true, from: 0.92, to: 0.98, end: 1.9, reach: 0, arc: 0, lunge: 0, ahead: 0, radius: 1.5, near: 2.4, far: 7, damage: 30 }] },
+  // Os da montanha. Baixos, largos e pesados: o do malho racha o chão em brasa, o do fole sopra o fogo do forno.
+  malho: { ...DWARF, name: 'Anão do malho', tall: 1.62, chest: 0.85, tough: true, radius: 0.48, speed: 3.2, rest: 1.05, grit: 99, turn: 3.4, life: 780, reach: 2, arc: 1.1, from: 0.56, to: 0.7, end: 1.3, lunge: 1, damage: 31, more: [
+    { shape: 'baque', crack: 4, from: 0.98, to: 1.04, end: 2, reach: 0, arc: 0, lunge: 0, ahead: 1.5, radius: 1.5, near: 2.2, far: 8.5, damage: 36 }, { shape: 'cauda', from: 0.7, to: 1, end: 1.7, reach: 2.4, arc: 0, lunge: 0, near: 0, far: 2.6, often: 0.34, damage: 28 },
+  ] },
+  foleiro: { ...DWARF, name: 'Anão do fole', tall: 1.55, chest: 0.8, tough: false, radius: 0.45, speed: 3, rest: 1.3, grit: 7, turn: 3, life: 500, reach: 1.7, arc: 0.9, from: 0.5, to: 0.62, end: 1.2, lunge: 0.6, damage: 20, more: [
+    { shape: 'sopro', from: 0.85, to: 2.2, end: 2.9, reach: 5.6, arc: 0.34, lunge: 0, near: 1.6, far: 5.6, damage: 13 }, { shape: 'chuva', count: 3, from: 0.8, to: 0.9, end: 1.8, reach: 0, arc: 0, lunge: 0, near: 5.6, far: 12, damage: 26 },
+  ] },
+  // Os homúnculos: obscuros que alguém tentou trazer de volta. Mais fortes do que eram, e cada um com a constelação da casa de onde saiu.
+  gemeos: { ...STAR, name: 'Gêmeos', tall: 2.4, chest: 1.25, tough: false, radius: 0.42, speed: 4.1, rest: 0.95, grit: 7, life: 640, reach: 2.2, arc: 1, from: 0.42, to: 0.56, end: 1.1, lunge: 1, damage: 31, more: [
+    { shape: 'pisca', from: 0.74, to: 0.86, end: 1.45, reach: 2.3, arc: 0.95, lunge: 0.6, near: 3, far: 10, often: 0.62, damage: 38 }, { shape: 'signo', sign: 'gemeos', radius: 2.7, fuse: 1.35, from: 0.6, to: 0.7, end: 1.5, reach: 0, arc: 0, lunge: 0, near: 2.4, far: 11, damage: 46 },
+  ] },
+  escorpiao: { ...STAR, name: 'Escorpião', tall: 2.1, chest: 0.95, tough: true, radius: 0.8, speed: 3.4, rest: 1.1, grit: 99, turn: 2.9, life: 1250, reach: 2.6, arc: 0.85, from: 0.5, to: 0.64, end: 1.3, lunge: 1.1, damage: 35, more: [
+    { shape: 'baque', from: 0.86, to: 0.92, end: 1.7, reach: 0, arc: 0, lunge: 0, ahead: 2.9, radius: 1.35, near: 0, far: 4.4, often: 0.45, damage: 52 }, { shape: 'signo', sign: 'escorpiao', radius: 3, fuse: 1.45, from: 0.7, to: 0.8, end: 1.7, reach: 0, arc: 0, lunge: 0, near: 3, far: 11, damage: 50 },
+  ] },
+  sagitario: { ...STAR, name: 'Sagitário', tall: 2.75, chest: 1.45, tough: false, radius: 0.46, speed: 3.2, rest: 1.2, grit: 6, turn: 4.4, life: 560, reach: 2, arc: 0.8, from: 0.48, to: 0.6, end: 1.2, lunge: 0.6, damage: 26, more: [
+    { shape: 'dardo', count: 3, fan: 0.5, fast: 13, from: 0.8, to: 0.86, end: 1.5, reach: 13, arc: 0, lunge: 0, near: 3, far: 8, damage: 30 }, { shape: 'signo', sign: 'sagitario', radius: 3, fuse: 1.4, from: 0.65, to: 0.75, end: 1.6, reach: 0, arc: 0, lunge: 0, near: 8, far: 13, damage: 46 },
+  ] },
   // Os da Derrubada: o que ficou no lugar de quem cortava, e a árvore em que o escuro entrou.
   lenhador: { ...DARK, name: 'Machadeiro', tall: 2.3, tough: false, chest: 1.15, life: 720, radius: 0.42, speed: 2.9, reach: 2.2, arc: 0.95, from: 0.66, to: 0.8, end: 1.4, damage: 26, rest: 1, lunge: 0.95, grit: 8, more: [{ shape: 'baque', from: 0.98, to: 1.05, end: 1.95, reach: 0, arc: 0, lunge: 0, ahead: 1.6, radius: 1.5, near: 0, far: 2.6, often: 0.34, damage: 39 }] },
   toco: { ...STUMP, name: 'O toco', chief: 'o escuro entrou nele por um corte de machado', life: 31000, damage: 46, more: STUMP_MORE },

@@ -17,9 +17,9 @@ export const OBSCURE_MATERIALS: Record<string, AsciiMaterialDef> = {
   // A falha: o vermelho que aparece onde o corpo não fecha.
   'obscuro-falha': { glyphs: '=#%&?!10x', color: '#ff1f38', core: '#ff3a3a', ink: [0.4, 1], variety: 5, contour: 0, crease: 0, glow: 0.85, hold: 0.1 },
 };
-const wild = (n: number): number => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
-const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
-const smooth = (a: number, b: number, t: number): number => { const k = Math.min(1, Math.max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
+export const wild = (n: number): number => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
+export const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
+export const smooth = (a: number, b: number, t: number): number => { const k = Math.min(1, Math.max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
 
 /** Lasca: um caco comprido, de seis lados tortos, com as duas pontas em lugares diferentes. Vai de `y = 0` até `long`. */
 export function shard(long: number, wide: number, deep: number, seed: number, tip = 0.12): BufferGeometry {
@@ -32,14 +32,14 @@ export function shard(long: number, wide: number, deep: number, seed: number, ti
   return g;
 }
 /** Fatia deitada: um caco baixo e largo, de beira quebrada. */
-function slab(wide: number, deep: number, tall: number, seed: number): BufferGeometry {
+export function slab(wide: number, deep: number, tall: number, seed: number): BufferGeometry {
   const g = bare(new CylinderGeometry(1, 0.86, 1, 7, 1)), p = g.getAttribute('position');
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.round(((Math.atan2(z, x) / (2 * Math.PI) + 1) % 1) * 7), r = 0.7 + 0.5 * wild(a * 5.3 + seed); p.setXYZ(i, x * r * wide, (p.getY(i) + 0.22 * (wild(a * 2.9 + seed * 3) - 0.5)) * tall, z * r * deep); }
   g.computeVertexNormals();
   return g;
 }
 /** Poça: o que escorre dele para o chão, em pontas de tamanho desigual. */
-function pool(wide: number, deep: number, seed: number): BufferGeometry {
+export function pool(wide: number, deep: number, seed: number): BufferGeometry {
   const n = 17, g = bare(new CylinderGeometry(1, 1, 0.03, n, 1)), p = g.getAttribute('position');
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.round(((Math.atan2(z, x) / (2 * Math.PI) + 1) % 1) * n) % n, r = a % 2 ? 0.62 + 0.75 * wild(a * 4.1 + seed) : 0.4 + 0.18 * wild(a * 2.3 + seed); p.setXYZ(i, x * r * wide, p.getY(i), z * r * deep); }
   g.computeVertexNormals();
@@ -69,11 +69,11 @@ function torn(g: BufferGeometry, seed: number): BufferGeometry {
   out.computeVertexNormals();
   return out;
 }
-const spike = (long: number, wide: number) => bare(new ConeGeometry(wide, long, 4).translate(0, long / 2, 0));
-const turned = (g: BufferGeometry, x: number, y: number, z: number, at = v(0, 0, 0)) => g.rotateX(x).rotateY(y).rotateZ(z).translate(at.x, at.y, at.z);
+export const spike = (long: number, wide: number) => bare(new ConeGeometry(wide, long, 4).translate(0, long / 2, 0));
+export const turned = (g: BufferGeometry, x: number, y: number, z: number, at = v(0, 0, 0)) => g.rotateX(x).rotateY(y).rotateZ(z).translate(at.x, at.y, at.z);
 
 /** Uma parte do corpo: a peça preta, a cópia vermelha que aparece quando ela falha, e onde ela deveria estar agora. */
-interface Piece { readonly root: Group; readonly ghost: Mesh; readonly at: Vector3; readonly turn: Euler; readonly size: Vector3; slip: number; readonly seed: number }
+export interface Piece { readonly root: Group; readonly ghost: Mesh; readonly at: Vector3; readonly turn: Euler; readonly size: Vector3; slip: number; readonly seed: number }
 /** Quantas poses por segundo: o corpo não vai de uma à outra, troca. Num golpe são mais, para ele se ler a tempo. */
 const CALM = 9, QUICK = 26;
 
@@ -81,7 +81,7 @@ const CALM = 9, QUICK = 26;
  * O que todos têm em comum: as peças, as trocas de pose e a falha. `pose` diz onde cada peça deveria estar; daqui sai o tranco, a fatia fora do lugar e o vermelho.
  * `scramble` é quanto o corpo está fora do lugar, de 0 a 1: sobe quando ele apanha, quando vai bater, quando some e quando morre.
  */
-function broken(pieces: readonly (readonly [solid: readonly Mesh[], ghost: BufferGeometry])[], pose: (f: Prey, clock: number, put: readonly Piece[], root: Group, hero: { x: number; z: number }) => number): Beast {
+export function broken(pieces: readonly (readonly [solid: readonly Mesh[], ghost: BufferGeometry])[], pose: (f: Prey, clock: number, put: readonly Piece[], root: Group, hero: { x: number; z: number }) => number): Beast {
   const root = new Group(), all: Piece[] = pieces.map(([solid, copy], i) => {
     const own = new Group(), ghost = skin([torn(copy, i * 2.3 + 1)], 'obscuro-falha');
     own.add(...solid);
@@ -119,12 +119,12 @@ function broken(pieces: readonly (readonly [solid: readonly Mesh[], ghost: Buffe
 }
 const dark = (...g: BufferGeometry[]) => skin(g, 'obscuro'), deep = (...g: BufferGeometry[]) => skin(g, 'obscuro-fundo'), red = (...g: BufferGeometry[]) => skin(g, 'obscuro-falha');
 /** Quanto do corpo está inteiro: nasce do chão, e ao morrer cada peça vai para um lado. */
-const born = (f: Prey): number => (f.state === 'nasce' ? Math.min(1, f.t / 0.75) : 1);
+export const born = (f: Prey): number => (f.state === 'nasce' ? Math.min(1, f.t / 0.75) : 1);
 /** Morto, ou jogado para longe: as peças se soltam. Devolve quanto, de 0 a 1. */
-const loose = (f: Prey): number => (f.state === 'morto' ? smooth(0, 0.5, f.t) : 0);
-const scatter = (p: Piece, i: number, k: number): void => { if (k <= 0) return; const a = i * 2.4 + p.seed; p.at.x += Math.cos(a) * 0.9 * k; p.at.z += Math.sin(a) * 0.9 * k; p.at.y *= 1 - 0.75 * k; p.turn.z += (wild(p.seed) - 0.5) * 3 * k; p.size.multiplyScalar(1 - 0.55 * k); };
+export const loose = (f: Prey): number => (f.state === 'morto' ? smooth(0, 0.5, f.t) : 0);
+export const scatter = (p: Piece, i: number, k: number): void => { if (k <= 0) return; const a = i * 2.4 + p.seed; p.at.x += Math.cos(a) * 0.9 * k; p.at.z += Math.sin(a) * 0.9 * k; p.at.y *= 1 - 0.75 * k; p.turn.z += (wild(p.seed) - 0.5) * 3 * k; p.size.multiplyScalar(1 - 0.55 * k); };
 /** Quanto ele está confuso: apanhando, aberto, caído. */
-const shaken = (f: Prey): number => (f.state === 'ferido' ? 0.9 : f.state === 'aparado' ? 0.55 : f.state === 'ar' || f.state === 'derrubado' ? 0.8 : f.state === 'morto' ? 1 : f.state === 'nasce' ? 1 : f.state === 'avisa' ? 0.5 : 0);
+export const shaken = (f: Prey): number => (f.state === 'ferido' ? 0.9 : f.state === 'aparado' ? 0.55 : f.state === 'ar' || f.state === 'derrubado' ? 0.8 : f.state === 'morto' ? 1 : f.state === 'nasce' ? 1 : f.state === 'avisa' ? 0.5 : 0);
 
 // ------------------------------------------------------------------------------------------------------------ a Mancha
 

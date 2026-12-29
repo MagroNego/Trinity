@@ -2,6 +2,16 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.20.0
+- **Crowford.** A neve do Passo continua para o sul, até uma cidade nova: um instituto de magia que a família Crowford dirige há duzentos anos, e doze casas em volta dele, uma para cada signo. Lá a estrela dá a força, e a carta de tarot diz o que fazer com ela.
+- **Uma cultura própria.** Cada um tira uma carta de manhã e prega na porta. Às nove da noite, cada casa conta em voz alta as estrelas do signo dela. E todo mundo anda com um papel dobrado no bolso.
+- **Sete moradores e seis missões**, do nível 24 ao 30, com uma história que começa e termina ali. No fim dela a cidade muda.
+- **Três lugares de caça.** Portas Velhas (24 a 28), Boca da Montanha (26 a 30) e Casa Treze (30+).
+- **Sete inimigos novos.** O golem de neve se esconde atrás de uma porta, e a porta quebra. Os anões trabalham em dupla, um sopra o fogo e o outro chega com o malho. Os homúnculos, mais fortes que qualquer obscuro, abrem uma constelação no chão: saia de cima dos fios antes de ela fechar.
+- **Um chefe do seu tamanho.** O Heitor tira uma carta antes de cada golpe grande. Cada desenho é um golpe.
+- **Cinco peças novas** na banca do Ciro, feitas com o que cai em volta da cidade.
+- A bolsa ganhou mais uma fileira de espaços.
+
 ## 0.19.2
 - **Obscuros são para o fim do jogo.** Estrada Apagada, Bairro Velho, Praça dos Quatro Postes e Derrubada passam a ser de nível **30+**, com muito mais vida, dano e recompensa. As missões que mandam lutar com eles só aparecem no nível 30.
 - **A estrada para Montferraz continua aberta para todos.** O grupo que ficava em cima dela subiu para o alto do morro, e não desce.

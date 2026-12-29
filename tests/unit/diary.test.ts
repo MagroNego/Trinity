@@ -29,10 +29,10 @@ describe('o diário', () => {
     const j = start();
     for (let turn = 0; turn < 40 && j.diary.done.length < PAGES.length; turn++) {
       j.level = Math.min(TOP_LEVEL, j.level + 2);
-      for (const who of ['tobias', 'firmina', 'mirela', 'bastiao', 'noa', 'celeste', 'quim', 'dalva', 'zulmira', 'caetano', 'isaura', 'benta', 'anselmo', 'vera', 'dita'] as const) if (j.diary.done.includes('sino')) meet(j, who);
+      for (const who of ['tobias', 'firmina', 'mirela', 'bastiao', 'noa', 'celeste', 'quim', 'dalva', 'zulmira', 'caetano', 'isaura', 'benta', 'anselmo', 'vera', 'dita', 'vicente', 'odete', 'ciro', 'iolanda', 'martim', 'augusta', 'brita'] as const) if (j.diary.done.includes('sino')) meet(j, who);
       for (const p of openPages(j)) {
         const { goal: g } = p;
-        if ('fell' in g) for (let i = 0; i < g.n; i++) felled(j, g.fell === 'gente' ? 'guerreiro' : g.fell === 'maquina' ? 'mula' : g.fell === 'obscuro' ? 'mancha' : g.fell === 'toco' ? 'toco' : g.fell as 'urso', g.at);
+        if ('fell' in g) for (let i = 0; i < g.n; i++) felled(j, g.fell === 'gente' ? 'guerreiro' : g.fell === 'maquina' ? 'mula' : g.fell === 'obscuro' ? 'mancha' : g.fell === 'toco' ? 'toco' : g.fell === 'forja' ? 'malho' : g.fell === 'estrela' ? 'gemeos' : g.fell as 'urso', g.at);
         else if ('bring' in g) j.bag[g.bring] += g.n;
         else if ('gift' in g) j.gifts.push(g.gift);
         else if ('reach' in g) reached(j, g.reach);
@@ -128,5 +128,6 @@ describe('o diário', () => {
     expect([ids(old), old.coins]).toEqual([['verdade', 'calor', 'cobra-simao', 'cobra-lidia'], 500]);
     expect(restoreJourney('{').diary).toEqual(freshDiary());
   });
-  it('a Lua comenta cada lugar de caça', () => { for (const r of bosqueLand.rounds) if (r.id !== 'toco') expect(MOON_SAYS[`marco:${r.id}` as keyof typeof MOON_SAYS], r.id).toBeDefined(); });
+  // Os lugares em volta de Crowford ainda não têm fala gravada: a lanterna passa por eles calada, até haver crédito para gravar.
+  it('a Lua comenta cada lugar de caça', () => { for (const r of bosqueLand.rounds) if (!['toco', 'portas', 'fornos', 'treze', 'heitor'].includes(r.id)) expect(MOON_SAYS[`marco:${r.id}` as keyof typeof MOON_SAYS], r.id).toBeDefined(); });
 });

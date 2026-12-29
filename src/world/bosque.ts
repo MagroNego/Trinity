@@ -3,6 +3,7 @@ import { CITY, CITY_BLOCKS, CITY_POSTS, inCity, paved } from './cidade';
 import { haze, Land, type LandDef } from './land';
 import { clearOf, DEEDS, sightOf } from './deeds';
 import { cleared, EAST_BLOCKS, EAST_POSTS, EAST_ROUNDS, MIRE, OLD_TOWN, SCRAP, WARM_BROOK, WARM_SHALLOWS } from './leste';
+import { CROW, CROW_BLOCKS, CROW_POSTS, CROW_ROUNDS, crowCleared, crowPaved, FORGES, inCrowford, OLD_DOORS, THIRTEEN } from './crowford';
 import { AMPARO, AMPARO_BLOCKS, AMPARO_POSTS, FELLING, FELLING_ROUND, LOOKOUT, STUMP_ROUND, tended, thinned } from './amparo';
 
 /** Onde a cachoeira bate, que é de onde sai o primeiro riacho. */
@@ -56,7 +57,7 @@ export const HAVEN_POSTS: readonly (readonly [u: number, v: number, r: number])[
 ];
 
 export const BOSQUE: LandDef = {
-  id: 'bosque', origin: { x: 320, z: 0 }, bounds: { u0: -206, u1: 292, v0: -22, v1: 446 },
+  id: 'bosque', origin: { x: 320, z: 0 }, bounds: { u0: -206, u1: 292, v0: -22, v1: 530 },
   pond: { at: [FALL[0] - 1.5, FALL[1] + 3.9], radiusX: 2.9, radiusZ: 2.5 },
   streams: [
     // Sai do lago, desce pela direita e corta a região de um lado ao outro.
@@ -81,6 +82,15 @@ export const BOSQUE: LandDef = {
     // Do portão para cima: a calçada acaba, a chuva vira neve, e a trilha é a de quem já subiu.
     { material: 'terra', points: [[93.4, 331, 1], [97, 341, 1], [107, 352, 1]] },
     { material: 'neve-pisada', points: [[106, 351, 1], [116, 364, 1], [121, 378, 1], [120, 390, 1], [115.6, 397.6, 1], [111, 397.2, 1], [106.5, 395.8, 1.05], [102, 396.4, 1.05], [97.6, 395, 1.1], [92.4, 394.4, 1.2]] },
+    // Da cabana do Passo para o nascente, até o portão de Crowford; e a descida da praça para o sul.
+    { material: 'neve-pisada', points: [[120, 390, 1], [126, 399, 0.9], [136, 405, 0.95], [148, 406, 1], [156, 401.4, 1.1], [163, 397, 1.4], [174, 395.4, 1.6]] },
+    { material: 'neve-pisada', points: [[214, 424, 1.4], [214, 432, 1.1], [206, 441, 0.9], [197, 449, 0.9], [190.4, 458, 0.9], [190.8, 468, 1], [197, 476, 1.1], [206, 477.6, 1.4]] },
+    // A rua que ficou vazia, com as portas de pé: sai da estrada e volta para ela na descida.
+    { material: 'neve-pisada', points: [[148, 406, 0.8], [147, 416, 0.9], [156, 427, 1], [170, 428, 1], [178, 436, 0.8], [168, 443, 0.9], [156, 442, 0.9], [156, 427, 0.9]] },
+    { material: 'neve-pisada', points: [[178, 436, 0.7], [188, 437, 0.7], [198, 436, 0.7], [207, 440, 0.8]] },
+    // Para a Boca da Montanha.
+    { material: 'neve-pisada', points: [[214, 432, 0.9], [226, 431, 0.8], [238, 436, 0.9], [252, 437, 1.1], [262, 428, 1], [252, 437, 1.1], [251, 450, 0.9], [240, 453, 0.8], [234, 444, 0.8], [238, 436, 0.8]] },
+    { material: 'neve-pisada', points: [[240, 453, 0.7], [234, 463, 0.7], [224, 470, 0.8], [216, 474, 1]] },
     // Do outro lado do lago, a escadaria; e dali para o oeste, o campo branco.
     { material: 'neve-pisada', points: [[73.4, 393.4, 1], [66, 391.4, 0.95], [59, 387, 1], [57, 382.6, 1.1]] },
     { material: 'neve-pisada', points: [[66, 391.4, 0.8], [54, 397, 0.8], [42, 396, 0.9], [32, 389, 0.9], [18, 385, 0.9], [9, 394, 0.8], [16, 404, 0.9], [32, 406, 0.9], [42, 396, 0.9]] },
@@ -221,6 +231,14 @@ export const BOSQUE: LandDef = {
     { id: 'passo', kind: 'vila', name: 'Passo da Nevasca', at: [PASS.hut[0], PASS.hut[1] + 2.4], clear: 5 },
     { id: 'lago-gelado', kind: 'templo', name: 'Lago do Pedágio', at: [PASS.lake[0], PASS.lake[1]], clear: PASS.r + 1.8 },
     { id: 'escadaria', kind: 'saida', name: 'Escadaria da Lua', at: [PASS.stairs[0], PASS.stairs[1]], clear: 5 },
+    { id: 'crowford', kind: 'vila', name: 'Crowford', at: [CROW.at[0], CROW.at[1]], clear: 13 },
+    { id: 'pouso-crowford', kind: 'pouso', name: 'Fogueira de Crowford', at: [206.6, 428.6], clear: 2.6 },
+    { id: 'pouso-nascente', kind: 'pouso', name: 'Fogueira da Estrada Branca', at: [140, 411], clear: 2.6 },
+    { id: 'pouso-boca', kind: 'pouso', name: 'Fogueira da Montanha', at: [231, 438.4], clear: 2.6 },
+    { id: 'pouso-treze', kind: 'pouso', name: 'Fogueira da Casa Treze', at: [195.6, 455], clear: 2.6 },
+    { id: 'portas', kind: 'ronda', name: 'Portas Velhas', at: [OLD_DOORS.at[0], OLD_DOORS.at[1]], clear: 2.4 },
+    { id: 'fornos', kind: 'ronda', name: 'Boca da Montanha', at: [FORGES.at[0], FORGES.at[1]], clear: 2.4 },
+    { id: 'treze', kind: 'ronda', name: 'Casa Treze', at: [THIRTEEN.at[0], THIRTEEN.at[1]], clear: 9.4 },
     { id: 'amparo', kind: 'vila', name: 'Amparo', at: [AMPARO.at[0], AMPARO.at[1]], clear: 6 },
     { id: 'derrubada', kind: 'ronda', name: 'Derrubada', at: [FELLING.at[0], FELLING.at[1]], clear: 2.4 },
     { id: 'pouso-amparo', kind: 'pouso', name: 'Fogueira do Amparo', at: [AMPARO.at[0] + 21.6, AMPARO.at[1] + 3.6], clear: 2.6 },
@@ -235,7 +253,7 @@ export const BOSQUE: LandDef = {
     ...HOUSES.map(([u, v, w, l]) => ({ at: [u, v - l / 2] as const, half: [w / 2 + 0.15, l / 2 + 0.1] as const })),
     // O Refúgio: a igreja e as duas casas da beira. A torre é redonda, e está nos obstáculos redondos.
     { at: [REFUGE.at[0] - 5.75, REFUGE.at[1] - 11], half: [2.6, 2.95], turn: 0.3 }, { at: [REFUGE.at[0] - 13.1, REFUGE.at[1] - 6.3], half: [1.9, 1.7], turn: 0.35 }, { at: [REFUGE.at[0] + 14, REFUGE.at[1] - 4.1], half: [1.8, 1.7], turn: -0.4 },
-    ...CITY_BLOCKS, ...EAST_BLOCKS, ...AMPARO_BLOCKS,
+    ...CITY_BLOCKS, ...EAST_BLOCKS, ...AMPARO_BLOCKS, ...CROW_BLOCKS,
     // A cabana do Passo, e os degraus da escadaria, que só se sobem pela frente.
     { at: [PASS.hut[0], PASS.hut[1] - 1.6], half: [1.85, 1.75] }, { at: [PASS.stairs[0], PASS.stairs[1] - 3.4], half: [2.9, 3.2] },
   ],
@@ -246,13 +264,15 @@ export const BOSQUE: LandDef = {
     [[-210, 126], [-176, 127], [-150, 122], [-138, 134], [-129, 152], [-132, 162], [-142, 154], [-160, 145], [-178, 149], [-184, 166], [-178, 182], [-160, 190], [-146, 186], [-138, 174], [-131, 178], [-134, 186], [-150, 198], [-176, 206], [-210, 204]],
     // O canto que a Vigília não alcança, e o fim da neve.
     [[-210, 268], [-178, 262], [-160, 268], [-152, 290], [-146, 316], [-156, 336], [-210, 338]],
-    [[-210, 360], [-150, 356], [-122, 366], [-100, 384], [-78, 398], [-58, 404], [-56, 422], [-20, 420], [0, 414], [22, 416], [48, 412], [72, 410], [96, 412], [120, 406], [136, 396], [136, 450], [-210, 450]],
+    [[-210, 360], [-150, 356], [-122, 366], [-100, 384], [-78, 398], [-58, 404], [-56, 422], [-20, 420], [0, 414], [22, 416], [48, 412], [72, 410], [96, 412], [118, 409], [128, 414], [135, 426], [137, 446], [146, 466], [164, 480], [184, 494], [206, 499], [232, 498], [258, 486], [270, 470], [277, 454], [296, 440], [296, 534], [-210, 534]],
     // Os dois lados da subida.
     [[-50, 340], [-20, 350], [10, 362], [40, 366], [48, 372], [66, 372], [80, 374], [96, 376], [104, 372], [96, 356], [84, 344], [80, 334], [60, 326], [10, 330], [-30, 326]],
     [[136, 322], [114, 326], [108, 338], [120, 350], [130, 364], [136, 372]],
+    // O miolo da neve de Crowford: entre a rua velha e a Casa Treze, e entre ela e a montanha.
+    [[175, 447], [183, 445], [185, 451], [180, 463], [170, 465], [166, 458]], [[218, 442], [228, 446], [232, 456], [224, 463], [214, 462], [208, 452]],
     // O fim da terra, a leste: por trás da mina, e ao sul da cidade até a neve.
     [[134, -26], [296, -26], [296, 82], [266, 86], [238, 98], [206, 104], [174, 97], [150, 102], [134, 96], [131, 70], [131, 20]],
-    [[131, 316], [152, 308], [178, 314], [208, 302], [240, 306], [266, 290], [296, 284], [296, 450], [131, 450], [131, 398], [135, 392], [130, 380], [130, 366], [134, 350]],
+    [[131, 316], [152, 308], [178, 314], [208, 302], [240, 306], [266, 290], [296, 284], [296, 444], [278, 440], [272, 424], [276, 408], [274, 390], [264, 372], [246, 360], [214, 352], [182, 360], [164, 374], [154, 388], [146, 395], [136, 393], [130, 380], [130, 366], [134, 350]],
     [[284, 82], [296, 82], [296, 288], [284, 288], [279, 270], [285, 252], [281, 238], [286, 214], [280, 190], [285, 160], [278, 130]],
   ],
   snow,
@@ -260,7 +280,7 @@ export const BOSQUE: LandDef = {
   tier: (u, v) => (v > 334 ? { life: 2.5, harm: 1.8, gain: 1.9, nerve: 2.3 } : u < -138 && v > 200 ? { life: 2.7, harm: 1.95, gain: 2.1, nerve: 2.5 } : null),
   // O paredão da cachoeira, em anfiteatro em volta da queda.
   cliffs: [[[-1.6, -400], [-1, -15.6], [1.2, -14.4], [3.6, -13.4], [8.4, -11.4], [11.4, -9.6], [16, -7.4], [17, -6], [23.6, -6], [47.4, 8.6], [48.4, -400]]],
-  posts: [...CITY_POSTS, ...EAST_POSTS, ...AMPARO_POSTS, [FELLING.stump[0], FELLING.stump[1], 1.5], [VILLAGE.at[0], VILLAGE.at[1], 1.3], ...[0.6, 1.8, 3, 4.2].map((d) => [FALLEN_LAMP[0] + d, FALLEN_LAMP[1], 0.3] as const), [5.6, -0.9, 0.75], [30.2, 109.4, 0.75], [94.8, 63.4, 0.3], [103.4, 63.2, 0.3], ...HAVEN_POSTS.map(([u, v, r]) => [REFUGE.at[0] + u, REFUGE.at[1] + v, r] as const), ...GRAVES.map(([u, v]) => [u, v, 0.34] as const), ...LEAVINGS.map(([, u, v, , r]) => [u, v, r] as const)],
+  posts: [...CITY_POSTS, ...EAST_POSTS, ...AMPARO_POSTS, ...CROW_POSTS, [FELLING.stump[0], FELLING.stump[1], 1.5], [VILLAGE.at[0], VILLAGE.at[1], 1.3], ...[0.6, 1.8, 3, 4.2].map((d) => [FALLEN_LAMP[0] + d, FALLEN_LAMP[1], 0.3] as const), [5.6, -0.9, 0.75], [30.2, 109.4, 0.75], [94.8, 63.4, 0.3], [103.4, 63.2, 0.3], ...HAVEN_POSTS.map(([u, v, r]) => [REFUGE.at[0] + u, REFUGE.at[1] + v, r] as const), ...GRAVES.map(([u, v]) => [u, v, 0.34] as const), ...LEAVINGS.map(([, u, v, , r]) => [u, v, r] as const)],
   // Os caídos daqui levantam de novo. Aguentam uma rotação inteira e batem menos que os da estrada: é lugar de treinar. Um grupo leve, um de lanças e um com quem não sobe na Preamar e pune a Caça às Bruxas.
   rounds: [{ id: 'clareira', level: [1, 4], every: 12, life: 1.9, harm: 0.6, gain: 0.34, packs: [
     { at: [13.6, 15.6], foes: [['guerreiro', 0, 0], ['guerreiro', -1.5, 0.9], ['guerreiro', 1.5, 0.7], ['guerreiro', 0.2, 1.9], ['guerreiro', -0.6, -1.6], ['guerreiro', 1.9, -1.4]] },
@@ -325,6 +345,7 @@ export const BOSQUE: LandDef = {
     { at: [-183, 246], foes: [['bruto', -1.5, 0], ['bruto', 1.5, 0], ['lanceiro', 0, 2.4], ['druida', 0.2, -3], ['guerreiro', -2.3, 2], ['guerreiro', 2.3, 2]] },
     { at: [-162, 248], foes: [['bruto', 0, 0], ['guerreiro', -2.2, 0.4], ['guerreiro', 2.2, 0.4], ['lanceiro', -1.2, 2.5], ['lanceiro', 1.2, 2.5], ['guerreiro', 0, -2.2]] },
   ] },
+  CROW_ROUNDS.portas,
   // As que aprenderam a andar em duas pernas. É o último lugar de caça antes dos obscuros: nenhuma delas é pequena.
   { id: 'coracao', level: [26, 30], every: 22, life: 2.2, harm: 1.2, gain: 2.3, packs: [
     { at: [-146, 163], foes: [['andarilho', -1.7, 0], ['andarilho', 1.7, 0.6], ['druida', 0, -3]] },
@@ -332,6 +353,7 @@ export const BOSQUE: LandDef = {
     { at: [-174, 168], foes: [['andarilho', 0, 0], ['andarilho', -2.8, 1.4], ['andarilho', 2.8, 1.2]] },
     { at: [-156, 180], foes: [['anciao', 0, -0.6], ['andarilho', 3, 0.8], ['druida', -1.4, 2.6]] },
   ] },
+  CROW_ROUNDS.fornos,
   // Os obscuros ficam para o fim: nenhum lugar deles é para quem ainda não chegou ao último nível.
   // Até onde chegou quem tentou sair. Eles ainda estão em volta das malas.
   { id: 'cerco', level: [30, 30], every: 16, life: 7.4, harm: 4.1, gain: 4.6, packs: [
@@ -341,7 +363,7 @@ export const BOSQUE: LandDef = {
     // Estes ficam no alto, olhando a estrada de quem chega à cidade. Não descem até ela.
     { at: [160, 186], foes: [['mancha', -1.4, 0], ['mancha', 1.5, 0.6], ['mancha', 0, 2.2], ['vulto', 0.2, -2]] },
   ] },
-  FELLING_ROUND, STUMP_ROUND, EAST_ROUNDS.linha, EAST_ROUNDS.praca,
+  FELLING_ROUND, STUMP_ROUND, EAST_ROUNDS.linha, EAST_ROUNDS.praca, CROW_ROUNDS.treze, CROW_ROUNDS.heitor,
   ],
   camps: [
     { id: 'estrada', at: [2.4, 2.8], wake: 4.6, foes: [['guerreiro', -1, 0.2], ['guerreiro', -2.4, 1.2]] },
@@ -373,7 +395,7 @@ export const BOSQUE: LandDef = {
     const field = Math.max(0, 1 - Math.hypot((u - 38) / 44, (v - 106) / 27) ** 3), deep = Math.max(0, 1 - Math.hypot((u + 80) / 60, (v - 170) / 60) ** 2);
     // A neve é aberta: os pinheiros ficam na beira dela. E nos túmulos quase nada quis nascer.
     const open = v > 372 ? Math.max(0, 1 - Math.abs(u - 4) / 66) : u < -150 && v > 206 && v < 260 ? 1 : 0;
-    return ((patch - 0.18) * 1.15 * (1 - field) + 0.4 * deep) * (1 - 0.72 * open) * cleared(u, v) * thinned(u, v);
+    return ((patch - 0.18) * 1.15 * (1 - field) + 0.4 * deep) * (1 - 0.72 * open) * cleared(u, v) * thinned(u, v) * crowCleared(u, v);
   },
   // O que foi feito por gente está na cota zero: as cidades, as arenas, os moinhos com o trigal, a mina e o lago da cachoeira. O resto é morro, e as matas fechadas são serra.
   relief: {
@@ -382,22 +404,22 @@ export const BOSQUE: LandDef = {
       { at: [REFUGE.at[0], REFUGE.at[1]], r: 23, blend: 13, y: 0 }, { at: [VILLAGE.at[0], VILLAGE.at[1] + 2], r: 30, blend: 14, y: 0 }, { at: [CITY.at[0] - 20, CITY.at[1] + 10], r: 34, blend: 12, y: 0 }, { at: [CITY.at[0] + 24, CITY.at[1] + 10], r: 36, blend: 12, y: 0 },
       { at: [CITY.at[0] - 14, CITY.at[1] + 46], r: 16, blend: 10, y: 0 }, { at: [PASS.at[0] - 4, PASS.at[1] + 2], r: 26, blend: 13, y: 0 }, { at: [PASS.stairs[0], PASS.stairs[1]], r: 9, blend: 8, y: 0 }, { at: [SOUTH.at[0], SOUTH.at[1]], r: 13, blend: 10, y: 0 },
       { at: [TEMPLE.at[0], TEMPLE.at[1]], r: 13, blend: 10, y: 0 }, { at: [FALL[0] - 4, FALL[1] + 14], r: 31, blend: 13, y: 0 }, { at: [30, 113], r: 23, blend: 13, y: 0 }, { at: [99, 58], r: 15, blend: 10, y: 0 }, { at: [12, 185], r: 8, blend: 8, y: 0 },
-      { at: [-116, 110], r: 8, blend: 9, y: 0 }, { at: AMPARO.at, r: AMPARO.r, blend: 15, y: AMPARO.low }, { at: LOOKOUT, r: 3.4, blend: 8 }, { at: FELLING.stump, r: 11, blend: 10 }, { at: [-171, 234], r: 24, blend: 12 }, { at: [-92, 190], r: 9, blend: 8 }, { at: [OLD_TOWN.at[0], OLD_TOWN.at[1] - 4], r: 25, blend: 13 },
+      { at: [-116, 110], r: 8, blend: 9, y: 0 }, { at: AMPARO.at, r: AMPARO.r, blend: 15, y: AMPARO.low }, { at: CROW.at, r: 28, blend: 12, y: 0 }, { at: [CROW.at[0] - 32, CROW.at[1] - 4], r: 21, blend: 12, y: 0 }, { at: [CROW.at[0] + 32, CROW.at[1] - 4], r: 21, blend: 12, y: 0 }, { at: [CROW.at[0], CROW.at[1] + 34], r: 7, blend: 12, y: 0 }, { at: [CROW.at[0] - 52, CROW.at[1] + 6.6], r: 6, blend: 12, y: 0 }, { at: THIRTEEN.at, r: 15, blend: 11 }, { at: FORGES.gate, r: 6, blend: 9 }, { at: LOOKOUT, r: 3.4, blend: 8 }, { at: FELLING.stump, r: 11, blend: 10 }, { at: [-171, 234], r: 24, blend: 12 }, { at: [-92, 190], r: 9, blend: 8 }, { at: [OLD_TOWN.at[0], OLD_TOWN.at[1] - 4], r: 25, blend: 13 },
     ],
     // A maior fica no miolo da terra, longe das estradas; as outras são clareiras fundas na mata.
     bowls: [[AMPARO.at[0], AMPARO.at[1], 40, 6.5], [FELLING.at[0], FELLING.at[1], 25, 3.4], [-96, 60, 17, 3.6], [130, 160, 24, 4.4], [150, 288, 18, 3.4], [-60, 372, 20, 4.2]],
   },
   tame: tended,
-  bare: (u, v) => paved(u, v) || DEEDS.some((d) => Math.hypot(u - d.at[0], v - d.at[1]) < clearOf(d)) || Math.hypot(u - OLD_TOWN.at[0], v - OLD_TOWN.at[1]) < OLD_TOWN.square + 1.4 || (Math.abs(u - OLD_TOWN.at[0]) < 22 && v > 113 && v < 126) || Math.hypot(u - REFUGE.at[0], v - REFUGE.at[1]) < REFUGE.r + 1.6 || (Math.abs(u - PASS.stairs[0]) < 5.4 && v > PASS.stairs[1] - 9 && v < PASS.stairs[1] + 3) || Math.hypot((u - VILLAGE.at[0]) / 1.35, v - VILLAGE.at[1]) < 17 || FIELDS.some(([a, b, w, d]) => Math.abs(u - a) < w / 2 + 0.6 && Math.abs(v - b) < d / 2 + 1.6) || LEAVINGS.some(([, a, b, , r]) => Math.hypot(u - a, v - b) < r + 0.9) || Math.hypot(u - TEMPLE.at[0], v - TEMPLE.at[1]) < TEMPLE.r + 2.2,
+  bare: (u, v) => paved(u, v) || crowPaved(u, v) || inCrowford(u, v) || DEEDS.some((d) => Math.hypot(u - d.at[0], v - d.at[1]) < clearOf(d)) || Math.hypot(u - OLD_TOWN.at[0], v - OLD_TOWN.at[1]) < OLD_TOWN.square + 1.4 || (Math.abs(u - OLD_TOWN.at[0]) < 22 && v > 113 && v < 126) || Math.hypot(u - REFUGE.at[0], v - REFUGE.at[1]) < REFUGE.r + 1.6 || (Math.abs(u - PASS.stairs[0]) < 5.4 && v > PASS.stairs[1] - 9 && v < PASS.stairs[1] + 3) || Math.hypot((u - VILLAGE.at[0]) / 1.35, v - VILLAGE.at[1]) < 17 || FIELDS.some(([a, b, w, d]) => Math.abs(u - a) < w / 2 + 0.6 && Math.abs(v - b) < d / 2 + 1.6) || LEAVINGS.some(([, a, b, , r]) => Math.hypot(u - a, v - b) < r + 0.9) || Math.hypot(u - TEMPLE.at[0], v - TEMPLE.at[1]) < TEMPLE.r + 2.2,
 };
 export const bosqueLand = new Land(BOSQUE);
 
 /** As partes desta terra que têm nome, ar e música próprios. */
-export type Region = 'bosque' | 'vila' | 'passo' | 'refugio' | 'cidade' | 'amparo';
+export type Region = 'bosque' | 'vila' | 'passo' | 'refugio' | 'cidade' | 'amparo' | 'crowford';
 export function regionAt(x: number, z: number): Region {
   const { u, v } = bosqueLand.from(x, z), off = ([a, b]: readonly [number, number]) => Math.hypot(u - a, v - b);
-  return off(REFUGE.at) < 24 ? 'refugio' : inCity(u, v) ? 'cidade' : off(AMPARO.at) < 31 ? 'amparo' : snow(u, v) > 0 ? 'passo' : off(VILLAGE.at) < 60 ? 'vila' : 'bosque';
+  return off(REFUGE.at) < 24 ? 'refugio' : inCity(u, v) ? 'cidade' : inCrowford(u, v) ? 'crowford' : off(AMPARO.at) < 31 ? 'amparo' : snow(u, v) > 0 ? 'passo' : off(VILLAGE.at) < 60 ? 'vila' : 'bosque';
 }
 /** Onde se chega em cada uma, quando não se vem andando; e se de costas para quem olha a tela. */
-const ARRIVE: Readonly<Record<Region, readonly [u: number, v: number, away: boolean]>> = { bosque: [17.4, 4.6, false], vila: [103, 257, false], passo: [113, 361, false], cidade: [184, 207.4, false], amparo: [AMPARO.at[0] + 20, AMPARO.at[1] + 2.4, false], refugio: [REFUGE.at[0], REFUGE.at[1] + REFUGE.r + 1.6, true] };
+const ARRIVE: Readonly<Record<Region, readonly [u: number, v: number, away: boolean]>> = { bosque: [17.4, 4.6, false], vila: [103, 257, false], passo: [113, 361, false], crowford: [170, 396, false], cidade: [184, 207.4, false], amparo: [AMPARO.at[0] + 20, AMPARO.at[1] + 2.4, false], refugio: [REFUGE.at[0], REFUGE.at[1] + REFUGE.r + 1.6, true] };
 export const arrival = (r: Region): { x: number; z: number; heading: number } => { const [u, v, away] = ARRIVE[r]; return { ...bosqueLand.at(u, v), heading: Math.PI / 4 + (away ? Math.PI : 0) }; };

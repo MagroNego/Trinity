@@ -46,6 +46,8 @@ const PLACES = {
   cidade: { bpm: 72, root: 48, lead: 'vidro', pluck: 'harpa', bed: 'nevoa', picks: [0, 3, 6, 11, 14], chords: [MINOR(0), MINOR(5), MAJOR(-2), MAJOR(3), MAJOR(-4), MINOR(5), HANG(-5), MAJOR(-5)], tune: [[0, 19, 6], [7, 22, 2], [10, 20, 6], [20, 15, 8], [32, 17, 6], [39, 20, 2], [42, 19, 8], [54, 14, 8]] },
   // Um lugar de esperar: devagar, sem tambor, e a melodia sempre volta para a mesma nota.
   amparo: { bpm: 60, root: 52, lead: 'flauta', pluck: 'sino', bed: 'nevoa', picks: [0, 6, 11], chords: [MAJOR(0), MINOR(-3), MAJOR(5), HANG(-5), MINOR(2), MAJOR(-4), MAJOR(0), HANG(-5)], tune: [...CALL(0, 12, 6), [40, 19, 8], [48, 24, 12], [66, 22, 6], [74, 19, 12], [96, 17, 8], [108, 19, 16]] },
+  // De noite, contando estrela: notas altas e espaçadas, e um acorde que quase resolve.
+  crowford: { bpm: 66, root: 49, lead: 'vidro', pluck: 'harpa', bed: 'nevoa', picks: [0, 5, 7, 10, 14], chords: [MINOR(0), MAJOR(3), HANG(-2), MAJOR(-4), MINOR(5), MAJOR(-2), HANG(0), MINOR(-5)], tune: [...CALL(0, 12, 5), [22, 27, 6], [30, 24, 8], [44, 20, 4], [48, 22, 10], [64, 19, 5], [70, 24, 5], [76, 31, 12], [96, 29, 6], [104, 24, 14]] },
   // Onde ninguém luta. A única em modo maior.
   refugio: { bpm: 80, root: 53, lead: 'flauta', pluck: 'harpa', bed: 'nevoa', picks: [0, 4, 6, 8, 10, 14], chords: [MAJOR(0), MINOR(4), MAJOR(5), MAJOR(7), MINOR(9), MAJOR(5), MINOR(2), HANG(-5)], tune: [[0, 12, 4], [4, 19, 4], [8, 16, 8], [18, 16, 2], [20, 19, 4], [24, 23, 8], [32, 21, 6], [38, 17, 2], [40, 16, 8], [48, 14, 12], [64, 16, 4], [68, 12, 4], [72, 9, 8], [80, 12, 6], [88, 9, 6], [96, 14, 6], [104, 12, 6], [112, 14, 12]] },
 } as const satisfies Record<string, Theme>;

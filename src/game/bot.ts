@@ -2,7 +2,8 @@
 import { ARTS } from './arts';
 import { type Move, MOVES } from './skills';
 import { fromCenter, type Spot } from './place';
-import { blowOf, BOSS, DASH, type Fight, GATHER, isFoe, isSinger, lastCut, type Orders, radiusOf, SLASHES, SPELLS } from './rules';
+import { blowOf, BOSS, DASH, type Fight, GATHER, isFoe, isSinger, lastCut, lineAway, type Orders, radiusOf, SIGN, SLASHES, SPELLS, starsOf } from './rules';
+import { STARS } from '../world/crowford';
 
 const distance = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -27,6 +28,14 @@ export function createBot(wise = true): (fight: Fight) => Orders {
         if (fromCenter(h.x + x * DASH.distance, h.z + z * DASH.distance, fight.place) > ARENA.r - 0.6) [x, z] = [z * side, -x * side];
         return press({ x, z, dash: true });
       };
+      // Constelação a fechar: sai de cima do fio, para o lado mais perto.
+      for (const s of fight.signs) {
+        if (s.done || s.t < s.fuse * 0.5 || h.dash > 0) continue;
+        const at = starsOf(s), free = (p: Spot) => Math.min(...STARS[s.sign].lines.map(([a, b]) => lineAway(p, at[a]!, at[b]!)));
+        if (free(h) > SIGN.wide + 0.25) continue;
+        const best = Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2, d = { x: Math.sin(a), z: Math.cos(a) }; return { d, room: Math.min(2, free({ x: h.x + d.x * 1.5, z: h.z + d.z * 1.5 })) }; }).sort((a, b) => b.room - a.room)[0]!;
+        return press({ ...best.d, dash: s.t > s.fuse - 0.3 });
+      }
       // Uma parte dos golpes ele apara, em vez de sair da frente; e quem abriu a guarda leva o troco.
       if (h.opening) return press({ ...go(h.opening.target), attack: true });
       const lone = fight.foes.filter((f) => f.state === 'golpe').length === 1 && !fight.hazards.length;
