@@ -734,7 +734,7 @@ describe('o mapa', () => {
     expect(errors).toEqual([]);
     await page.close();
   }, 60_000);
-  it('jornada nova: a abertura toca, pula, e ela se apresenta; perguntar não tira dali, responder solta o jogo com a seta para o Refúgio', async () => {
+  it('jornada nova: a abertura toca, pula, e ela se apresenta; perguntar não tira dali, responder solta o jogo com a seta para o espantalho, e o treino a leva ao Refúgio', async () => {
     const { page, errors } = await visit('index.html', true);
     await page.evaluate(`sessionStorage.setItem('trinity.entra', 'nova')`);
     await page.clock.resume();
@@ -757,7 +757,17 @@ describe('o mapa', () => {
     await play(page, 4);
     await page.keyboard.press('Escape');
     await until((o) => !o.box && !o.film);
-    expect(await page.evaluate(`JSON.parse(localStorage.getItem('trinity.jornada.1')).goal + JSON.parse(localStorage.getItem('trinity.jornada.1')).heard.includes('cena:lua:comeco')`)).toBe('refugiotrue');
+    const kept = (scene: string) => page.evaluate(`JSON.parse(localStorage.getItem('trinity.jornada.1')).goal + ' ' + JSON.parse(localStorage.getItem('trinity.jornada.1')).heard.includes('cena:${scene}')`);
+    // Primeiro o espantalho; feito o combo nele, uma vez devagar e outra de enfiada, a seta passa para o Refúgio.
+    expect(await kept('lua:comeco')).toBe('treino true');
+    await play(page, 0.2);
+    await page.evaluate(`import('/src/game/main.ts').then(({ game: { fight: f } }) => {
+      const up = f.update.bind(f), d = f.dummy, list = ['encalco', 'chute', 'preamar', 'condensacao', 'colheita', 'reversa', 'vazante', 'caca'], order = [...list, ...list];
+      Object.assign(f.hero, { x: d.x + 2.5, z: d.z });
+      f.update = (dt, o) => { const m = order[0], r = up(dt, m ? { ...o, look: { x: d.x - f.hero.x, z: d.z - f.hero.z }, ...(m === 'reversa' ? { parry: true } : { skill: m }) } : o); if (f.events.some((e) => e.type === 'skill' && e.move === m)) order.shift(); return r; };
+    })`);
+    await play(page, 14);
+    expect(await kept('treino')).toBe('refugio true');
     expect(errors).toEqual([]);
     await page.close();
   }, 90_000);
