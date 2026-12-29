@@ -49,7 +49,7 @@ import { freshTally, Hud, rank } from './ui/hud';
 import { Input } from './ui/input';
 import { BAG, Menu, type ScreenName } from './ui/menu';
 import { LOOKS } from './ui/paint';
-import { load, remembered, save, ZOOM } from './ui/settings';
+import { keyName, load, PAD_ARM, remembered, save, ZOOM } from './ui/settings';
 import { advise } from './advice';
 import { FACE, Skin } from './ui/skin';
 import { Spoils } from './ui/spoils';
@@ -471,7 +471,7 @@ async function start(): Promise<Game> {
     if (!scene) { counter(id); return; }
     box.play(scene.beats, (mark) => { if (!journey.found.includes(mark)) journey.found.push(mark); }, (cut) => {
       const turned = settle(journey, scene), page = turned && pageOf(turned.page);
-      if (page) { explorer.onPage(page, turned.how); if (turned.how === 'fecha') { fight.might = might(journey); hud.tell(`Você ganhou ${wages(page)}.`, 5); } }
+      if (page) { explorer.onPage(page, turned.how); if (turned.how === 'fecha') { fight.might = might(journey); hud.tell(page.pay.ring ? `Você ganhou ${wages(page)}. Fora de luta, ${input.pad ? PAD_ARM : keyName(settings.keys.arma[0]!)} troca entre ele e a foice.` : `Você ganhou ${wages(page)}.`, page.pay.ring ? 9 : 5); } }
       explorer.leaf();
       saves.save(journey);
       if (FOLK[id].ask) counter(id, !cut); else leaveTalk();
@@ -548,6 +548,7 @@ async function start(): Promise<Game> {
   const best = (() => { const gl = engine.renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return advise(String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), screen.width * screen.height * (devicePixelRatio || 1) ** 2); })();
   const menu = new Menu(ui, settings, input, {
     look, apply: applied, sound: (name) => sound.play(name), journey, resting: () => fight.stage === 'refugio',
+    rearm: () => rearm(),
     changed() { saves.save(journey); fight.might = might(journey); fight.flasks = journey.flasks; if (fight.stage === 'refugio') fight.hero.life = fight.might.life; else fight.hero.life = Math.min(fight.hero.life, fight.might.life); },
     where() { const r = cardOf(region ?? game.worlds.id), { stage, wave: n, place } = fight; return `${r.name}  ·  ${fight.boss ? fight.boss.guard.name : fight.lord ? FOES[fight.lord.kind].name : stage === 'onda' || stage === 'pausa' ? `onda ${n + 1} de ${place.waves.length}` : stage === 'passagem' ? 'a passagem está aberta' : stage === 'refugio' ? 'ninguém luta aqui' : 'a caminho'}`; },
     use: (id) => { const why = take(id); if (why) hud.tell(why); return why; }, mark: (k) => hud.markQuick(k),
@@ -626,6 +627,21 @@ async function start(): Promise<Game> {
     save(settings);
   };
   game.hood = settings.hood;
+  /** Troca a arma da mão. O que está escrito na jornada é o que vale: a luta a segue assim que puder. */
+  const rearm = (): boolean => {
+    if (!journey.ring || drill.on) return false;
+    const next = journey.weapon === 'anel' ? 'foice' : 'anel';
+    if (!fight.wield(next)) return false;
+    journey.weapon = next;
+    saves.save(journey);
+    return true;
+  };
+  input.onArm = () => {
+    if (!playing || climbing || cinema.busy || fight.hero.life <= 0) return;
+    if (!journey.ring) return;
+    if (rearm()) { sound.play(journey.weapon === 'anel' ? 'brasas' : 'volta', 0.7); game.onArm(); hud.tell(journey.weapon === 'anel' ? 'Ashband na mão' : 'Foice na mão', 1.6); }
+    else { sound.play('nega'); hud.tell(fight.fighting ? 'no meio da luta não dá para trocar de arma' : 'agora não', 1.6); }
+  };
   input.onHood = () => { if (!playing || climbing || cinema.busy || settings.wears !== 'nobre') return; settings.hood = game.hood = !game.hood; sound.play('passaItem', 0.6); save(settings); };
   input.onDevice = (pad) => { hud.pad = pad; menu.setPad(pad); box.setPad(pad); };
   addEventListener('blur', pause);
@@ -663,6 +679,9 @@ async function start(): Promise<Game> {
       train(part);
       if (fight.place.land === cisterna && cisterna.below(fight.hero)) explorer.say('ralo');
       if (fight.place.land === pomar && pomar.from(fight.hero).v < ORCHARD.isles[8]!.at[1] + 6) explorer.say('terracos');
+      // A arma é a que a jornada diz: vale para quem acabou de carregar, e para quem acabou de ganhar o anel.
+      if (fight.weapon !== journey.weapon) fight.wield(journey.weapon);
+      sound.ringed = fight.weapon === 'anel';
       sound.react(fight.events, side, fight.boss);
       prove(part);
       for (const e of fight.events) if (e.type === 'colhe') spoils.gather(e.drops, game.spot, hud.cell);
@@ -744,7 +763,7 @@ async function start(): Promise<Game> {
       explorer.update(part, fight);
       if (region && fight.place.land === bosqueLand) { const to = regionAt(fight.hero.x, fight.hero.z); if (to !== region && !fight.fighting) cross(to); }
       for (const name of game.worlds.now.heard?.splice(0) ?? []) sound.play(name);
-      first = { x: first.x, z: first.z, run: first.run, holding: first.holding, keep: first.keep, guard: first.guard, look: first.look };
+      first = { x: first.x, z: first.z, run: first.run, holding: first.holding, keep: first.keep, guard: first.guard, aiming: first.aiming, look: first.look };
       dt -= part;
       if (!climbing) game.follow(part);
       if (fight.stage !== 'vitoria' && fight.stage !== 'derrota') tally.time += part;

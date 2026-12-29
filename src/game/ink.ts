@@ -14,11 +14,11 @@ export const INK_MATERIALS: Record<string, AsciiMaterialDef> = {
 };
 const TAU = Math.PI * 2, FACE = new Vector3(0, 0, 1);
 const wild = (n: number) => { const s = Math.sin(n * 91.7 + 2.3) * 43758.5453; return s - Math.floor(s); };
-const smooth = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
-const out = (t: number, k = 3) => (1 - Math.exp(-k * Math.min(1, t))) / (1 - Math.exp(-k));
+export const smooth = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
+export const out = (t: number, k = 3) => (1 - Math.exp(-k * Math.min(1, t))) / (1 - Math.exp(-k));
 
 /** Uma fita entre duas beiradas, com `n` trechos, vista dos dois lados. A normal para cima deixa a luz própria mandar. */
-function ribbon(n: number, at: (t: number, a: Vector3, b: Vector3) => void): BufferGeometry {
+export function ribbon(n: number, at: (t: number, a: Vector3, b: Vector3) => void): BufferGeometry {
   const pos = new Float32Array((n + 1) * 6), index: number[] = [], a = new Vector3(), b = new Vector3();
   for (let i = 0; i <= n; i++) { at(i / n, a, b); a.toArray(pos, i * 6); b.toArray(pos, i * 6 + 3); }
   for (let i = 0; i < n; i++) { const k = i * 2; index.push(k, k + 1, k + 3, k, k + 3, k + 2, k, k + 3, k + 1, k, k + 2, k + 3); }
@@ -28,10 +28,10 @@ function ribbon(n: number, at: (t: number, a: Vector3, b: Vector3) => void): Buf
   return g;
 }
 /** Quanto uma fita tem de largura em t: cheia no meio, nada nas pontas. */
-const taper = (t: number, p = 0.7) => Math.max(0, Math.sin(Math.PI * t)) ** p;
+export const taper = (t: number, p = 0.7) => Math.max(0, Math.sin(Math.PI * t)) ** p;
 
 /** `n` arcos em volta do centro, entre os raios `near` e `far`, a até `high` metros do chão, cada um um pouco tombado. */
-function strands(n: number, seed: number, near: number, far: number, high: number, wide: number, tilt = 0.12): BufferGeometry {
+export function strands(n: number, seed: number, near: number, far: number, high: number, wide: number, tilt = 0.12): BufferGeometry {
   const turn = new Quaternion(), axis = new Vector3();
   return mergeGeometries(Array.from({ length: n }, (_, i) => {
     const q = (k: number) => wild(seed + i * 5.3 + k), r = near + (far - near) * q(0), from = TAU * q(1), span = 1.1 + 2.9 * q(2), w = wide * (0.35 + 0.65 * q(3)), y = high * q(4), a0 = TAU * q(5);
@@ -43,7 +43,7 @@ function strands(n: number, seed: number, near: number, far: number, high: numbe
   }));
 }
 /** Uma lua fina em pé, no plano YZ, com a barriga para +z: `thick` é a grossura no meio, e `lag`, o quanto ela fica para dentro. */
-function crest(r: number, thick: number, lag: number, from: number, to: number): BufferGeometry {
+export function crest(r: number, thick: number, lag: number, from: number, to: number): BufferGeometry {
   return ribbon(44, (t, a, b) => {
     const at = from + (to - from) * t, outer = r - lag, inner = outer - thick * taper(t, 0.85);
     a.set(0, Math.cos(at) * outer, Math.sin(at) * outer);

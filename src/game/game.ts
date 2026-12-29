@@ -14,7 +14,7 @@ import { BLUE_MOON, REEL, scythe } from '../models/scythe';
 import { regalia } from '../models/noble/regalia';
 import type { ValkyrieMoves } from '../models/valkyrie';
 import { iceGate } from './arena';
-import { Effects } from './effects';
+import { EFFECT_MATERIALS, Effects } from './effects';
 import { VINE_MATERIAL, Vines } from './vines';
 import { Ghosts } from './ghosts';
 import { applyGraphics, fitLetters, type Graphics, PROFILES } from './graphics';
@@ -38,6 +38,9 @@ import type { Good } from './pantry';
 import { backdrop, gear, GEAR_MATERIALS } from '../models/gear';
 import { ARTS } from './arts';
 import { MOVES } from './skills';
+import { ASH, STEP } from './ashes';
+import { HAND } from '../models/ashmoves';
+import { ASH_GHOST, EMBER as BRASA } from './ashfx';
 import { BEAST_MATERIALS, beastOf } from '../models/beasts';
 import { AMPARO_MATERIALS } from '../models/amparo';
 import { CRAG_MATERIALS } from '../models/crag';
@@ -100,6 +103,8 @@ export interface Game {
   onSplash: (force: number) => void;
   /** Um pé do herói bateu no chão, na hora em que a animação o põe lá. `wet`, se foi dentro d'água. */
   onStep: (foot: 0 | 1, wet: boolean) => void;
+  /** Trocou de arma: a foice se desfaz em luar, ou a cinza sobe do chão até a mão. */
+  onArm: () => void;
   /** Fundo de menu: põe o herói parado no melhor ponto do lugar atual, de frente para quem olha. */
   pose(region?: string): void;
   /** Esta fogueira já foi achada? As que foram ficam acesas; as outras, só em brasa. */
@@ -210,7 +215,12 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   const effects = new Effects(engine, () => (build === 'nobre' ? regalia({ intensity: 3 }) : scythe({ intensity: 3 }))), sips = new Sips(engine, effects), mouth = new Vector3(), belt = new Vector3(), skull = hero.root.getObjectByName('DEF-head')!;
   const sky = new Constellations(engine);
   const hit = clipOf(model, 'Hit_Chest'), fall = clipOf(model, 'Death01'), { moves } = hero, his = { hit: clipOf(hero.model, 'Hit_Chest'), fall: clipOf(hero.model, 'Death01') };
-  const { lantern } = hero;
+  const { lantern, ash } = hero;
+  /** O anel está na mão dele: a foice some, e quem trabalha é a direita vazia. */
+  const ringed = () => fight.weapon === 'anel', hue = () => (ringed() ? 'brasa' : 'lua');
+  const palms = [hero.root.getObjectByName('DEF-handR')!, hero.root.getObjectByName('DEF-handL')!] as const, ringHand = new Vector3(), leadHand = new Vector3();
+  /** Que golpe de mão sai em cada corte da sequência, e de que lado ele vem. */
+  const SWAT = [1, 0, 0, 2, 1, 0, 0, 2, 1] as const, FROM = [-0.2, -1, 1] as const;
   lantern.object.visible = true;
   lantern.light.castShadow = false;
   // O braço da lanterna acompanha um pouco a passada: preso de todo, ele pareceria de outro corpo.
@@ -219,7 +229,12 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   const sipping = [demo.animator.addOverlay(moves.sip, 'DEF-shoulderL', 0), demo.animator.addOverlay(moves.sip, 'DEF-neck', 0)];
   // Pôr e tirar o capuz: a mão vai à nuca e o traz até a testa.
   const { hood } = hero, hooding = hero.pull.map((c) => [demo.animator.addOverlay(c, 'DEF-shoulderL', 0), demo.animator.addOverlay(c, 'DEF-neck', 0)]);
-  const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, moves.hurl, moves.sling, moves.cast, moves.hook, moves.temper, moves.call, moves.guard, moves.deflect, moves.gather, moves.muse, moves.kick, moves.hunt, ...Object.values(moves.arts), moves.sit, ...moves.pastimes, his.hit, his.fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
+  const body = new Puppet(model, hero.root, [...moves.slashes.map((s) => s.clip), moves.dash, ...Object.values(hero.ash).flat(), moves.hurl, moves.sling, moves.cast, moves.hook, moves.temper, moves.call, moves.guard, moves.deflect, moves.gather, moves.muse, moves.kick, moves.hunt, ...Object.values(moves.arts), moves.sit, ...moves.pastimes, his.hit, his.fall], null, demo), slash = effects.trail(hero.weapon, 'lua'), ghosts = new Ghosts(engine, hero.root);
+  /** Atacar andando: quanto as pernas já são da caminhada, para que lado, e onde ele estava. */
+  const roam = { k: 0, a: 0, x: 0, z: 0 };
+  let skid = 0;
+  /** Os vultos da esquiva já são de cinza. */
+  let sooty = false;
   let haunt = 0, chip = 0, glint = 0, gaze = 0;
   demo.animator.onStep = (foot) => { const h = fight.hero; if (!h.act) game.onStep(foot, !!fight.place.land?.wading?.(h.x, h.z)); };
   /** A luz no caminho da lanterna à foice, quanto dela já está na lâmina, e quanto a lâmina cresceu. */
@@ -320,14 +335,15 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     const h = fight.hero;
     switch (e.type) {
       case 'investida':
+        if (ringed()) { effects.spark('cinza-rastro', e.from.x, demo.ground.y, e.from.z, Math.atan2(e.to.x - e.from.x, e.to.z - e.from.z)); break; }
         effects.spark('investida', e.from.x, demo.ground.y, e.from.z, Math.atan2(e.to.x - e.from.x, e.to.z - e.from.z));
         effects.ink.trail(e.from, Math.atan2(e.to.x - e.from.x, e.to.z - e.from.z), DASH.distance);
         break;
       case 'rasgo': effects.rip(e.x, e.z, e.heading, DASH.distance); effects.flash(BLUE_MOON, e.x + Math.sin(e.heading) * 2, 1.2, e.z + Math.cos(e.heading) * 2, 12, 0.3); break;
-      case 'esquiva': effects.burst('esquiva', h.x, 0.1, h.z); effects.ring('lua', h.x, h.z, 3.4, 0.5); effects.flash('#a9c4ff', h.x, 1.5, h.z, 16, 0.4); effects.hush = 1; break;
+      case 'esquiva': effects.burst(ringed() ? 'cinza-sobe' : 'esquiva', h.x, 0.1, h.z); effects.ring(hue(), h.x, h.z, 3.4, 0.5); effects.flash(ringed() ? BRASA : '#a9c4ff', h.x, 1.5, h.z, 16, 0.4); effects.hush = 1; break;
       case 'aparou': {
         effects.burst('faisca', e.x, 1.25, e.z, e.heading);
-        effects.ring('lua', h.x, h.z, 2.4, 0.32);
+        effects.ring(hue(), h.x, h.z, 2.4, 0.32);
         effects.flash('#ffe9c4', e.x, 1.5, e.z, 16, 0.28);
         effects.shake = Math.max(effects.shake, 0.09);
         effects.hush = Math.max(effects.hush, 0.8);
@@ -339,12 +355,17 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         effects.flash(BLUE_MOON, e.to.x, 1.3, e.to.z, 13, 0.35);
         break;
       }
+      case 'cinza': case 'cinza-sai': case 'punhado': case 'cinzas-caem': case 'brasas': case 'estala': case 'explode': case 'esfera': case 'esfera-atira':
+        palms[0].getWorldPosition(ringHand);
+        effects.ash.on(e, ringHand);
+        break;
       case 'acerto': {
-        const heavy = e.heavy && !e.magic;
+        const heavy = e.heavy && !e.magic, burnt = ringed();
         // O crítico racha: faíscas quentes, um clarão curto e um tranco a mais.
         if (e.crit) { effects.burst('faisca', e.x, e.y, e.z, e.heading, 1.2); effects.flash('#ffd38a', e.x, 1.5, e.z, 13, 0.24); effects.shake = Math.max(effects.shake, 0.09); }
-        effects.burst(e.heavy ? 'forte' : 'corte', e.x - Math.sin(e.heading) * 0.2, e.y, e.z - Math.cos(e.heading) * 0.2, e.heading);
-        if (heavy) { effects.flash(BLUE_MOON, e.x, 1.4, e.z, 9, 0.25); effects.shake = Math.max(effects.shake, 0.06); }
+        if (burnt) effects.burst('cinza-bate', e.x - Math.sin(e.heading) * 0.2, e.y, e.z - Math.cos(e.heading) * 0.2, e.heading, e.heavy ? 1.25 : 0.7);
+        else effects.burst(e.heavy ? 'forte' : 'corte', e.x - Math.sin(e.heading) * 0.2, e.y, e.z - Math.cos(e.heading) * 0.2, e.heading);
+        if (heavy) { effects.flash(burnt ? BRASA : BLUE_MOON, e.x, 1.4, e.z, 9, 0.25); effects.shake = Math.max(effects.shake, 0.06); }
         if (isFoe(e.target) && FOES[e.target.kind].clan === 'estrela') effects.burst('vaza', e.x, e.y - 0.3, e.z, e.heading, e.heavy ? 1.25 : 0.85);
         if (isFoe(e.target)) { const b = bodyOf(e.target); if (b) b.flash = 1; } else ladyFlash = e.heavy ? 0.1 : 0.05;
         break;
@@ -368,7 +389,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       case 'sobe': effects.burst('luar', e.foe.x, 0.1, e.foe.z, 0, 0.45); effects.ring('lua', e.foe.x, e.foe.z, 1.5, 0.3); break;
       case 'baque': effects.ring('lua', e.x, e.z, AIR.radius + 0.6, 0.35); effects.burst('poeira', e.x, 0, e.z, 0, 1.4); effects.burst('forte', e.x, 0.3, e.z); effects.shake = Math.max(effects.shake, 0.1); break;
       case 'revida': { const b = bodyOf(e.foe); if (b) b.flash = 1; effects.burst('faisca', e.foe.x, 1.4, e.foe.z, 0, 0.7); break; }
-      case 'fervor': effects.ring('lua', h.x, h.z, 1.6 + 0.5 * e.level, 0.4); effects.burst('esquiva', h.x, 0.1, h.z, 0, 0.6 + 0.2 * e.level); break;
+      case 'fervor': effects.ring(hue(), h.x, h.z, 1.6 + 0.5 * e.level, 0.4); effects.burst(ringed() ? 'cinza-sobe' : 'esquiva', h.x, 0.1, h.z, 0, 0.6 + 0.2 * e.level); break;
       case 'uniao': {
         const big = e.union === 'total' ? 1.6 : e.union === 'estouro' || e.union === 'conjuncao' ? 1 : 0.8;
         effects.ring('lua', e.x, e.z, 2.6 * big, 0.4);
@@ -426,7 +447,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       case 'aqueceu': effects.burst('alma', e.foe.x, 1, e.foe.z, e.foe.t, 1); break;
       case 'roubou': effects.burst('brilho', h.x, 1.1, h.z); effects.flash('#ffb066', e.foe.x, 1.4, e.foe.z, 9, 0.35); break;
       case 'fogueira': effects.burst('poeira', e.x, 0.5, e.z); break;
-      case 'quebrou': effects.ink.ring(e.target.x, e.target.z, 1.9, 0.45, 8); effects.ring('lua', e.target.x, e.target.z, 2.3, 0.4); effects.burst('faisca', e.target.x, 1.4, e.target.z, 0, 1.4); effects.flash('#ffe9c4', e.target.x, 1.8, e.target.z, 18, 0.35); effects.shake = Math.max(effects.shake, 0.11); break;
+      case 'quebrou': effects.ink.ring(e.target.x, e.target.z, 1.9, 0.45, 8); effects.ring(hue(), e.target.x, e.target.z, 2.3, 0.4); effects.burst('faisca', e.target.x, 1.4, e.target.z, 0, 1.4); effects.flash('#ffe9c4', e.target.x, 1.8, e.target.z, 18, 0.35); effects.shake = Math.max(effects.shake, 0.11); break;
       case 'dardo': effects.burst('faisca', e.foe.x + Math.sin(e.foe.heading) * 0.7, 1.35, e.foe.z + Math.cos(e.foe.heading) * 0.7, e.foe.heading, 0.5); break;
       case 'fisgou': effects.burst('faisca', h.x, 1.1, h.z, 0, 1); effects.shake = Math.max(effects.shake, 0.08); break;
       // A mira travada: um anel que se fecha em volta do herói, mais apertado a cada pulso, e a chama dele puxando a da lanterna.
@@ -531,9 +552,11 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     lit.k += (goal - lit.k) * (1 - Math.exp(-dt * (goal > lit.k ? 34 : 9)));
     lit.grow += ((h.lit > 0 ? GROW : 0) + GROW * load - lit.grow) * (1 - Math.exp(-dt * 10));
     hero.weapon.charge(lit.k, lit.grow);
-    hero.weapon.object.visible = !fight.thrown;
+    hero.weapon.object.visible = !fight.thrown && !ringed();
+    hero.ring.visible = ringed();
+    body.bearing = ringed() ? 0 : 1;
     // Apagada, a foice não gasta uma das luzes da tela: quem ilumina em volta é a lanterna.
-    hero.weapon.light.visible = lit.k > 0.05;
+    hero.weapon.light.visible = lit.k > 0.05 && !ringed();
     lantern.update(dt, engine.weather.time, MathUtils.lerp(h.moon / fight.might.tank, fight.lantern.on ? fight.lantern.at : 0, musing.k), (cast && t < cast) || ((act?.kind === 'golpe' || act?.kind === 'arte') && act.held && act.charge) || act?.kind === 'coleta' ? 1 : act?.kind === 'descanso' ? 0.35 : 0, engine.camera.groundDirection(1, 0, beside));
     effects.pour(lantern, hero.weapon, flow.head, flow.tail);
     // Quanto mais lua ele tem, mais fagulhas; derramando, elas jorram.
@@ -599,16 +622,27 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     if (cape) cape.wind += ((fight.hero.act?.kind === 'descanso' ? 1 : 0) - cape.wind) * (1 - Math.exp(-dt * 1.2));
     const h = fight.hero, { act } = h;
     let cutting = false;
-    pass(dt, !act && h.speed < 0.05 && !fight.fighting);
+    // As distrações dele são todas com a foice na mão.
+    pass(dt, !act && h.speed < 0.05 && !fight.fighting && !ringed());
     if (musing.on && !musing.still && act?.kind !== 'descanso') body.show(moves.muse, musing.t % moves.muse.duration, 0.4);
     else if (!act) { if (hobby.now) body.show(hobby.now, hobby.t, 0.35); else body.show(null); }
     else if (act.kind === 'descanso') body.show(moves.sit, act.t % moves.sit.duration, 0.6);
-    else if (act.kind === 'golpe') {
+    else if (act.kind === 'golpe' && ringed()) {
+      const s = SLASHES[act.index]!, way = SWAT[act.index]!, was = act.t - dt;
+      body.show(ash.hands[way]!, act.t < s.from ? (act.t / s.from) * HAND.hit : HAND.hit + ((act.t - s.from) / (s.end - s.from)) * (HAND.end - HAND.hit));
+      if (was < s.from && act.t >= s.from && dt > 0) effects.ash.swat(h.x, demo.ground.y + 1.15, h.z, h.heading, s.reach, FROM[way]!);
+    } else if (act.kind === 'cinza') {
+      const { t } = act;
+      if (act.ash === 'flecha') { const drawn = ASH.flecha.dash + ASH.flecha.draw * 0.8; if (act.shot >= 0) body.show(ash.solta, t - act.shot); else if (t < drawn) body.show(ash.recuo, t); else body.show(ash.mira, 0); }
+      // Na rajada, cada tiro dá um tranco na mão.
+      else if (act.ash === 'rajada') { const { from, tick, hits } = ASH.rajada, k = (t - from) / tick; body.show(ash.rajada, t - (k > 0 && k < hits - 2 ? 0.02 * Math.sin((k % 1) * Math.PI) : 0)); }
+      else body.show(ash[act.ash], t);
+    } else if (act.kind === 'golpe') {
       const s = SLASHES[act.index]!, m = moves.slashes[act.index]!;
       // Cheio, o braço treme.
       body.show(m.clip, act.held ? act.t + 0.006 * charged(act) * Math.sin(engine.weather.time * 70) : act.t);
       cutting = act.t > s.from - 0.04 && act.t < lastCut(s) + 0.03;
-    } else if (act.kind === 'guarda') body.show(moves.guard, 0.12);
+    } else if (act.kind === 'guarda') { if (ringed()) body.show(ash.escudo, 0.3); else body.show(moves.guard, 0.12); }
     else if (act.kind === 'skill') {
       const t = act.t - act.run, { move } = act;
       if (move === 'encalco') { if (t < 0) body.show(moves.dash, Math.min(0.12, act.t)); else body.show(moves.slashes[6]!.clip, 0.11 + t); cutting = t > -0.02 && t < 0.16; }
@@ -630,8 +664,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       if (act.art === 'redemoinho') { if (act.out) body.show(moves.arts.pouso, act.t - act.out); else body.show(moves.arts.redemoinho, act.t % REEL); }
       else body.show(moves.arts[act.art], act.held ? act.t + 0.004 * charged(act) * Math.sin(engine.weather.time * 70) : act.t);
       cutting = act.art === 'redemoinho' ? !act.out : act.art === 'arrebenta' ? act.t > ARTS.arrebenta.from - 0.04 && act.t < ARTS.arrebenta.to + 0.03 : act.art === 'noite' && act.t > ARTS.noite.from - 0.02 && act.t < ARTS.noite.from + 0.12;
-    } else if (act.kind === 'investida') body.show(moves.dash, act.t);
-    else if (act.kind === 'aparo') body.show(act.done ? moves.deflect : moves.guard, act.t);
+    } else if (act.kind === 'investida') body.show(moves.dash, ringed() ? act.t * (DASH.time / STEP.time) : act.t);
+    else if (act.kind === 'aparo') { if (ringed()) body.show(act.done ? ash.devolve : ash.escudo, act.t); else body.show(act.done ? moves.deflect : moves.guard, act.t); }
     else if (act.kind === 'arremesso') body.show(moves.hurl, act.t);
     else if (act.kind === 'coleta') body.show(moves.gather, act.t);
     // Os gestos foram feitos com um tempo; as regras os querem mais curtos. O corpo acompanha a hora em que a magia sai.
@@ -646,6 +680,14 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     chase(yaw, yawSpeed, yawGoal, TURN, dt);
     walker.place(h.x, h.z, yaw.x);
     walker.speed = h.speed;
+    // Atacando enquanto anda, as pernas ficam na caminhada e viram para o caminho. No giro do estalo o corpo inteiro roda: ali elas não têm lado.
+    const roams = ringed() && fight.ashes.stroll, whirls = act?.kind === 'cinza' && act.ash === 'estalo' && act.t < ASH.estalo.snap;
+    roam.k += ((roams ? 1 : 0) - roam.k) * (1 - Math.exp(-dt * 16));
+    if (roams && dt > 0) { const goal = whirls ? 0 : wrapAngle(Math.atan2(h.x - roam.x, h.z - roam.z) - yaw.x); roam.a = roam.k < 0.15 ? goal : wrapAngle(roam.a + wrapAngle(goal - roam.a) * (1 - Math.exp(-dt * 14))); }
+    Object.assign(roam, { x: h.x, z: h.z });
+    Object.assign(demo.animator, { loose: roam.k < 0.01 ? 0 : roam.k, drift: roam.a });
+    // O tranco da rajada o arrasta para trás, e o pé risca o chão.
+    if (act?.kind === 'cinza' && act.ash === 'rajada' && !roams && act.t > ASH.rajada.from && act.t < 0.95 && (skid -= dt) <= 0) { skid = 0.16; effects.spark('poeira', h.x + Math.sin(h.heading) * 0.2, demo.ground.y, h.z + Math.cos(h.heading) * 0.2, 0, 0.45); }
     for (const o of sipping) o.weight = sips.reach;
     // No meio de um golpe o capuz se mexe sozinho: os braços são da luta.
     const tug = hood && !act ? hood.reach * (1 - sips.reach) : 0;
@@ -658,10 +700,14 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     const running = !act && h.speed > HERO.speed * 0.6;
     still = running ? 0 : still + dt;
     if (running || still > 0.4) towed = Math.min(1, Math.max(0, towed + dt * (running ? 1 / 0.2 : -1 / 0.6)));
-    hero.tow.update(dt, demo.carry.weight * towed * towed * (3 - 2 * towed));
+    hero.tow.update(dt, (ringed() ? 0 : demo.carry.weight) * towed * towed * (3 - 2 * towed));
     kindle(dt);
     // Rasgando, a lâmina deixa rastro na investida inteira.
     slash.cut(dt, cutting || (act?.kind === 'investida' && !!act.rip));
+    palms[0].getWorldPosition(ringHand);
+    palms[1].getWorldPosition(leadHand);
+    effects.ash.update(dt, fight.ashes, ringed() && act?.kind !== 'caido', h, act?.kind === 'cinza' ? act : null, ringHand, leadHand);
+    if (ringed() !== sooty) { sooty = ringed(); ghosts.tone = sooty ? BRASA : '#4a86ff'; engine.materials.retune('fantasma', sooty ? ASH_GHOST : EFFECT_MATERIALS['fantasma']!); }
     chip -= dt;
     if (cutting && chip <= 0) {
       chip = 0.022;
@@ -669,7 +715,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       effects.spark('lasca', at.x, at.y, at.z, Math.atan2(at.x - h.x, at.z - h.z) + 0.9);
     }
     // De mão firme, o fio brilha em ouro, aqui e ali.
-    if (h.keen > 0 && (glint -= dt) <= 0) { glint = 0.26; hero.weapon.object.localToWorld(at.lerpVectors(hero.weapon.crown, hero.weapon.tip, Math.random())); effects.spark('firme', at.x, at.y, at.z); }
+    if (h.keen > 0 && (glint -= dt) <= 0) { glint = 0.26; if (ringed()) at.copy(ringHand); else hero.weapon.object.localToWorld(at.lerpVectors(hero.weapon.crown, hero.weapon.tip, Math.random())); effects.spark('firme', at.x, at.y, at.z); }
     const reaping = act?.kind === 'skill' && (act.move === 'colheita' || act.move === 'reversa') && act.t < MOVES[act.move].from + MOVES[act.move].hits * MOVES[act.move].tick ? act.move : null;
     effects.ink.storming(!!reaping || (act?.kind === 'arte' && act.art === 'redemoinho' && !act.out), h.x, h.z, dt, reaping ? 0.8 : 1, reaping === 'reversa' ? -1.3 : 1);
     // Enchendo a lâmina, a luz vem de volta dele e entra pela mão.
@@ -696,7 +742,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     const slipping = act?.kind === 'arte' && act.art === 'eco' ? Math.min(1, act.t / ARTS.eco.time) % 1 : rushing ? Math.min(0.999, act.t / act.run) : 0;
     const leaving = fight.stage === 'travessia' ? Math.min(1, fight.since / 0.5) : 0;
     if (act?.kind === 'despenca') engine.look(hero.root, { color: '#a9c4ff', flash: act.t / PLUNGE.time, vanish: Math.min(1, act.t / PLUNGE.time) });
-    else engine.look(hero.root, leaving ? { color: '#a9c4ff', flash: leaving, vanish: leaving } : { color: act?.kind === 'ferido' ? '#ff8a74' : sips.glow.k > 0 && !act ? sips.glow.color : '#8fb6ff', flash: act?.kind === 'investida' ? 0.55 * (1 - act.t / DASH.time) + 0.2 : slipping ? 0.5 * (1 - slipping) + 0.2 : act?.kind === 'ferido' ? 0.6 * Math.max(0, 1 - act.t / 0.15) : h.chill > 0 ? 0.26 * Math.min(1, h.chill * 2) : sips.glow.k > 0 && !act ? 0.42 * sips.glow.k : (0.34 + 0.07 * Math.sin(engine.weather.time * 9)) * eased, vanish: slipping ? 0.86 * Math.sin(Math.PI * slipping) : act?.kind === 'investida' ? 0.78 * Math.sin((Math.PI * act.t) / DASH.time) ** 0.8 : 0 });
+    else engine.look(hero.root, leaving ? { color: '#a9c4ff', flash: leaving, vanish: leaving } : { color: act?.kind === 'ferido' ? '#ff8a74' : sips.glow.k > 0 && !act ? sips.glow.color : ringed() ? BRASA : '#8fb6ff', flash: act?.kind === 'investida' ? 0.55 * Math.max(0, 1 - act.t / DASH.time) + 0.2 : slipping ? 0.5 * (1 - slipping) + 0.2 : act?.kind === 'ferido' ? 0.6 * Math.max(0, 1 - act.t / 0.15) : h.chill > 0 ? 0.26 * Math.min(1, h.chill * 2) : sips.glow.k > 0 && !act ? 0.42 * sips.glow.k : (0.34 + 0.07 * Math.sin(engine.weather.time * 9)) * eased, vanish: slipping ? 0.86 * Math.sin(Math.PI * slipping) : act?.kind === 'investida' ? 0.78 * Math.sin((Math.PI * act.t) / DASH.time) ** 0.8 : 0 });
   };
 
   /** Quem está marcado solta uma faísca de lua por cima da cabeça, de tempo em tempo. */
@@ -830,6 +876,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     spark = 0.1;
     const who = turn++ % 5;
     if (who === 1 && plume) vertex(plume.object as never, 0.85);
+    else if (who === 3 && ringed()) return;
     else if (who === 3) hero.weapon.object.localToWorld(at.lerpVectors(hero.weapon.heel, hero.weapon.tip, 0.4 + 0.6 * Math.random()));
     else if (who === 4) at.copy(lantern.heart);
     else if (cape) vertex(cape.object as never, 0.9);
@@ -1045,6 +1092,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     get next() { return FLOORS[floorOf(worlds.id)]?.id && floorOf(worlds.id) ? FLOORS[floorOf(worlds.id)]!.id : null; },
     onCross: (to) => game.travel(to),
     onSplash: () => {}, onStep: () => {},
+    onArm() { const h = fight.hero; if (ringed()) { effects.burst('cinza-sobe', h.x, 0, h.z, 0, 0.8); effects.flash(BRASA, h.x, 1.2, h.z, 12, 0.4); } else { effects.burst('chegada', h.x, 0.2, h.z); effects.flash(BLUE_MOON, h.x, 1.4, h.z, 9, 0.3); } },
     setGraphics(g, open = 0) { graphics = g; lens = open; demo.sun.castShadow = g.shadows; applyGraphics(engine, g, worlds.now.air, open, near.want); },
     ascend(n) {
       const realm = worlds.stairs(n), { camera } = engine;

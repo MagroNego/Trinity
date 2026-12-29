@@ -3,6 +3,7 @@
  * Só contas, sem tela e sem combate: quem luta lê `might`, e quem vende chama `buy`, `sell` e `wear`.
  */
 import { bounty } from './deeds';
+import { type Ash, ASH_NAMES, type AshSkill } from './ashes';
 import { CRIT, FLASK, type Move, MOVE_NAMES } from './skills';
 import { type Diary, freshDiary, locked, restoreDiary } from './diary';
 import { type Boon, type Dish, type Good, GOODS, isGood, LARDER, PANTRY } from './pantry';
@@ -211,6 +212,10 @@ export const PER_SKILL = {
   /** Do quarto nível em diante a colheita de volta devolve vida. */
   leech: 0.04, leechFrom: 3,
 } as const;
+/** O que a igreja ensina a quem tem o Ashband: o toque, que é o ataque dele e vale para tudo o que ele faz, e as oito skills. O aparo é o mesmo das duas armas. */
+export const ASH_SKILLS: readonly AshSkill[] = ['toque', ...ASH_NAMES];
+/** A mesma régua da foice: um ponto rende uns 3% na luta. As brasas sobem o crítico delas; a esfera, o que ela atira; as outras, o dano. */
+export const PER_ASH: Readonly<Record<AshSkill, number>> = { toque: 0.035, punhado: 0.28, brasas: 0.45, estalo: 0.09, rajada: 0.28, roda: 0.17, flecha: 0.32, esfera: 0.28, salto: 0.25 };
 /** Centelhas para sair do nível `level`. */
 export const toNext = (level: number): number => Math.round(92 * level ** 1.66);
 
@@ -220,6 +225,11 @@ export interface Journey {
   sparks: number;
   level: number;
   skills: Record<Skill, number>;
+  /** Os pontos do Ashband. São os mesmos do nível, repartidos à parte: trocar de arma não custa nada. */
+  ash: Record<AshSkill, number>;
+  /** Ele já tem o anel, e qual das duas armas está na mão. */
+  ring: boolean;
+  weapon: 'foice' | 'anel';
   bag: Record<Loot, number>;
   owned: ItemId[];
   worn: ItemId[];
@@ -255,7 +265,7 @@ export interface Journey {
   spot: { id: string; x: number; z: number; heading: number } | null;
 }
 const each = <K extends string, V>(keys: readonly K[], v: V) => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, V>;
-export const freshJourney = (): Journey => ({ time: 0, when: 0, coins: 0, sparks: 0, level: 1, skills: each(ALL_SKILLS, 1), bag: each(LOOTS, 0), owned: [], worn: [], flasks: FLASK.start, pantry: { ...each(GOODS, 0), seiva: 3 }, quick: ['seiva', null], taken: { pocao: null, comida: null }, floor: 1, crowned: false, chests: [], gifts: [], heard: [], seen: [], found: [], pins: [], goal: null, diary: freshDiary(), spot: null });
+export const freshJourney = (): Journey => ({ time: 0, when: 0, coins: 0, sparks: 0, level: 1, skills: each(ALL_SKILLS, 1), ash: each(ASH_SKILLS, 1), ring: false, weapon: 'foice', bag: each(LOOTS, 0), owned: [], worn: [], flasks: FLASK.start, pantry: { ...each(GOODS, 0), seiva: 3 }, quick: ['seiva', null], taken: { pocao: null, comida: null }, floor: 1, crowned: false, chests: [], gifts: [], heard: [], seen: [], found: [], pins: [], goal: null, diary: freshDiary(), spot: null });
 /** O que cada dom dá a quem o carrega, além de fazer os caídos renderem mais. */
 export const GIFTS: Readonly<Record<string, { readonly name: string; readonly about: string; readonly life?: number; readonly moon?: number; readonly power?: number }>> = {
   bosque: { name: 'Outono', about: 'vida +20', life: 20 }, chuva: { name: 'Chuva', about: 'a lua enche 20% mais depressa', moon: 0.2 }, neve: { name: 'Calor', about: 'golpes 10% mais fortes', power: 0.1 },
@@ -326,6 +336,20 @@ export function tune(j: Journey, s: Skill, by: 1 | -1): boolean {
   const to = j.skills[s] + by;
   if (to < 1 || to > TOP_SKILL || (by > 0 && freePoints(j) < 1)) return false;
   j.skills[s] = to;
+  return true;
+}
+
+/** Tudo o que se aprende na igreja, das duas armas; o que a arma da mão usa; com que nível ele está nisso; e os pontos que ainda faltam gastar nela. */
+export type Craft = Skill | AshSkill;
+export const isAsh = (s: Craft): s is AshSkill => (ASH_SKILLS as readonly string[]).includes(s);
+export const crafts = (j: Journey): readonly Craft[] => (j.weapon === 'anel' ? ASH_SKILLS : SKILLS);
+export const craftOf = (j: Journey, s: Craft): number => (isAsh(s) ? j.ash[s] : j.skills[s]);
+export const spare = (j: Journey): number => (j.weapon === 'anel' ? freeAsh(j) : freePoints(j));
+export const freeAsh = (j: Journey): number => j.level - 1 - ASH_SKILLS.reduce((n, s) => n + j.ash[s] - 1, 0);
+export function tuneAsh(j: Journey, s: AshSkill, by: 1 | -1): boolean {
+  const to = j.ash[s] + by;
+  if (to < 1 || to > TOP_SKILL || (by > 0 && freeAsh(j) < 1)) return false;
+  j.ash[s] = to;
   return true;
 }
 
@@ -445,6 +469,11 @@ export interface Might {
   guard: number;
   /** Quanto mais depressa a caça enche. */
   brisk: number;
+  /** O que a igreja acrescenta a cada skill do Ashband, e a parte das recargas que a comida tira. */
+  ash: Readonly<Record<Ash, number>>;
+  /** O que o toque dá a tudo o que o anel faz. */
+  touch: number;
+  haste: number;
 }
 export const SPELL_NAMES = ['crescente', 'constelacao', 'eclipse', 'encanto', 'lua'] as const satisfies readonly Spell[];
 /** Nem com tudo vestido alguém fica quase imune. */
@@ -463,6 +492,7 @@ export function might(j: Journey): Might {
     rest: Object.fromEntries(SPELL_NAMES.map((s) => [s, 1 - up(s) * PER_SKILL.rest])) as Record<Spell, number>,
     move: Object.fromEntries(MOVE_NAMES.map((m) => [m, 1 + own(m) * PER_SKILL.move[m]])) as Record<Move, number>,
     quick: Object.fromEntries(MOVE_NAMES.map((m) => [m, Math.min(MOST_QUICK, haste)])) as Record<Move, number>,
+    ash: Object.fromEntries(ASH_NAMES.map((a) => [a, 1 + (j.ash[a] - 1) * PER_ASH[a]])) as Record<Ash, number>, touch: 1 + (j.ash.toque - 1) * PER_ASH.toque, haste: Math.min(MOST_QUICK, haste),
     warm: now.some((b) => b.warm), leech: up('colheita') >= PER_SKILL.leechFrom ? PER_SKILL.leech : 0, long: up('marca') * PER_SKILL.long,
     keen: up('chute') * PER_SKILL.keen, refund: up('encalco') * PER_SKILL.refund, weak: up('marca') * PER_SKILL.weak, air: up('preamar') * PER_SKILL.air, fall: up('vazante') * PER_SKILL.fall, brisk: up('caca') * PER_SKILL.brisk, guard: up('aparo') * PER_SKILL.guard,
   };
@@ -517,6 +547,10 @@ export function restoreJourney(text: string | null): Journey {
     for (const k of LOOTS) j.bag[k] = whole(old.bag?.[k], 0, 1e5, 0);
     for (const s of SKILLS) j.skills[s] = whole(old.skills?.[s], 1, TOP_SKILL, 1);
     if (freePoints(j) < 0) j.skills = each(ALL_SKILLS, 1);
+    for (const s of ASH_SKILLS) j.ash[s] = whole(old.ash?.[s], 1, TOP_SKILL, 1);
+    if (freeAsh(j) < 0) j.ash = each(ASH_SKILLS, 1);
+    j.ring = old.ring === true;
+    j.weapon = j.ring && old.weapon === 'anel' ? 'anel' : 'foice';
     const known = (v: unknown): ItemId[] => (Array.isArray(v) ? ITEMS.map((i) => i.id).filter((id) => v.includes(id)) : []);
     j.owned = known(old.owned);
     for (const id of known(old.worn)) if (j.owned.includes(id) && wornOf(j, itemOf(id).kind).length < SLOTS[itemOf(id).kind]) j.worn.push(id);

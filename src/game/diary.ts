@@ -39,7 +39,7 @@ export interface Page {
   readonly goal: Goal;
   /** O marco do mapa para onde ela aponta. */
   readonly where: string | ((j: Journey) => string);
-  readonly pay: { readonly coins?: number; readonly sparks?: number; readonly goods?: readonly (readonly [Good, number])[]; /** O que alguém passa a saber fazer. */ readonly opens?: readonly ItemId[] };
+  readonly pay: { readonly coins?: number; readonly sparks?: number; readonly goods?: readonly (readonly [Good, number])[]; /** O que alguém passa a saber fazer. */ readonly opens?: readonly ItemId[]; /** O Ashband. */ readonly ring?: true };
 }
 /** O que se guarda: o que está aberto, o que fechou, quantos caíram para cada página, e qual ele segue. */
 export interface Diary { open: string[]; done: string[]; tally: Record<string, number>; follow: string | null }
@@ -489,6 +489,14 @@ export const PAGES: readonly Page[] = [
     goal: { bring: 'carvao', n: 6 }, where: 'fornos', pay: { coins: 860, sparks: 5200, goods: [['caldo', 5], ['tonico', 3]] },
   },
   {
+    id: 'anel', art: 'carvao', title: 'O forno que não apaga', by: 'brita', level: 26, after: ['fornos'],
+    tale: 'No forno mais velho da montanha tem um anel que ninguém consegue tirar: quem enfia a mão se queima. A chama da minha lanterna é fria. A Brita quer pôr uma perto da outra e ver o que acontece.',
+    close: 'O fogo abaixou perto da lanterna, e eu tirei o anel. Tem um nome gravado por dentro: Ashband. A cinza do forno veio atrás dele, e agora faz o que a minha mão manda.',
+    task: 'Traga doze carvões acesos para a Brita: a porta do forno velho só abre bem quente. Os anões da Boca da Montanha levam no bolso.',
+    short: 'Carvões para o forno velho',
+    goal: { bring: 'carvao', n: 12 }, where: 'fornos', pay: { sparks: 5200, ring: true },
+  },
+  {
     id: 'teo', art: 'cisco', title: 'O papel do Martim', by: 'martim', level: 30, after: ['lente'],
     tale: 'O irmão do Martim virou obscuro na estrada, e o Instituto tentou trazê-lo de volta. Voltou por um minuto. O que se levantou depois anda em volta da Casa Treze, com a carta dos Gêmeos no lugar do rosto.',
     close: 'Um deles parou antes de cair. Eu li o papel. Ele disse que o Martim demorou.',
@@ -567,7 +575,9 @@ export function closePage(j: Journey, id: string): Page | null {
   const p = pageOf(id), { diary: d } = j;
   if (!p || !d.open.includes(id) || !ready(j, p)) return null;
   if ('bring' in p.goal) j.bag[p.goal.bring] -= p.goal.n;
-  const { coins = 0, sparks = 0, goods = [] } = p.pay;
+  const { coins = 0, sparks = 0, goods = [], ring } = p.pay;
+  // O anel já vem na mão: é para usar.
+  if (ring) { j.ring = true; j.weapon = 'anel'; }
   j.coins += coins;
   j.sparks += sparks;
   for (const [g, n] of goods) j.pantry[g] += n;

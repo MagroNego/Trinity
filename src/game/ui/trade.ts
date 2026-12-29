@@ -1,17 +1,18 @@
 /** As linhas das telas de compra, venda, equipamento, igreja e torre: o que cada uma diz e o que faz. Só contas e texto, sem página. */
 import { sealed } from '../stories/lua';
 import { sources } from '../bounty';
+import { ASH, type AshSkill } from '../ashes';
 import { FLASK, type Move, MOVES } from '../skills';
 import { FOLK, type NeighborId } from '../folk';
 import { leaves, STORY } from './notebook';
 import { aimOf, closePage, homeOf, locked, openPages, type Page, progress, ready, taskOf, teacher } from '../diary';
 import { type Good, GOODS, LARDER, PANTRY } from '../pantry';
 import {
-  assign, BODY, buy, buyFlasks, buyGood, choices, equip, freePoints, type Gift, type Item, type ItemId, itemOf, ITEMS, type Journey, type Kind, lacks, levelUp, type Loot, LOOT, LOOTS, type Might, might, PER_LEVEL, PER_SKILL, sell, type Skill, SKILLS, SLOTS, TOP_LEVEL, TOP_SKILL, toNext, tune, wear, wornOf, RANK_NAMES,
+  assign, BODY, buy, buyFlasks, buyGood, choices, type Craft, craftOf, crafts, equip, isAsh, spare, tuneAsh, PER_ASH, type Gift, type Item, type ItemId, itemOf, ITEMS, type Journey, type Kind, lacks, levelUp, type Loot, LOOT, LOOTS, type Might, might, PER_LEVEL, PER_SKILL, sell, type Skill, SLOTS, TOP_LEVEL, TOP_SKILL, toNext, tune, wear, wornOf, RANK_NAMES,
 } from '../journey';
 import { FLOORS } from '../tower';
 
-export interface Row { /** Na igreja, o poder deste nicho. */ power?: Skill;
+export interface Row { /** Na igreja, o poder deste nicho. */ power?: Craft;
   name: string;
   about: string | (() => string);
   go?: () => void;
@@ -114,7 +115,7 @@ const flaskRow = (desk: Desk): Row => bulkRow(desk, { name: 'Frascos de luar', a
 /** Uma poção ou comida à venda. */
 const goodRow = (desk: Desk, id: Good): Row => bulkRow(desk, { name: PANTRY[id].name, art: id, price: PANTRY[id].price, steps: [1, 5, 10], have: () => desk.journey.pantry[id], most: LARDER.most, buy: (n) => buyGood(desk.journey, id, n), about: PANTRY[id].about });
 /** O que uma página paga, por extenso. */
-export const wages = ({ pay: { coins: c, sparks: s, goods = [], opens = [] } }: Page): string => list([...(c ? [`${c} moedas`] : []), ...(s ? [`${s} centelhas`] : []), ...goods.map(([g, n]) => `${n} ${(n > 1 ? PANTRY[g].many : PANTRY[g].name).toLowerCase()}`), ...opens.map((id) => `a peça ${itemOf(id).name}`)]);
+export const wages = ({ pay: { coins: c, sparks: s, goods = [], opens = [], ring } }: Page): string => list([...(ring ? ['o Ashband'] : []), ...(c ? [`${c} moedas`] : []), ...(s ? [`${s} centelhas`] : []), ...goods.map(([g, n]) => `${n} ${(n > 1 ? PANTRY[g].many : PANTRY[g].name).toLowerCase()}`), ...opens.map((id) => `a peça ${itemOf(id).name}`)]);
 /** Quanto falta, curto: "5 de 8". */
 const count = (j: Journey, p: Page): string => { const [have, need] = progress(j, p); return need > 1 ? `${have} de ${need}` : have ? 'feito' : 'aberta'; };
 /** O que alguém pediu, no alto da lista dele: quanto falta, e a entrega quando está pronto. `onClose` avisa o que se ganhou. */
@@ -281,24 +282,35 @@ export function skillText(s: Skill, n: number): string {
   }
   return `${s === 'encanto' ? 'força' : 'dano'} +${pct(up * PER_SKILL.spell)}, descanso -${pct(up * PER_SKILL.rest)}`;
 }
+const ASH_WORDS: Readonly<Record<AshSkill, readonly [name: string, about: string]>> = {
+  toque: ['Toque de cinzas', 'A força do anel: vale para os golpes de mão e para todas as skills dele.'], punhado: ['Punhado de Cinzas', 'Deixa cinza no chão, e quem pisa nela perde defesa.'], brasas: ['Brasas ao Alto', 'Ergue as brasas da cinza que está no chão.'],
+  estalo: ['Estalo', 'Junta a cinza e as brasas, e explode.'], rajada: ['Rajada de Cinzas', 'Metralha para a frente, e guarda a frente.'], roda: ['Roda de Cinzas', 'Gira, puxa, cura e explode.'], flecha: ['Flecha de Cinzas', 'Recua, mira e atira.'], esfera: ['Esfera de Cinzas', 'Uma bolinha que o acompanha e atira junto com as skills.'], salto: ['Salto em Brasa', 'Salta em cima do inimigo e volta.'],
+};
+/** O que uma skill do anel faz no nível `n`. */
+export function ashText(s: AshSkill, n: number): string {
+  const up = n - 1, more = pct(up * PER_ASH[s]);
+  return s === 'toque' ? `dano de tudo +${more}` : s === 'brasas' ? `crítico +${pct(ASH.brasas.crit * (1 + up * PER_ASH.brasas))} por ${ASH.brasas.keen} segundos` : s === 'esfera' ? `dano dos tiros dela +${more}` : `dano +${more}`;
+}
 /** Subir de nível e repartir os pontos. */
 /** `far` é quando ele só olha, longe da igreja: nada muda, e cada skill diz com que tecla sai. */
-export function churchRows({ journey: j, done, deny }: Desk, far?: { /** Como se marca a tecla de uma skill. */ key: (s: Skill) => string; more: () => void }): Row[] {
-  const row = (s: Skill): Row => {
-    const [name, about] = SKILL_WORDS[s], by = (d: 1 | -1) => { if (tune(j, s, d)) done(); else deny(); };
+export function churchRows({ journey: j, done, deny }: Desk, far?: { /** Como se marca a tecla de uma skill. */ key: (s: Craft) => string; more: () => void }, swap: () => void = () => {}): Row[] {
+  const row = (s: Craft): Row => {
+    const [name, about] = isAsh(s) ? ASH_WORDS[s] : SKILL_WORDS[s], has = () => craftOf(j, s), tells = (n: number) => (isAsh(s) ? ashText(s, n) : skillText(s, n)), by = (d: 1 | -1) => { if (isAsh(s) ? tuneAsh(j, s, d) : tune(j, s, d)) done(); else deny(); };
     return {
-      name, power: s, turn: far ? deny : by, go: () => (far ? deny() : by(1)), off: () => !far && j.skills[s] === 1 && freePoints(j) < 1, mid: () => (j.skills[s] > 1 ? skillText(s, j.skills[s]) : ''),
-      value: () => `<span class="cheia">${'8 '.repeat(j.skills[s])}</span><span class="vazia">${'. '.repeat(TOP_SKILL - j.skills[s])}</span>`,
-      about: () => `${far ? `${far.key(s)}: ` : ''}${about}\n${j.skills[s] > 1 ? `Agora: ${skillText(s, j.skills[s])}.` : 'Uma vela já vem acesa.'}\n${j.skills[s] < TOP_SKILL ? `Com mais uma: ${skillText(s, j.skills[s] + 1)}.` : 'Todas as velas acesas: não há mais o que aprender.'}`,
+      name, power: s, turn: far ? deny : by, go: () => (far ? deny() : by(1)), off: () => !far && has() === 1 && spare(j) < 1, mid: () => (has() > 1 ? tells(has()) : ''),
+      value: () => `<span class="cheia">${'8 '.repeat(has())}</span><span class="vazia">${'. '.repeat(TOP_SKILL - has())}</span>`,
+      about: () => `${far ? `${far.key(s)}: ` : ''}${about}\n${has() > 1 ? `Agora: ${tells(has())}.` : 'Uma vela já vem acesa.'}\n${has() < TOP_SKILL ? `Com mais uma: ${tells(has() + 1)}.` : 'Todas as velas acesas: não há mais o que aprender.'}`,
     };
   };
+  // Cada arma tem as suas velas. Trocar aqui troca também a que ele leva na mão.
+  const arms: Row[] = j.ring ? [{ name: 'Arma na mão', value: () => (j.weapon === 'anel' ? 'Ashband' : 'Foice'), about: 'A foice e o Ashband têm velas separadas, com os mesmos pontos do nível: trocar não custa nada, e nada se perde. O aparo é o mesmo para as duas.', go: swap, turn: swap }] : [];
   if (far) return [
-    { name: 'Golpes e rotações', about: 'Todas as teclas da foice, e em que ordem elas se emendam.', go: far.more },
+    { name: 'Golpes e rotações', about: j.weapon === 'anel' ? 'Todas as teclas do Ashband, e em que ordem elas se emendam.' : 'Todas as teclas da foice, e em que ordem elas se emendam.', go: far.more }, ...arms,
     {
       name: 'Nível', off: () => false, mid: () => (j.level < TOP_LEVEL ? `${j.sparks < toNext(j.level) ? `faltam ${toNext(j.level) - j.sparks} centelhas para o ${j.level + 1}` : `já dá para o ${j.level + 1}`}` : 'o último'), value: () => (j.level < TOP_LEVEL ? sparks(toNext(j.level)) : ''),
       about: 'Aqui é só para olhar. Quem sobe de nível e acende vela é a irmã Celeste, na igreja do Refúgio.', go: deny,
     },
-    ...SKILLS.map(row),
+    ...crafts(j).map(row),
   ];
   return [
     {
@@ -306,7 +318,8 @@ export function churchRows({ journey: j, done, deny }: Desk, far?: { /** Como se
       about: () => (j.level >= TOP_LEVEL ? 'Não há mais degrau acima deste.' : `Cada nível dá ${PER_LEVEL.life} de vida, ${pct(PER_LEVEL.power)} de dano e uma vela para acender.\n${j.sparks < toNext(j.level) ? `Faltam ${toNext(j.level) - j.sparks} centelhas: cada caído deixa algumas.` : 'Confirme para acender.'}`),
       go() { if (levelUp(j)) done(); else deny(); },
     },
-    ...SKILLS.map(row),
+    ...arms,
+    ...crafts(j).map(row),
   ];
 }
 /** Os andares, com o topo em cima: a lista tem a forma da torre. */

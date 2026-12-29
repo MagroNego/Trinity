@@ -67,6 +67,36 @@ O rumo decidido. **Só está no jogo o que diz que está.** Os números são pon
   punir a Caça às Bruxas, e não sobe com a Preamar. Têm 25% mais vida e ferem 75%
   mais que antes das nove skills. Quem acabou de cair de uma Preamar sobe menos na seguinte, por sete segundos.
 
+## O Ashband
+
+**No jogo.** Números e lógica em `src/game/ashes.ts` (`ASH`), testes em `tests/unit/ashes.test.ts`. O que se vê está em `src/game/ashfx.ts`, e os gestos em `src/models/ashmoves.ts`.
+A luta fala com ele por uma porta só (`Ground`), e a foice não sabe que ele existe. A tecla pede sempre a skill da foice; `KEYED` diz qual a do anel sai no lugar.
+
+| Comando | Golpe | Recarga (s) | Lua |
+|---|---|---|---|
+| Esquerdo | Toque de cinzas: os cinco cortes, com a mão | 0 | devolve 2 por golpe |
+| Shift + esquerdo | Punhado: um golpe onde cai, e cinza no chão até o Estalo. Quem pisa nela leva 15% a mais por 4 s | 3,5 | 14 |
+| F | Brasas: só com cinza no chão. 8% de crítico por 7 s, e o Estalo sai inteiro | 3,5 | 12 |
+| Shift + F | Estalo: só com cinza no chão. Puxa quem está nela, e explode em 4,6 m. Sem as brasas, 45% da força | 3,5 | 30 |
+| Shift + direito | Rajada: nove tiros que atravessam, o último mais forte. De frente não é interrompido e leva metade | 5 | 18 |
+| E | Roda: 2,4 s girando onde está a mira, puxa os leves, e explode no fim ou na mesma tecla. Devolve 5% do que fere, até 12% da vida | 7 | 20 |
+| Q | Flecha: recua 4,2 m sem ser acertado; segurada, mira até 1,6 s; explode em 3,2 m. O recuo corta as outras skills | 5 | 18 |
+| Shift + Q | Esfera: uma bolinha o acompanha por 11 s, e atira duas vezes, 16% cada, em todo golpe forte de skill | 28 | 26 |
+| R | Salto: até 9 m, explode em 3,2 m e volta para onde estava | 7 | 22 |
+| Espaço | Passo de cinzas: 5,5 m, contra 3,9 da foice, mas um só | 2 | 0 |
+
+- **Ninguém luta plantado.** `GAIT` diz, de cada skill, que parte do passo normal ele anda enquanto ela sai, para onde o jogador apontar: 45% mirando a flecha, 50% na rajada e no estalo, 60% a 70% no resto,
+  85% na esfera, e 45% nos golpes de mão. No salto, nada. Sem direção apertada, o golpe tem passo próprio: 0,8 m para a frente no punhado, 1,3 no giro do estalo, e 1,1 para trás na rajada. As pernas ficam na
+  caminhada e o tronco, no gesto (`loose` e `drift`, em `src/engine/animation/walk-animator.ts`).
+- **A troca** é por **X**, fora de luta. O anel vem de uma missão da Brita, em Crowford (`anel`, em `diary.ts`): doze carvões acesos.
+- **A lua.** Com o anel, um frasco desce a cada 1,6 s, e não a cada 2,5: ele gasta muito mais, e o que o limita são os frascos que se leva.
+- **O que se mediu,** com o jogador simulado, contra bonecos que não batem: num alvo só o anel rende 11% a mais por segundo que a foice; em três juntos, 38%; em cinco, 15%. Gasta 33 frascos
+  por minuto contra 20. Na caça, em 6 minutos por lugar: 1.631 centelhas por minuto contra 1.272 na Mata dos Druidas, no nível 16, e 2.825 contra 2.446 no Cerco, no 30, com 17 frascos por minuto contra 12.
+  No Cerco ele caiu 4 vezes, e a foice, 1.
+- **A recarga da esquiva.** Em 24 lutas com guardiões da Torre, o anel venceu 10 com 1,2 s, 10 com 1,6, 10 com 2 e 8 com 2,5, e a foice, 14. Ficou em 2 s. O que igualou a conta foi o recuo da
+  Flecha cortar as outras skills: depois disso, em 21 lutas, 12 vitórias do anel e 11 da foice. Atacando enquanto anda, em 27 lutas com cada arma, 19 do anel e 14 da foice.
+- **As velas.** `ASH_SKILLS` e `PER_ASH`, em `journey.ts`: 3,5% em tudo no Toque; no resto, de 9% no Estalo a 32% na Flecha, na mesma régua da foice. Os pontos são os do nível, e cada arma os reparte à parte.
+
 ## O mapa
 
 **No jogo.** `M` abre a terra em miniatura, em relevo, desenhada pela mesma engine com os modelos do jogo (`src/models/diorama.ts`) e nenhum material novo.

@@ -3,10 +3,10 @@
  * desenhado em células, por cima dos lugares que a página reserva para ele.
  */
 import { GlyphAtlas } from '../../engine/atlas/glyph-atlas';
-import { type Skill, SKILLS, TOP_SKILL } from '../journey';
+import { type Craft, isAsh, TOP_SKILL } from '../journey';
 import { Cells, clamp, GOLD, mix, NIGHT, PALE, rgb, smooth } from './cells';
 import { FINE } from './plate';
-import { cut, SIGNS, stamp } from './signs';
+import { ASH_SIGNS, cut, SIGNS, stamp } from './signs';
 import type { Skin } from './skin';
 
 type Pen = CanvasRenderingContext2D;
@@ -29,7 +29,7 @@ const MORE: Readonly<Record<'foice' | 'aparo', (g: Pen) => void>> = {
 const SIDE = 3.9;
 const HOT = rgb('#fff8e2'), FLAME = rgb('#ffd069'), EMBER = rgb('#ee7d2c'), WAX = rgb('#d9c096'), COLD = rgb('#46517f'), FIRE = '.:+*o8@';
 
-export interface Church { /** Quanto do próximo nível já se tem, de 0 a 1. */ share: number; free: number; skills: Readonly<Record<Skill, number>>; /** O poder escolhido. */ chosen: Skill | null }
+export interface Church { /** Quanto do próximo nível já se tem, de 0 a 1. */ share: number; free: number; /** Os poderes da arma que está na mão, na ordem da tela, e quantas velas cada um tem. */ list: readonly Craft[]; level: (s: Craft) => number; /** O poder escolhido. */ chosen: Craft | null }
 
 export class Altar {
   private fire: Cells | null = null;
@@ -39,12 +39,12 @@ export class Altar {
   /** Onde está cada vela e a linha do nível, em pixels: medido uma vez por tamanho de tela. */
   private spots: { candles: DOMRect[][]; line: DOMRect | null } = { candles: [], line: null };
   /** Quando cada vela acendeu ou se apagou. */
-  private readonly lit = new Map<Skill, { n: number; at: number; from: number }>();
+  private readonly lit = new Map<Craft, { n: number; at: number; from: number }>();
 
   /** Põe a folha atrás do que se lê. `.sinal`, `.vela` e `.linha-de-luz` são os lugares que a página guarda para o desenho. */
   hang(screen: HTMLElement): void { this.host = screen; this.size = ''; this.lit.clear(); }
 
-  private fit(skin: Skin): void {
+  private fit(skin: Skin, list: readonly Craft[]): void {
     const { u, width, height } = skin, key = `${u}|${width}|${height}`, { host } = this, ratio = devicePixelRatio || 1;
     if (!host || (key === this.size && this.spots.candles.length)) return;
     this.size = key;
@@ -55,9 +55,9 @@ export class Altar {
     host.prepend(this.fire.canvas);
     const cols = Math.round((SIDE * u) / atlas.cellWidth), rows = Math.round((SIDE * u) / atlas.cellHeight);
     host.querySelectorAll('.sinal').forEach((e, i) => {
-      const s = SKILLS[i]!, c = new Cells(atlas, 'desenho');
+      const s = list[i]!, c = new Cells(atlas, 'desenho');
       c.resize(cols * atlas.cellWidth, rows * atlas.cellHeight, ratio);
-      stamp(c, cut(atlas, cols, rows, [24, 24], s in MORE ? MORE[s as 'foice'] : SIGNS[s as 'chute']), 0, 0, { night: 0 });
+      stamp(c, cut(atlas, cols, rows, [24, 24], isAsh(s) ? ASH_SIGNS[s] : s in MORE ? MORE[s as 'foice'] : SIGNS[s as 'chute']), 0, 0, { night: 0 });
       c.flush();
       e.replaceChildren(c.canvas);
     });
@@ -66,14 +66,14 @@ export class Altar {
 
   /** `now` em milissegundos. O fogo anda a uns vinte e quatro quadros por segundo: mais que isso não se nota numa vela. */
   paint(skin: Skin, church: Church, now: number): void {
-    this.fit(skin);
-    for (const s of SKILLS) { const n = church.skills[s], was = this.lit.get(s); if (!was) this.lit.set(s, { n, at: -1e6, from: n }); else if (was.n !== n) this.lit.set(s, { n, at: now, from: was.n }); }
+    this.fit(skin, church.list);
+    for (const s of church.list) { const n = church.level(s), was = this.lit.get(s); if (!was) this.lit.set(s, { n, at: -1e6, from: n }); else if (was.n !== n) this.lit.set(s, { n, at: now, from: was.n }); }
     if (now - this.last < 40 || !this.fire) return;
     this.last = now;
     const { fire: c, spots } = this, { u } = skin, t = now / 1000;
     c.clear();
-    SKILLS.forEach((s, i) => {
-      const here = this.lit.get(s)!, since = (now - here.at) / 1000, many = church.skills[s];
+    church.list.forEach((s, i) => {
+      const here = this.lit.get(s)!, since = (now - here.at) / 1000, many = church.level(s);
       for (let k = 0; k < TOP_SKILL; k++) {
         const b = spots.candles[i]?.[k];
         if (!b) continue;

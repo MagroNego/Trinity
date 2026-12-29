@@ -19,7 +19,7 @@ describe('a história de Crowford', () => {
     j.diary.done.push('sino');
     const talk = (who: Who) => { meet(j, who); const s = cue(j, who, SCENES); if (s) settle(j, s); return s?.id; }, done = () => j.diary.done;
     // Fala-se com todos, faz-se o que cada um pediu, e volta-se. Se um pedido não abre ou não fecha, a conta para antes do fim.
-    const all: Who[] = ['vicente', 'odete', 'ciro', 'iolanda', 'martim', 'augusta', 'brita'], want = ['bonecos', 'lente', 'fornos', 'fornada', 'teo', 'treze'];
+    const all: Who[] = ['vicente', 'odete', 'ciro', 'iolanda', 'martim', 'augusta', 'brita'], want = ['bonecos', 'lente', 'fornos', 'anel', 'fornada', 'teo', 'treze'];
     for (let day = 0; day < 30 && !want.every((id) => done().includes(id)); day++) {
       for (const who of all) for (let i = 0; i < 6; i++) if (!talk(who)) break;
       for (const p of openPages(j)) { const { goal: g } = p; if (!want.includes(p.id)) continue; if ('bring' in g) j.bag[g.bring] = Math.max(j.bag[g.bring], g.n); else if ('fell' in g) for (let i = 0; i < g.n; i++) felled(j, g.fell === 'forja' ? 'malho' : g.fell === 'estrela' ? 'gemeos' : 'serpentario', g.at); }
@@ -27,6 +27,8 @@ describe('a história de Crowford', () => {
     expect(want.filter((id) => !done().includes(id))).toEqual([]);
     expect(done().indexOf('teo')).toBeLessThan(done().indexOf('treze'));
     expect(done().indexOf('fornos')).toBeLessThan(done().indexOf('fornada'));
+    expect(done().indexOf('fornos')).toBeLessThan(done().indexOf('anel'));
+    expect([j.ring, j.weapon]).toEqual([true, 'anel']);
     // Depois do fim, quem tinha alguma coisa para dizer disse.
     for (const who of all) for (let i = 0; i < 6; i++) if (!talk(who)) break;
     expect(j.heard).toContain('cena:odete:papel');

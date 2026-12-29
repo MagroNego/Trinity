@@ -27,6 +27,8 @@ export class Input {
   onSkills: () => void = () => {};
   /** Põe e tira o capuz. */
   onHood: () => void = () => {};
+  /** Trocar de arma. */
+  onArm: () => void = () => {};
   /** A roda do mouse com a tecla da câmera apertada, ou o direcional: dentes para perto (positivos) ou para longe. */
   onZoom: (notches: number) => void = () => {};
   /** Avisa qual foi o último aparelho usado, para as dicas de botão. */
@@ -40,7 +42,8 @@ export class Input {
   private capture: ((code: string | null) => void) | null = null;
   private buttons: boolean[] = [];
   private stick = { x: 0, y: 0, dir: '' as Step | '', wait: 0 };
-  private pad = false;
+  /** O último toque veio do controle, e não do teclado. */
+  pad = false;
   /** Onde o cursor está, de 0 a 1 na tela, e se é ele que mira: quem ataca pelo teclado mira para onde anda. */
   private readonly mouse = { x: 0.5, y: 0.5, aims: false };
   /** A alavanca direita do controle. */
@@ -110,7 +113,7 @@ export class Input {
     const a = this.actionOf(code);
     return a === 'cima' || a === 'baixo' || a === 'esquerda' || a === 'direita' ? a : ({ ArrowUp: 'cima', ArrowDown: 'baixo', ArrowLeft: 'esquerda', ArrowRight: 'direita' } as Record<string, Step>)[code] ?? null;
   }
-  private down(a: Action): void { if (a === 'pausa') this.onPause(); else if (a === 'equipamento') this.onBag(); else if (a === 'mapa') this.onMap(); else if (a === 'lanterna') this.onLantern(); else if (a === 'diario') this.onDiary(); else if (a === 'skills') this.onSkills(); else if (a === 'capuz') this.onHood(); else {
+  private down(a: Action): void { if (a === 'pausa') this.onPause(); else if (a === 'arma') this.onArm(); else if (a === 'equipamento') this.onBag(); else if (a === 'mapa') this.onMap(); else if (a === 'lanterna') this.onLantern(); else if (a === 'diario') this.onDiary(); else if (a === 'skills') this.onSkills(); else if (a === 'capuz') this.onHood(); else {
       if (a === 'combinar') this.lean = 0;
       this.held.add(a); this.pressed.add(a); if (this.held.has('combinar')) this.joined.add(a); else this.joined.delete(a); } }
   private up(a: Action): void { this.held.delete(a); }
@@ -143,6 +146,7 @@ export class Input {
       if (i === PAD.lanterna[0]) { this.onLantern(); return; }
       if ((step === 'esquerda' || step === 'direita') && now[PAD.combinar[0]]) { this.pressed.add(step === 'esquerda' ? 'rapida1' : 'rapida2' satisfies Quick); return; }
       if (step === 'baixo' && now[PAD.combinar[0]]) { this.onHood(); return; }
+      if (step === 'cima' && now[PAD.combinar[0]]) { this.onArm(); return; }
       if (step === 'esquerda' || step === 'direita') { this.onZoom(step === 'direita' ? 1.5 : -1.5); return; }
       for (const a of Object.keys(PAD) as Fighting[]) if (PAD[a][0] === i) { this.pressed.add(a); if (now[PAD.combinar[0]]) this.joined.add(a); else this.joined.delete(a); }
     });
@@ -166,6 +170,8 @@ export class Input {
     else if (this.right.x || this.right.y) { const r = ground(this.right.x, this.right.y); o.look = { x: r.x * 6, z: r.z * 6 }; }
     // Com a tecla de combinar apertada, o ataque, o chute, a colheita e o aparo são outras skills.
     const both = (a: Action) => this.joined.has(a);
+    // Segurada, a tecla da colheita mira a flecha de cinzas de quem está com o anel.
+    o.aiming = (this.held.has('colheita') || !!this.buttons[PAD.colheita[0]]) && !both('colheita');
     o.guard = (this.held.has('aparar') || !!this.buttons[PAD.aparar[0]]) && !both('aparar');
     if (p.has('marca')) o.skill = 'marca';
     if (p.has('condensacao')) o.skill = 'condensacao';

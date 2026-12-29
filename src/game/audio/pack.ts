@@ -2,7 +2,11 @@
  * Os sons gravados: um arquivo só, `assets/som/trinity.som`, feito por `tools/pack-sound.mjs`. Carrega por trás, sem segurar o jogo; enquanto não
  * chega, ou se não chegar, tudo toca pelos sons feitos na hora (`effects.ts` e `score.ts`).
  */
+import snap from '../../../assets/som/estalo.flac?url';
 import url from '../../../assets/som/trinity.som?url';
+
+/** Gravações de domínio público, que podem andar soltas: não precisam ir no pacote. */
+export const LOOSE: Readonly<Record<string, string>> = { estalo: snap };
 
 type Place = readonly [at: number, size: number];
 type Round = readonly [at: number, size: number, from: number, to: number];
@@ -40,6 +44,8 @@ export class Pack {
     try {
       const pack = new Pack(open(await (await fetch(url)).arrayBuffer())), names = Object.entries(pack.file.index.sons), line = names.values();
       await Promise.all(Array.from({ length: 4 }, async () => { for (const [name, places] of line) pack.takes.set(name, await Promise.all(places.map((p) => pack.desk.decodeAudioData(pack.file.slice(p))))); }));
+      // Uma solta que falte não cala as outras: o som dela volta a ser o feito na hora.
+      await Promise.all(Object.entries(LOOSE).map(async ([name, at]) => { try { pack.takes.set(name, [await pack.desk.decodeAudioData(await (await fetch(at)).arrayBuffer())]); } catch (e) { console.info('som solto indisponível:', name, e); } }));
       return pack;
     } catch (e) { console.warn('som gravado indisponível, fica o sintetizado:', e); return null; }
   }

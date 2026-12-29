@@ -1,5 +1,6 @@
 /** O som do jogo: três canais (golpes, música e ambiente), a música que acompanha a luta e o que se ouve em cada lugar. */
 import { blowOf, type Boss, type Foe, FOES, type GameEvent, isWolf } from '../rules';
+import { ASH } from '../ashes';
 import { Decks } from './decks';
 import { type Ground, SOUNDS, type SoundName, STEPS_ON } from './effects';
 import { noise, strike, tone } from './instruments';
@@ -195,6 +196,13 @@ export class Sound {
     if (big) this.dip(e.crit ? 0.42 : 0.6);
     if (body.hurt && e.target.life > 0 && t - this.moaned > MOAN && Math.random() < (big ? 0.75 : 0.3)) { this.moaned = t; this.tape(body.hurt, 0.9, pan); }
   }
+  /** A música some de uma vez e só volta depois do estouro. */
+  private still(to: number): void {
+    const { ctx, buses } = this;
+    if (!ctx || !buses) return;
+    const t = ctx.currentTime, { gain } = buses.duck;
+    gain.cancelScheduledValues(t); gain.setTargetAtTime(to, t, 0.004); gain.setTargetAtTime(1, t + 0.32, 0.4);
+  }
   /** A música se encolhe até `to` e volta. */
   private dip(to: number): void {
     const { ctx, buses } = this;
@@ -318,13 +326,22 @@ export class Sound {
     } else decks!.want(songOf(this.tune), { in: 2.4, out: 2 });
   }
 
+  /** Ele está com o Ashband: os golpes comuns e a esquiva são de cinza. */
+  ringed = false;
   /** O que aconteceu na luta. `side` diz de que lado da tela está um ponto; `boss`, o chefe de agora. */
   react(events: readonly GameEvent[], side: (at: { x: number; z: number }) => number, boss: Boss | null = null): void {
     if (!this.ready) return;
     const roar = (v: number) => { const l = boss && this.bodyOf(boss).roar; if (l) this.tape(l, v, side(boss) * 0.6); };
     for (const e of events) switch (e.type) {
-      case 'golpe': this.play([2, 3, 5].includes(e.index) ? 'corteForte' : 'corte', 0.8, 0); break;
+      case 'golpe': if (this.ringed) this.play('maoCinza', 0.85); else this.play([2, 3, 5].includes(e.index) ? 'corteForte' : 'corte', 0.8, 0); break;
       case 'contra': this.play('corteForte'); break;
+      case 'cinza': { const cry = ({ punhado: 'punhado', estalo: 'giroCinza', salto: 'giroCinza', flecha: 'esquivaCinza', esfera: 'esferaCinza' } as const)[e.ash as 'punhado']; if (cry) this.play(cry, 0.9, side(e)); break; }
+      case 'cinza-sai': { const hit = ({ brasas: 'brasas', roda: 'rodaCinza', flecha: 'flechaCinza', rajada: 'tiroCinza' } as const)[e.ash as 'brasas']; if (hit) this.play(e.ash === 'rajada' && e.n === ASH.rajada.hits - 1 ? 'tiroForte' : hit, 0.9, side(e)); break; }
+      case 'cinzas-caem': this.play('cinzaCai', 0.9, side(e)); break;
+      // Os dedos vêm sozinhos: tudo o mais se cala até a explosão.
+      case 'estala': this.play('estalo', e.ash === 'estalo' ? 1.2 : 1, 0); this.still(e.ash === 'estalo' ? 0.03 : 0.35); break;
+      case 'explode': this.play(e.force > 0.9 ? 'explosao' : 'explosaoMenor', 0.62 + 0.45 * e.force, side(e)); break;
+      case 'esfera-atira': this.play('tiroCinza', 0.5, side(e)); break;
       case 'skill': { const cry = ({ encalco: 'investida', condensacao: 'silencio', colheita: 'giro', reversa: 'giro', caca: 'enche', vazante: 'corteForte' } as const)[e.move as 'encalco']; if (cry) this.play(cry, 0.85, side(e)); break; }
       case 'solta': if (e.move === 'vazante' && e.n === 1) this.play('rasteira', 1); if (e.n === 0) { const hit = ({ encalco: 'corteForte', chute: 'corte', preamar: 'arrebenta', condensacao: 'colapso', caca: 'noite', marca: 'crescente' } as const)[e.move as 'encalco']; if (hit) this.play(hit, 0.95, side(e)); if (e.move === 'caca') this.play('impactoLua', 0.7); } break;
       case 'lumen': this.play('investida', 0.7); this.play('encanto', 0.35); break;
@@ -361,7 +378,7 @@ export class Sound {
       case 'eco-corta': this.play('corteForte', 1, side(e.echo)); this.play('crescente', 0.5, side(e.echo)); break;
       case 'noite': this.play('noite', 1); break;
       case 'rasgo': this.play('corte', 1); break;
-      case 'investida': this.play('investida', 0.8); break;
+      case 'investida': this.play(this.ringed ? 'esquivaCinza' : 'investida', 0.8); break;
       case 'acerto': this.hit(e, side(e)); break;
       case 'guarda': this.play('guarda'); break;
       case 'aparou': this.play('aparo', 1, side(e)); break;

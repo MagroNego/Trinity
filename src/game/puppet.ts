@@ -13,6 +13,8 @@ export class Puppet {
   /** Quanto cada golpe já tomou do corpo, antes de suavizar. */
   private readonly shares = new Map<BodyAction, number>();
   private readonly carried: PoseOverlay | null;
+  /** Quanto da pose de carregar a arma vale: sem arma na mão, zero. */
+  bearing = 1;
   private now: BodyAction | null = null;
   /** Quem entra e sai devagar, e em quantos segundos: sentar não é um golpe. */
   private readonly slow = new Map<BodyAction, number>();
@@ -41,8 +43,8 @@ export class Puppet {
       a.weight = share * share * (3 - 2 * share);
       busy = Math.max(busy, a.weight);
     }
-    if (this.carried) this.carried.weight = 1 - busy;
+    if (this.carried) this.carried.weight = (1 - busy) * this.bearing;
   }
 
-  reset(): void { this.now = null; for (const a of this.shares.keys()) this.shares.set(a, 0); this.animator.reset(); if (this.carried) this.carried.weight = 1; }
+  reset(): void { this.now = null; for (const a of this.shares.keys()) this.shares.set(a, 0); this.animator.reset(); if (this.carried) this.carried.weight = this.bearing; }
 }

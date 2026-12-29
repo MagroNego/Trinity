@@ -21,6 +21,9 @@ export class Ghosts {
   private readonly ghosts: Ghost[] = [];
   private next = 0;
 
+  /** A cor da luz de que os vultos são feitos: azul-lua com a foice, brasa com o anel. */
+  tone = '#4a86ff';
+
   constructor(private readonly engine: AsciiEngine, who: Object3D) {
     const index: number[] = [];
     let total = 0, bones = 0;
@@ -106,7 +109,7 @@ export class Ghosts {
       g.left -= dt;
       g.mesh.visible = g.left > 0;
       const k = 1 - Math.max(0, g.left) / g.life;
-      this.engine.look(g.mesh, { color: '#4a86ff', flash: 0.35 * k, vanish: 0.3 + 0.7 * k ** 1.4 });
+      this.engine.look(g.mesh, { color: this.tone, flash: 0.35 * k, vanish: 0.3 + 0.7 * k ** 1.4 });
     }
   }
   clear(): void { for (const g of this.ghosts) { g.left = 0; g.mesh.visible = false; } }

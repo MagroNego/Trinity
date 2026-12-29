@@ -8,7 +8,8 @@ import type { brief } from '../diary';
 import type { Door } from '../place';
 import { ELEMENTS } from '../guardians';
 import { chestAt, type Journey, type Loot, LOOT } from '../journey';
-import { DASH, FERVOR, type Fight, type GameEvent, HERO, FOES } from '../rules';
+import { FERVOR, type Fight, type GameEvent, HERO, FOES } from '../rules';
+import { ASH, KEYED } from '../ashes';
 import { FLASK, MOVES } from '../skills';
 import { garble, STEADY } from '../tear';
 import { el } from './dom';
@@ -54,6 +55,8 @@ export class Hud {
   pad = false;
   private readonly last = new Map<HTMLElement, string>();
   private readonly plate = new Plate();
+  /** O Ashband está na mão: a fila mostra as skills dele, cada uma na tecla que é dela. */
+  private ringed = false;
   /** A folha miúda, de tudo o que é barra, chama e sinal, e dos avisos no meio da luta. */
   private readonly small = new Plate(FINE);
   private readonly sheet = this.small.cells;
@@ -215,6 +218,7 @@ export class Hud {
       else if (e.type === 'interrompeu') this.shout('Interrompeu');
       else if (e.type === 'quebrou') this.shout('Guarda quebrada');
       else if (e.type === 'falta') { const p = this.powers.find((o) => o.id === e.move); if (p) p.deny = 1; }
+      else if (e.type === 'cinza-falta') { const p = this.powers.find((o) => o.id !== 'investida' && o.id !== 'frasco' && KEYED[o.id] === e.ash); if (p) p.deny = 1; if (e.why === 'cinza') this.tell('falta cinza no chão: jogue o punhado antes', 1.6); }
       else if (e.type === 'joelhos') this.shout('Caiu');
       else if (e.type === 'uniao') this.shout(UNIONS[e.union]);
       else if (e.type === 'fervor') this.shout(`Lanterna ${FERVORS[e.level]}`);
@@ -285,9 +289,11 @@ export class Hud {
     breath.flare = jump > 9 ? 1 : Math.max(0, breath.flare - dt / 0.7);
     this.moon += (h.moon / fight.might.tank - this.moon) * (1 - Math.exp(-12 * dt));
     if (h.moon >= fight.might.tank && this.moon > 0.985) this.moon = 1;
+    this.ringed = fight.weapon === 'anel';
     for (const p of this.powers) {
-      // Quantos segundos faltam, de quantos, e quanto falta de luar.
-      const [left, whole, poor] = p.id === 'investida' ? [fight.dashes ? 0 : h.dash, DASH.rest, 0] : p.id === 'frasco' ? [h.flask, FLASK.rest, fight.flasks ? 0 : 1] : [h.moves[p.id], MOVES[p.id].rest, MOVES[p.id].cost ? Math.max(0, 1 - h.moon / MOVES[p.id].cost) : 0], rest = left / whole;
+      // Quantos segundos faltam, de quantos, e quanto falta de luar. Com o anel, cada tecla mostra a skill dele.
+      const ash = this.ringed && p.id !== 'investida' && p.id !== 'frasco' ? KEYED[p.id] : null, { ashes } = fight;
+      const [left, whole, poor] = p.id === 'investida' ? [fight.dashes ? 0 : h.dash, fight.stride.rest, 0] : p.id === 'frasco' ? [h.flask, fight.sips, fight.flasks ? 0 : 1] : ash ? [ash === 'roda' && ashes.wheel ? 0 : ashes.rests[ash], ASH[ash].rest, ash === 'roda' && ashes.wheel ? 0 : Math.max(0, 1 - h.moon / ASH[ash].cost, (ash === 'brasas' || ash === 'estalo') && !ashes.field ? 1 : 0)] : [h.moves[p.id], MOVES[p.id].rest, MOVES[p.id].cost ? Math.max(0, 1 - h.moon / MOVES[p.id].cost) : 0], rest = left / whole;
       // Falta tempo ou falta lua: acende até o que estiver mais longe.
       const ready = rest <= 0 && poor <= 0, share = 1 - Math.min(1, Math.max(0, rest, poor));
       p.deny = Math.max(0, p.deny - dt / 0.3);
@@ -297,7 +303,7 @@ export class Hud {
       p.e.classList.toggle('pronto', ready);
       const twin = SHIFTED[p.id], shift = this.pad ? `${this.mark('combinar')} ` : UP;
       const key = twin ? shift + this.mark(twin) : this.mark(p.id as Fighting);
-      const count = p.id === 'investida' ? `<b class="vezes">${'·'.repeat(fight.dashes)}</b>` : p.id === 'chute' && h.keen > 0 ? `<b class="vezes">${'·'.repeat(Math.ceil(h.keen / 2))}</b>` : p.id === 'frasco' ? `<b${fight.flasks <= FLASK.few ? ' class="pouco"' : ''}>x${fight.flasks}</b>` : '';
+      const count = p.id === 'investida' ? `<b class="vezes">${'·'.repeat(fight.dashes)}</b>` : p.id === 'chute' && h.keen > 0 ? `<b class="vezes">${'·'.repeat(Math.ceil(h.keen / 2))}</b>` : ash === 'esfera' && ashes.orb > 0 ? `<b class="vezes">${'·'.repeat(Math.ceil(ashes.orb / 3))}</b>` : p.id === 'frasco' ? `<b${fight.flasks <= FLASK.few ? ' class="pouco"' : ''}>x${fight.flasks}</b>` : '';
       this.write(p.e, `${rest > 0 && left > 0.35 ? `<em>${Math.ceil(left)}</em>` : ''}${count}<span class="tecla-de">${this.brief(key)}</span>`);
     }
     const most = fight.might.life, low = h.life > 0 && h.life / most < 0.3;
@@ -400,7 +406,7 @@ export class Hud {
       () => {
         const dim = 1 - (1 - QUIET.left) * quiet.k;
         if (!tuning) {
-          for (const p of this.powers) stamp(m, p.id === 'frasco' ? signs.thing('luar', row.side * u) : signs.power(p.id, row.side * u), (seat(p.id) + 0.35 * p.deny * Math.sin(time * 60)) * u, height - row.up * u, { share: p.share, poor: p.poor, flash: p.flash, alpha: dim });
+          for (const p of this.powers) stamp(m, p.id === 'frasco' ? signs.thing('luar', row.side * u) : this.ringed ? signs.ash(p.id === 'investida' ? 'esquiva' : KEYED[p.id], row.side * u) : signs.power(p.id, row.side * u), (seat(p.id) + 0.35 * p.deny * Math.sin(time * 60)) * u, height - row.up * u, { share: p.share, poor: p.poor, flash: p.flash, alpha: dim });
           this.quicks.forEach((q, k) => { if (q.id) stamp(m, signs.thing(q.id, row.side * u), quickSeat(k as 0 | 1) * u, height - row.up * u, { share: q.ready ? 1 : q.share * 0.98, alpha: dim }); });
           if (tale.seen > 0) this.fuse(m, u, tale.seen);
         }

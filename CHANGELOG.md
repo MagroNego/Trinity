@@ -2,6 +2,16 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.21.0
+- **O Ashband, a segunda arma.** Um anel que domina cinzas: uma sombra de areia com brasa viva por dentro. São oito skills novas, nas mesmas teclas das da foice, com gestos, efeitos e sons próprios.
+- **O golpe principal são três teclas.** Shift + esquerdo joga cinza no chão, F ergue as brasas, e Shift + F estala os dedos e explode tudo. O estalo sai sozinho: a música se cala até a explosão.
+- **As outras cinco:** uma rajada que guarda a frente, uma roda que puxa e cura, uma flecha com recuo e mira, uma bolinha de cinzas que o acompanha e atira junto, e um salto que bate e volta para onde saiu.
+- **Com o anel se ataca andando.** Apertando uma direção, ele caminha durante os golpes sem tirar a mira do inimigo. Sem apertar nada, cada golpe tem o seu passo: o arremesso avança, e o tranco da rajada o empurra para trás.
+- **A esquiva do anel é uma só,** mais longa, e volta em 2 segundos.
+- **Para ganhar o anel,** fale com a Brita, em Crowford, depois da missão dos sobrinhos dela. Fora de luta, **X** troca de arma.
+- Na igreja, cada arma tem as suas velas, com os mesmos pontos do nível. Trocar de arma não desfaz nada.
+- A foice não mudou.
+
 ## 0.20.1
 - **Os homúnculos foram refeitos,** cada um com corpo próprio, de noite e ouro, e uma carta no lugar do rosto. Os Gêmeos são dois sacerdotes num manto só. O Escorpião é gente da cintura para cima e carapaça para baixo, com uma estrela em cada junta da cauda. O Sagitário é um centauro com arco de luz.
 - **A falha deles mistura o escuro e o rito.** O corpo pisca em sombra, uma auréola com as doze casas acende atrás dele, e a imagem rasga em vermelho de um lado e em ouro do outro. Às vezes saem dele dois duplos inteiros. No meio de um golpe ela fica fraca, para dar tempo de ler.

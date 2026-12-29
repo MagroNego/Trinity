@@ -1,5 +1,6 @@
 /** Um jogador de mentira, para as prévias e os testes: segue o caminho, bate, desvia na hora do golpe e usa as magias. */
 import { ARTS } from './arts';
+import { type Ash, ASH, KEYED } from './ashes';
 import { type Move, MOVES } from './skills';
 import { fromCenter, type Spot } from './place';
 import { blowOf, BOSS, DASH, type Fight, GATHER, isFoe, isSinger, lastCut, lineAway, type Orders, radiusOf, SIGN, SLASHES, SPELLS, starsOf } from './rules';
@@ -21,12 +22,14 @@ export function createBot(wise = true): (fight: Fight) => Orders {
     // Uma tecla de ação por vez, solta no passo seguinte.
     const press = (o: Orders): Orders => { if (hold) { hold = false; return { x: o.x, z: o.z }; } hold = true; return o; };
     if (fight.fighting && fight.target.length) {
+      // Com o anel, sem esquiva na mão, o recuo da flecha faz as vezes dela.
+      const recoil = fight.weapon === 'anel' && h.dash > 0 && !fight.ashes.lacking('flecha'), quick = h.dash <= 0 || recoil, leave = (o: Orders, from: Spot): Orders => press(recoil ? { x: 0, z: 0, look: { x: from.x - h.x, z: from.z - h.z }, skill: 'colheita' } : { ...o, dash: true });
       const far = (t: (typeof fight.target)[number]) => distance(h, t) - radiusOf(t) - (wise && isFoe(t) && (isSinger(t.kind) || t.kind === 'mareante') ? 9 : 0), near = [...fight.target].sort((a, b) => far(a) - far(b))[0]!, away = distance(h, near) - radiusOf(near);
       const flee = (from: Spot): Orders => {
         // Para longe do golpe, sem encostar no muro.
         const d = distance(h, from) || 1, side = Math.sin(h.x * 3 + h.z) > 0 ? 1 : -1; let x = (h.x - from.x) / d, z = (h.z - from.z) / d;
         if (fromCenter(h.x + x * DASH.distance, h.z + z * DASH.distance, fight.place) > ARENA.r - 0.6) [x, z] = [z * side, -x * side];
-        return press({ x, z, dash: true });
+        return leave({ x, z }, from);
       };
       // Constelação a fechar: sai de cima do fio, para o lado mais perto.
       for (const s of fight.signs) {
@@ -40,25 +43,44 @@ export function createBot(wise = true): (fight: Fight) => Orders {
       if (h.opening) return press({ ...go(h.opening.target), attack: true });
       const lone = fight.foes.filter((f) => f.state === 'golpe').length === 1 && !fight.hazards.length;
       for (const f of fight.foes) { const k = blowOf(f); if (lone && f.id % 2 && h.act?.kind !== 'aparo' && f.state === 'golpe' && !f.struck && f.t > k.from - 0.07 && f.t < k.from && distance(h, f) < k.reach + 0.4) return press({ x: 0, z: 0, parry: true }); }
-      for (const f of fight.foes) { const k = blowOf(f); if (f.state === 'golpe' && !f.struck && h.act?.kind !== 'aparo' && f.t > k.from - (lone && f.id % 2 ? 0.02 : 0.13) && f.t < k.to && distance(h, f) < k.reach + 0.7 && h.dash <= 0) return flee(f); }
+      for (const f of fight.foes) { const k = blowOf(f); if (f.state === 'golpe' && !f.struck && h.act?.kind !== 'aparo' && f.t > k.from - (lone && f.id % 2 ? 0.02 : 0.13) && f.t < k.to && distance(h, f) < k.reach + 0.7 && quick) return flee(f); }
       for (const f of fight.foes) {
         const k = blowOf(f);
-        if (f.state !== 'golpe' || !k.shape || h.dash > 0 || f.t < k.from - 0.17 || f.t > k.to) continue;
+        if (f.state !== 'golpe' || !k.shape || !quick || f.t < k.from - 0.17 || f.t > k.to) continue;
         // Do corpo que vem correndo se sai de lado; do que cai no chão, para longe.
-        if (k.shape === 'carga' && !f.struck && distance(h, f) < k.run! + 1 && Math.abs(Math.atan2(Math.sin(Math.atan2(h.x - f.x, h.z - f.z) - f.heading), Math.cos(Math.atan2(h.x - f.x, h.z - f.z) - f.heading))) < 0.5) return press({ x: Math.cos(f.heading), z: -Math.sin(f.heading), dash: true });
+        if (k.shape === 'carga' && !f.struck && distance(h, f) < k.run! + 1 && Math.abs(Math.atan2(Math.sin(Math.atan2(h.x - f.x, h.z - f.z) - f.heading), Math.cos(Math.atan2(h.x - f.x, h.z - f.z) - f.heading))) < 0.5) return leave({ x: Math.cos(f.heading), z: -Math.sin(f.heading) }, f);
         if ((k.shape === 'baque' || k.shape === 'raiz') && f.spot && f.t < k.from && distance(h, f.spot) < k.radius! + 0.5) return flee(f.spot);
       }
       // Da flecha se sai de lado; o que gira em volta se deixa para trás.
       for (const d of fight.darts) { const ahead = (h.x - d.x) * Math.sin(d.heading) + (h.z - d.z) * Math.cos(d.heading); if (!d.struck && ahead > 0 && ahead < d.fast * 0.16 && Math.abs((h.x - d.x) * Math.cos(d.heading) - (h.z - d.z) * Math.sin(d.heading)) < 0.7 && h.dash <= 0) return press({ x: Math.cos(d.heading), z: -Math.sin(d.heading), dash: true }); }
       const b = fight.boss;
       if (b && h.act?.kind !== 'aparo' && b.state === 'varrida' && Math.floor(b.life) % 2 && !b.struck && b.t > BOSS.varrida.from - 0.08 && b.t < BOSS.varrida.from && distance(h, b) < BOSS.varrida.reach + 1) return press({ x: 0, z: 0, parry: true });
-      if (b && h.dash <= 0 && h.act?.kind !== 'aparo') {
-        if ((b.state === 'varrida' || b.state === 'reves') && !b.struck && b.t > BOSS[b.state].from - 0.1 && b.t < BOSS[b.state].to && distance(h, b) < BOSS[b.state].reach + 1) return press({ x: Math.sin(b.heading + Math.PI) , z: Math.cos(b.heading + Math.PI), dash: true });
-        if (b.state === 'talho' && b.t > BOSS.talho.from - 0.14 && b.t < BOSS.talho.to) return press({ x: Math.cos(b.heading), z: -Math.sin(b.heading), dash: true });
+      if (b && quick && h.act?.kind !== 'aparo') {
+        if ((b.state === 'varrida' || b.state === 'reves') && !b.struck && b.t > BOSS[b.state].from - 0.1 && b.t < BOSS[b.state].to && distance(h, b) < BOSS[b.state].reach + 1) return leave({ x: Math.sin(b.heading + Math.PI), z: Math.cos(b.heading + Math.PI) }, b);
+        if (b.state === 'talho' && b.t > BOSS.talho.from - 0.14 && b.t < BOSS.talho.to) return leave({ x: Math.cos(b.heading), z: -Math.sin(b.heading) }, b);
         if (b.state === 'salto' && b.t > BOSS.salto.from - 0.13 && b.t < BOSS.salto.to) return flee({ x: b.x + Math.sin(b.heading) * BOSS.salto.ahead, z: b.z + Math.cos(b.heading) * BOSS.salto.ahead });
       }
-      for (const d of fight.hazards) if (d.fuse - d.t < 0.16 && distance(h, d) < d.radius + 0.4 && h.dash <= 0) return flee(d);
+      for (const d of fight.hazards) if (d.fuse - d.t < 0.16 && distance(h, d) < d.radius + 0.4 && quick) return flee(d);
       const to = go(near);
+      if (fight.weapon === 'anel') {
+        // A volta do anel: a bolinha abre, o punhado marca o chão, as brasas sobem e o estalo fecha; a roda segura quem chega, a rajada e a flecha cobrem a espera, o salto entra e sai.
+        const at = { x: near.x - h.x, z: near.z - h.z }, act = h.act, { ashes } = fight, key = (a: Ash) => (Object.keys(KEYED) as (keyof typeof KEYED)[]).find((m) => KEYED[m] === a)!, can = (a: Ash) => !ashes.lacking(a), crowd = fight.target.filter((t) => distance(t, near) < 4), heart = { x: crowd.reduce((n, t) => n + t.x, 0) / crowd.length - h.x, z: crowd.reduce((n, t) => n + t.z, 0) / crowd.length - h.z }, use = (a: Ash): Orders => press({ x: 0, z: 0, look: a === 'punhado' || a === 'roda' ? heart : at, skill: key(a) });
+        if (hold) return press({ ...to, look: at });
+        // Atacando, ele rodeia; com alguém colado, abre distância enquanto isso.
+        if (act?.kind === 'cinza') { const d = Math.hypot(at.x, at.z) || 1, out = away < 2.4 ? 0.8 : away > 6 ? -0.5 : 0, side = Math.sqrt(1 - out * out); return { x: (-at.z / d) * side - (at.x / d) * out, z: (at.x / d) * side - (at.z / d) * out, look: at }; }
+        const calm = !b || b.state === 'anda' || b.state === 'joelhos' || b.state === 'aparada', inside = !!ashes.field && fight.target.some((t) => distance(t, ashes.field!) < ASH.estalo.radius - 0.6), solid = near.life > 200 || fight.target.length > 2;
+        if (!calm) return away < 2.1 ? press({ ...to, look: at, attack: true }) : { ...to, look: at };
+        if (solid && away < 8 && can('esfera')) return use('esfera');
+        if (ashes.embers !== null && inside && can('estalo')) return use('estalo');
+        if (inside && ashes.embers === null && can('brasas') && ashes.rests.estalo < 1) return use('brasas');
+        if (!ashes.field && away < ASH.punhado.reach && can('punhado')) return use('punhado');
+        if (away < ASH.roda.reach + 1 && can('roda') && !ashes.wheel) return use('roda');
+        if (away < ASH.rajada.reach - 1 && can('rajada')) return use('rajada');
+        if (solid && away < ASH.salto.reach && can('salto')) return use('salto');
+        if (away < 12 && can('flecha')) return use('flecha');
+        if (away < 2.1) return press({ ...to, look: at, attack: true });
+        return { ...to, look: at };
+      }
       if (fight.kit === 'nove') {
         // A rotação: a marca abre, o encalço chega, a preamar ergue, a condensação esmaga, a colheita vai e volta, a caça fecha; no meio, cortes e chute.
         const look = { x: near.x - h.x, z: near.z - h.z }, act = h.act, close = fight.target.filter((t) => distance(h, t) - radiusOf(t) < 2.6), can = (m: Move) => !fight.lacking(m), use = (skill: Move): Orders => press({ x: 0, z: 0, look, skill });

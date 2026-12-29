@@ -6,6 +6,7 @@ import { GlyphAtlas } from '../../engine/atlas/glyph-atlas';
 import { gear } from '../../models/gear';
 import { type Cells, clamp, glyph, mix, MOONLIGHT, NIGHT, PALE, type Rgb } from './cells';
 import { type Drawing as Plain, sketch } from './icons';
+import type { AshSkill } from '../ashes';
 import type { Power } from './plate';
 import type { Art } from './trade';
 
@@ -53,6 +54,40 @@ export const SIGNS: Readonly<Record<Exclude<Power, 'frasco'>, (g: Pen) => void>>
     g.globalCompositeOperation = 'destination-out'; line(g, 'M-1 23L25 4.500', '#000', 5.200); g.globalCompositeOperation = 'source-over';
     fill(g, 'M.2 22.900C8 14.500 16 8.500 23.900 5C18 11.800 9.500 18.300 .2 22.900Z', STEEL);
   },
+};
+const SOOT = '#7d6860', COAL = '#4a3a38', LIVE = '#ff5a24', HOT = '#ffc48a', BLOOD = '#d8260f';
+const dot = (g: Pen, x: number, y: number, r: number, ink: string | CanvasGradient) => { g.fillStyle = ink; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+const gem = (g: Pen, x: number, y: number, w: number, h: number, ink: string | CanvasGradient) => fill(g, `M${x} ${y - h}L${x + w} ${y}L${x} ${y + h}L${x - w} ${y}Z`, ink);
+/** Um giro de cinza, com a brasa na frente. */
+const swirl = (g: Pen, x: number, y: number, r: number, from: number, span: number, wide: number) => {
+  const at = (a: number, d: number): [number, number] => [x + Math.cos(a) * d, y + Math.sin(a) * d], n = 14;
+  g.beginPath();
+  for (let i = 0; i <= n; i++) g.lineTo(...at(from + (span * i) / n, r));
+  for (let i = n; i >= 0; i--) g.lineTo(...at(from + (span * i) / n, r - wide * (i / n) ** 0.8));
+  g.closePath();
+  g.fillStyle = fade(g, ...at(from, r), ...at(from + span, r), COAL, SOOT, LIVE);
+  g.fill();
+};
+/** Os do Ashband, no mesmo quadro: cinza no corpo, brasa no que fere. `esquiva` é o passo dele, um vulto só. */
+export const ASH_SIGNS: Readonly<Record<AshSkill | 'esquiva', (g: Pen) => void>> = {
+  // O próprio anel: o aro largo, e a brasa presa em cima.
+  toque(g) { g.strokeStyle = fade(g, 3, 8, 21, 23, '#c9b3a6', SOOT, COAL); g.lineWidth = 4.200; g.beginPath(); g.ellipse(12, 15.200, 7.800, 6.600, 0, 0, 7); g.stroke(); fill(g, 'M7.500 6.500L16.500 6.500L15 11L9 11Z', SOOT); gem(g, 12, 5, 5.200, 5, fade(g, 7, 0, 17, 10, HOT, LIVE, BLOOD)); },
+  // Sai da mão em arco e se espalha onde cai.
+  punhado(g) { line(g, 'M2 14C5 4 13 1.500 17.500 12', fade(g, 2, 14, 18, 8, COAL, SOOT, LIVE), 3.200); g.fillStyle = fade(g, 7, 0, 24, 0, COAL, SOOT, COAL); g.beginPath(); g.ellipse(15.500, 19.300, 8.200, 3.500, 0, 0, 7); g.fill(); line(g, 'M10.500 19.500c2-1.800 7.500-1.800 10 0', LIVE, 1.700); for (const [x, y, r] of [[13, 13.500, 1.300], [20.500, 12.500, 1.400], [17.500, 14.800, 1.700]] as const) dot(g, x, y, r, r > 1.500 ? HOT : LIVE); },
+  // Estilhaços que sobem da cinza.
+  brasas(g) { g.fillStyle = fade(g, 1, 0, 23, 0, COAL, SOOT, COAL); g.beginPath(); g.ellipse(12, 20.600, 10.600, 2.900, 0, 0, 7); g.fill(); gem(g, 12, 7.500, 3.300, 6.800, fade(g, 0, 1, 0, 14, HOT, LIVE)); gem(g, 4.800, 12, 2.400, 4.800, BLOOD); gem(g, 19.200, 11.400, 2.400, 5, BLOOD); dot(g, 8, 17, 1, LIVE); dot(g, 16, 16.500, 1.100, LIVE); },
+  // O estalo: a estrela dos dedos e as ondas que saem dela.
+  estalo(g) { fill(g, 'M12 0L14.700 9.300L24 12L14.700 14.700L12 24L9.300 14.700L0 12L9.300 9.300Z', fade(g, 0, 0, 24, 24, LIVE, BLOOD)); for (const a of [0.785, 2.356, 3.927, 5.498]) line(g, `M${12 + Math.cos(a) * 7} ${12 + Math.sin(a) * 7}L${12 + Math.cos(a) * 11.5} ${12 + Math.sin(a) * 11.5}`, SOOT, 2.400); dot(g, 12, 12, 3.500, HOT); },
+  // Uma atrás da outra, todas para a frente.
+  rajada(g) { for (const [y, x, w] of [[5, 1, 12], [12, 4, 13], [19, 0, 12]] as const) { line(g, `M${x} ${y}h${w}`, fade(g, x, 0, x + w, 0, COAL, SOOT, LIVE), 2.900); fill(g, `M${x + w - 1} ${y - 3.400}L${x + w + 6.500} ${y}L${x + w - 1} ${y + 3.400}Z`, y === 12 ? HOT : LIVE); } },
+  roda(g) { for (let i = 0; i < 3; i++) swirl(g, 12, 12, 11.600, (i * Math.PI * 2) / 3 - 1.1, 1.950, 5.400); dot(g, 12, 12, 2.700, HOT); },
+  // O arco de cinza, e a flecha já na corda.
+  flecha(g) { line(g, 'M5.500 1.500C18.500 3.500 20.500 5.500 22.500 18.500', fade(g, 5, 1, 22, 18, SOOT, '#b39a8c', SOOT), 3.300); line(g, 'M5.500 2L22 18.500', COAL, 1.200); line(g, 'M1.500 22.500L17 7', LIVE, 2.500); fill(g, 'M22.500 1.500L19.800 9.200L14.800 4.200Z', HOT); line(g, 'M1 17.500l1 5l5 1', BLOOD, 2); },
+  // A bolinha acesa, a volta que ela dá, e os dois tiros que saem dela.
+  esfera(g) { g.strokeStyle = fade(g, 1, 20, 20, 4, COAL, SOOT); g.lineWidth = 2; g.beginPath(); g.ellipse(9.500, 13.500, 9, 4.600, -0.35, 0.5, 5.6); g.stroke(); dot(g, 9.500, 13, 5.800, fade(g, 4, 7, 15, 19, SOOT, COAL)); dot(g, 9, 12.500, 3.900, fade(g, 5, 8, 13, 17, HOT, LIVE, BLOOD)); dot(g, 7.800, 11.200, 1.300, '#fff0d8'); for (const [x, y] of [[15.500, 6.500], [18, 13]] as const) line(g, `M${x} ${y}l6-3.500`, fade(g, x, 0, x + 6, 0, LIVE, HOT), 2.500); },
+  // Sobe, cai em cima e volta para onde estava.
+  salto(g) { line(g, 'M4 18C4.500 5 12 1.500 17 11.500', fade(g, 4, 18, 17, 6, COAL, SOOT), 3); fill(g, 'M13 11.500L20.800 8.700L18.800 16.500Z', SOOT); for (let i = 0; i < 7; i++) { const a = Math.PI + (i * Math.PI) / 6; line(g, `M${17.500 + Math.cos(a) * 2.500} ${20 + Math.sin(a) * 2}L${17.500 + Math.cos(a) * 6.500} ${20 + Math.sin(a) * 5}`, i % 2 ? LIVE : BLOOD, 1.900); } dot(g, 17.500, 20.500, 2.300, HOT); line(g, 'M12.500 21.500H5M7.600 18.800L4.300 21.500L7.600 24', LIVE, 1.900); },
+  esquiva(g) { fill(g, 'M10 2.500l6.500 0 6 9.500-6 9.500-6.500 0 5.500-9.500z', fade(g, 10, 0, 23, 0, '#b39a8c', LIVE)); for (const [x, y, r] of [[8, 6, 1.700], [4.500, 10, 1.400], [8.500, 12.500, 1.900], [3, 14.500, 1.100], [7.500, 18, 1.600], [1.500, 7, 1]] as const) dot(g, x, y, r, r > 1.600 ? SOOT : COAL); },
 };
 /** O encaixe da foice, num quadro de 10 por 9: o sol de ouro, as volutas, a contralâmina e o pingente, como na dele. A lâmina sai à direita. */
 const GUARD = (g: Pen) => {
@@ -111,6 +146,7 @@ export class Signs {
   private size(side: number): readonly [number, number] { return [Math.round(side / this.atlas.cellWidth), Math.round(side / this.atlas.cellHeight)]; }
   private keep(key: string, make: () => Plain): Plain { let d = this.made.get(key); if (!d) this.made.set(key, (d = make())); return d; }
   power(id: Exclude<Power, 'frasco'>, side: number): Plain { return this.keep(`skill:${id}`, () => cut(this.atlas, ...this.size(side), [24, 24], SIGNS[id])); }
+  ash(id: keyof typeof ASH_SIGNS, side: number): Plain { return this.keep(`cinza:${id}`, () => cut(this.atlas, ...this.size(side), [24, 24], ASH_SIGNS[id])); }
   thing(id: Art, side: number): Plain { return this.keep(`coisa:${id}`, () => sketch(gear(id), this.atlas, ...this.size(side))); }
   guard(wide: number, tall: number): Plain { return this.keep('copo', () => cut(this.atlas, Math.round(wide / this.atlas.cellWidth), Math.round(tall / this.atlas.cellHeight), [10, 9], GUARD, 0.04)); }
 }

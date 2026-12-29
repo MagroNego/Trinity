@@ -15,6 +15,8 @@ export const MIXES: Readonly<Partial<Record<SoundName, Mix>>> = {
   corte: mix(0.3, ['ar-leve', 0.9]), corteForte: mix(0.25, ['ar-pesado', 1], ['ar-leve', 0.55, 0.8]),
   critico: mix(0.3, ['critico', 1]), aparo: mix(0.5, ['aparo', 1]), guarda: mix(0.3, ['bloqueio', 0.9]), investida: mix(0.3, ['investida', 1]),
   giro: mix(0.12, ['giro', 1]), uivo: mix(0, ['lobo-uiva', 1]), rosna: mix(0, ['lobo-rosna', 1]), gole: mix(0.3, ['frasco', 1]), gela: mix(0.6, ['golpe-gelo', 0.7]),
+  // Dedos de verdade, sem nada por baixo.
+  estalo: mix(0, ['estalo', 1.25]),
   chute: mix(0.3, ['chute', 1]), quebra: mix(0.35, ['quebra', 1]), enche: mix(0.4, ['caca-carrega', 1]), noite: mix(0.3, ['caca-solta', 1.1]), rasteira: mix(0.3, ['rasteira', 1]),
   arrebenta: mix(0.25, ['preamar', 1]), colapso: mix(0.3, ['condensacao', 1]), crescente: mix(0.5, ['tiro-lua', 0.9]), baque: mix(0.3, ['baque', 1]),
   ferido: mix(0.4, ['heroi-ferido', 0.9], ['golpe-carne', 0.75, 0.86]), queda: mix(0.4, ['heroi-cai', 1]), morte: mix(0.35), revida: mix(0.6, ['armadura-ataca', 0.7, 1.1]),

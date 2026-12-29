@@ -30,6 +30,7 @@ Não precisa instalar nada. O jogo está em desenvolvimento: dá para jogar a hi
 
 - **Uma terra só, sem telas de carregamento** entre o Refúgio, o Bosque, a Vila da Chuva, o Passo de neve, Montferraz e Crowford, com mapa, rotas e fogueiras para viajar.
 - **Combate de combo:** nove skills de foice que se encadeiam, aparo na hora certa, golpe pelas costas, e inimigos que cercam e fintam.
+- **Uma segunda arma,** o Ashband: um anel que domina cinzas, com oito skills de área e um estalo de dedos que explode tudo.
 - **Três masmorras com fundo e chefe:** a mina do Dragão de Adamantita, a cisterna do Leviatã, que só se vence sem água, e o pomar suspenso do Pomareiro.
 - **A Torre de Babel,** de dez andares, que se sobe por fora, com hordas, dez guardiões e cinco mestres de arma do seu tamanho.
 - **A Lua,** a voz da lanterna, com 251 falas gravadas e legenda em português.
@@ -43,6 +44,7 @@ Não precisa instalar nada. O jogo está em desenvolvimento: dá para jogar a hi
 | ![Refúgio](docs/img/refugio.jpg) | ![Passo de neve](docs/img/passo.jpg) |
 | ![Avenida de Montferraz](docs/img/cidade.jpg) | ![Casa das Caldeiras](docs/img/caldeiras.jpg) |
 | ![Rua das casas de signo, em Crowford](docs/img/crowford.jpg) | ![Casa Treze](docs/img/treze.jpg) |
+| ![O estalo do Ashband](docs/img/ashband.jpg) | |
 
 ## Controles
 
@@ -65,6 +67,7 @@ As teclas se trocam em Opções, Controles. Os principais: **WASD** anda, o **mo
 | Preamar | Shift + F | RB + RT |
 | Vazante: gira e derruba com uma rasteira | Shift + botão direito | RB + LB |
 | Marca da Caçada | R | LT |
+| Trocar entre a foice e o Ashband, fora de luta | X | RB + ↑ |
 | Aparar, na hora em que o inimigo acende; segurado, guarda | Botão direito, V ou botão do meio | LB |
 | Investida | Espaço | A |
 | Corrida Lúmen, fora de luta | Shift segurado enquanto anda; depois de acesa, pode soltar | RB ou A segurado |
@@ -84,6 +87,19 @@ As teclas se trocam em Opções, Controles. Os principais: **WASD** anda, o **mo
 | Pausa, com a página de skills | Esc ou P | Menu |
 
 As teclas se trocam em Opções, Controles. Quem ataca pelo teclado mira para onde anda.
+
+Com o Ashband na mão, as mesmas teclas fazem outra coisa:
+
+| Com o Ashband | Tecla da foice em que ela fica |
+|---|---|
+| Punhado de Cinzas: deixa cinza no chão | Encalço (Shift + botão esquerdo) |
+| Brasas ao Alto: só com cinza no chão | Chute Ruptor (F) |
+| Estalo: gira, estala os dedos e explode a cinza | Preamar (Shift + F) |
+| Rajada de Cinzas: metralha, e guarda a frente | Vazante (Shift + botão direito) |
+| Roda de Cinzas: puxa, cura e explode; de novo, explode antes | Condensação (E) |
+| Flecha de Cinzas: recua; segurada, mira | Colheita (Q) |
+| Esfera de Cinzas: uma bolinha que acompanha ele e atira junto | Caça às Bruxas (Shift + Q) |
+| Salto em Brasa: salta, explode e volta | Marca da Caçada (R) |
 
 </details>
 

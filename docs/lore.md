@@ -145,7 +145,7 @@ Toda cidade grande do jogo responde a estas perguntas antes de ganhar a primeira
 - **Os homúnculos** são quem o Instituto tentou trazer de volta. A luz era mais forte do que a pessoa aguentava: rasgou por dentro e levantou de novo, com uma estrela em cada osso e uma carta no lugar do rosto. São mais fortes que os obscuros. A falha deles é metade escuro e metade rito: o corpo pisca em sombra, com uma auréola das doze casas atrás, e se parte em dois duplos, um vermelho e um de ouro.
 - **Os golens** são bonecos de neve que as crianças fizeram para guardar a porta de casa. A casa caiu, e ninguém avisou.
 - **Os anões** da montanha fecharam o portão porque o que sai da Casa Treze desce pelos túneis deles.
-- **O Ashband** ainda não existe no jogo. É um anel que deixa dominar cinzas para atacar, a próxima arma prevista.
+- **O Ashband** é um anel que domina cinzas. Ficou sessenta anos no forno mais velho da montanha, jogado lá pelo avô da **Brita**, que nunca disse por quê. O forno não apagava, e queimava quem tentasse tirar o anel. A chama da lanterna, que é fria, baixou o fogo. A cinza do forno veio atrás do anel, e obedece à mão de quem o usa.
 
 O enredo está em `docs/historia.md`.
 

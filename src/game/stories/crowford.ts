@@ -198,6 +198,30 @@ export const CROW_SCENES: readonly Scene[] = [
     > E o que desce pelos túneis?
       Brita: Isso não é com eles. Isso é com a mulher da escola. Alguém tem que parar aquilo.
     Brita: Toma. É pagamento de mestre. Não gasta tudo em pão.`),
+  ...asked('anel', 'brita', `
+    Brita: Ei, teimoso. Tenho um problema que não se resolve com pancada.
+    Brita: No forno mais velho da montanha tem um anel. Foi o meu avô que jogou lá dentro, há sessenta anos, e ele nunca disse por quê.
+    Ele: E ninguém tirou?
+    Brita: O forno nunca apagou. Cinco já tentaram, e os cinco voltaram com a mão enfaixada.
+    Brita: Mas eu reparei nessa sua lanterna. A chama é azul, e a alça está gelada. Fogo frio eu nunca tinha visto.
+    ? O que você quer fazer?
+      Brita: Encostar a lanterna no forno. Se o fogo baixar, você enfia a mão e tira o anel.
+    ? E se não baixar?
+      Brita: Aí são seis de mão enfaixada. Eu faço o curativo.
+    ? O que esse anel faz?
+      Brita: Não sei. Mas a cinza em volta dele anda sozinha. Isso eu vi com estes olhos.
+    > Está bem. Vamos tentar.
+      Brita: Calma. A porta daquele forno emperrou, e só abre bem quente. Me traz doze carvões dos meninos, que eu abro.`, `
+    Ele: Doze.
+    Brita: Então chega para trás, que vai ranger. Agora a lanterna. Devagar.
+    Brita: Olha isso! O fogo baixou. Agora, enfia a mão!
+    Ele: Peguei. Está morno.
+    Brita: Tem um nome gravado por dentro. Ashband. E a cinza veio atrás dele, está subindo no seu braço!
+    > Não dói. Ela vai para onde eu aponto.
+      Brita: Era isso que o meu avô fazia, então. Quando eu era pequena, ele acendia o forno do outro lado da sala.
+    > Como é que se usa?
+      Brita: O meu avô estalava os dedos. A gente achava que era mania de velho.
+    Brita: Fica com ele. Lá dentro só servia para queimar a mão dos outros. Mas não estala nada aqui perto de mim.`),
   ...asked('fornada', 'odete', `
     Odete: Sabe por que o pão está menor? Acabou o carvão da montanha. Estou queimando cadeira.
     Odete: O carvão dos anões não apaga. Com seis pedras eu passo o inverno, e ainda esquento a escola.
@@ -311,5 +335,6 @@ export const CROW_CHAT: Readonly<Partial<Record<NeighborId, Chat>>> = {
     chat(`Brita: Essa neve de vocês faz um barulho horrível embaixo do pé.`),
     chat(`Brita: Malho não se levanta com o braço. Se levanta com a raiva, e se abaixa com a cabeça.`),
     chat(`Brita: Ontem um deles me trouxe sopa. Horrível. Tomei tudo.`, closed('fornos')),
+    chat(`Brita: O forno velho apagou, sabia? Sessenta anos aceso. Os meninos agora guardam batata lá dentro.`, closed('anel')),
   ],
 };

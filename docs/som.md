@@ -22,6 +22,11 @@ debaixo do pé (`Land.underfoot`): folha na mata, terra na estrada, pedra na cal
 O passo sai quando o pé bate, e não por metro andado: o animador mede nos clipes a hora em que o calcanhar ou a ponta chega ao chão, e avisa (`onStep`,
 em `src/engine/animation/walk-animator.ts`).
 
+## O Ashband
+
+Os sons do anel são feitos na hora, em `src/game/audio/effects.ts`, menos o principal: o estalo é uma gravação de dedos de verdade, de domínio público (`assets/som/estalo.flac`). Tentar
+fazê-lo na hora não convenceu: soava como batida em madeira. Um estalo tem quase toda a força entre 2 e 6 mil hertz, e são duas batidas coladas. A música some no mesmo instante (`still`, em `sound.ts`), e a explosão vem 0,14 s depois, para o estalo se ouvir inteiro.
+
 ## Música
 
 | Onde | Faixa |

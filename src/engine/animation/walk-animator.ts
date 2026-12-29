@@ -82,6 +82,8 @@ const MAX_OFFSET = 0.17;
 /** Na curva, quanto tempo à frente a cabeça olha, o ângulo máximo disso e a parte que o tronco faz. */
 /** Até onde o pescoço e o tronco viram juntos sem o corpo ir atrás. */
 const MAX_GAZE = 1.1;
+/** A partir de que ângulo, contado de onde olha, ele anda de costas; e até onde o quadril vira para o caminho. */
+const BACKWARD = 1.75, MOST_TWIST = 1.05;
 const LOOK_TIME = 0.15, MAX_LOOK = 0.5, SPINE_SHARE = 0.4;
 /** Inclinação para dentro da curva, em radianos por m/s² de aceleração lateral, e o máximo dela. */
 const BANK = 0.035, MAX_BANK = 0.14;
@@ -134,6 +136,13 @@ export class WalkAnimator {
   /** Quanto a passada de corrida se estica: 1 é a do clipe; 1,8, um corpo que cobre quase o dobro do chão no mesmo passo. Combine com `grip` baixo, ou o pé escorrega. */
   stride = 1;
 
+  /**
+   * Golpe dado andando: quanto das pernas continua na passada enquanto uma ação toca, de 0 a 1, e para que lado ele anda, em radianos contados de onde
+   * olha. O gesto fica com o tronco; o quadril vira para o caminho, e de costas a passada anda ao contrário. Precisa de `torso`.
+   */
+  loose = 0;
+  drift = 0;
+
   /** @internal */
   readonly feet: readonly [Foot, Foot];
   private readonly mixer: AnimationMixer;
@@ -143,6 +152,7 @@ export class WalkAnimator {
   /** Quanto a corrida está adiantada em relação à caminhada, para o mesmo pé pisar junto nas duas. */
   private runShift = 0;
   private readonly animated: { bone: Object3D; rotation: Quaternion }[];
+  private readonly legs = new Set<Object3D>();
   private readonly shifted: { bone: Object3D; position: Vector3 }[] = [];
   private readonly actions: Action[] = [];
   /** Tamanho da raiz no mundo. */
@@ -183,6 +193,7 @@ export class WalkAnimator {
     });
     this.feet = [makeFoot(options.legs[0]), makeFoot(options.legs[1])];
     this.animated = this.feet.flatMap((f) => [f.bones.thigh, f.bones.shin, f.bones.foot]).map((b) => ({ bone: b, rotation: b.quaternion.clone() }));
+    for (const f of this.feet) f.bones.thigh.traverse((o) => void this.legs.add(o));
     this.torso = options.torso ? { spine: bone(options.torso.spine), head: bone(options.torso.head) } : null;
     if (this.torso) for (const b of Object.values(this.torso)) this.animated.push({ bone: b, rotation: b.quaternion.clone() });
     this.size = root.getWorldScale(p).y;
@@ -313,12 +324,16 @@ export class WalkAnimator {
     const strides = [this.naturalSpeed * this.walk.getClip().duration, this.runSpeed * (this.run ?? this.walk).getClip().duration * this.stride] as const;
     const advance = this.weight > 0.02 ? path / Math.max(0.35, this.weight) / (strides[0] + (strides[1] - strides[0]) * this.running) : 0;
     const before = this.phase;
-    this.phase = wrap(this.phase + advance);
+    // Andando de costas para onde olha, a mesma passada, ao contrário.
+    const way = wrapAngle(this.drift), back = this.loose > 0.05 && Math.abs(way) > BACKWARD;
+    this.phase = wrap(this.phase + (back ? -advance : advance));
     this.pose(this.idle.time + dt, this.weight);
     this.act();
     // Num golpe ou numa esquiva quem manda nos pés é o clipe; quando ele acaba, eles seguem de onde ficaram.
     const busy = Math.min(1, this.actions.reduce((sum, a) => sum + a.weight, 0));
-    this.announce(before, advance, busy);
+    const share = busy * this.loose, twist = Math.min(MOST_TWIST, Math.max(-MOST_TWIST, back ? wrapAngle(way - Math.PI) : way)) * share;
+    if (this.torso?.spine.parent && Math.abs(twist) > 1e-3) { rotateWorld(this.torso.spine.parent, spin.setFromAxisAngle(UP, twist)); rotateWorld(this.torso.spine, spin.setFromAxisAngle(UP, -twist)); }
+    this.announce(back ? this.phase : before, advance, busy - share);
     if (busy < 1) this.turnTorso(speed, 1 - busy);
     if (busy > 0) this.freeFeet(yaw);
     else if (this.footLock) this.plantFeet(dt, advance, yaw);
@@ -343,8 +358,9 @@ export class WalkAnimator {
     let any = false;
     for (const a of this.actions) if (a.weight > 0) {
       const k = Math.min(1, a.weight), t = Math.min(a.duration, Math.max(0, a.time));
-      for (const { bone, curve } of a.turns) bone.quaternion.slerp(spin.fromArray(curve.evaluate(t)), k);
-      for (const { bone, curve } of a.moves) bone.position.lerp(r.fromArray(curve.evaluate(t)), k);
+      const low = k * (1 - this.loose);
+      for (const { bone, curve } of a.turns) bone.quaternion.slerp(spin.fromArray(curve.evaluate(t)), this.legs.has(bone) ? low : k);
+      for (const { bone, curve } of a.moves) bone.position.lerp(r.fromArray(curve.evaluate(t)), low);
       any = true;
     }
     if (any) this.root.updateMatrixWorld(true);

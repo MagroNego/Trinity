@@ -10,6 +10,7 @@ import { part } from '../models/lamps';
 import { BLUE_MOON, crescent, MOONLIGHT, type Scythe } from '../models/scythe';
 import { VALKYRIE } from '../models/valkyrie';
 import { type Element, ELEMENTS } from './guardians';
+import { ASH_MATERIALS, AshShow, GRAINS } from './ashfx';
 import { Ink, INK_MATERIALS } from './ink';
 import { spoil, SPOIL_MATERIALS } from '../models/spoils';
 import { BOSS, type Crescent, type Drop, type Hazard, isFoe, type Moon, RIFT, SPELLS, type Stars, type Thrown, type Well } from './rules';
@@ -126,6 +127,20 @@ const BURSTS = {
   esquiva: { pool: 2, make: once({ count: 44, period: 0.55, steps: 14, glyphs: "*+x8o'.", colors: BLUE, size: [0.8, 1.4], turn: 0.5, at: (q, t) => { const a = q(1) * 6.28 + t * 1.8, r = 0.35 + (1.4 + 1.2 * q(2)) * out(t, 4); return [Math.cos(a) * r, 0.2 + 1.5 * q(3), Math.sin(a) * r, 1 - t ** 2]; } }) },
   // Aço contra aço: faíscas claras que saltam do ponto do choque, quase todas de volta para quem bateu.
   faisca: { pool: 3, make: once({ count: 40, period: 0.42, glyphs: "*+x'.", colors: ['#ffffff', '#ffe9bd', '#ffd48a', '#a9ccff'], size: [0.7, 1.35], turn: 0.7, at: (q, t) => { const a = (q(1) - 0.5) * 3.8, far = (0.25 + 2.1 * q(2) ** 1.6) * out(t, 4.5); return [Math.sin(a) * far, (q(3) - 0.25) * 1.7 * out(t, 4) - 1.5 * t * t, Math.cos(a) * far, 1 - t ** 3]; } }) },
+  // O Ashband. Grão escuro e brasa, sempre com o fundo apagado atrás: areia de sombra, e não fumaça clara.
+  'cinza-tiro': { pool: 12, make: once({ count: 34, period: 0.3, steps: 10, glyphs: "*%:.x'", colors: [...GRAINS], size: [0.8, 1.5], full: 60, glow: 1, plate: 0.6, at: (q, t) => { const head = 7.4 * out(t, 1.6), lag = 2.1 * q(1) ** 1.4 * (0.3 + t), far = Math.max(0.1, head - lag); return [(q(2) - 0.5) * (0.1 + 0.32 * q(1)), (q(3) - 0.5) * (0.1 + 0.3 * q(1)) - 0.25 * t, far, (1 - t ** 3) * (1 - 0.6 * q(1))]; } }) },
+  'cinza-tirao': { pool: 3, make: once({ count: 120, period: 0.46, steps: 14, glyphs: '*%8x:.', colors: [...GRAINS], size: [0.9, 2], turn: 0.6, full: 60, glow: 1.1, plate: 0.65, at: (q, t) => { const head = 8 * out(t, 2.2), lag = 3.4 * q(1) ** 1.3 * (0.25 + t), a = q(2) * 6.28, r = (0.08 + 0.55 * q(3)) * (0.35 + 1.2 * t); return [Math.cos(a) * r, Math.sin(a) * r * 0.8 - 0.2 * t, Math.max(0.1, head - lag), (1 - t ** 2) * (1 - 0.5 * q(1))]; } }) },
+  'cinza-cauda': { pool: 26, make: once({ count: 16, period: 0.5, steps: 10, glyphs: "%:.*'", colors: [...GRAINS], size: [0.7, 1.4], full: 60, glow: 0.8, plate: 0.55, at: (q, t) => [(q(1) - 0.5) * (0.24 + 0.5 * t), (q(2) - 0.5) * (0.24 + 0.4 * t) - 0.5 * t * t, -0.9 * q(3) * (0.3 + t), 1 - t] }) },
+  'cinza-cai': { pool: 3, make: once({ count: 130, period: 0.8, steps: 16, glyphs: '%:.,*x', colors: [...GRAINS], size: [0.8, 1.7], turn: 0.5, glow: 0.8, plate: 0.6, at: (q, t) => { const a = q(1) * 6.28, far = (0.3 + 2.5 * q(2) ** 0.7) * out(t, 4), hop = (0.5 + 1.1 * q(3)) * 4 * t * (1 - t); return [Math.cos(a) * far, 0.08 + Math.max(0, hop), Math.sin(a) * far, 1 - t ** 3]; } }) },
+  'cinza-sobe': { pool: 4, make: once({ count: 110, period: 0.95, steps: 18, glyphs: "*+x%:'", colors: GRAINS.map((c, i) => (i % 2 ? c : '#ff5a24')), size: [0.8, 1.6], turn: 0.5, glow: 1, plate: 0.45, at: (q, t) => { const a = q(1) * 6.28 + 1.6 * t, r = 0.2 + 1.35 * q(2), late = Math.max(0, (t - 0.25 * q(4)) / (1 - 0.25 * q(4))); return [Math.cos(a) * r, 0.05 + (0.6 + 1.9 * q(3)) * out(late, 3), Math.sin(a) * r, late <= 0 ? 0 : 1 - late ** 2]; } }) },
+  'cinza-junta': { pool: 2, make: once({ count: 90, period: 0.34, steps: 14, glyphs: '%:.*x', colors: [...GRAINS], size: [0.8, 1.5], glow: 0.9, plate: 0.55, at: (q, t) => { const a = q(1) * 6.28 + 2.4 * t, r = (1.4 + 1.5 * q(2)) * (1 - t) ** 1.3 + 0.15; return [Math.cos(a) * r, 0.2 + 1.5 * q(3), Math.sin(a) * r, Math.min(1, t * 4)]; } }) },
+  // A explosão: a areia sai em cúpula, e a brasa vai mais longe e demora mais a apagar.
+  'cinza-explode': { pool: 5, make: once({ count: 330, period: 1.15, steps: 22, glyphs: '%8:.*x+,', colors: [...GRAINS], size: [0.9, 2.3], turn: 0.7, glow: 1, plate: 0.6, at: (q, t) => { const a = q(1) * 6.28, up = q(2), far = (0.6 + 3.6 * (1 - 0.55 * up)) * (0.55 + 0.45 * q(3)) * out(t, 5.5), y = (0.3 + 3.3 * up) * out(t, 4.5) - 2.3 * t * t * (0.5 + up); return [Math.cos(a) * far, Math.max(0.05, y), Math.sin(a) * far, (1 - t ** 1.6) * (0.55 + 0.45 * q(4))]; } }) },
+  // Os dedos: uma estrela branca de brasa que abre e fecha num piscar.
+  estalo: { pool: 2, make: once({ count: 26, period: 0.2, steps: 8, glyphs: '*+x', colors: ['#ffffff', '#ffe6b0', '#ffb15e', '#ff5a24'], size: [1.1, 2.6], turn: 0.4, full: 40, glow: 1.6, plate: 0.2, at: (q, t) => { const arm = Math.floor(q(1) * 4) * 1.5708 + 0.785, far = (0.05 + 0.85 * q(2)) * out(t, 5); return [Math.cos(arm) * far * 0.71, Math.sin(arm) * far, -Math.cos(arm) * far * 0.71, 1 - t]; } }) },
+  'cinza-bate': { pool: 8, make: once({ count: 34, period: 0.42, glyphs: "*x%:.'", colors: [...GRAINS], size: [0.8, 1.5], turn: 0.7, glow: 1, plate: 0.5, at: (q, t) => { const a = (q(1) - 0.5) * 2.4, far = (0.4 + 1.9 * q(2)) * out(t, 4); return [Math.sin(a) * far, (q(3) - 0.35) * 1.2 * t - 0.5 * t * t, Math.cos(a) * far, 1 - t]; } }) },
+  // O caminho da esquiva: a areia que ficou no lugar do corpo e escorre.
+  'cinza-rastro': { pool: 3, make: once({ count: 120, period: 0.75, steps: 16, glyphs: '%:.,*', colors: [...GRAINS], size: [0.8, 1.7], glow: 0.8, plate: 0.6, at: (q, t) => { const along = q(1), late = Math.min(1, Math.max(0, (t * 0.75 - along * 0.28) / 0.42)); return [(q(2) - 0.5) * (0.6 + 0.5 * late), Math.max(0.04, 0.1 + 1.5 * q(3) - 1.3 * late * late), 5.4 * along, late <= 0 || late >= 1 ? 0 : 1 - late ** 2]; } }) },
   // Coluna de luz onde a lua bate.
   pilar: { pool: 1, make: once({ count: 170, period: 1.15, steps: 16, glyphs: "*+x8o'.", colors: BLUE, size: [0.8, 1.5], at: (q, t) => { const a = q(1) * 6.28 + t * 2.2, r = (0.25 + 1.5 * q(2) ** 1.6) * (1 + 0.5 * t), late = Math.max(0, t - 0.25 * q(4)); return [Math.cos(a) * r, 7.5 * out(late, 2.2) * (0.25 + 0.75 * q(3)), Math.sin(a) * r, late <= 0 ? 0 : Math.min(1, late * 14) * (1 - t ** 2)]; } }) },
   luar: { pool: 2, make: once({ count: 150, period: 1.25, steps: 18, glyphs: "*+x8o'.", colors: BLUE, size: [0.8, 1.5], turn: 0.7, at: (q, t) => { const a = q(1) * 6.28, far = 0.5 + (1.2 + 4.6 * q(2)) * out(t, 4); return [Math.cos(a) * far, 0.3 + (1 + 3.4 * q(3)) * out(t, 4) - 3 * t * t, Math.sin(a) * far, 1 - t ** 3]; } }) },
@@ -281,7 +296,7 @@ export class Effects {
 
   constructor(private readonly engine: AsciiEngine, forge: () => Scythe) {
     this.flung = forge();
-    for (const [name, def] of Object.entries({ ...EFFECT_MATERIALS, ...INK_MATERIALS, ...SPOIL_MATERIALS })) engine.materials.define(name, def);
+    for (const [name, def] of Object.entries({ ...EFFECT_MATERIALS, ...INK_MATERIALS, ...SPOIL_MATERIALS, ...ASH_MATERIALS })) engine.materials.define(name, def);
     for (const [name, { pool, make }] of Object.entries(BURSTS)) {
       const list = Array.from({ length: pool }, make);
       engine.scene.add(...list);
@@ -301,6 +316,7 @@ export class Effects {
     this.flying = spin;
     spin.visible = false;
     this.ink = new Ink(this, engine);
+    this.ash = new AshShow(this, engine);
     this.wheel = new Trail(this.flung, 'rastro-lua', 0.13, 0.7);
     engine.add(this.wheel.mesh, { layer: 'character', material: 'rastro-lua', castShadow: false });
     this.wheel.mesh.visible = false;
@@ -308,6 +324,8 @@ export class Effects {
   private readonly flying: Group;
   /** Os comandos: tinta e luar. */
   readonly ink: Ink;
+  /** O que se vê do Ashband. */
+  readonly ash: AshShow;
 
   // ------------------------------------------------------------------------------------------------- peças guardadas
 
@@ -329,7 +347,7 @@ export class Effects {
 
   /** Faz tudo uma vez, visível, para a placa de vídeo já conhecer cada peça antes da luta. */
   warm(): () => void {
-    const all = [this.disc('aviso'), this.disc('alvo-lua'), this.lane(), this.sector(), this.wave('magia-lua'), this.wave('rastro-gelo'), this.star(), this.link(), this.spikes('cristal'), this.spikes('jorro'), this.spikes('espinho'), this.mote('moeda'), this.mote('centelha'), this.sphere(), this.blade(), this.gash(), this.corona(), this.rift(), ...this.ink.pieces()];
+    const all = [this.disc('aviso'), this.disc('alvo-lua'), this.lane(), this.sector(), this.wave('magia-lua'), this.wave('rastro-gelo'), this.wave('brasa-viva'), this.star(), this.link(), this.spikes('cristal'), this.spikes('jorro'), this.spikes('espinho'), this.mote('moeda'), this.mote('centelha'), this.sphere(), this.blade(), this.gash(), this.corona(), this.rift(), ...this.ink.pieces(), ...this.ash.pieces()];
     this.stream.mesh.visible = this.flying.visible = true;
     const { time } = this.engine.weather, lamps = all.flatMap((o) => o.children.filter((c) => c instanceof PointLight));
     for (const l of lamps) l.visible = false;
@@ -526,8 +544,8 @@ export class Effects {
     this.run(time, (k) => { const r = radius * Math.min(1, (k * time) / 0.18) * (1 - Math.max(0, k - 0.86) / 0.14) * (1 + 0.03 * Math.sin(k * time * 9)); o.scale.set(Math.max(0.02, r), 1, Math.max(0.02, r)); o.children[1]!.visible = Math.sin(k * time * 23) > -0.55; }, () => { o.visible = false; });
   }
   /** Anel que corre pelo chão. */
-  ring(kind: 'lua' | 'gelo', x: number, z: number, radius: number, time = 0.45): void {
-    const o = this.wave(kind === 'lua' ? 'magia-lua' : 'rastro-gelo');
+  ring(kind: 'lua' | 'gelo' | 'brasa', x: number, z: number, radius: number, time = 0.45): void {
+    const o = this.wave(kind === 'lua' ? 'magia-lua' : kind === 'gelo' ? 'rastro-gelo' : 'brasa-viva');
     o.position.set(x, this.floor(x, z) + 0.05, z);
     this.run(time, (k) => { o.scale.setScalar(Math.max(0.05, radius * out(k, 2.5))); this.engine.look(o, { vanish: Math.max(0, k - 0.45) / 0.55 }); }, () => { o.visible = false; });
   }
@@ -736,6 +754,7 @@ export class Effects {
     for (const t of this.trails) t.clear();
     this.wheel.clear();
     this.ink.clear();
+    this.ash.clear();
     this.stream.mesh.visible = this.flying.visible = false;
     for (const o of this.crescents.values()) o.visible = false;
     this.crescents.clear();

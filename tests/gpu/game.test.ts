@@ -661,6 +661,47 @@ describe('crowford', () => {
     expect(errors).toEqual([]);
     await page.close();
   }, 110_000);
+  it('a Brita entrega o Ashband; as teclas de sempre fazem o estalo inteiro; X volta para a foice, e a página de skills acompanha', async () => {
+    const { page, errors } = await visit('index.html?capitulo=bosque', true, { level: 27, flasks: 99, bag: { carvao: 12 }, gifts: ['bosque', 'chuva', 'neve'], found: ['arvore', 'prova-simao', 'prova-lidia', 'prova-abel'], heard: ['cena:lua:comeco', 'cena:lua:chama', 'cena:lua:calor', 'cena:treino', 'licao:andar', 'bosque', 'vila', 'passo', 'cena:simao:fim', 'cena:lidia:fim', 'cena:abel:fim', 'cena:brita'], diary: { open: ['anel'], done: ['treino', 'sino', 'outono', 'chuva', 'calor', 'verdade', 'fornos'], tally: {}, follow: null } });
+    await page.evaluate(`Promise.all([import('/src/game/main.ts'), import('/src/world/bosque.ts'), import('/src/game/realms/crowford.ts')]).then(([{ game }, { bosqueLand }, { CROWFOLK }]) => {
+      const f = game.fight, up = f.update.bind(f); game.engine.render = () => {}; window.seen = [];
+      window.beside = (who) => { const [, u, v] = CROWFOLK.find(([id]) => id === who), at = bosqueLand.at(u + 0.9, v + 1.2); Object.assign(f.hero, { x: at.x, z: at.z, act: null }); };
+      window.wild = () => { const at = bosqueLand.at(204, 470); Object.assign(f.hero, { x: at.x, z: at.z, act: null, moon: 100 }); };
+      f.update = (dt, o) => { const back = up(dt, o); f.foes = []; f.hero.moon = 100; for (const e of f.events) if (['punhado', 'brasas', 'estala', 'explode', 'flecha', 'skill', 'cinza'].includes(e.type)) seen.push(e.type); return back; };
+    })`);
+    const now = () => page.evaluate(`import('/src/game/main.ts').then(({ game: { fight: f }, screens: { box, map } }) => ({ box: box.open, replies: document.querySelectorAll('.conversa .respostas button').length, near: f.near, weapon: f.weapon, act: f.hero.act?.ash ?? null, shot: f.hero.act?.shot ?? null, ring: map.host.journey.ring, coal: map.host.journey.bag.carvao, seen: [...seen] }))`) as Promise<{ box: boolean; replies: number; near: string | null; weapon: string; act: string | null; shot: number | null; ring: boolean; coal: number; seen: string[] }>;
+    const until = async (what: (o: Awaited<ReturnType<typeof now>>) => boolean, turn: () => Promise<void> = async () => {}) => { let o = await now(); for (let i = 0; i < 60 && !what(o); i++) { await turn(); await play(page, 0.3); o = await now(); } expect(what(o), JSON.stringify(o)).toBe(true); return o; };
+    // Sem o anel, a tecla de trocar não faz nada.
+    await page.keyboard.press('KeyX'); await play(page, 0.3);
+    expect((await now()).weapon).toBe('foice');
+    await page.evaluate("beside('brita')"); await play(page, 1.2);
+    expect((await now()).near).toBe('brita');
+    await page.keyboard.press('KeyT'); await until((o) => o.box);
+    await until((o) => !o.box, async () => { const { replies } = await now(); if (replies) await play(page, 0.7); for (let i = 1; i < replies; i++) { await page.keyboard.press('ArrowDown'); await play(page, 0.1); } await page.keyboard.press('Enter'); });
+    expect(await until((o) => o.weapon === 'anel')).toMatchObject({ ring: true, coal: 0 });
+    // Longe da cidade: punhado, brasas e estalo, nas teclas da foice.
+    await page.evaluate('wild(); seen.length = 0'); await page.mouse.move(200, 60); await play(page, 0.6);
+    await page.keyboard.down('ShiftLeft'); await page.mouse.down(); await play(page, 0.1); await page.mouse.up(); await page.keyboard.up('ShiftLeft');
+    await until((o) => o.seen.includes('punhado')); await play(page, 0.6);
+    await page.keyboard.press('KeyF'); await until((o) => o.seen.includes('brasas')); await play(page, 0.5);
+    await page.keyboard.down('ShiftLeft'); await page.keyboard.press('KeyF'); await play(page, 0.1); await page.keyboard.up('ShiftLeft');
+    const { seen } = await until((o) => o.seen.includes('explode'));
+    expect(seen.indexOf('estala')).toBeLessThan(seen.indexOf('explode'));
+    expect(seen).not.toContain('skill');
+    // Segurada, a flecha espera; solta, sai.
+    await play(page, 1); await page.keyboard.down('KeyQ'); await play(page, 0.8);
+    expect(await now()).toMatchObject({ act: 'flecha', shot: -1 });
+    await page.keyboard.up('KeyQ'); await until((o) => o.seen.includes('flecha')); await play(page, 1);
+    await page.keyboard.press('KeyK'); await play(page, 0.5);
+    expect(await page.locator('.tela.igreja:not(.sai)').textContent()).toContain('Punhado de Cinzas');
+    await page.keyboard.press('Escape'); await play(page, 0.5);
+    await page.keyboard.press('KeyX'); await play(page, 0.4);
+    expect((await now()).weapon).toBe('foice');
+    await page.keyboard.press('KeyK'); await play(page, 0.5);
+    expect(await page.locator('.tela.igreja:not(.sai)').textContent()).toContain('Caça às Bruxas');
+    expect(errors).toEqual([]);
+    await page.close();
+  }, 90_000);
 });
 
 describe('os modos de imagem', () => {

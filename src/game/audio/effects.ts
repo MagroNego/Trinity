@@ -7,6 +7,11 @@ const shimmer = (ctx: Audio, out: AudioNode, t: number, notes: readonly number[]
 /** A lâmina cortando o ar: quanto mais pesada, mais grave e mais longa. */
 const swish = (ctx: Audio, out: AudioNode, t: number, v: number, p: number, weight: number) => { gust(ctx, out, { t, f: 900 - 420 * weight, to: 3400 - 1900 * weight, q: 1.6, attack: 0.045 + 0.05 * weight, fall: 0.13 + 0.14 * weight, peak: (0.34 + 0.16 * weight) * v, pan: p }); gust(ctx, out, { t: t + 0.02, type: 'highpass', f: 5200, attack: 0.03, fall: 0.08, peak: 0.05 * v, pan: p }); };
 
+/** Brasa que estala: `n` pontinhos secos espalhados por `long` segundos, cada vez mais raros. */
+const crackle = (ctx: Audio, out: AudioNode, t: number, n: number, long: number, peak: number, p: number) => { for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, q = Math.abs(Math.sin(i * 12.9 + n)); gust(ctx, out, { t: t + long * k * k + 0.03 * q, f: 2400 + 3600 * q, q: 5, attack: 0.001, fall: 0.012 + 0.02 * q, peak: peak * (1 - 0.7 * k) * (0.5 + 0.5 * q), pan: Math.max(-0.8, Math.min(0.8, p + (q - 0.5) * 0.9)), at: q }); } };
+/** Areia: um chiado seco, sem nota. */
+const sand = (ctx: Audio, out: AudioNode, t: number, peak: number, attack: number, fall: number, p: number) => { gust(ctx, out, { t, type: 'highpass', f: 3400, to: 2200, attack, fall, peak: 0.5 * peak, pan: p }); gust(ctx, out, { t, f: 1500, to: 700, q: 0.7, attack, fall: fall * 0.7, peak: 0.45 * peak, pan: p }); };
+
 export const SOUNDS = {
   corte: (c, o, t, v, p) => swish(c, o, t, v, p, 0),
   corteForte: (c, o, t, v, p) => { swish(c, o, t, v, p, 1); tone(c, o, { t, f: 90, to: 58, attack: 0.05, fall: 0.25, peak: 0.16 * v }); },
@@ -86,6 +91,42 @@ export const SOUNDS = {
   porta(c, o, t, v) { ring(c, o, { t, f: 620, fall: 0.07, peak: 0.12 * v }); tone(c, o, { t: t + 0.09, f: 210, to: 290, type: 'sawtooth', low: 800, attack: 0.09, hold: 0.12, fall: 0.2, peak: 0.05 * v }); tone(c, o, { t: t + 0.46, f: 105, to: 52, fall: 0.22, peak: 0.42 * v }); gust(c, o, { t: t + 0.46, type: 'lowpass', f: 900, to: 140, fall: 0.18, peak: 0.3 * v }); },
   descansa(c, o, t, v) { shimmer(c, o, t, [53, 57, 60, 65, 69], 0.16, 0.06 * v, 0, 2.4); },
   acende(c, o, t, v, p) { gust(c, o, { t, f: 500, to: 2400, q: 0.8, attack: 0.04, fall: 0.5, peak: 0.4 * v, pan: p }); tone(c, o, { t, f: 90, to: 160, attack: 0.04, fall: 0.4, peak: 0.2 * v, pan: p }); },
+  // ---------------------------------------------------------------------------------------------- o Ashband
+  /**
+   * Os dedos que estalam. No jogo quem toca é a gravação (`assets/som/estalo.flac`); este fica no lugar dela se ela faltar, com o mesmo desenho: o dedo que escorrega, a
+   * batida na palma doze milésimos depois, quase toda a força entre 2 e 6 mil hertz, e nada de grave.
+   */
+  estalo(c, o, t, v, p) {
+    for (const [d, k] of [[0, 0.45], [0.012, 1]] as const) {
+      gust(c, o, { t: t + d, f: 4600, to: 4000, q: 1.5, attack: 0.0008, fall: 0.05 * k + 0.012, peak: 0.95 * k * v, pan: p, at: 0.31 + d });
+      gust(c, o, { t: t + d, f: 2700, to: 2400, q: 2.2, attack: 0.001, fall: 0.06 * k + 0.012, peak: 0.42 * k * v, pan: p, at: 0.77 + d });
+    }
+    gust(c, o, { t: t + 0.03, f: 3600, to: 2800, q: 0.9, attack: 0.006, fall: 0.14, peak: 0.07 * v, pan: p });
+  },
+  /** A cinza que explode: o chão que afunda, o estouro, e a brasa estalando enquanto a areia cai. */
+  explosao(c, o, t, v, p) {
+    tone(c, o, { t, f: 104, to: 23, fall: 1.35, peak: 1 * v, pan: p * 0.4 }); tone(c, o, { t, f: 230, to: 44, fall: 0.3, peak: 0.6 * v, pan: p });
+    gust(c, o, { t, type: 'lowpass', f: 5200, to: 90, fall: 0.95, peak: 0.95 * v, pan: p }); gust(c, o, { t, f: 820, to: 160, q: 0.6, fall: 0.5, peak: 0.5 * v, pan: p });
+    crackle(c, o, t + 0.12, 26, 1.3, 0.3 * v, p); sand(c, o, t + 0.1, 0.34 * v, 0.12, 1.1, p);
+  },
+  explosaoMenor(c, o, t, v, p) { tone(c, o, { t, f: 118, to: 34, fall: 0.6, peak: 0.8 * v, pan: p * 0.5 }); gust(c, o, { t, type: 'lowpass', f: 4000, to: 140, fall: 0.5, peak: 0.75 * v, pan: p }); crackle(c, o, t + 0.07, 12, 0.6, 0.24 * v, p); sand(c, o, t + 0.05, 0.22 * v, 0.06, 0.5, p); },
+  /** O punhado sai da mão, e chega ao chão. */
+  punhado(c, o, t, v, p) { sand(c, o, t + 0.09, 0.62 * v, 0.05, 0.2, p); gust(c, o, { t: t + 0.08, f: 700, to: 2400, q: 1, attack: 0.05, fall: 0.12, peak: 0.24 * v, pan: p }); },
+  cinzaCai(c, o, t, v, p) { sand(c, o, t, 0.7 * v, 0.008, 0.55, p); tone(c, o, { t, f: 120, to: 44, fall: 0.24, peak: 0.42 * v, pan: p }); crackle(c, o, t + 0.1, 9, 0.7, 0.16 * v, p); },
+  /** As brasas sobem: um sopro que acende, e três notas graves e quentes, meio fora do tom. */
+  brasas(c, o, t, v, p) { gust(c, o, { t, f: 380, to: 2600, q: 0.9, attack: 0.16, fall: 0.34, peak: 0.4 * v, pan: p }); [45, 52, 57.2].forEach((n, i) => tone(c, o, { t: t + i * 0.05, f: hz(n), to: hz(n + 0.6), type: 'triangle', attack: 0.09, hold: 0.1, fall: 0.6, peak: 0.12 * v, pan: (i - 1) * 0.4 })); crackle(c, o, t + 0.1, 18, 0.9, 0.24 * v, p); },
+  tiroCinza(c, o, t, v, p) { gust(c, o, { t, f: 2700, to: 700, q: 1.1, attack: 0.001, fall: 0.075, peak: 0.42 * v, pan: p }); tone(c, o, { t, f: 210, to: 78, fall: 0.07, peak: 0.34 * v, pan: p }); },
+  tiroForte(c, o, t, v, p) { SOUNDS.tiroCinza(c, o, t, v, p); tone(c, o, { t, f: 132, to: 38, fall: 0.4, peak: 0.7 * v, pan: p }); gust(c, o, { t, type: 'lowpass', f: 3600, to: 200, fall: 0.3, peak: 0.6 * v, pan: p }); crackle(c, o, t + 0.05, 8, 0.4, 0.2 * v, p); },
+  /** A roda: areia que passa de um ouvido ao outro, cada volta um pouco mais depressa. */
+  rodaCinza(c, o, t, v, p) { let at = 0; for (let i = 0; i < 9; i++) { const long = 0.33 - 0.015 * i; gust(c, o, { t: t + at, f: 460 + 60 * i, to: 1500 + 140 * i, q: 1.1, attack: long * 0.45, fall: long * 0.6, peak: 0.24 * v, pan: i % 2 ? 0.6 : -0.6 }); at += long * 0.86; } tone(c, o, { t, f: 48, to: 74, attack: 0.3, hold: 1.5, fall: 0.4, peak: 0.3 * v, pan: p * 0.3 }); crackle(c, o, t + 0.1, 14, 2.1, 0.14 * v, p); },
+  /** A corda de cinza que se solta. */
+  flechaCinza(c, o, t, v, p) { tone(c, o, { t, f: 236, to: 92, type: 'sawtooth', low: 1300, attack: 0.002, fall: 0.16, peak: 0.26 * v, pan: p }); gust(c, o, { t, f: 900, to: 4600, q: 1.3, attack: 0.008, fall: 0.2, peak: 0.42 * v, pan: p }); },
+  /** A bolinha que se junta na palma: a areia que roda e se aperta, e duas notas quentes quando ela acende. */
+  esferaCinza(c, o, t, v, p) { sand(c, o, t, 0.4 * v, 0.24, 0.06, p); gust(c, o, { t, f: 520, to: 2100, q: 2, attack: 0.24, fall: 0.08, peak: 0.26 * v, pan: p }); [57, 64.2].forEach((n, i) => tone(c, o, { t: t + 0.26 + i * 0.06, f: hz(n), to: hz(n + 0.4), type: 'triangle', attack: 0.012, hold: 0.05, fall: 0.5, peak: 0.16 * v, pan: p })); crackle(c, o, t + 0.27, 9, 0.6, 0.2 * v, p); },
+  /** O giro do corpo antes do estalo e do salto: a areia sobe com ele. */
+  giroCinza(c, o, t, v, p) { gust(c, o, { t, f: 480, to: 2300, q: 1.4, attack: 0.2, fall: 0.1, peak: 0.34 * v, pan: p }); sand(c, o, t, 0.36 * v, 0.24, 0.08, p); },
+  esquivaCinza(c, o, t, v, p) { sand(c, o, t, 0.6 * v, 0.02, 0.32, p); gust(c, o, { t, f: 340, to: 1700, q: 0.9, attack: 0.03, fall: 0.22, peak: 0.36 * v, pan: p }); },
+  maoCinza(c, o, t, v, p) { gust(c, o, { t: t + 0.05, f: 760, to: 2100, q: 1.2, attack: 0.05, fall: 0.11, peak: 0.3 * v, pan: p }); sand(c, o, t + 0.08, 0.34 * v, 0.02, 0.14, p); },
   // Na interface, tudo curto e baixo.
   passaItem(c, o, t, v) { ring(c, o, { t, f: hz(86), fall: 0.08, peak: 0.035 * v, parts: [1, 2.5] }); },
   confirma(c, o, t, v) { shimmer(c, o, t, [74, 81], 0.05, 0.06 * v, 0, 0.4); },

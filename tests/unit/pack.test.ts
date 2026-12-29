@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { spot } from '../../src/game/audio/decks';
 import { SOUNDS, STEPS_ON } from '../../src/game/audio/effects';
 import { BOSS_BODIES, bossBody, cryOf, FIGHT_SONGS, FOE_BODIES, type Layer, MIXES, songOf } from '../../src/game/audio/layers';
-import { open } from '../../src/game/audio/pack';
+import { LOOSE, open } from '../../src/game/audio/pack';
 import { AMBIENCES, TAPES } from '../../src/game/audio/sound';
 import { FLOORS } from '../../src/game/tower';
 import { FOE_KINDS } from '../../src/game/foes';
@@ -31,8 +31,12 @@ describe('o arquivo de som', () => {
 });
 
 describe('quem usa as gravações', () => {
-  const there = (l: Layer | undefined, who: string) => { if (l) { expect(index.sons[l[0]], `${who}: ${l[0]}`).toBeDefined(); expect(l[1]).toBeGreaterThan(0); expect(l[2] ?? 1).toBeGreaterThan(0.5); expect(l[2] ?? 1).toBeLessThan(1.6); } };
+  const there = (l: Layer | undefined, who: string) => { if (l) { if (!(l[0] in LOOSE)) expect(index.sons[l[0]], `${who}: ${l[0]}`).toBeDefined(); expect(l[1]).toBeGreaterThan(0); expect(l[2] ?? 1).toBeGreaterThan(0.5); expect(l[2] ?? 1).toBeLessThan(1.6); } };
   it('toda camada de todo som existe no arquivo', () => { for (const [name, mix] of Object.entries(MIXES)) { expect(SOUNDS, name).toHaveProperty(name); for (const l of mix.layers) there(l, name); } });
+  it('as gravações soltas são FLAC de verdade, não repetem nome do pacote, e têm a origem nos créditos', () => {
+    const told = readFileSync('assets/CREDITOS.md', 'utf8');
+    for (const name of Object.keys(LOOSE)) { expect(index.sons, name).not.toHaveProperty(name); expect(readFileSync(`assets/som/${name}.flac`).subarray(0, 4).toString(), name).toBe('fLaC'); expect(told).toContain(`som/${name}.flac`); }
+  });
   it('todo inimigo e todo chefe soa como aquilo de que é feito', () => {
     expect(Object.keys(FOE_BODIES).sort()).toEqual(Object.keys(FOES).sort());
     for (const { guard } of FLOORS) expect(BOSS_BODIES, guard.id).toHaveProperty(guard.id);
