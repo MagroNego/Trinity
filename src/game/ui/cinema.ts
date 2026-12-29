@@ -41,6 +41,8 @@ export class Cinema {
   get wide(): boolean { return this.bars; }
   /** Há um cartão com nome de lugar ou de chefe na tela? */
   get titled(): boolean { return this.card !== null; }
+  /** O placar está na tela? */
+  get scoring(): boolean { return !!this.card?.grade; }
   /** O nome do chefe está entrando? O painel espera: o cartão ocupa o lugar dele. */
   get named(): boolean { return !!this.card?.boss && performance.now() - this.card.from < 2950; }
 

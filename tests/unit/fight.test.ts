@@ -567,6 +567,23 @@ describe('valquíria', () => {
     expect(count(run(f, 0.1), 'vitoria')).toBe(1);
     expect(f.stage).toBe('vitoria');
   });
+  it('vencida, o portão se abre e ele anda dali até a escadaria: nada recomeça sozinho', () => {
+    const { f, b } = boss('anda', 9);
+    f.onward();
+    expect(f.stage, 'com ela de pé, não se vai a lugar nenhum').not.toBe('caminho');
+    b.life = 0;
+    run(f, 2.4);
+    f.onward();
+    expect([f.stage, f.boss, f.closed, f.drops.length]).toEqual(['caminho', null, false, 0]);
+    run(f, 3);
+    expect(f.stage).toBe('caminho');
+    // Ali há por onde sair; num andar sem porta nenhuma, é ele quem escolhe ir embora.
+    expect(f.leaving).toBe(false);
+    const door = f.place.doors!.find((d) => d.to === 'passo')!;
+    Object.assign(f.hero, { x: door.x, z: door.z });
+    run(f, 0.1);
+    expect(f.door?.to).toBe('passo');
+  });
 });
 
 describe('percurso', () => {

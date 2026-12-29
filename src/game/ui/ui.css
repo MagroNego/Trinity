@@ -67,7 +67,7 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 .nega { animation: nega .3s; } @keyframes nega { 20%, 60% { translate: .8rem 0; } 40%, 80% { translate: 2rem 0; } }
 
 /* O placar de uma luta vencida: a nota à esquerda, desenhada em células, e o que aconteceu ao lado dela. */
-.proeza { position: absolute; left: 50%; top: 9rem; translate: -50% 0; display: flex; align-items: center; gap: 1.6rem; color: #fff; animation: proeza 6.8s both; } .proeza .grau { width: 11rem; height: 12.6rem; }
+.proeza { position: absolute; left: 50%; top: 11.6rem; translate: -50% 0; display: flex; align-items: center; gap: 1.6rem; color: #fff; animation: proeza 6.8s both; } .proeza .grau { width: 11rem; height: 12.6rem; }
 .proeza b { display: block; font-weight: 400; font-size: 3.4rem; line-height: 1.1; white-space: nowrap; } .proeza dl { display: grid; grid-template-columns: repeat(3, auto); gap: .5rem 2.4rem; margin: .9rem 0 0; } .proeza dl div { display: flex; justify-content: space-between; gap: .9rem; }
 .proeza dt { color: #aeb8d8; } .proeza dd { margin: 0; font-weight: 700; } @keyframes proeza { 0% { opacity: 0; } 7%, 91% { opacity: 1; } 100% { opacity: 0; } }
 

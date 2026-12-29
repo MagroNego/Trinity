@@ -53,6 +53,7 @@ describe('troca de teclas', () => {
   it('os nomes cabem numa tecla', () => { expect(['KeyW', 'Space', 'Digit3', 'ArrowLeft', 'Mouse2'].map(keyName)).toEqual(['W', 'Espaço', '3', '←', 'Botão dir.']); });
 });
 
+it('a nota olha que parte da vida se perdeu, e não o número', () => { expect([rank({ hurt: 125, falls: 0 }), rank({ hurt: 125, falls: 0 }, 400), rank({ hurt: 125, falls: 0 }, 240)]).toEqual(['B', 'A', 'A']); });
 it('a nota cai com o dano e com as quedas', () => { expect([rank({ hurt: 0, falls: 0 }), rank({ hurt: 80, falls: 0 }), rank({ hurt: 60, falls: 1 }), rank({ hurt: 0, falls: 3 })]).toEqual(['S', 'A', 'B', 'C']); });
 
 describe('painel da luta', () => {

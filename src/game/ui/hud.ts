@@ -480,7 +480,10 @@ export class Hud {
     if (((f.stage === 'passagem' && !f.place.land) || f.stage === 'vencido') && f.drops.length && f.since > 1.5) return `ainda há espólios no chão\n${key('coletar')} colher com a lanterna`;
     return '';
   }
+  /** O placar de uma vitória está na tela? O letreiro ocupa o mesmo lugar, e espera por ele. */
+  scoring: () => boolean = () => false;
   private headline(f: Fight): string {
-    return f.stage === 'onda' && f.since < 2 && f.place.waves[f.wave]!.some((k) => duelOf(k)) ? '' : f.stage === 'onda' && f.since < 2 ? `Onda ${f.wave + 1} de ${f.place.waves.length}` : f.stage === 'vencido' && f.since > 1.2 ? (f.place.field ? 'A arena se cala' : 'Andar vencido') : f.stage === 'passagem' && f.passage === 'nova' && f.since > 1 && (!f.place.land || f.since < 7) ? (f.place.climb ? 'A escada abriu' : 'A passagem abriu') : '';
+    if (this.scoring()) return '';
+    return f.stage === 'onda' && f.since < 2 && f.place.waves[f.wave]!.some((k) => duelOf(k)) ? '' : f.stage === 'onda' && f.since < 2 ? `Onda ${f.wave + 1} de ${f.place.waves.length}` : f.stage === 'vencido' && f.since > 1.2 && f.place.field ? 'A arena se cala' : f.stage === 'passagem' && f.passage === 'nova' && f.since > 1 && (!f.place.land || f.since < 7) ? (f.place.climb ? 'A escada abriu' : 'A passagem abriu') : '';
   }
 }

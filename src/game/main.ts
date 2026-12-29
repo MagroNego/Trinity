@@ -510,6 +510,7 @@ async function start(): Promise<Game> {
   // O toco só está na Derrubada enquanto o Anselmo espera por ele.
   bosqueLand.quests = (id) => { const p = pageOf(id); return !!p && journey.diary.open.includes(id) && !ready(journey, p); };
   game.worlds.freed = (id) => (id.startsWith('pagina:') ? journey.diary.done.includes(id.slice(7)) : journey.gifts.includes(id));
+  hud.scoring = () => !!feat || cinema.scoring;
   hud.news = (who) => eager(journey, who, SCENES);
   hud.emptied = game.worlds.opened = (id) => journey.chests.includes(id);
   input.onPause = pause;

@@ -257,9 +257,9 @@ foram medidas nele (`HARD` e `FLOOR_LEVELS`, em `src/game/guardians.ts`). O comb
 | VIII | 23 | 4 | 86 s |
 | IX | 26 | 6 | 83 s |
 | X | 30 | 4 | 97 s |
-| Arena da Lua, a Valquíria | 20 | 5 | 78 s |
+| Arena da Lua, a Valquíria | 20 | 5 (de 10) | 64 s |
 
-É o mesmo jogador simulado dos chefes da terra: perde metade das esquivas e bebe uma poção a cada 12 s, abaixo de meia vida.
+É o mesmo jogador simulado dos chefes da terra: perde metade das esquivas e bebe uma poção a cada 12 s, abaixo de meia vida. A Valquíria foi medida de novo com os golpes que ganhou, em dez lutas e sem poção.
 
 ### As ondas
 

@@ -58,7 +58,7 @@ export interface Guardian {
 
 export const VALKYRIE_GUARD: Guardian = {
   id: 'valquiria', name: 'Valquíria do Inverno', line: 'ela já carregou a lanterna. não quer que mais ninguém carregue.', size: 1, life: 15500, harm: 1.1, speed: 1.1, turn: 1.1, rest: 0.8, poise: 1700, pace: [1.14, 1.32],
-  near: [0.62, 0.26], far: 0.45, back: 0.4, hop: 4.2, lanes: 1, element: 'gelo', calls: ['chuva'], from: 2, every: 11, spoils: { coins: 120, sparks: 260, loot: 'pluma', count: 1 },
+  near: [0.62, 0.26], far: 0.45, back: 0.4, hop: 4.2, lanes: 3, element: 'gelo', calls: ['leque', 'chuva', 'anel'], from: 1, every: 8, spoils: { coins: 120, sparks: 260, loot: 'pluma', count: 1 },
 };
 
 const base = { harm: 1, turn: 1, rest: 1, back: 0.4, hop: 4.2, lanes: 1, from: 1 } as const;
@@ -92,7 +92,7 @@ export const FLOOR_LEVELS = [6, 8, 10, 12, 14, 17, 20, 23, 26, 30] as const, MOO
  */
 const HARD: Readonly<Record<string, readonly [life: number, harm: number]>> = {
   porteiro: [13000, 1.5], tecela: [18000, 2.2], forneiro: [23000, 2.7], cisterna: [30000, 3.3], escriba: [37000, 3.9],
-  jardineira: [44000, 3.3], sineiro: [56000, 5], astronoma: [66000, 5.6], rainha: [78000, 6.2], arquiteto: [100000, 7], valquiria: [52000, 4.6],
+  jardineira: [44000, 3.3], sineiro: [56000, 5], astronoma: [66000, 5.6], rainha: [78000, 6.2], arquiteto: [100000, 7], valquiria: [56000, 3.3],
 };
 const made = new Map<string, Guardian>();
 /** O mesmo chefe, com os números de quem luta com as nove skills. */

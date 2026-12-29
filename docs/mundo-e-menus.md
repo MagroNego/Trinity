@@ -14,7 +14,7 @@ Tudo que é jogo mora em `src/game` e em `src/models`. A engine continua só gr�
 | Combate | Mira no mouse, golpe normal e carregado, combos, arremesso da foice, eclipse, lâmina acesa, **aparar e contra-atacar** |
 | Lanterna | Flutua ao lado do personagem, em vez de sair do corpo dele. É dela que a luz das magias parte para a foice |
 | Personagem | Cabeça refeita, dois ou três caracteres fixos por peça: a silhueta não troca de letra de um passo para o outro |
-| Menus e painel | Título, capítulos, opções gráficas, controles, pausa e painel desenhados com caracteres, na cor do lugar |
+| Menus e painel | Título, opções gráficas, controles, pausa e painel desenhados com caracteres, na cor do lugar |
 | Refúgio | Praça com cinco moradores, três lojas, igreja e a entrada da torre |
 | Torre de Babel | Dez andares, cada um com arquitetura, paleta, hordas e guardião próprios |
 | Reflexo | Piso polido devolve quem está em cima **com os próprios caracteres, virados**, e não com uma mancha de cor |
@@ -22,7 +22,7 @@ Tudo que é jogo mora em `src/game` e em `src/models`. A engine continua só gr�
 
 ## Refúgio
 
-Chega-se a ele pelo título, pela pausa, ao cair, ao fim de uma luta e pela passagem que se abre quando um capítulo é vencido (dele
+Chega-se a ele pelo título, pela pausa, ao cair, ao fim de uma luta e pela passagem que se abre quando um andar é vencido (dele
 se segue para o próximo). Na torre, sobe-se pela escada de fora até o andar seguinte. Ninguém luta ali: perto de alguém, `T` ou o golpe normal abre a conversa.
 
 | Quem | O que faz |

@@ -210,17 +210,11 @@ describe('menus', () => {
   const press = async (...keys: string[]) => { for (const k of keys) { await page.keyboard.press(k); await play(page, 0.4); } };
   beforeAll(async () => { ({ page, errors } = await visit('index.html', true)); await place(); await play(page, 0.1); }, 60_000);
 
-  it('do título aos capítulos: a carta parada monta o lugar dela atrás', async () => {
+  it('o título não oferece lugares: o mundo é um só, e se anda até eles', async () => {
     expect(await screen()).toBe('titulo');
-    await press('ArrowDown', 'Enter'); // novo jogo, capítulos
-    expect(await screen()).toBe('capitulos');
+    expect(await page.locator('.tela.titulo .item').allTextContents()).toEqual(['Novo jogo', 'Opções', 'Controles']);
     expect((await place()).id).toBe('bosque');
-    await press('ArrowRight', 'ArrowRight');
-    // O Passo é na mesma terra: muda onde a câmera está, e não o lugar.
-    expect([(await place()).id, await page.evaluate("Promise.all([import('/src/game/main.ts'), import('/src/world/bosque.ts')]).then(([{ game }, { regionAt }]) => regionAt(game.engine.camera.target.x, game.engine.camera.target.z))")]).toEqual(['bosque', 'passo']);
-    await press('Escape');
-    expect(await screen()).toBe('titulo');
-  }, 60_000);
+  });
   it('as opções valem na hora e ficam guardadas', async () => {
     const before = await place();
     await press('ArrowDown', 'Enter');
