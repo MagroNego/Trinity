@@ -142,10 +142,10 @@ Toda cidade grande do jogo responde a estas perguntas antes de ganhar a primeira
 - Fica no fim da neve, a sul e a nascente do Passo. É a terceira dinastia viva: os **Crowford**, que prendem luz de estrela no que desenham. Hoje quem faz isso é **Augusta**, a reitora.
 - **A estrela dá a força, a carta diz o que fazer com ela.** "Estrela sem carta é incêndio. Carta sem estrela é papel." Cada carta serve uma vez. Ninguém ali adivinha o futuro.
 - **A lanterna deles** era um pedaço do farol, como a do ceifador. Apagou na noite da explosão, há trinta anos, e um terço da cidade virou obscuro. O gancho continua no meio da esfera da praça. O **Lázaro** foi aluno de lá.
-- **Os homúnculos** são quem o Instituto tentou trazer de volta. A luz era mais forte do que a pessoa aguentava: rasgou por dentro e levantou de novo, com uma estrela em cada osso e uma carta no lugar do rosto. São mais fortes que os obscuros, e a falha deles é a mesma.
+- **Os homúnculos** são quem o Instituto tentou trazer de volta. A luz era mais forte do que a pessoa aguentava: rasgou por dentro e levantou de novo, com uma estrela em cada osso e uma carta no lugar do rosto. São mais fortes que os obscuros. A falha deles é metade escuro e metade rito: o corpo pisca em sombra, com uma auréola das doze casas atrás, e se parte em dois duplos, um vermelho e um de ouro.
 - **Os golens** são bonecos de neve que as crianças fizeram para guardar a porta de casa. A casa caiu, e ninguém avisou.
 - **Os anões** da montanha fecharam o portão porque o que sai da Casa Treze desce pelos túneis deles.
-- **As manoplas do zodíaco** ainda não existem no jogo: os golpes estão por decidir.
+- **O Ashband** ainda não existe no jogo. É um anel que deixa dominar cinzas para atacar, a próxima arma prevista.
 
 O enredo está em `docs/historia.md`.
 

@@ -33,6 +33,8 @@ export interface Tear {
   beat: number;
   warm: Color;
   cold: Color;
+  /** As letras do erro, se forem outras: doze, e a nona é a que se arrasta na beira das faixas. */
+  marks?: string;
 }
 
 /** As letras do erro. */
@@ -163,6 +165,7 @@ export class TearPass {
   });
   readonly target = new WebGLRenderTarget(1, 1, { count: 2, type: UnsignedByteType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false });
   private names: readonly (readonly string[])[] = [];
+  private marks = NOISE;
 
   constructor() { this.target.textures[1]!.type = FloatType; }
 
@@ -175,6 +178,8 @@ export class TearPass {
       for (const [list, words] of [[tear.first, u.uFirst.value], [tear.rest, u.uRest.value]] as const) { words.fill(0); for (const name of list) { const id = idOf(name); words[id >> 5]! |= 1 << (id & 31); } }
     }
     right.copy(grid.right);
+    const marks = tear.marks ?? NOISE;
+    if (marks !== this.marks) { this.marks = marks; for (let i = 0; i < NOISE.length; i++) u.uNoise.value[i] = glyphIndex(marks[i % marks.length]!); }
     foot.setFromMatrixPosition(tear.at.matrixWorld);
     u.tGlyph.value = grid.glyphs;
     u.tInk.value = grid.ink;

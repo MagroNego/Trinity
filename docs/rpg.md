@@ -143,7 +143,9 @@ os números de cada bicho em `src/game/foes.ts`.
 - **O golem de neve** segura uma porta. Pela frente ela deixa passar um quarto do golpe (`door`, em `src/game/foes.ts`), e cai quando a guarda dele quebra; pelas costas o golpe entra inteiro. Os **bonecos** pequenos vêm em grupo.
 - **Os anões** andam em dupla: o do **fole** fica atrás e sopra fogo; o do **malho** chega por baixo da fumaça. Os dois queimam.
 - **Os homúnculos** abrem uma constelação no chão. As estrelas aparecem primeiro, a faixa vermelha mostra por onde os fios vão passar, e de 1,25 a 1,45 s depois eles fecham: só se fere quem está em cima de um fio
-  (`SIGN`, em `src/game/rules.ts`). Nunca há mais de duas abertas. Os **gêmeos** batem em dobro, o **escorpião** tem o ferrão que vem por cima, e o **sagitário** atira de longe.
+  (`SIGN`, em `src/game/rules.ts`). Nunca há mais de duas abertas. Os corpos estão em `src/models/homunculos.ts`.
+  A falha é do corpo inteiro (`rite`, ali), e quem rasga as letras é `Unravel`, em `src/game/tear.ts`: um corpo por vez, o que mais falha naquele quadro. Uma versão com carne, osso
+  e sangue foi demais para Crowford e está guardada inteira em `src/models/guardados/homunculos-carne.ts`, para outra área. Nada do jogo a usa, e `tests/unit/homunculos.test.ts` confere as duas. Os **gêmeos** batem em dobro, o **escorpião** tem o ferrão que vem por cima, e o **sagitário** atira de longe.
 - **O porta-estandarte** está fora do mapa desde que o cerco mudou, e fica no código para quem vier depois. Segue a regra do druida (`SONG` e `isSinger`, em `src/game/foes.ts`): fica atrás, e a cada 8,5 s ergue a bandeira. Quem está no grupo dele bate 18% mais forte, anda mais depressa e
   recupera 10% da vida. Derrubá-lo primeiro é a luta.
 - **Os atlantes** moram na Cisterna Afogada. O **atlante** tem um tridente que alcança longe, e cada acerto dele prende o passo por 1,3 s e soma 1,2 s a toda skill que já estava voltando, sem passar da

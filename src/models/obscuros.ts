@@ -73,7 +73,7 @@ export const spike = (long: number, wide: number) => bare(new ConeGeometry(wide,
 export const turned = (g: BufferGeometry, x: number, y: number, z: number, at = v(0, 0, 0)) => g.rotateX(x).rotateY(y).rotateZ(z).translate(at.x, at.y, at.z);
 
 /** Uma parte do corpo: a peça preta, a cópia vermelha que aparece quando ela falha, e onde ela deveria estar agora. */
-export interface Piece { readonly root: Group; readonly ghost: Mesh; readonly at: Vector3; readonly turn: Euler; readonly size: Vector3; slip: number; readonly seed: number }
+export interface Piece { readonly root: Group; readonly ghost: Mesh; readonly at: Vector3; readonly turn: Euler; readonly size: Vector3; slip: number; readonly seed: number; /** Agora esta parte é só sombra. Só vale para quem tem `rite`. */ mask: boolean }
 /** Quantas poses por segundo: o corpo não vai de uma à outra, troca. Num golpe são mais, para ele se ler a tempo. */
 const CALM = 9, QUICK = 26;
 
@@ -81,14 +81,18 @@ const CALM = 9, QUICK = 26;
  * O que todos têm em comum: as peças, as trocas de pose e a falha. `pose` diz onde cada peça deveria estar; daqui sai o tranco, a fatia fora do lugar e o vermelho.
  * `scramble` é quanto o corpo está fora do lugar, de 0 a 1: sobe quando ele apanha, quando vai bater, quando some e quando morre.
  */
-export function broken(pieces: readonly (readonly [solid: readonly Mesh[], ghost: BufferGeometry])[], pose: (f: Prey, clock: number, put: readonly Piece[], root: Group, hero: { x: number; z: number }) => number): Beast {
+export function broken(pieces: readonly (readonly [solid: readonly Mesh[], ghost: BufferGeometry])[], pose: (f: Prey, clock: number, put: readonly Piece[], root: Group, hero: { x: number; z: number }) => number, rite?: { readonly veil: string; readonly shade: string }): Beast {
+  // Com `rite` a falha é do corpo inteiro: nada se solta dele. Há mais duas cópias: um segundo rasgo, de outra cor, para o lado oposto do vermelho, e o corpo feito de sombra.
+  const frame = new Group(), veils: Mesh[] = [], shades: Mesh[] = [];
   const root = new Group(), all: Piece[] = pieces.map(([solid, copy], i) => {
+    if (rite) { const a = skin([torn(copy, i * 3.1 + 40)], rite.veil), b = skin([copy.clone()], rite.shade); a.visible = b.visible = false; veils.push(a); shades.push(b); frame.add(a, b); }
     const own = new Group(), ghost = skin([torn(copy, i * 2.3 + 1)], 'obscuro-falha');
     own.add(...solid);
     ghost.visible = false;
-    root.add(own, ghost);
-    return { root: own, ghost, at: v(0, 0, 0), turn: new Euler(), size: v(1, 1, 1), slip: 0, seed: i * 3.7 + 1 };
+    (rite ? frame : root).add(own, ghost);
+    return { root: own, ghost, at: v(0, 0, 0), turn: new Euler(), size: v(1, 1, 1), slip: 0, seed: i * 3.7 + 1, mask: false };
   });
+  if (rite) root.add(frame);
   let clock = 0, tick = -1, wait = 0, was = '';
   const set = (f: Prey, dt: number, hero: { x: number; z: number }, now = false) => {
     clock += dt;
@@ -97,25 +101,36 @@ export function broken(pieces: readonly (readonly [solid: readonly Mesh[], ghost
     if (beat === tick && f.state === was && !now) return;
     tick = beat;
     was = f.state;
-    for (const p of all) { p.at.set(0, 0, 0); p.turn.set(0, 0, 0); p.size.set(1, 1, 1); }
-    const scramble = pose(f, clock, all, root, hero), roll = wild(beat * 0.73 + f.side * 5);
+    for (const p of all) { p.at.set(0, 0, 0); p.turn.set(0, 0, 0); p.size.set(1, 1, 1); p.mask = false; }
+    if (rite) { frame.position.set(0, 0, 0); frame.scale.set(1, 1, 1); frame.userData.tear = 0; }
+    const scramble = pose(f, clock, all, rite ? frame : root, hero), roll = wild(beat * 0.73 + f.side * 5);
+    if (rite) beast.glitch = (frame.userData.tear as number | undefined) ?? 0;
     // Parado, a falha vem de repente e passa logo; quanto mais fora do lugar ele está, mais ela vem.
     wait -= 1;
     if (wait <= 0 && roll < 0.1 + 0.8 * scramble) wait = 1 + Math.floor(3 * wild(beat + 3));
     const live = wait > 0;
     for (const p of all) {
-      const q = wild(beat * 1.9 + p.seed), hit = live && q < 0.3 + 0.5 * scramble, far = (0.1 + 0.42 * scramble) * (q < 0.2 ? 1.7 : 1);
-      p.slip = hit ? (wild(beat * 2.3 + p.seed * 2) < 0.5 ? -far : far) : 0;
+      const seed = rite ? 1 : p.seed, q = wild(beat * 1.9 + seed), hit = live && q < 0.3 + 0.5 * scramble, far = (0.1 + 0.42 * scramble) * (q < 0.2 ? 1.7 : 1) * (rite ? 0.62 : 1);
+      p.slip = hit ? (wild(beat * 2.3 + seed * 2) < 0.5 ? -far : far) : 0;
       p.root.position.copy(p.at);
-      p.root.position.x += p.slip;
+      p.root.position.x += rite ? p.slip * 0.25 : p.slip;
       p.root.rotation.copy(p.turn);
       p.root.scale.copy(p.size);
       // A cópia fica do outro lado, onde ele não está.
       p.ghost.visible = hit && p.size.y > 0.05;
       if (p.ghost.visible) { p.ghost.position.copy(p.at); p.ghost.position.x -= p.slip * 0.8; p.ghost.rotation.copy(p.turn); p.ghost.scale.copy(p.size).multiplyScalar(0.98); }
+      if (!rite) continue;
+      const i = all.indexOf(p), veil = veils[i]!, shade = shades[i]!;
+      // A sombra no chão e a auréola não têm duplo. O que está apagado some de verdade: minúsculo, ainda custaria um desenho por material.
+      const there = p.size.x > 0.004; if (!there || i === 0 || i === all.length - 1) p.ghost.visible = false;
+      p.root.visible = there && !p.mask; shade.visible = there && p.mask; veil.visible = p.ghost.visible;
+      if (p.mask) { shade.position.copy(p.root.position); shade.rotation.copy(p.turn); shade.scale.copy(p.size).multiplyScalar(1.12); }
+      if (veil.visible) { veil.position.copy(p.at); veil.position.x += p.slip * 1.15; veil.position.y += 0.05; veil.rotation.copy(p.turn); veil.scale.copy(p.size); }
     }
   };
-  return { root, update: (f, dt, hero) => set(f, dt, hero), reset(f) { clock = wild(f.side * 3 + f.x) * 10; tick = -1; wait = 0; set(f, 0, { x: f.x, z: f.z + 1 }, true); } };
+  const beast: Beast = { root, update: (f, dt, hero) => set(f, dt, hero), reset(f) { clock = wild(f.side * 3 + f.x) * 10; tick = -1; wait = 0; set(f, 0, { x: f.x, z: f.z + 1 }, true); } };
+  if (rite) beast.glitch = 0;
+  return beast;
 }
 const dark = (...g: BufferGeometry[]) => skin(g, 'obscuro'), deep = (...g: BufferGeometry[]) => skin(g, 'obscuro-fundo'), red = (...g: BufferGeometry[]) => skin(g, 'obscuro-falha');
 /** Quanto do corpo está inteiro: nasce do chão, e ao morrer cada peça vai para um lado. */

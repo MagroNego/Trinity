@@ -27,7 +27,8 @@ export class Falter {
   private count = 0;
   private flash = 0;
 
-  constructor(at: Object3D, tall: number) { this.tear = { at, tall, first: DARK, rest: BODY, amount: 0, spread: 0, smear: 0, reach: 0.3, beat: 0, warm: new Color('#ff2438'), cold: new Color('#46b4ff') }; }
+  /** `look` troca as cores e as letras da falha. */
+  constructor(at: Object3D, tall: number, look: Partial<Tear> = {}) { this.tear = { at, tall, first: DARK, rest: BODY, amount: 0, spread: 0, smear: 0, reach: 0.3, beat: 0, warm: new Color('#ff2438'), cold: new Color('#46b4ff'), ...look }; }
 
   /** Um tranco: ele apanhou, sumiu, ou passou da metade da vida. */
   jolt(k: number): void { this.jolted = Math.max(this.jolted, k); }
@@ -63,6 +64,39 @@ export class Falter {
 
   /** Quanto o nome dele embaralha, e com que sorteio. */
   get noise(): { k: number; beat: number } { const { amount, beat } = this.tear; return { k: amount < 0.3 ? 0 : amount, beat }; }
+}
+
+/** A cor e a letra da falha de quem saiu do Instituto: o vermelho dos obscuros de um lado, o ouro do rito do outro, e no lugar do erro os números das cartas e estrelas. */
+export const RITE: Partial<Tear> = { warm: new Color('#ff2440'), cold: new Color('#ffc247'), marks: 'XIV*+oVI=X*x' };
+/** O que rasga sempre, e o que só rasga na falha forte. O ouro e as estrelas não estão aqui: a auréola fica limpa atrás dele. */
+const FLESH = ['homunculo-noite', 'homunculo-manto', 'obscuro'], GILT = ['homunculo-carta', 'homunculo-tinta'];
+/** A falha dos homúnculos: a mesma do Lázaro, mas quem manda no ritmo é o corpo (`Beast.glitch`), para as faixas saírem do lugar junto com a sombra e a auréola. */
+export class Unravel {
+  readonly tear: Tear;
+  /** Começou agora: é a hora de soltar as letras em volta dele. */
+  began = false;
+  private t = 0;
+  private jolted = 0;
+  private flash = 0;
+  private was = 0;
+  constructor(at: Object3D, tall: number) { this.tear = { at, tall, first: FLESH, rest: GILT, amount: 0, spread: 0, smear: 0, reach: 0.3, beat: 0, warm: RITE.warm!, cold: RITE.cold!, marks: RITE.marks! }; }
+  update(f: Foe, dt: number, flash: number, glitch: number): Tear {
+    const { tear } = this;
+    this.t += dt;
+    if (flash > this.flash + 0.3) this.jolted = Math.max(this.jolted, 0.5);
+    this.flash = flash;
+    this.jolted *= Math.exp(-dt * 6);
+    this.began = glitch > 0.3 && this.was <= 0.3 && f.state !== 'morto';
+    this.was = glitch;
+    // Num golpe a falha fica fraca: quem luta precisa ver o corpo chegar.
+    const k = clamp(glitch) * (f.state === 'golpe' ? 0.35 : 1), burst = Math.max(k, this.jolted);
+    tear.amount = clamp(0.05 + 0.52 * burst);
+    tear.spread = clamp(0.8 * burst - 0.2);
+    tear.smear = clamp(0.45 * burst - 0.1);
+    tear.reach = 0.12 + 0.42 * burst;
+    tear.beat = Math.floor(this.t * RATE);
+    return tear;
+  }
 }
 
 const MARKS = '#%?!10x=/';

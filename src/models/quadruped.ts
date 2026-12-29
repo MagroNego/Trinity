@@ -73,7 +73,7 @@ export interface Plan {
   /** Em que estados as patas andam no chão. */
   grounded(f: Prey): boolean;
 }
-export interface Beast { root: Group; update(f: Prey, dt: number, look: { x: number; z: number }): void; reset(f: Prey): void }
+export interface Beast { root: Group; /** Quanto a imagem dele está falhando agora, de 0 a 1. Só os homúnculos dizem. */ glitch?: number; update(f: Prey, dt: number, look: { x: number; z: number }): void; reset(f: Prey): void }
 
 export const skin = (g: BufferGeometry[], name: string) => part(g.length > 1 ? mergeGeometries(g) : g[0]!, name);
 export const calmStates = new Set(['anda', 'nasce', 'vigia', 'avisa', 'retorna']);

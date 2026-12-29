@@ -2,6 +2,12 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.20.1
+- **Os homúnculos foram refeitos,** cada um com corpo próprio, de noite e ouro, e uma carta no lugar do rosto. Os Gêmeos são dois sacerdotes num manto só. O Escorpião é gente da cintura para cima e carapaça para baixo, com uma estrela em cada junta da cauda. O Sagitário é um centauro com arco de luz.
+- **A falha deles mistura o escuro e o rito.** O corpo pisca em sombra, uma auréola com as doze casas acende atrás dele, e a imagem rasga em vermelho de um lado e em ouro do outro. Às vezes saem dele dois duplos inteiros. No meio de um golpe ela fica fraca, para dar tempo de ler.
+- O Heitor falha nas mesmas cores.
+- Quando a foice acerta um homúnculo, sai luz de estrela. Os golpes, a vida e o dano não mudaram.
+
 ## 0.20.0
 - **Crowford.** A neve do Passo continua para o sul, até uma cidade nova: um instituto de magia que a família Crowford dirige há duzentos anos, e doze casas em volta dele, uma para cada signo. Lá a estrela dá a força, e a carta de tarot diz o que fazer com ela.
 - **Uma cultura própria.** Cada um tira uma carta de manhã e prega na porta. Às nove da noite, cada casa conta em voz alta as estrelas do signo dela. E todo mundo anda com um papel dobrado no bolso.

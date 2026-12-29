@@ -2,10 +2,10 @@
  * Quem vive na neve de Crowford e não é gente: os golens, que são bonecos de neve de trinta invernos atrás, ainda de guarda na porta; os anões, que fecharam a montanha e
  * queimam o que se mexe; e os homúnculos, que são obscuros que alguém tentou trazer de volta. O que é regra está em `src/game/rules.ts`; aqui é só a figura.
  */
-import { type BufferGeometry, BoxGeometry, ConeGeometry, CylinderGeometry, ExtrudeGeometry, Group, IcosahedronGeometry, type Mesh, Shape, SphereGeometry, TorusGeometry } from 'three';
+import { BoxGeometry, ConeGeometry, CylinderGeometry, ExtrudeGeometry, Group, IcosahedronGeometry, type Mesh, Shape, SphereGeometry, TorusGeometry } from 'three';
 import type { AsciiMaterialDef } from 'glifo3d';
-import { type Sign, STARS } from '../world/crowford';
-import { born, broken, loose, pool, scatter, shaken, shard, slab, smooth, turned, v, wild } from './obscuros';
+import { archer, scorpion, twins } from './homunculos';
+import { smooth, turned, v, wild } from './obscuros';
 import { bare, type Beast, type Prey, skin } from './quadruped';
 
 export type CrowFoe = 'golem' | 'nevao' | 'malho' | 'foleiro' | 'gemeos' | 'escorpiao' | 'sagitario';
@@ -130,85 +130,6 @@ function dwarf(kind: 'malho' | 'foleiro'): Beast {
     return {};
   });
 }
-
-// ------------------------------------------------------------------------------------------------------------------------------ os homúnculos
-const dark = (...g: BufferGeometry[]) => skin(g, 'homunculo'), node = (...g: BufferGeometry[]) => skin(g, 'homunculo-estrela'), thread = (...g: BufferGeometry[]) => skin(g, 'homunculo-fio');
-/** A carta pregada onde devia haver um rosto, com o signo desenhado. */
-function face(sign: Sign, size = 0.17): { meshes: Mesh[]; ghost: BufferGeometry } {
-  const { at, lines } = STARS[sign], w = size, h = size * 1.55, k = w * 0.78, dots = at.map(([a, b]) => orb(0.018, a * k, -b * k * 1.15, 0.022)), bars = lines.map(([a, b]) => { const [ax, ay] = [at[a]![0] * k, -at[a]![1] * k * 1.15], [bx, by] = [at[b]![0] * k, -at[b]![1] * k * 1.15], l = Math.hypot(bx - ax, by - ay); return box(l, 0.012, 0.01).rotateZ(Math.atan2(by - ay, bx - ax)).translate((ax + bx) / 2, (ay + by) / 2, 0.02); });
-  return { meshes: [skin([box(w * 2, h * 2, 0.02)], 'homunculo-carta'), skin([...dots, ...bars], 'homunculo')], ghost: box(w * 2, h * 2, 0.03) };
-}
-/** Um osso feito de céu: uma estrela em cada ponta, e o fio entre elas. */
-const bone = (long: number, r = 0.05) => [node(orb(r, 0, 0, 0), orb(r * 0.8, 0, long, 0)), thread(rod(0.016, 0.016, long, 0, long / 2, 0, 5))];
-
-/** Os Gêmeos: dois corpos magros no mesmo lugar, presos pelas costelas. Um anda, o outro chega atrasado; e quando falham, trocam. */
-const twins = (): Beast => { const card = face('gemeos', 0.15); return broken([
-  [[skin([pool(0.55, 0.4, 3)], 'homunculo')], slab(0.5, 0.4, 0.05, 3)],
-  ...[0, 1].flatMap((n): (readonly [Mesh[], BufferGeometry])[] => { const s = n ? 1 : -1, q = n * 20; return [
-    [[dark(shard(0.98, 0.1, 0.09, 3 + q, 0.3)), ...bone(0.92, 0.045)], shard(0.98, 0.11, 0.1, 3 + q, 0.3)],
-    [[dark(slab(0.2, 0.15, 0.24, 5 + q), slab(0.25, 0.16, 0.28, 7 + q).translate(0, 0.3, 0)), node(orb(0.06, 0, 0.16, 0.13), orb(0.045, s * 0.14, 0.36, 0.1))], slab(0.26, 0.17, 0.5, 7 + q)],
-    [[dark(shard(0.34, 0.13, 0.12, 9 + q, 0.4)), ...(n ? face('gemeos', 0.13).meshes : card.meshes).map((m) => { m.position.set(0, 0.17, 0.13); return m; })], shard(0.36, 0.14, 0.12, 9 + q, 0.4)],
-    [[dark(turned(shard(0.6, 0.07, 0.06, 11 + q, 0.4), Math.PI, 0, 0), turned(shard(0.72, 0.07, 0.03, 13 + q, 0.08), Math.PI, 0, 0, v(0, -0.58, 0.02))), node(orb(0.045), orb(0.045, 0, -0.58, 0)), thread(rod(0.014, 0.014, 0.56, 0, -0.29, 0.03, 5), rod(0.012, 0.004, 0.7, 0, -0.94, 0.04, 5))], turned(shard(1.25, 0.08, 0.05, 15 + q, 0.1), Math.PI, 0, 0)],
-  ]; }),
-], (f, clock, p) => {
-  const hit = f.state === 'golpe', t = f.t, blink = hit && f.blow === 1, cast = hit && f.blow === 2, up = born(f), k = loose(f), limp = f.state === 'aparado' ? 0.5 : f.state === 'derrubado' ? 1 : 0, gone = blink ? wave(t, 0.06, 0.26, 0.38, 0.48) : 0, from = blink ? 0.74 : 0.42, wind = hit && !cast ? wave(t, blink ? 0.4 : 0.04, from - 0.1, from, from + 0.08) : 0, cut = hit && !cast ? wave(t, from - 0.02, from + 0.08, from + 0.3, from + 0.6) : 0, raise = cast ? wave(t, 0.08, 0.5, 0.75, 1.3) : 0, step = walking(f) ? clock * 9 : 0;
-  p[0]!.at.y = 0.04; p[0]!.size.set(up, 1, up);
-  for (const n of [0, 1]) {
-    // O segundo é a pose do primeiro com um instante de atraso, e do outro lado.
-    const s = n ? 1 : -1, o = 1 + n * 4, late = n ? 0.6 : 1, wide = 0.2 + 0.24 * raise + 0.1 * Math.sin(clock * 1.7) - 0.16 * gone, walk = step ? Math.sin(step + n * Math.PI) : 0, bob = 0.03 * Math.sin(clock * 2.3 + n * 2), y = (h: number) => h * up * (1 - 0.5 * limp) + bob;
-    p[o]!.at.set(s * wide, 0, 0.18 * walk); p[o]!.turn.set(-0.3 * walk, 0, -s * 0.05); p[o]!.size.y = up * (1 - 0.5 * limp);
-    p[o + 1]!.at.set(s * wide * 0.8, y(1.02), 0.1 * cut * late); p[o + 1]!.turn.set(0.12 + 0.4 * cut * late, s * (0.3 + 0.5 * wind) - 0.7 * cut * late * s, s * 0.06);
-    p[o + 2]!.at.set(s * wide * 0.95, y(1.66), 0.08 + 0.24 * cut * late); p[o + 2]!.turn.set(0.1 + 0.3 * cut - 0.4 * raise, s * 0.2, s * (0.1 + 0.12 * Math.sin(clock * 1.3)));
-    p[o + 3]!.at.set(s * (wide + 0.2), y(1.56), 0.04); p[o + 3]!.turn.set(-2.3 * wind * late - 1.2 * cut * late - 2.7 * raise, 0, s * (0.18 + 0.3 * wind) - s * 0.8 * cut * late);
-  }
-  const thin = 1 - 0.96 * gone; for (const q of p) { q.at.x *= thin; q.size.x *= thin; q.size.y *= Math.max(0.02, up); }
-  p.forEach((q, i) => scatter(q, i, k));
-  return Math.max(shaken(f), blink && t < 0.5 ? 0.95 : 0, 0.45 * raise, 0.3 * wind);
-}); };
-
-/** O Escorpião: baixo, seis pernas de fio, as duas pinças e a cauda, que é a própria constelação dobrada por cima dele. */
-const TAIL = 7, scorpion = (): Beast => { const card = face('escorpiao', 0.17); return broken([
-  [[skin([pool(0.8, 0.7, 5)], 'homunculo')], slab(0.7, 0.6, 0.05, 5)],
-  [[dark(slab(0.44, 0.5, 0.24, 7), slab(0.34, 0.36, 0.2, 9).translate(0, 0.14, -0.28)), node(orb(0.07, 0.2, 0.16, 0.1), orb(0.06, -0.22, 0.16, -0.06), orb(0.06, 0, 0.24, -0.3)), thread(rod(0.014, 0.014, 0.46, 0, 0, 0, 5).rotateZ(Math.PI / 2 - 0.02).translate(0, 0.17, 0.02))], slab(0.46, 0.52, 0.3, 7)],
-  [[dark(shard(0.3, 0.2, 0.16, 11, 0.5).rotateX(1.2)), ...card.meshes.map((m) => { m.position.set(0, 0.1, 0.26); m.rotation.x = -0.35; return m; })], card.ghost],
-  ...[-1, 1].map((s): readonly [Mesh[], BufferGeometry] => [[dark(turned(shard(0.5, 0.09, 0.08, 13 + s, 0.4), Math.PI / 2, 0, 0), turned(shard(0.46, 0.13, 0.05, 17 + s, 0.1), Math.PI / 2 - 0.1, -s * 0.34, 0, v(s * 0.06, 0, 0.48)), turned(shard(0.38, 0.09, 0.05, 19 + s, 0.1), Math.PI / 2 - 0.1, s * 0.4, 0, v(-s * 0.08, 0, 0.48))), node(orb(0.055), orb(0.06, 0, 0, 0.48)), thread(rod(0.014, 0.014, 0.46, 0, 0, 0, 5).rotateX(Math.PI / 2).translate(0, 0.03, 0.24))], turned(shard(0.95, 0.14, 0.09, 13 + s, 0.2), Math.PI / 2, 0, 0)]),
-  ...Array.from({ length: 6 }, (_, i): readonly [Mesh[], BufferGeometry] => [[thread(turned(rod(0.016, 0.02, 0.52, 0, 0.26, 0, 5), 0, 0, -0.9), turned(rod(0.004, 0.018, 0.56, 0, -0.28, 0, 5), 0, 0, 0.42, v(0.41, 0.32, 0))), node(orb(0.045, 0.41, 0.32, 0)), dark(turned(shard(0.4, 0.05, 0.04, 23 + i, 0.2), 0, 0, -0.9))], turned(shard(0.6, 0.06, 0.05, 23 + i, 0.2), 0, 0, -0.9)]),
-  ...Array.from({ length: TAIL }, (_, i): readonly [Mesh[], BufferGeometry] => { const r = 0.15 - 0.011 * i; return i < TAIL - 1 ? [[dark(shard(0.34, r, r, 31 + i, 0.5)), node(orb(0.055 + 0.01 * (i % 2)))], shard(0.36, r * 1.1, r, 31 + i, 0.5)] : [[node(star(0.17, 0, 0.1, 0), orb(0.07)), dark(shard(0.5, 0.09, 0.07, 47, 0.05))], shard(0.5, 0.1, 0.08, 47, 0.05)]; }),
-], (f, clock, p) => {
-  const hit = f.state === 'golpe', t = f.t, claw = hit && !f.blow, sting = hit && f.blow === 1, cast = hit && f.blow === 2, up = born(f), k = loose(f), limp = f.state === 'aparado' ? 0.6 : f.state === 'derrubado' ? 1 : 0, wind = claw ? wave(t, 0.05, 0.42, 0.5, 0.58) : 0, snap = claw ? wave(t, 0.48, 0.62, 0.85, 1.2) : 0, coil = sting ? wave(t, 0.08, 0.7, 0.84, 0.9) : 0, stab = sting ? wave(t, 0.84, 0.92, 1.2, 1.6) : 0, raise = cast ? wave(t, 0.1, 0.6, 0.85, 1.5) : 0, high = 0.5 * (1 - 0.6 * limp) + 0.03 * Math.sin(clock * 2.2) - 0.08 * snap;
-  p[0]!.at.y = 0.04; p[0]!.size.set(up, 1, up); p[1]!.at.set(0, high, -0.06 + 0.2 * snap); p[1]!.turn.set(0.08 - 0.24 * raise, 0, 0); p[2]!.at.set(0, high + 0.06, 0.4 + 0.22 * snap); p[2]!.turn.set(-0.3 * raise, 0.16 * Math.sin(clock * 1.1), 0);
-  for (const [i, s] of [[3, -1], [4, 1]] as const) { p[i]!.at.set(s * (0.4 + 0.2 * wind), high + 0.03 + 0.3 * raise, 0.34 - 0.2 * wind + 0.5 * snap); p[i]!.turn.set(-0.3 * raise - 0.14, s * (0.45 + 0.6 * wind - 0.75 * snap), 0); }
-  for (let i = 0; i < 6; i++) { const s = i < 3 ? 1 : -1, q = p[5 + i]!, row = i % 3, go = walking(f) ? Math.sin(clock * 13 + row * 2.1 + (s > 0 ? 0 : Math.PI)) : 0; q.at.set(s * 0.28, high + 0.02 + 0.06 * Math.max(0, go), 0.24 - row * 0.3); q.turn.set(0, (s > 0 ? 0 : Math.PI) + s * (0.45 - row * 0.45) + 0.24 * go, -0.4 * limp * s); }
-  // A cauda: cada nó parte do anterior. Enrola para trás antes de descer, e cai por cima da cabeça.
-  let x = 0, y = high + 0.12, z = -0.5, a = -1.9 + 0.35 * limp - 0.3 * coil;
-  for (let i = 0; i < TAIL; i++) { const q = p[11 + i]!, long = i === TAIL - 1 ? 0.3 : 0.33, bend = 0.44 + 0.06 * Math.sin(clock * 1.6 + i) + 0.1 * coil - (stab ? 0.18 * stab * (i < 3 ? 1 : -0.35) : 0) - 0.12 * raise - 0.3 * limp; q.at.set(x, y, z); q.turn.set(a, 0, 0.05 * Math.sin(clock * 1.9 + i * 0.8)); y += Math.cos(a) * long * up; z += Math.sin(a) * long * up + (stab ? 0.16 * stab : 0); x += 0.02 * Math.sin(clock * 1.9 + i); a += bend; }
-  for (const q of p) q.size.y *= Math.max(0.02, up); p.forEach((q, i) => scatter(q, i, k));
-  return Math.max(shaken(f), 0.5 * raise, 0.4 * coil);
-}); };
-
-/** O Sagitário: comprido, de pé em quatro pernas de fio, e o arco é um pedaço de céu esticado entre as mãos. */
-const archer = (): Beast => { const card = face('sagitario', 0.15); return broken([
-  [[skin([pool(0.6, 0.72, 7)], 'homunculo')], slab(0.5, 0.6, 0.05, 7)],
-  ...Array.from({ length: 4 }, (_, i): readonly [Mesh[], BufferGeometry] => [[dark(shard(0.98, 0.075, 0.07, 3 + i, 0.2)), ...bone(0.94, 0.04)], shard(1, 0.08, 0.08, 3 + i, 0.2)]),
-  [[dark(slab(0.24, 0.5, 0.26, 11), slab(0.18, 0.22, 0.2, 13).translate(0, 0.02, -0.42)), node(orb(0.06, 0.12, 0.13, 0.2), orb(0.06, -0.1, 0.13, -0.16), orb(0.05, 0, 0.1, -0.5)), thread(rod(0.014, 0.014, 0.44, 0, 0, 0, 5).rotateX(Math.PI / 2 - 0.02).rotateY(-0.5).translate(0, 0.14, 0.02))], slab(0.26, 0.54, 0.3, 11)],
-  [[dark(slab(0.2, 0.15, 0.26, 15), slab(0.28, 0.17, 0.3, 17).translate(0, 0.32, 0)), node(orb(0.06, 0, 0.1, 0.13), orb(0.05, 0.17, 0.42, 0.06), orb(0.05, -0.17, 0.42, 0.06)), thread(rod(0.012, 0.012, 0.34, 0, 0, 0, 5).rotateZ(Math.PI / 2).translate(0, 0.42, 0.08))], slab(0.3, 0.18, 0.56, 17)],
-  [[dark(shard(0.4, 0.13, 0.12, 21, 0.4)), ...card.meshes.map((m) => { m.position.set(0, 0.19, 0.14); return m; })], card.ghost],
-  // A mão do arco, com ele; e a que puxa.
-  [[dark(turned(shard(0.66, 0.07, 0.06, 25, 0.4), Math.PI / 2, 0, 0)), node(orb(0.045), orb(0.05, 0, 0, 0.64), ...[-0.72, -0.4, 0.4, 0.72].map((y) => orb(0.045, 0, y, 0.64 - 0.62 * (y * y)))), thread(...[[-0.72, -0.4], [-0.4, 0], [0, 0.4], [0.4, 0.72]].map(([a, b]) => { const za = 0.64 - 0.62 * a! * a!, zb = 0.64 - 0.62 * b! * b!, l = Math.hypot(b! - a!, zb - za); return rod(0.022, 0.022, l, 0, 0, 0, 5).rotateX(Math.atan2(zb - za, b! - a!)).translate(0, (a! + b!) / 2, (za + zb) / 2); }))], turned(shard(1.4, 0.06, 0.1, 27, 0.3), 0, 0, 0, v(0, -0.7, 0.5))],
-  [[dark(turned(shard(0.6, 0.07, 0.06, 29, 0.4), Math.PI / 2, 0, 0)), node(orb(0.045), orb(0.045, 0, 0, 0.56))], turned(shard(0.62, 0.08, 0.07, 29, 0.4), Math.PI / 2, 0, 0)],
-  [[thread(rod(0.014, 0.014, 0.95, 0, 0, 0.3, 5).translate(0, 0, -0.3).rotateX(Math.PI / 2).translate(0, 0, 0.45)), node(star(0.1, 0, 0, 0.92))], rod(0.02, 0.02, 0.95, 0, 0, 0, 4).rotateX(Math.PI / 2).translate(0, 0, 0.45)],
-], (f, clock, p) => {
-  const hit = f.state === 'golpe', t = f.t, bash = hit && !f.blow, shoot = hit && f.blow === 1, cast = hit && f.blow === 2, up = born(f), k = loose(f), limp = f.state === 'aparado' ? 0.5 : f.state === 'derrubado' ? 1 : 0, wind = bash ? wave(t, 0.05, 0.4, 0.48, 0.54) : 0, cut = bash ? wave(t, 0.46, 0.58, 0.8, 1.1) : 0, draw = shoot ? wave(t, 0.08, 0.66, 0.8, 0.84) : cast ? wave(t, 0.08, 0.5, 0.65, 0.7) : 0, aim = shoot ? wave(t, 0.05, 0.3, 1.1, 1.45) : cast ? wave(t, 0.05, 0.3, 1, 1.5) : 0, tip = cast ? aim : 0, h = (y: number) => y * up * (1 - 0.5 * limp) + 0.02 * Math.sin(clock * 2 + y);
-  p[0]!.at.y = 0.04; p[0]!.size.set(up, 1, up);
-  for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 : -1, back = i > 1 ? -1 : 1, go = walking(f) ? Math.sin(clock * 9 + (i === 0 || i === 3 ? 0 : Math.PI)) : 0; p[1 + i]!.at.set(s * 0.17, 0.05 * Math.max(0, go), 0.24 * back - 0.14 + 0.16 * go); p[1 + i]!.turn.set(-0.12 * back - 0.24 * go, 0, -s * 0.05); p[1 + i]!.size.y = up * (1 - 0.5 * limp); }
-  p[5]!.at.set(0, h(0.98), -0.16); p[5]!.turn.x = -0.05; p[6]!.at.set(0, h(1.26), 0.08 + 0.1 * cut); p[6]!.turn.set(0.05 + 0.3 * cut - 0.2 * tip, 0.5 * aim - 0.4 * wind + 0.5 * cut, 0);
-  p[7]!.at.set(0, h(1.96), 0.14 + 0.2 * cut); p[7]!.turn.set(-0.35 * tip + 0.2 * limp, 0.12 * Math.sin(clock * 1.2), 0.06 * Math.sin(clock * 1.7));
-  const lift = 0.1 - 1.05 * tip, y = h(1.62);
-  p[8]!.at.set(0.24, y, 0.16 + 0.3 * cut); p[8]!.turn.set(aim ? lift : 0.5 - 1.4 * wind + 0.7 * cut, 0.2 * (1 - aim), 0.2 * (1 - aim)); p[9]!.at.set(-0.26, y, 0.1 - 0.1 * draw); p[9]!.turn.set(aim ? lift : 0.9, 0.5 * aim - 0.2, 0);
-  p[10]!.at.set(0.1, y + 0.02, 0.14 - 0.24 * draw); p[10]!.turn.x = lift; p[10]!.size.setScalar(aim && draw > 0.05 ? 1 : 0.001);
-  for (const q of p) q.size.y *= Math.max(0.02, up); p.forEach((q, i) => scatter(q, i, k));
-  return Math.max(shaken(f), 0.35 * draw, 0.5 * tip);
-}); };
 
 export const isCrowFoe = (kind: string): kind is CrowFoe => kind === 'golem' || kind === 'nevao' || kind === 'malho' || kind === 'foleiro' || kind === 'gemeos' || kind === 'escorpiao' || kind === 'sagitario';
 export function crowBeast(kind: CrowFoe): Beast {

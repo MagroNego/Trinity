@@ -25,7 +25,7 @@ import { SLAB } from '../world/pomar';
 import { type Beyond, type Door, fromCenter, type Place, THRONE, toWall } from './place';
 import { duelOf, HEIR, type MasterKind } from './duelists';
 import { HEIR_MATERIALS, PALCO } from './realms/palco';
-import { Falter, STEADY } from './tear';
+import { Falter, RITE, Unravel, STEADY } from './tear';
 import { tarot, CHAIN, dart, masterPaint, NOCKED, swingChain } from '../models/duelists';
 import { Puppet } from './puppet';
 import { Sips } from './sip';
@@ -44,6 +44,7 @@ import { CRAG_MATERIALS } from '../models/crag';
 import { CROW_MATERIALS } from '../models/crowford';
 import { CROW_CLOTHS } from '../models/crowfolk';
 import { WILD_MATERIALS } from '../models/crowwild';
+import { HOMUNCULO_MATERIALS } from '../models/homunculos';
 import { CROWFOE_MATERIALS } from '../models/crowfoes';
 import { Constellations } from './constellations';
 import { OBSCURE_MATERIALS } from '../models/obscuros';
@@ -184,7 +185,7 @@ const HEAD = 'DEF-head', crownOf = (root: Object3D): number => {
   return top;
 };
 const isMaster = (kind: FoeKind): kind is MasterKind => !!duelOf(kind);
-interface FoeBody { /** Só do Lázaro: a imagem dele falha. */ falter?: Falter; /** A carta que o Heitor tira. */ card?: ReturnType<typeof tarot>; /** Quanto o corpo está tombado, no ar. */ tip: number; puppet: Puppet | null; actor: Actor<FallenMoves> | null; /** Quem não é gente tem corpo próprio. */ beast: Beast | null; root: Object3D; foe: Foe | null; flash: number; /** Só dos mestres de arma: o rastro da lâmina, a corrente e quanto dela o golpe já tomou, e a flecha no arco. */ arms?: { cleave: { cut: (dt: number, on: boolean) => void; clear: () => void }; chain?: Object3D; arrow?: Object3D; pull: number } }
+interface FoeBody { /** Só do Lázaro: a imagem dele falha. */ falter?: Falter; /** Só dos homúnculos: o mesmo, no ritmo do corpo. */ unravel?: Unravel; /** A carta que o Heitor tira. */ card?: ReturnType<typeof tarot>; /** Quanto o corpo está tombado, no ar. */ tip: number; puppet: Puppet | null; actor: Actor<FallenMoves> | null; /** Quem não é gente tem corpo próprio. */ beast: Beast | null; root: Object3D; foe: Foe | null; flash: number; /** Só dos mestres de arma: o rastro da lâmina, a corrente e quanto dela o golpe já tomou, e a flecha no arco. */ arms?: { cleave: { cut: (dt: number, on: boolean) => void; clear: () => void }; chain?: Object3D; arrow?: Object3D; pull: number } }
 
 /** Os de quatro patas. */
 const LONG_BODIES = /^(lobo|encharcado|glacial|cervo|urso|javali|mula)/;
@@ -278,7 +279,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     engine.contact(root, FOES[kind].radius * 1.15, 0.45);
     const b: FoeBody = { actor, beast, root, puppet: actor && new Puppet(model, root, [actor.moves.blow.clip, ...(actor.moves.more ?? []).map((m) => m.clip), hit, fall], actor.moves.carry, undefined, isMaster(kind) ? 'DEF-spine001' : undefined), foe: null, flash: 0, tip: 0 };
     if (isMaster(kind)) { const chain = root.getObjectByName(CHAIN), arrow = root.getObjectByName(NOCKED); b.arms = { cleave: effects.trail(actor!.weapon!, 'gelo'), ...(chain && { chain }), ...(arrow && { arrow }), pull: 0 }; }
-    if (kind === 'cientista' || kind === 'serpentario') { b.falter = new Falter(root, FOES[kind].tall); engine.prepareTear(); }
+    if (kind === 'cientista' || kind === 'serpentario') { b.falter = new Falter(root, FOES[kind].tall, kind === 'serpentario' ? RITE : {}); engine.prepareTear(); }
+    if (beast?.glitch !== undefined) { b.unravel = new Unravel(root, FOES[kind].tall); engine.prepareTear(); }
     if (kind === 'serpentario') { b.card = tarot(); engine.add(b.card.object, { layer: 'character', material: byName, castShadow: false }); }
     if (b.puppet) Object.assign(b.puppet.animator, { sway: 0.8, grip: 0.4 });
     root.visible = false;
@@ -343,6 +345,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         if (e.crit) { effects.burst('faisca', e.x, e.y, e.z, e.heading, 1.2); effects.flash('#ffd38a', e.x, 1.5, e.z, 13, 0.24); effects.shake = Math.max(effects.shake, 0.09); }
         effects.burst(e.heavy ? 'forte' : 'corte', e.x - Math.sin(e.heading) * 0.2, e.y, e.z - Math.cos(e.heading) * 0.2, e.heading);
         if (heavy) { effects.flash(BLUE_MOON, e.x, 1.4, e.z, 9, 0.25); effects.shake = Math.max(effects.shake, 0.06); }
+        if (isFoe(e.target) && FOES[e.target.kind].clan === 'estrela') effects.burst('vaza', e.x, e.y - 0.3, e.z, e.heading, e.heavy ? 1.25 : 0.85);
         if (isFoe(e.target)) { const b = bodyOf(e.target); if (b) b.flash = 1; } else ladyFlash = e.heavy ? 0.1 : 0.05;
         break;
       }
@@ -355,7 +358,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         b.root.rotation.y = e.foe.heading;
         b.puppet?.reset();
         b.beast?.reset(e.foe);
-        effects.burst(FOES[e.foe.kind].clan === 'obscuro' ? 'falha' : 'poeira', e.foe.x, 0, e.foe.z);
+        effects.burst(['obscuro', 'estrela'].includes(FOES[e.foe.kind].clan) ? 'falha' : 'poeira', e.foe.x, 0, e.foe.z);
         break;
       }
       case 'colhe': effects.spark('derrama', lantern.heart.x, lantern.heart.y, lantern.heart.z); effects.ring('lua', h.x, h.z, GATHER.reach * 0.7, 0.45); break;
@@ -379,7 +382,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         sips.take('luar', e.alone); if (!e.alone) effects.ring('lua', h.x, h.z, 1.8, 0.45); break;
       case 'marulhou': for (let k = 0; k < 4; k++) effects.burst('respingo', h.x + Math.cos(k * 1.57) * 0.5, 0.05, h.z + Math.sin(k * 1.57) * 0.5, 0, 2); effects.ring('lua', h.x, h.z, 1.5, 0.45); break;
       case 'gelou': effects.burst('luar', h.x, 0.2, h.z, 0, 0.5); effects.ring('lua', h.x, h.z, 1.3, 0.4); break;
-      case 'morte': effects.burst('alma', e.foe.x, 0.1, e.foe.z); break;
+      case 'morte': effects.burst('alma', e.foe.x, 0.1, e.foe.z); if (FOES[e.foe.kind].clan === 'estrela') for (const a of [0, 3.1]) effects.burst('vaza', e.foe.x, 0.9, e.foe.z, a, 1.7); break;
       case 'ferido': effects.burst('ferida', h.x, 1.1, h.z, e.heading); effects.shake = Math.max(effects.shake, 0.09); break;
       case 'magia': effects.spark('derrama', lantern.heart.x, lantern.heart.y, lantern.heart.z); break;
       case 'encanto': effects.burst('esquiva', h.x, 0.3, h.z); effects.ring('lua', h.x, h.z, 2.2, 0.45); effects.flash('#c6d8ff', h.x, 2, h.z, 14, 0.5); break;
@@ -744,6 +747,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       if (b.card) { const from = f && f.blow ? FOES[f.kind].more?.[f.blow - 1]?.from ?? 0 : 0; b.card.show(f?.blow ?? 0, root.visible && f!.state === 'golpe' && from ? 1 - f!.t / from : 0, f?.x ?? 0, (f ? effects.floor(f.x, f.z) : 0) + 2.95, f?.z ?? 0); }
       if (!f || !b.foe) continue;
       b.flash = Math.max(0, b.flash - dt / 0.13);
+      // A tela rasga um corpo por vez: entre os homúnculos, o que mais falha agora.
+      if (b.unravel && root.visible) { const { unravel } = b, tear = unravel.update(f, dt, b.flash, beast?.glitch ?? 0); if (tear.amount > (engine.tear?.amount ?? 0.08)) engine.tear = tear; if (unravel.began) effects.burst('rito', f.x, 0, f.z, 0, FOES[f.kind].tall / 2.3); }
       if (b.falter) {
         engine.tear = b.falter.update(f, dt, b.flash);
         // Travou: o corpo fica onde estava, e depois alcança tudo de uma vez.
@@ -1006,7 +1011,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     glide(ascent.a > CLIMB.to - 0.75 ? LEDGE.door : LEDGE.zoom, dt);
   };
   // A vitrine: o item da vez, virado para a câmera, à frente de tudo e com luz própria.
-  for (const [name, def] of Object.entries({ ...GEAR_MATERIALS, ...EASTERN_MATERIALS, ...CRAG_MATERIALS, ...OBSCURE_MATERIALS, ...DEED_MATERIALS, ...AMPARO_MATERIALS, ...HEIR_MATERIALS, ...CROW_MATERIALS, ...CROWFOE_MATERIALS, ...CROW_CLOTHS, ...WILD_MATERIALS })) engine.materials.define(name, def);
+  for (const [name, def] of Object.entries({ ...GEAR_MATERIALS, ...EASTERN_MATERIALS, ...CRAG_MATERIALS, ...OBSCURE_MATERIALS, ...DEED_MATERIALS, ...AMPARO_MATERIALS, ...HEIR_MATERIALS, ...CROW_MATERIALS, ...CROWFOE_MATERIALS, ...CROW_CLOTHS, ...WILD_MATERIALS, ...HOMUNCULO_MATERIALS })) engine.materials.define(name, def);
   const gears = new Map<ItemId | Good | Loot | 'luar', Object3D>(), vitrine = { item: null as ItemId | Good | Loot | 'luar' | null, o: null as Object3D | null, x: 0.5, y: 0.4, size: 1, t: 0, night: backdrop(), light: new PointLight('#e8eeff', 16, 9, 1.2) };
   vitrine.light.visible = false;
   vitrine.night.forEach((m, i) => { m.visible = false; engine.add(m, { layer: 'character', material: byName, castShadow: false }); engine.look(m, { vanish: i / 6 }); });
