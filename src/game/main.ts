@@ -133,6 +133,8 @@ async function start(): Promise<Game> {
   const train = (dt: number) => {
     const here = fight.place.land === bosqueLand;
     fight.dummy = here ? { x: post.x, z: post.z, heading: 0.25 } : null;
+    // Quem passa direto não é puxado de volta: a seta segue com ele, para o Refúgio.
+    if (journey.goal === 'treino' && Math.hypot(post.x - fight.hero.x, post.z - fight.hero.z) > 34) journey.goal = 'refugio';
     for (const e of drill.update(dt, here && fight.hero.life > 0 && fight.roaming ? Math.hypot(post.x - fight.hero.x, post.z - fight.hero.z) : Infinity, fight.fighting, fight.events)) {
       if (e.type === 'certa') { sound.play('colhe', 0.5); if (drill.mode === 'aprende') fight.refill(); }
       else if (e.type === 'errou') { sound.play('nega', 0.6); fight.refill(); }
@@ -141,7 +143,7 @@ async function start(): Promise<Game> {
         sound.play('passagem');
         game.effects.burst('fagulha', fight.hero.x, 0.9, fight.hero.z, 0, 2.2);
         fight.refill();
-        if (!journey.heard.includes(LEARNED)) { journey.heard.push(LEARNED); for (const id of ['colheita', 'emenda', 'segura']) lessons.learn(id); explorer.leaf(); saves.save(journey); }
+        if (!journey.heard.includes(LEARNED)) { journey.heard.push(LEARNED); journey.goal = 'refugio'; for (const id of ['colheita', 'emenda', 'segura']) lessons.learn(id); explorer.leaf(); saves.save(journey); }
       }
     }
   };
@@ -385,7 +387,8 @@ async function start(): Promise<Game> {
     box.play(MOON_SCENES[id].beats, (mark) => { if (!journey.found.includes(mark)) journey.found.push(mark); }, () => {
       remember(journey, id);
       // Todas estas acabam com ela dizendo para ir ao Refúgio: a seta já aponta para lá.
-      if (id === 'lua:comeco' || id === 'lua:outono' || id === 'lua:chuva' || id === 'lua:calor') journey.goal = 'refugio';
+      if (id === 'lua:comeco') journey.goal = drill.mode === 'feito' ? 'refugio' : 'treino';
+      else if (id === 'lua:outono' || id === 'lua:chuva' || id === 'lua:calor') journey.goal = 'refugio';
       explorer.leaf();
       saves.save(journey);
       leaveTalk();
