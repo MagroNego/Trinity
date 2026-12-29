@@ -1,5 +1,6 @@
 import { Color, DataTexture, NearestFilter, RedFormat, type Texture, UnsignedByteType, Vector2, Vector3, Vector4 } from 'three';
 import type { GlyphAtlas } from '../atlas/glyph-atlas';
+import { MATERIAL_HEADER } from '../materials/library';
 import { FullscreenPass } from './fullscreen';
 import { ID_GLSL } from './ids';
 import { MODE, toDefines } from './params';
@@ -141,6 +142,13 @@ void main() {
   }
   bool own = ink > 0.0 || color != vec3(0.0);
   vec3 ground = (own ? color : under) * uWash;
+  // Personagem com \`body\`: o tom dele, sem emenda entre as células, vai por baixo das letras.
+  if (front) {
+    ivec2 q = ivec2(gl_FragCoord.xy) + uActorOffset;
+    int row = rowOf(texelFetch(tActorGlyph, q / uActorCell, 0).ba);
+    float body = texelFetch(tMaterials, ivec2(${MATERIAL_HEADER}, row), 0).w;
+    if (body > 0.0) ground = max(ground, body * toneAt(tActorGlyph, tActorInk, uActorCell, q, row));
+  }
   // Superfície com \`fill\`: o tom dela enche o fundo, menos onde há personagem.
   if (!front && int(surface.g * 255.0 + 0.5) == MODE_volume) {
     int row = rowOf(surface.ba);

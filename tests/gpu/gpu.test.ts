@@ -45,6 +45,13 @@ describe('imagem final', () => {
     expect(r.maxDiff).toBeLessThanOrEqual(1.01);
   }, 60_000);
 
+  it('personagem com corpo: o tom da roupa vai por baixo das letras dele, e nada fora dele muda', async () => {
+    const r = await call<{ maxDiff: number; bodied: number; actorPixels: number }>('reconstruct', 'm', 2.35, false, true, 'limpo', 0.6);
+    expect(r.bodied).toBeGreaterThan(1000);
+    expect(r.bodied).toBeLessThanOrEqual(r.actorPixels);
+    expect(r.maxDiff).toBeLessThanOrEqual(1.01);
+  }, 60_000);
+
   it.each([2.35, 11.6])('personagem andando (%f s): grades desencontradas, e ainda só glifos inteiros', async (t) => {
     const r = await call<{ maxDiff: number; actorPixels: number; contourInVolume: number; volumeInContour: number }>('reconstruct', 'm', t, false, true);
     expect(r.actorPixels).toBeGreaterThan(1000);

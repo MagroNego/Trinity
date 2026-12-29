@@ -215,6 +215,16 @@ describe('menus', () => {
     expect(await page.locator('.tela.titulo .item').allTextContents()).toEqual(['Novo jogo', 'Opções', 'Controles']);
     expect((await place()).id).toBe('bosque');
   });
+  it('todas as telas abrem com alguma coisa dentro', async () => {
+    const empty = await page.evaluate(`(async () => {
+      const { screens } = await import('/src/game/main.ts'), { menu } = screens, bad = [];
+      for (const n of ['opcoes', 'controles', 'pausa', 'combos', 'derrota', 'loja', 'vender', 'equipamento', 'lanterna', 'igreja', 'torre', 'diario', 'skills', 'novo', 'titulo']) { menu.close(); menu.open(n); if (!document.querySelector('.tela.' + n + ':not(.sai) button')) bad.push(n); }
+      return bad;
+    })()`);
+    expect(empty).toEqual([]);
+    await play(page, 0.4);
+    expect(await screen()).toBe('titulo');
+  }, 30_000);
   it('as opções valem na hora e ficam guardadas', async () => {
     const before = await place();
     await press('ArrowDown', 'Enter');

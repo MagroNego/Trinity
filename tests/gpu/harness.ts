@@ -2,6 +2,7 @@
 import { LooseGlyphs } from '../../src/engine/scene/loose-glyphs';
 import { BoxGeometry, Color, DataTexture, FloatType, Vector2, Mesh, MeshBasicMaterial, NearestFilter, RGBAFormat, UnsignedByteType, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { CELL_OPTIONS, createDemoScene, parseMood } from '../../src/demo/scene';
+import { REAPER } from '../../src/models/reaper';
 import { AsciiEngine } from '../../src/engine';
 import { CHARSET, CONTOUR_GLYPHS, GlyphAtlas } from '../../src/engine/atlas/glyph-atlas';
 import { keyOf, packId } from '../../src/engine/ascii/ids';
@@ -111,8 +112,10 @@ const stage = await createDemoScene(canvas, 1920, 1080);
  * Refaz a imagem só com índice do glifo, cor e atlas e compara com o canvas. Se algum pixel
  * da cena 3D vazasse, ou um glifo saísse cortado, a diferença apareceria aqui.
  */
-function reconstruct(size: string, t: number, hidden: boolean, walking = false, mood = 'limpo') {
+function reconstruct(size: string, t: number, hidden: boolean, walking = false, mood = 'limpo', body = 0) {
   const { engine } = stage;
+  // O tom por baixo das letras de quem é personagem (`body`), só para esta conta.
+  for (const [name, def] of Object.entries(REAPER.materials)) engine.materials.retune(name, body ? { ...def, body } : def);
   // Glifo solto não tem célula, e o teste dele é outro: aqui se confere a imagem das grades.
   engine.scene.traverse((o) => { if (o instanceof LooseGlyphs) o.visible = false; });
   stage.setMood(parseMood(mood));
@@ -156,7 +159,7 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
     seen.glyph.set(wet.glyph.subarray(i, i + 4), i);
     seen.ink.set(wet.ink.subarray(i, i + 4), i);
   }
-  let ties = 0, filled = 0, maxDiff = 0, actorPixels = 0, detailPixels = 0, haloPixels = 0;
+  let ties = 0, filled = 0, bodied = 0, maxDiff = 0, actorPixels = 0, detailPixels = 0, haloPixels = 0;
   const wrong = { contourInVolume: 0, volumeInContour: 0 };
   for (const c of Object.values(cells)) for (let i = 0; i < c.cols * c.rows; i++) {
     const contour = CONTOUR_GLYPHS.includes(CHARSET[c.glyph[i * 4]!]!), mode = c.glyph[i * 4 + 1];
@@ -202,14 +205,16 @@ function reconstruct(size: string, t: number, hidden: boolean, walking = false, 
       }
       return sum;
     };
-    const ground = fill ? blend(fine ?? S, rowAt(under.glyph, spot)).map((v) => v * (1 - (engine.depth.halo * mask[place * 4 + (fine ? 3 : 2)]!) / 255) * fill) : own.map((v) => v * engine.wash);
+    const solid = grid === A ? engine.materials.all[rowAt(layer.glyph, at)]!.body : 0;
+    if (solid) bodied++;
+    const ground = solid ? blend(A, rowAt(layer.glyph, at)).map((v, k) => Math.max(own[k]! * engine.wash, v * solid)) : fill ? blend(fine ?? S, rowAt(under.glyph, spot)).map((v) => v * (1 - (engine.depth.halo * mask[place * 4 + (fine ? 3 : 2)]!) / 255) * fill) : own.map((v) => v * engine.wash);
     if (fill) filled++;
     for (let k = 0; k < 3; k++) {
       const expected = 255 * ((bg[k]! + ground[k]!) * (1 - ink) + (drop ? drop[k]! : layer.ink[at + k]! * halo) * ink);
       maxDiff = Math.max(maxDiff, Math.abs(expected - image.px[(y * image.w + x) * 4 + k]!));
     }
   }
-  return { ties, filled, maxDiff, actorPixels, detailPixels, haloPixels, raindrops, overFine, ...wrong };
+  return { ties, filled, bodied, maxDiff, actorPixels, detailPixels, haloPixels, raindrops, overFine, ...wrong };
 }
 
 /**

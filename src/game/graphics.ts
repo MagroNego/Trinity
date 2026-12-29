@@ -1,6 +1,6 @@
 /** Opções gráficas do jogador: cinco perfis prontos e cada efeito em separado. Quem multiplica pelo clima é o jogo. */
 import { type AsciiEngine, type CellSize, DEFAULT_CELL } from '../engine';
-import { EMBROIDERY, embroidery } from '../models/noble/noble';
+import { braid, EMBROIDERY, embroidery } from '../models/noble/noble';
 import type { Air } from './realms/common';
 
 export interface Graphics {
@@ -75,7 +75,7 @@ export function fitLetters(engine: AsciiEngine, g: Graphics, zoom: number): void
   const { scenery, character } = engine.layers, ppu = engine.camera.pixelsPerUnit, cell = cellFor(g, zoom, scenery.options.cellWidth), body = bodyCell(g, ppu, character.options.cellWidth);
   if (scenery.options.cellWidth !== cell.width || character.options.cellWidth !== (body?.width ?? cell.width / 2)) engine.setCell(cell, body);
   const level = EMBROIDERY.filter((p) => ppu >= p).length as 0 | 1 | 2;
-  if (stitched.get(engine) !== level) { stitched.set(engine, level); engine.materials.retune('nb-bordado', embroidery(level)); }
+  if (stitched.get(engine) !== level) { stitched.set(engine, level); engine.materials.retune('nb-bordado', embroidery(level)); engine.materials.retune('nb-galao', braid(level)); }
 }
 /** Monta já as letras de todos os tamanhos a que a câmera e o mapa levam: sem isso, a primeira troca de cada um trava a tela. */
 export function prepareLetters(engine: AsciiEngine, g: Graphics): void {

@@ -96,9 +96,14 @@ export interface AsciiMaterialDef {
   core?: ColorRepresentation;
   /**
    * Quanto da cor da célula enche o fundo dela, 0..1. Padrão 0: vale o `engine.wash`, que é leve. Perto de 1 a superfície
-   * fica lisa, sem glifo à vista: é para água limpa. Não vale para personagem.
+   * fica lisa, sem glifo à vista: é para água limpa. Não vale para personagem: para ele há `body`.
    */
   fill?: number;
+  /**
+   * O `fill` de quem está na camada de personagens: quanto do tom da superfície enche o fundo da célula, 0..1. De longe, a letra miúda é quase toda vão, e uma
+   * roupa escura vira um buraco com contorno; com 0,4 as dobras aparecem. Padrão 0.
+   */
+  body?: number;
   /**
    * Quanto a sombra apaga o glifo, 0..1. Padrão 0. Em 1, onde a luz direta não chega a célula fica só com o tom de fundo
    * (peça um espaço em `glyphs`, e um pouco de `fill` para o tom aparecer). O volume passa a ser lido pela sombra.
@@ -134,6 +139,7 @@ export interface AsciiMaterialRecord {
   hold: number;
   glow: number;
   fill: number;
+  body: number;
   shade: number;
   mirror: number;
   rank: number;
@@ -213,6 +219,7 @@ export class MaterialLibrary {
       hold: def.hold ?? (def.water ? 0.25 : 1),
       glow: def.glow ?? 0,
       fill: def.fill ?? 0,
+      body: def.body ?? 0,
       shade: def.shade ?? 0,
       mirror: def.mirror ?? (def.water && !def.water.fall ? 0.55 : 0),
       rank: def.rank ?? 0,
@@ -253,7 +260,7 @@ export class MaterialLibrary {
       data.set([sorted.length, atlas.density[sorted[0]!]!, atlas.density[sorted.at(-1)!]!, m.gamma], row);
       data.set([m.ink[0], m.ink[1], m.variety, m.contour], row + 4);
       data.set([m.crease, m.hold, m.inner, m.pattern?.grain ?? 0, m.fill, m.shade, Math.min(1.5, Math.max(0, m.glow - 0.25)), m.mirror], row + 8);
-      sorted.forEach((g, i) => data.set([g, atlas.density[g]!, i ? 0 : m.rank, 0], row + (MATERIAL_HEADER + i) * 4));
+      sorted.forEach((g, i) => data.set([g, atlas.density[g]!, i ? 0 : m.rank, i ? 0 : m.body], row + (MATERIAL_HEADER + i) * 4));
     }
     const t = new DataTexture(data, width, height, RGBAFormat, FloatType);
     t.minFilter = t.magFilter = NearestFilter;

@@ -43,6 +43,10 @@ const wear = (t: Tailor): void => {
     t.inlay('nb-ouro', 'front', on(ribbon(through([[0.02, 1.445], [0.065, 1.4], [0.12, 1.405]]), 0.012)), 0.044, torso);
   }
   t.inlay('nb-ouro', 'back', ribbon([[0, 1.05], [0, 1.46]], 0.016), 0.025, torso);
+  // O galão, que só aparece de longe: a beira da lapela, a espinha das costas e o cinto, em traço da largura de uma letra.
+  for (const s of [1, -1]) t.inlay('nb-galao', 'front', ribbon(s > 0 ? rim : mirror(rim), 0.034), 0.034, torso);
+  t.inlay('nb-galao', 'back', ribbon([[0, 1.05], [0, 1.44]], 0.036), 0.0235, torso);
+  t.band({ material: 'nb-galao', center: new Vector3(0, 1.005, 0), normal: up, width: 0.05, lift: 0.0345, reach: 0.34 });
   // Só do lado esquerdo, uma corrente mais funda com um berloque.
   t.inlay('nb-ouro', 'front', [...ribbon(through([[0.01, 1.44], [0.06, 1.345], [0.142, 1.335]]), 0.012), ...star([0.142, 1.325], 0.03, 0.4), ...leaf([0.142, 1.3], -Math.PI / 2, 0.05, 0.4)], 0.045, torso);
   // Botões de ouro aos pares, onde o casaco fecha.
@@ -67,6 +71,8 @@ const wear = (t: Tailor): void => {
       t.inlay('nb-bordado', face, on([...flourish([through([[0.26, -0.03], [0.33, 0.022], [0.4, -0.018], [0.47, 0.012]]), scroll([0.33, -0.012], 0.028, 1.1, 1.4)], 0.018), ...star([0.24, 0.012], 0.028, 0.36)]), 0.026, arms);
       t.inlay('nb-ouro', face, on([...leaf([0.7, 0], Math.PI, 0.075, 0.42)]), 0.018, arms);
     }
+    for (const k of [0.09, 0.36]) t.band({ material: 'nb-galao', center: arm.clone().lerp(hand, k), normal: along, width: 0.036, lift: k > 0.2 ? 0.036 : 0.033, reach: 0.2 });
+    t.band({ material: 'nb-galao', center: shin.clone().lerp(foot, 0.41), normal: up, width: 0.05, lift: 0.023, reach: 0.14 });
     t.band({ material: 'nb-ouro', center: arm.clone().lerp(hand, 0.86), normal: along, width: 0.012, lift: 0.014, reach: 0.12 });
     // ---- pernas: corrente na coxa, cano de bota debruado, fivelas e salto
     t.band({ material: 'nb-couro', center: thigh.clone().lerp(shin, s > 0 ? 0.42 : 0.55), normal: up, width: 0.02, lift: 0.012, reach: 0.16 });
@@ -99,33 +105,38 @@ const wear = (t: Tailor): void => {
   for (const s of [1, -1]) t.rigid('DEF-head', 'nb-ouro', ball(s * 0.091, 1.662, 0.002, 0.005, 0.005, 0.005), new CylinderGeometry(0.0018, 0.0018, 0.032, 4).deleteAttribute('uv').translate(s * 0.091, 1.644, 0.002), new ConeGeometry(0.0065, 0.024, 5).deleteAttribute('uv').rotateX(Math.PI).translate(s * 0.091, 1.618, 0.002));
 };
 
-/** Preto que se lê no escuro: o pano guarda pouca tinta e muito contorno, e quem desenha a roupa é o ouro. */
+/** O galão é o contrário do bordado: de longe é ele que desenha a roupa, em traços da largura de uma letra; de perto se recolhe na cor do pano, e quem aparece é o bordado fino. */
+const CLOTH: AsciiMaterialDef = { glyphs: '.:+xo', color: '#6d7290', ink: [0.13, 0.86], gamma: 0.78, body: 0.64, variety: 0, contour: 1, crease: 0.6 };
+export const braid = (level: 0 | 1 | 2): AsciiMaterialDef => (level ? { ...CLOTH, contour: 0, crease: 0 } : { glyphs: '=o8', color: '#d2a468', core: '#ffdfae', ink: [0.4, 0.98], variety: 0, contour: 0, crease: 0, glow: 0.2, rank: 0.9 });
+
+/** Preto que se lê no escuro: na sombra o pano quase some, na luz ele mostra as dobras (`body`), e quem desenha a roupa é o ouro. */
 export const NOBLE: Outfit = {
   materials: {
-    'nb-casaco': { glyphs: '.:+x', color: '#6d7290', ink: [0.2, 0.66], gamma: 0.95, variety: 0, contour: 1.2, crease: 0.6 },
-    'nb-lapela': { glyphs: ':+xX', color: '#7d819f', ink: [0.2, 0.68], variety: 0, contour: 1, crease: 0.4 },
-    'nb-camisa': { glyphs: '.:+', color: '#565a75', ink: [0.12, 0.42], variety: 0, contour: 0.7, crease: 0.3 },
-    'nb-calca': { glyphs: '.:+x', color: '#5c607c', ink: [0.13, 0.48], variety: 0, contour: 1, crease: 0.4 },
-    'nb-bota': { glyphs: ':+xX', color: '#70738c', ink: [0.16, 0.82], gamma: 1.25, variety: 0, contour: 1.1, crease: 0.45 },
-    'nb-bota-dobra': { glyphs: '+xX', color: '#8084a0', ink: [0.25, 0.8], variety: 0, contour: 0.9, crease: 0.2 },
+    'nb-casaco': CLOTH,
+    'nb-lapela': { glyphs: ':+xX', color: '#7d819f', ink: [0.2, 0.9], body: 0.6, variety: 0, contour: 0.9, crease: 0.4 },
+    'nb-camisa': { glyphs: '.:+', color: '#565a75', ink: [0.12, 0.42], body: 0.5, variety: 0, contour: 0.7, crease: 0.3 },
+    'nb-calca': { glyphs: '.:+x', color: '#5c607c', ink: [0.12, 0.78], body: 0.55, variety: 0, contour: 1, crease: 0.4 },
+    'nb-bota': { glyphs: ':+xX', color: '#7a7386', ink: [0.16, 0.95], body: 0.65, gamma: 1.25, variety: 0, contour: 1.1, crease: 0.45 },
+    'nb-bota-dobra': { glyphs: '+xX', color: '#8084a0', ink: [0.25, 0.8], body: 0.6, variety: 0, contour: 0.9, crease: 0.2 },
     'nb-sola': { glyphs: '.:', color: '#4a4c60', ink: [0.15, 0.4], variety: 0, contour: 0.8, crease: 0 },
-    'nb-luva': { glyphs: ':+x', color: '#62667f', ink: [0.16, 0.6], variety: 0, contour: 1, crease: 0.4 },
-    'nb-renda': { glyphs: '.:*', color: '#8c86a0', ink: [0.22, 0.62], variety: 0, contour: 0.7, crease: 0.2 },
-    'nb-couro': { glyphs: ':xX', color: '#6f6474', ink: [0.25, 0.8], variety: 0, contour: 0.6, crease: 0.2 },
-    'nb-gravata': { glyphs: '=o8', color: '#cdb89a', ink: [0.42, 0.95], variety: 0, contour: 0.8, crease: 0.3, glow: 0.12 },
+    'nb-luva': { glyphs: ':+x', color: '#62667f', ink: [0.16, 0.86], body: 0.65, variety: 0, contour: 1, crease: 0.4 },
+    'nb-renda': { glyphs: '.:*', color: '#8c86a0', ink: [0.22, 0.62], body: 0.4, variety: 0, contour: 0.7, crease: 0.2 },
+    'nb-couro': { glyphs: ':xX', color: '#6f6474', ink: [0.25, 0.8], body: 0.5, variety: 0, contour: 0.6, crease: 0.2 },
+    'nb-gravata': { glyphs: '=o8', color: '#cdb89a', ink: [0.42, 0.95], body: 0.4, variety: 0, contour: 0.8, crease: 0.3, glow: 0.12 },
     'nb-ouro': { glyphs: 'o8', color: '#e0b273', core: '#fff0d0', ink: [0.6, 1], variety: 0, contour: 0.75, crease: 0, glow: 0.42, rank: 1.3 },
     'nb-bordado': { glyphs: 'xo8', color: '#d2a468', core: '#ffdfae', ink: [0.52, 0.98], variety: 0, contour: 0, crease: 0, glow: 0.36, rank: 1.7 },
     'nb-joia': { glyphs: '08', color: '#6f9bff', core: '#ffffff', ink: [0.85, 1], variety: 0, contour: 0, crease: 0, glow: 1.8 },
-    'nb-pele': { glyphs: '=o0', color: '#ffd6bf', ink: [0.6, 1], gamma: 0.9, variety: 0, contour: 0.75, crease: 0.12, glow: 0.3, core: '#ffeadd' },
+    'nb-pele': { glyphs: '=o0', color: '#ffd6bf', ink: [0.6, 1], body: 0.6, gamma: 0.9, variety: 0, contour: 0.75, crease: 0.12, glow: 0.3, core: '#ffeadd' },
     'nb-branco': { glyphs: '=o', color: '#e8e6ee', ink: [0.8, 1], variety: 0, contour: 0, crease: 0, rank: 0.6, glow: 0.25 },
     'nb-iris': { glyphs: 'o8', color: '#3f86ff', core: '#7fb6ff', ink: [0.9, 1], variety: 0, contour: 0, crease: 0, glow: 1.5, rank: 2.4 },
     'nb-cilio': { glyphs: ':x', color: '#5a4a66', ink: [0.22, 0.4], variety: 0, contour: 0, crease: 0, rank: 1.4 },
     'nb-boca': { glyphs: '.:', color: '#c08f88', ink: [0.4, 0.7], variety: 0, contour: 0, crease: 0, rank: 1.2 },
-    'nb-cabelo': { glyphs: '~s8', color: '#c3b9d2', core: '#efe8f8', ink: [0.32, 0.94], gamma: 0.95, variety: 0, contour: 1, crease: 0.2, inner: 0.55, glow: 0.02 },
-    'nb-cabelo-fundo': { glyphs: '~xs', color: '#9187a4', ink: [0.26, 0.8], variety: 0, contour: 0.8, crease: 0.15, inner: 0.4 },
-    'nb-forro': { glyphs: '.:=o', color: '#e2dccf', ink: [0.36, 0.92], variety: 0, contour: 0.8, crease: 0.4 },
-    'nb-capuz': { glyphs: '.:+x', color: '#767b9c', ink: [0.22, 0.72], gamma: 0.95, variety: 0, contour: 1.2, crease: 0.55 },
+    'nb-cabelo': { glyphs: '~s8&', color: '#c3b9d2', core: '#efe8f8', ink: [0.32, 0.94], body: 0.5, gamma: 0.95, variety: 0, contour: 1, crease: 0.2, inner: 0.55, glow: 0.02 },
+    'nb-cabelo-fundo': { glyphs: '~xs', color: '#9187a4', ink: [0.26, 0.8], body: 0.45, variety: 0, contour: 0.8, crease: 0.15, inner: 0.4 },
+    'nb-forro': { glyphs: '.:=o', color: '#e2dccf', ink: [0.36, 0.92], body: 0.5, variety: 0, contour: 0.8, crease: 0.4 },
+    'nb-capuz': { glyphs: '.:+xo', color: '#767b9c', ink: [0.15, 0.92], gamma: 0.78, body: 0.64, variety: 0, contour: 1.2, crease: 0.55 },
     'nb-capuz-dentro': { glyphs: '.:', color: '#3b3a52', ink: [0.06, 0.24], variety: 0, contour: 0.3, crease: 0 },
+    'nb-galao': braid(0),
   },
   garment(bone, x, y, z) {
     if (/head/.test(bone)) return 'nb-pele';
@@ -170,7 +181,11 @@ const coatArt = (): CoatArt[] => {
   climb(0.36, 0.27, 0.42, 0.066, -1); climb(-0.36, 0.27, 0.34, 0.06, 1); climb(0, 0.29, 0.36, 0.066, 1);
   // As beiras da frente: um filete e uma haste com uma voluta só.
   const edge = [...flourish([through([[0.075, 0.08], [0.105, 0.2], [0.07, 0.32], [0.09, 0.44]]), scroll([0.115, 0.32], 0.045, 1.05, Math.PI)], 0.019)];
-  return [{ material: 'nb-bordado', from: 'barra', triangles: [...hem, ...bloom] }, { material: 'nb-ouro', from: 'barra', triangles: line }, { material: 'nb-bordado', from: 'frente', triangles: edge }];
+  // De longe, o que se lê é o galão: uma faixa na barra, outra em cada beira da frente e a costura das costas. Mais que isto vira ruído.
+  const band = (y: number, w: number) => ribbon(Array.from({ length: 61 }, (_, i) => [-0.55 + i * (1.1 / 60), y] as const), w);
+  const far = [...band(0.075, 0.06), ...ribbon(through([[0, 0.3], [0, 0.86]]), 0.04)];
+  const front = ribbon(Array.from({ length: 33 }, (_, i) => [0.026, i * 0.031] as const), 0.05);
+  return [{ material: 'nb-galao', from: 'barra', triangles: far, lift: 0.0045 }, { material: 'nb-galao', from: 'frente', triangles: front, lift: 0.0045 }, { material: 'nb-bordado', from: 'barra', triangles: [...hem, ...bloom] }, { material: 'nb-ouro', from: 'barra', triangles: line }, { material: 'nb-bordado', from: 'frente', triangles: edge }];
 };
 
 export interface NobleBody { dressed: Dressed; hood: Hood }

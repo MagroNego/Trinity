@@ -397,11 +397,9 @@ export class Menu {
     if (head) s.append(el('h1', 'gotica', head));
     if (name === 'pausa') s.append(el('p', 'onde', this.host.where()));
     if (TRADE.has(name)) { s.classList.add('troca'); if (this.stack.length === 1 && name !== 'equipamento' && name !== 'skills') { const { trade, says } = FOLK[this.who]; s.append(el('p', 'onde', `${trade}<q>${this.fresh ?? says[this.visits.get(this.who)! % says.length]}</q>`)); } s.append(el('div', 'bolsa'), el('div', 'soma')); }
-    else {
-      if (name === 'equipamento') this.drawBag(s); else if (name === 'igreja' || name === 'skills') { s.classList.add('igreja'); this.drawAltar(s); } else if (name === 'diario') this.drawDiary(s); else if (TABLES.has(name)) this.drawTable(s); else this.drawList(s, name);
-      if (SHOWN.has(name)) { s.classList.add('vitrine'); s.append((this.card = el('div', 'ficha'))); }
-      s.append((this.about = el('p', 'sobre')));
-    }
+    if (name === 'equipamento') this.drawBag(s); else if (name === 'igreja' || name === 'skills') { s.classList.add('igreja'); this.drawAltar(s); } else if (name === 'diario') this.drawDiary(s); else if (TABLES.has(name)) this.drawTable(s); else this.drawList(s, name);
+    if (SHOWN.has(name)) { s.classList.add('vitrine'); s.append((this.card = el('div', 'ficha'))); }
+    s.append((this.about = el('p', 'sobre')));
     const tips = el('div', 'dica', this.tips());
     tips.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.volta')) this.back(); });
     s.append(tips);

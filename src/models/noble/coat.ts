@@ -8,7 +8,7 @@ const COLS = 52, ROWS = 16, STEP = 1 / 120, TAU = Math.PI * 2;
 const AROUND = 2.78;
 /** Metros de pano por radiano: é nesta medida que o bordado é desenhado. */
 export const PER_RADIAN = 0.2;
-export interface CoatArt { material: string; /** `barra`: x a partir do meio das costas, y a partir da barra para cima. `frente`: x a partir da beira da frente para dentro, y da cintura para baixo; sai dos dois lados. */ from: 'barra' | 'frente'; triangles: readonly P[] }
+export interface CoatArt { material: string; /** `barra`: x a partir do meio das costas, y a partir da barra para cima. `frente`: x a partir da beira da frente para dentro, y da cintura para baixo; sai dos dois lados. */ from: 'barra' | 'frente'; triangles: readonly P[]; /** Quanto fica acima do pano. */ lift?: number }
 export interface CoatOptions { cloth: string; lining: string; trim: string; art: readonly CoatArt[]; /** Onde a cintura fica na pose de repouso, já com o corpo afinado. */ waist: readonly [y: number, z: number]; radius: readonly [x: number, z: number]; /** Comprimento do pano em cada ângulo. */ long(a: number): number }
 export interface Loose { object: Object3D; update(dt: number): void; reset(): void }
 
@@ -38,12 +38,12 @@ export function coat(root: Object3D, skin: SkinnedMesh, { cloth, lining, trim, a
   root.add(object, inside);
   // O bordado: cada ponto guarda em que quadradinho do pano está.
   const spotOf = (a: number, t: number) => { let c = 0, r = 0; while (c < COLS - 1 && angle[c + 1]! < a) c++; while (r < ROWS - 1 && down[r + 1]! < t) r++; const clamp = (k: number) => Math.min(1, Math.max(0, k)); return { c, r, u: clamp((a - angle[c]!) / (angle[c + 1]! - angle[c]!)), v: clamp((t - down[r]!) / (down[r + 1]! - down[r]!)) }; };
-  const patches = art.map(({ material, from, triangles }) => {
+  const patches = art.map(({ material, from, triangles, lift = 0.007 }) => {
     const sides = from === 'frente' ? [1, -1] : [1], spots = sides.flatMap((s) => triangles.map(([x, y]) => { const a = from === 'frente' ? s * (AROUND - x / PER_RADIAN) : x / PER_RADIAN, l = long(a); return spotOf(a, from === 'frente' ? y / l : 1 - y / l); }));
     const g = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(spots.length * 3), 3)).setAttribute('normal', new BufferAttribute(new Float32Array(spots.length * 3), 3));
     g.boundingSphere = ball;
     root.add(new Mesh(g, named(material)));
-    return { g, pins: new Pinned(spots, W) };
+    return { g, lift, pins: new Pinned(spots, W) };
   });
 
   const rows = down.map((): { yaw: Spring; trail: Spring; side: Spring; sway: Spring } => ({ yaw: { at: 0, speed: 0 }, trail: { at: 0, speed: 0 }, side: { at: 0, speed: 0 }, sway: { at: 0, speed: 0 } }));
@@ -74,7 +74,7 @@ export function coat(root: Object3D, skin: SkinnedMesh, { cloth, lining, trim, a
       for (let c = 0; c < W; c++) {
         const a0 = angle[c]!, l = long(a0), face = Math.max(0, (Math.abs(a0) - 1.5) / 1.28);
         // Andando, as beiras da frente abrem para os lados e mostram o forro.
-        const a = a0 * (1 - (0.06 + 0.2 * open) * face * t), pleat = 0.016 * t ** 0.8 * Math.cos(a0 * 8.4) + 0.01 * open * t * Math.sin(time * 6.4 - t * 5 + a0 * 2), flap = open * t ** 1.4 * (0.055 * Math.sin(time * 9.5 - t * 6.5 + a0 * 1.7) + 0.03 * Math.sin(time * 15.3 - t * 9 - a0 * 3.1));
+        const a = a0 * (1 - (0.06 + 0.2 * open) * face * t), pleat = 0.024 * t ** 0.8 * Math.cos(a0 * 8.4) + 0.01 * open * t * Math.sin(time * 6.4 - t * 5 + a0 * 2), flap = open * t ** 1.4 * (0.055 * Math.sin(time * 9.5 - t * 6.5 + a0 * 1.7) + 0.03 * Math.sin(time * 15.3 - t * 9 - a0 * 3.1));
         const wide = 0.055 * t ** 0.9 + 0.09 * t * (0.35 + 0.65 * Math.abs(Math.sin(a0))), x = Math.sin(a) * (rx + wide + pleat), z = -Math.cos(a) * (rz + (a0 * a0 < 2.4 ? 0.1 : 0.045) * t + pleat) - s.trail.at * (1 - 0.55 * face);
         let px = top.x + x * cos + z * sin + s.side.at + (s.sway.at + 0.5 * flap) * t, pz = top.z + z * cos - x * sin - flap, y = top.y - t * l + Math.abs(s.trail.at) * 0.32 * (0.4 + 0.6 * t) + 0.7 * flap;
         [px, pz] = shove(px, pz, y, legs, 0.088 + 0.012 * t);
@@ -86,7 +86,7 @@ export function coat(root: Object3D, skin: SkinnedMesh, { cloth, lining, trim, a
     normals(outer, whole, outerNormal);
     inset(outer, outerNormal, 0.013, inner);
     normals(inner, back, innerNormal);
-    for (const { g, pins } of patches) pins.ride(outer, outerNormal, 0.007, g.getAttribute('position') as BufferAttribute, g.getAttribute('normal') as BufferAttribute);
+    for (const { g, lift, pins } of patches) pins.ride(outer, outerNormal, lift, g.getAttribute('position') as BufferAttribute, g.getAttribute('normal') as BufferAttribute);
   }
   function reset(): void {
     root.updateWorldMatrix(true, true);
