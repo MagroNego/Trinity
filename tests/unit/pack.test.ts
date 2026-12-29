@@ -39,7 +39,9 @@ describe('quem usa as gravações', () => {
     for (const [who, b] of [...Object.entries(FOE_BODIES), ...Object.entries(BOSS_BODIES), ['outro', bossBody('outro')] as const]) { expect(index.sons[`golpe-${b.matter}`], who).toBeDefined(); for (const l of [b.under, b.hurt, b.dies, b.roar]) there(l, who); }
   });
   it('ao armar o golpe, cada um usa a própria voz: só lobo rosna como lobo', () => {
-    for (const k of FOE_KINDS) for (let b = 0; b <= (FOES[k].more?.length ?? 0); b++) { const cry = cryOf(k, b); expect(cry, k).not.toBeNull(); there(cry!, k); if (!isWolf(k)) expect(cry![0], k).not.toBe('lobo-rosna'); }
+    // O espantalho do treino não arma golpe nenhum: não tem o que gritar.
+    expect([FOES.boneco.damage, cryOf('boneco', 0)]).toEqual([0, null]);
+    for (const k of FOE_KINDS.filter((k) => k !== 'boneco')) for (let b = 0; b <= (FOES[k].more?.length ?? 0); b++) { const cry = cryOf(k, b); expect(cry, k).not.toBeNull(); there(cry!, k); if (!isWolf(k)) expect(cry![0], k).not.toBe('lobo-rosna'); }
     expect(cryOf('druida', 2)![1]).toBeGreaterThan(cryOf('druida', 1)![1]);
   });
   it('todo chão tem passos gravados, mais de quatro de cada, para dois seguidos nunca serem iguais', () => { for (const g of Object.keys(STEPS_ON)) expect(index.sons[`passo-${g}`]?.length ?? 0, g).toBeGreaterThan(4); });

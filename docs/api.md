@@ -219,7 +219,8 @@ já existe.
 | `crease` | `0.8` | Força das dobras (quinas) dentro do objeto, de 0 a 1 |
 | `inner` | `1` | Força do contorno entre partes do mesmo objeto, de 0 a 1. Use 0 em folhagem |
 | `hold` | `1` | Quanto o caractere resiste a trocar, de 0 a 1. Use menos no que se move sozinho, ou ele congela. Em água, o padrão é 0,25 |
-| `fill` | `0` | Quanto da cor da célula enche o fundo dela, de 0 a 1. Em 0 vale o `engine.wash`. Perto de 1 a superfície fica lisa, quase sem caractere à vista: é para água limpa. Não vale para personagem |
+| `fill` | `0` | Quanto da cor da célula enche o fundo dela, de 0 a 1. Em 0 vale o `engine.wash`. Perto de 1 a superfície fica lisa, quase sem caractere à vista: é para água limpa. Não vale para personagem: para ele há `body` |
+| `body` | `0` | O `fill` de quem está na camada `character`, de 0 a 1: o tom da superfície vai por baixo das letras, sem emenda entre as células. Com 0,6 as dobras de uma roupa escura aparecem |
 | `shade` | `0` | Quanto a sombra afina o caractere, de 0 a 1. Em 1, onde a luz direta não chega ele cai à metade da densidade. Com um pouco de `fill` o tom da sombra aparece atrás da letra; um espaço em `glyphs` deixa buracos nela |
 | `glow` | `0` | Brilho próprio. Não ilumina os outros: para isso, junte uma `PointLight` |
 | `core` | igual a `color` | Cor do brilho próprio no miolo, para chama e lâmpada |
