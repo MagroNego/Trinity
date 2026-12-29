@@ -168,10 +168,10 @@ comparar um lugar com o outro, e não como promessa de quanto se ganha.
 | **Ferro-Velho** | 17 e 19 | 1.126 e 1.248 | 370 e 430 | 2 e 1 em 12 min |
 | Toca do Urso Branco | 20 | 1.446 | 396 | 1 em 16 min |
 | **Derrubada** | 19 e 21 | 1.348 e 1.709 | 467 e 528 | 6 e 3 em 12 min |
-| **Bairro Velho** | 21 e 23 | 1.420 e 1.656 | 530 e 615 | 7 e 4 em 12 min |
+| **Bairro Velho** | 21 e 23 | 1.792 e 1.629 | 712 e 636 | 5 e 6 em 12 min |
 | Cemitério da Vigília | 24 | 1.411 | 642 | 2 em 16 min |
 
-Os três lugares de obscuros (Estrada Apagada, Bairro Velho e Derrubada) foram medidos de novo na 0.18.1, com mais vida (de 29% a 45%) e mais dano (de 7% a 35%): no nível de entrada se cai mais, e cada um que cai paga mais.
+Os três lugares de obscuros (Estrada Apagada, Bairro Velho e Derrubada) foram medidos de novo na 0.18.1, com mais vida (de 29% a 41%) e mais dano (de 7% a 35%): no nível de entrada se cai mais, e cada um que cai paga mais.
 
 ## As provas da terra
 
