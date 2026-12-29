@@ -96,9 +96,11 @@ const wear = (t: Tailor): void => {
   skin(new ConeGeometry(0.0105, 0.05, 4).deleteAttribute('uv').scale(1, 1, 0.9).rotateX(-0.2).translate(0, 1.672, 0.107));
   for (const s of [1, -1]) {
     const eye = (rows: readonly (readonly [number, number, number])[], lift: number) => patch(FACE, rows.map(([y, a, b]) => [y, Math.min(s * a, s * b), Math.max(s * a, s * b)] as const), lift);
-    t.rigid('DEF-head', 'nb-branco', eye([[1.674, 0.26, 0.5], [1.684, 0.18, 0.6], [1.7, 0.17, 0.62], [1.71, 0.24, 0.58]], 0.0022));
-    t.rigid('DEF-head', 'nb-iris', eye([[1.673, 0.32, 0.47], [1.682, 0.27, 0.52], [1.701, 0.27, 0.52], [1.711, 0.31, 0.5]], 0.004));
-    t.rigid('DEF-head', 'nb-cilio', eye([[1.708, 0.15, 0.68], [1.7205, 0.22, 0.68]], 0.0055), eye([[1.744, 0.14, 0.6], [1.755, 0.2, 0.62]], 0.003));
+    // O olho é baixo e comprido, com o cílio fino em cima, que desce um pouco no canto de fora. A sobrancelha é da cor do cabelo: escura, ela abriria um buraco no rosto.
+    t.rigid('DEF-head', 'nb-branco', eye([[1.678, 0.28, 0.48], [1.685, 0.2, 0.58], [1.696, 0.18, 0.6], [1.703, 0.23, 0.57]], 0.0022));
+    t.rigid('DEF-head', 'nb-iris', eye([[1.6785, 0.33, 0.45], [1.686, 0.3, 0.48], [1.697, 0.3, 0.48], [1.704, 0.32, 0.46]], 0.004));
+    t.rigid('DEF-head', 'nb-cilio', eye([[1.7025, 0.17, 0.66], [1.7105, 0.22, 0.6]], 0.0055));
+    t.rigid('DEF-head', 'nb-cabelo-fundo', eye([[1.735, 0.17, 0.56], [1.7435, 0.21, 0.6]], 0.003));
   }
   t.rigid('DEF-head', 'nb-boca', patch(FACE, [[1.6185, -0.13, 0.13], [1.6225, -0.18, 0.18]], 0.003));
   // Brincos: um pingente comprido de cada lado.
@@ -126,11 +128,11 @@ export const NOBLE: Outfit = {
     'nb-ouro': { glyphs: 'o8', color: '#e0b273', core: '#fff0d0', ink: [0.6, 1], variety: 0, contour: 0.75, crease: 0, glow: 0.42, rank: 1.3 },
     'nb-bordado': { glyphs: 'xo8', color: '#d2a468', core: '#ffdfae', ink: [0.52, 0.98], variety: 0, contour: 0, crease: 0, glow: 0.36, rank: 1.7 },
     'nb-joia': { glyphs: '08', color: '#6f9bff', core: '#ffffff', ink: [0.85, 1], variety: 0, contour: 0, crease: 0, glow: 1.8 },
-    'nb-pele': { glyphs: '=o0', color: '#ffd6bf', ink: [0.6, 1], body: 0.6, gamma: 0.9, variety: 0, contour: 0.75, crease: 0.12, glow: 0.3, core: '#ffeadd' },
-    'nb-branco': { glyphs: '=o', color: '#e8e6ee', ink: [0.8, 1], variety: 0, contour: 0, crease: 0, rank: 0.6, glow: 0.25 },
-    'nb-iris': { glyphs: 'o8', color: '#3f86ff', core: '#7fb6ff', ink: [0.9, 1], variety: 0, contour: 0, crease: 0, glow: 1.5, rank: 2.4 },
-    'nb-cilio': { glyphs: ':x', color: '#5a4a66', ink: [0.22, 0.4], variety: 0, contour: 0, crease: 0, rank: 1.4 },
-    'nb-boca': { glyphs: '.:', color: '#c08f88', ink: [0.4, 0.7], variety: 0, contour: 0, crease: 0, rank: 1.2 },
+    'nb-pele': { glyphs: '=o0', color: '#e8b698', ink: [0.5, 1], body: 0.75, gamma: 0.9, variety: 0, contour: 0.6, crease: 0.1, glow: 0.1, core: '#ffd9bf' },
+    'nb-branco': { glyphs: '=o', color: '#dcd6de', ink: [0.62, 0.95], body: 0.6, variety: 0, contour: 0, crease: 0, rank: 0.3, glow: 0.12 },
+    'nb-iris': { glyphs: 'o8', color: '#568cd6', core: '#86b2ee', ink: [0.72, 1], body: 0.5, variety: 0, contour: 0, crease: 0, glow: 0.32, rank: 1 },
+    'nb-cilio': { glyphs: ':x', color: '#80606c', ink: [0.52, 0.72], body: 0.5, variety: 0, contour: 0, crease: 0, rank: 0.3 },
+    'nb-boca': { glyphs: '.:', color: '#c98d80', ink: [0.5, 0.8], body: 0.6, variety: 0, contour: 0, crease: 0, rank: 0.6 },
     'nb-cabelo': { glyphs: '~s8&', color: '#c3b9d2', core: '#efe8f8', ink: [0.32, 0.94], body: 0.5, gamma: 0.95, variety: 0, contour: 1, crease: 0.2, inner: 0.55, glow: 0.02 },
     'nb-cabelo-fundo': { glyphs: '~xs', color: '#9187a4', ink: [0.26, 0.8], body: 0.45, variety: 0, contour: 0.8, crease: 0.15, inner: 0.4 },
     'nb-forro': { glyphs: '.:=o', color: '#e2dccf', ink: [0.36, 0.92], body: 0.5, variety: 0, contour: 0.8, crease: 0.4 },

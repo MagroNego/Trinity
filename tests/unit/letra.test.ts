@@ -15,9 +15,7 @@ it('na divisa fica a que está; e quem desliga a opção tem sempre a mesma', ()
   // Na imagem ampliada em pontos inteiros é sempre a menor.
   expect([1.7, 1, 0.55].map((z) => wide(z, 0, PROFILES.fraco))).toEqual([8, 8, 8]);
 });
-it('o corpo tem letra própria, que encolhe com ele longe e não troca na divisa; sem a opção, é a do mundo', () => {
-  const body = (ppu: number, now = 0, g = cinema) => bodyCell(g, ppu, now)?.width ?? null;
-  expect([body(124), body(208), body(260), body(450)]).toEqual([3, 3, 4, 4]);
-  expect([body(215, 3), body(215, 4)]).toEqual([3, 4]);
-  expect([body(124, 0, { ...cinema, body: 1 }), body(124, 0, { ...cinema, body: 0 })]).toEqual([4, null]);
+it('o corpo tem letra própria, a mais miúda que a engine aceita, a qualquer distância; quem prefere a grande a tem, e sem a opção é a do mundo', () => {
+  expect(['fraco', 'leve', 'equilibrado', 'cinema', 'fluido'].map((q) => bodyCell(PROFILES[q as keyof typeof PROFILES]))).toEqual(Array(5).fill({ width: 3, height: 4 }));
+  expect([bodyCell({ ...cinema, body: 1 }), bodyCell({ ...cinema, body: 0 })]).toEqual([{ width: 4, height: 6 }, null]);
 });

@@ -37,10 +37,11 @@ O estado do jogo na versão 0.3.1. O que veio antes está em [mundo-e-menus.md](
   com 3,6 m de largura: 11,6 s correndo, 8,5 s com investidas. Direita e esquerda sobem e descem, cima e baixo escolhem entre a parede e
   a beira, e não se cai. **T** pula a subida. Do segundo ao quinto andar a cidade encolhe lá embaixo; do sexto em diante, nuvem.
 - **Entrar nas construções.** **T** na porta. A igreja do refúgio tem a nave, e é lá dentro que a Irmã Celeste atende. A primeira casa da vila tem
-  lareira para descansar e uma arca, que rende uma vez. Quem entra no meio de um capítulo acha tudo lá fora como deixou; em luta a porta não abre.
+  lareira para descansar e uma arca, que rende uma vez. Quem entra no meio de uma luta vencida acha tudo lá fora como deixou; em luta a porta não abre.
 - **Corpo do herói.** O de casaco bordado é o do jogo: roupa, cabelo, capuz e foice em `src/models/noble/`. **H** (RB + ↓ no controle) põe e tira o
   capuz, e a escolha fica guardada. Em Opções, *Corpo do herói* volta à capa ou ao corpo encorpado. O corpo tem letra própria (`bodyCell`, em
-  `src/game/graphics.ts`): 4 x 6 de perto e 3 x 5 de longe, e o bordado do casaco se recolhe na cor do pano quando ficaria menor que uma letra.
+  `src/game/graphics.ts`): 3 x 4 pontos, a menor que a engine aceita. O tom da roupa vai por baixo dela (`body`, em cada material), e é o que mostra as dobras. De longe o
+  bordado do casaco se recolhe na cor do pano, e quem desenha a roupa é um galão da largura de uma letra (`braid`, em `src/models/noble/noble.ts`).
 - **Programa.** Janela própria, sem navegador: ver o README.
 
 ## Como funciona

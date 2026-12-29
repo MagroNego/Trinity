@@ -62,25 +62,20 @@ export function cellFor(g: Pick<Graphics, 'fine' | 'keen'> & { readonly tiny?: b
   return up !== down && up.width === now ? up : down;
 }
 
-/** As duas letras do corpo. A menor não se lê: vira ponto de bordado, que é o que se quer dele de longe. */
-const BODY = [{ width: 4, height: 6 }, { width: 3, height: 5 }] as const;
-export function bodyCell(g: Pick<Graphics, 'body'>, pixelsPerUnit: number, now = 0): CellSize | null {
-  if (g.body < 1) return null;
-  // A folga é a mesma ideia de `cellFor`: na divisa, fica a que já está.
-  const at = EMBROIDERY[0] * (now === BODY[1].width ? 1.05 : 0.97);
-  return BODY[g.body > 1 && pixelsPerUnit < at ? 1 : 0];
-}
+/** As duas letras do corpo: a grande, que se lê, e a miúda, que é a do jogo. Tão pequena, ela vira o grão do desenho: é o que deixa caber rosto, dobra e bordado num corpo de um palmo. */
+const BODY = { large: { width: 4, height: 6 }, small: { width: 3, height: 4 } } as const;
+export const bodyCell = (g: Pick<Graphics, 'body'>): CellSize | null => (g.body < 1 ? null : g.body > 1 ? BODY.small : BODY.large);
 /** As letras do mundo e do corpo, e o bordado do casaco, conforme a distância da câmera. Chame a cada quadro: só faz alguma coisa quando muda. */
 export function fitLetters(engine: AsciiEngine, g: Graphics, zoom: number): void {
-  const { scenery, character } = engine.layers, ppu = engine.camera.pixelsPerUnit, cell = cellFor(g, zoom, scenery.options.cellWidth), body = bodyCell(g, ppu, character.options.cellWidth);
+  const { scenery, character } = engine.layers, ppu = engine.camera.pixelsPerUnit, cell = cellFor(g, zoom, scenery.options.cellWidth), body = bodyCell(g);
   if (scenery.options.cellWidth !== cell.width || character.options.cellWidth !== (body?.width ?? cell.width / 2)) engine.setCell(cell, body);
   const level = EMBROIDERY.filter((p) => ppu >= p).length as 0 | 1 | 2;
   if (stitched.get(engine) !== level) { stitched.set(engine, level); engine.materials.retune('nb-bordado', embroidery(level)); engine.materials.retune('nb-galao', braid(level)); }
 }
 /** Monta já as letras de todos os tamanhos a que a câmera e o mapa levam: sem isso, a primeira troca de cada um trava a tela. */
 export function prepareLetters(engine: AsciiEngine, g: Graphics): void {
-  const cells = g.tiny ? [FINEST] : g.keen ? CELLS.slice(g.fine ? 1 : 0) : [CELLS[g.fine ? 1 : 0]!, FINEST], bodies = g.body < 1 ? [null] : g.body > 1 ? BODY : [BODY[0]];
-  for (const cell of cells) for (const body of bodies) engine.prepareCell(cell, body);
+  const cells = g.tiny ? [FINEST] : g.keen ? CELLS.slice(g.fine ? 1 : 0) : [CELLS[g.fine ? 1 : 0]!, FINEST], body = bodyCell(g);
+  for (const cell of cells) engine.prepareCell(cell, body);
 }
 const stitched = new WeakMap<AsciiEngine, number>();
 

@@ -303,7 +303,7 @@ export class AsciiEngine {
     const key = this.shelfKey(name, { width, height }), work = EFFORT[this.work], ready = this.shelf.get(key), world = name === 'rain' ? 'scenery' : name;
     this.shelf.delete(key);
     return ready ?? new AsciiLayer({
-      cellWidth: width, cellHeight: height, samplesX: work[world].x, samplesY: work[world].y, taps: work.taps, effort: this.work, weight: world === 'scenery' ? this.weight.scenery : this.weight.character,
+      cellWidth: width, cellHeight: height, samplesX: work[world].x, /* Mais amostras que pontos não mostram nada novo: a letra mais baixa do personagem pede uma linha a menos. */ samplesY: world === 'character' ? Math.min(work[world].y, height + 1) : work[world].y, taps: work.taps, effort: this.work, weight: world === 'scenery' ? this.weight.scenery : this.weight.character,
       threeLayer: name === 'rain' ? 0 : THREE_LAYER[world], depthThreshold: world === 'scenery' ? 0.14 : 0.06,
     });
   }
