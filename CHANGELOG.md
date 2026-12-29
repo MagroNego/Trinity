@@ -2,6 +2,14 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.18.2
+- **O ceifeiro, muito mais detalhado.** As letras do corpo ficaram um terço menores, e o tom da roupa agora vai por baixo delas: aparecem as dobras do casaco, as mangas, o cinto, a gola e os fios do cabelo. De longe, um galão dourado desenha a barra, a frente e as costas.
+- **Rosto novo.** Olhos menores e sem brilho forte, cílio fino, sobrancelha da cor do cabelo e pele mais natural.
+- **Treino no espantalho.** No começo de um jogo novo, um espantalho na beira da estrada ensina o combo de oito skills: primeiro uma tecla de cada vez, depois todas seguidas. As teclas mostradas são as suas, e dá para repetir quando quiser.
+- **A luta da Valquíria foi arrumada.** Ela ganhou três linhas no talho e dois desenhos novos de gelo, desde o começo da luta. A câmera acompanha o salto dela, e na conversa do fim aparecem os dois.
+- **Vencer não abre mais um menu.** Aparece um placar, com a nota desenhada em letras, e o jogo continua: o portão se abre e a escadaria está lá. Vale também para os chefes da Torre. A nota olha que parte da sua vida se perdeu.
+- **"Capítulos" saiu do jogo.** O mundo é um só, e se anda até os lugares.
+
 ## 0.18.1
 - **O chão não some mais ao fechar o mapa.** O jogo desmontava a terra em volta do herói e a remontava aos pedaços.
 - **Amparo mais escuro.** Estava 40% mais claro que o resto da terra; agora tem o mesmo brilho dos outros lugares.

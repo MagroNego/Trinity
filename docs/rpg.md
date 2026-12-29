@@ -298,6 +298,12 @@ chuva de chama, a onda em volta, o recuo e a investida.
 - Quem já tinha vencido os dez andares entra pela linha "A passagem do topo", na lista da torre.
 - As provas estão em `tests/unit/farol.test.ts` e `tests/unit/tear.test.ts`.
 
+## O treino no espantalho
+
+Na beira da estrada, a oito metros de onde se acorda, um espantalho ensina o combo (`src/game/drill.ts`): encalço, chute, preamar, condensação, colheita, volta, vazante e caça. Primeiro no tempo do
+jogador, sem castigo por errar; depois as oito seguidas, com 2,2 s no máximo entre uma e outra. No nível 1 a sequência cabe na lua que se tem, sem beber frasco: o teste a emenda em cerca de 3 s. O
+espantalho não luta, não cai e não conta como inimigo. A página do diário dá 40 moedas e 80 centelhas, uma vez, e só aparece em jornada nova.
+
 ## As primeiras lições
 
 Uma de cada vez, só quando serve, e some quando ele faz: andar, ceifar, investir, aparar, a primeira skill, emendar com o chute, segurar a tecla que combina, quebrar a guarda, o frasco, a seiva, colher, correr
