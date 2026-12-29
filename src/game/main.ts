@@ -25,8 +25,9 @@ import { Lantern } from './lantern';
 import { Voice } from './ui/voice';
 import { brief, pageOf, ready } from './diary';
 import { chatter, SCENES } from './stories';
-import { ENDINGS, MOON_SCENES, type MoonScene, OPENING } from './stories/lua';
+import { MOON_SCENES, type MoonScene, OPENING, SEALED } from './stories/lua';
 import { Film } from './film';
+import { STEADY } from './tear';
 import { Approach, badge, beside, cue, eager, remember, seen, settle } from './talk';
 import { arrival, bosqueLand, type Region, regionAt } from '../world/bosque';
 import { Delved } from '../world/burrow';
@@ -296,7 +297,8 @@ async function start(): Promise<Game> {
     closeMenu();
     cinema.clear();
     if (isRegion(id)) { const to = regionAt(fight.hero.x, fight.hero.z); met.add(to); cross(to, true); if (!(at && here)) cinema.chapter(cardOf(to)); }
-    else { region = null; cinema.chapter(cardOf(id)); explorer.arrived(id); }
+    // Na cidade da Lua ela fala primeiro, e o nome do lugar vem depois: quem corre chega à praça antes de o cartão sair.
+    else { region = null; explorer.arrived(id); if (id !== 'farol' || !owe('lua:cidade', 0.7)) cinema.chapter(cardOf(id)); }
   };
   const toTitle = () => { playing = over = false; climbing = null; cinema.clear(); input.menu = true; lens = 1; pose('bosque'); applied(); menu.open('titulo'); };
   /** Com quem ele fala agora. */
@@ -364,12 +366,14 @@ async function start(): Promise<Game> {
   /** Uma cena entre os dois, ou com mais alguém (`who`): a câmera chega perto, e nada mais acontece até ela acabar. */
   const tell = (id: MoonScene, then: () => void = () => {}, who: { x: number; z: number } | null = null) => {
     owed = null;
+    cinema.hush();
     walking = false;
     lantern.clear();
     voice.hush();
     facing = who ?? { x: fight.hero.x, z: fight.hero.z };
     alone = !who;
-    huge = !!who;
+    // Berta é gigante, e pede a câmera de longe; o Lázaro é do tamanho dele.
+    huge = id.startsWith('lua:berta') && !!who;
     input.menu = true;
     input.release();
     cinema.letterbox(true);
@@ -451,9 +455,18 @@ async function start(): Promise<Game> {
       });
     }));
   };
-  /** O alto da torre: o que ele escolheu decide como a história acaba, e depois dela o jogo continua, no Refúgio. */
-  const epilogue = () => {
-    void cinema.cross(LOOKS.bosque, () => roll(ENDINGS[journey.found.includes('fim-volta') ? 'fim-volta' : 'fim-poste'], () => { void cinema.cross(LOOKS.refugio, () => { game.shoot(null); tally = freshTally(); enter('refugio'); }); }));
+  /** O fim do primeiro ato: jogado para fora, com a passagem do topo selada. Ele acorda no Refúgio, e o mundo continua como estava. */
+  const shut = () => {
+    void cinema.cross(LOOKS.farol, () => roll(SEALED, () => {
+      void cinema.cross(LOOKS.refugio, () => {
+        game.shoot(null);
+        tally = freshTally();
+        enter('refugio');
+        cinema.clear();
+        cinema.chapter({ over: 'Fim do', name: 'Primeiro ato', line: 'A passagem do topo está selada. O resto do mundo, não.' });
+        owed = { id: 'lua:depois', wait: 1 };
+      });
+    }));
   };
   const start = (id: RealmId, fresh = false) => { void cinema.cross(LOOKS[id], () => { tally = freshTally(); enter(id, null, fresh); }); };
   /** A imagem que se aconselha para esta placa. */
@@ -578,7 +591,22 @@ async function start(): Promise<Game> {
       for (const e of fight.events) {
         if (e.type === 'chefe') cinema.letterbox(true);
         else if (e.type === 'pouso') { if (fight.stage === 'descida') { cinema.boss(fight.boss!.guard); if (floorOf(game.worlds.id)) after(3.4, () => explorer.say('escada')); } }
-        else if (e.type === 'nasce' && duelOf(e.foe.kind)) cinema.boss({ name: FOES[e.foe.kind].name, line: duelOf(e.foe.kind)!.line });
+        // O cientista sai pela porta do farol, e antes de lutar diz quem é.
+        else if (e.type === 'nasce' && duelOf(e.foe.kind)) { const { foe } = e, card = () => cinema.boss({ name: FOES[foe.kind].name, line: duelOf(foe.kind)!.line }, foe.kind === 'cientista'); if (foe.kind === 'cientista' && !seen(journey, 'lua:lazaro')) after(1, () => {
+          // Onde quer que ele tenha corrido, os dois ficam lado a lado no quadro, e de frente.
+          const h = fight.hero, d = engine.camera.groundDirection(1, 0.25), at = fight.fitting({ x: h.x + d.x * 2.5, z: h.z + d.z * 2.5 }), way = Math.atan2(at.x - h.x, at.z - h.z);
+          Object.assign(foe, at, { heading: way + Math.PI });
+          h.heading = way;
+          tell('lua:lazaro', card, foe);
+        }); else card(); }
+        else if (e.type === 'mira') explorer.say('puxa');
+        else if (e.type === 'selou') {
+          const { foe } = e;
+          journey.found.push('passagem-selada');
+          remember(journey, 'lua:selo');
+          saves.save(journey);
+          after(3, () => tell('lua:selo', shut, foe));
+        }
         else if (e.type === 'queda') tally.falls++;
         else if (e.type === 'dominio') {
           const prize = PRIZES[e.field];
@@ -603,7 +631,7 @@ async function start(): Promise<Game> {
         else if (e.type === 'desaba') explorer.say('desaba');
         else if (e.type === 'avisa' && e.foe.kind === 'dragao') { explorer.say('ninho');
         }
-        else if (e.type === 'senta' && fight.place.land) { if (!owe('lua:fogueira', 1.4)) explorer.sit(fight); }
+        else if (e.type === 'senta' && fight.place.land) { if (!owe('lua:chama', 1.4)) explorer.sit(fight); }
         // Vencer um andar abre o seguinte, mesmo que ele não suba agora.
         else if (e.type === 'vitoria') { const n = floorOf(game.worlds.id); if (n) { journey.floor = Math.min(FLOORS.length, Math.max(journey.floor, n + 1)); if (n === FLOORS.length) journey.crowned = true; explorer.leaf(); saves.save(journey); } if (n === 5) owe('lua:escriba', 0); else if (n === FLOORS.length) owe('lua:topo', 0); else if (!n && !owe('lua:berta', 0)) owe('lua:berta-antes', 0); }
         else if ((e.type === 'golpe' || (e.type === 'solta' && e.n === 0)) && (fight.place.land instanceof Delved || fight.place.land instanceof Isles)) {
@@ -651,15 +679,16 @@ async function start(): Promise<Game> {
         // De joelhos, ela só se desfaz depois de falar.
         boss.t = Math.min(boss.t, 1.3);
         if (fight.since > 2.2 && !meeting) { const d = engine.camera.groundDirection(-1, -0.25), who = { x: boss.x, z: boss.z }; walking = false; meeting = { who, way: new Approach(who, fight.fitting({ x: who.x + d.x * 2.3, z: who.z + d.z * 2.3 })), begin: () => tell(id, undefined, who) }; }
-      } else if (fight.since > 4.3) tell(id, id === 'lua:topo' ? epilogue : undefined);
+      } else if (fight.since > 4.3) { if (id !== 'lua:topo') tell(id); else { const cross = () => tell(id, () => start('farol')); if (fits('lua:chama')) tell('lua:chama', cross); else cross(); } }
       return;
     }
     if (owed && !climbing && !meeting && !cinema.busy && !fight.fighting && !cinema.titled && fight.hero.life > 0) {
       owed.wait -= stride;
       // Quem chega ao fim sem ter perguntado ouve a verdade antes: sem ela, o resto não faz sentido.
-      if (owed.wait <= 0) { const { id } = owed; if (id === 'lua:calor' && fits('lua:fogueira')) tell('lua:fogueira', () => tell(id)); else tell(id, id === 'lua:comeco' ? () => cinema.chapter(cardOf('bosque')) : undefined); return; }
+      if (owed.wait <= 0) { const { id } = owed; const card = id === 'lua:comeco' ? 'bosque' : id === 'lua:cidade' ? 'farol' : null, then = card ? () => cinema.chapter(cardOf(card)) : undefined; if ((id === 'lua:calor' || id === 'lua:cidade') && fits('lua:chama')) tell('lua:chama', () => tell(id, then)); else tell(id, then); return; }
     }
-    if (!over && ((stage === 'derrota' && fight.since > 1.6) || (stage === 'vitoria' && fight.since > 4.4 && (fight.boss?.t ?? 9) > 4))) {
+    // Com a cortina fechando, o quadro de fim não entra: a história está levando ele para outro lugar.
+    if (!over && !cinema.busy && ((stage === 'derrota' && fight.since > 1.6) || (stage === 'vitoria' && fight.since > 4.4 && (fight.boss?.t ?? 9) > 4))) {
       over = true;
       cinema.letterbox(false);
       input.menu = true;
@@ -706,6 +735,7 @@ async function start(): Promise<Game> {
       drawn = 0;
       skin.time += part;
       for (const c of [skin.veil, skin.fine, skin.top]) c.clear();
+      hud.failing = box.failing = playing ? game.failing : STEADY;
       menu.paint(skin, now, part);
       cinema.paint(now, part);
       for (const c of [skin.veil, skin.fine, skin.top]) c.flush();
@@ -720,7 +750,7 @@ async function start(): Promise<Game> {
     }
     // Numa tela rápida, uma parte do painel por quadro. Numa lenta, não há quadros para esperar: vai toda de uma vez.
     for (let n = dt < 1 / 90 ? 1 : strokes.length; n > 0 && strokes.length; n--) strokes.shift()!();
-    hud.root.classList.toggle('fora', !playing || (!!menu.now && menu.now !== 'lanterna') || map.open || cinema.wide);
+    hud.root.classList.toggle('fora', !playing || (!!menu.now && menu.now !== 'lanterna') || map.open || cinema.wide || cinema.named);
     const covered = !playing || !!menu.now || map.open || box.open;
     if (covered) voice.wait();
     voice.root.classList.toggle('fora', covered);

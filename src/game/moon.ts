@@ -172,6 +172,7 @@ export const MOON_SAYS = {
     Lua: Daqui para cima, ninguém fala a sua língua. Eu traduzo. | From here on up, nobody speaks your language. I'll translate.
     Ele: O que ele está dizendo?
     Lua: Nada de bom. Se prepara. | [too quickly] Nothing nice. Get ready.`),
+  'puxa': luta(`Lua: Ele está puxando a minha luz! Corre! | [urgent] He's pulling at my light! Run!`),
   // ------------------------------------------------------------------------------------------------------------------------------------ à toa
   'toa:nome': toa(`
     Lua: Sabe por que eu me chamo Lua? | Do you know why I'm called Moon?

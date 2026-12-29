@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { closePage, PAGES, pageOf } from '../../src/game/diary';
 import { freshJourney, restoreJourney } from '../../src/game/journey';
 import { CHAT, chatter, everything, SCENES } from '../../src/game/stories';
-import { ENDINGS, MOON_SCENES, OPENING } from '../../src/game/stories/lua';
+import { MOON_SCENES, OPENING, SEALED, sealed } from '../../src/game/stories/lua';
 import { TAKES } from '../../src/game/film';
 import { ROOM_LAYOUTS } from '../../src/game/realms/salas';
 import { LAYOUT as HAVEN } from '../../src/game/realms/bosque';
@@ -90,7 +90,7 @@ describe('as cenas do jogo', () => {
     round();
     for (const [gift, page] of [['bosque', 'outono'], ['chuva', 'chuva'], ['neve', 'calor']] as const) { j.gifts.push(gift); j.diary.done.push(page); round(); }
     // A verdade da lanterna é cena do fio principal: quem já a ouviu tem mais uma conversa na cidade.
-    j.heard.push('cena:lua:fogueira');
+    j.heard.push('cena:lua:chama');
     round();
     expect(heard.slice().sort()).toEqual(SCENES.map((s) => s.id).sort());
     for (const p of PAGES) if (p.by !== 'lua') expect(heard.indexOf(`${p.id}:pede`), p.id).toBeLessThan(heard.indexOf(`${p.id}:recebe`));
@@ -118,18 +118,29 @@ describe('o fio principal', () => {
     const j = freshJourney();
     j.diary.done.push('sino');
     for (const id of ['mirela', 'celeste']) remember(j, id);
-    expect(fits(j, 'lua:fogueira')).toBe(false);
+    expect(fits(j, 'lua:chama')).toBe(false);
     j.gifts.push('bosque', 'chuva');
     expect(cue(j, 'celeste', SCENES)?.id).not.toBe('celeste:segredo');
     remember(j, 'mirela:promessa');
     expect(cue(j, 'celeste', SCENES)?.id).toBe('celeste:segredo');
     remember(j, 'celeste:segredo');
-    expect(fits(j, 'lua:fogueira')).toBe(true);
-    expect([fits({ ...freshJourney(), gifts: ['neve'] }, 'lua:fogueira'), fits({ ...freshJourney(), heard: ['cena:lua:berta-antes'] }, 'lua:fogueira')]).toEqual([true, true]);
+    expect(fits(j, 'lua:chama')).toBe(true);
+    expect([fits({ ...freshJourney(), gifts: ['neve'] }, 'lua:chama'), fits({ ...freshJourney(), heard: ['cena:lua:berta-antes'] }, 'lua:chama')]).toEqual([true, true]);
   });
-  it('a luta com Berta tem uma cena só, conforme ele já saiba ou não', () => { const no = freshJourney(), yes = { ...freshJourney(), heard: ['cena:lua:fogueira'] }; expect([fits(no, 'lua:berta-antes'), fits(no, 'lua:berta'), fits(yes, 'lua:berta-antes'), fits(yes, 'lua:berta')]).toEqual([true, false, false, true]); });
-  it('no alto ele escolhe, e cada escolha tem o seu fim', () => { const ask = MOON_SCENES['lua:topo'].beats.find((b) => 'ask' in b) as Extract<Beat, { ask: unknown }>, marks = ask.ask.map((a) => a.then.flatMap((b) => ('mark' in b ? b.mark : []))); expect(marks.flat().sort()).toEqual(Object.keys(ENDINGS).sort()); });
-  it('toda vista da abertura e do fim tem a sua tomada, e só a Lua conta', () => { for (const s of [...OPENING, ...Object.values(ENDINGS).flat()]) { expect(TAKES[s.at], s.at).toBeDefined(); for (const b of spoken(s.beats)) expect(b.who).toBe('lua'); } });
+  it('a luta com Berta tem uma cena só, conforme ele já saiba ou não', () => { const no = freshJourney(), yes = { ...freshJourney(), heard: ['cena:lua:chama'] }; expect([fits(no, 'lua:berta-antes'), fits(no, 'lua:berta'), fits(yes, 'lua:berta-antes'), fits(yes, 'lua:berta')]).toEqual([true, false, false, true]); });
+  it('no alto da torre a passagem só se atravessa enquanto está aberta; selada, ela não chama de novo', () => {
+    const j = freshJourney();
+    expect([sealed(j), fits(j, 'lua:topo')]).toEqual([false, true]);
+    j.found.push('passagem-selada');
+    expect([sealed(j), fits(j, 'lua:topo')]).toEqual([true, false]);
+  });
+  it('quem conta o que apagou o farol diz as três coisas: a luz que protegia, a ganância e a explosão', () => {
+    const said = [...spoken(MOON_SCENES['lua:chama'].beats)].map((b) => b.text).join(' ');
+    for (const word of ['farol', 'obscuros', 'ganância', 'explodiu', 'trinta anos']) expect(said.toLowerCase(), word).toContain(word);
+    // E o cientista diz quem é antes de lutar.
+    expect([...spoken(MOON_SCENES['lua:lazaro'].beats)].filter((b) => b.who === 'lazaro').map((b) => b.text).join(' ')).toMatch(/Lázaro.*cientista.*peito/);
+  });
+  it('toda vista da abertura e do fim tem a sua tomada, e só a Lua conta', () => { for (const s of [...OPENING, ...SEALED]) { expect(TAKES[s.at], s.at).toBeDefined(); for (const b of spoken(s.beats)) expect(b.who).toBe('lua'); } });
   it('a abertura não passa de um minuto e meio, lida em voz alta', () => { expect(OPENING.flatMap((s) => [...spoken(s.beats)]).reduce((n, b) => n + b.voice!.replace(/\[[^\]]*\]/g, '').length, 0) / 15).toBeLessThan(90); });
 });
 

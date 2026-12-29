@@ -20,12 +20,15 @@ Desde então a foice não corta mais trigo: ele murcha antes. **O que ele quer �
 
 ## A Lua e a lanterna
 
-A Lua do céu é só a lua. A da lanterna é **um lampião de rua** da cidade do alto da torre. O serviço dela era iluminar uma esquina e ensinar o caminho a quem
-passava. O último a sair da cidade a levou para enxergar a escada; no pé da torre já era dia, e ele a largou na grama. Quando alguém perguntou o que ela era,
-ela olhou para cima e disse a primeira coisa redonda que viu.
+A Lua do céu é só a lua. A da lanterna é **o último pedaço da chama de um farol**, o da cidade do alto da torre. Quando alguém perguntou o que ela era, ela olhou para cima e disse a primeira coisa
+redonda que viu.
 
-Ela quer voltar para casa e não tem pernas. Os dons são o óleo: a escada come luz, e com três dá para chegar ao alto. Como ninguém subiria dez andares para
-devolver um lampião, conta a cada um a história que o faria andar. A verdade inteira, e quando ela aparece, está em `docs/historia.md`.
+- **O farol.** Ardia azul. A luz dele protegia todo mundo: sem ela, as pessoas viram obscuros. Era também o que iluminava a cidade e movia as máquinas.
+- **A ganância.** Tiraram pedaços da chama para fazer lanternas, e depois as primeiras máquinas. Numa experiência para ter energia que nunca acabasse, o farol explodiu e se apagou. Faz trinta anos.
+- **O que sobrou.** Um pedaço na lanterna, longe dali naquela noite. E outro, de que ela não sabia, no peito do cientista que fez a experiência.
+
+Ela quer voltar e ser acesa de novo, e não tem pernas. As três forças alimentam a chama: a escada come luz, e com três dá para chegar ao alto. Como ninguém subiria dez andares por uma história dessas,
+conta a cada um a que o faria andar. A verdade inteira, e quando ela aparece, está em `docs/historia.md`.
 
 **O tom:** curiosa, meio debochada, frases curtas, coisas concretas. Nada de profecia, de "escolhido" nem de "memórias esquecidas". Ela omite, muda de
 assunto e mente, quase sempre por vergonha.
@@ -44,7 +47,7 @@ Os **caídos** são soldados de outras dinastias que vieram buscar esses dons. N
 
 ## Os obscuros
 
-Escuro que se levantou. Não são gente, nem bicho, nem morto: ninguém enterra um obscuro, porque dele só fica fuligem. O corpo é preto e não tem peso, feito de fatias que não se
+É no que as pessoas viram quando ficam no escuro, desde que o farol se apagou. Quase ninguém sabe disso: em Montferraz se diz que não são sombra de ninguém. Quando um cai, só fica fuligem. O corpo é preto e não tem peso, feito de fatias que não se
 encaixam direito, e no meio delas aparece uma falha vermelha. Eles se movem aos trancos, como se pedaços do movimento faltassem.
 
 - **Odeiam luz**, e vão atrás dela. Onde há poste aceso não entram. O que está aceso e sozinho, eles apagam.
@@ -136,9 +139,8 @@ Toda cidade grande do jogo responde a estas perguntas antes de ganhar a primeira
 
 ## A cidade do alto da torre
 
-- No alto da torre não há Deus nem céu: há uma cidade vazia e apagada, mais velha que a torre. Os homens subiam atrás de Deus e bateram nela.
-- **A lanterna é um lampião dela**, da esquina de uma rua que só ela lembra. Não é Montferraz, embora os postes se pareçam. Ninguém sabe por quê.
-
-## Em aberto
-
-Quem respondeu à torre. Quem morou na cidade do alto e para onde foram todos. Por que os postes de lá e os de Montferraz são tão parecidos. O nome Trinity ganha só uma pista: três dons numa lanterna, num mundo em que cada pessoa carrega um.
+- No alto da torre não há Deus nem céu: há a cidade da Lua, de pé e apagada. Os homens subiam atrás de Deus e bateram nela.
+- **O farol** fica no fim da rua principal, rasgado de um lado pela explosão. Na praça, as pedras ainda guardam um resto de azul.
+- **Quem morava ali** está nas calçadas, parado, de costas. São obscuros que não atacam: só se viram para a lanterna quando ela passa.
+- **As máquinas de lá** tinham um vidro azul no lugar da caldeira. Há máquinas dessas paradas em Montferraz, e a Dalva já abriu três.
+- A passagem do topo foi selada pelo Lázaro. Tem que haver outro caminho.

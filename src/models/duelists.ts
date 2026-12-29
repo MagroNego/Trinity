@@ -6,6 +6,7 @@ import { type AnimationClip, BoxGeometry, type BufferGeometry, CatmullRomCurve3,
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { AsciiMaterialDef } from 'glifo3d';
 import type { MasterKind } from '../game/duelists';
+import { OBSCURE_MATERIALS, shard } from './obscuros';
 import { bare, type Body, both, bracers, cape, collar, eyes, gem, greaves, hair, outfitOf, paintOf, pauldrons, plate, torus, tube, v } from './guardians';
 import { part } from './lamps';
 import { choreographer, type Stance } from './moves';
@@ -140,9 +141,47 @@ const LOOKS: Readonly<Record<MasterKind, Look>> = {
       greaves(t);
     },
   },
+  // O cientista: jaleco comprido, óculos de proteção na testa, frascos no cinto. O lado direito já não é dele: lascas pretas no ombro, no braço e na perna.
+  cientista: {
+    bulk: 0.96, chest: 'guarda-pano', arms: 'guarda-pano', glow: 0.2, plume: hair(0.3, 0.05, 1),
+    paint: { 'guarda-pele': '#d9b79c', 'guarda-pano': '#eef1f6', 'guarda-barra': '#6f95d2', 'guarda-malha': '#39435a', 'guarda-placa': '#9fb0cc', 'guarda-friso': '#a9dcff', 'guarda-cabelo': '#d3d6e0', 'guarda-olho': '#9fe0ff', 'guarda-cabo': '#b08a4e' },
+    wear(t) {
+      // Um olho de gente, e o outro vermelho.
+      t.rigid(H, 'guarda-olho', box(0.045, 1.705, 0.112, 0.03, 0.018, 0.024));
+      t.rigid(H, 'obscuro-falha', box(-0.045, 1.71, 0.114, 0.05, 0.026, 0.026), box(-0.062, 1.62, 0.1, 0.014, 0.09, 0.02));
+      t.rigid(H, 'guarda-cabelo', box(0.045, 1.736, 0.115, 0.05, 0.013, 0.02), ball(0.03, 1.612, 0.09, 0.045, 0.038, 0.032));
+      t.rigid(H, 'guarda-pele', box(0.004, 1.678, 0.124, 0.022, 0.048, 0.026));
+      t.rigid(H, 'guarda-cabo', torus(0.036, 0.012, 14).translate(0.05, 1.79, 0.112), torus(0.036, 0.012, 14).translate(-0.05, 1.79, 0.112), torus(0.121, 0.01, 22).scale(0.94, 1, 1).rotateX(Math.PI / 2 - 0.12).translate(0, 1.79, -0.006));
+      t.rigid(H, 'guarda-friso', ball(0.05, 1.79, 0.114, 0.028, 0.028, 0.012));
+      collar(t, 'guarda-pano', 0.1, 0.15, 1.49, 0.1);
+      t.skirt('guarda-pano', 0.03, 1.02, { lift: 0, gap: 0.34, flare: 0.96 });
+      t.skirt('guarda-barra', 1, 1.06, { lift: 0.004, gap: 0.34, flare: 0.96 });
+      t.band({ material: 'guarda-cabo', center: v(0, 1.03, 0), normal: up, width: 0.05, lift: 0.026, reach: 0.34 });
+      t.rigid(BELLY, 'guarda-olho', ...[0.05, 0.1, 0.145].map((x, i) => ball(x, 0.955 - 0.01 * i, 0.172 - 0.012 * i, 0.016, 0.034, 0.016)));
+      // A chama no peito: um caco de fogo azul cravado, e o jaleco rasgado em volta dele.
+      const lick = (x: number, y: number, r: number, h: number, lean: number) => bare(new ConeGeometry(r, h, 6).translate(0, h / 2, 0).rotateZ(lean).rotateX(0.32).translate(x, y, 0.15));
+      t.rigid(CHEST, 'obscuro', ball(0.03, 1.35, 0.085, 0.175, 0.205, 0.085));
+      t.rigid(CHEST, 'guarda-olho', gem(0.02, 1.33, 0.185, 0.085, 1.45), lick(0.02, 1.36, 0.075, 0.27, -0.1), lick(0.09, 1.34, 0.05, 0.19, -0.5), lick(-0.05, 1.34, 0.045, 0.17, 0.45), gem(0.1, 1.24, 0.16, 0.03, 1.8));
+      t.rigid(CHEST, 'obscuro-falha', ...[0.5, 1.7, 2.9, 4.1, 5.3].map((a, i) => box(0, 0.145, 0, 0.018, 0.08 + 0.03 * (i % 2), 0.012).rotateZ(a).translate(0.03, 1.345, 0.162)));
+      // As lascas do outro lado.
+      const s = t.joint('DEF-upper_armR'), e = t.joint('DEF-forearmR'), hand = t.joint('DEF-handR'), knee = t.joint('DEF-shinR');
+      t.rigid('DEF-upper_armR', 'obscuro', shard(0.5, 0.1, 0.09, 3, 0.1).rotateZ(0.75).translate(s.x + 0.02, s.y + 0.02, s.z), shard(0.38, 0.08, 0.08, 5, 0.1).rotateZ(1.25).translate(s.x - 0.02, s.y - 0.01, s.z - 0.05), shard(0.3, 0.07, 0.07, 8, 0.1).rotateZ(0.25).rotateX(-0.4).translate(s.x + 0.06, s.y + 0.03, s.z - 0.04));
+      t.rigid('DEF-forearmR', 'obscuro', ...[0.1, 0.45, 0.8].map((k, i) => shard(0.26 - 0.03 * i, 0.055, 0.05, i * 3 + 11, 0.12).rotateX(-0.9).translate(e.x + (hand.x - e.x) * k, e.y + 0.03, e.z - 0.03)));
+      t.rigid('DEF-forearmR', 'obscuro-falha', ball(e.x + (hand.x - e.x) * 0.3, e.y, e.z + 0.05, 0.1, 0.012, 0.012), ball(e.x + (hand.x - e.x) * 0.7, e.y + 0.01, e.z + 0.05, 0.07, 0.01, 0.012));
+      t.rigid(CHEST, 'obscuro', shard(0.46, 0.09, 0.08, 21, 0.1).rotateX(-1.0).rotateZ(0.3).translate(-0.1, 1.42, -0.1), shard(0.36, 0.08, 0.07, 23, 0.1).rotateX(-1.25).rotateZ(0.5).translate(-0.12, 1.28, -0.1));
+      t.rigid('DEF-shinR', 'obscuro', shard(0.24, 0.05, 0.05, 31, 0.1).rotateX(0.9).translate(knee.x, knee.y, knee.z + 0.04));
+      bracers(t);
+    },
+  },
 };
+/** Do lado direito dele, tudo é obscuro. A divisa não é reta: a metade de lá vai comendo a de cá. */
+const lost = (x: number, y: number, z: number): boolean => x < -0.012 + 0.03 * Math.sin(y * 31) + 0.02 * Math.sin(y * 73 + z * 40);
 export const masterPaint = (kind: MasterKind): Record<string, AsciiMaterialDef> => paintOf(LOOKS[kind]);
-export const masterOutfit = (kind: MasterKind): Outfit => outfitOf(LOOKS[kind]);
+export function masterOutfit(kind: MasterKind): Outfit {
+  const plain = outfitOf(LOOKS[kind]);
+  if (kind !== 'cientista') return plain;
+  return { ...plain, materials: { ...plain.materials, ...OBSCURE_MATERIALS }, garment: (bone, x, y, z) => (lost(x, y, z) ? 'obscuro' : plain.garment(bone, x, y, z)) };
+}
 
 const stick = (r: number, from: number, to: number, sides = 8) => bare(new CylinderGeometry(r, r, to - from, sides).translate(0, (from + to) / 2, 0));
 const wrap = (...at: readonly (readonly [y: number, r: number])[]) => at.map(([y, r]) => bare(new CylinderGeometry(r, r, 0.05, 9).translate(0, y, 0)));
@@ -187,6 +226,21 @@ export function masterWeapon(kind: MasterKind, color: string): Weapon & { second
     chain.position.y = 0.66;
     object.add(part(stick(0.027, -0.34, 0.66), 'guarda-cabo'), part(mergeGeometries(wrap([0.62, 0.042], [0.36, 0.036], [-0.32, 0.04], [0.02, 0.034])), 'guarda-placa'), chain);
     return made([0, 1.3], [0, 1.75]);
+  }
+  if (kind === 'cientista') {
+    // A garra: quatro lascas compridas que saem da mão perdida. Na outra mão, uma chama azul solta em cima da palma.
+    const claws = [-0.13, -0.045, 0.045, 0.13].map((x, i) => shard(0.62 - 0.06 * Math.abs(i - 1.5), 0.05, 0.036, i * 7 + 2, 0.06).rotateZ(-x * 1.5).rotateX(0.1).translate(x * 0.6, 0.02, 0.02)), slits = claws.map((_, i) => bare(box(-0.078 + 0.052 * i, 0.3, 0.05, 0.008, 0.34, 0.01)));
+    object.add(part(mergeGeometries(claws.map(bare)), 'obscuro'), part(mergeGeometries(slits), 'obscuro-falha'));
+    const palm = new Group(), lick = (h: number, r: number, x: number, z: number) => bare(new ConeGeometry(r, h, 6).translate(x, h / 2, z));
+    palm.add(part(mergeGeometries([lick(0.3, 0.075, 0, 0), lick(0.2, 0.05, 0.05, 0.03), lick(0.17, 0.045, -0.05, -0.02), bare(ball(0, 0.03, 0, 0.075, 0.06, 0.075))]), 'guarda-olho'));
+    palm.position.set(0, 0.05, 0.02);
+    palm.rotation.x = -Math.PI / 2;
+    const w = made([0, 0.3], [0, 0.64], new Group().add(palm));
+    light.color.set('#5fb2ff');
+    light.intensity = 9;
+    light.position.set(0, 0.25, 0.1);
+    palm.add(light);
+    return w;
   }
   // O montante: lâmina larga, duas orelhas acima da guarda, dentes no fio de tanto uso.
   const blade = bare(plate([[-0.062, 0.24], [-0.058, 1.2], [-0.034, 1.62], [0, 1.78], [0.034, 1.62], [0.056, 1.26], [0.042, 1.22], [0.058, 1.17], [0.06, 0.86], [0.044, 0.82], [0.061, 0.77], [0.062, 0.24]], 0.03)), ears = [1, -1].map((s) => bare(new ConeGeometry(0.03, 0.13, 4).rotateZ(-s * 1.1).translate(s * 0.095, 0.37, 0)));
@@ -247,6 +301,23 @@ export function masterMoves(kind: MasterKind, humanoid: Object3D, idle: Animatio
     return pack(rest, cut('giro', [[0, rest], [0.44, cock], [0.63, cock], [0.75, across], [0.86, past], [1.02, past], [1.45, rest]], 0.68, 0.84),
       cut('volta inteira', [[0, rest], [0.4, whirl(-0.7)], [0.8, whirl(-0.9)], [1.0, whirl(Math.PI)], [1.2, whirl(Math.PI * 2)], [1.45, whirl(Math.PI * 2 + 0.2)], [1.8, { ...rest, spin: Math.PI * 2 }]], 0.85, 1.2), cut('marretada', [[0, rest], [0.5, lift], [0.9, { ...lift, bend: [-0.42, -0.2, 0] }], [1.03, slam], [1.4, slam], [1.85, rest]], 0.98, 1.04),
       cut('gancho', [[0, rest], [0.42, lift], [0.76, lift], [0.88, cast], [1.04, cast], [1.2, tug], [1.36, tug], [1.6, rest]], 0.82, 1), cut('lado', [[0, rest], [0.1, hop], [0.3, hop], [0.42, rest]], 0.04, 0.32));
+  }
+  if (kind === 'cientista') {
+    const rest: Stance = { grip: [-0.4, 1.0, 0.16], way: [-0.14, -0.62, 0.76], edge: [0, 0.76, 0.62], free: [0.3, 1.2, 0.38], hips: [0, -0.1, 0], turn: [0.04, -0.14, 0], bend: [0.1, -0.06, 0], left: [0.18, 0, 0.26, 0.1], right: [-0.22, 0, -0.2, -0.6] };
+    const cock: Stance = { ...rest, grip: [-0.5, 1.5, -0.12], way: [-0.5, 0.86, -0.1], edge: [0.5, 0, 0.86], free: [0.32, 1.18, 0.34], turn: [0, -0.75, 0], bend: [0, -0.5, 0] }, rake: Stance = { ...rest, grip: [0.04, 1.14, 0.56], way: [0.5, -0.16, 0.85], edge: [0.85, 0, -0.5], free: [0.42, 1.1, 0], hips: [0, -0.18, 0.12], turn: [0.12, 0.14, 0], bend: [0.14, 0.12, 0], left: [0.18, 0, 0.48, 0.1] }, past: Stance = { ...rake, grip: [0.36, 0.96, 0.26], way: [0.92, -0.36, 0.14], edge: [0.14, 0, -0.99], free: [0.44, 1.06, -0.2], turn: [0.1, 0.75, 0], bend: [0.12, 0.5, 0] };
+    const wind: Stance = { ...past, grip: [0.24, 1.2, 0.34], way: [0.8, 0.3, 0.5] }, back: Stance = { ...rake, grip: [-0.22, 1.2, 0.56], way: [-0.5, 0, 0.86], edge: [-0.86, 0, -0.5] }, gone: Stance = { ...rake, grip: [-0.56, 1.26, 0.06], way: [-0.96, 0.2, -0.1], edge: [0, 0, -1], turn: [0.06, -0.6, 0], bend: [0.08, -0.45, 0] };
+    const high: Stance = { ...rest, grip: [-0.34, 1.76, 0], way: [-0.1, 0.96, -0.25], edge: [0, 0.25, 0.96], free: [0.34, 1.72, 0.02], hips: [0, 0.03, -0.1], turn: [-0.12, 0, 0], bend: [-0.34, 0, 0], look: [-0.2, 0, 0] }, slam: Stance = { ...rest, grip: [-0.16, 0.72, 0.58], way: [0.06, -0.86, 0.5], edge: [0, 0.5, 0.86], free: [0.2, 0.8, 0.52], hips: [0, -0.42, 0.18], turn: [0.44, 0, 0], bend: [0.48, 0, 0], left: [0.2, 0, 0.54, 0.1], right: [-0.24, 0.06, -0.38, -0.3] };
+    const crouch: Stance = { ...rest, hips: [0, -0.36, -0.04], bend: [0.4, -0.2, 0], grip: [-0.44, 0.78, 0.06], way: [-0.2, -0.5, 0.84] }, tear: Stance = { ...rest, grip: [-0.1, 1.5, 0.56], way: [0.1, 0.72, 0.68], edge: [0, 0.68, -0.72], hips: [0, -0.08, 0.16], turn: [-0.06, 0.4, 0], bend: [-0.1, 0.3, 0], left: [0.18, 0, 0.5, 0.1] };
+    const load: Stance = { ...rest, free: [0.42, 1.34, -0.16], turn: [0, 0.6, 0], bend: [0, 0.4, 0] }, throwing: Stance = { ...rest, free: [0.06, 1.36, 0.66], grip: [-0.5, 1.1, -0.12], way: [-0.5, -0.5, -0.4], hips: [0, -0.16, 0.1], turn: [0.08, -0.35, 0], bend: [0.1, -0.3, 0], left: [0.18, 0, 0.46, 0.1] };
+    const curl: Stance = { ...rest, grip: [-0.12, 1.24, 0.3], way: [0.3, 0.6, 0.7], free: [0.1, 1.22, 0.3], hips: [0, -0.34, 0], turn: [0.3, 0, 0], bend: [0.5, 0, 0], look: [0.3, 0, 0] }, burst: Stance = { ...rest, grip: [-0.66, 1.5, 0.1], way: [-0.8, 0.5, 0.3], edge: [0, 0.4, -0.9], free: [0.66, 1.5, 0.1], hips: [0, 0.02, 0], turn: [-0.12, 0, 0], bend: [-0.34, 0, 0], look: [-0.3, 0, 0] };
+    const hop: Stance = { ...rest, hips: [0, -0.24, -0.18], bend: [0.24, -0.1, 0], left: [0.18, 0.12, 0.36, 0.1], right: [-0.22, 0.06, -0.34, -0.6] }, ram: Stance = { ...rest, grip: [-0.06, 1.24, 0.62], way: [0.02, 0.04, 1], edge: [0, 1, 0], free: [0.44, 1.0, -0.24], hips: [0, -0.24, 0.24], turn: [0.24, 0.2, 0], bend: [0.24, 0.2, 0], left: [0.16, 0, 0.58, 0.05], right: [-0.2, 0.1, -0.44, -0.4] };
+    // A sentença: a mão de gente aperta a chama do peito, o corpo se abre, e a garra desce de uma vez.
+    const hold: Stance = { ...rest, free: [0.04, 1.36, 0.24], hips: [0, -0.06, 0], bend: [0.24, 0, 0], look: [0.24, 0, 0] }, wide: Stance = { ...burst, hips: [0, 0.05, 0], bend: [-0.26, 0, 0] }, over: Stance = { ...rest, grip: [-0.34, 1.02, 0.2], free: [0.26, 0.98, 0.14], hips: [0, -0.03, 0], turn: [0, 0, 0], bend: [0.06, 0, 0], look: [0.34, 0, 0] };
+    return pack(rest, cut('garra', [[0, rest], [0.32, cock], [0.43, cock], [0.51, rake], [0.6, past], [0.72, past], [1.1, rest]], 0.46, 0.56),
+      cut('garra de volta', [[0, past], [0.17, wind], [0.25, wind], [0.31, back], [0.39, gone], [0.52, gone], [1, rest]], 0.27, 0.36), cut('cravada', [[0, rest], [0.48, high], [0.9, high], [1.01, slam], [1.42, slam], [1.9, rest]], 0.96, 1.02), cut('some', [[0, rest], [0.3, crouch], [0.78, crouch], [0.88, tear], [1.06, tear], [1.5, rest]], 0.8, 0.92),
+      cut('chamas', [[0, rest], [0.36, load], [0.64, load], [0.71, throwing], [0.9, throwing], [1.25, rest]], 0.66, 0.71), cut('chuva', [[0, rest], [0.44, high], [0.86, high], [0.94, burst], [1.24, burst], [1.7, rest]], 0.85, 0.9), cut('onda', [[0, rest], [0.4, curl], [0.88, curl], [0.98, burst], [1.35, burst], [1.9, rest]], 0.92, 1.1),
+      cut('recuo', [[0, rest], [0.1, hop], [0.28, hop], [0.38, rest]], 0.03, 0.29), cut('investida', [[0, rest], [0.36, crouch], [0.6, crouch], [0.7, ram], [1.04, ram], [1.6, rest]], 0.62, 1.02),
+      cut('sentença', [[0, rest], [0.5, hold], [1.4, hold], [1.9, wide], [3.0, { ...wide, hips: [0, 0.09, 0], bend: [-0.32, 0, 0] }], [3.16, cock], [3.24, rake], [3.4, past], [4.2, past], [5.4, over], [9, over]], 3.2, 3.3));
   }
   const guard: Stance = { grip: [-0.2, 1.06, 0.24], way: [-0.24, 0.92, -0.2], edge: [0.2, 0.2, 1], low: 0.3, hips: [0, -0.1, 0], turn: [0.02, -0.3, 0], bend: [0.06, -0.2, 0], left: [0.2, 0, 0.3, 0.1], right: [-0.22, 0, -0.24, -0.7] };
   const cock: Stance = { ...guard, grip: [-0.38, 1.22, -0.08], way: [-0.84, 0.36, -0.42], edge: [0, 0, 1], hips: [0, -0.12, -0.08], turn: [0, -0.8, 0], bend: [0, -0.55, 0] }, across: Stance = { ...cock, grip: [0.02, 1.02, 0.5], way: [0.14, -0.08, 1], edge: [1, 0, 0], hips: [0, -0.2, 0.12], turn: [0.1, 0.1, 0], bend: [0.14, 0.12, 0], left: [0.2, 0, 0.48, 0.1] }, past: Stance = { ...across, grip: [0.36, 1.08, 0.2], way: [0.96, 0.14, 0.1], edge: [0, 0, -1], hips: [0.04, -0.16, 0.06], turn: [0.06, 0.8, 0], bend: [0.06, 0.55, 0] };

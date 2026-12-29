@@ -2,6 +2,15 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.18.0
+- **O fim do primeiro ato.** Atrás do décimo andar da Torre está a cidade da Lua: uma rua apagada, um farol rasgado, e alguém esperando na frente dele.
+- **A história da Lua mudou.** Ela é a última chama de um farol que protegia as pessoas de virarem obscuros. Ela conta tudo numa fogueira, e o objetivo da campanha passa a ser acender esse farol de novo. O diário ganhou uma página para isso, e a Dalva e o Quim, em Montferraz, sabem uma parte.
+- **Lázaro, o cientista.** Meio gente, meio obscuro, com um pedaço da chama no peito e poderes como os seus. Tem dez golpes próprios, e um deles não se segura. A imagem dele falha: o corpo se desmancha em letras fora do lugar, cada vez mais conforme apanha.
+- **A passagem do topo se fecha** no fim dessa luta. O resto do mundo continua como estava, os dez andares também.
+- Quem já tinha vencido a Torre encontra "A passagem do topo" na lista dos andares.
+- **Dezoito falas gravadas novas** da Lua.
+- **Correções:** o nome dos chefes humanos da Torre não aparece mais por cima do painel; o cartão com o nome do lugar sai quando alguém começa a falar.
+
 ## 0.17.1
 - **Música de combate nova.** Guitarra pesada, bateria seca e um piano frio que puxa a melodia, a 105 batidas por minuto. Repete a cada 20 compassos, sem emenda audível.
 

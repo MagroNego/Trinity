@@ -61,6 +61,7 @@ export const FOE_BODIES: Readonly<Record<FoeKind, Body>> = {
   estaca: { matter: 'pedra', under: ['golpe-gelo', 0.5, 0.53], hurt: ['golpe-pedra', 0.4, 0.53], dies: ['teleporte', 0.7, 0.53], roar: ['druida-canta', 0.7, 0.53] },
   breu: { matter: 'pedra', under: ['golpe-carne', 0.5, 0.53], hurt: ['golpe-pedra', 0.5, 0.53], dies: ['gigante-ruge', 0.9, 0.53], roar: ['gigante-ruge', 0.9, 0.62] },
   apagador: { matter: 'metal', under: ['golpe-gelo', 0.5, 0.6], hurt: ['armadura-ataca', 0.4, 0.53], dies: ['teleporte', 1, 0.53], roar: ['druida-canta', 0.9, 0.53] },
+  cientista: { matter: 'carne', under: ['golpe-gelo', 0.45, 0.6], hurt: ['golpe-gelo', 0.4, 0.62], dies: ['teleporte', 0.9, 0.55], roar: ['teleporte', 0.7, 0.8] },
   // Os mestres da Torre são gente: pano e couro por cima de carne, e o ferro só em quem o veste.
   'mestre-lanca': { ...SOLDIER, roar: ['armadura-ataca', 0.7, 1.12] }, 'mestre-facas': { matter: 'carne', hurt: ['valquiria-grita', 0.22, 1.35], dies: ['valquiria-grita', 0.6, 1.05], roar: ['ar-leve', 0.7, 1.1] },
   'mestre-arco': { matter: 'carne', hurt: ['valquiria-grita', 0.22, 1.2], dies: ['valquiria-grita', 0.6, 0.92], roar: ['armadura-ataca', 0.4, 1.5] }, 'mestre-mangual': { matter: 'metal', under: ['golpe-carne', 0.5, 0.8], hurt: ['armadura-ataca', 0.45, 0.8], dies: ['armadura-cai', 1.1, 0.8], roar: ['armadura-ataca', 0.9, 0.78] },
@@ -89,5 +90,5 @@ export const BOSS_BODIES: Readonly<Record<string, Body>> = {
 export const bossBody = (id: string): Body => BOSS_BODIES[id] ?? LORD;
 
 /** A música gravada de cada lugar; as da luta mudam com quem se enfrenta. Numa sala, vale a do lugar de fora. */
-export const songOf = (place: string): string => (place.startsWith('andar') || place === 'lua' ? 'musica-torre' : ({ vila: 'musica-vila', capela: 'musica-vila', passo: 'musica-passo', mina: 'musica-masmorra', cisterna: 'musica-masmorra', pomar: 'musica-ceu', refugio: 'musica-refugio', cidade: 'musica-cidade', amparo: 'musica-refugio' } as Record<string, string>)[place] ?? 'musica-bosque');
+export const songOf = (place: string): string => (place.startsWith('andar') || place === 'lua' || place === 'farol' ? 'musica-torre' : ({ vila: 'musica-vila', capela: 'musica-vila', passo: 'musica-passo', mina: 'musica-masmorra', cisterna: 'musica-masmorra', pomar: 'musica-ceu', refugio: 'musica-refugio', cidade: 'musica-cidade', amparo: 'musica-refugio' } as Record<string, string>)[place] ?? 'musica-bosque');
 export const FIGHT_SONGS = { gente: 'musica-combate', bicho: 'musica-selvagem', chefe: 'musica-chefe', furia: 'musica-furia' } as const;

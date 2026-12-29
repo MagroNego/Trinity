@@ -24,6 +24,7 @@ import type { Take } from './film';
 import { SLAB } from '../world/pomar';
 import { type Beyond, type Door, fromCenter, type Place, THRONE, toWall } from './place';
 import { duelOf, type MasterKind } from './duelists';
+import { Falter, STEADY } from './tear';
 import { CHAIN, dart, masterPaint, NOCKED, swingChain } from '../models/duelists';
 import { Puppet } from './puppet';
 import { Sips } from './sip';
@@ -96,6 +97,8 @@ export interface Game {
   kindled: (at: { x: number; z: number }) => boolean;
   /** Fundo de menu: só o ar e o corpo, sem luta. */
   idle(dt: number): void;
+  /** Quanto a imagem do vilão está falhando agora: o nome dele falha junto. */
+  readonly failing: { k: number; beat: number };
   /** Ele toma uma poção ou come: o gesto e a cor dela. */
   sip(id: Good): void;
   /** O painel da lanterna: o mundo parado, ele com ela diante do rosto e a câmera perto. `x` é onde ele fica na tela, de 0 a 1. */
@@ -173,7 +176,7 @@ const HEAD = 'DEF-head', crownOf = (root: Object3D): number => {
   return top;
 };
 const isMaster = (kind: FoeKind): kind is MasterKind => !!duelOf(kind);
-interface FoeBody { /** Quanto o corpo está tombado, no ar. */ tip: number; puppet: Puppet | null; actor: Actor<FallenMoves> | null; /** Quem não é gente tem corpo próprio. */ beast: Beast | null; root: Object3D; foe: Foe | null; flash: number; /** Só dos mestres de arma: o rastro da lâmina, a corrente e quanto dela o golpe já tomou, e a flecha no arco. */ arms?: { cleave: { cut: (dt: number, on: boolean) => void; clear: () => void }; chain?: Object3D; arrow?: Object3D; pull: number } }
+interface FoeBody { /** Só do Lázaro: a imagem dele falha. */ falter?: Falter; /** Quanto o corpo está tombado, no ar. */ tip: number; puppet: Puppet | null; actor: Actor<FallenMoves> | null; /** Quem não é gente tem corpo próprio. */ beast: Beast | null; root: Object3D; foe: Foe | null; flash: number; /** Só dos mestres de arma: o rastro da lâmina, a corrente e quanto dela o golpe já tomou, e a flecha no arco. */ arms?: { cleave: { cut: (dt: number, on: boolean) => void; clear: () => void }; chain?: Object3D; arrow?: Object3D; pull: number } }
 
 /** Os de quatro patas. */
 const LONG_BODIES = /^(lobo|encharcado|glacial|cervo|urso|javali|mula)/;
@@ -266,6 +269,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     engine.contact(root, FOES[kind].radius * 1.15, 0.45);
     const b: FoeBody = { actor, beast, root, puppet: actor && new Puppet(model, root, [actor.moves.blow.clip, ...(actor.moves.more ?? []).map((m) => m.clip), hit, fall], actor.moves.carry, undefined, isMaster(kind) ? 'DEF-spine001' : undefined), foe: null, flash: 0, tip: 0 };
     if (isMaster(kind)) { const chain = root.getObjectByName(CHAIN), arrow = root.getObjectByName(NOCKED); b.arms = { cleave: effects.trail(actor!.weapon!, 'gelo'), ...(chain && { chain }), ...(arrow && { arrow }), pull: 0 }; }
+    if (kind === 'cientista') { b.falter = new Falter(root, FOES[kind].tall); engine.prepareTear(); }
     if (b.puppet) Object.assign(b.puppet.animator, { sway: 0.8, grip: 0.4 });
     root.visible = false;
     bodies[kind].push(b);
@@ -401,6 +405,9 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       case 'quebrou': effects.ink.ring(e.target.x, e.target.z, 1.9, 0.45, 8); effects.ring('lua', e.target.x, e.target.z, 2.3, 0.4); effects.burst('faisca', e.target.x, 1.4, e.target.z, 0, 1.4); effects.flash('#ffe9c4', e.target.x, 1.8, e.target.z, 18, 0.35); effects.shake = Math.max(effects.shake, 0.11); break;
       case 'dardo': effects.burst('faisca', e.foe.x + Math.sin(e.foe.heading) * 0.7, 1.35, e.foe.z + Math.cos(e.foe.heading) * 0.7, e.foe.heading, 0.5); break;
       case 'fisgou': effects.burst('faisca', h.x, 1.1, h.z, 0, 1); effects.shake = Math.max(effects.shake, 0.08); break;
+      // A mira travada: um anel que se fecha em volta do herói, mais apertado a cada pulso, e a chama dele puxando a da lanterna.
+      case 'mira': { const k = Math.max(0, Math.min(1, e.left / 3.2)); effects.warnCircle(h.x, h.z, 0.8 + 2.9 * k, 0.42); effects.flash('#5fb2ff', e.foe.x, 1.5, e.foe.z, 12 + 26 * (1 - k), 0.4); effects.burst('esquiva', e.foe.x, 1.2, e.foe.z, 0, 0.5 + 0.9 * (1 - k)); effects.spark('derrama', lantern.heart.x, lantern.heart.y, lantern.heart.z); effects.shake = Math.max(effects.shake, 0.02 + 0.08 * (1 - k)); break; }
+      case 'selou': bodyOf(e.foe)?.falter?.jolt(1); effects.ink.ring(h.x, h.z, 3.4, 0.6, 10); effects.ring('gelo', h.x, h.z, 7, 0.8); effects.burst('nevasca', h.x, 0, h.z, 1, 1.4); effects.burst('falha', h.x, 0, h.z, 0, 1.6); effects.flash('#bfe2ff', h.x, 1.8, h.z, 46, 1.1); effects.shake = 0.42; break;
       case 'metade':
       case 'firmou': { const b = bodyOf(e.foe); if (b) b.flash = 1; effects.ring('gelo', e.foe.x, e.foe.z, FOES[e.foe.kind].radius + 2.6, 0.5); effects.burst('poeira', e.foe.x, 0, e.foe.z, 0, 2); effects.flash('#ffd9a0', e.foe.x, 2, e.foe.z, 16, 0.35); effects.shake = Math.max(effects.shake, 0.12); break; }
       case 'afiou': { const w = hero.weapon; w.object.localToWorld(at.copy(w.crown)); effects.spark('firme', at.x, at.y, at.z, 0, 1.6); effects.flash('#ffdf9a', at.x, at.y - demo.ground.y, at.z, 9, 0.3); break; }
@@ -472,7 +479,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       case 'sopro': if (e.foe.kind === 'estaca') { effects.spark('risco', e.foe.x, base(e.foe) + 1.25, e.foe.z, e.foe.heading); effects.flash('#ff3a4c', e.foe.x, 1.3, e.foe.z, 9, 0.16); break; } if (e.foe.kind === 'mula') { effects.spark('vapor', e.foe.x + Math.sin(e.foe.heading) * 1.7, base(e.foe) + 1.15, e.foe.z + Math.cos(e.foe.heading) * 1.7, e.foe.heading); break; } { const jet = e.foe.kind === 'leviata', far = jet ? 3.2 : 4.3; effects.spark(jet ? 'jato' : 'sopro', e.foe.x + Math.sin(e.foe.heading) * far, base(e.foe) + (jet ? 2.1 : 1.9), e.foe.z + Math.cos(e.foe.heading) * far, e.foe.heading); effects.shake = Math.max(effects.shake, 0.03); break; }
       case 'cristal': effects.spark('cristal', e.x, base(e) + e.y, e.z); effects.flash('#7ff5d8', e.x, e.y, e.z, e.left ? 18 : 34, e.left ? 0.35 : 0.8); effects.shake = Math.max(effects.shake, e.left ? 0.11 : 0.2); if (!e.left) effects.ring('lua', e.foe.x, e.foe.z, 6, 0.8); break;
       case 'trombou': effects.burst('poeira', e.foe.x + Math.sin(e.foe.heading) * 1.5, 0, e.foe.z + Math.cos(e.foe.heading) * 1.5, 0, 1.6); effects.shake = Math.max(effects.shake, FOES[e.foe.kind].chief ? 0.2 : 0.07); break;
-      case 'falha': for (const p of [e.from, e.to]) { effects.burst('falha', p.x, 0, p.z, 0, tallOf(e.foe.kind) / 2.3); effects.flash('#ff2f45', p.x, 1.2, p.z, 8, 0.2); } break;
+      case 'falha': bodyOf(e.foe)?.falter?.jolt(1); for (const p of [e.from, e.to]) { effects.burst('falha', p.x, 0, p.z, 0, tallOf(e.foe.kind) / 2.3); effects.flash('#ff2f45', p.x, 1.2, p.z, 8, 0.2); } break;
       case 'buraco': effects.pit(e.x, e.z, e.radius, e.time); break;
       case 'poste': worlds.now.lamps?.(e.lamp, e.on); if (e.on) { effects.burst('faisca', e.x, 2.6, e.z); effects.flash('#ffc074', e.x, 2.8, e.z, 26, 0.6); } else { effects.burst('falha', e.x, 0.6, e.z, 0, 1.3); effects.shake = Math.max(effects.shake, 0.1); } break;
       case 'pancada': if (e.dark) { effects.burst('falha', e.x, 0, e.z, 0, e.radius / 1.1); effects.burst('poeira', e.x, 0, e.z, 0, 1.4); effects.flash('#ff2f45', e.x, 0.8, e.z, 13, 0.3); effects.shake = Math.max(effects.shake, 0.12); break; } effects.ring('gelo', e.x, e.z, e.radius); effects.burst('estilhaco', e.x, 0.1, e.z, 0, 1.3); effects.burst('poeira', e.x, 0, e.z, 0, 1.5); effects.flash(effects.tone, e.x, 1.2, e.z, 12, 0.35); effects.shake = Math.max(effects.shake, 0.13); break;
@@ -706,13 +713,22 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   /** As flechas e as facas no ar. */
   const quiver = Array.from({ length: 10 }, () => { const o = dart(); o.visible = false; engine.add(o, { layer: 'character', material: byName }); return o; });
   const loosen = () => quiver.forEach((o, i) => { const d = fight.darts[i]; o.visible = !!d; if (d) { o.position.set(d.x, base(d) + 1.35, d.z); o.rotation.y = d.heading; } });
-  const moveFoes = (dt: number) => {
+  const moveFoes = (pace: number) => {
+    engine.tear = null;
     for (const b of everyone()) {
+      let dt = pace;
       const { foe: f, root, puppet, actor, beast } = b;
       if (f && !fight.foes.includes(f)) b.foe = null;
       root.visible = !!b.foe && (worlds.now.shows?.(f!.x, f!.z) ?? true);
       if (!f || !b.foe) continue;
       b.flash = Math.max(0, b.flash - dt / 0.13);
+      if (b.falter) {
+        engine.tear = b.falter.update(f, dt, b.flash);
+        // Travou: o corpo fica onde estava, e depois alcança tudo de uma vez.
+        if (b.falter.stuck) { b.falter.owed += dt; continue; }
+        dt += b.falter.owed;
+        b.falter.owed = 0;
+      }
       const rise = f.state === 'nasce' ? Math.min(1, f.t / 0.75) : 1, late = FOES[f.kind].swims ? 2.5 : 0.55, gone = f.state === 'morto' ? Math.max(0, f.t - late) / 0.9 : 0;
       root.position.set(f.x, f.y + aloft(f) - (beast ? 0 : 1.7 * (1 - rise) ** 2), f.z);
       if (beast) beast.update(f, dt, fight.hero);
@@ -736,6 +752,9 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       if ((f.mark > 0 || f.hunt > 0) && f.state !== 'morto') moonmark(f, f.y + tallOf(f.kind), dt);
     }
   };
+
+  /** Numa conversa a luta está parada, mas ele não: respira, e continua falhando. */
+  const breathe = (dt: number) => { const b = everyone().find((o) => o.foe && o.falter && o.root.visible); if (!b) return; engine.tear = b.falter!.update(b.foe!, dt); if (b.foe!.state !== 'golpe') b.puppet!.show(null); b.puppet!.blend(dt); b.puppet!.animator.update(dt); };
 
   const moveQueen = (dt: number) => {
     const b: Boss | null = fight.boss, { moves: vm, puppet: lady, cleave } = queen;
@@ -1080,7 +1099,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       vitrine.light.visible = !!item;
       for (const m of vitrine.night) m.visible = !!item;
     },
-    idle(dt) { present(dt); if (fight.hero.act?.kind === 'descanso') fight.hero.act.t += dt; moveHero(dt); effects.update(dt, [], lantern.heart); sparkle(dt); worlds.update(engine.weather.time, dt, fight.hero); },
+    get failing() { return (engine.tear && everyone().find((b) => b.foe && b.falter)?.falter?.noise) || STEADY; },
+    idle(dt) { present(dt); breathe(dt); if (fight.hero.act?.kind === 'descanso') fight.hero.act.t += dt; moveHero(dt); effects.update(dt, [], lantern.heart); sparkle(dt); worlds.update(engine.weather.time, dt, fight.hero); },
     sip(id) { sips.take(id); },
     stand(dt, x) { musing.still = true; present(dt); game.muse(dt, x); },
     muse(dt, x) {

@@ -6,7 +6,7 @@
 import type { FoeKind } from '../world/land';
 import type { FoeDef } from './foes';
 
-export type MasterKind = Extract<FoeKind, `mestre-${string}`>;
+export type MasterKind = Extract<FoeKind, `mestre-${string}` | 'cientista'>;
 /** Uma sequência: os golpes pelo número, na ordem, e de que distância ela serve. */
 export interface Chain { readonly blows: readonly number[]; readonly near: number; readonly far: number; readonly weight: number; /** Só da metade da vida em diante. */ readonly late?: true }
 export interface Duel {
@@ -82,6 +82,27 @@ export const MASTERS: Readonly<Record<MasterKind, Master>> = {
       { ...away, from: 0.04, to: 0.28, end: 0.36, link: 0.32, run: 2.8, veer: Math.PI / 2 },
     ],
   }, { space: 4, slip: 0.45, reply: [6, 3], every: 5, chains: [chain(0, 3.6, 3, 0, 1, 2), chain(0, 3.6, 3, 0, 1), chain(0, 4.4, 2, 2), chain(3.8, 11, 2, 3), chain(3.8, 11, 2, 3, 1), chain(3.8, 9, 2, 4), late(0, 3.6, 4, 0, 1, 0, 1, 2), late(3.8, 11, 3, 3, 1, 5), late(3.8, 9, 3, 4, 0, 2), late(0, 5, 2, 6, 3)] }),
+  // O cientista do farol: metade gente, que joga a chama azul, e metade obscuro, que rasga com a garra e some. Faz com a chama o que o herói faz com a dele.
+  cientista: master('Lázaro, o cientista', 'um pedaço do farol ainda queima no peito dele', {
+    tall: 2.1, chest: 1.2, life: 100000, speed: 4.7, rest: 0.78, damage: 54, reach: 2.3, arc: 1.1, from: 0.46, to: 0.56, end: 1.1, link: 0.64, lunge: 1.25,
+    more: [
+      { from: 0.27, to: 0.36, end: 1, link: 0.46, reach: 2.3, arc: 1.1, lunge: 0.95, damage: 49 },
+      { shape: 'baque', from: 0.96, to: 1.02, end: 1.9, link: 1.4, ...still, ahead: 1.9, radius: 1.6, damage: 78, crack: 6 },
+      { shape: 'pisca', from: 0.8, to: 0.92, end: 1.5, link: 1.08, reach: 2.4, arc: 0.95, lunge: 0.6, damage: 62 },
+      { shape: 'dardo', from: 0.66, to: 0.71, end: 1.25, link: 0.92, reach: 17, arc: 0, lunge: 0, count: 3, fan: 0.52, fast: 17, damage: 45 },
+      { shape: 'chuva', from: 0.85, to: 0.9, end: 1.7, link: 1.2, ...still, count: 8, damage: 49 },
+      { shape: 'cauda', from: 0.92, to: 1.1, end: 1.9, link: 1.45, reach: 4.1, arc: 0, lunge: 0, damage: 62 },
+      { ...away, from: 0.03, to: 0.29, end: 0.38, link: 0.33, run: 4.4, veer: Math.PI },
+      { shape: 'carga', from: 0.62, to: 1.02, end: 1.6, link: 1.12, reach: 0.6, arc: 0, lunge: 0, run: 9, damage: 65 },
+      { shape: 'sentenca', from: 3.2, to: 3.3, end: 9, ...still, damage: 0 },
+    ],
+  }, { space: 4.6, slip: 0.5, reply: [7, 4], every: 4.2, chains: [chain(0, 3.2, 3, 0, 1, 0), chain(0, 3.2, 3, 0, 1, 2), chain(0, 4, 2, 6), chain(3, 11, 3, 3, 1), chain(3.2, 20, 2, 4), chain(3.6, 12, 2, 8, 0), chain(5, 20, 1.2, 5), late(2.6, 12, 4, 3, 1, 3, 1), late(0, 4, 3, 7, 4, 4), late(3.4, 12, 3, 8, 6), late(4, 20, 2, 5, 3, 1), late(0, 4.4, 3, 0, 1, 0, 2)] }),
 };
-export const MASTER_KINDS = Object.keys(MASTERS) as readonly MasterKind[];
+/** Os cinco da Torre. O cientista não é um deles: guarda o farol, e ninguém o vence. */
+export const MASTER_KINDS = (Object.keys(MASTERS) as MasterKind[]).filter((k) => k !== 'cientista') as readonly MasterKind[];
+/**
+ * O golpe que fecha o primeiro ato. Com `below` da vida, ele para de sentir golpe, acende a chama do peito e trava a mira no herói por `wind` segundos; nos últimos `hold` a luz da lanterna não
+ * deixa mais o herói sair do lugar. Aí some, aparece na frente dele, e acerta: nem aparar, nem esquivar, nem a guarda seguram. A luta até ali é de verdade.
+ */
+export const DOOM = { blow: 9, below: 0.25, wind: 3.2, hold: 0.9, pulse: 0.4 } as const;
 export const duelOf = (kind: FoeKind): Duel | undefined => (MASTERS as Partial<Record<FoeKind, Master>>)[kind]?.duel;

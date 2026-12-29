@@ -56,7 +56,7 @@ describe('Montferraz', () => {
     expect(cue(j, 'dalva', SCENES)!.id).toBe('caldeira:pede');
     // O acendedor só pergunta à lanterna o que ela é depois que o herói já sabe.
     expect(cue(j, 'quim', SCENES)).toBeFalsy();
-    j.heard.push('cena:lua:fogueira');
+    j.heard.push('cena:lua:chama');
     expect(cue(j, 'quim', SCENES)!.id).toBe('quim:poste');
     expect(CITY_SCENES.every((s) => s.beats.length > 3)).toBe(true);
   });

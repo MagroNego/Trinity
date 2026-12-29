@@ -1,4 +1,5 @@
 /** As linhas das telas de compra, venda, equipamento, igreja e torre: o que cada uma diz e o que faz. Só contas e texto, sem página. */
+import { sealed } from '../stories/lua';
 import { sources } from '../bounty';
 import { FLASK, type Move, MOVES } from '../skills';
 import { FOLK, type NeighborId } from '../folk';
@@ -310,7 +311,10 @@ export function churchRows({ journey: j, done, deny }: Desk, far?: { /** Como se
 }
 /** Os andares, com o topo em cima: a lista tem a forma da torre. */
 export function towerRows({ journey: j, deny }: Desk, climb: (floor: number) => void): Row[] {
-  return FLOORS.map((f, i): Row => {
+  const shut = sealed(j);
+  // Vencidos os dez, a porta do topo entra na lista. Selada, ela continua lá, para ele saber por quê.
+  const door: Row = { name: 'A passagem do topo', off: () => shut, mid: () => 'a cidade da Lua', value: () => (shut ? 'selada' : 'aberta'), about: shut ? 'O Lázaro fechou por dentro. Tem que existir outro caminho até o farol.' : 'Atrás desta porta está a cidade da Lua, e o farol apagado.\nQuem atravessar não luta na torre de novo para voltar aqui.', go: () => (shut ? deny() : climb(FLOORS.length + 1)) };
+  const floors = FLOORS.map((f, i): Row => {
     const n = i + 1, open = n <= j.floor, beaten = n < j.floor || j.crowned;
     return {
       name: open ? f.name : 'Fechado', off: () => !open, mid: () => (open ? f.guard.name : ''), value: () => `${beaten ? '<b class="usa">vencido</b>  ' : ''}${f.numeral}`,
@@ -318,4 +322,5 @@ export function towerRows({ journey: j, deny }: Desk, climb: (floor: number) => 
       go: () => (open ? climb(n) : deny()),
     };
   }).reverse();
+  return j.crowned ? [door, ...floors] : floors;
 }

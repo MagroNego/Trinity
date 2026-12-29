@@ -339,7 +339,7 @@ export class Menu {
       case 'lanterna': return this.lantern();
       case 'igreja': return [...asked, ...churchRows(desk)];
       case 'skills': return churchRows(desk, { key: (k) => this.keyOf(k), more: () => this.push('combos') });
-      case 'torre': return [...asked, ...towerRows(desk, (n) => host.start(FLOORS[n - 1]!.id))];
+      case 'torre': return [...asked, ...towerRows(desk, (n) => host.start(FLOORS[n - 1]?.id ?? 'farol'))];
       case 'diario': return diaryRows(desk);
       case 'opcoes': return this.options();
       case 'controles': return [

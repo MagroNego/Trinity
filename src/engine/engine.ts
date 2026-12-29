@@ -5,6 +5,7 @@ import { MAX_OBJECT } from './ascii/ids';
 import { AsciiLayer, type DepthCues, type Occluder } from './ascii/layer';
 import { createMaskPass } from './ascii/mask-pass';
 import { type Grade, NO_OPTICS, type Optics, OpticsPass } from './ascii/optics';
+import { type Tear, TearPass } from './ascii/tear-pass';
 import { DEPTH_STEP, GridCamera, type GridFrame } from './camera/grid-camera';
 import { MaterialLibrary } from './materials/library';
 import { createSilhouetteMaterial, createSurfaceMaterial, type LayerUniforms } from './materials/surface-material';
@@ -558,6 +559,7 @@ export class AsciiEngine {
       ...pass, scene: this.stage.character, frame: actor, cues: this.cues('character'),
       occluder: behind('character', actor, frame, deep.frame), detail: detailed ? { layer: detail, shift: apart(small, actor) } : null,
     }));
+    if (this.tear && this.tear.amount > 0) this.rip(this.tear, character, actor, anchor, view);
     this.scene.matrixWorldAutoUpdate = true;
     this.frames = { scenery: frame, detail: small, character: actor };
     if (!old) this.held = { ...drawn!, key: this.heldKey(), of: this.layers, next: null, turn: 'tudo' };
@@ -618,6 +620,19 @@ export class AsciiEngine {
       stage('folhas', () => loose.render(this.renderer, this.swarms, { camera: this.camera, width: this.width, height: this.height, layers: { scenery, detail: this.detailed ? detail : null, character }, frames: this.frames, deep: { scenery: deep.frame, detail: deep.small } }));
     }
     this.stats.end();
+  }
+
+  /** Um personagem cuja imagem falha; ver `Tear`. `null` quando ninguém falha, e aí nada disto roda. */
+  tear: Tear | null = null;
+  private tearPass: TearPass | null = null;
+  /** Monta o shader da falha já, numa hora em que ninguém vê. */
+  prepareTear(): void { if (!this.tearPass) { this.tearPass = new TearPass(); this.tearPass.compile(this.renderer); } }
+  private rip(tear: Tear, layer: AsciiLayer, { x, y }: GridFrame, anchor: Vector3 | null, { right, up }: { right: Vector3; up: Vector3 }): void {
+    this.prepareTear();
+    const { cellWidth, cellHeight } = layer.options, ppu = this.camera.pixelsPerUnit, { glyphs, ink, cols, rows } = layer;
+    const origin = { x: (anchor ? anchor.dot(right) * ppu : 0) + x.cell * cellWidth, y: (anchor ? anchor.dot(up) * ppu : 0) + y.cell * cellHeight };
+    this.tearPass!.render(this.renderer, tear, { glyphs, ink, cols, rows, cellWidth, cellHeight, origin, ppu, right, up }, (name) => this.materials.get(name).id);
+    layer.shown = this.tearPass!.target;
   }
 
   /** O último desenho do mundo, já no lugar em que a câmera está agora; `null` se ele, ou o que vem depois dele, não cobre mais a tela. */
@@ -685,6 +700,7 @@ export class AsciiEngine {
     for (const m of [...this.surfaces.values(), ...this.ready.kinds.values()]) m.dispose();
     this.compose.dispose();
     this.maskPass.dispose();
+    this.tearPass?.dispose();
     this.loosePass?.dispose();
     this.opticsPass?.dispose();
     this.mask?.dispose();

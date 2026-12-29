@@ -70,10 +70,10 @@ export const PAGES: readonly Page[] = [
   {
     id: 'verdade', art: 'selo', title: 'O que ela quer', by: 'lua', after: ['chuva'], via: ['mirela:promessa', 'celeste:segredo'],
     tale: 'A lanterna prometeu uma coisa diferente para cada pessoa que a carregou. Para mim, disse que solta a minha mão no alto da torre. Mas ela nunca disse o que ganha com isso. Eu quero saber antes de subir.',
-    close: 'Ela é um lampião de rua. Tem uma cidade no topo da torre, e ela quer voltar para a esquina dela. Só que não tem pernas.',
+    close: 'Ela é o último pedaço da chama de um farol. A luz dele não deixava as pessoas virarem obscuros. Tentaram usar a chama para ter energia sem fim, e o farol explodiu. A gente vai acender ele de novo.',
     task: (j) => (j.heard.includes('cena:celeste:segredo') ? 'Sente numa fogueira e pergunte para a lanterna o que ela é.' : j.heard.includes('cena:mirela:promessa') ? 'Fale com a irmã Celeste, na igreja do Refúgio. Ela sabe o que a lanterna quer.' : 'Fale com a Mirela, no Refúgio, sobre o que a lanterna promete.'),
     short: (j) => (j.heard.includes('cena:celeste:segredo') ? 'Fale com a lanterna, na fogueira' : j.heard.includes('cena:mirela:promessa') ? 'Fale com a irmã Celeste' : 'Fale com a Mirela'),
-    goal: { learned: 'lua:fogueira' }, where: (j) => (j.heard.includes('cena:celeste:segredo') ? 'pouso-oeste' : 'refugio'), pay: { sparks: 800 },
+    goal: { learned: 'lua:chama' }, where: (j) => (j.heard.includes('cena:celeste:segredo') ? 'pouso-oeste' : 'refugio'), pay: { sparks: 800 },
   },
   {
     id: 'calor', art: 'brasa', title: 'A força do calor', by: 'lua', after: ['chuva'],
@@ -85,11 +85,19 @@ export const PAGES: readonly Page[] = [
   },
   {
     id: 'babel', art: 'selo', title: 'Os dez andares', by: 'lua', after: ['calor'],
-    tale: 'Com as três forças, a luz dela chega até o alto. São dez andares, e em cada um tem um guardião. No topo, a lanterna solta a minha mão.',
-    close: 'Cheguei ao alto. A cidade dela estava vazia, com todas as luzes apagadas.',
+    tale: 'Com as três forças, a luz dela chega até o alto. São dez andares, e em cada um tem um guardião. Do outro lado do último fica a cidade dela, e o farol.',
+    close: 'Venci os dez andares. No topo tem uma porta, e atrás dela está a cidade da Lua.',
     task: 'Fale com o Tobias, no Refúgio, e suba a Torre de Babel até o décimo andar.',
     short: 'Suba a Torre de Babel',
     goal: { crown: true }, where: 'refugio', pay: { coins: 2500 },
+  },
+  {
+    id: 'farol', art: 'selo', title: 'O farol apagado', by: 'lua', after: ['babel'],
+    tale: 'A cidade da Lua fica atrás da porta do topo da torre. O farol está lá, apagado há trinta anos. É só encostar a chama da lanterna nele, e o escuro acaba.',
+    close: 'O cientista que apagou o farol ainda está vivo. Ele tem um pedaço da chama no peito. Me derrubou com um golpe só, me jogou para fora e fechou a passagem. Tem que existir outro caminho.',
+    task: 'Fale com o Tobias, no Refúgio, e atravesse a passagem no topo da torre.',
+    short: 'Atravesse a passagem do topo',
+    goal: { learned: 'lua:selo' }, where: 'refugio', pay: { sparks: 6000 },
   },
   // Os moradores.
   {
@@ -460,8 +468,9 @@ export function recap(j: Journey): string[] {
     'Ela solta a minha mão no alto da Torre de Babel. Para a luz dela aguentar a escada, a gente precisa de três forças: outono, chuva e calor. Eram de famílias que cuidavam do tempo. Elas morreram, e cada lugar travou.',
     ...(has('sino') ? ['No Refúgio, ao pé da torre, mora quem já carregou a lanterna e desistiu. Para cada um ela prometeu uma coisa.'] : []),
     ...(light.length ? [`Já ${light.length > 1 ? 'temos' : 'temos uma'}: ${light.length > 1 ? `${light.slice(0, -1).join(', ')} e ${light.at(-1)}` : light[0]}. ${light.length < 3 ? 'Onde a gente passa, a terra volta a andar.' : `A terra voltou a andar${j.crowned ? '.' : ', e agora só falta a torre.'}`}`] : []),
-    ...(has('verdade') ? ['A Lua é um lampião de rua. Tem uma cidade no topo da torre, e alguém a tirou do poste e a largou aqui embaixo. Ela só quer voltar para casa. Eu também.'] : []),
-    ...(j.crowned ? [`A cidade dela estava vazia e apagada. ${j.found.includes('fim-volta') ? 'Ela voltou comigo, e fica acesa na porta do Refúgio.' : 'Eu a pus de volta no poste. Três dias depois, ela apareceu no Refúgio.'}`] : []),
+    ...(has('verdade') ? ['A Lua é o último pedaço da chama de um farol, que fica numa cidade no topo da torre. A luz dele não deixava as pessoas virarem obscuros. Há trinta anos quiseram tirar dele uma energia sem fim, e o farol explodiu. A gente quer acender de novo.'] : []),
+    ...(j.crowned && !has('farol') ? ['Eu venci os dez andares. A passagem para a cidade da Lua está aberta, no topo da torre.'] : []),
+    ...(has('farol') ? ['Diante do farol estava o Lázaro, o cientista que apagou ele. Tem um pedaço da mesma chama no peito, e o mesmo poder que eu. Ele me derrubou com um golpe só e fechou a passagem do topo. A gente precisa achar outro caminho.'] : []),
   ];
 }
 /** A página que o mapa mostra: a que ele segue, ou a do fio principal. */

@@ -1,5 +1,6 @@
 /** O que liga uma cena à outra: a cortina, as tarjas, o cartão de capítulo e a entrada da valquíria. */
 import { clamp, mix, NIGHT, PALE, smooth } from './cells';
+import { garble } from '../tear';
 import { el } from './dom';
 import { cape, curtain, letterbox, letters, type Look, shade } from './paint';
 import type { Skin } from './skin';
@@ -37,6 +38,8 @@ export class Cinema {
   get wide(): boolean { return this.bars; }
   /** Há um cartão com nome de lugar ou de chefe na tela? */
   get titled(): boolean { return this.card !== null; }
+  /** O nome do chefe está entrando? O painel espera: o cartão ocupa o lugar dele. */
+  get named(): boolean { return !!this.card?.boss && performance.now() - this.card.from < 2950; }
 
   private show(node: HTMLElement, name: string, boss: boolean, ms: number): void {
     this.card?.node.remove();
@@ -45,7 +48,10 @@ export class Cinema {
     setTimeout(() => { node.remove(); if (this.card === card) this.card = null; }, ms);
   }
   chapter({ over, name, line }: { over: string; name: string; line: string }): void { this.show(el('div', 'capitulo solta', `<div class="gotica numeral">${over || '&nbsp;'}</div><div class="frase">${line}</div>`), name, false, CARD); }
-  boss({ name, line }: { name: string; line: string }): void { this.show(el('div', 'chefe', `<div class="gotica nome">${name}</div><div class="frase">${line}</div>`), '', true, BOSS); }
+  /** `rough`: o nome entra embaralhado e se acerta. */
+  boss({ name, line }: { name: string; line: string }, rough = false): void { this.show(el('div', 'chefe', `<div class="gotica nome">${name}</div><div class="frase">${line}</div>`), rough ? name : '', true, BOSS); }
+  /** Tira só o cartão: quem começa a falar não fala por cima dele. */
+  hush(): void { this.card?.node.remove(); this.card = null; }
   /** Tira o cartão e as tarjas. */
   clear(): void { this.card?.node.remove(); this.card = null; this.bars = false; this.tall = 0; }
 
@@ -55,6 +61,7 @@ export class Cinema {
     if (this.tall > 0.02) letterbox(veil, 7.4 * u, this.tall);
     if (card) {
       const t = (now - card.from) / 1000;
+      if (card.boss && card.name) card.node.firstElementChild!.textContent = garble(card.name, { k: Math.max(1.9 * (1 - t / 0.8), t > 2.3 ? 2 * (t - 2.3) : 0), beat: Math.floor(t * 15) });
       if (card.boss) cape(fine, height * 0.64, 19 * u, clamp(t / 0.55), smooth(2.3, 2.95, t), skin.time);
       else {
         const e = skin.text(card.name, 12), k = smooth(0, 0.5, t) * (1 - smooth(3.4, 3.95, t)), x = 7 * u, y = height - 39.2 * u, w = e.cols * fine.w, h = e.rows * fine.h;

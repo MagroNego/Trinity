@@ -4,23 +4,27 @@ O que o jogo conta, em que ordem, e o que cada pessoa esconde. O mundo está em 
 
 ## Em uma frase
 
-Um ceifeiro comum carrega um lampião de volta para casa, e o lampião tem vergonha de dizer que é só isso.
+Um ceifeiro comum carrega a última chama de um farol que se apagou, e quem apagou esse farol não quer que ele volte a acender.
 
 ## A verdade
 
-1. A Lua da lanterna é um lampião de rua da cidade do alto da torre. Quer voltar e não tem pernas.
-2. O poder é dela, e fica com quem a estiver carregando. Já foram muitos.
-3. As três forças são óleo para a subida. Que as terras se curem quando ela as leva é verdade, e é sem querer.
-4. O Refúgio é onde mora quem desistiu dela.
-5. Ela promete a cada um o que o faria andar: a Mirela, um ducado; a Tobias, perdão; à Valquíria, um destino; ao ceifeiro, o trigo de volta.
-6. Na torre, os construtores pedem a luz da escada, que é ela. Ela traduz outra coisa.
+1. No alto da torre fica a cidade da Lua. Ela tinha um farol de fogo azul, e a luz dele fazia três coisas: iluminava a cidade, movia tudo o que era máquina, e **não deixava as pessoas virarem obscuros**.
+2. Por ganância, começaram a tirar pedaços da chama. Com os primeiros fizeram lanternas; com os seguintes, as primeiras máquinas. Os postes de Montferraz já arderam com essa mesma chama, antes do gás.
+3. Um cientista, o Lázaro, quis tirar dela uma energia que nunca acabasse. O farol explodiu e se apagou. Foi há trinta anos, na mesma noite em que os postes de Montferraz se apagaram.
+4. Quem ficou no escuro virou obscuro.
+5. **A Lua é o último pedaço da chama**, e está na lanterna. Ela acha que é a única. O poder que ela dá fica com quem a estiver carregando; já foram muitos.
+6. Há outro pedaço: entrou no peito do Lázaro na explosão. Metade dele virou obscuro, e a chama segura a outra metade. Deu a ele o mesmo poder que a Lua dá ao ceifeiro.
+7. O Lázaro não deixa o farol voltar, porque um farol aceso puxa de volta cada pedaço da chama. O dele também, e aí ele vira obscuro por inteiro.
+8. As três forças alimentam a chama, para ela aguentar a escada. Que as terras se curem quando ela as leva é verdade, e é sem querer.
+9. O Refúgio é onde mora quem desistiu dela. Ela prometeu a cada um o que o faria andar: a Mirela, um ducado; a Tobias, perdão; à Valquíria, um destino.
 
 ## Quem é quem
 
 | Quem | Como fala | Quanto carregou | O que esconde |
 |---|---|---|---|
 | Ele | Pouco, educado, repara nas coisas | Está carregando | Nada. Só quer trabalhar |
-| Lua | Curiosa, vaidosa, corrige os outros, some do assunto | | Que é um lampião |
+| Lua | Curiosa, vaidosa, corrige os outros, some do assunto | | Que é o último pedaço do farol |
+| Lázaro, cientista | Cansado, educado, sem raiva | Um pedaço da chama no peito, há trinta anos | Nada. Diz tudo o que fez |
 | Tobias | Curto, foge com serviço | Até o terceiro andar; diz que foi o quinto | Levou a única luz dos trinta |
 | Firmina | Mandona, emenda uma frase na outra, dá comida | Dez meses; diz onze | Deixou a tia para trás |
 | Mirela | Conta tudo, fala em dinheiro | Vendeu a lanterna três vezes | Não mandou a carroça dos vinte |
@@ -45,8 +49,8 @@ de três forças. Ele pode perguntar o que são, o que acontece com as terras, e
 **3. Chuva** (`lua:chuva`). Diante do poste caído ela fica calada pela primeira vez. Mirela conta o que ela prometeu a cada um; Celeste sabe a verdade, não
 conta, e diz onde perguntar.
 
-**4. A pergunta** (`lua:fogueira`). Numa fogueira, ela diz que é um lampião de rua. É o meio da história: até aqui ele a carrega para ficar livre dela; daqui em
-diante, para levá-la para casa. Quem chega à força do calor sem ter perguntado a ouve ali mesmo.
+**4. A pergunta** (`lua:chama`). Numa fogueira, ela conta do farol, da ganância e da explosão, e que obscuro é gente que ficou sem luz. É o meio da história: até aqui ele a
+carrega para ficar livre dela; daqui em diante, para acender o farol. Quem chega à força do calor sem ter perguntado a ouve ali mesmo.
 
 **5. Berta** (`lua:berta`, ou `lua:berta-antes` para quem ainda não sabe). A Valquíria guarda a escadaria para que ninguém mais siga a lanterna, que lhe disse que
 ela era a escolhida. "Para mim ela disse que estava escuro."
@@ -55,21 +59,29 @@ ela era a escolhida. "Para mim ela disse que estava escuro."
 
 **7. O Escriba** (`lua:escriba`, quinto andar). Ele entende uma palavra, *luz*: os guardiões não querem matá-lo, querem a luz da escada de volta, que é ela.
 
-**8. A esquina** (`lua:topo`). A cidade está vazia e apagada. "Achei que iam ter deixado uma acesa." Ele escolhe: pô-la no poste, ou levá-la com ele. Cada escolha
-tem o seu fim, e nos dois ela volta ao Refúgio, porque é o que ela sempre faz, e o jogo continua.
+**8. A cidade da Lua** (`lua:topo`, `lua:cidade`). Atrás da porta do décimo andar há uma rua inteira apagada, e o farol no fim dela. Nas calçadas, parado e de costas, está quem morava ali.
+
+**9. O cientista** (`lua:lazaro`). Diante do farol, antes de ele encostar a chama, o Lázaro aparece e diz quem é. A luta é de verdade: dá para perder e tentar de novo. Quando ele chega a um quarto da
+vida, trava a mira no ceifeiro e o derruba com um golpe que nada segura (`DOOM`, em `src/game/duelists.ts`).
+
+**10. A passagem selada** (`lua:selo`, `lua:depois`). Enquanto a Lua estiver acesa o ceifeiro não morre, e o Lázaro sabe disso. Então o joga para fora e fecha a passagem do topo da torre. Ele acorda no
+Refúgio. **Fim do primeiro ato.** Só a passagem se fechou: o Refúgio, Montferraz, o Amparo, os dez andares e o resto do mundo continuam como estavam.
+
+**O que ainda é proposta.** Que cada terra parada tenha um último herdeiro da família, que não larga a força, com um problema próprio para resolver e uma luta do tamanho do herói no fim. Hoje o jogo diz que as três
+famílias morreram. O segundo ato começa por achar outro caminho até o farol.
 
 ## Montferraz: uma história à parte
 
 Fica no chão da terra aberta, a leste da estrada do sul, e não no alto da torre. Não depende do fio principal, nem ele dela: dá para fazer antes, depois ou nunca.
-A cidade do topo da torre, a da Lua, continua sendo outra.
+A cidade do topo da torre, a da Lua, é outra. O que liga as duas é a chama: os postes daqui arderam com ela, e se apagaram na noite em que o farol explodiu.
 
 **Em uma frase.** Uma mulher de setenta e um anos ferve, com a mão, a água que move uma cidade inteira, e quer dormir uma noite.
 
 **A família.** Os **Ferraz** são a única dinastia viva que ele encontra. A força deles é ferver água encostando a mão. Só uma pessoa a tem por vez; quando morre,
 ela passa na mesma hora para outra da família. Foi em volta dessa mão que a cidade se fez: oito caldeiras, e tudo o mais ligado nelas por cano.
 
-**O cerco.** Uma noite, há trinta anos, os postes da estrada se apagaram, um por um, e de manhã os **obscuros** estavam em volta da cidade. Não são gente, nem foram: são
-escuro que se levantou. Não entram onde há luz, e por isso a cidade se mantém de pé pelos quatrocentos e doze postes que o Quim acende. O gás dos postes vem do vapor, e o
+**O cerco.** Uma noite, há trinta anos, os postes da estrada se apagaram, um por um, e de manhã os **obscuros** estavam em volta da cidade. Já foram
+gente: é o que se vira no escuro, desde que o farol se apagou. Na cidade ninguém sabe disso. Não entram onde há luz, e por isso a cidade se mantém de pé pelos quatrocentos e doze postes que o Quim acende. O gás dos postes vem do vapor, e o
 vapor vem da mão de Ofélia: se ela parar um dia, os postes se apagam. Quem tentou sair não voltou, ou voltou doente. Ele entra e sai porque leva um poste na mão.
 
 O **Bairro Velho**, ao norte, ficou do lado de fora na primeira noite. As casas estão inteiras, com a mesa posta. Na praça de quatro postes está o **Apagador**, que o Quim viu
@@ -88,7 +100,7 @@ cuida de quem segura tudo?** Ele quer voltar a trabalhar, a Lua quer voltar ao p
 
 **Primeiro ato: a cidade que não para.** *(Está no jogo.)* Mirela pede que ele leve uma carta para a irmã. Ele conhece Zulmira, Quim, Dalva e Caetano, limpa a
 Estrada Apagada, e os nove lampiões acendem. Leva ferro para Dalva e descobre que ela faz uma nona caldeira, a carvão, porque Ofélia está cansada e ninguém diz.
-Quem já sabe o que a Lua é tem mais uma conversa com Quim: ele oferece a ela um poste vazio na ponte.
+Quem já sabe do farol tem mais uma conversa com Quim: ele descobre que a culpa dos postes apagados nunca foi dele, e oferece à Lua um poste vazio na ponte.
 
 **Segundo ato: a mulher da escadinha.** *(Proposta.)* De madrugada, na escadinha do cais, uma senhora está com os pés na água e puxa conversa sem dizer quem é.
 "Eu trabalho naquele prédio com o relógio. Faço sempre a mesma coisa." Na segunda noite ele percebe que a água em volta dos pés dela está morna. Ela pergunta à

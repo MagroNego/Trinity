@@ -104,13 +104,15 @@ export const CITY_SCENES: readonly Scene[] = [
       Quim: Aí eu já sei quem chamar.
     Quim: Toma. É o que eu guardei esse tempo todo para comprar óleo. Já não preciso.`),
   // Depois que ele sabe o que ela é, o acendedor também descobre.
-  tale('quim:poste', 'quim', (j) => knows('lua:fogueira')(j) && closed('lampioes')(j), `
-    Quim: Eu fiquei pensando na sua lanterna. Ela é de poste, não é?
+  tale('quim:poste', 'quim', (j) => knows('lua:chama')(j) && closed('lampioes')(j), `
+    Quim: Eu fiquei pensando na sua lanterna. O fogo dela é azul. Os postes daqui ardiam azul, antes do gás.
+    Ele: Era a mesma chama. Vinha de um farol, no alto da torre. Ele se apagou há trinta anos.
     ...
-    Lua: Sou. | [quietly] I am.
-    Quim: De que rua?
-    Lua: De uma esquina. Eu não lembro o nome da rua. Eu lembro de quem passava. | [softly] From a corner. I don't remember the name of the street. I remember who used to walk by.
-    Quim: Comigo é igual. Eu não sei o nome das ruas daqui. Sei quem chega tarde.
+    Quim: Na mesma noite dos postes.
+    Ele: Na mesma noite.
+    Quim: Eu achei a vida inteira que tinha sido descuido meu. Que eu tinha esquecido o óleo.
+    Lua: Não foi você, Quim. | [gently] It wasn't you, Quim.
+    ...
     Quim: Na ponte tem um poste vazio. Se um dia você quiser ficar, eu acendo toda noite.
     ...
     Lua: Obrigada, Quim. Ninguém nunca me ofereceu um poste. | [moved] Thank you, Quim. Nobody's ever offered me a post.`),
@@ -130,6 +132,9 @@ export const CITY_SCENES: readonly Scene[] = [
       > E se ela ficar doente?
         ...
         Dalva: Você é a primeira pessoa que me pergunta isso em voz alta.
+    ? E aquelas máquinas paradas, com vidro azul?
+      Dalva: São as antigas. Não têm caldeira, nem lugar para pôr lenha. Pararam todas na mesma noite, há trinta anos.
+      Dalva: Eu já abri três. Dentro só tem um vidro vazio, do tamanho da sua lanterna.
     > Eu não quero atrapalhar.
       Dalva: Não atrapalha. Eu conserto e falo ao mesmo tempo.
     Dalva: Passa aqui depois. Talvez eu precise de alguém que entre e saia da cidade.`),

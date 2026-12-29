@@ -41,7 +41,7 @@ describe('explorar', () => {
     expect(ex.task()).toMatch(/Celeste/);
     journey.heard.push('cena:celeste:segredo');
     expect(ex.task()).toMatch(/fogueira/);
-    journey.heard.push('cena:lua:fogueira');
+    journey.heard.push('cena:lua:chama');
     ex.leaf();
     expect(ex.task()).toMatch(/Passo/);
     journey.gifts.push('neve');

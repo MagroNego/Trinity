@@ -283,6 +283,19 @@ Nos andares pares, antes do guardião, vem um duelo. São cinco pessoas do taman
 - **Flecha e faca se aparam** como um golpe, e quem fica de guarda aberta é quem atirou, esteja onde estiver.
 - As provas estão em `tests/unit/duelists.test.ts`.
 
+### O cientista
+
+Atrás do décimo andar fica a cidade da Lua, e diante do farol dela, o Lázaro. Ele usa o mesmo sistema dos mestres, com dez golpes: a garra de ida e volta, a cravada que racha o chão, o sumiço que reaparece às costas, três chamas em leque, a
+chuva de chama, a onda em volta, o recuo e a investida.
+
+- **A luta se perde, e faz parte.** Morrer antes da hora é derrota comum, e dá para tentar de novo. Quando a vida dele chega a um quarto, ele trava a mira no herói por 3,2 s e o derruba com um golpe que não se esquiva, não se apara e não se
+  segura (`DOOM`, em `src/game/duelists.ts`; `condemn` e `seal`, em `src/game/rules.ts`). Daí a história segue: a passagem do topo se fecha, e ele acorda no Refúgio.
+- **Medido** com o jogador de teste e frascos: quem perde metade das esquivas chega ao golpe final em 6 de 8 tentativas no nível 30 e em 5 de 8 no 27; quem não erra, sempre. Dura cerca de um minuto.
+- **A imagem dele falha.** As letras do lado obscuro escorregam em faixas, trocam por outras e deixam uma sobra vermelha e uma azul. Vem em rajadas, cresce conforme ele apanha, estoura quando ele some, e no golpe final toma o corpo todo. O nome
+  dele embaralha junto, no painel e na conversa; a fala, não. A chama no peito é a única coisa que nunca treme. Quando e quanto está em `src/game/tear.ts`; quem tira as letras do lugar é a engine (`src/engine/ascii/tear-pass.ts`).
+- Quem já tinha vencido os dez andares entra pela linha "A passagem do topo", na lista da torre.
+- As provas estão em `tests/unit/farol.test.ts` e `tests/unit/tear.test.ts`.
+
 ## As primeiras lições
 
 Uma de cada vez, só quando serve, e some quando ele faz: andar, ceifar, investir, aparar, a primeira skill, emendar com o chute, segurar a tecla que combina, quebrar a guarda, o frasco, a seiva, colher, correr

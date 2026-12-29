@@ -4,6 +4,7 @@
  */
 import { FOLK } from '../folk';
 import { type Beat, type Speaker, Talk } from '../talk';
+import { garble, STEADY } from '../tear';
 import { el } from './dom';
 import type { Step } from './input';
 
@@ -69,8 +70,12 @@ export class TalkBox {
     if (line) this.say(line.who, line.text, line.voice);
     this.replies(replies?.map((r) => ({ text: r.text, go: () => {} })) ?? []);
   }
+  /** Quanto a imagem do vilão está falhando: o nome dele embaralha junto. A fala, nunca. */
+  failing = STEADY;
+  private who: Speaker = 'ele';
   private say(who: Speaker, text: string, voice?: string): void {
-    this.name.textContent = who === 'ele' ? '' : who === 'lua' ? 'Lua' : who === 'berta' ? 'Berta' : FOLK[who].name;
+    this.who = who;
+    this.name.textContent = who === 'ele' ? '' : who === 'lua' ? 'Lua' : who === 'berta' ? 'Berta' : who === 'lazaro' ? 'Lázaro' : FOLK[who].name;
     this.root.dataset['quem'] = who === 'ele' ? 'ele' : who === 'lua' ? 'lua' : 'gente';
     this.line = text;
     let at = 0;
@@ -123,6 +128,7 @@ export class TalkBox {
   private finish(cut = false): void { const { done } = this; this.talk = null; done(cut); }
 
   update(dt: number): void {
+    if (this.who === 'lazaro' && this.talk) this.name.textContent = garble('Lázaro', this.failing);
     if (!this.open) return;
     this.t += dt;
     if (!this.whole) {

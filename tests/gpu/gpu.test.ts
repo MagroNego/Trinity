@@ -97,6 +97,16 @@ it('personagem respeita a oclusão do cenário', async () => {
   expect(r.leakedCells).toBe(0);
 });
 
+it('quem falha sai do lugar sozinho: quem está na frente não muda, e sem falha a imagem é a mesma', async () => {
+  const r = await call<Record<'idle' | 'moved' | 'holes' | 'strangers' | 'flame' | 'covered' | 'least' | 'after', number>>('tear');
+  expect([r.idle, r.after]).toEqual([0, 0]);
+  expect(r.covered).toBeGreaterThan(100);
+  expect(r.strangers).toBe(0);
+  // Em todo sorteio há letra dele fora do corpo, e buraco onde ela estava.
+  expect(r.least).toBeGreaterThan(5);
+  expect(r.holes).toBeGreaterThan(20);
+}, 60_000);
+
 describe('personagem em movimento', () => {
   it.each(['segue', 'fica parada'])('deslizando sem mudar de pose, nenhum glifo troca (a câmera %s)', async (camera) => {
     const r = await call<{ changed: number; seen: number }>('glide', true, camera === 'segue');

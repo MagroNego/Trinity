@@ -9,6 +9,7 @@ import { ELEMENTS } from '../guardians';
 import { chestAt, type Journey, type Loot, LOOT } from '../journey';
 import { DASH, FERVOR, type Fight, type GameEvent, HERO, FOES } from '../rules';
 import { FLASK, MOVES } from '../skills';
+import { garble, STEADY } from '../tear';
 import { el } from './dom';
 import { type Cells, GOLD, ICE, mix, MOONLIGHT, NIGHT, PALE, type Rgb, rgb } from './cells';
 import { ARC, bossBar, coldBlade, emberBlade, foeBar } from './gauge';
@@ -45,7 +46,7 @@ const QUIET = { after: 4, left: 0.42 } as const;
 /** O que dá para fazer numa terra aberta, fora conversar. */
 const TOUCH: Readonly<Record<string, string>> = { arvore: 'colher o outono', seco: 'colher a chuva', degelo: 'colher o calor', moinho: 'examinar o moinho', raiz: 'examinar as raízes', roda: 'girar a roda', mirante: 'olhar a terra de cima', portao: 'abrir o portão', trancado: 'examinar o portão' };
 /** A cor do cristal de adamantita. */
-const ADAMANT = rgb('#46dcbc');
+const ADAMANT = rgb('#46dcbc'), /** A vida de quem tem a chama no peito, e a cor dela no instante em que a imagem falha. */ EMBER = rgb('#5aaeff'), RIFT = rgb('#ff2f45');
 export class Hud {
   readonly root = el('div', 'tela');
   /** Usa os nomes dos botões do controle. */
@@ -116,6 +117,8 @@ export class Hud {
   }
 
   /** Só mexe na página quando o texto muda. */
+  /** Quanto a imagem do vilão está falhando: o nome dele e a barra falham junto. */
+  failing = STEADY;
   private write(e: HTMLElement, html: string): void { if (this.last.get(e) !== html) { this.last.set(e, html); e.innerHTML = html; } }
   /** O tamanho de uma célula da folha, em fração da tela. */
   get cell(): readonly [number, number] { const { cols, rows } = this.plate.cells; return [1 / cols, 1 / rows]; }
@@ -313,7 +316,10 @@ export class Hud {
     }
     // Quem é chefe sem ter arena: o nome, a cor do cristal, e quantos ainda o seguram.
     if (lord) this.gems = lord.gems.map((v) => v > 0);
-    if (lord && this.last.get(this.lady) !== FOES[lord.kind].name) { this.write(this.lady, FOES[lord.kind].name); this.tone = ADAMANT; this.lady.style.color = '#a9f0dd'; }
+    if (lord) {
+      const plain = FOES[lord.kind].name, name = garble(plain, this.failing), flame = lord.kind === 'cientista';
+      if (this.last.get(this.lady) !== name) { this.write(this.lady, name); this.tone = name !== plain ? RIFT : flame ? EMBER : ADAMANT; this.lady.style.color = name !== plain ? '#ff5a68' : flame ? '#a9dcff' : '#a9f0dd'; }
+    }
     if (b) this.gems = [];
     this.told.left -= dt;
     const say = this.told.left > 0 ? this.told.text : this.message(fight) || this.lesson(), title = this.headline(fight);

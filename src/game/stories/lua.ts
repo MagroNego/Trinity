@@ -1,5 +1,5 @@
 /**
- * O fio principal: a abertura e as cenas entre ele e a Lua, do lago ao alto da torre. Aqui se diz com todas as letras quem é quem, o que aconteceu e o que
+ * O fio principal: a abertura e as cenas entre ele e a Lua, do lago ao farol, onde o primeiro ato acaba. Aqui se diz com todas as letras quem é quem, o que aconteceu e o que
  * fazer agora: quem só lesse este arquivo tem de entender a história inteira. O que está por trás dela está em `docs/historia.md`.
  */
 import type { Journey } from '../journey';
@@ -34,8 +34,10 @@ export const OPENING: readonly Shot[] = [
 ];
 
 const has = (...gifts: string[]) => (j: Journey): boolean => gifts.every((g) => j.gifts.includes(g));
+/** A passagem do alto da torre para a cidade da Lua já se fechou: o primeiro ato acabou. */
+export const sealed = (j: Journey): boolean => j.found.includes('passagem-selada');
 /** Já se sabe o que ela é de verdade. */
-export const told = (j: Journey): boolean => j.heard.includes('cena:lua:fogueira');
+export const told = (j: Journey): boolean => j.heard.includes('cena:lua:chama');
 
 /** As cenas dela, pelo nome do que as provoca (`main.ts`). `when` diz se já cabem; cada uma acontece uma vez. */
 export const MOON_SCENES = {
@@ -95,28 +97,37 @@ export const MOON_SCENES = {
     Lua: Outra hora a gente conversa sobre isso. Só falta uma força: a do calor, no alto da serra. | [quietly] We'll talk about it another time. There's only one power left. The warmth, up in the mountains.
     Lua: Antes, fala com o pessoal do Refúgio. A Mirela deve estar com saudade de falar mal de mim. | [brisk] Talk to the people at the Refuge first. I expect Mirela misses complaining about me.`) },
   /** A verdade, pedida numa fogueira. É o meio da história: depois dela, tudo o que se faz é por outro motivo. */
-  'lua:fogueira': { when: (j: Journey) => has('neve')(j) || j.heard.includes('cena:lua:berta-antes') || (has('bosque', 'chuva')(j) && j.heard.includes('cena:celeste:segredo')), beats: script(`
+  'lua:chama': { when: (j: Journey) => has('neve')(j) || j.heard.includes('cena:lua:berta-antes') || (has('bosque', 'chuva')(j) && j.heard.includes('cena:celeste:segredo')), beats: script(`
     Ele: Eu preciso te perguntar uma coisa.
     Lua: Eu já imaginava. | [quietly] I thought you might.
     Ele: O que você é, de verdade?
     ...
-    Lua: Eu sou um lampião. Um lampião de rua. | [softly] I'm a street lamp. Just a street lamp.
-    Lua: No topo da torre tem uma cidade. Eu iluminava uma esquina de lá, e as pessoas achavam o caminho de casa. | There's a city at the top of the tower. I lit one of its corners, so people could find their way home.
-    Lua: Um dia, um homem me tirou do poste para enxergar a escada. Aqui embaixo já era dia, e ele me largou na grama. | One day a man took me off my post so he could see the stairs. When he got down here it was daytime, so he left me in the grass.
-    Ele: E você quer voltar para casa.
-    Lua: Quero. Só que eu não tenho pernas. | I do. But I haven't got any legs.
+    Lua: Eu sou uma chama. O último pedaço de uma chama. | [softly] I'm a flame. The last piece of one.
+    Lua: No alto da torre tem uma cidade. Ela tinha um farol de fogo azul. | There's a city at the top of the tower. It had a lighthouse that burned blue.
+    Lua: A luz do farol protegia todo mundo. No escuro, as pessoas viram obscuros. | Its light kept everyone safe. In the dark, people turn into those shadows.
+    Ele: Os obscuros eram gente?
+    Lua: Eu contava os passos de cada um. Eu conhecia todo mundo pelo barulho do sapato. | I used to count their footsteps. I knew everyone by the sound of their shoes.
+    ...
+    Ele: E quem apagou o farol?
+    Lua: A ganância. Cortavam pedaços da chama para fazer lanternas, e depois máquinas. | [quietly] Greed. They cut pieces off the flame to make lanterns, and then machines.
+    Lua: Aí quiseram uma energia que nunca acabasse. O farol explodiu, e tudo se apagou. | Then they wanted power that never ran out. The lighthouse blew up, and it all went dark.
+    Ele: Quando foi isso?
+    Lua: Há trinta anos. Eu estava numa lanterna, longe dali. Só sobrei eu. | Thirty years ago. I was in a lantern, far away. I'm all that's left.
     ? Por que você não me disse isso no começo?
       Lua: No começo eu dizia para todo mundo. As pessoas riam e iam embora. | I used to tell everyone, at first. They laughed, and they walked away.
-      Lua: Ninguém sobe dez andares para devolver um lampião. Então eu passei a dizer o que cada um queria ouvir. | Nobody climbs ten floors to give back a street lamp. So I started telling people what they wanted to hear.
-    ? O que você me disse que era mentira?
-      Lua: Quase nada. No topo eu solto a sua mão, isso é verdade. As terras melhoram, isso também é verdade. | Hardly anything. I will let go of your hand at the top. That's true. The lands do get better. That's true as well.
-      Lua: Eu só não contei que a viagem era para mim. | I just never told you the journey was for me.
-      Ele: E o que você prometeu para os outros?
+      Ele: Aí você passou a dizer o que cada um queria ouvir.
       Lua: Para a Mirela, um ducado. Para o Tobias, perdão. Para o Bastião, a melhor espada do mundo. | A duchy, for Mirela. Forgiveness, for Tobias. The finest sword in the world, for Bastião.
       Lua: Eu não tinha nada disso para dar. | [ashamed] I didn't have any of it to give.
-    > Eu te levo para casa.
+      Ele: E o que você disse para mim?
+      Lua: Quase nada. No topo eu solto a sua mão, isso é verdade. As terras melhoram, isso também é verdade. | Hardly anything. I will let go of your hand at the top. That's true. The lands do get better. That's true as well.
+      Lua: Eu só não contei que a viagem era para mim. | I just never told you the journey was for me.
+    ? E se a gente acender o farol de novo?
+      Lua: O escuro acaba. Ninguém mais se perde nele. | The dark ends. Nobody else gets lost in it.
+      Ele: E quem já virou obscuro volta a ser gente?
+      Lua: Eu não sei. Eu queria que sim. | [quietly] I don't know. I'd like to think so.
+    > Então a gente vai acender esse farol.
       Lua: Mesmo sabendo? | Even now that you know?
-      Ele: Agora que eu sei, eu entendo. Eu também só quero voltar para casa.
+      Ele: Agora que eu sei, não é mais só pelo meu trigo.
       ...
       Lua: Obrigada. Ninguém nunca tinha dito sim depois de ouvir a verdade. | [moved] Thank you. Nobody's ever said yes after hearing the truth.
     > Eu preciso pensar.
@@ -152,10 +163,11 @@ export const MOON_SCENES = {
     ...
     Lua: Berta, me perdoa. Você queria tanto que fosse verdade, e eu deixei. | [ashamed] Berta, forgive me. You wanted it to be true so badly, and I let you.
     Berta: Então me responde uma coisa. O que você é?
-    Lua: Um lampião de rua. Eu só quero voltar para casa. | A street lamp. I only want to go home.
+    Ele: O último pedaço do farol que segurava o escuro. A gente vai acender ele de novo.
     ...
-    Berta: Sete anos. Eu lutei sete anos por causa de um lampião.
-    Berta: Leva ela embora, ceifeiro. E não larga no caminho, como todo mundo fez.`) },
+    Berta: Então foi isso. Eu passei sete anos barrando quem podia acabar com o escuro.
+    Ele: Você não sabia.
+    Berta: Agora eu sei. Leva ela, ceifeiro. E não larga no caminho, como todo mundo fez.`) },
   'lua:calor': { beats: script(`
     Lua: As três. A gente tem as três! | [amazed] All three. We've got all three!
     Ele: Está ficando quente.
@@ -177,57 +189,62 @@ export const MOON_SCENES = {
       Lua: Seria o certo a fazer. E aí eu nunca mais ia ver a minha rua. | It would've been the right thing to do. And then I'd never see my street again.
     > A gente sobe, e depois resolve isso.
       Lua: Depois a gente deixa a escada acesa. Eu prometo. E desta vez é de verdade. | We'll leave the stairs lit, afterwards. I promise. And this time I mean it.`) },
-  /** No alto. A cidade está vazia, e ele escolhe. `fim-poste` e `fim-volta` ficam guardados na jornada. */
-  'lua:topo': { beats: script(`
+  /** Vencido o último guardião. Do outro lado da porta está a cidade dela. */
+  'lua:topo': { when: (j: Journey) => !sealed(j), beats: script(`
     Lua: É aqui. Depois daquela porta fica a minha rua. | [excited] This is it. My street's just through that door.
-    Lua: Vira à esquerda na padaria. É a segunda esquina. | Left at the bakery. It's the second corner.
+    Ele: E o farol?
+    Lua: Também. É só encostar a minha chama nele. | It's there too. Just touch my flame to it.
+    Ele: Então vamos.`) },
+  /** A cidade da Lua, apagada. */
+  'lua:cidade': { beats: script(`
     ...
     Ele: Está tudo apagado, Lua.
     ...
     Lua: Achei que iam ter deixado uma acesa. | [very quietly] I thought they'd have left one on.
-    Ele: Não tem ninguém aqui. Faz tempo que foram embora.
-    Lua: Eu contava os passos de cada um. Eu conhecia todo mundo pelo barulho do sapato. | I used to count their footsteps. I knew everyone by the sound of their shoes.
-    ...
-    Lua: Ali. Aquele poste é o meu. Ainda está de pé. | There. That post is mine. It's still standing.
-    Lua: Pode abrir a mão. Eu já soltei. Eu disse que soltava. | [gently] You can open your hand. I've let go. I said I would.
-    > Vou te colocar no seu poste.
-      + fim-poste
-      Lua: Uma rua acesa. Já é alguma coisa. | One street with a light on. That's something.
-      Ele: Se alguém passar, vai achar o caminho.
-      Lua: Esse era o meu trabalho. Obrigada por me trazer. | [moved] That was my job. Thank you for bringing me.
-      Lua: Agora vai. Tem trigo para cortar. | [softly] Go on, then. There's wheat to cut.
-    > Vem embora comigo.
-      + fim-volta
-      Lua: Para onde? | Where to?
-      Ele: Para o Refúgio. Lá tem gente, e de noite é escuro.
-      Lua: E o que eu ia iluminar? | And what would I light?
-      Ele: A porta. Para quem chega.
-      ...
-      Lua: Eu quero ficar perto da panela da Firmina. | [moved] I'd like to be near Firmina's cooking pot.
-      Ele: Está bem.`) },
+    Ele: O farol é aquele, no fim da rua?`) },
+  /** Diante do farol, antes da luta: quem fez a experiência ainda está aqui. */
+  'lua:lazaro': { beats: script(`
+    Ele: É só encostar a chama.
+    Lázaro: Não encosta.
+    Lua: Quem está aí? | [alarmed] Who's there?
+    Lázaro: Meu nome é Lázaro. Eu era o cientista deste farol. A experiência que apagou ele foi minha.
+    Ele: Então foi você.
+    Lázaro: Fui eu. Eu estava do lado da chama quando ela explodiu. Um pedaço entrou no meu peito.
+    Lázaro: Metade de mim virou obscuro naquela noite. A outra metade, a chama segura.
+    Lua: Não pode ser. Eu achei que era a última. | [shaken] That can't be. I thought I was the last.
+    Lázaro: Ela me deu o mesmo poder que você tem, ceifeiro. A diferença é que eu uso há trinta anos.
+    ? Por que você não acende o farol?
+      Lázaro: Porque o farol puxa de volta cada pedaço da chama. Ele ia tirar o meu.
+      Lázaro: E sem ele eu viro obscuro por inteiro.
+    ? Tem gente sofrendo lá embaixo por sua causa.
+      Lázaro: Eu sei quantos são. Eu contava, no começo.
+      Lázaro: Uma vez eu tentei dar luz para todo mundo. Olha em volta e me diz se eu devia tentar de novo.
+    > Sai da frente do farol.
+      Lázaro: Não. Vai embora enquanto dá para andar.
+    > Eu não quero lutar com você.
+      Lázaro: Então dá meia-volta. O farol fica apagado.`) },
+  /** Depois do golpe que ninguém apara: ele não pode matar quem carrega a chama, e fecha a porta. */
+  'lua:selo': { beats: script(`
+    Lázaro: Fica no chão. Acabou.
+    Lázaro: Enquanto ela estiver acesa, você não morre. Eu sei, porque comigo é igual.
+    Lázaro: Então eu não vou te matar. Eu vou te jogar para fora e fechar a passagem.
+    Lua: Lázaro, espera! Tem gente lá embaixo! | [desperate] Lázaro, wait! There are people down there!
+    Lázaro: Sempre teve.`) },
+  /** De volta ao Refúgio: o primeiro ato acabou, e o mundo continua. */
+  'lua:depois': { beats: script(`
+    Lua: Levanta. Enquanto eu estiver acesa, você não morre aqui. | [gently] Up you get. As long as I'm lit, you don't die here.
+    Ele: Ele me derrubou com um golpe só.
+    Lua: Com uma luz igual à minha. Eu não sou a última. | [quietly] With a light like mine. I'm not the last one.
+    Ele: E a passagem do topo?
+    Lua: Fechada. Por ali a gente não entra mais. | Sealed. We won't get in that way again.
+    Ele: Então a gente acha outro caminho. E eu fico mais forte até lá.
+    Lua: Você ainda quer ir? | [surprised] You still want to go?
+    Ele: Agora mais do que antes.`) },
 } as const satisfies Record<string, { readonly when?: (j: Journey) => boolean; readonly beats: readonly Beat[] }>;
 export type MoonScene = keyof typeof MOON_SCENES;
 
-/** O fim, contado por ela como a abertura, conforme o que ele escolheu. Nos dois ela volta: é o que ela sempre faz, e é por isso que se continua jogando. */
-export const ENDINGS: Readonly<Record<'fim-poste' | 'fim-volta', readonly Shot[]>> = {
-  'fim-poste': [
-    shot('trigal', `
-      Lua: Ele desceu a torre, voltou para o moinho e cortou trigo até o fim do verão. | [storytelling] He went down the tower, back to the mill, and cut wheat until the end of summer.
-      Lua: Depois veio um outono normal, desses que acabam. | [warm] Then came an ordinary autumn. The kind that ends.`),
-    shot('torre', `
-      Lua: Lá no alto, uma rua ficou acesa. E a escada também, como eu prometi. | [storytelling] High up there, one street stayed lit. And the stairs did too, as I promised.
-      Lua: Mas era uma rua muito quieta. | [softly] But it was a very quiet street.`),
-    shot('refugio', `
-      Lua: Três dias depois, tinha uma lanterna acesa em cima da mesa da Firmina. | [amused] Three days later, there was a lantern burning on Firmina's table.
-      Lua: O que foi? Eu senti falta da sopa. | [innocently] What? I missed the soup.`),
-  ],
-  'fim-volta': [
-    shot('torre', `
-      Lua: A gente desceu os dez andares e deixou cada um deles aceso, como eu prometi. | [storytelling] We came down all ten floors, and we left a light on every one of them, as I promised.`),
-    shot('trigal', `
-      Lua: Ele voltou a cortar trigo. Agora ele volta para casa antes de escurecer. | [warm] He went back to cutting wheat. These days, he gets home before dark.`),
-    shot('refugio', `
-      Lua: E eu fico na porta do Refúgio, acesa a noite inteira, para quem estiver chegando. | [warm] And I hang by the door of the Refuge, lit all night, for whoever's on their way.
-      Lua: Foi assim que um lampião de rua achou outra rua. | [softly] And that's how a street lamp found another street.`),
-  ],
-};
+/** O fim do primeiro ato, contado por ela como a abertura: ele é jogado para fora, e a passagem do alto da torre se fecha. */
+export const SEALED: readonly Shot[] = [
+  shot('torre', `
+    Lua: Ele jogou a gente escada abaixo, e fechou a passagem do topo da torre. | [sadly] He threw us down the stairs, and sealed the way at the top of the tower.`),
+];

@@ -15,7 +15,7 @@ export type Touch = 'gelo' | 'brasa' | 'chuva' | 'mare';
  * as distâncias de que ele sai. `pisca`: some, aparece nas costas do herói e corta dali. `apaga`: some, aparece ao lado de um poste aceso e o apaga.
  */
 export interface Blow {
-  readonly shape?: 'corte' | 'carga' | 'baque' | 'raiz' | 'canto' | 'cauda' | 'sopro' | 'pisca' | 'apaga' | 'passo' | 'dardo' | 'chuva' | 'gancho';
+  readonly shape?: 'corte' | 'carga' | 'baque' | 'raiz' | 'canto' | 'cauda' | 'sopro' | 'pisca' | 'apaga' | 'passo' | 'dardo' | 'chuva' | 'gancho' | 'sentenca';
   /** Numa sequência, em que segundo deste golpe começa o seguinte. */ readonly link?: number;
   /** O passo: para que lado, contado da frente dele, ou quanto da volta em torno do herói. */ readonly veer?: number; readonly orbit?: number;
   /** Quantos dardos saem, ou quantas flechas caem; em que abertura, e a quantos metros por segundo. */ readonly count?: number; readonly fan?: number; readonly fast?: number;
@@ -178,6 +178,7 @@ export const STUMP_CALL = { below: 0.62, every: 13, most: 3 } as const;
 
 /** `lunge` é quanto ele avança no golpe. Depois de `grit` cortes seguidos ele para de recuar e revida: é hora de sair, aparar ou jogá-lo para cima. */
 export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
+  cientista: MASTERS.cientista.def,
   // Os mestres de arma da Torre: os números e as sequências de cada um moram em `duelists.ts`.
   'mestre-lanca': MASTERS['mestre-lanca'].def, 'mestre-facas': MASTERS['mestre-facas'].def, 'mestre-arco': MASTERS['mestre-arco'].def, 'mestre-mangual': MASTERS['mestre-mangual'].def, 'mestre-montante': MASTERS['mestre-montante'].def,
   guerreiro: { ...MAN, name: 'Soldado caído', life: 260, radius: 0.38, speed: 3.5, reach: 1.75, arc: 0.85, from: 0.4, to: 0.52, end: 1, damage: 15, rest: 0.8, lunge: 0.9, grit: 6 },

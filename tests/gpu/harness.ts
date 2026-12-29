@@ -1,6 +1,6 @@
 /** Roda no navegador, chamado por gpu.test.ts. Cada função devolve números; quem julga é o teste. */
 import { LooseGlyphs } from '../../src/engine/scene/loose-glyphs';
-import { BoxGeometry, DataTexture, FloatType, Vector2, Mesh, MeshBasicMaterial, NearestFilter, RGBAFormat, UnsignedByteType, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { BoxGeometry, Color, DataTexture, FloatType, Vector2, Mesh, MeshBasicMaterial, NearestFilter, RGBAFormat, UnsignedByteType, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { CELL_OPTIONS, createDemoScene, parseMood } from '../../src/demo/scene';
 import { AsciiEngine } from '../../src/engine';
 import { CHARSET, CONTOUR_GLYPHS, GlyphAtlas } from '../../src/engine/atlas/glyph-atlas';
@@ -468,5 +468,45 @@ function orders() {
   return { lists, draws };
 }
 
-window.gpuTests = { parity, reconstruct, pan, orders, relay, between, occlusion, glide, rain, fog, pointLight, shadow, water, current, loose, shade, waterHue, bareMirror, ...depth };
+/** A falha de imagem: um corpo que falha atrás de outro que não. O que muda, e de quem. */
+function tear() {
+  const engine = new AsciiEngine({ canvas: document.createElement('canvas'), width: 480, height: 320, cell: { width: 12, height: 20 } });
+  for (const name of ['chao', 'mau', 'chama', 'bom']) engine.materials.define(name, { glyphs: '@#+.', color: name === 'bom' ? '#8f8' : '#fff', variety: 0 });
+  const box = (w: number, h: number, material: string, layer: 'scenery' | 'character', at: readonly [number, number, number]) => { const m = engine.add(new Mesh(new BoxGeometry(w, h, w), new MeshBasicMaterial()), { layer, material }); m.position.set(...at); return m; };
+  box(20, 0.1, 'chao', 'scenery', [0, -0.05, 0]);
+  const bad = box(0.6, 1.8, 'mau', 'character', [0, 0.9, 0]);
+  box(0.2, 0.2, 'chama', 'character', [0.4, 1.4, 0.4]);
+  box(0.4, 0.7, 'bom', 'character', [0.9, 0.35, 0.5]);
+  engine.characterAnchor = bad;
+  engine.camera.target.set(0, 0.9, 0);
+  const ids = Object.fromEntries(['mau', 'chama', 'bom'].map((n) => [n, engine.materials.get(n).id])), { character } = engine.layers;
+  const cells = () => { const t = character.shown ?? character.target, n = character.cols * character.rows * 4, glyph = new Uint8Array(n), ink = new Float32Array(n); engine.renderer.readRenderTargetPixels(t, 0, 0, character.cols, character.rows, glyph, undefined, 0); engine.renderer.readRenderTargetPixels(t, 0, 0, character.cols, character.rows, ink, undefined, 1); return { glyph, ink }; };
+  type Seen = ReturnType<typeof cells>;
+  const owner = ({ glyph }: Seen, i: number): string => { if (!glyph[i + 1]) return ''; const id = glyph[i + 2]! + (glyph[i + 3]! & 3) * 256; return Object.keys(ids).find((n) => ids[n] === id) ?? '?'; };
+  const differ = (a: { px: Uint8Array }, b: { px: Uint8Array }) => a.px.reduce((n, v, i) => n + Number(v !== b.px[i]), 0);
+  for (let i = 0; i < 3; i++) engine.render();
+  const plain = readCanvas(engine), before = cells(), spec = { at: bad, tall: 1.8, first: ['mau'], rest: [], amount: 0, spread: 0, smear: 0, reach: 0.4, beat: 1, warm: new Color('#ff2438'), cold: new Color('#46b4ff') };
+  engine.tear = spec;
+  engine.render();
+  const idle = differ(plain, readCanvas(engine));
+  let moved = 0, holes = 0, strangers = 0, flame = 0, covered = 0, least = Infinity;
+  for (let beat = 0; beat < 12; beat++) {
+    Object.assign(spec, { amount: 0.9, smear: 0.8, beat });
+    engine.render();
+    const now = cells(), n0 = moved;
+    for (let i = 0; i < now.glyph.length; i += 4) {
+      const was = owner(before, i), is = owner(now, i), same = [0, 1, 2, 3].every((k) => now.glyph[i + k] === before.glyph[i + k]);
+      if (was === 'bom') { covered++; if (!same) strangers++; }
+      if (was === 'chama' && !same) flame++;
+      if (was === '' && is === 'mau') moved++;
+      if (was === 'mau' && is === '') holes++;
+    }
+    least = Math.min(least, moved - n0);
+  }
+  engine.tear = null;
+  engine.render();
+  return { idle, moved, holes, strangers, flame, covered, least, after: differ(plain, readCanvas(engine)) };
+}
+
+window.gpuTests = { parity, reconstruct, pan, orders, relay, between, occlusion, tear, glide, rain, fog, pointLight, shadow, water, current, loose, shade, waterHue, bareMirror, ...depth };
 window.gpuReady = true;

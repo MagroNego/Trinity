@@ -30,6 +30,7 @@ export const AMBIENCES: Readonly<Record<string, Ambience>> = {
   cidade: { wind: 0.16, water: 0.24, fire: 0.42, hollow: 0.18, ground: 'pedra' },
   refugio: { wind: 0.12, leaves: 0.3, fire: 0.5, water: 0.18, ground: 'pedra' }, andar1: { wind: 0.3, hollow: 0.5, fire: 0.3, ground: 'pedra' }, andar2: { hollow: 0.5, ground: 'pedra' }, andar3: { hollow: 0.5, fire: 1, ground: 'pedra' },
   andar4: { water: 0.5, hollow: 0.4, deep: 0.9, ground: 'agua' }, andar5: { hollow: 0.35, fire: 0.2, ground: 'madeira' }, andar6: { wind: 0.4, water: 0.25, leaves: 0.6, ground: 'relva' }, andar7: { wind: 0.5, sky: 0.5, hollow: 0.5, ground: 'pedra' },
+  farol: { wind: 0.5, hollow: 0.85, ground: 'pedra' },
   andar8: { wind: 0.35, sky: 0.4, hollow: 0.7, ground: 'pedra' }, andar9: { hollow: 0.5, fire: 0.35, ground: 'pedra' }, andar10: { wind: 0.9, sky: 1, ground: 'pedra' },
 };
 /** Quanto a música é escrita à frente do relógio, em segundos: sobra para um quadro atrasado. */
@@ -331,8 +332,12 @@ export class Sound {
       case 'afiou': this.tape(['aparo', 0.35, 1.4], 1, 0); break;
       case 'interrompeu': this.play('chute', 1, side(e.foe)); break;
       case 'quebrou': this.play('quebra', 1, side(e.target)); break;
+      case 'mira': this.play('chao', 0.5 + 0.5 * (1 - Math.max(0, e.left) / 3.2), side(e.foe)); break;
+      case 'selou': this.play('chefeBate', 1.1, side(e.foe)); this.play('passagem', 0.8); break;
       case 'dardo': this.play('corte', 0.7, side(e.foe)); break;
       case 'fisgou': this.play('revida', 0.8, side(e.foe)); break;
+      // Sumiu e apareceu: o sopro do portal, fora de altura.
+      case 'falha': if (e.foe.kind === 'cientista') this.tape(['teleporte', 0.75, 1.35], 1, side(e.foe)); break;
       case 'desvio': this.play('investida', 0.4, side(e.foe)); break;
       case 'metade':
       case 'firmou': { const { roar } = FOE_BODIES[e.foe.kind]; this.play('revida', 1, side(e.foe)); if (roar) this.tape(roar, 1.1, side(e.foe)); break; }

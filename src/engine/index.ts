@@ -1,6 +1,7 @@
 /** API pública. O jogo só deve importar daqui. */
 export { AsciiEngine, CHARACTER_RATIO, DEFAULT_CELL, type AddOptions, type AsciiEngineOptions, type CellSize, type Effort, type LayerName } from './engine';
 export type { Grade, Optics } from './ascii/optics';
+export type { Tear } from './ascii/tear-pass';
 export { GridCamera, ISOMETRIC_PITCH } from './camera/grid-camera';
 export type { AsciiMaterialDef, AsciiMaterialRecord, MaterialLibrary, SurfaceDetail, SurfacePattern, WaterDef } from './materials/library';
 export type { PatternKind } from './materials/patterns';

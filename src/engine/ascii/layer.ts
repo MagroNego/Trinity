@@ -85,8 +85,10 @@ export class AsciiLayer {
   }
 
   /** Glifo, modo, material e objeto por célula do quadro atual. */
-  get glyphs() { return this.cells[0].textures[0]!; }
-  get ink() { return this.cells[0].textures[1]!; }
+  get glyphs() { return (this.shown ?? this.cells[0]).textures[0]!; }
+  get ink() { return (this.shown ?? this.cells[0]).textures[1]!; }
+  /** O que se mostra no lugar das letras escolhidas, neste quadro; ver tear-pass.ts. O histórico continua sendo o das escolhidas. */
+  shown: WebGLRenderTarget | null = null;
   get target() { return this.cells[0]; }
   get edgeTexture() { return this.edges.texture; }
 
@@ -175,6 +177,7 @@ export class AsciiLayer {
       s.tDetailInk.value = detail.layer.ink;
     }
     this.selectPass.render(renderer, this.cells[1]);
+    this.shown = null;
     this.cells = [this.cells[1], this.cells[0]];
     this.previous = world;
   }

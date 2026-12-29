@@ -131,6 +131,8 @@ const engine = new AsciiEngine({ canvas, width: 1920, height: 1080 });
 | `resize(largura, altura)` | Novo tamanho da imagem, em pixels físicos |
 | `setCell({ width, height }, doPersonagem?)` | Troca a célula com o jogo rodando. A segunda é só do personagem; `null` a desfaz |
 | `prepareCell({ width, height }, doPersonagem?)` | Deixa pronto outro tamanho de letra, com os shaders montados, para um `setCell` futuro não travar. Chame numa hora em que ninguém vê |
+| `tear` | Um personagem cuja imagem falha: faixas de letras escorregam, blocos caem no lugar errado, sobra uma cópia quente de um lado e uma fria do outro. `null` quando ninguém falha, e aí nada roda. Recebe um `Tear`: quem é (`at`, `tall`), que materiais falham primeiro e quais só depois (`first`, `rest`), as forças de 0 a 1 (`amount`, `spread`, `smear`), até onde uma faixa vai em metros (`reach`), o sorteio (`beat`) e as duas cores |
+| `prepareTear()` | Monta o shader da falha antes da hora, para a primeira não travar |
 | `prepareSurfaces()` | Monta em segundo plano os shaders de todos os materiais da biblioteca. Sem isso, cada feitio trava o quadro em que aparece pela primeira vez. Chamar de novo só cuida do que é novo |
 | `interpose(k, segundos)` | Um quadro gerado entre dois `render()`: o mundo já desenhado desliza com a câmera, e quem está na grade `character` segue na velocidade em que ia. `k` é que fração do último quadro já passou. Pede `generate`. Devolve `false`, sem desenhar, quando não há o que deslizar |
 | `dispose()` | Libera o que a engine criou na placa de vídeo |

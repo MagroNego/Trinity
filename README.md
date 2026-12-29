@@ -32,7 +32,7 @@ Não precisa instalar nada. O jogo está em desenvolvimento: dá para jogar a hi
 - **Combate de combo:** nove skills de foice que se encadeiam, aparo na hora certa, golpe pelas costas, e inimigos que cercam e fintam.
 - **Três masmorras com fundo e chefe:** a mina do Dragão de Adamantita, a cisterna do Leviatã, que só se vence sem água, e o pomar suspenso do Pomareiro.
 - **A Torre de Babel,** de dez andares, que se sobe por fora, com hordas, dez guardiões e cinco mestres de arma do seu tamanho.
-- **A Lua,** a voz da lanterna, com 246 falas gravadas e legenda em português.
+- **A Lua,** a voz da lanterna, com 251 falas gravadas e legenda em português.
 - **Uma cidade vitoriana viva,** com casas de tijolo, lampiões a gás, gente na rua e uma história só dela.
 - **Gente com assunto:** o Refúgio conversa, faz pedidos e lembra do que você respondeu.
 

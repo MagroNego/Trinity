@@ -23,10 +23,11 @@ import { CITY_DEFS } from './cidade';
 import { HAVEN_DEFS } from './refugio';
 import { sala } from './salas';
 import { torre } from './torre';
+import { farol } from './farol';
 import type { Region } from '../../world/bosque';
 
 export type Chapter = 'bosque' | 'vila' | 'passo' | 'lua';
-export type RealmId = Chapter | 'refugio' | 'cidade' | 'amparo' | FloorId;
+export type RealmId = Chapter | 'refugio' | 'cidade' | 'amparo' | 'farol' | FloorId;
 /** As partes da terra: não se carregam, só se anda até elas. Todas são o mesmo lugar montado, o do Bosque. */
 export const REGIONS = ['bosque', 'vila', 'passo', 'refugio', 'cidade', 'amparo'] as const satisfies readonly Region[];
 export const isRegion = (id: string): id is Region => (REGIONS as readonly string[]).includes(id);
@@ -45,11 +46,14 @@ export const STEAM_CITY = { id: 'cidade', name: 'Montferraz', line: 'Uma famíli
 /** O que vem escrito no cartão de entrada de um lugar. */
 /** O nome vem de fora (endereço da página, linha de comando): só passa se o lugar existir. */
 export const VALE = { id: 'amparo', name: 'Amparo', line: 'Aqui cada um escolhe a sua sombra.' } as const;
-export const isRealm = (id: string): id is RealmId => id === 'refugio' || id === 'cidade' || id === 'amparo' || REALMS.some((r) => r.id === id) || FLOORS.some((f) => f.id === id);
+/** Do outro lado do topo da torre. */
+export const MOON_CITY = { id: 'farol', name: 'A Cidade da Lua', line: 'A luz do farol guardava todo mundo do escuro.' } as const;
+export const isRealm = (id: string): id is RealmId => id === 'farol' || id === 'refugio' || id === 'cidade' || id === 'amparo' || REALMS.some((r) => r.id === id) || FLOORS.some((f) => f.id === id);
 
 export function cardOf(id: RealmId): { over: string; name: string; line: string } {
   const r = REALMS.find((c) => c.id === id), f = FLOORS[floorOf(id) - 1];
   if (f) return { over: `Andar ${f.numeral}`, name: f.name, line: f.line };
+  if (id === 'farol') return { over: 'Depois do décimo andar', name: MOON_CITY.name, line: MOON_CITY.line };
   if (id === 'amparo') return { over: '', name: VALE.name, line: VALE.line };
   if (id === 'cidade') return { over: '', name: STEAM_CITY.name, line: STEAM_CITY.line };
   return r ? { over: `Capítulo ${r.numeral}`, name: r.name, line: r.line } : { over: '', name: HAVEN.name, line: HAVEN.line };
@@ -145,7 +149,7 @@ export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 
     enter(wish) {
       const next = isRegion(wish) ? 'bosque' : wish;
       let realm = built.get(next);
-      if (!realm) built.set(next, (realm = floorOf(next) ? torre(engine, next as FloorId) : bosque(engine, demo.model)));
+      if (!realm) built.set(next, (realm = floorOf(next) ? torre(engine, next as FloorId) : next === 'farol' ? farol(engine) : bosque(engine, demo.model)));
       id = next;
       realm.place.freed = (gift = next) => worlds.freed(gift);
       return show(realm);
