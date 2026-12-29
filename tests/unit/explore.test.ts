@@ -22,6 +22,10 @@ describe('explorar', () => {
     const { journey, ex, fight, at } = setup(), tree = land.mark('arvore');
     expect(ex.known(tree)).toBe(false);
     ex.leaf();
+    // Antes de tudo, o treino.
+    expect(ex.task()).toMatch(/espantalho/);
+    journey.heard.push('cena:treino');
+    ex.leaf();
     expect(ex.task()).toMatch(/Refúgio/);
     ex.arrived('refugio');
     expect(ex.task()).toMatch(/raiz no fundo/);
@@ -126,7 +130,7 @@ describe('explorar', () => {
     expect(restoreJourney('{"seen":5,"goal":7,"spot":{"id":"bosque","x":"a"},"gifts":[1,"bosque"]}')).toMatchObject({ seen: [], goal: null, spot: null, gifts: ['bosque'] });
   });
   it('todo marco e toda ponte têm fala, menos os pousos e as provas, e nenhuma fala é comprida demais para a tela', () => {
-    for (const m of land.marks) if (!['pouso', 'seara', 'poste'].includes(m.kind)) expect(MOON_SAYS, m.id).toHaveProperty([`marco:${m.id}`]);
+    for (const m of land.marks) if (!['pouso', 'seara', 'poste', 'treino'].includes(m.kind)) expect(MOON_SAYS, m.id).toHaveProperty([`marco:${m.id}`]);
     // As provas têm a fala delas na hora em que começam, e outra quando acabam.
     for (const id of ['seara', 'seara-pronta', 'poste-fugiu', 'poste-aceso']) expect(MOON_SAYS).toHaveProperty([id]);
     for (const { beats } of Object.values(MOON_SAYS)) for (const { text } of spoken(beats)) expect(text.length, text).toBeLessThan(112);

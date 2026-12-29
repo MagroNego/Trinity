@@ -8,6 +8,7 @@ import { FOLK, type NeighborId } from './folk';
 import { Meter } from './ui/meter';
 import { crisp, prepareLetters, PROFILES, type Quality } from './graphics';
 import { createGame, type Game } from './game';
+import { Drill } from './drill';
 import { Lessons } from './lessons';
 import { saves } from './saves';
 import { chestAt, CHESTS, consume, digest, GIFTS, itemOf, KEEPERS, LOOT, might, openChest, PRIZES, silence, silenced } from './journey';
@@ -127,6 +128,23 @@ async function start(): Promise<Game> {
   teller.onLine = (l) => { film.spoken(); return voice.onLine(l); };
   voice.onHush = box.onHush = teller.onHush = () => sound.hushVoice();
   const lessons = (hud.lessons = new Lessons(journey.heard, journey.level));
+  /** O treino no espantalho: onde ele fica, e em que ponto da sequência ele está. */
+  const post = bosqueLand.mark('treino'), LEARNED = 'cena:treino', drill = new Drill(journey.heard.includes(LEARNED));
+  const train = (dt: number) => {
+    const here = fight.place.land === bosqueLand;
+    fight.dummy = here ? { x: post.x, z: post.z, heading: 0.25 } : null;
+    for (const e of drill.update(dt, here && fight.hero.life > 0 && fight.roaming ? Math.hypot(post.x - fight.hero.x, post.z - fight.hero.z) : Infinity, fight.fighting, fight.events)) {
+      if (e.type === 'certa') { sound.play('colhe', 0.5); if (drill.mode === 'aprende') fight.refill(); }
+      else if (e.type === 'errou') { sound.play('nega', 0.6); fight.refill(); }
+      else if (e.type === 'sabe') { sound.play('acende'); fight.refill(); }
+      else {
+        sound.play('passagem');
+        game.effects.burst('fagulha', fight.hero.x, 0.9, fight.hero.z, 0, 2.2);
+        fight.refill();
+        if (!journey.heard.includes(LEARNED)) { journey.heard.push(LEARNED); for (const id of ['colheita', 'emenda', 'segura']) lessons.learn(id); explorer.leaf(); saves.save(journey); }
+      }
+    }
+  };
   const lantern = new Lantern(journey, { speak: (beats) => voice.say(beats), hush: () => voice.hush(), silent: () => !voice.busy });
   const explorer = new Explorer(journey, (id, again) => lantern.ask(id, again, fight.hero), () => saves.save(journey));
   /** Se ele anda faz um tempo, e onde estava no último quadro. */
@@ -210,14 +228,16 @@ async function start(): Promise<Game> {
   // ------------------------------------------------------------------------------------------------------- a partida
   const closeMenu = () => { facing = null; menu.close(); input.menu = false; input.release(); setLens(0); };
   /** Quem está à vista e tem alguma coisa para ele. O sinal some durante a luta e a conversa. */
-  const beckon = (): Parameters<typeof hud.people>[0] => (fight.place.folk ?? []).flatMap((p) => {
+  const beckon = (): Parameters<typeof hud.people>[0] => [...bait(), ...(fight.place.folk ?? []).flatMap((p) => {
     const near = Math.hypot(p.x - fight.hero.x, p.z - fight.hero.z);
     if (near > 26 || !(p.id in FOLK)) return [];
     const b = badge(journey, p.id as NeighborId, SCENES);
     if (!b) return [];
     const [x, y] = game.spot(p, 2.35);
     return x > 0.02 && x < 0.98 && y > 0.05 && y < 0.95 ? [{ id: p.id, x, y, near: near < 6, ...b }] : [];
-  });
+  })];
+  /** O espantalho também chama, enquanto ele não treinou. */
+  const bait = (): { id: string; x: number; y: number; near: boolean; mark: 'pedido' }[] => { if (!fight.dummy || drill.mode === 'feito' || drill.on || !journey.diary.open.includes('treino') || Math.hypot(fight.dummy.x - fight.hero.x, fight.dummy.z - fight.hero.z) > 26) return []; const [x, y] = game.spot(fight.dummy, 2.5); return x > 0.02 && x < 0.98 && y > 0.05 && y < 0.95 ? [{ id: 'treino', x, y, near: false, mark: 'pedido' }] : []; };
   /** A chama que foge, na prova dos postes perdidos: onde ela cai na tela. */
   const stray = (): { x: number; y: number } | null => { const { flame } = deeds; if (!flame) return null; const [x, y] = game.spot(flame, 0.8); return { x, y }; };
   /** As searas e os postes perdidos: qual está correndo, e o que cada um disse desde o último passo. */
@@ -570,6 +590,7 @@ async function start(): Promise<Game> {
       if (climbing) { if (game.climb(part, first) || first.talk) arrive(); } else game.step(part, first);
       hud.react(fight.events, tally);
       lessons.update(fight, part);
+      train(part);
       if (fight.place.land === cisterna && cisterna.below(fight.hero)) explorer.say('ralo');
       if (fight.place.land === pomar && pomar.from(fight.hero).v < ORCHARD.isles[8]!.at[1] + 6) explorer.say('terracos');
       sound.react(fight.events, side, fight.boss);
@@ -747,12 +768,13 @@ async function start(): Promise<Game> {
       const h = fight.hero, away = Math.hypot(h.x - strode.x, h.z - strode.z);
       strode.k += ((away > 0.5 * dt ? 1 : 0) - strode.k) * Math.min(1, dt * 2);
       Object.assign(strode, { x: h.x, z: h.z });
-      lantern.update(dt, { fighting: fight.fighting, busy: !!meeting || cinema.wide || cinema.titled || h.life <= 0 || h.act?.kind === 'despenca', at: h, walking: strode.k > 0.5 });
+      lantern.update(dt, { fighting: fight.fighting, busy: !!meeting || drill.on || cinema.wide || cinema.titled || h.life <= 0 || h.act?.kind === 'despenca', at: h, walking: strode.k > 0.5 });
     }
     const way = playing && !map.open ? explorer.heading(fight) : null;
     if (!map.open) guide.update(dt, engine.weather.time, playing && !menu.now && !fight.fighting ? explorer.route(fight) : null, (x, z) => (bosqueLand.wading(x, z) ? bosqueLand.surface ?? 0 : 0));
     hud.toward(way ? `${way.name}${walking ? ', indo sozinho' : ''}` : null, way?.angle, way?.away);
     hud.people(playing && !map.open && !menu.now && !box.open && !cinema.busy && !fight.fighting ? beckon() : []);
+    hud.drill(playing && !map.open && !menu.now && !box.open && !cinema.busy && !cinema.titled && !voice.speaking ? drill : null);
     hud.stray(playing && !map.open && !menu.now && !box.open && !cinema.busy ? stray() : null);
     hud.root.classList.toggle('calmo', fight.stage === 'refugio');
     hud.tuning = menu.now === 'lanterna';

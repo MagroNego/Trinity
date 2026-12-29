@@ -476,6 +476,7 @@ export class Fight {
     this.gloom(dt);
     this.magic(dt);
     this.tie(dt);
+    this.drill();
     for (const f of this.foes) this.moveFoe(f, dt);
     this.separate();
     this.foes = this.foes.filter((f) => f.state !== 'morto' || f.t < (FOES[f.kind].swims ? 3.5 : FALL));
@@ -1706,7 +1707,19 @@ export class Fight {
     return foe;
   }
 
+  /** Onde fica o espantalho do treino, se há um nesta terra. Ele está sempre inteiro, no mesmo lugar, e não luta com ninguém. */
+  dummy: (Spot & { readonly heading: number }) | null = null;
+  private drill(): void {
+    const at = this.roaming ? this.dummy : null, mine = this.foes.find((f) => f.kind === 'boneco');
+    if (!at || distance(at, this.hero) > ROUND.hide) { if (mine) this.foes = this.foes.filter((f) => f !== mine); return; }
+    const f = mine ?? this.spawn('boneco', at);
+    Object.assign(f, { x: at.x, z: at.z, heading: at.heading, state: 'vigia', life: f.most, posture: 0, y: 0, vy: 0, drift: 1, slam: false, fed: 0, mark: 0, hunt: 0, weary: 0, down: 0 });
+  }
+  /** Lua cheia e todas as skills de volta: no treino, a próxima tentativa não espera. */
+  refill(): void { const h = this.hero; h.moon = this.might.tank; h.dash = 0; for (const m of MOVE_NAMES) h.moves[m] = 0; }
+
   private moveFoe(f: Foe, dt: number): void {
+    if (f.kind === 'boneco') { f.t += dt; const slow = Math.exp(-6 * dt); f.push.x *= slow; f.push.z *= slow; return; }
     const h = this.hero, k = FOES[f.kind], before = { x: f.x, z: f.z }, was = f.t;
     f.t += dt;
     // O empurrão do golpe acaba sozinho.

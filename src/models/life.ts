@@ -1,5 +1,5 @@
 /** O que faz a terra parecer habitada, ou abandonada há pouco: corvos, espantalho, feno, carroça, nicho de estrada e barco. */
-import { BufferGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, SphereGeometry, Vector3 } from 'three';
+import { BoxGeometry, BufferGeometry, ConeGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, SphereGeometry, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { AsciiMaterialDef } from '../engine';
 import { Kit } from './kit';
@@ -75,6 +75,22 @@ export function scarecrow(): Group {
   k.box('tapete', -0.27, 0.62, -0.11, 0.27, 1.36, 0.11); k.box('tapete', -0.62, 1.12, -0.09, -0.27, 1.36, 0.09); k.box('tapete', 0.27, 1.12, -0.09, 0.62, 1.36, 0.09);
   g.add(...k.build(), new Mesh(bare(new SphereGeometry(0.17, 9, 7).translate(0, 1.58, 0)), plain('linho')), new Mesh(mergeGeometries([bare(new CylinderGeometry(0.34, 0.36, 0.04, 12).translate(0, 1.7, 0)), bare(new CylinderGeometry(0.12, 0.19, 0.24, 10).translate(0, 1.83, 0))]), plain('movel')));
   return g;
+}
+/**
+ * O espantalho do treino, mais inteiro que os do campo: palha saindo das mangas e da gola, remendo no peito, cara costurada. `lean` é o nó que balança: o pau fica fincado, e o corpo volta.
+ */
+export function trainer(): { root: Group; lean: Group } {
+  const root = new Group(), lean = new Group(), k = new Kit(), post = new Kit(), tuft = (x: number, y: number, z: number, n: number, out: number, long: number) => Array.from({ length: n }, (_, i) => { const a = (i / n) * 6.28 + x * 3; return bare(new ConeGeometry(0.022, long * (0.8 + 0.4 * ((i * 5) % 7) / 7), 4).translate(0, long / 2, 0)).rotateZ(out * Math.cos(a)).rotateX(out * Math.sin(a)).translate(x, y, z); });
+  post.box('viga', -0.055, 0, -0.055, 0.055, 0.7, 0.055);
+  k.box('viga', -0.05, 0.6, -0.05, 0.05, 1.72, 0.05); k.box('viga', -0.86, 1.2, -0.04, 0.86, 1.29, 0.04);
+  k.box('tapete', -0.28, 0.6, -0.12, 0.28, 1.38, 0.12); k.box('tapete', -0.64, 1.1, -0.1, -0.28, 1.38, 0.1); k.box('tapete', 0.28, 1.1, -0.1, 0.64, 1.38, 0.1);
+  // O remendo, a corda da cintura e a marca de tanto apanhar.
+  k.box('linho', -0.16, 0.98, 0.12, 0.05, 1.18, 0.135); k.box('linho', -0.3, 0.76, -0.135, 0.3, 0.81, 0.135);
+  const straw = mergeGeometries([...tuft(-0.68, 1.24, 0, 9, 1.35, 0.26).map((g) => g.translate(0, 0, 0)), ...tuft(0.68, 1.24, 0, 9, 1.35, 0.26), ...tuft(0, 1.36, 0, 11, 1.2, 0.2), ...tuft(-0.14, 0.6, 0, 8, 2.7, 0.24), ...tuft(0.14, 0.6, 0, 8, 2.7, 0.24)])!;
+  const face = mergeGeometries([bare(new BoxGeometry(0.045, 0.045, 0.02)).translate(-0.06, 1.61, 0.163), bare(new BoxGeometry(0.045, 0.045, 0.02)).translate(0.06, 1.61, 0.163), bare(new BoxGeometry(0.15, 0.014, 0.02)).translate(0, 1.53, 0.158), ...[-0.05, 0, 0.05].map((x) => bare(new BoxGeometry(0.012, 0.05, 0.02)).translate(x, 1.53, 0.16))])!;
+  lean.add(...k.build(), new Mesh(straw, plain('trigo')), new Mesh(bare(new SphereGeometry(0.18, 12, 9).translate(0, 1.58, 0)), plain('linho')), new Mesh(face, plain('viga')), new Mesh(mergeGeometries([bare(new CylinderGeometry(0.36, 0.39, 0.04, 14).rotateZ(0.12).translate(0, 1.72, 0)), bare(new CylinderGeometry(0.1, 0.2, 0.28, 12).rotateZ(0.12).translate(-0.02, 1.87, 0))])!, plain('trigo')));
+  root.add(...post.build(), lean);
+  return { root, lean };
 }
 /** Meda de feno: um cone gordo em volta de uma vara. */
 export function haystack(size = 1): Group {

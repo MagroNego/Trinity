@@ -1,5 +1,6 @@
 /** Painel da luta: vida, lua, poderes com a recarga, sequência de golpes, o chefe, o que ele acabou de juntar e o recado da hora. */
 import { duelOf } from '../duelists';
+import { COMBO, type Drill } from '../drill';
 import type { Lessons } from '../lessons';
 import { type Box, Room } from './room';
 import { FOLK, type NeighborId } from '../folk';
@@ -18,7 +19,7 @@ import { Icons } from './icons';
 import { flame } from './paint';
 import { FINE, PANEL, Plate, type Power, POWERS, quickSeat, seat } from './plate';
 import { Signs, stamp } from './signs';
-import { type Fighting, keyMark, PAD, PAD_QUICK, type Quick, type Settings } from './settings';
+import { type Action, type Fighting, keyMark, PAD, PAD_QUICK, type Quick, type Settings } from './settings';
 import { clock } from './trade';
 import { type Good, LARDER, PANTRY } from '../pantry';
 import type { Skin } from './skin';
@@ -84,6 +85,7 @@ export class Hud {
   private readonly way = el('div', 'rumo solta');
   /** A prova que está correndo: o nome, quanto falta fazer e quanto tempo resta. */
   private readonly test = el('div', 'prova solta');
+  private readonly combo_ = el('div', 'treino solta');
   /** O que dá para fazer com uma prova da terra: nada, se já foi feita ou está correndo; nulo, se isto não é uma. */
   trial: (id: string) => string | null = () => null;
   /** Em cima de quem tem alguma coisa para ele: a campanha, um pedido, ou a espera do que ele foi buscar. */
@@ -110,7 +112,7 @@ export class Hud {
 
   constructor(private readonly settings: Settings) {
     this.root.id = 'hud';
-    this.root.append(this.badges, this.peril, this.sheet.canvas, this.plate.cells.canvas, ...this.powers.map((p) => p.e), ...this.quicks.map((q) => q.e), this.vita, this.lunar, this.fed, this.lady, this.chain, this.note, this.stats, this.corner, this.way, this.hearth, this.test);
+    this.root.append(this.badges, this.peril, this.sheet.canvas, this.plate.cells.canvas, ...this.powers.map((p) => p.e), ...this.quicks.map((q) => q.e), this.vita, this.lunar, this.fed, this.lady, this.chain, this.note, this.stats, this.corner, this.way, this.hearth, this.test, this.combo_);
     this.corner.append(this.quest, this.purse, this.finds);
   }
 
@@ -164,6 +166,17 @@ export class Hud {
     e.classList.toggle('pressa', now.left < 3);
     e.style.setProperty('--resta', now.share.toFixed(3));
     this.write(e, `<b class="gotica">${now.name}</b><span>${now.count[0]} de ${now.count[1]}<i>${now.left.toFixed(1).replace('.', ',')} s</i></span>`);
+  }
+  /** A tira do treino: as oito skills na ordem, com as teclas dele. A próxima fica acesa, e o que ela faz vem escrito embaixo. */
+  drill(d: Drill | null): void {
+    const e = this.combo_, { keys } = this.settings;
+    e.classList.toggle('on', !!d?.on);
+    if (!d?.on) return;
+    const name = (a: Action): string => (this.pad ? PAD[a as Fighting]?.[1] ?? '' : keyMark(keys[a])), all = d.glowing, now = COMBO[d.step]!;
+    e.style.setProperty('--resta', d.left.toFixed(3));
+    e.classList.toggle('pressa', d.mode !== 'aprende' && d.step > 0);
+    const title = all ? 'Combo completo' : d.mode === 'aprende' ? 'Aprenda o combo' : d.mode === 'emenda' ? 'Agora de uma vez, sem parar' : 'O combo do espantalho';
+    this.write(e, `<b class="gotica">${title}</b><ol>${COMBO.map((b, i) => `<li class="${all || i < d.step ? 'foi' : i === d.step ? 'vez' : ''}"><span>${b.keys.map((k) => `<kbd>${name(k)}</kbd>`).join('<u>+</u>')}</span><em>${b.name}</em></li>`).join('')}</ol><p>${all ? 'dá para repetir quando quiser' : now.tip.replace(/\((\w+)\)/g, (_, a: string) => name(a as Action))}</p>`);
   }
   /** A missão que ele segue. Sem nenhuma, o canto fica limpo. */
   mission(now: ReturnType<typeof brief>, dt: number): void {
@@ -442,13 +455,14 @@ export class Hud {
   /** As lições do começo, se há quem as dê. */
   lessons: Lessons | null = null;
   private lesson(): string {
+    if (this.combo_.classList.contains('on')) return '';
     const { keys } = this.settings;
     return this.lessons?.text((a) => `<b class="golpe">${a === 'andar' ? (this.pad ? 'alavanca' : [keys.cima, keys.esquerda, keys.baixo, keys.direita].map((k) => keyMark(k)).join(' ')) : this.pad ? (a in PAD_QUICK ? PAD_QUICK[a as Quick] : PAD[a as Fighting]?.[1] ?? '') : keyMark(keys[a])}</b>`) ?? '';
   }
   private message(f: Fight): string {
     const key = (a: Fighting) => `<b class="golpe">${this.pad ? PAD[a][1] : keyMark(this.settings.keys[a])}</b>`;
     // Numa prova, quem fala é o relógio dela.
-    if (this.test.classList.contains('on')) return '';
+    if (this.test.classList.contains('on') || this.combo_.classList.contains('on')) return '';
     if (f.hero.act?.kind === 'descanso') return f.hero.act.t > 1 && f.hero.act.t < 5 ? 'ande para levantar' : '';
     if (f.place.ring) return f.since < 6 ? `suba até a porta acesa\n${key('falar')} pular a subida` : '';
     if (f.door && !f.near) return f.door.after && !f.won.has(f.door.after) ? 'o gelo tapa os degraus\nquem o segura está no lago' : `${key('falar')} ${ENTER[f.door.to]}`;

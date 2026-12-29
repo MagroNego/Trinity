@@ -70,7 +70,8 @@ export const MOON_SCENES = {
       Lua: Pelo Refúgio, no fim da estrada do oeste. As pessoas de lá conhecem estas terras. | At the Refuge, at the end of the west road. The people there know these lands.
       Lua: No caminho tem soldado. Eles já morreram, mas aqui nada termina. Vai ter que lutar. | There are soldiers along the way. They're already dead, but nothing ends here. You'll have to fight.
       Ele: Eu nunca lutei com ninguém.
-      Lua: Você corta trigo há nove anos. É o mesmo movimento. | You've been cutting wheat for nine years. It's the same swing.`) },
+      Lua: Você corta trigo há nove anos. É o mesmo movimento. | You've been cutting wheat for nine years. It's the same swing.
+    Ele: Tem um espantalho ali na estrada. Vou treinar nele primeiro.`) },
   'lua:outono': { beats: script(`
     Lua: A gente conseguiu! Olha em volta: as últimas folhas estão caindo. | [delighted] We did it! Look around. The last leaves are coming down.
     Ele: O outono acabou?

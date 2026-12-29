@@ -63,9 +63,9 @@ describe('o diário', () => {
     j.level = 3;
     expect([early(j, 'covil'), meet(j, 'tobias').map((p) => p.id)]).toEqual([null, ['covil']]);
   });
-  it('começa com o sino e a árvore, e os moradores só pedem a quem chegou ao Refúgio', () => {
+  it('começa com o treino, o sino e a árvore, e os moradores só pedem a quem chegou ao Refúgio', () => {
     const j = start();
-    expect(ids(j)).toEqual(['sino', 'outono']);
+    expect(ids(j)).toEqual(['treino', 'sino', 'outono']);
     expect(meet(j, 'firmina')).toEqual([]);
     reached(j, 'refugio');
     expect(turnPages(j).map((t) => [t.page.id, t.how])).toEqual([['sino', 'fecha']]);

@@ -9,6 +9,7 @@ import { dragon, DRAGON_MATERIALS } from './dragon';
 import { boar, mule } from './eastern';
 import { GROVE_MATERIALS, tree } from './grove';
 import { leviathan, LEVIATHAN_MATERIALS } from './leviathan';
+import { trainer } from './life';
 import { obscure } from './obscuros';
 import { strider, STRIDER_MATERIALS } from './striders';
 import { type Coat, wolf, WOLF_MATERIALS } from './wolf';
@@ -148,7 +149,24 @@ function hurtPose(f: Prey, goal: Pose, stand: number, face: { neck: number; head
 }
 
 /** O corpo de um bicho, pelo nome dele. Quem não é bicho não tem. */
+/** O espantalho do treino: o pau fica no chão, e o corpo vai para onde o golpe o empurrou e volta, cada vez menos. */
+function dummy(): Beast {
+  const { root, lean } = trainer(), sway = { x: 0, z: 0, vx: 0, vz: 0 };
+  return {
+    root,
+    update(f, dt) {
+      const { push } = f as Prey & { push?: { x: number; z: number } }, c = Math.cos(f.heading), s = Math.sin(f.heading), px = push?.x ?? 0, pz = push?.z ?? 0;
+      root.rotation.y = f.heading;
+      // O empurrão, do mundo para o lado dele; e uma mola frouxa, que balança umas três vezes.
+      const to = { x: (px * c - pz * s) * 0.085, z: (px * s + pz * c) * 0.085 };
+      for (const k of ['x', 'z'] as const) { const v = k === 'x' ? 'vx' : 'vz'; sway[v] += ((to[k] - sway[k]) * 150 - sway[v] * 5.5) * dt; sway[k] = Math.max(-0.62, Math.min(0.62, sway[k] + sway[v] * dt)); }
+      lean.rotation.set(sway.z, 0.35 * sway.x, -sway.x);
+    },
+    reset() { Object.assign(sway, { x: 0, z: 0, vx: 0, vz: 0 }); lean.rotation.set(0, 0, 0); },
+  };
+}
 export function beastOf(kind: FoeKind): Beast | null {
+  if (kind === 'boneco') return dummy();
   if (kind === 'lobo' || kind === 'encharcado' || kind === 'glacial' || kind === 'lobo-veio') return wolf(kind as Coat);
   if (kind.startsWith('cervo')) return quadruped(deerPlan(kind as Deer));
   if (kind.startsWith('urso')) return quadruped(bearPlan(kind as Bear));

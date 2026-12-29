@@ -5,7 +5,7 @@ import { MASTERS } from './duelists';
 import type { FoeKind } from './place';
 
 /** A família: é dela que vem o jeito de lutar. */
-export type Clan = 'gente' | 'lobo' | 'cervo' | 'urso' | 'druida' | 'arvore' | 'atlante' | 'gigante' | 'pomareiro' | 'dragao' | 'leviata' | 'javali' | 'maquina' | 'obscuro' | 'toco';
+export type Clan = 'palha' | 'gente' | 'lobo' | 'cervo' | 'urso' | 'druida' | 'arvore' | 'atlante' | 'gigante' | 'pomareiro' | 'dragao' | 'leviata' | 'javali' | 'maquina' | 'obscuro' | 'toco';
 /** O que um golpe deixa nele, conforme a terra: o gelo prende o passo, a brasa segue queimando, a chuva leva lua. */
 export type Touch = 'gelo' | 'brasa' | 'chuva' | 'mare';
 /**
@@ -178,6 +178,8 @@ export const STUMP_CALL = { below: 0.62, every: 13, most: 3 } as const;
 
 /** `lunge` é quanto ele avança no golpe. Depois de `grit` cortes seguidos ele para de recuar e revida: é hora de sair, aparar ou jogá-lo para cima. */
 export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
+  // O espantalho do treino: apanha, balança e não sai do lugar.
+  boneco: { clan: 'palha', name: 'Espantalho', tall: 1.9, chest: 1.1, tough: true, life: 100000, radius: 0.34, speed: 0, reach: 0, arc: 0, from: 9, to: 9, end: 9, damage: 0, rest: 9, lunge: 0, grit: 99 },
   cientista: MASTERS.cientista.def,
   // Os mestres de arma da Torre: os números e as sequências de cada um moram em `duelists.ts`.
   'mestre-lanca': MASTERS['mestre-lanca'].def, 'mestre-facas': MASTERS['mestre-facas'].def, 'mestre-arco': MASTERS['mestre-arco'].def, 'mestre-mangual': MASTERS['mestre-mangual'].def, 'mestre-montante': MASTERS['mestre-montante'].def,

@@ -169,6 +169,7 @@ export const BOSQUE: LandDef = {
     // As provas só entram no mapa depois de vistas.
     ...DEEDS.map((d) => ({ id: sightOf(d), kind: d.kind, name: d.name, at: d.at, clear: clearOf(d) + (d.kind === 'seara' ? 2.5 : 6), secret: true })),
     { id: 'lago', kind: 'lago', name: 'Lago da Queda', at: [20, -1], clear: 0 },
+    { id: 'treino', kind: 'treino', name: 'O espantalho', at: [14, 1.2], clear: 3.2 },
     { id: 'templo', kind: 'templo', name: 'Templo Caído', at: [-13, 0], clear: 10.5 },
     { id: 'clareira', kind: 'ronda', name: 'Clareira dos Soldados', at: [19.4, 20.8], clear: 2.4 },
     { id: 'pasto', kind: 'ronda', name: 'Pasto dos Cervos', at: [-20.6, 124.4], clear: 2.4 },

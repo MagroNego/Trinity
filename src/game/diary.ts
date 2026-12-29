@@ -19,6 +19,8 @@ export interface Page {
   readonly art: Loot | ItemId;
   readonly title: string;
   readonly by: NeighborId;
+  /** Só para quem está começando: numa jornada que já andou, ela não abre. */
+  readonly first?: true;
   /** As páginas que têm de estar fechadas antes. */
   readonly after?: readonly string[];
   /** Só pede a quem já chegou a este nível: um pouco antes do nível do lugar para onde manda. O fio principal nunca espera por nível. */
@@ -42,6 +44,15 @@ export interface Diary { open: string[]; done: string[]; tally: Record<string, n
 export const freshDiary = (): Diary => ({ open: [], done: [], tally: {}, follow: null });
 
 export const PAGES: readonly Page[] = [
+  // Antes de tudo: como se luta. Quem já passou do começo nem a vê.
+  {
+    id: 'treino', art: 'retalho', title: 'O espantalho', by: 'lua', first: true,
+    tale: 'Eu nunca lutei com ninguém. Tem um espantalho velho na beira da estrada, logo depois do lago. Vou treinar nele antes de encontrar os soldados.',
+    close: 'A lanterna tinha razão: é o mesmo movimento de cortar trigo. Só que oito vezes seguidas, e sem parar no meio.',
+    task: 'Vá até o espantalho, na beira da estrada, e siga as teclas que aparecem. Primeiro no seu tempo, depois de uma vez.',
+    short: 'Treine no espantalho',
+    goal: { learned: 'treino' }, where: 'treino', pay: { coins: 40, sparks: 80 },
+  },
   // O fio principal: quem escreve é a Lua, e ele fecha sozinho.
   {
     id: 'sino', art: 'selo', title: 'O caminho do Refúgio', by: 'lua',
@@ -426,7 +437,7 @@ export const PAGES: readonly Page[] = [
 export const pageOf = (id: string): Page | undefined => PAGES.find((p) => p.id === id);
 /** A vez dela chegou, sem contar o nível. */
 const due = (j: Journey, p: Page) => !j.diary.open.includes(p.id) && !j.diary.done.includes(p.id) && (p.after ?? []).every((a) => j.diary.done.includes(a));
-const free = (j: Journey, p: Page) => due(j, p) && j.level >= (p.level ?? 1);
+const free = (j: Journey, p: Page) => due(j, p) && j.level >= (p.level ?? 1) && !(p.first && (j.level > 1 || j.diary.done.length > 0));
 /** Só falta nível para alguém pedir isto? Devolve qual. */
 export const early = (j: Journey, id: string): number | null => { const p = pageOf(id); return p?.level && j.level < p.level && due(j, p) ? p.level : null; };
 /** Do fio principal, ou o pedido de alguém? */
