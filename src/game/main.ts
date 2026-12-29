@@ -1,5 +1,5 @@
 /** A página do jogo: relógio, menus e a passagem de um capítulo a outro. `?capitulo=vila` pula o título; `?onda=3` vai direto à valquíria. */
-import { duelOf } from './duelists';
+import { duelOf, isHeir } from './duelists';
 import { SampleRing } from '../engine/metrics/frame-stats';
 import mono from '../../assets/fonts/jetbrains-mono-latin-500.woff2?inline';
 import gothic from '../../assets/fonts/pirata-one-latin-400.woff2?inline';
@@ -26,6 +26,8 @@ import { Lantern } from './lantern';
 import { Voice } from './ui/voice';
 import { brief, pageOf, ready } from './diary';
 import { chatter, SCENES } from './stories';
+import { HEARTHS, type HeirId, STANDS } from '../world/heirs';
+import { type TaskEvent, Tasks, TASKS } from './tasks';
 import { MOON_SCENES, type MoonScene, OPENING, SEALED } from './stories/lua';
 import { Film } from './film';
 import { STEADY } from './tear';
@@ -235,12 +237,74 @@ async function start(): Promise<Game> {
   /** O espantalho também chama, enquanto ele não treinou. */
   const bait = (): { id: string; x: number; y: number; near: boolean; mark: 'pedido' }[] => { if (!fight.dummy || drill.mode === 'feito' || drill.on || !journey.diary.open.includes('treino') || Math.hypot(fight.dummy.x - fight.hero.x, fight.dummy.z - fight.hero.z) > 26) return []; const [x, y] = game.spot(fight.dummy, 2.5); return x > 0.02 && x < 0.98 && y > 0.05 && y < 0.95 ? [{ id: 'treino', x, y, near: false, mark: 'pedido' }] : []; };
   /** A chama que foge, na prova dos postes perdidos: onde ela cai na tela. */
-  const stray = (): { x: number; y: number } | null => { const { flame } = deeds; if (!flame) return null; const [x, y] = game.spot(flame, 0.8); return { x, y }; };
+  const stray = (): { x: number; y: number } | null => { const flame = deeds.flame ?? errandGoal(); if (!flame) return null; const [x, y] = game.spot(flame, 0.8); return { x, y }; };
   /** As searas e os postes perdidos: qual está correndo, e o que cada um disse desde o último passo. */
   const deeds = new Deeds(bosqueLand);
   Object.assign(TRIALS, { state: deeds, done: (id: string) => journey.found.includes(id) });
-  hud.trial = (id) => { const d = deedOf(id); return !d ? null : deeds.now || journey.found.includes(id) ? '' : d.kind === 'seara' ? 'ceifar a seara' : 'acender o poste'; };
+  /** Os três herdeiros: o que cada um pede, a luta, e o que muda quando ele larga a força. */
+  const tasks = new Tasks(bosqueLand), settled = (id: HeirId) => seen(journey, `${id}:fim`), standing = () => STANDS.find((s) => s.kind === fight.heir?.post.kind) ?? null;
+  TASKS.state = tasks;
+  TASKS.done = (id) => journey.found.includes(`prova-${id}`);
+  fight.heirs = STANDS.map((s) => ({ kind: s.kind, at: bosqueLand.at(...s.at), look: Math.PI / 4, here: () => !settled(s.id), ...(s.id === 'abel' && { fires: HEARTHS.map(([u, v]) => bosqueLand.at(s.at[0] + u, s.at[1] + v)) }) }));
+  /** O que se lê perto de um deles, e do lugar onde a força está presa: enquanto há alguém segurando, não há o que colher. */
+  const heirPrompt = (id: string): string | null => {
+    if (id.startsWith('registro')) return tasks.now?.id === 'lidia' && !tasks.now.open[Number(id.split(':')[1])] ? 'girar a comporta' : '';
+    const s = STANDS.find((o) => o.spot === id);
+    if (s) return settled(s.id) ? null : '';
+    const o = standing();
+    if (id !== 'herdeiro' || !o || tasks.now) return id === 'herdeiro' ? '' : null;
+    const met = seen(journey, `${o.id}:chega`) || seen(journey, `${o.id}:cobra`);
+    return fight.heir!.mode === 'rendido' || !met ? `falar com ${o.name}` : !TASKS.done(o.id) ? `começar: ${o.task.toLowerCase()}` : seen(journey, `${o.id}:desafio`) ? `lutar com ${o.name}` : `falar com ${o.name}`;
+  };
+  hud.trial = (id) => { const heir = heirPrompt(id); if (heir !== null) return heir; const d = deedOf(id); return !d ? null : deeds.now || journey.found.includes(id) ? '' : d.kind === 'seara' ? 'ceifar a seara' : 'acender o poste'; };
+  /** Uma prova de herdeiro correndo: o que acontece nela, e o que se lê no alto da tela. */
+  const errand = (dt: number) => {
+    fight.quiet = !!tasks.now;
+    const { now } = tasks, h = fight.hero, s = now && STANDS.find((o) => o.id === now.id)!, home = s && bosqueLand.at(...s.at);
+    if (home && (h.life <= 0 || fight.place.land !== bosqueLand || Math.hypot(h.x - home.x, h.z - home.z) > 95)) { tasks.drop(); return; }
+    for (const e of tasks.update(dt, h, { sweeps: fight.sweeps, rival: fight.heir?.post.kind === 'herdeiro-outono' ? fight.heir.foe : null, pace: dt > 0 ? Math.hypot(h.x - trod.x, h.z - trod.z) / dt : 0, running: fight.running, hurt: fight.events.some((o) => o.type === 'ferido') })) tasked(e);
+    Object.assign(trod, { x: h.x, z: h.z });
+  };
+  const trod = { x: 0, z: 0 };
+  const tasked = (e: TaskEvent) => {
+    const { effects } = game;
+    if (e.type === 'comeca') { Object.assign(trod, { x: fight.hero.x, z: fight.hero.z }); sound.play('confirma'); hud.tell(e.id === 'simao' ? 'corte mais trigo do que ele' : e.id === 'lidia' ? 'gire as três comportas antes de a primeira fechar' : 'pegue a brasa no braseiro da curva e traga até aqui', 4); }
+    else if (e.type === 'corta') { effects.burst('fagulha', e.x, 0.5, e.z, 0, e.mine ? 0.9 : 0.5); sound.play('folha', e.mine ? 1 : 0.5); }
+    else if (e.type === 'abre') { effects.burst('jorro', e.x, 0.2, e.z, 0, 1); effects.shake = Math.max(effects.shake, 0.1); sound.play('porta'); sound.splash(2, 0); }
+    else if (e.type === 'acende') { effects.burst('fagulha', e.x, 0.9, e.z, 0, 1.6); effects.flash('#ffb066', e.x, 1.4, e.z, 14, 0.5); sound.play('acende'); }
+    else if (e.type === 'vento') { if (e.how === 'sopra') { for (let i = 0; i < 4; i++) effects.burst('poeira', fight.hero.x + 2.2 * Math.cos(i * 1.7), 0.4 + 0.3 * i, fight.hero.z + 2.2 * Math.sin(i * 1.7), 0, 1.5); sound.play('investida', 0.9); } else sound.play('crescente', 0.35); }
+    else if (e.type === 'apaga') { sound.play('nega'); hud.tell('o vento levou a brasa\nvolte ao último braseiro aceso', 2.6); }
+    else if (e.type === 'falha') { sound.play('nega'); hud.tell(e.id === 'simao' ? 'ele cortou mais do que você\no trigo já está em pé de novo' : 'a primeira comporta fechou, e a água voltou', 3); }
+    else if (e.type === 'fecha') { journey.found.push(`prova-${e.id}`); saves.save(journey); sound.play('passagem'); effects.burst('fagulha', fight.hero.x, 0.9, fight.hero.z, 0, 2.2); hud.tell(`volte a falar com ${STANDS.find((o) => o.id === e.id)!.name}`, 4); }
+  };
+  /** O que se lê no alto da tela enquanto uma delas corre. */
+  const errandLine = (): Parameters<typeof hud.prova>[0] => {
+    const { now } = tasks;
+    if (!now) return null;
+    const name = STANDS.find((o) => o.id === now.id)!.task;
+    if (now.id === 'simao') { const [mine, his] = tasks.score; return { name, text: `você ${mine}<i>Simão ${his}</i>`, share: mine + his ? mine / (mine + his) : 0.5 }; }
+    if (now.id === 'lidia') { const n = now.open.filter(Boolean).length; return n ? { name, count: [n, 3], left: Math.max(0, now.left), share: now.left / now.whole } : { name, text: 'três rodas de ferro, em volta da vila', share: 1 }; }
+    return !now.held ? { name, text: now.stop ? 'volte ao último braseiro aceso' : 'pegue a brasa na curva da estrada', share: 1 } : { name, text: now.blow === 'sopra' ? 'vento! fique parado' : now.blow === 'avisa' ? 'o vento vem vindo' : `braseiro ${now.stop + 1} de ${tasks.embers.length}`, share: now.left / now.whole, hurry: now.blow !== 'calmo' };
+  };
+  /** Para onde a prova manda agora: o ponto na beira da tela segue isto. */
+  const errandGoal = (): { x: number; z: number } | null => {
+    const { now } = tasks, h = fight.hero;
+    if (now?.id === 'abel') return tasks.embers[now.held ? now.stop + 1 : now.stop] ?? null;
+    if (now?.id !== 'lidia') return null;
+    return tasks.gates.filter((_, i) => !now.open[i]).sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z))[0] ?? null;
+  };
+  /** Fala com o herdeiro que está ali: ele se apresenta, pede, desafia, ou, vencido, larga a força. */
+  const heirTalk = () => {
+    const o = fight.heir, s = standing();
+    if (!o || !s || tasks.now || meeting || box.open || o.mode === 'luta') return;
+    const who = { x: o.foe.x, z: o.foe.z }, scene = (id: MoonScene, then: () => void) => { meeting = { who, way: new Approach(who, beside(who, fight.hero, (x, y) => engine.camera.groundDirection(x, y), (p) => fight.fitting(p))), begin: () => tell(id, then, who) }; walking = false; input.release(); cinema.letterbox(true); };
+    const start = () => { for (const e of tasks.begin(s.id)) tasked(e); }, duel = () => { if (!fight.challenge()) return; cinema.boss({ name: FOES[s.kind].name, line: duelOf(s.kind)!.line }); sound.play('passagem', 0.8); };
+    if (o.mode === 'rendido') { scene(`${s.id}:fim`, () => { if (journey.gifts.includes(s.gift)) { explorer.leaf(); saves.save(journey); } else reap(s.spot); }); return; }
+    if (!TASKS.done(s.id)) { const intro = `${s.id}:${journey.gifts.includes(s.gift) ? 'cobra' : 'chega'}` as const; if (seen(journey, `${s.id}:chega`) || seen(journey, `${s.id}:cobra`)) start(); else scene(intro, start); return; }
+    if (seen(journey, `${s.id}:desafio`)) duel(); else scene(`${s.id}:desafio`, duel);
+  };
   const prove = (dt: number) => {
+    errand(dt);
     // Uma prova só corre com ele de pé, na terra dela, e sem conversa nem mapa por cima.
     if (deeds.now && (fight.hero.life <= 0 || fight.place.land !== bosqueLand)) deeds.drop();
     for (const e of deeds.update(dt, fight.hero, fight.sweeps)) {
@@ -261,6 +325,7 @@ async function start(): Promise<Game> {
       }
     }
     const { now } = deeds;
+    if (tasks.now) { hud.prova(errandLine()); return; }
     hud.prova(now && { name: now.deed.name, left: Math.max(0, now.left), ...(now.deed.kind === 'seara' ? { count: [now.cut.filter(Boolean).length, now.cut.length] as const, share: now.left / now.deed.time } : { count: [now.stop, now.path.length] as const, share: Math.min(1, now.left / (CHASE.breath + 8.5 / CHASE.pace)) }) });
   };
   /** Depois de chegar numa terra aberta: se cair, acorda na fogueira acesa mais perto dali. */
@@ -335,7 +400,9 @@ async function start(): Promise<Game> {
     }
     if (id === 'moinho') { explorer.say(journey.gifts.includes('bosque') ? 'moinho-solto' : 'moinho', !lantern.busy); return; }
     if (id === 'raiz') { if (!lantern.busy) explorer.say('raiz', true); explorer.reveal('arvore'); return; }
-    if (id === 'arvore' || id === 'seco' || id === 'degelo') { reap(id); return; }
+    if (id === 'herdeiro') { heirTalk(); return; }
+    if (id.startsWith('registro')) { for (const e of tasks.turn(Number(id.split(':')[1]))) tasked(e); return; }
+    if (id === 'arvore' || id === 'seco' || id === 'degelo') { if (settled(STANDS.find((s) => s.spot === id)!.id)) reap(id); return; }
     if (id === 'mirante') { if (!lantern.busy) explorer.say('mirante', true); explorer.survey(bosqueLand); sound.play('passagem'); return; }
     if (id === 'roda') { if (cisterna.level !== cisterna.want) return; cisterna.turn(); sound.play('porta'); sound.splash(2, 0); hud.tell(cisterna.want ? 'a água sobe' : 'a água desce'); if (!explorer.say('roda') && !cisterna.want) explorer.say('fundo'); return; }
     if (id.startsWith('comporta')) { const how = cisterna.sluice(Number(id.split(':')[1])); if (how === 'gira') { sound.play('porta'); sound.splash(2.4, 0); game.effects.shake = Math.max(game.effects.shake, 0.1); } else { sound.play('nega', 0.7); hud.tell(how === 'presa' ? 'emperrou: gire a do outro lado' : 'a água ainda não voltou', 1.8); } return; }
@@ -603,7 +670,7 @@ async function start(): Promise<Game> {
         if (e.type === 'chefe') cinema.letterbox(true);
         else if (e.type === 'pouso') { if (fight.stage === 'descida') { cinema.boss(fight.boss!.guard); if (floorOf(game.worlds.id)) after(3.4, () => explorer.say('escada')); } }
         // O cientista sai pela porta do farol, e antes de lutar diz quem é.
-        else if (e.type === 'nasce' && duelOf(e.foe.kind)) { const { foe } = e, card = () => cinema.boss({ name: FOES[foe.kind].name, line: duelOf(foe.kind)!.line }, foe.kind === 'cientista'); if (foe.kind === 'cientista' && !seen(journey, 'lua:lazaro')) after(1, () => {
+        else if (e.type === 'nasce' && duelOf(e.foe.kind) && !isHeir(e.foe.kind)) { const { foe } = e, card = () => cinema.boss({ name: FOES[foe.kind].name, line: duelOf(foe.kind)!.line }, foe.kind === 'cientista'); if (foe.kind === 'cientista' && !seen(journey, 'lua:lazaro')) after(1, () => {
           // Onde quer que ele tenha corrido, os dois ficam lado a lado no quadro, e de frente.
           const h = fight.hero, d = engine.camera.groundDirection(1, 0.25), at = fight.fitting({ x: h.x + d.x * 2.5, z: h.z + d.z * 2.5 }), way = Math.atan2(at.x - h.x, at.z - h.z);
           Object.assign(foe, at, { heading: way + Math.PI });
@@ -627,6 +694,9 @@ async function start(): Promise<Game> {
           explorer.say('arena');
         }
         else if (e.type === 'conversa') talk(e.id);
+        // Vencido, ele fala sozinho, sem ninguém pedir.
+        else if (e.type === 'rendeu') { sound.play('vitoria'); after(1.9, heirTalk); }
+        else if (e.type === 'largou') hud.tell('você se afastou, e a luta parou', 2.6);
         else if (e.type === 'volta') explorer.say('despenca');
         else if (e.type === 'porta' && !cinema.busy) {
           const { to } = e;

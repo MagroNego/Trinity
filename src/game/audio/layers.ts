@@ -63,6 +63,8 @@ export const FOE_BODIES: Readonly<Record<FoeKind, Body>> = {
   apagador: { matter: 'metal', under: ['golpe-gelo', 0.5, 0.6], hurt: ['armadura-ataca', 0.4, 0.53], dies: ['teleporte', 1, 0.53], roar: ['druida-canta', 0.9, 0.53] },
   boneco: { matter: 'madeira', under: ['golpe-carne', 0.3, 1.5] },
   cientista: { matter: 'carne', under: ['golpe-gelo', 0.45, 0.6], hurt: ['golpe-gelo', 0.4, 0.62], dies: ['teleporte', 0.9, 0.55], roar: ['teleporte', 0.7, 0.8] },
+  // Os herdeiros são gente: palha e lâmina no Simão, água na Lídia, gelo no Abel.
+  'herdeiro-outono': { matter: 'carne', hurt: ['golpe-carne', 0.3, 1.2], dies: ['valquiria-grita', 0.4, 0.8], roar: ['ar-leve', 0.8, 0.85] }, 'herdeira-chuva': { matter: 'carne', hurt: ['valquiria-grita', 0.2, 1.3], dies: ['valquiria-grita', 0.5, 1.15], roar: ['ar-leve', 0.7, 1.25] }, 'herdeiro-neve': { matter: 'carne', under: ['golpe-gelo', 0.35, 0.8], hurt: ['golpe-carne', 0.4, 0.8], dies: ['valquiria-grita', 0.4, 0.62], roar: ['golpe-gelo', 0.7, 0.7] },
   // Os mestres da Torre são gente: pano e couro por cima de carne, e o ferro só em quem o veste.
   'mestre-lanca': { ...SOLDIER, roar: ['armadura-ataca', 0.7, 1.12] }, 'mestre-facas': { matter: 'carne', hurt: ['valquiria-grita', 0.22, 1.35], dies: ['valquiria-grita', 0.6, 1.05], roar: ['ar-leve', 0.7, 1.1] },
   'mestre-arco': { matter: 'carne', hurt: ['valquiria-grita', 0.22, 1.2], dies: ['valquiria-grita', 0.6, 0.92], roar: ['armadura-ataca', 0.4, 1.5] }, 'mestre-mangual': { matter: 'metal', under: ['golpe-carne', 0.5, 0.8], hurt: ['armadura-ataca', 0.45, 0.8], dies: ['armadura-cai', 1.1, 0.8], roar: ['armadura-ataca', 0.9, 0.78] },

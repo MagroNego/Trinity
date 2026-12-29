@@ -5,8 +5,11 @@
  */
 import type { FoeKind } from '../world/land';
 import type { FoeDef } from './foes';
+import type { Might } from './journey';
 
-export type MasterKind = Extract<FoeKind, `mestre-${string}` | 'cientista'>;
+export type MasterKind = Extract<FoeKind, `mestre-${string}` | `herdeir${string}` | 'cientista'>;
+/** Os três que sobraram das famílias que cuidavam do tempo. */
+export type HeirKind = Extract<FoeKind, `herdeir${string}`>;
 /** Uma sequência: os golpes pelo número, na ordem, e de que distância ela serve. */
 export interface Chain { readonly blows: readonly number[]; readonly near: number; readonly far: number; readonly weight: number; /** Só da metade da vida em diante. */ readonly late?: true }
 export interface Duel {
@@ -97,9 +100,73 @@ export const MASTERS: Readonly<Record<MasterKind, Master>> = {
       { shape: 'sentenca', from: 3.2, to: 3.3, end: 9, ...still, damage: 0 },
     ],
   }, { space: 4.6, slip: 0.5, reply: [7, 4], every: 4.2, chains: [chain(0, 3.2, 3, 0, 1, 0), chain(0, 3.2, 3, 0, 1, 2), chain(0, 4, 2, 6), chain(3, 11, 3, 3, 1), chain(3.2, 20, 2, 4), chain(3.6, 12, 2, 8, 0), chain(5, 20, 1.2, 5), late(2.6, 12, 4, 3, 1, 3, 1), late(0, 4, 3, 7, 4, 4), late(3.4, 12, 3, 8, 6), late(4, 20, 2, 5, 3, 1), late(0, 4.4, 3, 0, 1, 0, 2)] }),
+  // Os herdeiros. Os números são os do nível 30: na luta eles se ajustam ao herói (`HEIR.temper`), porque se chega a eles em qualquer nível.
+  // O do outono: duas foices curtas. Aprende olhando: devolve a skill que viu, e a segunda igual ele apara.
+  'herdeiro-outono': master('Simão, o último ceifeiro', 'faz vinte anos que é o mesmo dia de colheita', {
+    tall: 2.05, life: 60000, speed: 5, rest: 0.78, damage: 40, reach: 1.95, arc: 0.95, from: 0.4, to: 0.48, end: 0.95, link: 0.54, lunge: 1.1,
+    more: [
+      { from: 0.23, to: 0.31, end: 0.85, link: 0.4, reach: 1.95, arc: 0.95, lunge: 0.85, damage: 36 },
+      { from: 0.52, to: 0.62, end: 1.35, link: 0.92, reach: 2.2, arc: 1.05, lunge: 1.5, damage: 58 },
+      { ...away, from: 0.04, to: 0.34, end: 0.42, link: 0.36, run: 0, orbit: 2.3 },
+      { from: 0.26, to: 0.36, end: 1.05, link: 0.6, reach: 2.4, arc: 1.2, lunge: 1.9, damage: 60 },
+      { shape: 'cauda', from: 0.7, to: 0.98, end: 1.55, link: 1.2, reach: 3.3, arc: 0, lunge: 0, damage: 48 },
+      { shape: 'carga', from: 0.56, to: 0.9, end: 1.45, link: 1.02, reach: 0.6, arc: 0, lunge: 0, run: 9.5, damage: 50 },
+      { shape: 'baque', leap: true, from: 0.92, to: 0.98, end: 1.75, link: 1.25, ...still, ahead: 0, radius: 1.9, damage: 60 },
+      { shape: 'dardo', from: 0.62, to: 0.67, end: 1.25, link: 0.9, reach: 13, arc: 0, lunge: 0, count: 2, fan: 0.3, fast: 15, damage: 42 },
+      { ...away, from: 0.03, to: 0.28, end: 0.36, link: 0.32, run: 3.6, veer: Math.PI },
+      { shape: 'baque', from: 0.9, to: 0.96, end: 1.8, link: 1.3, ...still, ahead: 1.8, radius: 1.35, damage: 62, crack: 5 },
+    ],
+  }, { space: 3.4, slip: 0.3, reply: [3, 1], every: 5, chains: [chain(0, 2.9, 3, 0, 1, 2), chain(0, 2.9, 3, 0, 1, 0, 1), chain(0, 4, 2, 3, 1, 2), chain(3.4, 11, 2, 6), chain(4, 12, 1.4, 8), late(0, 2.9, 3, 0, 1, 3, 1, 2), late(3.4, 11, 2, 6, 5), late(0, 4, 2, 9, 8, 6)] }),
+  // A da chuva: uma espada fina, e longe. Para as gotas no ar, e a água da praça sobe por ela.
+  'herdeira-chuva': master('Lídia, a que segura a chuva', 'a mãe dela segurou quarenta anos. ela, nove.', {
+    tall: 2, life: 60000, speed: 4.6, rest: 0.8, damage: 42, reach: 3.1, arc: 0.24, from: 0.44, to: 0.52, end: 1, link: 0.6, lunge: 1.5,
+    more: [
+      { from: 0.22, to: 0.3, end: 0.8, link: 0.38, reach: 3, arc: 0.24, lunge: 0.8, damage: 36 },
+      { from: 0.56, to: 0.68, end: 1.3, link: 0.9, reach: 2.9, arc: 1.25, lunge: 0.5, damage: 50 },
+      { shape: 'carga', from: 0.5, to: 0.8, end: 1.35, link: 0.94, reach: 0.6, arc: 0, lunge: 0, run: 11, damage: 52 },
+      { shape: 'dardo', from: 0.95, to: 1, end: 2.1, link: 1.6, reach: 7.5, arc: 0, lunge: 0, count: 9, fan: 0, fast: 15, damage: 40, hang: 0.55 },
+      { shape: 'cauda', from: 0.82, to: 1.05, end: 1.7, link: 1.3, reach: 3.7, arc: 0, lunge: 0, damage: 50 },
+      { ...away, from: 0.03, to: 0.27, end: 0.36, link: 0.31, run: 4.4, veer: Math.PI },
+      { ...away, from: 0.03, to: 0.25, end: 0.33, link: 0.28, run: 3.2, veer: Math.PI / 2 },
+    ],
+  }, { space: 4.8, slip: 0.55, reply: [7, 0], every: 4.4, chains: [chain(0, 4.4, 3, 0, 1, 1), chain(0, 4.4, 2, 0, 1, 2), chain(0, 3.4, 2, 2, 6), chain(3.6, 12, 2, 3, 1), chain(2, 14, 2, 4), chain(0, 3.8, 1.4, 5), late(0, 4.4, 3, 0, 1, 7, 0, 1), late(2, 14, 3, 6, 4, 3), late(3.4, 12, 3, 3, 2, 0), late(0, 3.8, 2, 5, 6, 4)] }),
+  // O da neve: mãos vazias. Cada golpe tira calor, e o calor que ele não tira de você ele vai buscar numa fogueira.
+  'herdeiro-neve': master('Abel, o cobrador', 'cobrava um pouco de calor de cada um. ficou com todo.', {
+    tall: 2.2, chest: 1.2, radius: 0.42, life: 54000, speed: 4.5, rest: 0.82, damage: 38, reach: 1.7, arc: 0.7, from: 0.34, to: 0.42, end: 0.9, link: 0.48, lunge: 1.1, touch: 'gelo',
+    more: [
+      { from: 0.22, to: 0.3, end: 0.85, link: 0.38, reach: 1.7, arc: 0.7, lunge: 0.8, damage: 36 },
+      { from: 0.54, to: 0.64, end: 1.4, link: 0.96, reach: 2, arc: 0.9, lunge: 1.3, damage: 60 },
+      { shape: 'gancho', from: 0.7, to: 0.86, end: 1.5, link: 1.1, reach: 5.4, arc: 0.2, lunge: 0, damage: 26 },
+      { shape: 'baque', from: 0.95, to: 1.01, end: 1.85, link: 1.35, ...still, ahead: 1.5, radius: 1.9, damage: 64, crack: 3 },
+      { shape: 'cauda', from: 0.86, to: 1.1, end: 1.75, link: 1.35, reach: 3.6, arc: 0, lunge: 0, damage: 50 },
+      { shape: 'carga', from: 0.62, to: 1, end: 1.55, link: 1.12, reach: 0.6, arc: 0, lunge: 0, run: 8.8, damage: 56 },
+      { ...away, from: 0.03, to: 0.28, end: 0.36, link: 0.32, run: 3, veer: Math.PI },
+      { shape: 'aquece', from: 0.6, to: 4.2, end: 4.6, ...still, damage: 0 },
+    ],
+  }, { space: 2.8, slip: 0.35, reply: [7, 6], every: 5, chains: [chain(0, 2.5, 4, 0, 1, 0, 2), chain(0, 2.5, 3, 0, 1, 1), chain(2.4, 6, 3, 3, 0, 1), chain(3, 11, 2, 6), chain(0, 4, 2, 4), chain(0, 3.6, 1.2, 5), late(0, 2.6, 3, 0, 1, 0, 1, 2), late(2.4, 6, 3, 3, 2, 4), late(3, 11, 3, 6, 5)] }),
 };
-/** Os cinco da Torre. O cientista não é um deles: guarda o farol, e ninguém o vence. */
-export const MASTER_KINDS = (Object.keys(MASTERS) as MasterKind[]).filter((k) => k !== 'cientista') as readonly MasterKind[];
+/** Os cinco da Torre. O cientista e os herdeiros não são de lá. */
+export const MASTER_KINDS = (Object.keys(MASTERS) as MasterKind[]).filter((k) => k.startsWith('mestre-')) as readonly MasterKind[];
+export const HEIR_KINDS = (Object.keys(MASTERS) as MasterKind[]).filter((k) => k.startsWith('herdeir')) as readonly HeirKind[];
+export const isHeir = (kind: FoeKind): kind is HeirKind => kind.startsWith('herdeir');
+/**
+ * O que é só deles.
+ * `echo`: a skill do herói que o Simão devolve, e com que golpe; `same`: de quantas skills ele se lembra, e com que golpe revida quando vê uma delas de novo; `brace`: por quanto tempo a guarda dele segura tudo.
+ * `tide`: em que partes da vida a água da Lídia sobe, quanto ela prende o herói, e por quanto tempo recua quando se apara a espada dela.
+ * `fire`: em que partes da vida o Abel vai a uma fogueira, quanto ela cura por segundo, até onde esquenta o herói, e quanto dano o tira de lá.
+ */
+export const HEIR = {
+  /** O raio da roda em que se luta: ninguém sai dela até acabar. Longe demais dali, quem foi levado largou a luta. Depois de vencido, ele some em tanto tempo. */
+  ring: 9.5, leash: 17, leave: 1.6,
+  /** A vida e a força dele, contra as do nível 30, para o herói que chegou. */
+  temper: ({ life, power, blade, magic }: Might): { life: number; harm: number } => ({ life: 0.32 * ((power * (0.5 * blade + 0.5 * magic)) / 1.47) ** 1.4, harm: Math.max(0.2, life / 340) }),
+  /** Quanto pesa o golpe de cada um. Medido com um jogador simulado que erra metade das esquivas e não bebe nada, em 18 lutas de cada (níveis 4, 11 e 20): vence 13 do Simão, 15 da Lídia e 10 do Abel. */
+  weight: { 'herdeiro-outono': 0.74, 'herdeira-chuva': 0.7, 'herdeiro-neve': 0.92 } as Readonly<Record<HeirKind, number>>,
+  echo: { colheita: 5, encalco: 6, preamar: 7, condensacao: 8, marca: 8, vazante: 10, caca: 10, chute: 2 } as Readonly<Partial<Record<string, number>>>,
+  same: { most: 2, late: 3, reach: 5.2, blow: 4, brace: 0.5, cuts: 7, keep: 0.62 },
+  tide: { at: [0.78, 0.52, 0.26], each: 0.333, slow: 0.36, swift: 0.22, back: 5, rise: 0.4 },
+  fire: { at: [0.68, 0.42, 0.18], heal: 0.045, warm: 2.4, near: 1.35, out: 0.035, blow: 8, steal: 0.02 },
+} as const;
 /**
  * O golpe que fecha o primeiro ato. Com `below` da vida, ele para de sentir golpe, acende a chama do peito e trava a mira no herói por `wind` segundos; nos últimos `hold` a luz da lanterna não
  * deixa mais o herói sair do lugar. Aí some, aparece na frente dele, e acerta: nem aparar, nem esquivar, nem a guarda seguram. A luta até ali é de verdade.

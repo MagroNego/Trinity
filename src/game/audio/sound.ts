@@ -332,6 +332,14 @@ export class Sound {
       case 'afiou': this.tape(['aparo', 0.35, 1.4], 1, 0); break;
       case 'interrompeu': this.play('chute', 1, side(e.foe)); break;
       case 'quebrou': this.play('quebra', 1, side(e.target)); break;
+      case 'desafio': this.play('passagem', 0.7, side(e.foe)); break;
+      case 'leu': this.play('revida', 1, side(e.foe)); break;
+      case 'devolve': this.play('crescente', 0.7, side(e.foe)); break;
+      case 'barrou': this.play('guarda', 1, side(e.foe)); break;
+      case 'encheu': this.play('baque', 0.8, side(e.foe)); this.splash(2.4, side(e.foe)); break;
+      case 'aqueceu': this.play('colhe', 0.3, side(e.foe)); break;
+      case 'roubou': this.play('silencio', 0.5, side(e.foe)); break;
+      case 'fogueira': this.play('quebra', 0.7, side(e)); break;
       case 'mira': this.play('chao', 0.5 + 0.5 * (1 - Math.max(0, e.left) / 3.2), side(e.foe)); break;
       case 'selou': this.play('chefeBate', 1.1, side(e.foe)); this.play('passagem', 0.8); break;
       case 'dardo': this.play('corte', 0.7, side(e.foe)); break;

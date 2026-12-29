@@ -9,7 +9,7 @@ import { type Crag, hold, scatter, spans } from './crags';
 import { Relief, type ReliefDef } from './relief';
 
 /** Quem se enfrenta. Os números de cada um estão em `src/game/foes.ts`. */
-export type FoeKind = 'boneco' | 'cientista' | 'mestre-lanca' | 'mestre-facas' | 'mestre-arco' | 'mestre-mangual' | 'mestre-montante' | 'guerreiro' | 'lanceiro' | 'bruto' | 'lobo' | 'encharcado' | 'glacial' | 'cervo' | 'cervo-chuva' | 'cervo-neve' | 'urso' | 'urso-chuva' | 'urso-neve' | 'druida' | 'atlante' | 'mareante' | 'gigante' | 'pomareiro' | 'arvore' | 'andarilho' | 'anciao' | 'lobo-veio' | 'urso-veio' | 'dragao' | 'leviata' | 'javali' | 'javali-velho' | 'mula' | 'guarda' | 'alferes' | 'mancha' | 'vulto' | 'estaca' | 'breu' | 'apagador' | 'lenhador' | 'toco';
+export type FoeKind = 'boneco' | 'herdeiro-outono' | 'herdeira-chuva' | 'herdeiro-neve' | 'cientista' | 'mestre-lanca' | 'mestre-facas' | 'mestre-arco' | 'mestre-mangual' | 'mestre-montante' | 'guerreiro' | 'lanceiro' | 'bruto' | 'lobo' | 'encharcado' | 'glacial' | 'cervo' | 'cervo-chuva' | 'cervo-neve' | 'urso' | 'urso-chuva' | 'urso-neve' | 'druida' | 'atlante' | 'mareante' | 'gigante' | 'pomareiro' | 'arvore' | 'andarilho' | 'anciao' | 'lobo-veio' | 'urso-veio' | 'dragao' | 'leviata' | 'javali' | 'javali-velho' | 'mula' | 'guarda' | 'alferes' | 'mancha' | 'vulto' | 'estaca' | 'breu' | 'apagador' | 'lenhador' | 'toco';
 export interface Point { readonly x: number; readonly z: number }
 type Uv = readonly [u: number, v: number];
 /** Do alto para a foz: lugar, meia largura e velocidade da água. */

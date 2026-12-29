@@ -4,6 +4,7 @@
  */
 import type { Journey } from '../journey';
 import { type Beat, script } from '../talk';
+import { HEIR_SCENES } from './herdeiros';
 
 /** Uma vista da abertura: a tomada que aparece (`film.ts`), e o que a Lua conta enquanto isso. */
 export interface Shot { readonly at: 'trigal' | 'bosque' | 'vila' | 'passo' | 'torre' | 'volta' | 'estrada' | 'seca' | 'lanterna' | 'refugio'; readonly beats: readonly Beat[] }
@@ -241,6 +242,7 @@ export const MOON_SCENES = {
     Ele: Então a gente acha outro caminho. E eu fico mais forte até lá.
     Lua: Você ainda quer ir? | [surprised] You still want to go?
     Ele: Agora mais do que antes.`) },
+  ...HEIR_SCENES,
 } as const satisfies Record<string, { readonly when?: (j: Journey) => boolean; readonly beats: readonly Beat[] }>;
 export type MoonScene = keyof typeof MOON_SCENES;
 

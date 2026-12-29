@@ -591,6 +591,40 @@ describe('o refúgio', () => {
     expect(errors).toEqual([]);
     await page.close();
   }, 60_000);
+  it('o herdeiro do outono: a conversa abre a prova, a prova abre a luta, ele se rende, e só então a força vai para a lanterna', async () => {
+    const heard = ['cena:lua:comeco', 'cena:lua:chama', 'cena:lua:outono', 'cena:treino', 'licao:andar', 'marco:arvore', 'bosque', 'vila', 'passo'];
+    const { page, errors } = await visit('index.html?capitulo=bosque', true, { level: 14, gifts: [], found: ['arvore'], heard, diary: { open: ['outono'], done: ['treino', 'sino'], tally: {}, follow: null } });
+    const now = () => page.evaluate(`Promise.all([import('/src/game/main.ts'), import('/src/game/tasks.ts')]).then(([{ game: { fight: f }, screens: { box, menu } }, { TASKS }]) => ({ box: box.open, replies: document.querySelectorAll('.conversa .respostas button').length, heir: f.heir?.mode ?? null, task: TASKS.state.now?.id ?? null, panel: document.querySelector('#hud .prova').textContent, gifts: [...menu.host.journey.gifts], found: menu.host.journey.found.includes('prova-simao'), done: menu.host.journey.diary.done.includes('outono') }))`) as Promise<{ box: boolean; replies: number; heir: string | null; task: string | null; panel: string; gifts: string[]; found: boolean; done: boolean }>;
+    const until = async (what: (o: Awaited<ReturnType<typeof now>>) => boolean, turn: () => Promise<void> = async () => {}) => { let o = await now(); for (let i = 0; i < 90 && !what(o); i++) { await turn(); await play(page, 0.4); o = await now(); } expect(what(o), JSON.stringify(o)).toBe(true); return o; };
+    // A última resposta é sempre a que segue em frente.
+    const talkOut = () => until((o) => !o.box, async () => { const { replies } = await now(); if (replies) await play(page, 0.7); for (let i = 1; i < replies; i++) { await page.keyboard.press('ArrowDown'); await play(page, 0.1); } await page.keyboard.press('Enter'); await play(page, 0.1); });
+    const talk = async () => { await page.evaluate(`import('/src/game/main.ts').then(({ game: { fight: f } }) => { const e = f.heir.foe; Object.assign(f.hero, { x: e.x + 1.7, z: e.z + 1.1, act: null }); })`); await play(page, 0.4); await page.keyboard.press('KeyT'); await until((o) => o.box); await talkOut(); };
+    // Quem joga: na prova ceifa o feixe mais perto; na luta o robô de sempre, com a vida segura, porque aqui importa o caminho e não quem luta melhor.
+    await page.evaluate(`Promise.all([import('/src/game/main.ts'), import('/src/game/tasks.ts'), import('/src/game/bot.ts'), import('/src/world/heirs.ts'), import('/src/world/bosque.ts')]).then(([{ game }, { TASKS }, { createBot }, { STANDS }, { bosqueLand }]) => {
+      const f = game.fight, up = f.update.bind(f), bot = createBot(), at = bosqueLand.at(...STANDS.find((s) => s.id === 'simao').at); game.engine.render = () => {};
+      Object.assign(f.hero, { x: at.x + 3, z: at.z + 2 });
+      const reap = () => { const s = TASKS.state, h = f.hero, n = s.wheat.map((q, i) => ({ i, x: q.x - h.x, z: q.z - h.z, d: Math.hypot(q.x - h.x, q.z - h.z) })).filter((o) => !s.now.cut[o.i]).sort((a, b) => a.d - b.d)[0]; return n.d < 1.9 ? { x: 0, z: 0, look: n, attack: true } : { x: n.x / n.d, z: n.z / n.d, look: n }; };
+      f.update = (dt, o) => { const dueling = f.heir?.mode === 'luta'; if (dueling) { f.hero.life = Math.max(f.hero.life, 60); f.heir.foe.life = Math.min(f.heir.foe.life, f.heir.foe.most * 0.06); } return up(dt, dueling ? { ...o, ...bot(f) } : TASKS.state.now ? { ...o, ...reap() } : o); };
+    })`);
+    await until((o) => o.heir === 'espera');
+    await talk();
+    const task = await until((o) => o.task === 'simao');
+    expect(task.panel).toContain('A última colheita');
+    expect(task.found).toBe(false);
+    // Ganha a colheita, nada foi colhido ainda: falta a luta.
+    expect((await until((o) => o.found && !o.task)).gifts).toEqual([]);
+    await talk();
+    await until((o) => o.heir === 'luta');
+    await until((o) => o.heir === 'rendido');
+    expect((await now()).gifts).toEqual([]);
+    // A despedida se abre sozinha; dita a última frase, ele vai embora e a força é da lanterna.
+    await until((o) => o.box);
+    await talkOut();
+    const end = await until((o) => o.gifts.length > 0);
+    expect(end).toMatchObject({ gifts: ['bosque'], heir: null, done: true });
+    expect(errors).toEqual([]);
+    await page.close();
+  }, 110_000);
 });
 
 describe('os modos de imagem', () => {

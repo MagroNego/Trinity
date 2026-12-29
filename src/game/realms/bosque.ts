@@ -1,4 +1,6 @@
 /** O Bosque das Folhas: uma região inteira de outono parado. O que há nela está em `src/world/bosque.ts`; aqui se monta o que se vê. */
+import { GATES } from '../../world/heirs';
+import { palco } from './palco';
 import { boat, cart, Crows, haystack, scarecrow, shrine } from '../../models/life';
 import { rainVillage, VILA_AIR } from './chuva';
 import { AMPARO, FELLING, LOOKOUT } from '../../world/amparo';
@@ -43,7 +45,7 @@ export const LAYOUT: Layout = {
   rests: BOSQUE.marks.filter((m) => m.kind === 'pouso').map((m, i) => [...m.at, i ? 0.45 - 0.2 * i : 0.35] as const),
   doors: [['mina', 99, 62.6, 0], ['cisterna', 12, 187.6, 0], ['pomar', -116, 112, 0], ['casa', 112.7, 263.5, 0], ['capela', REFUGE.at[0] - 4.5, REFUGE.at[1] - 6.95, 0.3], ['lua', PASS.stairs[0], PASS.stairs[1] + 0.9, 0, 'lago-gelado']],
   field: 'templo', fields: [GATEYARD, LAKE], havens: [[REFUGE.at[0], REFUGE.at[1], REFUGE.r + 3], [CITY.at[0], CITY.at[1] + 10, 44], [AMPARO.at[0], AMPARO.at[1], 33]],
-  folk: [...NEIGHBORS, ...CITIZENS, ...VALEFOLK, ['degelo', ...PASS.thaw], ['seco', ...DRY.at], ['arvore', ...spot('arvore')], ['moinho', 36, 107.6], ...DEED_MARKS],
+  folk: [...NEIGHBORS, ...CITIZENS, ...VALEFOLK, ['degelo', ...PASS.thaw], ['seco', ...DRY.at], ['arvore', ...spot('arvore')], ['moinho', 36, 107.6], ...DEED_MARKS, ...GATES.map((g) => [g.id, ...g.at] as const)],
 };
 /** A laje do lago, a partir da queda. */
 const PERCH = [-0.55, 4.35] as const;
@@ -149,7 +151,7 @@ export function bosque(engine: AsciiEngine, model: Model): Realm {
   const square = haven(site, model, (r, seed) => part(disc(r, seed), 'praca-ouro'));
   const city = steamCity(site, model, () => !!realm.place.freed?.('pagina:lampioes'));
   const east = eastside(site, disc);
-  const deeds = provas(site);
+  const deeds = provas(site), scene = palco(site);
   const vale = valley(site, model, disc, (page) => !!realm.place.freed?.(`pagina:${page}`), () => bosqueLand.quests('toco'));
   southGate(site, disc);
   const cold = pass(site, disc, () => !!realm.place.freed?.('neve'));
@@ -204,6 +206,7 @@ export function bosque(engine: AsciiEngine, model: Model): Realm {
       cold.update(time, dt, hero);
       east.update(time, dt, hero);
       deeds.update(time, dt);
+      scene.update(time, dt);
       vale(time, dt, hero);
       for (const f of flocks) if (f.update(time, dt, hero)) heard.push('corvo');
       const { target } = engine.camera;

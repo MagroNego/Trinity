@@ -19,7 +19,9 @@ import { closePage, early, isMain, openPage, openPages, pageOf, PAGES, ready, un
 import { FOLK, type NeighborId } from './folk';
 import type { Journey } from './journey';
 
-export type Speaker = NeighborId | 'ele' | 'berta' | 'lazaro';
+/** Quem fala sem morar em lugar nenhum: gente da campanha, que não tem cartaz nem loja. */
+export const GUESTS = { berta: 'Berta', lazaro: 'Lázaro', simao: 'Simão', lidia: 'Lídia', abel: 'Abel' } as const;
+export type Speaker = NeighborId | 'ele' | keyof typeof GUESTS;
 /** O que ele pode dizer. `again` é uma pergunta: depois da resposta dela, as outras voltam. */
 export interface Reply { readonly text: string; readonly then: readonly Beat[]; readonly again?: boolean }
 export type Beat = { readonly who: Speaker; readonly text: string; /** A mesma fala como é gravada, em inglês. Só a Lua tem voz. */ readonly voice?: string } | { readonly hush: true } | { readonly mark: string } | { readonly ask: readonly Reply[] };
@@ -34,7 +36,7 @@ export interface Scene {
   readonly beats: readonly Beat[];
 }
 
-const NAMES: ReadonlyMap<string, Speaker> = new Map<string, Speaker>([['Ele', 'ele'], ['Lua', 'lua'], ['Berta', 'berta'], ['Lázaro', 'lazaro'], ...(Object.entries(FOLK) as [NeighborId, { name: string }][]).filter(([id]) => id !== 'lua').map(([id, f]) => [f.name.replace(/^Irmã /, ''), id] as const)]);
+const NAMES: ReadonlyMap<string, Speaker> = new Map<string, Speaker>([['Ele', 'ele'], ['Lua', 'lua'], ...(Object.entries(GUESTS) as [keyof typeof GUESTS, string][]).map(([id, name]): [string, Speaker] => [name, id]), ...(Object.entries(FOLK) as [NeighborId, { name: string }][]).filter(([id]) => id !== 'lua').map(([id, f]) => [f.name.replace(/^Irmã /, ''), id] as const)]);
 
 /** Lê um roteiro. Erro de escrita é erro na hora, com a linha: fala sem dono não chega à tela. */
 export function script(text: string): Beat[] {

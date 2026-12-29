@@ -23,7 +23,8 @@ import { arrival, bosqueLand } from '../world/bosque';
 import type { Take } from './film';
 import { SLAB } from '../world/pomar';
 import { type Beyond, type Door, fromCenter, type Place, THRONE, toWall } from './place';
-import { duelOf, type MasterKind } from './duelists';
+import { duelOf, HEIR, type MasterKind } from './duelists';
+import { HEIR_MATERIALS, PALCO } from './realms/palco';
 import { Falter, STEADY } from './tear';
 import { CHAIN, dart, masterPaint, NOCKED, swingChain } from '../models/duelists';
 import { Puppet } from './puppet';
@@ -404,6 +405,14 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         break;
       }
       case 'cacado': effects.ring('lua', e.target.x, e.target.z, 1.7, 0.35); effects.burst('corte', e.target.x, 1.2, e.target.z); break;
+      case 'desafio': effects.ring('lua', e.foe.x, e.foe.z, HEIR.ring, 1.1); effects.burst('luar', e.foe.x, 0.3, e.foe.z); effects.flash('#cfe0ff', e.foe.x, 2, e.foe.z, 20, 0.6); effects.shake = Math.max(effects.shake, 0.14); break;
+      case 'rendeu': effects.ring('lua', e.foe.x, e.foe.z, 7, 1.1); effects.burst('luar', e.foe.x, 0.4, e.foe.z); effects.flash('#a9c4ff', e.foe.x, 2, e.foe.z, 22, 1); effects.shake = Math.max(effects.shake, 0.16); break;
+      case 'leu': case 'devolve': effects.burst('brilho', e.foe.x, 1.7, e.foe.z); effects.flash('#ffd98a', e.foe.x, 1.7, e.foe.z, 9, 0.35); break;
+      case 'barrou': effects.burst('faisca', e.foe.x + Math.sin(e.foe.heading) * 0.5, 1.4, e.foe.z + Math.cos(e.foe.heading) * 0.5, e.foe.heading); effects.flash('#ffe9c4', e.foe.x, 1.5, e.foe.z, 8, 0.2); break;
+      case 'encheu': effects.ring('gelo', e.foe.x, e.foe.z, 8.5, 1); effects.burst('jorro', e.foe.x, 0, e.foe.z, 0, 1.4); effects.shake = Math.max(effects.shake, 0.12); break;
+      case 'aqueceu': effects.burst('alma', e.foe.x, 1, e.foe.z, e.foe.t, 1); break;
+      case 'roubou': effects.burst('brilho', h.x, 1.1, h.z); effects.flash('#ffb066', e.foe.x, 1.4, e.foe.z, 9, 0.35); break;
+      case 'fogueira': effects.burst('poeira', e.x, 0.5, e.z); break;
       case 'quebrou': effects.ink.ring(e.target.x, e.target.z, 1.9, 0.45, 8); effects.ring('lua', e.target.x, e.target.z, 2.3, 0.4); effects.burst('faisca', e.target.x, 1.4, e.target.z, 0, 1.4); effects.flash('#ffe9c4', e.target.x, 1.8, e.target.z, 18, 0.35); effects.shake = Math.max(effects.shake, 0.11); break;
       case 'dardo': effects.burst('faisca', e.foe.x + Math.sin(e.foe.heading) * 0.7, 1.35, e.foe.z + Math.cos(e.foe.heading) * 0.7, e.foe.heading, 0.5); break;
       case 'fisgou': effects.burst('faisca', h.x, 1.1, h.z, 0, 1); effects.shake = Math.max(effects.shake, 0.08); break;
@@ -731,7 +740,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
         dt += b.falter.owed;
         b.falter.owed = 0;
       }
-      const rise = f.state === 'nasce' ? Math.min(1, f.t / 0.75) : 1, late = FOES[f.kind].swims ? 2.5 : 0.55, gone = f.state === 'morto' ? Math.max(0, f.t - late) / 0.9 : 0;
+      const rise = f.state === 'nasce' ? Math.min(1, f.t / 0.75) : 1, late = FOES[f.kind].swims ? 2.5 : 0.55, gone = f.gone !== undefined ? Math.min(1, f.gone / HEIR.leave) : f.state === 'morto' ? Math.max(0, f.t - late) / 0.9 : 0;
       root.position.set(f.x, f.y + aloft(f) - (beast ? 0 : 1.7 * (1 - rise) ** 2), f.z);
       if (beast) beast.update(f, dt, fight.hero);
       else if (puppet && actor) {
@@ -741,9 +750,11 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       root.rotation.x = b.tip;
       // De arma presa no chão, ele fica curvado em cima dela, puxando.
       const stuck = f.state === 'aparado' && f.blow > 0 && !!blowOf(f).stuck, held = blowOf(f).from + 0.35;
-      const clip: AnimationClip | null = f.state === 'golpe' ? (f.blow ? actor.moves.more?.[f.blow - 1] ?? actor.moves.blow : actor.moves.blow).clip : stuck ? actor.moves.more![f.blow - 1]!.clip : f.state === 'ferido' || f.state === 'aparado' || f.state === 'ar' ? hit : f.state === 'morto' || f.state === 'derrubado' ? fall : null;
+      // Um herdeiro vencido fica de joelho; ceifando, ele dá o golpe à toa, sem ninguém na frente.
+      const kneel = f.state === 'rendido', reaping = !!f.truce && !!f.mime;
+      const clip: AnimationClip | null = kneel ? actor.moves.more!.at(-1)!.clip : reaping ? actor.moves.blow.clip : f.state === 'golpe' ? (f.blow ? actor.moves.more?.[f.blow - 1] ?? actor.moves.blow : actor.moves.blow).clip : stuck ? actor.moves.more![f.blow - 1]!.clip : f.state === 'ferido' || f.state === 'aparado' || f.state === 'ar' ? hit : f.state === 'morto' || f.state === 'derrubado' ? fall : null;
       // Derrubado, ele cai depressa e, no fim, faz o caminho de volta: levanta.
-      puppet.show(clip, f.state === 'derrubado' ? Math.min(DOWN.lie, 0.12 + f.t * 2.4) * Math.min(1, (f.down - f.t) / DOWN.rise) : f.state === 'morto' ? 0.12 + f.t * 1.5 : stuck ? held + (f.t % 0.9) : f.state === 'aparado' ? Math.min(0.3, f.t * 1.4) : f.state === 'ar' ? 0.16 : f.t);
+      puppet.show(clip, kneel ? Math.min(8, f.t) : reaping ? 0.62 - f.mime! : f.state === 'derrubado' ? Math.min(DOWN.lie, 0.12 + f.t * 2.4) * Math.min(1, (f.down - f.t) / DOWN.rise) : f.state === 'morto' ? 0.12 + f.t * 1.5 : stuck ? held + (f.t % 0.9) : f.state === 'aparado' ? Math.min(0.3, f.t * 1.4) : f.state === 'ar' ? 0.16 : f.t);
       puppet.blend(dt);
       puppet.animator.update(dt);
       if (b.arms) wield(b, b.arms, f, dt);
@@ -832,6 +843,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     }
   };
   const step = (dt: number, orders: Orders) => {
+    PALCO.heir = fight.heir;
+    PALCO.hero = Object.assign(PALCO.hero ?? { x: 0, y: 0, z: 0, heading: 0 }, { x: fight.hero.x, y: demo.ground.y, z: fight.hero.z, heading: fight.hero.heading });
     musing.on = false;
     const pace = fight.update(dt, orders);
     for (const e of fight.events) react(e);
@@ -981,7 +994,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     glide(ascent.a > CLIMB.to - 0.75 ? LEDGE.door : LEDGE.zoom, dt);
   };
   // A vitrine: o item da vez, virado para a câmera, à frente de tudo e com luz própria.
-  for (const [name, def] of Object.entries({ ...GEAR_MATERIALS, ...EASTERN_MATERIALS, ...CRAG_MATERIALS, ...OBSCURE_MATERIALS, ...DEED_MATERIALS, ...AMPARO_MATERIALS })) engine.materials.define(name, def);
+  for (const [name, def] of Object.entries({ ...GEAR_MATERIALS, ...EASTERN_MATERIALS, ...CRAG_MATERIALS, ...OBSCURE_MATERIALS, ...DEED_MATERIALS, ...AMPARO_MATERIALS, ...HEIR_MATERIALS })) engine.materials.define(name, def);
   const gears = new Map<ItemId | Good | Loot | 'luar', Object3D>(), vitrine = { item: null as ItemId | Good | Loot | 'luar' | null, o: null as Object3D | null, x: 0.5, y: 0.4, size: 1, t: 0, night: backdrop(), light: new PointLight('#e8eeff', 16, 9, 1.2) };
   vitrine.light.visible = false;
   vitrine.night.forEach((m, i) => { m.visible = false; engine.add(m, { layer: 'character', material: byName, castShadow: false }); engine.look(m, { vanish: i / 6 }); });

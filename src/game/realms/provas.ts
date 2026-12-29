@@ -16,7 +16,7 @@ export const DEED_MATERIALS: Record<string, AsciiMaterialDef> = {
   'trigo-velho': { glyphs: "i!;:vY*W", color: '#f0c25a', core: '#ffd98a', ink: [0.5, 1], variety: 0.6, contour: 0, crease: 0, glow: 0.22 },
 };
 /** Um feixe em pé, com a espiga caindo de um lado, e o que sobra dele: um palmo de palha. */
-function sheaf(tall: boolean): BufferGeometry {
+export function sheaf(tall: boolean): BufferGeometry {
   const tufts = Array.from({ length: tall ? 6 : 3 }, (_, i) => bare((grass(i * 7 + 3, tall ? 1.16 - 0.06 * (i % 3) : 0.2, tall ? 7 : 5).children[0] as Mesh).geometry.clone()).rotateY(i * 2.1).translate((i ? 0.24 : 0) * Math.cos(i * 1.26), 0, (i ? 0.24 : 0) * Math.sin(i * 1.26)));
   return mergeGeometries(tufts.map((g) => { for (const n of Object.keys(g.attributes)) if (n !== 'position' && n !== 'normal') g.deleteAttribute(n); return g; }))!;
 }

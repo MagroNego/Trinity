@@ -87,7 +87,9 @@ describe('nenhuma fala fica sem hora', () => {
   it('tudo o que ela diz, e toda cena entre os dois, é pedido por alguma coisa que acontece', () => {
     const source = ['game/main', 'game/explore', 'world/bosque'].map((f) => readFileSync(new URL(`../../src/${f}.ts`, import.meta.url), 'utf8')).join('\n');
     const asked = (id: string) => source.includes(`'${id}'`) || (id.startsWith('marco:') && source.includes(`id: '${id.slice(6)}'`)) || (IDLE as readonly string[]).includes(id);
-    expect([...Object.keys(MOON_SAYS), ...Object.keys(MOON_SCENES)].filter((id) => !asked(id))).toEqual([]);
+    // As dos três herdeiros são pedidas pelo nome de quem está ali: o que tem de aparecer é a parte de cada cena.
+    const heir = (id: string) => { const part = /^(?:simao|lidia|abel):(\w+)$/.exec(id)?.[1]; return !!part && (source.includes(`\${s.id}:${part}\``) || source.includes(`'${part}'`)); };
+    expect([...Object.keys(MOON_SAYS), ...Object.keys(MOON_SCENES)].filter((id) => !asked(id) && !heir(id))).toEqual([]);
   });
 });
 

@@ -173,10 +173,78 @@ const LOOKS: Readonly<Record<MasterKind, Look>> = {
       bracers(t);
     },
   },
+  // O herdeiro do outono: camisa de colheita sem manga, capa de palha em três voltas, e trigo que ficou preso no cabelo. A palha é a silhueta dele.
+  'herdeiro-outono': {
+    bulk: 0.95, chest: 'guarda-pano', arms: 'guarda-pele', glow: 0.1, plume: hair(0.26, 0.05, 1.1),
+    paint: { 'guarda-pele': '#b87a52', 'guarda-pano': '#a3492c', 'guarda-barra': '#f0c25a', 'guarda-malha': '#5a3a2a', 'guarda-placa': '#d8a248', 'guarda-friso': '#ffe08a', 'guarda-cabelo': '#7c3a22', 'guarda-olho': '#ffd98a', 'guarda-cabo': '#6d4b30' },
+    wear(t) {
+      face(t);
+      // A capa de palha: feixes que caem em volta dos ombros, cada volta mais aberta que a de cima.
+      const straw = (r: number, y: number, long: number, out: number, n: number, from: number) => Array.from({ length: n }, (_, i) => {
+        const a = from + (i / n) * Math.PI * 2, k = 0.86 + 0.28 * ((i * 7) % 5) / 5;
+        return bare(new ConeGeometry(0.026, long * k, 4).translate(0, -long * k * 0.5, 0)).rotateZ(out).rotateY(-a).translate(Math.cos(a) * r * 1.18, y, Math.sin(a) * r);
+      });
+      t.rigid(CHEST, 'guarda-placa', ...straw(0.12, 1.5, 0.3, 0.62, 15, 0.1), ...straw(0.17, 1.44, 0.34, 0.42, 17, 0.3));
+      t.rigid(CHEST, 'guarda-barra', ...straw(0.13, 1.47, 0.36, 0.5, 16, 0.26));
+      t.rigid(CHEST, 'guarda-cabo', torus(0.115, 0.022, 18).rotateX(Math.PI / 2 + 0.12).translate(0, 1.5, 0));
+      // Espigas no cabelo, e o lenço de quem trabalha no sol.
+      t.rigid(H, 'guarda-friso', ...[[-0.09, 0.5], [0.02, -0.2], [0.1, -0.6]].map(([x, z]) => bare(new ConeGeometry(0.016, 0.2, 4).translate(0, 0.1, 0)).rotateZ(z! * 1.2).rotateX(-0.7).translate(x!, 1.8, -0.05)));
+      t.rigid(H, 'guarda-malha', torus(0.119, 0.017, 22).scale(0.94, 1, 1).rotateX(Math.PI / 2 - 0.1).translate(0, 1.765, -0.006));
+      t.skirt('guarda-malha', 0.02, 0.3, { lift: 0, gap: 0.3, flare: 1.05 });
+      t.band({ material: 'guarda-barra', center: v(0, 1.04, 0), normal: up, width: 0.08, lift: 0.024, reach: 0.34 });
+      t.rigid(BELLY, 'guarda-placa', ...[-0.2, -0.16, 0.18, 0.21].map((x, i) => bare(new ConeGeometry(0.018, 0.26, 4).rotateZ(Math.PI + (x < 0 ? -0.2 : 0.2)).translate(x, 0.92 - 0.02 * i, 0.06 - 0.05 * (i % 2)))));
+      both((_s, side) => { const a = t.joint(`DEF-forearm${side}`), b = t.joint(`DEF-hand${side}`), along = b.clone().sub(a).normalize(), shin = t.joint(`DEF-shin${side}`), foot = t.joint(`DEF-foot${side}`); for (const k of [0.55, 0.72, 0.9]) t.band({ material: 'guarda-malha', center: a.clone().lerp(b, k), normal: along, width: 0.04, lift: 0.012, reach: 0.12 }); for (const k of [0.4, 0.62, 0.84]) t.band({ material: 'guarda-cabo', center: shin.clone().lerp(foot, k), normal: up, width: 0.05, lift: 0.014, reach: 0.13 }); });
+    },
+  },
+  // A herdeira da chuva: vestido claro e comprido, de barra molhada, a capa de chuva da mãe caída num ombro, e o cabelo preto e pesado de água até a cintura.
+  'herdeira-chuva': {
+    bulk: 0.82, chest: 'guarda-pano', arms: 'guarda-pano', glow: 0.14, plume: hair(0.92, 0.062, 1.05), cape: cape(1.12, 0.42, 0.04, 0.1),
+    paint: { 'guarda-pele': '#d8b49e', 'guarda-pano': '#dfeaf6', 'guarda-barra': '#2f86b8', 'guarda-malha': '#4d7391', 'guarda-placa': '#a9c6da', 'guarda-friso': '#9fe4ff', 'guarda-cabelo': '#1d2c44', 'guarda-olho': '#9feaff', 'guarda-cabo': '#3f5d78' },
+    wear(t) {
+      face(t);
+      collar(t, 'guarda-barra', 0.095, 0.14, 1.49, 0.07);
+      // A saia vai até o tornozelo, e escurece onde a água bate.
+      t.skirt('guarda-pano', 0.03, 1.16, { lift: 0, gap: 0.05, flare: 1.18 });
+      t.skirt('guarda-malha', 1.02, 1.2, { lift: 0.004, gap: 0.05, flare: 1.2 });
+      t.skirt('guarda-barra', 1.18, 1.24, { lift: 0.007, gap: 0.05, flare: 1.21 });
+      t.band({ material: 'guarda-barra', center: v(0, 1.06, 0), normal: up, width: 0.11, lift: 0.02, reach: 0.34 });
+      t.rigid(BELLY, 'guarda-barra', box(0.1, 0.9, 0.17, 0.05, 0.34, 0.012), box(0.16, 0.86, 0.155, 0.04, 0.42, 0.012));
+      // Gotas paradas em volta dela, como contas.
+      t.rigid(H, 'guarda-friso', gem(-0.12, 1.69, 0.02, 0.02, 1.7), gem(0.12, 1.69, 0.02, 0.02, 1.7), gem(0, 1.8, 0.112, 0.018, 1.6));
+      t.rigid(CHEST, 'guarda-friso', ...[-0.1, -0.05, 0, 0.05, 0.1].map((x, i) => gem(x, 1.41 - 0.05 * Math.cos(x * 14), 0.15 - 0.03 * Math.abs(i - 2) * 0.4, 0.016, 1.6)));
+      both((_s, side) => { const a = t.joint(`DEF-forearm${side}`), b = t.joint(`DEF-hand${side}`), along = b.clone().sub(a).normalize(); for (const k of [0.72, 0.9]) t.band({ material: 'guarda-barra', center: a.clone().lerp(b, k), normal: along, width: 0.035, lift: 0.016, reach: 0.13 }); });
+    },
+  },
+  // O herdeiro da neve: grande, de cabeça raspada e barba com gelo, vestido com os cobertores de quem pagou. O calor de todos está nas mãos e no peito dele, em brasa.
+  'herdeiro-neve': {
+    bulk: 1.22, chest: 'guarda-pano', arms: 'guarda-malha', glow: 0.08,
+    paint: { 'guarda-pele': '#a9b4c8', 'guarda-pano': '#7b3c3a', 'guarda-barra': '#e9dfc9', 'guarda-malha': '#47506a', 'guarda-placa': '#c9d6e8', 'guarda-friso': '#ff9a48', 'guarda-cabelo': '#eef3fb', 'guarda-olho': '#ffb45c', 'guarda-cabo': '#574238' },
+    wear(t) {
+      face(t);
+      // Barba curta, com pontas de gelo.
+      t.rigid(H, 'guarda-cabelo', ball(0, 1.625, 0.07, 0.085, 0.066, 0.06), ...[-0.06, -0.02, 0.025, 0.065].map((x, i) => bare(new ConeGeometry(0.02, 0.12 + 0.03 * (i % 2), 4).rotateZ(Math.PI).translate(x, 1.545, 0.09 - Math.abs(x) * 0.3))));
+      // Os cobertores: um atravessado no peito, outro nos ombros, cada um de um pano, com listra.
+      t.rigid(CHEST, 'guarda-barra', torus(0.14, 0.062, 18).scale(1.32, 1, 1).rotateX(Math.PI / 2 + 0.1).translate(0, 1.475, -0.012));
+      t.rigid(CHEST, 'guarda-placa', torus(0.165, 0.045, 18).scale(1.42, 1, 1).rotateX(Math.PI / 2 - 0.08).translate(0, 1.405, -0.014));
+      both((s, side) => { const at = t.joint(`DEF-upper_arm${side}`); t.rigid(`DEF-upper_arm${side}`, s > 0 ? 'guarda-pano' : 'guarda-malha', dome(at.x + s * 0.035, at.y + 0.01, at.z, 0.15)); t.rigid(`DEF-upper_arm${side}`, 'guarda-barra', rim(at.x + s * 0.035, at.y + 0.01, at.z, 0.15, [1, 1, 1])); });
+      t.rigid(CHEST, 'guarda-malha', strap(1, 0.17, 0.05));
+      t.skirt('guarda-pano', 0.02, 0.8, { lift: 0, gap: 0.22, flare: 1.12 });
+      t.skirt('guarda-barra', 0.3, 0.36, { lift: 0.004, gap: 0.22, flare: 1.12 });
+      t.skirt('guarda-malha', 0.54, 0.6, { lift: 0.004, gap: 0.22, flare: 1.12 });
+      t.skirt('guarda-barra', 0.78, 0.84, { lift: 0.005, gap: 0.22, flare: 1.13 });
+      t.band({ material: 'guarda-cabo', center: v(0, 1.04, 0), normal: up, width: 0.1, lift: 0.03, reach: 0.36 });
+      // A brasa: no meio do peito, e nas juntas das mãos.
+      t.rigid(CHEST, 'guarda-olho', gem(0, 1.29, 0.165, 0.045, 1.4));
+      t.rigid(CHEST, 'guarda-friso', ...[-0.9, 0.2, 1.3, 2.6, 3.9].map((a, i) => box(0, 0.075, 0, 0.012, 0.06 + 0.02 * (i % 2), 0.01).rotateZ(a).translate(0, 1.29, 0.158)));
+      both((_s, side) => { const a = t.joint(`DEF-forearm${side}`), b = t.joint(`DEF-hand${side}`), along = b.clone().sub(a).normalize(); for (const k of [0.36, 0.52, 0.68, 0.84, 0.98]) t.band({ material: 'guarda-barra', center: a.clone().lerp(b, k), normal: along, width: 0.036, lift: 0.014, reach: 0.13 }); });
+    },
+  },
 };
 /** Do lado direito dele, tudo é obscuro. A divisa não é reta: a metade de lá vai comendo a de cá. */
 const lost = (x: number, y: number, z: number): boolean => x < -0.012 + 0.03 * Math.sin(y * 31) + 0.02 * Math.sin(y * 73 + z * 40);
-export const masterPaint = (kind: MasterKind): Record<string, AsciiMaterialDef> => paintOf(LOOKS[kind]);
+/** O tom do corpo vai por baixo das letras, como no herói: sem ele, de longe, um vestido claro ou um cobertor viram só contorno. */
+const SOLID = 0.55;
+export const masterPaint = (kind: MasterKind): Record<string, AsciiMaterialDef> => (kind === 'cientista' ? paintOf(LOOKS[kind]) : Object.fromEntries(Object.entries(paintOf(LOOKS[kind])).map(([name, def]) => [name, { ...def, body: SOLID }])));
 export function masterOutfit(kind: MasterKind): Outfit {
   const plain = outfitOf(LOOKS[kind]);
   if (kind !== 'cientista') return plain;
@@ -242,6 +310,27 @@ export function masterWeapon(kind: MasterKind, color: string): Weapon & { second
     palm.add(light);
     return w;
   }
+  if (kind === 'herdeiro-outono') {
+    // Uma foice curta em cada mão: a lua de aço nasce do cabo e se fecha para a frente.
+    const moon = (() => { const at = (r: number, cx: number, a: number): readonly [number, number] => [cx + Math.sin(a) * r, 0.36 - Math.cos(a) * r], out = Array.from({ length: 13 }, (_, i) => at(0.25, 0.1, -0.35 + (i / 12) * 3.5)), low = Array.from({ length: 13 }, (_, i) => at(0.19, 0.075, 3.15 - (i / 12) * 3.2)); return plate([...out, ...low], 0.02); })();
+    const one = () => new Group().add(part(bare(moon.clone()), 'fio-gelo'), part(mergeGeometries([stick(0.021, -0.12, 0.16), bare(ball(0, -0.13, 0, 0.03, 0.03, 0.03))]), 'guarda-cabo'), part(mergeGeometries(wrap([0.12, 0.034], [0.02, 0.028])), 'guarda-barra'));
+    object.add(one());
+    return made([0.16, 0.2], [0.28, 0.6], one());
+  }
+  if (kind === 'herdeira-chuva') {
+    // Fina como um fio de água, com uma gota na guarda.
+    object.add(part(bare(plate([[-0.016, 0.1], [-0.013, 0.8], [0, 1.24], [0.013, 0.8], [0.016, 0.1]], 0.014)), 'fio-gelo'), part(mergeGeometries([bare(new TorusGeometry(0.07, 0.01, 6, 18).rotateX(Math.PI / 2).scale(1, 1, 0.6).translate(0, 0.09, 0)), bare(gem(0, 0.09, 0.05, 0.022, 1.6)), bare(gem(0, -0.14, 0, 0.024, 1.6))]), 'guarda-friso'), part(stick(0.016, -0.12, 0.08), 'guarda-cabo'));
+    return made([0, 0.5], [0, 1.24]);
+  }
+  if (kind === 'herdeiro-neve') {
+    // Mãos vazias: só a faixa, e a brasa que aparece entre os dedos.
+    const one = () => new Group().add(part(mergeGeometries([bare(box(0, 0.01, 0.02, 0.1, 0.075, 0.09)), bare(torus(0.05, 0.014, 12).translate(0, -0.05, 0))]), 'guarda-barra'), part(mergeGeometries([-0.034, -0.011, 0.012, 0.035].map((x) => bare(gem(x, 0.03, 0.07, 0.014, 1.1)))), 'guarda-olho'));
+    object.add(one());
+    const w = made([0, -0.08], [0, 0.2], one());
+    light.color.set('#ff9a4a');
+    light.intensity = 5;
+    return w;
+  }
   // O montante: lâmina larga, duas orelhas acima da guarda, dentes no fio de tanto uso.
   const blade = bare(plate([[-0.062, 0.24], [-0.058, 1.2], [-0.034, 1.62], [0, 1.78], [0.034, 1.62], [0.056, 1.26], [0.042, 1.22], [0.058, 1.17], [0.06, 0.86], [0.044, 0.82], [0.061, 0.77], [0.062, 0.24]], 0.03)), ears = [1, -1].map((s) => bare(new ConeGeometry(0.03, 0.13, 4).rotateZ(-s * 1.1).translate(s * 0.095, 0.37, 0)));
   object.add(part(blade, 'fio-gelo'), part(mergeGeometries([bare(box(0, 0.86, 0, 0.03, 1.2, 0.042)), ...ears]), 'guarda-placa'), part(mergeGeometries([bare(new TubeGeometry(new CatmullRomCurve3([v(-0.27, 0.2, 0), v(-0.13, 0.155, 0), v(0.13, 0.155, 0), v(0.27, 0.2, 0)]), 10, 0.021, 6)), bare(ball(0, -0.5, 0, 0.046, 0.05, 0.046)), bare(ball(0.28, 0.21, 0, 0.032, 0.032, 0.032)), bare(ball(-0.28, 0.21, 0, 0.032, 0.032, 0.032))]), 'guarda-friso'), part(new BoxGeometry(0.036, 0.62, 0.036).translate(0, -0.17, 0), 'guarda-cabo'));
@@ -301,6 +390,51 @@ export function masterMoves(kind: MasterKind, humanoid: Object3D, idle: Animatio
     return pack(rest, cut('giro', [[0, rest], [0.44, cock], [0.63, cock], [0.75, across], [0.86, past], [1.02, past], [1.45, rest]], 0.68, 0.84),
       cut('volta inteira', [[0, rest], [0.4, whirl(-0.7)], [0.8, whirl(-0.9)], [1.0, whirl(Math.PI)], [1.2, whirl(Math.PI * 2)], [1.45, whirl(Math.PI * 2 + 0.2)], [1.8, { ...rest, spin: Math.PI * 2 }]], 0.85, 1.2), cut('marretada', [[0, rest], [0.5, lift], [0.9, { ...lift, bend: [-0.42, -0.2, 0] }], [1.03, slam], [1.4, slam], [1.85, rest]], 0.98, 1.04),
       cut('gancho', [[0, rest], [0.42, lift], [0.76, lift], [0.88, cast], [1.04, cast], [1.2, tug], [1.36, tug], [1.6, rest]], 0.82, 1), cut('lado', [[0, rest], [0.1, hop], [0.3, hop], [0.42, rest]], 0.04, 0.32));
+  }
+  if (kind === 'herdeiro-outono') {
+    // Baixo e aberto, com as duas foices apontadas para o herói: quem ceifa olha antes de cortar.
+    const watch: Stance = { grip: [-0.34, 1.12, 0.34], way: [-0.1, 0.62, 0.78], edge: [0.5, -0.66, 0.56], free: [0.32, 1.18, 0.32], hips: [0, -0.2, 0], turn: [0.06, -0.24, 0], bend: [0.18, -0.14, 0], left: [0.24, 0, 0.3, 0.2], right: [-0.26, 0, -0.26, -0.7] };
+    const wide: Stance = { ...watch, grip: [-0.62, 1.42, -0.08], way: [-0.7, 0.6, 0.1], edge: [0.3, 0.1, 0.95], free: [0.2, 1.08, 0.4], turn: [0, -0.85, 0], bend: [0.08, -0.6, 0] }, reaped: Stance = { ...watch, grip: [0.34, 0.92, 0.32], way: [0.86, -0.34, 0.36], edge: [0.2, -0.4, -0.9], free: [0.42, 1.2, -0.12], hips: [0, -0.28, 0.12], turn: [0.14, 0.75, 0], bend: [0.22, 0.6, 0], left: [0.2, 0, 0.5, 0.1] };
+    const lift: Stance = { ...watch, grip: [-0.06, 1.0, 0.4], free: [0.62, 1.4, 0], turn: [0, 0.8, 0], bend: [0.08, 0.6, 0] }, low: Stance = { ...watch, grip: [-0.44, 1.24, -0.12], free: [-0.28, 0.9, 0.4], hips: [0, -0.28, 0.1], turn: [0.14, -0.7, 0], bend: [0.22, -0.55, 0], left: [0.2, 0, -0.1, 0.3], right: [-0.2, 0, 0.16, -0.3] };
+    const open: Stance = { ...watch, grip: [-0.66, 1.6, -0.02], way: [-0.6, 0.8, 0], edge: [0.8, 0.6, 0], free: [0.66, 1.6, -0.02], hips: [0, -0.02, -0.08], turn: [0, 0, 0], bend: [-0.28, 0, 0] }, shut: Stance = { ...watch, grip: [0.2, 0.98, 0.52], way: [0.76, -0.1, 0.64], edge: [0.3, -0.9, 0.3], free: [-0.2, 1.02, 0.54], hips: [0, -0.34, 0.24], turn: [0.32, 0, 0], bend: [0.38, 0, 0], left: [0.18, 0, 0.6, 0.1], right: [-0.2, 0.06, -0.36, -0.4] };
+    // A guarda que segura tudo: as duas foices cruzadas na frente do rosto. Dela sai o revide.
+    const wall: Stance = { ...watch, grip: [0.08, 1.44, 0.4], way: [0.6, 0.78, 0.1], edge: [0, -0.1, 1], free: [-0.08, 1.44, 0.44], hips: [0, -0.16, -0.08], turn: [0, 0, 0], bend: [0.04, 0, 0], look: [0.1, 0, 0] };
+    const reel = (spin: number): Stance => ({ ...watch, grip: [-0.62, 1.06, 0.12], way: [-0.96, 0.08, 0.2], edge: [0, 0.1, -1], free: [0.62, 1.06, 0.12], hips: [0, -0.36, 0], bend: [0.26, 0, 0], spin }), sprint: Stance = { ...watch, grip: [-0.5, 0.96, -0.36], way: [-0.4, 0.2, -0.88], free: [0.5, 0.96, -0.36], hips: [0, -0.3, 0.26], turn: [0.36, 0, 0], bend: [0.3, 0, 0], left: [0.16, 0, 0.62, 0.05], right: [-0.18, 0.1, -0.46, -0.3] };
+    const up_: Stance = { ...watch, grip: [-0.3, 1.86, 0], way: [0, 0.8, -0.6], edge: [0, 0.6, 0.8], free: [0.3, 1.86, 0], hips: [0, 0.06, -0.08], turn: [-0.14, 0, 0], bend: [-0.36, 0, 0] }, dig: Stance = { ...watch, grip: [-0.16, 0.62, 0.6], way: [0, -0.5, 0.86], edge: [0, -0.86, -0.5], free: [0.16, 0.62, 0.6], hips: [0, -0.46, 0.18], turn: [0.46, 0, 0], bend: [0.5, 0, 0], left: [0.24, 0, 0.5, 0.2], right: [-0.24, 0.04, -0.36, -0.4] };
+    const coil: Stance = { ...watch, grip: [0.3, 1.34, 0.12], way: [0.5, 0.86, 0], free: [-0.24, 1.2, 0.3], turn: [0, 0.7, 0], bend: [0.06, 0.6, 0] }, toss: Stance = { ...watch, grip: [-0.52, 1.3, 0.46], way: [-0.6, 0.2, 0.78], free: [0.5, 1.26, 0.4], hips: [0, -0.2, 0.14], turn: [0.1, -0.5, 0], bend: [0.12, -0.4, 0], left: [0.2, 0, 0.5, 0.1] }, hop: Stance = { ...watch, hips: [0, -0.28, -0.18], bend: [0.28, -0.1, 0], left: [0.22, 0.12, 0.38, 0.1], right: [-0.24, 0.06, -0.34, -0.6] };
+    const knee: Stance = { ...watch, grip: [-0.34, 0.5, 0.36], way: [-0.2, -0.3, 0.93], edge: [0, -0.95, -0.3], free: [0.3, 0.46, 0.34], hips: [0, -0.56, 0], turn: [0.2, 0, 0], bend: [0.44, 0, 0], look: [0.4, 0, 0], left: [0.2, 0, 0.36, 0.1], right: [-0.2, 0.02, -0.34, -0.2] };
+    return pack(watch, cut('ceifa', [[0, watch], [0.28, wide], [0.36, wide], [0.47, reaped], [0.6, reaped], [0.95, watch]], 0.4, 0.48), cut('ceifa de volta', [[0, reaped], [0.16, lift], [0.22, lift], [0.31, low], [0.44, low], [0.85, watch]], 0.23, 0.31), cut('tesoura', [[0, watch], [0.32, open], [0.49, open], [0.6, shut], [0.9, shut], [1.35, watch]], 0.52, 0.62),
+      cut('volta', [[0, reel(0)], [0.18, reel(Math.PI)], [0.36, reel(Math.PI * 2)], [0.42, { ...watch, spin: Math.PI * 2 }]], 0.04, 0.34), cut('revide', [[0, wall], [0.18, wall], [0.27, open], [0.36, shut], [0.6, shut], [1.05, watch]], 0.26, 0.36), cut('colheita', [[0, watch], [0.4, { ...reel(0), bend: [0.36, -0.4, 0] }], [0.66, { ...reel(-0.5), bend: [0.36, -0.4, 0] }], [0.82, reel(Math.PI)], [0.98, reel(Math.PI * 2.4)], [1.2, reel(Math.PI * 2.4)], [1.55, { ...watch, spin: Math.PI * 2.4 }]], 0.7, 0.98),
+      cut('encalço', [[0, watch], [0.34, { ...hop, hips: [0, -0.4, -0.12] }], [0.54, { ...hop, hips: [0, -0.4, -0.12] }], [0.62, sprint], [0.88, sprint], [0.98, shut], [1.45, watch]], 0.56, 0.9), cut('preamar', [[0, watch], [0.3, { ...dig, grip: [-0.3, 0.8, 0.3], free: [0.3, 0.8, 0.3] }], [0.56, up_], [0.88, up_], [0.98, dig], [1.3, dig], [1.75, watch]], 0.92, 0.98), cut('arremesso', [[0, watch], [0.32, coil], [0.56, coil], [0.67, toss], [0.86, toss], [1.25, watch]], 0.62, 0.67),
+      cut('recuo', [[0, watch], [0.1, hop], [0.28, hop], [0.36, watch]], 0.03, 0.28), cut('vazante', [[0, watch], [0.42, up_], [0.84, up_], [0.96, dig], [1.34, dig], [1.8, watch]], 0.9, 0.96), cut('joelho', [[0, watch], [0.5, knee], [9, knee]], 0, 0.1));
+  }
+  if (kind === 'herdeira-chuva') {
+    // De lado, a espada estendida como um fio, e a outra mão atrás das costas.
+    const guard: Stance = { grip: [-0.24, 1.2, 0.46], way: [0.1, 0.12, 0.98], edge: [0, -0.98, 0.12], free: [0.24, 1.08, -0.26], hips: [0, -0.1, 0], turn: [0, -0.62, 0], bend: [0, -0.3, 0], look: [0, 0.5, 0], left: [0.12, 0, -0.3, 0.9], right: [-0.12, 0, 0.3, -0.1] };
+    const back: Stance = { ...guard, grip: [-0.36, 1.3, -0.02], way: [0.16, 0.1, 0.98], free: [0.32, 1.2, 0.1], hips: [0, -0.16, -0.1], turn: [0, -0.9, 0], bend: [0, -0.45, 0] }, thrust: Stance = { ...guard, grip: [-0.04, 1.34, 0.78], way: [0.02, 0.02, 1], free: [0.4, 1.3, -0.5], hips: [0, -0.24, 0.26], turn: [0.08, -0.4, 0], bend: [0.06, -0.2, 0], left: [0.14, 0.04, -0.5, 0.9], right: [-0.1, 0, 0.66, 0] };
+    const wind: Stance = { ...guard, grip: [0.24, 1.4, 0.16], way: [0.86, 0.44, -0.2], edge: [-0.2, 0, -0.98], free: [-0.1, 1.2, 0.3], turn: [0, 0.5, 0], bend: [0, 0.5, 0], look: [0, -0.4, 0] }, sweep: Stance = { ...guard, grip: [-0.52, 1.16, 0.36], way: [-0.84, -0.06, 0.52], edge: [-0.5, 0, -0.86], free: [0.42, 1.2, -0.2], hips: [0, -0.2, 0.1], turn: [0.06, -0.9, 0], bend: [0.06, -0.6, 0], left: [0.18, 0, -0.34, 0.8], right: [-0.18, 0, 0.42, -0.2] };
+    const dash: Stance = { ...thrust, grip: [-0.02, 1.28, 0.74], hips: [0, -0.32, 0.3], turn: [0.2, -0.3, 0], left: [0.12, 0.14, -0.6, 0.9] };
+    // Para a chuva: a espada em pé, na frente do rosto, e a mão aberta para o céu.
+    const hush: Stance = { ...guard, grip: [-0.08, 1.36, 0.34], way: [0, 1, 0.04], edge: [1, 0, 0], free: [0.3, 1.86, 0.16], hips: [0, 0.02, 0], turn: [0, 0, 0], bend: [-0.14, 0, 0], look: [-0.3, 0, 0], left: [0.1, 0, 0.02, 0.2], right: [-0.1, 0, 0.02, -0.2] }, order: Stance = { ...guard, grip: [-0.12, 1.4, 0.72], way: [0, 0.06, 1], free: [0.42, 1.1, -0.12], hips: [0, -0.08, 0.1], turn: [0, -0.2, 0], bend: [0.1, 0, 0], look: [0.05, 0.1, 0] };
+    const ring = (spin: number): Stance => ({ ...guard, grip: [-0.6, 1.08, 0.12], way: [-0.98, -0.1, 0.1], edge: [0, 0, -1], free: [0.56, 1.3, 0], hips: [0, -0.22, 0], turn: [0, 0, 0], bend: [0.1, 0, 0], look: [0, 0, 0], spin }), hop: Stance = { ...guard, hips: [0, -0.18, -0.2], left: [0.12, 0.1, -0.5, 0.9], right: [-0.12, 0.08, 0.1, -0.1] }, side: Stance = { ...guard, hips: [0.06, -0.2, 0], bend: [0, -0.3, 0.2], left: [0.36, 0.08, -0.2, 0.7], right: [-0.02, 0, 0.3, -0.1] };
+    const knee: Stance = { ...guard, grip: [-0.22, 0.72, 0.36], way: [0, -0.98, 0.16], edge: [1, 0, 0], free: [-0.1, 0.78, 0.38], hips: [0, -0.56, 0], turn: [0.1, 0, 0], bend: [0.36, 0, 0], look: [0.44, 0, 0], left: [0.16, 0, 0.34, 0.1], right: [-0.18, 0.02, -0.34, -0.2] };
+    return pack(guard, cut('estocada', [[0, guard], [0.3, back], [0.4, back], [0.48, thrust], [0.62, thrust], [1, guard]], 0.44, 0.52), cut('estocada curta', [[0, thrust], [0.16, back], [0.21, back], [0.27, thrust], [0.4, thrust], [0.8, guard]], 0.22, 0.3), cut('corte largo', [[0, guard], [0.36, wind], [0.53, wind], [0.67, sweep], [0.9, sweep], [1.3, guard]], 0.56, 0.68),
+      cut('fio de água', [[0, guard], [0.3, back], [0.48, back], [0.55, dash], [0.82, dash], [1.35, guard]], 0.5, 0.8), cut('gotas', [[0, guard], [0.42, hush], [1.4, hush], [1.56, order], [1.84, order], [2.1, guard]], 0.95, 1), cut('roda', [[0, guard], [0.5, ring(-0.6)], [0.8, ring(-0.6)], [0.94, ring(Math.PI)], [1.06, ring(Math.PI * 2)], [1.3, ring(Math.PI * 2)], [1.7, { ...guard, spin: Math.PI * 2 }]], 0.82, 1.05),
+      cut('recuo', [[0, guard], [0.1, hop], [0.27, hop], [0.36, guard]], 0.03, 0.27), cut('de lado', [[0, guard], [0.1, side], [0.24, side], [0.33, guard]], 0.03, 0.25), cut('joelho', [[0, guard], [0.6, knee], [9, knee]], 0, 0.1));
+  }
+  if (kind === 'herdeiro-neve') {
+    // Punhos altos, peso atrás: a guarda de quem já brigou muito em porta de casa.
+    const box_: Stance = { grip: [-0.2, 1.4, 0.36], way: [0.2, 0.7, 0.68], edge: [0, -0.7, 0.7], free: [0.18, 1.36, 0.46], hips: [0, -0.16, -0.04], turn: [0, -0.3, 0], bend: [0.12, -0.16, 0], left: [0.2, 0, 0.28, 0.2], right: [-0.22, 0, -0.26, -0.6] };
+    const load: Stance = { ...box_, grip: [-0.34, 1.34, 0.02], turn: [0, -0.7, 0], bend: [0.08, -0.4, 0] }, jab: Stance = { ...box_, grip: [0.0, 1.42, 0.82], way: [0, 0.2, 0.98], free: [0.26, 1.34, 0.18], hips: [0, -0.2, 0.16], turn: [0.06, 0.5, 0], bend: [0.1, 0.4, 0], left: [0.2, 0, 0.44, 0.1] }, other: Stance = { ...box_, grip: [-0.24, 1.34, 0.16], free: [-0.02, 1.42, 0.82], hips: [0, -0.2, 0.18], turn: [0.06, -0.66, 0], bend: [0.1, -0.46, 0], left: [0.2, 0, 0.5, 0.1] };
+    const both_: Stance = { ...box_, grip: [-0.3, 1.2, -0.06], free: [0.3, 1.2, -0.06], hips: [0, -0.26, -0.1], turn: [0, 0, 0], bend: [0.2, 0, 0] }, shove: Stance = { ...box_, grip: [-0.12, 1.3, 0.76], way: [0, 0.7, 0.7], free: [0.12, 1.3, 0.76], hips: [0, -0.24, 0.26], turn: [0.16, 0, 0], bend: [0.14, 0, 0], left: [0.2, 0, 0.62, 0.1], right: [-0.2, 0.06, -0.38, -0.4] };
+    const reach: Stance = { ...box_, grip: [-0.44, 1.5, 0.1], way: [-0.2, 0.6, 0.77], free: [0.1, 1.2, 0.3], turn: [0, -0.7, 0], bend: [0, -0.4, 0] }, grab: Stance = { ...box_, grip: [-0.02, 1.26, 0.86], way: [0, 0, 1], free: [0.24, 1.24, 0.24], hips: [0, -0.26, 0.26], turn: [0.14, 0.36, 0], bend: [0.12, 0.2, 0], left: [0.2, 0, 0.6, 0.1] }, pull: Stance = { ...box_, grip: [-0.3, 1.1, 0.24], free: [0.18, 1.16, 0.36], hips: [0, -0.24, -0.16], turn: [-0.08, -0.4, 0], bend: [0, -0.2, 0] };
+    const high: Stance = { ...box_, grip: [-0.12, 1.92, 0.02], way: [0, 0.9, -0.4], free: [0.12, 1.92, 0.02], hips: [0, 0.04, -0.1], turn: [-0.14, 0, 0], bend: [-0.36, 0, 0] }, pound: Stance = { ...box_, grip: [-0.12, 0.5, 0.56], way: [0, -0.9, 0.4], free: [0.12, 0.5, 0.56], hips: [0, -0.52, 0.16], turn: [0.5, 0, 0], bend: [0.54, 0, 0], left: [0.26, 0, 0.5, 0.2], right: [-0.26, 0.04, -0.36, -0.4] };
+    const curl: Stance = { ...box_, grip: [0.14, 1.24, 0.24], free: [-0.14, 1.2, 0.24], hips: [0, -0.36, 0], turn: [0.24, 0, 0], bend: [0.46, 0, 0], look: [0.3, 0, 0] }, burst: Stance = { ...box_, grip: [-0.7, 1.36, 0.16], way: [-0.96, 0.2, 0.2], free: [0.7, 1.36, 0.16], hips: [0, -0.04, 0], turn: [-0.1, 0, 0], bend: [-0.3, 0, 0], look: [-0.2, 0, 0] }, ram: Stance = { ...box_, grip: [-0.3, 1.0, 0.1], free: [0.16, 1.16, 0.2], hips: [0, -0.34, 0.28], turn: [0.4, 0.6, 0], bend: [0.3, 0.3, 0], left: [0.16, 0, 0.62, 0.05], right: [-0.2, 0.1, -0.46, -0.3] }, hop: Stance = { ...box_, hips: [0, -0.28, -0.18], left: [0.2, 0.1, 0.36, 0.1], right: [-0.22, 0.06, -0.34, -0.6] };
+    // De mãos no fogo: agachado, com os braços estendidos.
+    const warm: Stance = { ...box_, grip: [-0.16, 0.74, 0.66], way: [0, 0.2, 0.98], free: [0.16, 0.74, 0.66], hips: [0, -0.5, -0.06], turn: [0.24, 0, 0], bend: [0.3, 0, 0], look: [0.2, 0, 0], left: [0.24, 0, 0.3, 0.3], right: [-0.24, 0, -0.16, -0.5] }, knee: Stance = { ...box_, grip: [-0.24, 0.6, 0.34], free: [0.24, 0.62, 0.34], hips: [0, -0.56, 0], turn: [0.06, 0, 0], bend: [0.2, 0, 0], look: [0.1, 0, 0], left: [0.2, 0, 0.36, 0.1], right: [-0.22, 0.02, -0.34, -0.2] };
+    return pack(box_, cut('direto', [[0, box_], [0.22, load], [0.3, load], [0.38, jab], [0.5, jab], [0.9, box_]], 0.34, 0.42), cut('esquerda', [[0, jab], [0.14, { ...load, turn: [0, 0.5, 0], bend: [0.08, 0.3, 0] }], [0.2, { ...load, turn: [0, 0.5, 0], bend: [0.08, 0.3, 0] }], [0.27, other], [0.4, other], [0.85, box_]], 0.22, 0.3), cut('empurrão', [[0, box_], [0.34, both_], [0.5, both_], [0.6, shove], [0.9, shove], [1.4, box_]], 0.54, 0.64),
+      cut('agarra', [[0, box_], [0.46, reach], [0.66, reach], [0.76, grab], [0.88, grab], [1.05, pull], [1.5, box_]], 0.7, 0.86), cut('chão', [[0, box_], [0.46, high], [0.88, high], [1.01, pound], [1.4, pound], [1.85, box_]], 0.95, 1.01), cut('sopro', [[0, box_], [0.4, curl], [0.82, curl], [0.94, burst], [1.3, burst], [1.75, box_]], 0.86, 1.1), cut('ombro', [[0, box_], [0.36, both_], [0.6, both_], [0.7, ram], [1.02, ram], [1.55, box_]], 0.62, 1),
+      cut('recuo', [[0, box_], [0.1, hop], [0.28, hop], [0.36, box_]], 0.03, 0.28), cut('aquece', [[0, box_], [0.5, warm], [2.2, { ...warm, bend: [0.36, 0, 0] }], [4.2, warm], [4.6, box_]], 0.6, 4.2), cut('joelho', [[0, box_], [0.6, knee], [9, knee]], 0, 0.1));
   }
   if (kind === 'cientista') {
     const rest: Stance = { grip: [-0.4, 1.0, 0.16], way: [-0.14, -0.62, 0.76], edge: [0, 0.76, 0.62], free: [0.3, 1.2, 0.38], hips: [0, -0.1, 0], turn: [0.04, -0.14, 0], bend: [0.1, -0.06, 0], left: [0.18, 0, 0.26, 0.1], right: [-0.22, 0, -0.2, -0.6] };

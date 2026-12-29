@@ -21,6 +21,8 @@ export interface Page {
   readonly by: NeighborId;
   /** Só para quem está começando: numa jornada que já andou, ela não abre. */
   readonly first?: true;
+  /** Só abre se isto valer, além do resto. */
+  readonly when?: (j: Journey) => boolean;
   /** As páginas que têm de estar fechadas antes. */
   readonly after?: readonly string[];
   /** Só pede a quem já chegou a este nível: um pouco antes do nível do lugar para onde manda. O fio principal nunca espera por nível. */
@@ -43,6 +45,22 @@ export interface Page {
 export interface Diary { open: string[]; done: string[]; tally: Record<string, number>; follow: string | null }
 export const freshDiary = (): Diary => ({ open: [], done: [], tally: {}, follow: null });
 
+/** O que falta com cada herdeiro, depois da primeira conversa. */
+const HEIR_TASKS: Readonly<Record<'simao' | 'lidia' | 'abel', (j: Journey) => string>> = {
+  simao: (j) => (j.found.includes('prova-simao') ? 'Volte a falar com o Simão, ao lado da árvore sem folhas, e lute com ele.' : 'Fale com o Simão, ao lado da árvore sem folhas, e corte mais trigo do que ele.'),
+  lidia: (j) => (j.found.includes('prova-lidia') ? 'Volte a falar com a Lídia, no lugar seco da vila, e lute com ela.' : 'Fale com a Lídia, no lugar seco da vila. Gire as três comportas em volta da vila antes de a primeira fechar.'),
+  abel: (j) => (j.found.includes('prova-abel') ? 'Volte a falar com o Abel, onde a neve derrete, e lute com ele.' : 'Fale com o Abel, onde a neve derrete, e traga uma brasa do braseiro da curva. Quando o vento soprar, pare.'),
+};
+const HEIR_SHORT: Readonly<Record<'simao' | 'lidia' | 'abel', (j: Journey) => string>> = {
+  simao: (j) => (j.found.includes('prova-simao') ? 'Lute com o Simão' : 'Corte mais trigo do que o Simão'),
+  lidia: (j) => (j.found.includes('prova-lidia') ? 'Lute com a Lídia' : 'Gire as três comportas da vila'),
+  abel: (j) => (j.found.includes('prova-abel') ? 'Lute com o Abel' : 'Leve uma brasa até o Abel'),
+};
+/** Quem já tinha colhido a força de uma terra antes de saber que havia alguém segurando: ele veio saber quem foi. */
+const owed = (heir: 'simao' | 'lidia' | 'abel', after: string, art: Page['art'], title: string, tale: string, close: string, where: string, pay: Page['pay']): Page => ({
+  id: `cobra-${heir}`, art, title, by: 'lua', after: [after], when: (j) => !j.heard.includes(`cena:${heir}:fim`) && !j.heard.includes(`cena:${heir}:chega`), tale, close, task: HEIR_TASKS[heir], short: (j) => (j.heard.includes(`cena:${heir}:cobra`) ? HEIR_SHORT[heir](j) : `Fale com ${heir === 'lidia' ? 'a mulher do lugar seco' : heir === 'simao' ? 'o homem ao lado da árvore' : 'o homem do degelo'}`), goal: { learned: `${heir}:fim` }, where, pay,
+});
+
 export const PAGES: readonly Page[] = [
   // Antes de tudo: como se luta. Quem já passou do começo nem a vê.
   {
@@ -64,18 +82,18 @@ export const PAGES: readonly Page[] = [
   },
   {
     id: 'outono', art: 'ambar', title: 'A força do outono', by: 'lua',
-    tale: 'Uma família segurava o outono para a colheita não estragar. Todos morreram, e o outono travou: são vinte anos de folha caindo. A força deles está numa árvore, a única sem folhas. Os mineiros já procuraram por ela, cavando pela raiz.',
-    close: 'Achei a árvore, e a lanterna guardou a força. As folhas acabaram de cair. O moinho voltou a girar.',
-    task: (j) => (j.found.includes('arvore') ? 'Vá até a árvore sem folhas, ao sul e a oeste, e levante a lanterna.' : 'Entre na Mina das Raízes, a leste, e olhe a raiz no fundo dela: ela aponta para a árvore.'),
-    short: (j) => (j.found.includes('arvore') ? 'Vá até a árvore sem folhas' : 'Ache a raiz na Mina das Raízes'),
+    tale: 'Uma família segurava o outono para a colheita não estragar. Dizem que todos morreram, e o outono travou: são vinte anos de folha caindo. A força deles está numa árvore, a única sem folhas. Os mineiros já procuraram por ela, cavando pela raiz.',
+    close: 'Tinha um vivo. O Simão segurou o outono sozinho por vinte anos, só para terminar uma colheita. Agora ele está dormindo, e o moinho voltou a girar.',
+    task: (j) => (j.heard.includes('cena:simao:chega') ? HEIR_TASKS.simao(j) : j.found.includes('arvore') ? 'Vá até a árvore sem folhas, ao sul e a oeste.' : 'Entre na Mina das Raízes, a leste, e olhe a raiz no fundo dela: ela aponta para a árvore.'),
+    short: (j) => (j.heard.includes('cena:simao:chega') ? HEIR_SHORT.simao(j) : j.found.includes('arvore') ? 'Vá até a árvore sem folhas' : 'Ache a raiz na Mina das Raízes'),
     goal: { gift: 'bosque' }, where: (j) => (j.found.includes('arvore') ? 'arvore' : 'mina'), pay: { coins: 200, sparks: 300 },
   },
   {
     id: 'chuva', art: 'gota', title: 'A força da chuva', by: 'lua', after: ['outono'],
     tale: 'Na vila do sul, uma mulher segurou a chuva no céu por quarenta anos. Quando ela morreu, a água começou a cair toda de uma vez, e já são nove anos. A força dela está no único lugar da vila que não molha.',
-    close: 'A chuva parou. As pessoas podem voltar para casa. A lanterna ficou quieta quando viu um poste de luz caído, e não quis dizer por quê.',
-    task: 'Siga a estrada do sul até a Vila da Chuva e ache o único lugar que não molha.',
-    short: 'Ache o lugar seco na Vila da Chuva',
+    close: 'A Lídia largou a chuva que a mãe dela segurava, e parou de chover. As pessoas podem voltar para casa. A lanterna ficou quieta quando viu um poste de luz caído, e não quis dizer por quê.',
+    task: (j) => (j.heard.includes('cena:lidia:chega') ? HEIR_TASKS.lidia(j) : 'Siga a estrada do sul até a Vila da Chuva e ache o único lugar que não molha.'),
+    short: (j) => (j.heard.includes('cena:lidia:chega') ? HEIR_SHORT.lidia(j) : 'Ache o lugar seco na Vila da Chuva'),
     goal: { gift: 'chuva' }, where: 'vila', pay: { coins: 400, sparks: 700 },
   },
   {
@@ -88,10 +106,10 @@ export const PAGES: readonly Page[] = [
   },
   {
     id: 'calor', art: 'brasa', title: 'A força do calor', by: 'lua', after: ['chuva'],
-    tale: 'No Passo da Nevasca, quem queria atravessar a serra pagava com um pouco do calor do corpo. A família que cobrava morreu, e o calor de todo mundo ficou preso lá em cima. Num ponto só, a neve derrete.',
-    close: 'Peguei a última força, e o calor voltou para os donos. A neve está derretendo no caminho. Agora só falta a torre.',
-    task: 'Passe pelo Portão do Sul, depois da vila, e suba até o Passo da Nevasca. Ache o único ponto onde a neve derrete.',
-    short: 'Ache onde a neve derrete, no Passo',
+    tale: 'No Passo da Nevasca, quem queria atravessar a serra pagava com um pouco do calor do corpo. Dizem que a família que cobrava morreu, e que o calor de todo mundo ficou preso lá em cima. Num ponto só, a neve derrete.',
+    close: 'O Abel guardava o calor de todo mundo e morria de frio. Ele largou, e o calor voltou para os donos. A neve está derretendo no caminho. Agora só falta a torre.',
+    task: (j) => (j.heard.includes('cena:abel:chega') ? HEIR_TASKS.abel(j) : 'Passe pelo Portão do Sul, depois da vila, e suba até o Passo da Nevasca. Ache o único ponto onde a neve derrete.'),
+    short: (j) => (j.heard.includes('cena:abel:chega') ? HEIR_SHORT.abel(j) : 'Ache onde a neve derrete, no Passo'),
     goal: { gift: 'neve' }, where: 'passo', pay: { coins: 600, sparks: 1200 },
   },
   {
@@ -111,6 +129,10 @@ export const PAGES: readonly Page[] = [
     goal: { learned: 'lua:selo' }, where: 'refugio', pay: { sparks: 6000 },
   },
   // Os moradores.
+  // Quem jogou antes de eles aparecerem acha os três à espera.
+  owed('simao', 'outono', 'ambar', 'O dono do outono', 'Tem um homem parado ao lado da árvore sem folhas, com duas foices na mão. Ele está lá desde que eu levei a força do outono. Acho que é comigo.', 'O Simão segurou o outono sozinho por vinte anos, para terminar uma colheita. Agora terminou.', 'arvore', { coins: 900, sparks: 1600 }),
+  owed('lidia', 'chuva', 'gota', 'A filha da chuva', 'No lugar seco da vila tem uma mulher de braço erguido, segurando alguma coisa que não dá para ver. Parou de chover, e ela não foi embora.', 'A Lídia segurava a água que tinha ficado presa embaixo da vila. A mão dela abriu, e ela foi dormir.', 'seco', { coins: 1200, sparks: 2200 }),
+  owed('abel', 'calor', 'brasa', 'Quem cobrava o pedágio', 'Onde a neve derretia tem um homem grande, enrolado em cobertor dos outros, tremendo. Ele olha para a minha lanterna como quem reconhece uma dívida.', 'O Abel escondia um resto do calor dos outros e continuava com frio. Largou, e sentou perto do fogo.', 'degelo', { coins: 1500, sparks: 2800 }),
   {
     id: 'clareira', art: 'retalho', title: 'Os soldados da clareira', by: 'tobias', after: ['sino'],
     tale: 'O Tobias já foi soldado. Os homens da clareira do lago serviram com ele: morreram há vinte anos e não param de levantar. A minha foice faz eles descansarem, pelo menos por uma noite.',
@@ -437,7 +459,7 @@ export const PAGES: readonly Page[] = [
 export const pageOf = (id: string): Page | undefined => PAGES.find((p) => p.id === id);
 /** A vez dela chegou, sem contar o nível. */
 const due = (j: Journey, p: Page) => !j.diary.open.includes(p.id) && !j.diary.done.includes(p.id) && (p.after ?? []).every((a) => j.diary.done.includes(a));
-const free = (j: Journey, p: Page) => due(j, p) && j.level >= (p.level ?? 1) && !(p.first && (j.level > 1 || j.diary.done.length > 0));
+const free = (j: Journey, p: Page) => due(j, p) && j.level >= (p.level ?? 1) && !(p.first && (j.level > 1 || j.diary.done.length > 0)) && (p.when?.(j) ?? true);
 /** Só falta nível para alguém pedir isto? Devolve qual. */
 export const early = (j: Journey, id: string): number | null => { const p = pageOf(id); return p?.level && j.level < p.level && due(j, p) ? p.level : null; };
 /** Do fio principal, ou o pedido de alguém? */

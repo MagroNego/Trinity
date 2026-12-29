@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import { LAYOUT } from '../../src/game/realms/bosque';
 import { layPlace } from '../../src/game/realms/common';
+import { duelOf } from '../../src/game/duelists';
+import type { FoeKind } from '../../src/world/land';
 import { feintAt, Fight, FOES, PARRY } from '../../src/game/rules';
 
 const STEP = 1 / 60, STILL = { x: 0, z: 0 };
@@ -31,8 +33,12 @@ it('segurar o golpe atrasa o acerto pelo tempo certo, e a hora de aparar não ac
   expect(held.time - plain.time).toBeCloseTo(0.4, 1);
   expect(held.lit).toBe(false);
 });
-it('a parada cai antes da hora de aparar em todo inimigo', () => {
-  for (const k of Object.values(FOES)) { expect(feintAt(k.from)).toBeLessThan(k.from - PARRY.window); expect(feintAt(k.from)).toBeGreaterThan(k.from * 0.4); }
+it('a parada cai antes da hora de aparar em todo inimigo que segura golpe', () => {
+  // Quem luta em duelo decide por conta própria e nunca segura.
+  for (const [kind, k] of Object.entries(FOES)) {
+    if (duelOf(kind as FoeKind)) continue;
+    expect(feintAt(k.from)).toBeLessThan(k.from - PARRY.window); expect(feintAt(k.from)).toBeGreaterThan(k.from * 0.4);
+  }
 });
 it('na arena da lua ninguém segura golpe', () => {
   const f = new Fight({ x: 0, z: 0, heading: 0 });

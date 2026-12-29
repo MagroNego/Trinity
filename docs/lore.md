@@ -35,7 +35,7 @@ assunto e mente, quase sempre por vergonha.
 
 ## As terras paradas
 
-Cada uma é de uma dinastia extinta. O objetivo é achar **a única coisa fora do normal** e colher o dom com a lanterna.
+Cada uma é de uma dinastia que todos dão por extinta, a Lua também. O objetivo é achar **a única coisa fora do normal**. Ali está o último da família, que segura a força e não a larga (ver "Os três que sobraram", em `historia.md`).
 
 | Terra | O que a família fazia | O que ficou preso | O que se procura |
 |---|---|---|---|

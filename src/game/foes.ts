@@ -15,10 +15,10 @@ export type Touch = 'gelo' | 'brasa' | 'chuva' | 'mare';
  * as distâncias de que ele sai. `pisca`: some, aparece nas costas do herói e corta dali. `apaga`: some, aparece ao lado de um poste aceso e o apaga.
  */
 export interface Blow {
-  readonly shape?: 'corte' | 'carga' | 'baque' | 'raiz' | 'canto' | 'cauda' | 'sopro' | 'pisca' | 'apaga' | 'passo' | 'dardo' | 'chuva' | 'gancho' | 'sentenca';
+  readonly shape?: 'corte' | 'carga' | 'baque' | 'raiz' | 'canto' | 'cauda' | 'sopro' | 'pisca' | 'apaga' | 'passo' | 'dardo' | 'chuva' | 'gancho' | 'sentenca' | 'aquece';
   /** Numa sequência, em que segundo deste golpe começa o seguinte. */ readonly link?: number;
   /** O passo: para que lado, contado da frente dele, ou quanto da volta em torno do herói. */ readonly veer?: number; readonly orbit?: number;
-  /** Quantos dardos saem, ou quantas flechas caem; em que abertura, e a quantos metros por segundo. */ readonly count?: number; readonly fan?: number; readonly fast?: number;
+  /** Quantos dardos saem, ou quantas flechas caem; em que abertura, e a quantos metros por segundo. */ readonly count?: number; readonly fan?: number; readonly fast?: number; /** Em vez de sair da mão, os dardos aparecem parados no ar, em volta do herói, e o primeiro espera isto para vir. */ readonly hang?: number;
   /** O baque racha o chão em linha, para a frente, em tantos pontos. */ readonly crack?: number;
   readonly from: number; readonly to: number; readonly end: number;
   readonly reach: number; readonly arc: number; readonly damage: number; readonly lunge: number;
@@ -180,7 +180,7 @@ export const STUMP_CALL = { below: 0.62, every: 13, most: 3 } as const;
 export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
   // O espantalho do treino: apanha, balança e não sai do lugar.
   boneco: { clan: 'palha', name: 'Espantalho', tall: 1.9, chest: 1.1, tough: true, life: 100000, radius: 0.34, speed: 0, reach: 0, arc: 0, from: 9, to: 9, end: 9, damage: 0, rest: 9, lunge: 0, grit: 99 },
-  cientista: MASTERS.cientista.def,
+  cientista: MASTERS.cientista.def, 'herdeiro-outono': MASTERS['herdeiro-outono'].def, 'herdeira-chuva': MASTERS['herdeira-chuva'].def, 'herdeiro-neve': MASTERS['herdeiro-neve'].def,
   // Os mestres de arma da Torre: os números e as sequências de cada um moram em `duelists.ts`.
   'mestre-lanca': MASTERS['mestre-lanca'].def, 'mestre-facas': MASTERS['mestre-facas'].def, 'mestre-arco': MASTERS['mestre-arco'].def, 'mestre-mangual': MASTERS['mestre-mangual'].def, 'mestre-montante': MASTERS['mestre-montante'].def,
   guerreiro: { ...MAN, name: 'Soldado caído', life: 260, radius: 0.38, speed: 3.5, reach: 1.75, arc: 0.85, from: 0.4, to: 0.52, end: 1, damage: 15, rest: 0.8, lunge: 0.9, grit: 6 },

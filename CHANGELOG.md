@@ -2,6 +2,13 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.19.0
+- **Sobrou um de cada família.** Simão, Lídia e Abel seguram o outono, a chuva e o calor, cada um por um motivo que já não existe. Não basta mais erguer a lanterna: é preciso ouvir, ajudar e vencer cada um.
+- **Três provas diferentes.** Cortar mais trigo do que o Simão, abrir as três comportas da vila antes de a primeira fechar, e levar uma brasa pelo vento, de braseiro em braseiro, até o Abel.
+- **Três lutas do seu tamanho.** O Simão devolve as skills que vê e apara a que você repete. A Lídia luta com uma espada fina, e a água sobe com ela. O Abel tira calor com as mãos e se cura nas fogueiras, que a foice apaga.
+- **Para quem já tinha as três forças,** os três vieram saber quem as levou. O diário ganha uma página para cada um, com recompensa.
+- As lutas se ajustam à sua força, e nenhum dos três morre.
+
 ## 0.18.2
 - **O ceifeiro, muito mais detalhado.** As letras do corpo ficaram um terço menores, e o tom da roupa agora vai por baixo delas: aparecem as dobras do casaco, as mangas, o cinto, a gola e os fios do cabelo. De longe, um galão dourado desenha a barra, a frente e as costas.
 - **Rosto novo.** Olhos menores e sem brilho forte, cílio fino, sobrancelha da cor do cabelo e pele mais natural.

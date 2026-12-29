@@ -161,13 +161,14 @@ export class Hud {
     e.style.top = `${(y * 100).toFixed(1)}%`;
   }
   /** A prova da terra que está correndo. Sem nenhuma, some. */
-  prova(now: { readonly name: string; readonly count: readonly [number, number]; readonly left: number; readonly share: number } | null): void {
+  /** `text` no lugar da conta e do tempo, quando a prova não é contra o relógio. */
+  prova(now: { readonly name: string; readonly count?: readonly [number, number]; readonly left?: number; readonly share: number; readonly text?: string; readonly hurry?: boolean } | null): void {
     const e = this.test;
     e.classList.toggle('on', !!now);
     if (!now) return;
-    e.classList.toggle('pressa', now.left < 3);
+    e.classList.toggle('pressa', now.hurry ?? (now.left ?? 9) < 3);
     e.style.setProperty('--resta', now.share.toFixed(3));
-    this.write(e, `<b class="gotica">${now.name}</b><span>${now.count[0]} de ${now.count[1]}<i>${now.left.toFixed(1).replace('.', ',')} s</i></span>`);
+    this.write(e, `<b class="gotica">${now.name}</b><span>${now.text ?? `${now.count![0]} de ${now.count![1]}<i>${now.left!.toFixed(1).replace('.', ',')} s</i>`}</span>`);
   }
   /** A tira do treino: as oito skills na ordem, com as teclas dele. A próxima fica acesa, e o que ela faz vem escrito embaixo. */
   drill(d: Drill | null): void {
@@ -275,7 +276,7 @@ export class Hud {
     this.write(this.purse, `<span class="moedas">${Math.round(sum.coins)}</span><span class="centelhas">${Math.round(sum.sparks)}</span>`);
     this.purse.classList.toggle('on', sum.t < PURSE || fight.stage === 'refugio');
     const h = fight.hero, b = fight.boss, { lord } = fight, fade = 1 - Math.exp(-4 * dt);
-    for (const [bar, v] of [[this.life, h.life / fight.might.life], [this.foe, b ? b.life / b.guard.life : lord ? lord.life / lord.most : 1]] as const) { bar.now = Math.max(0, v); bar.ghost = v > bar.ghost ? v : bar.ghost + (v - bar.ghost) * fade; }
+    for (const [bar, v] of [[this.life, h.life / fight.might.life], [this.foe, b ? b.life / b.guard.life : lord ? lord.life / lord.most : this.seen > 0 ? 0 : 1]] as const) { bar.now = Math.max(0, v); bar.ghost = v > bar.ghost ? v : bar.ghost + (v - bar.ghost) * fade; }
     this.dry = !fight.flasks;
     // Gastou de uma vez, a chama se deita; voltou de uma vez, ela clareia. O que pinga aos poucos não conta.
     const { breath } = this, jump = h.moon - breath.last;

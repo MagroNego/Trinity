@@ -298,6 +298,18 @@ chuva de chama, a onda em volta, o recuo e a investida.
 - Quem já tinha vencido os dez andares entra pela linha "A passagem do topo", na lista da torre.
 - As provas estão em `tests/unit/farol.test.ts` e `tests/unit/tear.test.ts`.
 
+## Os três herdeiros
+
+Um em cada terra, ao lado de onde a força está presa (`src/world/heirs.ts`). Primeiro a prova, depois a luta. As provas estão em `src/game/tasks.ts`, e o que se vê delas, em `src/game/realms/palco.ts`.
+
+- **A última colheita (Simão).** Sessenta e quatro feixes, e quem corta mais da metade ganha. Sozinho ele leva 11 s até a metade. Um jogador simulado que fica parado um terço do tempo ganha dele; o que fica parado
+  mais da metade perde ou ganha por pouco.
+- **As três comportas (Lídia).** Cada uma fica 8,6 s aberta, e o relógio só anda depois da primeira. São 54 m entre elas, correndo.
+- **Uma brasa (Abel).** Cinco braseiros, do da curva da estrada até ele. O vento sopra 1,3 s a cada 3,5 s e avisa 0,8 s antes: parado, a brasa aguenta; andando, apaga. Apagou, é voltar ao último braseiro aceso.
+- **As lutas** se ajustam à força de quem chega (`HEIR.temper`, em `src/game/duelists.ts`), porque se chega a eles em qualquer nível. A roda se fecha a 9,5 m, e quem é levado para longe larga a luta sem perder nada. Os
+  grupos do caminho não acordam durante uma prova, e durante a luta não há mais ninguém por perto. O peso do golpe de cada um está em `HEIR.weight`. Medido com um jogador simulado, sem frasco, nos níveis 4, 11 e
+  20: quem acerta as esquivas vence as 18 lutas de cada um, em 40 a 63 s; quem erra metade delas vence 13 de 18 do Simão, 15 da Lídia e 10 do Abel.
+
 ## O treino no espantalho
 
 Na beira da estrada, a oito metros de onde se acorda, um espantalho ensina o combo (`src/game/drill.ts`): encalço, chute, preamar, condensação, colheita, volta, vazante e caça. Primeiro no tempo do

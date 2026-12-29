@@ -82,6 +82,8 @@ export const SPOILS: Readonly<Record<FoeKind, Spoil>> = {
   lenhador: { coins: 8, sparks: 46, loot: 'farpa', chance: 0.42 },
   boneco: { coins: 0, sparks: 0, loot: 'retalho', chance: 0 },
   cientista: { coins: 0, sparks: 0, loot: 'selo', chance: 0 },
+  // Um herdeiro não cai: o que ele deixa é a força da terra, e essa vai para a lanterna.
+  'herdeiro-outono': { coins: 0, sparks: 0, loot: 'fuligem', chance: 0 }, 'herdeira-chuva': { coins: 0, sparks: 0, loot: 'fuligem', chance: 0 }, 'herdeiro-neve': { coins: 0, sparks: 0, loot: 'fuligem', chance: 0 },
   'mestre-lanca': { coins: 90, sparks: 240, loot: 'selo', chance: 1 }, 'mestre-facas': { coins: 130, sparks: 340, loot: 'selo', chance: 1 }, 'mestre-arco': { coins: 170, sparks: 440, loot: 'selo', chance: 1 },
   'mestre-mangual': { coins: 220, sparks: 560, loot: 'selo', chance: 1 }, 'mestre-montante': { coins: 300, sparks: 760, loot: 'selo', chance: 1, count: 2 },
   toco: { coins: 480, sparks: 2600, loot: 'miolo', chance: 1 },

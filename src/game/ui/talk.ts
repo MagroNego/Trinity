@@ -3,7 +3,7 @@
  * corta a cena. A primeira tecla nunca responde sozinha: as respostas só aparecem com a fala inteira.
  */
 import { FOLK } from '../folk';
-import { type Beat, type Speaker, Talk } from '../talk';
+import { type Beat, GUESTS, type Speaker, Talk } from '../talk';
 import { garble, STEADY } from '../tear';
 import { el } from './dom';
 import type { Step } from './input';
@@ -75,7 +75,7 @@ export class TalkBox {
   private who: Speaker = 'ele';
   private say(who: Speaker, text: string, voice?: string): void {
     this.who = who;
-    this.name.textContent = who === 'ele' ? '' : who === 'lua' ? 'Lua' : who === 'berta' ? 'Berta' : who === 'lazaro' ? 'Lázaro' : FOLK[who].name;
+    this.name.textContent = who === 'ele' ? '' : who === 'lua' ? 'Lua' : who in GUESTS ? GUESTS[who as keyof typeof GUESTS] : FOLK[who as keyof typeof FOLK].name;
     this.root.dataset['quem'] = who === 'ele' ? 'ele' : who === 'lua' ? 'lua' : 'gente';
     this.line = text;
     let at = 0;

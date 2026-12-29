@@ -67,8 +67,22 @@ vida, trava a mira no ceifeiro e o derruba com um golpe que nada segura (`DOOM`,
 **10. A passagem selada** (`lua:selo`, `lua:depois`). Enquanto a Lua estiver acesa o ceifeiro não morre, e o Lázaro sabe disso. Então o joga para fora e fecha a passagem do topo da torre. Ele acorda no
 Refúgio. **Fim do primeiro ato.** Só a passagem se fechou: o Refúgio, Montferraz, o Amparo, os dez andares e o resto do mundo continuam como estavam.
 
-**O que ainda é proposta.** Que cada terra parada tenha um último herdeiro da família, que não larga a força, com um problema próprio para resolver e uma luta do tamanho do herói no fim. Hoje o jogo diz que as três
-famílias morreram. O segundo ato começa por achar outro caminho até o farol.
+**O segundo ato** começa por achar outro caminho até o farol. Ainda não está escrito.
+
+### Os três que sobraram
+
+A Lua diz que as três famílias morreram, e é nisso que ela acredita. Em cada terra sobrou uma pessoa, que segura a força por um motivo que já não existe. As cenas estão em `src/game/stories/herdeiros.ts`, e a Lua
+não fala em nenhuma: fica ouvindo gente que ela dava por morta.
+
+| Quem | Por que não larga | O que pede antes | O que há para vencer |
+|---|---|---|---|
+| **Simão**, do outono | O pai morreu no meio de uma colheita. O trigo volta toda noite, e ele não larga antes de terminar. São vinte anos do mesmo dia | Uma última colheita: quem corta mais trigo | Duas foices. Ele devolve as skills que vê e apara a que se repete |
+| **Lídia**, da chuva | Segura a água desde que a mãe morreu, há nove anos. Se largar, ela cai em cima das casas | Abrir as três comportas da vila antes de a primeira fechar | Uma espada fina, e a água que sobe com ela |
+| **Abel**, da neve | O pai guardou o calor dos outros e morreu de frio sem gastar. O Abel ficou com tudo, e não esquenta | Uma brasa, trazida pelo vento de braseiro em braseiro | Mãos vazias que tiram calor, e três fogueiras onde ele se cura |
+
+Nenhum dos três morre. Vencido, ele põe o joelho no chão, diz o que tinha para dizer e vai embora; a força fica livre, e é aí que a lanterna a colhe.
+
+Quem jogou antes de eles existirem já colheu as três. Para esses, cada um veio saber quem levou a força: a primeira conversa é outra, o diário ganha uma página para cada um, e o resto é igual.
 
 ## Montferraz: uma história à parte
 

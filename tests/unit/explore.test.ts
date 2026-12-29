@@ -31,7 +31,12 @@ describe('explorar', () => {
     expect(ex.task()).toMatch(/raiz no fundo/);
     ex.reveal('arvore');
     expect([ex.known(tree), journey.goal, ex.heading(fight)?.name]).toEqual([true, 'arvore', tree.name]);
-    expect(ex.task()).toMatch(/levante a lanterna/);
+    expect(ex.task()).toMatch(/árvore sem folhas/);
+    // Quem já falou com o Simão sabe o que falta com ele.
+    journey.heard.push('cena:simao:chega');
+    expect(ex.task()).toMatch(/corte mais trigo/);
+    journey.found.push('prova-simao');
+    expect(ex.task()).toMatch(/lute com ele/);
     at('arvore');
     expect(journey.goal).toBeNull();
     journey.gifts.push('bosque');
