@@ -73,7 +73,7 @@ export const EAST_ROUNDS: Readonly<Record<'brejo' | 'ferro' | 'linha' | 'praca',
     { at: [262.4, 149], foes: [['mula', -1.6, 0], ['mula', 1.8, 0.8], ['guarda', 0, 3.1], ['guarda', -0.2, -2.7]] },
   ] },
   // As ruas do Bairro Velho. O breu fica no meio, a estaca atrás, e os vultos aparecem onde ninguém está olhando.
-  linha: { id: 'linha', level: [21, 25], every: 18, life: 2.75, harm: 1.9, gain: 2.3, packs: [
+  linha: { id: 'linha', level: [21, 25], every: 18, life: 4, harm: 2.3, gain: 3.3, packs: [
     { at: [212.6, 133.4], foes: [['vulto', 0, 0], ['vulto', -2.1, 0.9], ['vulto', 2.1, 0.9], ['estaca', 0, -3], ['mancha', -1.1, 2.6], ['mancha', 1.1, 2.6]] },
     { at: [221, 147.4], foes: [['breu', 0, 0], ['mancha', -2.4, 1.2], ['mancha', 2.4, 1.2], ['vulto', 0, 3], ['vulto', 0.2, -3]] },
     { at: [249.6, 147], foes: [['breu', -2, 0], ['breu', 2, 0.6], ['estaca', 0, -3.4], ['mancha', 0, 3]] },

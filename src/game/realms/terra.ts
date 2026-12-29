@@ -284,6 +284,9 @@ const cold = land.snow(p.x, p.z) > 0, whole = yield* crag(c), base = new Matrix4
 
   /** Monta o que falta em volta de um ponto: tudo de uma vez ao chegar, e um pedaço por chamada ao andar. */
   around(x: number, z: number, all = false): void {
+    // Um olhar para fora da terra, como a maquete do mapa, não desmonta o chão dela.
+    const { bounds } = this.land.def, own = this.land.from(x, z);
+    if (own.u < bounds.u0 - DROP || own.u > bounds.u1 + DROP || own.v < bounds.v0 - DROP || own.v > bounds.v1 + DROP) return;
     const span = Math.ceil(LOAD / CHUNK), ci = Math.floor(x / CHUNK), cj = Math.floor(z / CHUNK), missing: { i: number; j: number; d: number }[] = [];
     // Do ponto até o quadrado, e não até o meio dele.
     const far = (i: number, j: number) => Math.hypot(Math.max(i * CHUNK - x, 0, x - (i + 1) * CHUNK), Math.max(j * CHUNK - z, 0, z - (j + 1) * CHUNK));

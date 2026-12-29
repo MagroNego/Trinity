@@ -2,6 +2,13 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.18.1
+- **O chão não some mais ao fechar o mapa.** O jogo desmontava a terra em volta do herói e a remontava aos pedaços.
+- **Amparo mais escuro.** Estava 40% mais claro que o resto da terra; agora tem o mesmo brilho dos outros lugares.
+- **Quem tem missão ganha só um ponto azul em cima.** Com um anel em volta, espera uma entrega; apagado, pede mais nível.
+- **O marcador da fogueira mais perto saiu da tela.**
+- **Obscuros mais fortes** no cerco, no Bairro Velho e na Derrubada: mais vida, mais dano, e um pouco mais de recompensa.
+
 ## 0.18.0
 - **O fim do primeiro ato.** Atrás do décimo andar da Torre está a cidade da Lua: uma rua apagada, um farol rasgado, e alguém esperando na frente dele.
 - **A história da Lua mudou.** Ela é a última chama de um farol que protegia as pessoas de virarem obscuros. Ela conta tudo numa fogueira, e o objetivo da campanha passa a ser acender esse farol de novo. O diário ganhou uma página para isso, e a Dalva e o Quim, em Montferraz, sabem uma parte.

@@ -684,6 +684,27 @@ describe('o mapa', () => {
     expect(errors).toEqual([]);
     await page.close();
   }, 60_000);
+  it('fechar o mapa não desmonta o chão em volta dele, nem por um quadro', async () => {
+    const { page, errors } = await visit('index.html?capitulo=bosque', true, { coins: 0, sparks: 0, level: 5, seen: [], found: [], gifts: [] });
+    const run = <T>(code: string) => page.evaluate(`(async () => { const { game: { engine: E }, screens: { map } } = await import('/src/game/main.ts'); ${code} })()`) as Promise<T>, count = () => run<[boolean, number]>('return [map.open, E.scene.children.filter((o) => o.visible).length]');
+    await run('E.render = () => {}');
+    await play(page, 1.5);
+    const [, before] = await count(), seen: [boolean, boolean, number][] = [];
+    for (let round = 0; round < 2; round++) {
+      await page.keyboard.press('KeyM');
+      await play(page, 0.4);
+      const [open] = await count();
+      await page.keyboard.press('KeyM');
+      // Um quadro só: é nele que o chão sumia.
+      await play(page, 0.05);
+      const [after, left] = await count();
+      seen.push([open, after, before - left]);
+    }
+    // Na 0.18.0 sumiam 147 peças ao fechar, e voltavam uma por vez.
+    for (const [open, after, lost] of seen) { expect([open, after]).toEqual([true, false]); expect(lost).toBeLessThanOrEqual(0); }
+    expect(errors).toEqual([]);
+    await page.close();
+  }, 90_000);
   it('uma tela por vez: com o mapa aberto, a tecla do diário troca de tela, e nada fica preso por baixo', async () => {
     const { page, errors } = await visit('index.html?capitulo=bosque', true, { coins: 0, sparks: 0, level: 5, seen: [], found: ['fogo:pouso-campo'], gifts: [] });
     const now = () => page.evaluate(`import('/src/game/main.ts').then(({ game, screens: { map, menu } }) => { game.engine.render = () => {}; return [map.open, menu.now ?? '']; })`) as Promise<[boolean, string]>, key = async (code: string) => { await page.keyboard.press(code); await play(page, 0.4); return now(); };

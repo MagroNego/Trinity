@@ -56,7 +56,7 @@ export const thinned = (u: number, v: number): number => {
 /** No vilarejo, no alto da beira e em volta do toco não nasce mais nada além de capim. */
 export const tended = (u: number, v: number): boolean => Math.hypot(u - AMPARO.at[0], (v - AMPARO.at[1] - 1) * 1.05) < 21 || Math.hypot(u - LOOKOUT[0], v - LOOKOUT[1]) < 5.5 || Math.hypot(u - FELLING.stump[0], v - FELLING.stump[1] - 2) < 14;
 /** O escuro continua o serviço de quem estava ali. Corta o que já caiu, e quem chega perto. */
-export const FELLING_ROUND: RoundDef = { id: 'derrubada', level: [19, 23], every: 18, life: 3.4, harm: 2.6, gain: 1.46, packs: [
+export const FELLING_ROUND: RoundDef = { id: 'derrubada', level: [19, 23], every: 18, life: 4.8, harm: 3.5, gain: 1.95, packs: [
   { at: [-12.6, 222], foes: [['lenhador', 0, 0], ['lenhador', -2, 0.9], ['mancha', 2, 0.8], ['mancha', 0.1, 2.6], ['lenhador', -0.3, -2.3]] },
   { at: [-36, 221.2], foes: [['lenhador', 0, 0], ['lenhador', -2.1, 0.9], ['estaca', 0.4, -2.8], ['mancha', 1.8, 2.2]] },
   { at: [-21.8, 227.6], foes: [['lenhador', -1.5, 0], ['lenhador', 1.6, 0.4], ['vulto', 0, 2.5], ['lenhador', 0.2, -2.4], ['mancha', -3, -0.9]] },

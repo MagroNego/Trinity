@@ -54,8 +54,6 @@ import css from './ui/ui.css?inline';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!, ui = document.querySelector<HTMLElement>('#ui')!, boot = document.querySelector<HTMLElement>('#boot')!;
 /** Os passos do carregamento: o que a tela diz em cada um, e a chama que cresce com eles. */
-/** De até onde a tela aponta a fogueira mais perto, em metros. */
-const FIRE_SIGHT = 110;
 const STEPS = ['acendendo a lanterna', 'afiando a foice', 'chamando quem caiu', 'soltando as folhas', 'pode ir'] as const;
 /** Mostra um passo e espera ele aparecer. Com a janela escondida não há quadro nenhum: aí segue sem esperar. */
 const reached = async (step: 1 | 2 | 3 | 4) => {
@@ -220,19 +218,8 @@ async function start(): Promise<Game> {
     const [x, y] = game.spot(p, 2.35);
     return x > 0.02 && x < 0.98 && y > 0.05 && y < 0.95 ? [{ id: p.id, x, y, near: near < 6, ...b }] : [];
   });
-  /** A fogueira mais perto, se não estiver já na tela: onde ela cai na tela, e a quantos metros. */
-  const nearestFire = (): { x: number; y: number; away: number; lit: boolean } | null => {
-    const { land } = fight.place, h = fight.hero, { flame } = deeds;
-    if (!(land instanceof Land)) return null;
-    // Correndo atrás de uma chama, é ela que a beira da tela aponta.
-    if (flame) { const [x, y] = game.spot(flame, 0.8); return { x, y, away: Math.hypot(flame.x - h.x, flame.z - h.z), lit: true }; }
-    if (deeds.now) return null;
-    let best: (typeof land.marks)[number] | null = null, away = FIRE_SIGHT;
-    for (const m of land.marks) { const d = m.kind === 'pouso' ? Math.hypot(m.x - h.x, m.z - h.z) : Infinity; if (d < away) { away = d; best = m; } }
-    if (!best) return null;
-    const [x, y] = game.spot(best, 1);
-    return { x, y, away, lit: explorer.rested(best) };
-  };
+  /** A chama que foge, na prova dos postes perdidos: onde ela cai na tela. */
+  const stray = (): { x: number; y: number } | null => { const { flame } = deeds; if (!flame) return null; const [x, y] = game.spot(flame, 0.8); return { x, y }; };
   /** As searas e os postes perdidos: qual está correndo, e o que cada um disse desde o último passo. */
   const deeds = new Deeds(bosqueLand);
   Object.assign(TRIALS, { state: deeds, done: (id: string) => journey.found.includes(id) });
@@ -766,7 +753,7 @@ async function start(): Promise<Game> {
     if (!map.open) guide.update(dt, engine.weather.time, playing && !menu.now && !fight.fighting ? explorer.route(fight) : null, (x, z) => (bosqueLand.wading(x, z) ? bosqueLand.surface ?? 0 : 0));
     hud.toward(way ? `${way.name}${walking ? ', indo sozinho' : ''}` : null, way?.angle, way?.away);
     hud.people(playing && !map.open && !menu.now && !box.open && !cinema.busy && !fight.fighting ? beckon() : []);
-    hud.fire(playing && !map.open && !menu.now && !box.open && !cinema.busy && !voice.speaking && !fight.fighting && fight.stage !== 'refugio' ? nearestFire() : null);
+    hud.stray(playing && !map.open && !menu.now && !box.open && !cinema.busy ? stray() : null);
     hud.root.classList.toggle('calmo', fight.stage === 'refugio');
     hud.tuning = menu.now === 'lanterna';
     hud.root.classList.toggle('ajuste', hud.tuning);

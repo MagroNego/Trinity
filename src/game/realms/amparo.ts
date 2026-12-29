@@ -12,11 +12,11 @@ import type { Spot } from '../place';
 
 const [AU, AV] = AMPARO.at;
 export const VALEFOLK = (Object.entries(AMPARO_FOLK) as [FolkId, readonly [number, number, number]][]).map(([id, [u, v]]) => [id, AU + u, AV + v] as const);
-/** O ar do vale: tarde parada, verde-dourada, com a névoa no fundo da bacia. Não chove e quase não venta. */
+/** O ar do vale: fim de tarde parado, verde-dourado, com a névoa no fundo da bacia. Não chove e quase não venta. É tão claro quanto o resto da terra, e não mais. */
 export const AMPARO_AIR: Air = {
-  sun: { color: '#ffe0a6', intensity: 4, from: [-4.8, 3.1, 2.2] }, sky: { color: '#a9bcae', ground: '#6a6a50', intensity: 1.16 }, fill: { color: '#a9b8c4', intensity: 0.5 },
-  wet: 0, rain: 0, wind: [0.12, -0.05], fog: { density: 0.085, height: 0.7, patches: 0.9, color: '#dcdcb8' },
-  grade: { saturation: 0.98, contrast: 1.04, light: [1.04, 1.02, 0.94], shadow: [0.016, 0.022, 0.03] }, shafts: 0.24, halos: 0.5, lamp: 0.4,
+  sun: { color: '#f4cf92', intensity: 2.9, from: [-4.8, 3.1, 2.2] }, sky: { color: '#8fa39a', ground: '#54543f', intensity: 0.84 }, fill: { color: '#8f9fb0', intensity: 0.36 },
+  wet: 0, rain: 0, wind: [0.12, -0.05], fog: { density: 0.085, height: 0.7, patches: 0.9, color: '#8b9076' },
+  grade: { saturation: 0.98, contrast: 1.04, light: [1.01, 1, 0.94], shadow: [0.016, 0.022, 0.03] }, shafts: 0.24, halos: 0.5, lamp: 0.4,
 };
 
 /** `done` diz se uma página do diário já fechou; `live`, se o toco está à espera de quem o termine: aí quem aparece ali é o da luta. */

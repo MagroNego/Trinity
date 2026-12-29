@@ -297,7 +297,7 @@ export const BOSQUE: LandDef = {
     { at: [72.6, 300], foes: [['urso-chuva', 0, 0], ['cervo-chuva', -2.6, 1.6], ['cervo-chuva', 2.6, 1.2], ['encharcado', -1.4, -2.6], ['encharcado', 1.6, -2.5]] },
   ] },
   // Até onde chegou quem tentou sair. Eles ainda estão em volta das malas.
-  { id: 'cerco', level: [12, 16], every: 16, life: 2.4, harm: 1.5, gain: 1.42, packs: [
+  { id: 'cerco', level: [12, 16], every: 16, life: 3.1, harm: 1.6, gain: 1.8, packs: [
     { at: [185, 160], foes: [['mancha', 0, 0], ['mancha', -1.9, 0.8], ['mancha', 1.9, 0.9], ['mancha', -0.9, 2.5], ['vulto', 0.6, -2.4]] },
     { at: [197, 151], foes: [['estaca', 0, -1.6], ['mancha', -2.2, 1], ['mancha', 2.2, 1], ['vulto', -1.3, 2.7], ['vulto', 1.4, 2.7]] },
     { at: [211, 158], foes: [['breu', 0, 0], ['mancha', -2.6, 1.6], ['mancha', 2.6, 1.4], ['vulto', 0, 3.1], ['mancha', 0.2, -2.9]] },

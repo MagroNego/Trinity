@@ -28,6 +28,8 @@ export class MapStage {
   private beat = 0;
   private clock = 0;
   private model: Diorama | null = null;
+  /** Para onde a câmera olhava quando o mapa se abriu. */
+  private from: { target: Vector3; scale: number } | null = null;
   private readonly at = new Vector3();
   constructor(private readonly engine: AsciiEngine, private readonly worlds: Pick<Worlds, 'lend'>, private readonly figure: (kind: FoeKind, heading: number) => Figure, readonly land: Land = bosqueLand) {}
   /** Monta a maquete, se ainda não existe. Leva meio segundo: quem chama escolhe uma hora em que ninguém vê. */
@@ -63,6 +65,8 @@ export class MapStage {
     const d = this.prepare();
     for (const [id, g] of d.marks) g.visible = known(id);
     d.object.visible = true;
+    const { camera } = this.engine;
+    this.from ??= { target: camera.target.clone(), scale: camera.pixelsPerUnit };
     this.worlds.lend(AIR);
     this.engine.stillShadows = 12;
     // Na maquete tudo é miúdo: a menor letra que há. Ao fechar, o ar do lugar devolve a do jogo.
@@ -70,7 +74,15 @@ export class MapStage {
     // Nada aqui está longe do herói nem corre: sem foco raso e sem rastro.
     Object.assign(this.engine.optics, { blur: 0, motion: 0, mix: 0 });
   }
-  hide(): void { this.engine.stillShadows = 0; this.light(null); if (this.model) this.model.object.visible = false; this.worlds.lend(null); }
+  /** A câmera volta para onde estava: o chão se monta em volta do que ela olha, e a maquete fica longe dele. */
+  hide(): void {
+    const { camera } = this.engine;
+    if (this.from) { camera.target.copy(this.from.target); camera.pixelsPerUnit = this.from.scale; this.from = null; }
+    this.engine.stillShadows = 0;
+    this.light(null);
+    if (this.model) this.model.object.visible = false;
+    this.worlds.lend(null);
+  }
   private lit: string | null = null;
   /** Acende um lugar, e apaga o que estava aceso. `beat` vai de 0 a 1. */
   light(id: string | null, beat = 0): void {
