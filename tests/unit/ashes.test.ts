@@ -194,6 +194,7 @@ describe('ninguém luta plantado', () => {
       if (a === 'salto') { expect(far, a).toBeLessThan(0.1); expect(walked, a).toBe(false); continue; }
       const time = aiming ? long - ASH.flecha.dash : long;
       expect(far / (HERO.speed * GAIT[a].walk * time), a).toBeGreaterThan(0.85);
+      expect(far / (HERO.speed * GAIT[a].walk * time), a).toBeLessThan(1.05);
       expect(walked, a).toBe(true);
       expect(Math.abs(f.hero.heading), a).toBeLessThan(0.35);
     }

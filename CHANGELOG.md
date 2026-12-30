@@ -22,6 +22,9 @@ Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/
 - **Cada lugar anoitece do seu jeito.** A Vila da Chuva já era escura e muda pouco. Em Crowford é sempre noite, onde os obscuros estão é sempre escuro, e o Pomar Suspenso continua no fim de tarde dele.
 - **Os lampiões de Montferraz** ficam apagados de dia. O Quim acende o primeiro às seis e quatro da tarde, vai de um em um, e demora no catorze. O relógio da torre mostra a hora do mundo.
 - **A cor não pisca mais na divisa** entre um lugar e outro, e cada região tem agora a saturação e o contraste escritos para ela: a estrada dos obscuros perdeu cor.
+## 0.21.1
+- **Com o anel, ele anda um pouco mais devagar enquanto ataca.** A velocidade durante as skills e os golpes de mão caiu 20%. Ainda se ataca andando, só com um pouco mais de peso.
+- O salto, a esquiva, o passo próprio de cada golpe, as recargas e o dano não mudaram. A foice também não.
 
 ## 0.21.0
 - **O Ashband, a segunda arma.** Um anel que domina cinzas: uma sombra de areia com brasa viva por dentro. São oito skills novas, nas mesmas teclas das da foice, com gestos, efeitos e sons próprios.
