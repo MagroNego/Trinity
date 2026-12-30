@@ -170,6 +170,9 @@ descobre que todas batem juntas: é uma árvore só, que se remenda a cada corte
 ceifador. Derrubado o toco, a madeira começa a soltar, e no mesmo dia o bálsamo vira água. Falta a cidade: ele leva a Caetano as sete cartas e um pote feito de planta, que demora três noites em vez de uma e não tem ninguém dentro. Caetano, que sabe de cor os
 vinte e seis nomes que assinou, vai a pé dar a resposta.
 
+**O que eles ensinam.** Antes das lascas, três coletas. Lá, quem ainda anda não fecha a mão, e quem fecha a mão não anda: ele é a perna e a mão que faltavam. Vera pede sálvia e ensina o bálsamo de planta, e deixa em branco o fundo do pote. Anselmo ensina a tirar casca
+sem matar a árvore, do jeito que a dona Aurora ensinou a ele. Dita planta hortelã, para que ninguém mais precise vender folha; as mais lentas ela põe do lado do pai. Cada pote de planta é um que ninguém precisa dar. Só depois se vai atrás do toco.
+
 **O que não se conserta.** Quem já tinha virado árvore não volta. Mas agora elas dão flor, e ninguém tira. A manchete do jornal é "Vire o pote", e a cidade passa uma tarde na janela, lendo nome em voz alta para o vizinho. Dita passa do pano. Inês
 volta com o Quim, devagar. Horácio dança mal, e muito. Vera e Anselmo ficam, e fazem pote de planta: um saco de farinha cada um, o preço do primeiro inverno.
 

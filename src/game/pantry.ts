@@ -7,7 +7,7 @@ import type { Gift } from './journey';
 
 export type ShopGood = 'seiva' | 'cinza' | 'corvo' | 'pao' | 'caldo' | 'torta' | 'guisado' | 'peixe' | 'tonico' | 'assado';
 /** O que só se faz no fogão de casa. */
-export type HomeGood = 'elixir' | 'xarope' | 'gasosa' | 'cha' | 'licor' | 'broa' | 'ensopado' | 'sopa' | 'geleia' | 'paoestrela' | 'banquete';
+export type HomeGood = 'elixir' | 'balsamo' | 'xarope' | 'gasosa' | 'cha' | 'licor' | 'broa' | 'ensopado' | 'sopa' | 'geleia' | 'paoestrela' | 'banquete';
 export type Good = ShopGood | HomeGood;
 export type Dish = 'pocao' | 'comida';
 /** O que uma delas dá enquanto dura: o mesmo que um item, e mais duas coisas que só se bebem. */
@@ -32,6 +32,7 @@ export const PANTRY: Readonly<Record<Good, Provision>> = {
   peixe: { name: 'Peixe defumado', many: 'Peixes defumados', dish: 'comida', price: 70, time: 600, boon: { guard: 0.07 }, about: 'Pescado na Cisterna e defumado na lenha.' },
   // De casa: nenhuma tem preço, porque ninguém vende. Cada uma passa da melhor de loja do mesmo tipo, e dura meia vez mais.
   elixir: { name: 'Elixir de amora', many: 'Elixires de amora', dish: 'pocao', home: true, price: 0, heal: 0.55, about: 'Amora amassada com sálvia. Mancha a boca de roxo e fecha até osso.' },
+  balsamo: { name: 'Bálsamo do Vale', many: 'Bálsamos do Vale', dish: 'pocao', home: true, price: 0, heal: 0.65, about: 'Sálvia, salgueiro e bétula. Não tem ninguém dentro.' },
   xarope: { name: 'Xarope do Passo', many: 'Xaropes do Passo', dish: 'pocao', home: true, price: 0, time: 90, boon: { warm: true, guard: 0.08 }, about: 'Resina de pinho e líquen. Gruda na colher, e gruda em você também.' },
   gasosa: { name: 'Gasosa de lúpulo', many: 'Gasosas de lúpulo', dish: 'pocao', home: true, price: 0, time: 90, boon: { quick: 0.15, links: 1 }, about: 'Fica pronta quando a rolha acerta o teto.' },
   cha: { name: 'Chá de anis-estrela', many: 'Chás de anis-estrela', dish: 'pocao', home: true, price: 0, time: 90, boon: { power: 0.1, crit: 0.05 }, about: 'Uma estrela por xícara. Duas, e você não dorme até quinta.' },

@@ -359,6 +359,82 @@ export const AMPARO_SCENES: readonly Scene[] = [
       Inês: Que o vidro estava torto. Não é meu, dá para ver.
     > Ele vai te levar para casa?
       Inês: Quando o pé soltar. A gente vai devagar. São trinta postes no caminho, e ele vai querer parar no catorze.`),
+  // ------------------------------------------------------------- o que eles ensinam: cada pote feito de planta é um que ninguém precisa dar
+  ...asked('balsamo', 'vera', `
+    Vera: Espera. O que é isso no seu cinto?
+    Ele: Seiva de bétula. A Firmina vende, no Refúgio. É para fechar corte.
+    Vera: Bétula. Uma árvore que sempre foi árvore.
+    ...
+    Vera: Dá para fazer bálsamo com isso. Mais casca de salgueiro, que tira a dor, e sálvia, que não deixa inflamar.
+    ? Por que vocês nunca fizeram?
+      Vera: Aqui, quem ainda anda não fecha a mão, e quem fecha a mão não anda. Sobro eu, e eu não posso sair.
+    ? Onde tem sálvia?
+      Vera: No Bosque. A folha é meio prateada, de veludo. Todo mundo pisa em cima.
+    > Vai funcionar igual?
+      Vera: Não. Vai fechar em três noites, em vez de uma. Mas eu vou dormir nas três.
+    > Eu trago. De quanto você precisa?
+      Vera: Do que couber nesta panela.
+    Vera: Galho de bétula e de salgueiro, o rio traz. Falta a sálvia. Me traz dez. Cada pote que sair é um que ninguém precisa dar.`, `
+    Ele: Dez sálvias.
+    Vera: Segura a bacia. Desta vez eu vou te ensinar.
+    ...
+    Vera: Primeiro a casca, em água fria. Depois a bétula, sem deixar ferver. A sálvia só no fim, amassada na mão.
+    Ele: E o nome, no fundo do pote?
+    ...
+    Vera: Deixa em branco.
+    > Quantos potes deu?
+      Vera: Quatro. São quatro noites em que o Anselmo não abre o caderno.
+    > Eu posso fazer isso em casa?
+      Vera: Deve. Se um dia eu faltar aqui, alguém precisa saber.
+    Vera: Leva os seus. E usa. Remédio guardado não cura ninguém.`),
+  ...asked('licenca', 'anselmo', `
+    Anselmo: Deixa eu ver a sua mão. Calo de foice. Então você corta fundo demais.
+    Ele: O trigo nunca reclamou.
+    Anselmo: Árvore também não reclama. Só não dá mais nada naquele ano.
+    Anselmo: Eu fui lenhador, e há trinta anos eu tiro casca sem matar. Quando é gente, a gente aprende a não errar.
+    ? Como se faz?
+      Anselmo: Corte raso, do lado do sol, e nunca em volta do tronco inteiro. Depois, barro em cima.
+    ? Com quem você aprendeu?
+      Anselmo: Com a dona Aurora, quando ela ainda falava. Ela dizia: "mais raso, Anselmo".
+    > Quero aprender.
+      Anselmo: Então começa por um galho fino. Ele perdoa mais.
+    > Uma árvore a menos não faz falta.
+      Anselmo: Aqui a gente não fala assim.
+    Anselmo: Tem salgueiro na Vila da Chuva. Me traz dez varas, sem matar nenhum. E pede licença antes. A mão fica mais leve.`, `
+    Ele: Dez varas. Os salgueiros estão todos vivos.
+    Anselmo: Deixa eu ver. Esta está boa. Esta também. Nesta aqui você tremeu.
+    Ele: Foi a primeira.
+    Anselmo: A minha primeira foi muito pior.
+    ...
+    Anselmo: Com isto, o seu Horácio não precisa cantar esta semana. Ele vai dizer que ficou ofendido.
+    > Você pede licença para ele também?
+      Anselmo: Toda vez. Ele sempre responde "à vontade", como se eu fosse visita.
+    > Eu pedi licença para o salgueiro.
+      Anselmo: E ele respondeu? Não? Então cortou certo.
+    Anselmo: Agora a sua mão sabe. O resto é repetir.`),
+  ...asked('canteiro', 'dita', `
+    Dita: A Vera disse que planta também serve! Então eu vou plantar.
+    Dita: Se crescer bastante, ninguém mais precisa vender folha. Eu fiz a conta. Só não fiz direito.
+    Ele: E o que falta?
+    Dita: Hortelã. A Vera falou que hortelã não morre nem se a gente quiser. Me traz oito?
+    ? Onde tem?
+      Dita: Na Vila da Chuva, embaixo da goteira. Foi o meu pai que me contou, quando ele contava.
+    ? Você sabe plantar?
+      Dita: Eu sei medir. Ponho um pauzinho do lado e risco todo dia. Quem não cresce vai para o sol.
+    > Vai demorar para crescer.
+      Dita: Tudo bem. Eu tenho nove anos.
+    > Por que oito?
+      Dita: Uma para cada casa, e as outras para o meu pai. Ele não dá semente. Eu já procurei.`, `
+    Ele: Oito pés de hortelã.
+    Dita: Tem de vários tamanhos! Então cada um precisa do seu risco.
+    ...
+    Dita: É assim: quem cresce igual fica junto. Aí nenhum faz sombra no outro.
+    Dita: Os mais lentos eu pus do lado do meu pai. Ele tem paciência.
+    > Quando crescer, eu volto para ver.
+      Dita: Volta mesmo. Quem tem pé sempre diz isso.
+    > Posso plantar assim na minha casa?
+      Dita: Pode! Aí a gente vê quem ganha.
+    Dita: Risca todo dia, está bem? Se você não riscar, eles acham que ninguém está olhando.`),
   // ------------------------------------------------------------------------------------------------------- na cidade: quem ganhava com os potes
   tale('zulmira:jornais', 'zulmira', open('leitura'), `
     Ele: Eu preciso de jornal. Velho ou novo, tanto faz. É para uma menina do Amparo.

@@ -432,8 +432,33 @@ export const PAGES: readonly Page[] = [
     short: (j) => (j.heard.includes('cena:zulmira:jornais') ? 'Leve os jornais para a Dita' : 'Peça jornais para a Zulmira'),
     goal: { learned: 'zulmira:jornais' }, where: (j) => (j.heard.includes('cena:zulmira:jornais') ? 'amparo' : 'cidade'), pay: { coins: 180, sparks: 2200, goods: [['caldo', 3]] },
   },
+  // O que o Amparo ensina a quem colhe. Vêm antes das lascas: ajuda-se primeiro, e acaba-se com a praga depois.
   {
-    id: 'lascas', art: 'farpa', title: 'A mesma batida', by: 'vera', level: 30, after: ['fita', 'leitura'],
+    id: 'balsamo', art: 'salvia', title: 'Ninguém dentro', by: 'vera', level: 15, after: ['fita'],
+    tale: 'A Vera viu a minha seiva de bétula e ficou parada, olhando para o frasco. Dá para fazer bálsamo com planta de verdade. Eles nunca fizeram, porque lá quem ainda anda não fecha a mão, e quem fecha a mão não anda.',
+    close: 'Deu quatro potes, e a Vera deixou o fundo em branco. Ela me ensinou a fazer.',
+    task: 'Traga dez sálvias para a Vera. Dá no Bosque, e se colhe com a foicinha.',
+    short: 'Sálvias para o bálsamo',
+    goal: { bring: 'salvia', n: 10 }, where: 'moinho', pay: { coins: 260, sparks: 2400, goods: [['balsamo', 2]], teaches: ['balsamo'], craft: 60 },
+  },
+  {
+    id: 'licenca', art: 'salgueiro', title: 'Mais raso', by: 'anselmo', level: 15, after: ['balsamo'],
+    tale: 'O Anselmo olhou os meus calos e disse que eu corto fundo demais. Ele tira casca há trinta anos sem matar. Aprendeu com a dona Aurora, quando ela ainda falava.',
+    close: 'Dez varas, e os salgueiros estão todos vivos. Na primeira eu tremi. O Anselmo disse que a primeira dele foi muito pior.',
+    task: 'Traga dez varas de salgueiro para o Anselmo. Dá na Vila da Chuva, e se colhe com o machado.',
+    short: 'Varas de salgueiro',
+    goal: { bring: 'salgueiro', n: 10 }, where: 'vila', pay: { coins: 260, sparks: 2400, craft: 60 },
+  },
+  {
+    id: 'canteiro', art: 'hortela', title: 'O canteiro da Dita', by: 'dita', level: 15, after: ['balsamo'],
+    tale: 'A Dita quer plantar o que a Vera precisa. Pelas contas dela, se crescer bastante, ninguém mais precisa vender folha. Ela só não fez a conta direito.',
+    close: 'Ela pôs os pés mais lentos do lado do pai, porque ele tem paciência. Me ensinou a riscar um pauzinho por dia.',
+    task: 'Traga oito hortelãs da chuva para a Dita. Dá na Vila da Chuva, e se colhe com a foicinha.',
+    short: 'Hortelãs para a Dita',
+    goal: { bring: 'hortela', n: 8 }, where: 'vila', pay: { coins: 180, sparks: 2200, craft: 60 },
+  },
+  {
+    id: 'lascas', art: 'farpa', title: 'A mesma batida', by: 'vera', level: 30, after: ['fita', 'leitura', 'licenca', 'canteiro'],
     tale: 'A doença do Amparo começa com uma farpa de uma árvore só, derrubada há trinta anos. A lanterna dos lenhadores apagou, e o escuro entrou nela pelo corte. A Vera faz o bálsamo e não sabe por que ele funciona. Para descobrir, precisa de madeira viva dessa árvore.',
     close: 'As lascas batem todas juntas, e batem igual à dona Aurora. É uma árvore só, viva, dentro de vinte e seis pessoas. Cada vez que alguém vende um pedaço, ela se remenda, e a madeira cresce mais.',
     task: 'Traga seis lascas vivas para a Vera. Os machadeiros da Derrubada, a oeste do Amparo, são feitos dela.',
@@ -441,7 +466,7 @@ export const PAGES: readonly Page[] = [
     goal: { bring: 'farpa', n: 6 }, where: 'derrubada', pay: { coins: 640, sparks: 3600, goods: [['seiva', 5]] },
   },
   {
-    id: 'toco', art: 'machadada', title: 'A primeira machadada', by: 'anselmo', level: 30, after: ['lascas'],
+    id: 'toco', art: 'machadada', title: 'A primeira machadada', by: 'anselmo', level: 30, after: ['lascas', 'licenca', 'canteiro'],
     tale: 'O Anselmo deu a primeira machadada naquela árvore, há trinta anos, e era ele que cuidava do óleo na noite em que a lanterna apagou. No Amparo é ele que segura a faca. O nome dele não está no caderno, e é por isso que ele ainda anda. O machado continua preso no toco.',
     close: 'O toco parou, e o bálsamo virou água. O Anselmo fechou o caderno. As árvores do Amparo deram flor, e ninguém tirou.',
     task: 'Termine o toco, no meio da Derrubada. Ele não sai do lugar, mas as raízes saem: não fique parado.',
@@ -637,6 +662,8 @@ export function restoreDiary(j: Journey, old: Partial<Diary> | undefined): Diary
   }
   d.done = known(old.done);
   d.open = known(old.open).filter((id) => !d.done.includes(id));
+  // Quem já ia atrás do toco antes de o Amparo ensinar o que sabe passou do ponto: conta como aprendido, sem prêmio.
+  if ([...d.done, ...d.open].includes('toco')) for (const id of ['balsamo', 'licenca', 'canteiro']) if (!d.done.includes(id)) { d.open = d.open.filter((o) => o !== id); d.done.push(id); for (const g of pageOf(id)!.pay.teaches ?? []) teach(j, g); }
   for (const id of d.open) { const n = old.tally?.[id]; if (typeof n === 'number' && Number.isFinite(n) && n > 0) d.tally[id] = Math.min(999, Math.floor(n)); }
   if (typeof old.follow === 'string' && d.open.includes(old.follow)) d.follow = old.follow;
   return d;

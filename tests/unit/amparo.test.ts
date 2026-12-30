@@ -1,9 +1,10 @@
 /** O Amparo: a história anda até o fim sem buraco, e o toco só existe enquanto alguém pede por ele. */
 import { describe, expect, it } from 'vitest';
 import { createBot } from '../../src/game/bot';
-import { felled, meet, pageOf, ready } from '../../src/game/diary';
+import { felled, meet, pageOf, ready, untold } from '../../src/game/diary';
 import { STUMP_CALL } from '../../src/game/foes';
-import { freshJourney, type ItemId, might, type Skill } from '../../src/game/journey';
+import { freshJourney, type ItemId, might, restoreJourney, type Skill } from '../../src/game/journey';
+import { held, stash, unread } from '../../src/game/life';
 import { LAYOUT } from '../../src/game/realms/bosque';
 import { layPlace } from '../../src/game/realms/common';
 import { Fight, FOES, HERO, type Orders } from '../../src/game/rules';
@@ -25,13 +26,21 @@ describe('a história do Amparo', () => {
     expect(until('quim', 'fita:pede')).toBe(true);
     expect(until('ines', 'ines:fita')).toBe(true);
     expect(until('quim', 'fita:recebe')).toBe(true);
-    // Antes de mandar atrás da árvore, a Vera espera a Dita ter o que ler: a cidade já sabe de quem é o pote.
-    expect(until('vera', 'lascas:pede')).toBe(false);
     expect(until('dita', 'leitura:pede')).toBe(true);
     expect(until('zulmira', 'zulmira:jornais')).toBe(true);
     expect(until('dita', 'leitura:recebe')).toBe(true);
+    // Primeiro ele ajuda e aprende; só depois vai atrás da árvore.
+    expect(until('vera', 'balsamo:pede')).toBe(true);
+    stash(j, 'salvia', 10);
+    expect([unread(j.life, 'balsamo'), until('vera', 'balsamo:recebe'), unread(j.life, 'balsamo'), j.pantry.balsamo, held(j, 'salvia')]).toEqual(['a Vera ensina', true, null, 2, 0]);
+    expect(until('vera', 'lascas:pede')).toBe(false);
+    expect(until('anselmo', 'licenca:pede')).toBe(true);
+    stash(j, 'salgueiro', 10);
+    expect(until('anselmo', 'licenca:recebe')).toBe(true);
+    expect(until('dita', 'canteiro:pede')).toBe(true);
+    stash(j, 'hortela', 8);
+    expect(until('dita', 'canteiro:recebe')).toBe(true);
     expect(until('vera', 'lascas:pede')).toBe(true);
-    expect(cue(j, 'anselmo', SCENES)?.id).toBe('anselmo:caderno');
     j.bag.farpa = 6;
     expect(until('vera', 'lascas:recebe')).toBe(true);
     expect(until('anselmo', 'toco:pede')).toBe(true);
@@ -46,10 +55,15 @@ describe('a história do Amparo', () => {
   });
   it('quem já tinha terminado não ouve ninguém vendendo folha: as cenas de antes só valem enquanto o toco vive', () => {
     const j = Object.assign(freshJourney(), { level: 30 }), heard: string[] = [];
-    j.diary.done.push('sino', 'lampioes', 'caldeira', 'fita', 'leitura', 'lascas', 'toco', 'portao');
+    j.diary.done.push('sino', 'lampioes', 'caldeira', 'fita', 'leitura', 'balsamo', 'licenca', 'canteiro', 'lascas', 'toco', 'portao');
     for (const who of ['anselmo', 'vera', 'dita', 'horacio', 'ines'] as const) for (let s = cue(j, who, SCENES); s; s = cue(j, who, SCENES)) { heard.push(s.id); settle(j, s); }
     expect(heard.sort()).toEqual(['dita:flor', 'horacio:danca', 'ines:dedo', 'ines:quim', 'vera:folha']);
     for (const who of ['anselmo', 'vera', 'dita', 'horacio', 'ines'] as const) for (let n = 0; n < 9; n++) for (const { text } of spoken(chatter(j, who, n))) expect(text, who).not.toMatch(/farinha|a vez dele|sobe um dedo/);
+  });
+  it('um save que já ia atrás do toco conta como aprendido, sem prêmio; um que só tinha as lascas ainda aprende', () => {
+    const save = (done: string[], open: string[]) => { const j = freshJourney(); Object.assign(j.diary, { done: ['sino', 'caldeira', 'fita', ...done], open }); return restoreJourney(JSON.stringify(j)); }, late = save(['lascas'], ['toco']), early = save([], ['lascas']);
+    expect([['balsamo', 'licenca', 'canteiro'].every((id) => late.diary.done.includes(id)), late.life.taught, late.coins, late.diary.open]).toEqual([true, ['balsamo'], 0, ['toco']]);
+    expect([early.diary.done.includes('balsamo'), early.life.taught, untold(Object.assign(early, { level: 30 }), 'balsamo')]).toEqual([false, [], true]);
   });
   it('a conta das pessoas e das cartas é a mesma em toda conversa', () => {
     const said = SCENES.filter((s) => s.beats.length && AMPARO_SCENES.includes(s)).flatMap((s) => [...spoken(s.beats)].map((b) => b.text)).join(' ');
