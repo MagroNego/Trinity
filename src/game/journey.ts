@@ -256,7 +256,7 @@ export interface Journey {
   pins: { x: number; z: number }[];
   /** O marco que o mapa aponta. */
   goal: string | null;
-  /** Quanto tempo já se jogou, em segundos, e quando foi guardada pela última vez. */
+  /** Quanto tempo já se jogou, em segundos, e quando foi guardada pela última vez. É dele que sai a hora do mundo (`hours.ts`). */
   time: number;
   when: number;
   /** As páginas abertas e fechadas. As regras estão em `diary.ts`. */
