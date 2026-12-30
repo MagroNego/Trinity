@@ -9,8 +9,10 @@ import { CROWFOLK, CROWFORD_AIR, starCity } from './crowford';
 import { AMPARO_AIR, VALEFOLK, valley } from './amparo';
 import { CIDADE_AIR, CITIZENS, steamCity } from './cidade';
 import { BREJO_AIR, eastside, ESCURO_AIR } from './leste';
+import { lar, LAR_HAVEN, LAR_MARKS } from './lar';
 import { DEED_MARKS, provas } from './provas';
 import { MIRE } from '../../world/leste';
+import { HOME } from '../../world/gather';
 import { DRY, FIELDS, FLOCKS, GRAVES, LEAVINGS, OLD_MILL, PASS, REFUGE, SOUTH, VILLAGE } from '../../world/bosque';
 import type { Model } from '../../models/cast';
 import { LAKE, pass } from './passo';
@@ -46,8 +48,8 @@ export const LAYOUT: Layout = {
   // O primeiro fica na beira do lago; os outros, ao longo das estradas.
   rests: BOSQUE.marks.filter((m) => m.kind === 'pouso').map((m, i) => [...m.at, i ? 0.45 - 0.2 * i : 0.35] as const),
   doors: [['mina', 99, 62.6, 0], ['cisterna', 12, 187.6, 0], ['pomar', -116, 112, 0], ['casa', 112.7, 263.5, 0], ['capela', REFUGE.at[0] - 4.5, REFUGE.at[1] - 6.95, 0.3], ['lua', PASS.stairs[0], PASS.stairs[1] + 0.9, 0, 'lago-gelado']],
-  field: 'templo', fields: [GATEYARD, LAKE], havens: [[REFUGE.at[0], REFUGE.at[1], REFUGE.r + 3], [CITY.at[0], CITY.at[1] + 10, 44], [AMPARO.at[0], AMPARO.at[1], 33], [CROW.at[0], CROW.at[1] + 2, 38]],
-  folk: [...NEIGHBORS, ...CITIZENS, ...VALEFOLK, ...CROWFOLK.map(([id, u, v]) => [id, u, v] as const), ['degelo', ...PASS.thaw], ['seco', ...DRY.at], ['arvore', ...spot('arvore')], ['moinho', 36, 107.6], ...DEED_MARKS, ...GATES.map((g) => [g.id, ...g.at] as const)],
+  field: 'templo', fields: [GATEYARD, LAKE], havens: [[REFUGE.at[0], REFUGE.at[1], REFUGE.r + 3], [CITY.at[0], CITY.at[1] + 10, 44], [AMPARO.at[0], AMPARO.at[1], 33], [CROW.at[0], CROW.at[1] + 2, 38], LAR_HAVEN],
+  folk: [...NEIGHBORS, ...CITIZENS, ...VALEFOLK, ...CROWFOLK.map(([id, u, v]) => [id, u, v] as const), ['degelo', ...PASS.thaw], ['seco', ...DRY.at], ['arvore', ...spot('arvore')], ['moinho', 36, 107.6], ...DEED_MARKS, ...LAR_MARKS, ...GATES.map((g) => [g.id, ...g.at] as const)],
 };
 /** A laje do lago, a partir da queda. */
 const PERCH = [-0.55, 4.35] as const;
@@ -153,7 +155,7 @@ export function bosque(engine: AsciiEngine, model: Model): Realm {
   const square = haven(site, model, (r, seed) => part(disc(r, seed), 'praca-ouro'));
   const city = steamCity(site, model, () => !!realm.place.freed?.('pagina:lampioes'));
   const east = eastside(site, disc);
-  const deeds = provas(site), scene = palco(site);
+  const deeds = provas(site), scene = palco(site), plots = lar(site);
   const vale = valley(site, model, disc, (page) => !!realm.place.freed?.(`pagina:${page}`), () => bosqueLand.quests('toco'));
   const crow = starCity(site, model, (page) => !!realm.place.freed?.(`pagina:${page}`));
   southGate(site, disc);
@@ -201,7 +203,7 @@ export function bosque(engine: AsciiEngine, model: Model): Realm {
       { at: site.at(CITY.at[0] - 25, CITY.at[1] + 26), r: 14, zoom: 88, up: 2.4, lift: 1.2 }, { at: site.at(CITY.at[0] + 25, CITY.at[1] + 26), r: 14, zoom: 88, up: 2.4, lift: 1.2 }, { at: site.at(CITY.at[0], CITY.at[1] + 24), r: 10, zoom: 72, up: 4.6, lift: 2 }, { at: site.at(CITY.at[0], CITY.at[1] + 38), r: 6, zoom: 84, up: 2, lift: 0.8 }, { at: site.at(CITY.at[0] - 16, CITY.at[1] + 48), r: 9, zoom: 92, up: 2.4, lift: 1 },
       { at: site.at(CROW.at[0], CROW.at[1] - 13), r: 6, zoom: 60, up: 7.4, lift: 4.6 }, { at: site.at(CROW.at[0], CROW.at[1]), r: 12, zoom: 68, up: 5, lift: 2 }, { at: site.at(CROW.at[0] - 16, CROW.at[1] - 3), r: 9, zoom: 82, up: 3.6, lift: 1.6 }, { at: site.at(CROW.at[0] + 16, CROW.at[1] - 3), r: 9, zoom: 82, up: 3.6, lift: 1.6 },
       { at: site.at(AMPARO.at[0], AMPARO.at[1] + 1), r: 11, zoom: 92, up: 1.4, lift: 0.6 }, { at: site.at(...LOOKOUT), r: 4.6, zoom: 92, up: 0.8, lift: 0.4 }, { at: site.at(FELLING.stump[0], FELLING.stump[1] + 2), r: 12, zoom: 90, up: 1.4, lift: 0.8 },
-      { at: site.at(20.2, 3), r: 4.6, zoom: 84, up: 3.6, lift: 1.4 }, { at: site.at(mu, mv + 5), r: 6, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(OLD_MILL[0], OLD_MILL[1] + 5.4), r: 5, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(...VILLAGE.at), r: 9, zoom: 100, up: 0.8, lift: 0.2 }, { at: site.at(REFUGE.at[0] + 3, REFUGE.at[1] - 5.4), r: 4.6, zoom: 78, up: 3.4, lift: 1.2 }, { at: site.at(...REFUGE.at), r: 9.4, zoom: 112, up: 0.6, lift: 0.2 }, { at: site.at(...SOUTH.at), r: 7, zoom: 104, up: 0.8, lift: 0.3 }, { at: site.at(PASS.stairs[0], PASS.stairs[1] + 2.4), r: 5, zoom: 84, up: 3, lift: 1.6 }, { at: site.at(...PASS.lake), r: 8, zoom: 98, up: 0.8, lift: 0.2 }, { at: site.at(99, 64), r: 4.2, zoom: 112, up: 1.6, lift: 0.4 }, { at: site.at(-116, 112.6), r: 5, zoom: 88, up: 3.4, lift: 1.2 }, { at: site.at(12, 188.4), r: 4.4, zoom: 112, up: 1.2, lift: 0.3 }, { at: site.at(tu, tv + 0.6), r: 6.4, zoom: 88, up: 2.6, lift: 0.8 }],
+      { at: site.at(20.2, 3), r: 4.6, zoom: 84, up: 3.6, lift: 1.4 }, { at: site.at(mu, mv + 5), r: 6, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(HOME.at[0], HOME.at[1] + 1), r: 10, zoom: 104, up: 1.2, lift: 0.4 }, { at: site.at(OLD_MILL[0], OLD_MILL[1] + 5.4), r: 5, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(...VILLAGE.at), r: 9, zoom: 100, up: 0.8, lift: 0.2 }, { at: site.at(REFUGE.at[0] + 3, REFUGE.at[1] - 5.4), r: 4.6, zoom: 78, up: 3.4, lift: 1.2 }, { at: site.at(...REFUGE.at), r: 9.4, zoom: 112, up: 0.6, lift: 0.2 }, { at: site.at(...SOUTH.at), r: 7, zoom: 104, up: 0.8, lift: 0.3 }, { at: site.at(PASS.stairs[0], PASS.stairs[1] + 2.4), r: 5, zoom: 84, up: 3, lift: 1.6 }, { at: site.at(...PASS.lake), r: 8, zoom: 98, up: 0.8, lift: 0.2 }, { at: site.at(99, 64), r: 4.2, zoom: 112, up: 1.6, lift: 0.4 }, { at: site.at(-116, 112.6), r: 5, zoom: 88, up: 3.4, lift: 1.2 }, { at: site.at(12, 188.4), r: 4.4, zoom: 112, up: 1.2, lift: 0.3 }, { at: site.at(tu, tv + 0.6), r: 6.4, zoom: 88, up: 2.6, lift: 0.8 }],
     lamps: east.lamps,
     update(time, dt, hero) {
       realm.update(time, dt, hero);
@@ -211,6 +213,7 @@ export function bosque(engine: AsciiEngine, model: Model): Realm {
       east.update(time, dt, hero);
       deeds.update(time, dt);
       scene.update(time, dt);
+      plots(time, dt, hero);
       vale(time, dt, hero);
       crow(time, dt, hero);
       for (const f of flocks) if (f.update(time, dt, hero)) heard.push('corvo');

@@ -36,6 +36,7 @@ import { camp, CAMP_MATERIALS, EMBER, HEARTH, KEPT } from '../models/camp';
 import type { Good } from './pantry';
 import { backdrop, gear, GEAR_MATERIALS, type Thing } from '../models/gear';
 import { HARVEST_MATERIALS } from '../models/harvest';
+import { PLOT_MATERIALS } from '../models/plots';
 import { ARTS } from './arts';
 import { MOVES } from './skills';
 import { ASH, STEP } from './ashes';
@@ -1058,7 +1059,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     glide(ascent.a > CLIMB.to - 0.75 ? LEDGE.door : LEDGE.zoom, dt);
   };
   // A vitrine: o item da vez, virado para a câmera, à frente de tudo e com luz própria.
-  for (const [name, def] of Object.entries({ ...GEAR_MATERIALS, ...EASTERN_MATERIALS, ...CRAG_MATERIALS, ...OBSCURE_MATERIALS, ...DEED_MATERIALS, ...AMPARO_MATERIALS, ...HEIR_MATERIALS, ...CROW_MATERIALS, ...CROWFOE_MATERIALS, ...CROW_CLOTHS, ...WILD_MATERIALS, ...HOMUNCULO_MATERIALS, ...HARVEST_MATERIALS })) engine.materials.define(name, def);
+  for (const [name, def] of Object.entries({ ...GEAR_MATERIALS, ...EASTERN_MATERIALS, ...CRAG_MATERIALS, ...OBSCURE_MATERIALS, ...DEED_MATERIALS, ...AMPARO_MATERIALS, ...HEIR_MATERIALS, ...CROW_MATERIALS, ...CROWFOE_MATERIALS, ...CROW_CLOTHS, ...WILD_MATERIALS, ...HOMUNCULO_MATERIALS, ...HARVEST_MATERIALS, ...PLOT_MATERIALS })) engine.materials.define(name, def);
   const gears = new Map<Thing, Object3D>(), vitrine = { item: null as Thing | null, o: null as Object3D | null, x: 0.5, y: 0.4, size: 1, t: 0, night: backdrop(), light: new PointLight('#e8eeff', 16, 9, 1.2) };
   vitrine.light.visible = false;
   vitrine.night.forEach((m, i) => { m.visible = false; engine.add(m, { layer: 'character', material: byName, castShadow: false }); engine.look(m, { vanish: i / 6 }); });

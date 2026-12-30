@@ -2,6 +2,8 @@
  * A maquete do mapa: a mesma descrição de que a terra é feita, em miniatura. O chão tem relevo, água e estradas; a mata é de árvores de brinquedo; e cada
  * lugar é o modelo dele no jogo, encolhido menos do que o chão, para se reconhecer de longe. Nenhum material novo: só os que a terra já usa.
  */
+import { RAW } from '../game/life';
+import { gatherOf } from '../world/gather';
 import { hut, rooted } from './amparo';
 import { boilerHouse, gasLamp, glassMarket, terrace } from './city';
 import { BOILERS, MARKET, TERRACES } from '../world/cidade';
@@ -14,6 +16,7 @@ import { camp } from './camp';
 import { bareTree, brokenBridge, cisternHouse, mineMouth, skyRope, wheat, windmill } from './countryside';
 import { babel } from './haven';
 import { rocks } from './nature';
+import { bed, FRUITS, plot } from './plots';
 import { pillar } from './tower';
 
 /** Um metro da terra, em unidades da maquete. A terra inteira cabe na tela com a mesma escala de letras do jogo. */
@@ -108,7 +111,7 @@ export function diorama(land: Land): Diorama {
   /** Uma árvore aqui taparia uma estrada ou um riacho que passa por trás dela? */
   const hides = (u: number, v: number) => { for (let k = 0; k <= 7; k += 1.75) { const p = land.at(u, v - k); if (land.roads.near(p.x, p.z).edge < 2.2 || land.shore(p.x, p.z) < 1.6) return true; } return false; };
   const trunk = bare(new CylinderGeometry(0.016, 0.024, 0.13, 5)), put = (g: BufferGeometry, x: number, y: number, z: number, sx: number, sy = sx, turn = 0) => g.clone().applyMatrix4(m.compose(new Vector3(x, y, z), q.setFromEuler(new Euler(0, turn, 0)), new Vector3(sx, sy, sx)));
-  const taken = land.marks.map((k) => { const p = land.from(k.x, k.z); return [p.u, p.v, k.kind === 'pouso' ? 6 : k.kind === 'saida' ? 9 : 14] as const; }), PITCH = 5;
+  const taken = land.marks.map((k) => { const p = land.from(k.x, k.z); return [p.u, p.v, k.kind === 'pouso' ? 6 : k.kind === 'saida' || k.kind === 'coleta' ? 9 : 14] as const; }), PITCH = 5;
   for (let v = b.v0 + 3; v < b.v1 - 3; v += PITCH) for (let u = b.u0 + 3; u < b.u1 - 3; u += PITCH) {
     const n = wild(u, v, 1), a = u + PITCH * 0.7 * (wild(u, v, 2) - 0.5), c = v + PITCH * 0.7 * (wild(u, v, 3) - 0.5), p = land.at(a, c), shut = land.shut(p.x, p.z) > 0, white = land.snow(p.x, p.z) > 0, wood = shut ? 1 : land.def.wood(a, c);
     if (inside(a, c) < 1 || wood < 0.24 + 0.2 * n || hides(a, c) || land.rock(a, c).away < 1.5 || block(a, c) > 0.05 || taken.some(([x, y, r]) => Math.hypot(x - a, y - c) < r)) continue;
@@ -185,6 +188,9 @@ export function diorama(land: Land): Diorama {
     },
     // Uma base redonda, como a de uma peça de tabuleiro: quem monta o mapa põe em cima dela o bicho dali.
     ronda(k) { stand(k, 0.2, new Mesh(bare(new CylinderGeometry(PIECE.wide, PIECE.wide + 0.22, PIECE.high, 28)).translate(0, PIECE.high / 2, 0), plain('muro-claro')), new Mesh(bare(new CylinderGeometry(PIECE.wide - 0.3, PIECE.wide - 0.3, 0.06, 28)).translate(0, PIECE.high + 0.02, 0), plain('terra'))); },
+    // O que se colhe ali: três pés diferentes, maiores do que são, para se saber de longe o que há.
+    coleta(k) { const g = gatherOf(k.id); if (!g) return; const all = [...new Set(g.nodes.map((n) => n.grows[0]!))].slice(0, 4); stand(k, 0.24, ...all.map((r, i) => { const { up, left } = plot(r, i); return move(new Group().add(...(FRUITS.has(r) ? [up, left] : [up])), ([-1.5, 1.4, -0.2, 0.3] as const)[i]!, ([-0.4, -0.6, 1.2, -1.9] as const)[i]!, i * 1.7, RAW[r].stuff === 'arvore' ? 1 : 1.7); })); },
+    lar(k) { const h = house({ width: 3.6, length: 3, walls: 2.3, roof: 1.6, skin: 'tabua' }); h.light.removeFromParent(); stand(k, 0.24, move(h.object, 0, -0.6), ...[-2.6, -0.2, 2.2].map((x) => move(bed(), x, 2))); },
     arvore(k) { stand(k, 0.2, bareTree()); },
     seara(k) { stand(k, 0.2, wheat(7, 6)); },
     poste(k) { const l = gasLamp(0, 1); l.light.removeFromParent(); stand(k, 0.42, l.object); },

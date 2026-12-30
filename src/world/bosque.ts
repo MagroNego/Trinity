@@ -4,6 +4,7 @@ import { haze, Land, type LandDef } from './land';
 import { clearOf, DEEDS, sightOf } from './deeds';
 import { cleared, EAST_BLOCKS, EAST_POSTS, EAST_ROUNDS, MIRE, OLD_TOWN, SCRAP, WARM_BROOK, WARM_SHALLOWS } from './leste';
 import { CROW, CROW_BLOCKS, CROW_POSTS, CROW_ROUNDS, crowCleared, crowPaved, FORGES, inCrowford, OLD_DOORS, THIRTEEN } from './crowford';
+import { GATHERS, HOME, kept, SPOT_POSTS } from './gather';
 import { AMPARO, AMPARO_BLOCKS, AMPARO_POSTS, FELLING, FELLING_ROUND, LOOKOUT, STUMP_ROUND, tended, thinned } from './amparo';
 
 /** Onde a cachoeira bate, que é de onde sai o primeiro riacho. */
@@ -150,6 +151,8 @@ export const BOSQUE: LandDef = {
     { material: 'terra', points: [[266.5, 204, 1], [266.5, 197, 0.9], [266.6, 189, 0.9], [269, 180, 1], [254, 169.6, 0.9], [255, 157, 0.9], [262.4, 149, 0.9], [272, 154, 0.8], [269.4, 166, 0.8], [269, 180, 0.9]] },
     { material: 'terra', points: [[211, 158, 0.8], [213, 147, 0.8], [216, 137, 0.9], [224, 126.6, 1.2], [246, 126.4, 1.2], [255, 133, 0.9], [249.6, 146, 0.9], [235, 149, 0.9], [221, 146.6, 0.9], [213, 147, 0.8]] },
     { material: 'terra', points: [[249.6, 146, 0.7], [256, 147, 0.7], [262.4, 149, 0.7]] },
+    // Da trilha até o terreiro da casa dele.
+    { material: 'terra', points: [[45.6, 127.6, 0.55], [46, 130.4, 0.6], [45.6, 133.4, 0.7], [44.9, 135.2, 0.8]] },
     // A trilha que se perde na mata do sul, para quem procura.
     { material: 'terra', points: [[58, 126, 0.6], [40, 128, 0.6], [20, 134, 0.55], [2, 145.6, 0.55]] },
     // Para o Amparo: da estrada do sul, descendo a bacia; do cais, onde chega o barco; e do outro lado, para a Derrubada.
@@ -198,6 +201,8 @@ export const BOSQUE: LandDef = {
     { id: 'toca', kind: 'ronda', name: 'Toca do Urso Branco', at: [-30, 399], clear: 2.4 },
     { id: 'vigilia', kind: 'ronda', name: 'Cemitério da Vigília', at: [-171, 235], clear: 2.4 },
     { id: 'moinho', kind: 'moinho', name: 'Moinho Parado', at: [36, 108], clear: 7.5 },
+    { id: HOME.id, kind: 'lar', name: HOME.name, at: HOME.at, clear: 9 },
+    ...GATHERS.map((g) => ({ id: g.id, kind: 'coleta' as const, name: g.name, at: g.at, clear: 0 })),
     { id: 'mina', kind: 'masmorra', name: 'Mina das Raízes', at: [99, 60], clear: 6 },
     { id: 'moinho-velho', kind: 'moinho', name: 'Moinho Velho', at: [-47, 113.4], clear: 6.5 },
     { id: 'cisterna', kind: 'masmorra', name: 'Cisterna Afogada', at: [12, 186], clear: 6 },
@@ -205,6 +210,7 @@ export const BOSQUE: LandDef = {
     { id: 'pouso-lago', kind: 'pouso', name: 'Fogueira do Lago', at: [18.2, 1.3], clear: 0 },
     { id: 'pouso-ponte', kind: 'pouso', name: 'Fogueira da Ponte', at: [-14.4, 53.6], clear: 2.6 },
     { id: 'pouso-campo', kind: 'pouso', name: 'Fogueira do Trigal', at: [47, 119], clear: 2.6 },
+    { id: 'pouso-casa', kind: 'pouso', name: 'Fogueira de Casa', at: HOME.fire, clear: 0 },
     { id: 'pouso-velho', kind: 'pouso', name: 'Fogueira do Pasto', at: [-36.4, 121.4], clear: 2.6 },
     { id: 'pouso-barranca', kind: 'pouso', name: 'Fogueira do Barranco', at: [58.4, 62], clear: 2.6 },
     { id: 'pouso-mata', kind: 'pouso', name: 'Fogueira da Mata', at: [-100.6, 149], clear: 2.6 },
@@ -250,6 +256,8 @@ export const BOSQUE: LandDef = {
   blocks: [
     // O morro da mina, e a casa e a torre do moinho.
     { at: [99, 54.6], half: [9.5, 4.4] }, { at: [36, 104.8], half: [1.9, 1.7] }, { at: [27.4, 105.6], half: [1.9, 1.8] }, { at: [12, 184.2], half: [2.9, 2.2] }, { at: [OLD_MILL[0], OLD_MILL[1]], half: [1.9, 1.7] },
+    // A casa dele, com o fogão de um lado e a bancada do outro.
+    { at: [HOME.house[0], HOME.house[1] - 1.7], half: [1.9, 1.8] }, { at: [HOME.stove[0], HOME.stove[1] - 0.45], half: [0.75, 0.5] }, { at: [HOME.bench[0], HOME.bench[1] - 0.4], half: [0.95, 0.42] },
     ...HOUSES.map(([u, v, w, l]) => ({ at: [u, v - l / 2] as const, half: [w / 2 + 0.15, l / 2 + 0.1] as const })),
     // O Refúgio: a igreja e as duas casas da beira. A torre é redonda, e está nos obstáculos redondos.
     { at: [REFUGE.at[0] - 5.75, REFUGE.at[1] - 11], half: [2.6, 2.95], turn: 0.3 }, { at: [REFUGE.at[0] - 13.1, REFUGE.at[1] - 6.3], half: [1.9, 1.7], turn: 0.35 }, { at: [REFUGE.at[0] + 14, REFUGE.at[1] - 4.1], half: [1.8, 1.7], turn: -0.4 },
@@ -280,7 +288,7 @@ export const BOSQUE: LandDef = {
   tier: (u, v) => (v > 334 ? { life: 2.5, harm: 1.8, gain: 1.9, nerve: 2.3 } : u < -138 && v > 200 ? { life: 2.7, harm: 1.95, gain: 2.1, nerve: 2.5 } : null),
   // O paredão da cachoeira, em anfiteatro em volta da queda.
   cliffs: [[[-1.6, -400], [-1, -15.6], [1.2, -14.4], [3.6, -13.4], [8.4, -11.4], [11.4, -9.6], [16, -7.4], [17, -6], [23.6, -6], [47.4, 8.6], [48.4, -400]]],
-  posts: [...CITY_POSTS, ...EAST_POSTS, ...AMPARO_POSTS, ...CROW_POSTS, [FELLING.stump[0], FELLING.stump[1], 1.5], [VILLAGE.at[0], VILLAGE.at[1], 1.3], ...[0.6, 1.8, 3, 4.2].map((d) => [FALLEN_LAMP[0] + d, FALLEN_LAMP[1], 0.3] as const), [5.6, -0.9, 0.75], [30.2, 109.4, 0.75], [94.8, 63.4, 0.3], [103.4, 63.2, 0.3], ...HAVEN_POSTS.map(([u, v, r]) => [REFUGE.at[0] + u, REFUGE.at[1] + v, r] as const), ...GRAVES.map(([u, v]) => [u, v, 0.34] as const), ...LEAVINGS.map(([, u, v, , r]) => [u, v, r] as const)],
+  posts: [...CITY_POSTS, ...EAST_POSTS, ...AMPARO_POSTS, ...CROW_POSTS, ...SPOT_POSTS, [HOME.tree[0], HOME.tree[1] - 0.2, 0.36], [FELLING.stump[0], FELLING.stump[1], 1.5], [VILLAGE.at[0], VILLAGE.at[1], 1.3], ...[0.6, 1.8, 3, 4.2].map((d) => [FALLEN_LAMP[0] + d, FALLEN_LAMP[1], 0.3] as const), [5.6, -0.9, 0.75], [30.2, 109.4, 0.75], [94.8, 63.4, 0.3], [103.4, 63.2, 0.3], ...HAVEN_POSTS.map(([u, v, r]) => [REFUGE.at[0] + u, REFUGE.at[1] + v, r] as const), ...GRAVES.map(([u, v]) => [u, v, 0.34] as const), ...LEAVINGS.map(([, u, v, , r]) => [u, v, r] as const)],
   // Os caídos daqui levantam de novo. Aguentam uma rotação inteira e batem menos que os da estrada: é lugar de treinar. Um grupo leve, um de lanças e um com quem não sobe na Preamar e pune a Caça às Bruxas.
   rounds: [{ id: 'clareira', level: [1, 4], every: 12, life: 1.9, harm: 0.6, gain: 0.34, packs: [
     { at: [13.6, 15.6], foes: [['guerreiro', 0, 0], ['guerreiro', -1.5, 0.9], ['guerreiro', 1.5, 0.7], ['guerreiro', 0.2, 1.9], ['guerreiro', -0.6, -1.6], ['guerreiro', 1.9, -1.4]] },
@@ -403,13 +411,13 @@ export const BOSQUE: LandDef = {
     pads: [
       { at: [REFUGE.at[0], REFUGE.at[1]], r: 23, blend: 13, y: 0 }, { at: [VILLAGE.at[0], VILLAGE.at[1] + 2], r: 30, blend: 14, y: 0 }, { at: [CITY.at[0] - 20, CITY.at[1] + 10], r: 34, blend: 12, y: 0 }, { at: [CITY.at[0] + 24, CITY.at[1] + 10], r: 36, blend: 12, y: 0 },
       { at: [CITY.at[0] - 14, CITY.at[1] + 46], r: 16, blend: 10, y: 0 }, { at: [PASS.at[0] - 4, PASS.at[1] + 2], r: 26, blend: 13, y: 0 }, { at: [PASS.stairs[0], PASS.stairs[1]], r: 9, blend: 8, y: 0 }, { at: [SOUTH.at[0], SOUTH.at[1]], r: 13, blend: 10, y: 0 },
-      { at: [TEMPLE.at[0], TEMPLE.at[1]], r: 13, blend: 10, y: 0 }, { at: [FALL[0] - 4, FALL[1] + 14], r: 31, blend: 13, y: 0 }, { at: [30, 113], r: 23, blend: 13, y: 0 }, { at: [99, 58], r: 15, blend: 10, y: 0 }, { at: [12, 185], r: 8, blend: 8, y: 0 },
+      { at: [TEMPLE.at[0], TEMPLE.at[1]], r: 13, blend: 10, y: 0 }, { at: [FALL[0] - 4, FALL[1] + 14], r: 31, blend: 13, y: 0 }, { at: [30, 113], r: 23, blend: 13, y: 0 }, { at: [99, 58], r: 15, blend: 10, y: 0 }, { at: HOME.at, r: 11.5, blend: 9, y: 0 }, { at: [12, 185], r: 8, blend: 8, y: 0 },
       { at: [-116, 110], r: 8, blend: 9, y: 0 }, { at: AMPARO.at, r: AMPARO.r, blend: 15, y: AMPARO.low }, { at: CROW.at, r: 28, blend: 12, y: 0 }, { at: [CROW.at[0] - 32, CROW.at[1] - 4], r: 21, blend: 12, y: 0 }, { at: [CROW.at[0] + 32, CROW.at[1] - 4], r: 21, blend: 12, y: 0 }, { at: [CROW.at[0], CROW.at[1] + 34], r: 7, blend: 12, y: 0 }, { at: [CROW.at[0] - 52, CROW.at[1] + 6.6], r: 6, blend: 12, y: 0 }, { at: THIRTEEN.at, r: 15, blend: 11 }, { at: FORGES.gate, r: 6, blend: 9 }, { at: LOOKOUT, r: 3.4, blend: 8 }, { at: FELLING.stump, r: 11, blend: 10 }, { at: [-171, 234], r: 24, blend: 12 }, { at: [-92, 190], r: 9, blend: 8 }, { at: [OLD_TOWN.at[0], OLD_TOWN.at[1] - 4], r: 25, blend: 13 },
     ],
     // A maior fica no miolo da terra, longe das estradas; as outras são clareiras fundas na mata.
     bowls: [[AMPARO.at[0], AMPARO.at[1], 40, 6.5], [FELLING.at[0], FELLING.at[1], 25, 3.4], [-96, 60, 17, 3.6], [130, 160, 24, 4.4], [150, 288, 18, 3.4], [-60, 372, 20, 4.2]],
   },
-  tame: tended,
+  tame: (u, v) => tended(u, v) || kept(u, v),
   bare: (u, v) => paved(u, v) || crowPaved(u, v) || inCrowford(u, v) || DEEDS.some((d) => Math.hypot(u - d.at[0], v - d.at[1]) < clearOf(d)) || Math.hypot(u - OLD_TOWN.at[0], v - OLD_TOWN.at[1]) < OLD_TOWN.square + 1.4 || (Math.abs(u - OLD_TOWN.at[0]) < 22 && v > 113 && v < 126) || Math.hypot(u - REFUGE.at[0], v - REFUGE.at[1]) < REFUGE.r + 1.6 || (Math.abs(u - PASS.stairs[0]) < 5.4 && v > PASS.stairs[1] - 9 && v < PASS.stairs[1] + 3) || Math.hypot((u - VILLAGE.at[0]) / 1.35, v - VILLAGE.at[1]) < 17 || FIELDS.some(([a, b, w, d]) => Math.abs(u - a) < w / 2 + 0.6 && Math.abs(v - b) < d / 2 + 1.6) || LEAVINGS.some(([, a, b, , r]) => Math.hypot(u - a, v - b) < r + 0.9) || Math.hypot(u - TEMPLE.at[0], v - TEMPLE.at[1]) < TEMPLE.r + 2.2,
 };
 export const bosqueLand = new Land(BOSQUE);

@@ -14,11 +14,11 @@ import { TINY } from '../../models/diorama';
 import { Cells, clamp, GOLD, mix, MOONLIGHT, NIGHT, PALE, rgb } from './cells';
 import { el } from './dom';
 
-const WHAT: Readonly<Record<MarkKind, string>> = { vila: 'vila', torre: 'lojas, igreja e torre', masmorra: 'masmorra', moinho: 'moinho', templo: 'ruína', lago: 'lago', pouso: 'fogueira', ponte: 'ponte', vau: 'vau', arvore: 'segredo', saida: 'escadaria', dom: 'segredo', ronda: 'lugar de caça', seara: 'seara', poste: 'poste perdido', treino: 'treino' };
+const WHAT: Readonly<Record<MarkKind, string>> = { vila: 'vila', torre: 'lojas, igreja e torre', masmorra: 'masmorra', moinho: 'moinho', templo: 'ruína', lago: 'lago', pouso: 'fogueira', ponte: 'ponte', vau: 'vau', arvore: 'segredo', saida: 'escadaria', dom: 'segredo', ronda: 'lugar de caça', seara: 'seara', poste: 'poste perdido', treino: 'treino', coleta: 'lugar de coleta', lar: 'casa e roça' };
 /** Quem diz o nome primeiro quando não cabem todos, e a partir de que aproximação cada tipo o diz. */
-const LOUD: Readonly<Record<MarkKind, number>> = { torre: 0, vila: 0, masmorra: 0, saida: 0, moinho: 0, ronda: 0, arvore: 0, lago: 1.5, templo: 1.5, dom: 1.2, pouso: 1.9, seara: 1.4, poste: 1.4, treino: 1.6, ponte: 9, vau: 9 };
+const LOUD: Readonly<Record<MarkKind, number>> = { torre: 0, vila: 0, masmorra: 0, saida: 0, moinho: 0, ronda: 0, arvore: 0, lago: 1.5, templo: 1.5, dom: 1.2, pouso: 1.9, seara: 1.4, poste: 1.4, treino: 1.6, coleta: 1.3, lar: 0, ponte: 9, vau: 9 };
 /** A altura de cada desenho, em unidades da maquete: o nome fica embaixo dele, e o mouse acha o meio. */
-const TALL: Readonly<Record<MarkKind, number>> = { torre: 1.5, vila: 0.7, masmorra: 0.7, moinho: 1.1, templo: 0.6, lago: 0.9, ronda: 1.1, arvore: 0.9, dom: 0.6, pouso: 0.2, saida: 0.6, seara: 0.3, poste: 0.6, treino: 0.5, ponte: 0.1, vau: 0.1 };
+const TALL: Readonly<Record<MarkKind, number>> = { torre: 1.5, vila: 0.7, masmorra: 0.7, moinho: 1.1, templo: 0.6, lago: 0.9, ronda: 1.1, arvore: 0.9, dom: 0.6, pouso: 0.2, saida: 0.6, seara: 0.3, poste: 0.6, treino: 0.5, coleta: 0.6, lar: 0.9, ponte: 0.1, vau: 0.1 };
 /** Quanto se aproxima no máximo, em vezes o quadro inteiro da terra; e onde, na tela, fica o meio do mapa: a lista mora à esquerda. */
 const NEAREST = 3.4, OPENS = 1.9, MIDDLE = { x: 0.61, y: 0.53, beside: 0.5 } as const;
 const FLAME = rgb('#9cc0ff'), THREAD = rgb('#8a5f1c');
@@ -95,7 +95,7 @@ export class MapView {
   get open(): boolean { return this.root.isConnected; }
   /** Primeiro para onde se pode ir num instante; depois o resto, dos grandes para os pequenos. */
   private get marks(): readonly Mark[] {
-    const all = this.land?.marks.filter((m) => this.host.known(m)) ?? [], order: MarkKind[] = ['pouso', 'torre', 'vila', 'saida', 'masmorra', 'ronda', 'arvore', 'dom', 'moinho', 'templo', 'lago', 'seara', 'poste'], rank = (m: Mark) => (m.kind === 'pouso' && !this.host.lit(m) ? 40 : 0) + (m.kind === 'torre' ? -1 : order.indexOf(m.kind));
+    const all = this.land?.marks.filter((m) => this.host.known(m)) ?? [], order: MarkKind[] = ['pouso', 'torre', 'vila', 'lar', 'saida', 'masmorra', 'ronda', 'coleta', 'arvore', 'dom', 'moinho', 'templo', 'lago', 'seara', 'poste'], rank = (m: Mark) => (m.kind === 'pouso' && !this.host.lit(m) ? 40 : 0) + (m.kind === 'torre' ? -1 : order.indexOf(m.kind));
     return [...all].sort((a, b) => rank(a) - rank(b));
   }
   private get chosen(): Mark | undefined { return this.marks[this.at]; }
