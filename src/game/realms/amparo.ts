@@ -16,7 +16,7 @@ export const VALEFOLK = (Object.entries(AMPARO_FOLK) as [FolkId, readonly [numbe
 export const AMPARO_AIR: Air = {
   sun: { color: '#f4cf92', intensity: 2.9, from: [-4.8, 3.1, 2.2] }, sky: { color: '#8fa39a', ground: '#54543f', intensity: 0.84 }, fill: { color: '#8f9fb0', intensity: 0.36 },
   wet: 0, rain: 0, wind: [0.12, -0.05], fog: { density: 0.085, height: 0.7, patches: 0.9, color: '#8b9076' },
-  grade: { saturation: 0.98, contrast: 1.04, light: [1.01, 1, 0.94], shadow: [0.016, 0.022, 0.03] }, shafts: 0.24, halos: 0.5, lamp: 0.4,
+  grade: { saturation: 0.98, contrast: 1.04, light: [1.01, 1, 0.94], shadow: [0.016, 0.022, 0.03] }, shafts: 0.24, halos: 0.5, lamp: 0.4, open: 1,
 };
 
 /** `done` diz se uma página do diário já fechou; `live`, se o toco está à espera de quem o termine: aí quem aparece ali é o da luta. */

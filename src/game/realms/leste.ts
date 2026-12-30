@@ -17,9 +17,9 @@ import { type Air, dress, FACING, type Site } from './common';
 export const BREJO_AIR: Air = {
   sun: { color: '#ffd9a8', intensity: 3.5, from: [-4.6, 3.2, 3] }, sky: { color: '#93a08c', ground: '#5d5140', intensity: 0.98 }, fill: { color: '#9aa4bc', intensity: 0.46 },
   wet: 0.7, rain: 0, wind: [0.25, -0.1], fog: { density: 0.17, height: 0.8, patches: 0.95, color: '#c6bda2' },
-  grade: { saturation: 1.02, contrast: 1.05, light: [1.03, 1, 0.94], shadow: [0.014, 0.016, 0.026] }, shafts: 0.2, halos: 0.6, lamp: 0.3,
+  grade: { saturation: 1.02, contrast: 1.05, light: [1.03, 1, 0.94], shadow: [0.014, 0.016, 0.026] }, shafts: 0.2, halos: 0.6, lamp: 0.3, open: 1,
 };
-/** O ar de onde os obscuros estão: quase sem sol, sem cor, e com uma neblina preta rente ao chão. O que brilha é só o que está aceso. */
+/** O ar de onde os obscuros estão: quase sem sol, sem cor, e com uma neblina preta rente ao chão. O que brilha é só o que está aceso. Ali é escuro a qualquer hora. */
 export const ESCURO_AIR: Air = {
   sun: { color: '#a3a2c4', intensity: 2.1, from: [-4.6, 5.2, 3] }, sky: { color: '#4d5068', ground: '#2c2430', intensity: 0.86 }, fill: { color: '#6a5878', intensity: 0.42 },
   wet: 0.2, rain: 0, wind: [0.1, -0.05], fog: { density: 0.15, height: 1, patches: 0.95, color: '#1f1a26' },

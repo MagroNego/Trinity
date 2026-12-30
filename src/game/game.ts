@@ -929,11 +929,12 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     if (fight.boss && (painted || queen.guard.id !== fight.boss.guard.id)) crown(fight.boss.guard);
     gate.grow(closing);
     crossing = MathUtils.clamp(crossing + (fight.passage !== 'fechada' || fight.stage === 'travessia' || fight.stage === 'refugio' ? pace : -pace) / 0.8, 0, 1);
-    const { grade } = worlds.now.air;
-    engine.grade.saturation = grade.saturation * (1 - 0.62 * effects.hush);
-    engine.grade.contrast = grade.contrast + 0.12 * effects.hush;
     worlds.now.gate.open(MathUtils.smoothstep(crossing, 0, 1));
     worlds.update(engine.weather.time, pace, fight.hero);
+    // Depois do ar, que também mexe na cor: na ordem contrária ela piscava por um quadro a cada passo de uma divisa.
+    const { grade } = worlds.air;
+    engine.grade.saturation = grade.saturation * (1 - 0.62 * effects.hush);
+    engine.grade.contrast = grade.contrast + 0.12 * effects.hush;
     wade(pace);
     for (const o of stones) {
       // O desenho fica aceso para sempre; a luz em volta, só enquanto ele está por perto.
@@ -1088,13 +1089,13 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
   const game: Game = {
     engine, demo, fight, effects, step, follow, worlds,
     get hood() { return hood?.want ?? false; }, set hood(on) { if (hood) hood.want = on; },
-    get closeness() { return near.want; }, set closeness(v) { if (v === near.want) return; near.want = v; applyGraphics(engine, graphics, worlds.now.air, lens, v); },
+    get closeness() { return near.want; }, set closeness(v) { if (v === near.want) return; near.want = v; applyGraphics(engine, graphics, worlds.air, lens, v); },
     get graphics() { return graphics; },
     get next() { return FLOORS[floorOf(worlds.id)]?.id && floorOf(worlds.id) ? FLOORS[floorOf(worlds.id)]!.id : null; },
     onCross: (to) => game.travel(to),
     onSplash: () => {}, onStep: () => {},
     onArm() { const h = fight.hero; if (ringed()) { effects.burst('cinza-sobe', h.x, 0, h.z, 0, 0.8); effects.flash(BRASA, h.x, 1.2, h.z, 12, 0.4); } else { effects.burst('chegada', h.x, 0.2, h.z); effects.flash(BLUE_MOON, h.x, 1.4, h.z, 9, 0.3); } },
-    setGraphics(g, open = 0) { graphics = g; lens = open; demo.sun.castShadow = g.shadows; applyGraphics(engine, g, worlds.now.air, open, near.want); },
+    setGraphics(g, open = 0) { graphics = g; lens = open; demo.sun.castShadow = g.shadows; applyGraphics(engine, g, worlds.air, open, near.want); },
     ascend(n) {
       const realm = worlds.stairs(n), { camera } = engine;
       fight.travel(realm.place);
@@ -1108,7 +1109,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       camera.yaw = FACING;
       Object.assign(from, { now: LEDGE.zoom, zoomTo: LEDGE.zoom, k: 1 });
       watch(Infinity);
-      realm.update(engine.weather.time, 0, fight.hero);
+      realm.update(engine.weather.time, 0, fight.hero, worlds.hour);
     },
     climb(dt, orders) {
       const h = fight.hero, { camera } = engine, at = ascent.a + FACING, sin = Math.sin(at), cos = Math.cos(at), east = Math.cos(camera.yaw), south = Math.sin(camera.yaw);
@@ -1131,7 +1132,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       gate.grow(0);
       engine.weather.time += 0.001;
       settle();
-      realm.update(engine.weather.time, 0, fight.hero);
+      realm.update(engine.weather.time, 0, fight.hero, worlds.hour);
     },
     travel(id, at = null) {
       demo.ground.y = 0;
@@ -1153,7 +1154,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
       realm.gate.open(0);
       engine.weather.time += 0.001;
       settle();
-      realm.update(engine.weather.time, 0, fight.hero);
+      realm.update(engine.weather.time, 0, fight.hero, worlds.hour);
     },
     get kindled() { return kindled; }, set kindled(f) { kindled = f; },
     pose(region) {
@@ -1308,7 +1309,7 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     resize(w, h) { height = h; engine.resize(w, h); follow(Infinity); },
     retry() {
       // Numa terra aberta ele acorda no último pouso; se caiu numa masmorra, do lado de fora dela.
-      if (fight.revive()) { const realm = worlds.enter(worlds.id); gate.stand(realm.place); closing = 0; gate.grow(0); engine.weather.time += 0.001; settle(); realm.update(engine.weather.time, 0, fight.hero); return; }
+      if (fight.revive()) { const realm = worlds.enter(worlds.id); gate.stand(realm.place); closing = 0; gate.grow(0); engine.weather.time += 0.001; settle(); realm.update(engine.weather.time, 0, fight.hero, worlds.hour); return; }
       fight.retry(); closing = 1; settle();
     },
     skipTo(wave) { fight.skipTo(wave); closing = 1; settle(); },

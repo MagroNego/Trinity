@@ -1,4 +1,4 @@
-/** O Pomar Suspenso: fim de tarde parado acima das nuvens. As folhas aqui sobem. */
+/** O Pomar Suspenso: fim de tarde parado acima das nuvens, a qualquer hora. As folhas aqui sobem. */
 import { CylinderGeometry, Group, type Object3D } from 'three';
 import type { AsciiEngine } from '../../engine';
 import { chestBox } from '../../models/countryside';

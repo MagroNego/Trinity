@@ -9,7 +9,7 @@ Precisa de Node 22 ou mais novo e de um navegador Chromium (Chrome, Chromium, Br
 
 ```sh
 npm ci
-npm run dev          # o jogo; no endereço, `?capitulo=vila` (bosque, passo, lua, refugio, andar1 a andar10) pula o título, e `?onda=9` vai ao chefe
+npm run dev          # o jogo; no endereço, `?capitulo=vila` (bosque, passo, lua, refugio, andar1 a andar10) pula o título, `?onda=9` vai ao chefe, e `&hora=18` começa nessa hora do dia
 npm run example      # exemplo jogável mínimo: WASD ou setas andam, F guarda e pega a tocha, E acende e apaga a lâmina da foice
 npm run demo         # o quintal da engine; WASD ou setas andam, Shift só gira, R volta ao percurso, 1 a 7 ligam os efeitos, 8 mostra a cachoeira inteira
 npm test             # unidade + GPU (sobe um Chromium sem janela)

@@ -1,5 +1,4 @@
 /** Os lugares do jogo, na ordem da história. Cada um é montado na primeira visita, e só o atual fica na cena. */
-import { Color } from 'three';
 import type { Object3D } from 'three';
 import type { AsciiEngine } from '../../engine';
 import type { DemoScene } from '../../demo/scene';
@@ -14,9 +13,11 @@ import { pomarRealm } from './pomar';
 import { ROOM_MATERIALS } from '../../models/rooms';
 import { TOWER_MATERIALS } from '../../models/tower';
 import { MOON, type RoomId, type Spot } from '../place';
+import { NOON } from '../hours';
 import { type FloorId, floorOf, FLOORS } from '../tower';
 import { bosque } from './bosque';
 import { type Air, moonGate, type Realm, REALM_MATERIALS } from './common';
+import { between, lit, toneAt } from './daylight';
 import { escada, type Stairs } from './escada';
 import { masmorra } from './masmorra';
 import { CITY_DEFS } from './cidade';
@@ -82,6 +83,10 @@ export interface Worlds {
   /** A escada por fora da torre, com as cores do andar `n`, para onde ela leva. `id` não muda: ainda não se chegou lá. */
   stairs(n: number): Realm;
   update(time: number, dt: number, hero: Spot & { speed: number }): void;
+  /** Que horas são no mundo, de 0 a 24. Quem acerta é o jogo, pelo tempo da jornada; sem ninguém mexer, é meio-dia. */
+  hour: number;
+  /** O ar que vale agora, com a hora e as divisas. O de `now` é o do lugar, ao meio-dia. */
+  readonly air: Air;
   /** Empresta à cena o ar de outra coisa, como a maquete do mapa; `null` devolve o do lugar. */
   lend(air: Air | null): void;
   /** Quem quiser saber que o ar mudou. */
@@ -112,25 +117,21 @@ export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 
     engine.grade.light.set(...grade.light);
     engine.grade.shadow.set(...grade.shadow);
   };
-  /** O ar no meio do caminho entre dois lugares. */
-  const one = new Color(), two = new Color(), line = (a: number, b: number, k: number) => a + (b - a) * k, tint = (a: string, b: string, k: number) => `#${one.set(a).lerp(two.set(b), k).getHexString()}`;
-  const between = (a: Air, b: Air, k: number): Air => ({
-    sun: { color: tint(a.sun.color, b.sun.color, k), intensity: line(a.sun.intensity, b.sun.intensity, k), from: a.sun.from }, sky: { color: tint(a.sky.color, b.sky.color, k), ground: tint(a.sky.ground, b.sky.ground, k), intensity: line(a.sky.intensity, b.sky.intensity, k) },
-    fill: { color: tint(a.fill.color, b.fill.color, k), intensity: line(a.fill.intensity, b.fill.intensity, k) }, wet: line(a.wet, b.wet, k), rain: line(a.rain, b.rain, k), wind: [line(a.wind[0], b.wind[0], k), line(a.wind[1], b.wind[1], k)],
-    fog: { density: line(a.fog.density, b.fog.density, k), height: line(a.fog.height, b.fog.height, k), patches: line(a.fog.patches, b.fog.patches, k), color: tint(a.fog.color, b.fog.color, k) },
-    grade: { saturation: line(a.grade.saturation, b.grade.saturation, k), contrast: line(a.grade.contrast, b.grade.contrast, k), light: a.grade.light.map((v, i) => line(v, b.grade.light[i]!, k)) as [number, number, number], shadow: a.grade.shadow.map((v, i) => line(v, b.grade.shadow[i]!, k)) as [number, number, number] },
-    shafts: a.shafts, halos: a.halos, lamp: a.lamp,
-  });
-  let far = '', seen: (Air | null)[] = [];
+  let hour = NOON, tone = toneAt(hour), air = now.air, far = '', seen: (Air | null)[] = [];
   /** Cada vizinho muda o ar pelo tanto que está perto, um depois do outro: entre a chuva e a neve, chove e já faz frio. */
   const border = (hero: Spot) => {
     const all = (now.near ?? []).map((n) => { const t = n.near ? n.near(hero) : Math.min(1, Math.max(0, (n.r - Math.hypot(n.at.x - hero.x, n.at.z - hero.z)) / (n.r - (n.core ?? 0)))); return { n, k: n.most * (n.near ? t : t * t * (3 - 2 * t)) }; }).filter((o) => o.k > 0.005);
     // O sol não sai do lugar: só a cor e a força dele mudam. Passo de 1%: menos que isso não se vê, e refaria a conta à toa. Quando o ar de lá muda, é outro objeto.
-    const key = all.map(({ n, k }) => `${n.place}${Math.round(k * 100)}`).join(), airs = all.map(({ n }) => n.air);
+    // Cada lugar anoitece por si, antes de se misturar: onde é sempre noite, continua sendo.
+    const old = tone;
+    tone = toneAt(hour);
+    const key = [tone.key, ...all.map(({ n, k }) => `${n.place}${Math.round(k * 100)}`)].join(), airs = all.map(({ n }) => n.air);
     if (key === far && airs.length === seen.length && airs.every((a, i) => a === seen[i])) return;
     far = key;
     seen = airs;
-    breathe(all.reduce((air, { k }, i) => between(air, airs[i]!, k), now.air));
+    breathe((air = all.reduce((mixed, { k }, i) => between(mixed, lit(airs[i]!, tone), k), lit(now.air, tone))));
+    // A lente e a lanterna só mudam com a hora, e não com a divisa.
+    if (old.key !== tone.key) worlds.onAir(air);
     const best = all.reduce<(typeof all)[number] | null>((a, b) => (!a || b.k >= a.k ? b : a), null);
     worlds.onBorder(best?.n.place ?? null, best?.k ?? 0, best ? best.n.air.rain : 1);
   };
@@ -141,13 +142,15 @@ export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 
     realm.enter?.();
     for (const o of realm.roots) if (hidden.has(o)) { o.visible = hidden.get(o)!; hidden.delete(o); }
     now = realm;
-    breathe(realm.air);
+    tone = toneAt(hour);
+    breathe((air = lit(realm.air, tone)));
     far = '';
-    worlds.onAir(realm.air);
+    worlds.onAir(air);
     return realm;
   };
   const worlds: Worlds = {
-    get now() { return now; }, get id() { return id; },
+    get now() { return now; }, get id() { return id; }, get air() { return air; },
+    get hour() { return hour; }, set hour(h) { hour = h; },
     onAir: () => {},
     enter(wish) {
       const next = isRegion(wish) ? 'bosque' : wish;
@@ -168,9 +171,9 @@ export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 
       stairs.toward(n);
       return show(stairs);
     },
-    lend(air) { breathe(air ?? now.air); far = ''; worlds.onAir(air ?? now.air); },
+    lend(other) { const o = other ?? lit(now.air, tone); breathe(o); far = ''; worlds.onAir(o); },
     onBorder: () => {},
-    update(time, dt, hero) { now.update(time, dt, hero); if (now.near) border(hero); },
+    update(time, dt, hero) { now.update(time, dt, hero, hour); if (now.near) border(hero); },
   };
   return worlds;
 }
