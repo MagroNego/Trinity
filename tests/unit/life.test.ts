@@ -50,10 +50,10 @@ describe('colher', () => {
     j.life.tools.foicinha = 1;
     expect(workTime(rich.life, 'salvia')).toBeLessThan(workTime(j.life, 'salvia'));
     const mean = (who: typeof j) => { let i = 0, n = 0; const dice = () => ((i++ * 0.6180339887) % 1); for (let k = 0; k < 400; k++) { who.time += 100; n += gather(who, bush, dice)!.n; } return n / 400; };
-    expect(mean(j)).toBeCloseTo(1.5, 1);
-    expect(mean(rich)).toBeCloseTo(1.9, 1);
+    expect(mean(j)).toBe(1);
+    expect(mean(rich)).toBeCloseTo(1.3, 1);
     rich.life.learned.mao = 3;
-    expect(mean(rich)).toBeGreaterThan(2.3);
+    expect(mean(rich)).toBeCloseTo(1.66, 1);
     rich.life.learned.jeito = 3;
     expect(workTime(rich.life, 'quartzo')).toBeCloseTo(WORK.beats.minerio * WORK.beat * 0.64);
   });
@@ -210,7 +210,7 @@ describe('guardar', () => {
   it('volta tudo o que ele tinha', () => {
     const j = able();
     Object.assign(j, { time: 5000 });
-    Object.assign(j.life, { xp: xpTo(8), home: true });
+    Object.assign(j.life, { xp: xpTo(8) });
     graft(j.life, 'mao', 1);
     plant(j, 2, 'camomila');
     gather(j, bush, never);

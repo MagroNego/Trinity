@@ -210,7 +210,7 @@ export const BOSQUE: LandDef = {
     { id: 'pouso-lago', kind: 'pouso', name: 'Fogueira do Lago', at: [18.2, 1.3], clear: 0 },
     { id: 'pouso-ponte', kind: 'pouso', name: 'Fogueira da Ponte', at: [-14.4, 53.6], clear: 2.6 },
     { id: 'pouso-campo', kind: 'pouso', name: 'Fogueira do Trigal', at: [47, 119], clear: 2.6 },
-    { id: 'pouso-casa', kind: 'pouso', name: 'Fogueira de Casa', at: HOME.fire, clear: 0 },
+    { id: HOME.hearth, kind: 'pouso', name: 'Fogueira de Casa', at: HOME.fire, clear: 0 },
     { id: 'pouso-velho', kind: 'pouso', name: 'Fogueira do Pasto', at: [-36.4, 121.4], clear: 2.6 },
     { id: 'pouso-barranca', kind: 'pouso', name: 'Fogueira do Barranco', at: [58.4, 62], clear: 2.6 },
     { id: 'pouso-mata', kind: 'pouso', name: 'Fogueira da Mata', at: [-100.6, 149], clear: 2.6 },

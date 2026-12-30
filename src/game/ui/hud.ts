@@ -1,4 +1,5 @@
 /** Painel da luta: vida, lua, poderes com a recarga, sequência de golpes, o chefe, o que ele acabou de juntar e o recado da hora. */
+import { CHARMS } from '../charms';
 import { duelOf } from '../duelists';
 import { COMBO, type Drill } from '../drill';
 import type { Lessons } from '../lessons';
@@ -92,7 +93,7 @@ export class Hud {
   private readonly test = el('div', 'prova solta');
   private readonly combo_ = el('div', 'treino solta');
   /** O que dá para fazer com uma prova da terra: nada, se já foi feita ou está correndo; nulo, se isto não é uma. */
-  trial: (id: string) => string | null = () => null;
+  trial: (id: string) => string | { readonly note: string } | null = () => null;
   /** Em cima de quem tem alguma coisa para ele: a campanha, um pedido, ou a espera do que ele foi buscar. */
   private readonly badges = el('div', 'emblemas');
   private readonly emblems = new Emblems();
@@ -225,9 +226,10 @@ export class Hud {
       else if (e.type === 'coleta') {
         // Junta os iguais: três retalhos são uma linha só.
         const sum = new Map<Loot, number>();
+        for (const d of e.drops) if (d.charm) this.found(`<b class="usa">${CHARMS[d.charm].name}</b>`);
         for (const d of e.drops) if (d.loot) sum.set(d.loot, (sum.get(d.loot) ?? 0) + d.count);
         for (const [loot, n] of sum) this.found(n > 1 ? `${n} ${LOOT[loot].many}` : LOOT[loot].name);
-        this.found(`<i>+${e.drops.reduce((n, d) => n + d.coins, 0)} moedas   +${e.drops.reduce((n, d) => n + d.sparks, 0)} centelhas</i>`);
+        if (e.drops.some((d) => d.coins || d.sparks)) this.found(`<i>+${e.drops.reduce((n, d) => n + d.coins, 0)} moedas   +${e.drops.reduce((n, d) => n + d.sparks, 0)} centelhas</i>`);
       }
     }
   }
@@ -263,7 +265,8 @@ export class Hud {
   }
 
   /** Um despojo novo: uma linha embaixo da bolsa, que some sozinha. */
-  private found(text: string): void { const e = el('div', '', text); this.finds.append(e); while (this.finds.children.length > 4) this.finds.firstChild!.remove(); setTimeout(() => e.remove(), FOUND * 1000); }
+  /** Uma linha na coluna do que ele acabou de ganhar. */
+  found(text: string): void { const e = el('div', '', text); this.finds.append(e); while (this.finds.children.length > 4) this.finds.firstChild!.remove(); setTimeout(() => e.remove(), FOUND * 1000); }
 
   update(fight: Fight, dt: number, stats: string, { coins, sparks, pantry, quick, taken }: Pick<Journey, 'coins' | 'sparks' | 'pantry' | 'quick' | 'taken'>): void {
     const { sum } = this;
@@ -479,10 +482,10 @@ export class Hud {
     if (f.near === 'arca' || f.near?.startsWith('bau')) return this.emptied(chestAt(f.near, f.place.id)) ? 'a arca está vazia' : `${key('falar')} abrir a arca`;
     if (f.near?.startsWith('comporta')) return `${key('falar')} girar a comporta`;
     const trial = f.near ? this.trial(f.near) : null;
-    if (trial !== null) return trial && `${key('falar')} ${trial}`;
+    if (trial !== null) return typeof trial === 'string' ? trial && `${key('falar')} ${trial}` : trial.note;
     if (f.near && TOUCH[f.near]) return f.hero.act?.kind === 'coleta' || (f.near === 'arvore' && f.place.freed?.()) || (f.near === 'seco' && f.place.freed?.('chuva')) || (f.near === 'degelo' && f.place.freed?.('neve')) ? '' : `${key('falar')} ${TOUCH[f.near]}`;
     if (f.seat && !(f.stage === 'refugio' && f.near)) return `${key('falar')} sentar e descansar`;
-    if (f.stage === 'refugio') { const p = f.near ? FOLK[f.near as NeighborId] : null; return p ? `<span class="gotica quem">${p.name}</span>\n${key('falar')} conversar${this.news(f.near as NeighborId) ? '<span class="novo">*</span>' : ''}` : f.since > 3 && f.since < 11 && f.place.havens ? 'chegue perto de alguém para falar' : ''; }
+    if (f.stage === 'refugio') { const p = f.near ? FOLK[f.near as NeighborId] : null; return p ? `<span class="gotica quem">${p.name}</span>\n${key('falar')} conversar${this.news(f.near as NeighborId) ? '<span class="novo">*</span>' : ''}` : f.since > 3 && f.since < 11 && f.place.havens && f.place.folk?.some((p) => p.id in FOLK && Math.hypot(p.x - f.hero.x, p.z - f.hero.z) < 50) ? 'chegue perto de alguém para falar' : ''; }
     // O que fica para trás ao passar se perde: vale avisar.
     if (((f.stage === 'passagem' && !f.place.land) || f.stage === 'vencido') && f.drops.length && f.since > 1.5) return `ainda há espólios no chão\n${key('coletar')} colher com a lanterna`;
     return '';

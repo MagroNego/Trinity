@@ -47,7 +47,7 @@ export const SPOT_POSTS: readonly (readonly [u: number, v: number, r: number])[]
 
 /** A casa: a fachada, o fogão, a bancada, a árvore de maestria, a fogueira e os doze canteiros. Os seis primeiros vêm com ela. */
 export const HOME = {
-  id: 'lar', name: 'Sua casa', at: [40.6, 135] as Uv, r: 9.6, haven: 10.4,
+  id: 'lar', /** A fogueira que o traz de volta. */ hearth: 'pouso-casa', name: 'Sua casa', at: [40.6, 135] as Uv, r: 9.6, haven: 12,
   house: [40, 133.2] as Uv, stove: [43.9, 132.8] as Uv, bench: [36.2, 133] as Uv, tree: [48, 134.4] as Uv, fire: [43.6, 137] as Uv,
   beds: [[37.6, 136.4], [35.2, 136.4], [32.8, 136.4], [37.6, 138.9], [35.2, 138.9], [32.8, 138.9], [30.4, 136.4], [30.4, 138.9], [47.4, 137], [49.8, 137], [47.4, 139.2], [49.8, 139.2]] as readonly Uv[],
 } as const;

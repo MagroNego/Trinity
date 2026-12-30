@@ -23,9 +23,11 @@ import { type Craft, craftOf, crafts, isAsh, spare, type Skill, assign, BODY, ty
 import { Icons } from './icons';
 import { PANTRY } from '../pantry';
 import { Altar } from './altar';
-import { type Art, bagRows, cardOf, churchRows, coins, type Desk, FIGURES, type Row, sellRows, shopRows, sparks, sums, towerRows, type Zone, askedRows, diaryRows } from './trade';
+import { benchRows, kitchenRows, plantRows, sproutRows, type Tale, trade as craftLine, type Works } from './craft';
+import { BRANCHES, type Branch, sprouts, type Talent, TALENTS } from '../life';
+import { type Art, bagRows, cardOf, churchRows, coins, FIGURES, type Row, sellRows, shopRows, sparks, sums, towerRows, type Zone, askedRows, diaryRows } from './trade';
 
-export type ScreenName = 'titulo' | 'novo' | 'carregar' | 'opcoes' | 'controles' | 'pausa' | 'combos' | 'derrota' | 'loja' | 'vender' | 'equipamento' | 'lanterna' | 'igreja' | 'torre' | 'diario' | 'skills';
+export type ScreenName = 'titulo' | 'novo' | 'carregar' | 'opcoes' | 'controles' | 'pausa' | 'combos' | 'derrota' | 'loja' | 'vender' | 'equipamento' | 'lanterna' | 'igreja' | 'torre' | 'diario' | 'skills' | 'cozinha' | 'bancada' | 'maestria' | 'plantio';
 /** O que o menu pede ao jogo. */
 export interface MenuHost {
   /** Troca a arma da mão. Falso se agora não dá. */
@@ -46,7 +48,7 @@ export interface MenuHost {
   /** Mostra um item grande, girando, no meio de `x`, `y`, de 0 a 1 na tela; `null` o guarda. */
   show(item: Art | null, x: number, y: number): void;
   /** Um som da interface. */
-  sound(name: 'passaItem' | 'confirma' | 'volta1' | 'nega' | 'compra' | 'nivel'): void;
+  sound(name: 'passaItem' | 'confirma' | 'volta1' | 'nega' | 'compra' | 'nivel' | 'quebra'): void;
   /** Qual tela está aberta. Serve para enquadrar o que aparece atrás. */
   look(screen: ScreenName): void;
   /** Está num lugar de descanso: não há luta para refazer. */
@@ -74,11 +76,13 @@ const LIST_X = [0, 2.6, 0.9, 3.4, 1.6, 0.4];
 /** Distância entre as linhas de uma lista de `n`, em `rem`. */
 const pitch = (n: number) => (n > 5 ? 4.9 : 5.7), HUNG_PITCH = 4.1;
 /** Telas em tabela; as da praça mostram também a bolsa e as contas do herói. */
-const TRADE: ReadonlySet<ScreenName> = new Set(['loja', 'vender', 'equipamento', 'igreja', 'torre', 'skills'] as const), TABLES: ReadonlySet<ScreenName> = new Set(['novo', 'carregar', 'opcoes', 'controles', 'combos', 'lanterna', 'diario', ...TRADE] as const);
+const TRADE: ReadonlySet<ScreenName> = new Set(['loja', 'vender', 'equipamento', 'igreja', 'torre', 'skills', 'cozinha', 'bancada', 'maestria', 'plantio'] as const), TABLES: ReadonlySet<ScreenName> = new Set(['novo', 'carregar', 'opcoes', 'controles', 'combos', 'lanterna', 'diario', ...TRADE] as const);
 /** As que têm vitrine: o item da vez aparece grande entre a lista e quem está à direita. Onde fica o meio dele, em `rem`. */
-const SHOWN: ReadonlySet<ScreenName> = new Set(['equipamento', 'loja'] as const), CASE = { x: 61, y: 22.4 } as const, BAG_CASE = { x: 65.4, y: 19.6 } as const;
+const SHOWN: ReadonlySet<ScreenName> = new Set(['equipamento', 'loja', 'cozinha', 'bancada', 'plantio'] as const), CASE = { x: 61, y: 22.4 } as const, BAG_CASE = { x: 65.4, y: 19.6 } as const;
 /** As que se abrem por cima do jogo parado, e fecham de volta para ele. */
-const OVER: ReadonlySet<ScreenName> = new Set(['pausa', 'equipamento', 'lanterna', 'diario', 'loja', 'igreja', 'torre', 'skills'] as const);
+const OVER: ReadonlySet<ScreenName> = new Set(['pausa', 'equipamento', 'lanterna', 'diario', 'loja', 'igreja', 'torre', 'skills', 'cozinha', 'bancada', 'maestria', 'plantio'] as const);
+/** As telas do terreiro de casa: embaixo do título fica o que acabou de acontecer, e no pé, o ofício. */
+const CRAFT: ReadonlySet<ScreenName> = new Set(['cozinha', 'bancada', 'maestria', 'plantio'] as const);
 const BODIES: readonly (readonly [Build, string])[] = [['nobre', 'casaco bordado'], ['esbelto', 'capa'], ['atual', 'encorpado']];
 const QUALITIES: readonly Quality[] = ['fraco', 'leve', 'equilibrado', 'cinema', 'fluido'];
 /** Como cada uma se chama na tela. */
@@ -158,7 +162,11 @@ const DISC = { lista: [-2, 64], tabela: [-4, 80] } as const;
 /** A bolsa: o lado de um espaço, em `rem`; onde fica o meio do herói; e em que coluna e altura fica cada lugar do corpo dele, na ordem de `BODY`. */
 export const BAG = { side: 3.42, hero: 96.6 } as const;
 const PINNED: readonly (readonly [right: boolean, y: number, name: string])[] = [[true, 12, 'Pescoço'], [true, 21.4, 'Peito'], [true, 44, 'Anel da lanterna'], [false, 30, 'Anel da foice'], [false, 16, 'Lâmina'], [false, 44, 'Cabo']];
-const ZONES: Readonly<Record<Exclude<Zone, 'corpo'>, string>> = { despensa: 'Poções e comidas', guardado: 'Guardado', despojo: 'Despojos' };
+const ZONES: Readonly<Record<Exclude<Zone, 'corpo'>, string>> = { despensa: 'Poções e comidas', guardado: 'Guardado', despojo: 'Despojos', ferramenta: 'Ferramentas', coleta: 'O que se colhe', amuleto: 'Cada um e os três níveis dele: I, II e III' };
+/** As abas da bolsa, e o que há em cada uma. O corpo dele fica à vista em todas. */
+const TABS: readonly (readonly [name: string, zones: readonly Exclude<Zone, 'corpo'>[]])[] = [['Bolsa', ['despensa', 'guardado', 'despojo']], ['Ferramentas e coleta', ['ferramenta', 'coleta']], ['Amuletos', ['amuleto']]];
+/** Onde fica cada galho da árvore de maestria, em `rem`, da esquerda para a direita; e a que altura fica cada botão, do pé para a ponta. */
+const LIMBS: Readonly<Record<Branch, readonly [x: number, lean: number]>> = { coleta: [2, -1.4], terra: [16.4, -0.5], cozinha: [30.8, 0.5], bancada: [45.2, 1.4] }, RUNGS = [23.6, 12.4, 1.2] as const, TRUNK = [29.4, 34.2] as const;
 
 export class Menu {
   private readonly stack: ScreenName[] = [];
@@ -194,7 +202,7 @@ export class Menu {
   }
   /** Uma tecla antes de virar passo: na igreja, Q apaga uma vela e E acende; na bolsa, Q e E passam de uma parte à outra, e as teclas rápidas ficam com a poção escolhida, ou a soltam. */
   raw(code: string): boolean {
-    if (this.now === 'igreja' && (code === 'KeyQ' || code === 'KeyE')) { this.rows[this.at]?.turn?.(code === 'KeyE' ? 1 : -1); return true; }
+    if ((this.now === 'igreja' || this.now === 'maestria') && (code === 'KeyQ' || code === 'KeyE')) { this.rows[this.at]?.turn?.(code === 'KeyE' ? 1 : -1); return true; }
     if (this.now !== 'equipamento') return false;
     if (code === 'KeyQ' || code === 'KeyE') { this.leap(code === 'KeyE' ? 1 : -1); return true; }
     const { keys } = this.settings;
@@ -202,7 +210,7 @@ export class Menu {
   }
   /** No controle, os botões de cima passam de parte, e X e Y são as duas teclas. */
   button(i: number): boolean {
-    if (this.now === 'igreja' && (i === 4 || i === 5)) { this.rows[this.at]?.turn?.(i === 5 ? 1 : -1); return true; }
+    if ((this.now === 'igreja' || this.now === 'maestria') && (i === 4 || i === 5)) { this.rows[this.at]?.turn?.(i === 5 ? 1 : -1); return true; }
     if (this.now !== 'equipamento') return false;
     if (i === 4 || i === 5) { this.leap(i === 5 ? 1 : -1); return true; }
     return i === 2 ? this.assign(0) : i === 3 ? this.assign(1) : false;
@@ -238,6 +246,7 @@ export class Menu {
     if (!name || !this.screen) return;
     const node = this.nodes[this.at];
     if (name === 'igreja' || name === 'skills') { const { journey: j } = this.host; this.altar.paint(skin, { share: j.level < TOP_LEVEL ? Math.min(1, j.sparks / toNext(j.level)) : 1, free: spare(j), list: crafts(j), level: (s) => craftOf(j, s), chosen: this.rows[this.at]?.power ?? null }, now); }
+    if (name === 'maestria') { this.paintTree(skin, t, time); return; }
     if (name === 'diario') { const { flip, way } = this.open2, k = Math.min(1, (now - flip) / 420); notebook(fine, skin.width / 2, u, Math.min(1, t / 0.22), k < 1 ? (way > 0 ? k : 1 - k) : -1); return; }
     if (table) {
       if (name === 'equipamento') {
@@ -271,6 +280,18 @@ export class Menu {
     for (let i = 1; i < nodes.length; i++) thread(fine, nodes[i - 1]!, nodes[i]!, mix(NIGHT, look.accent, 0.75), t * 5 - i * 0.7);
     for (let i = 0; i < n; i++) if (t > 0.12 + i * 0.09) star(fine, ...at(i), i === this.at ? 1.15 : 0.5, look.accent, time);
     if (node) { const b = skin.box(node.querySelector('b')!); blade(fine, b.x - 0.6 * u, b.y + b.height + 0.25 * u, b.width + 7 * u, 1.05 * u, (s - 0.03) / 0.15, PALE, look.accent, time); }
+  }
+  /** A árvore de maestria, em estrelas: o pé, os quatro galhos, e um botão por coisa que se aprende. Aberto, o galho até ele acende. */
+  private paintTree(skin: Skin, t: number, time: number): void {
+    const { fine, look } = skin, mid = (e: Element) => { const b = skin.box(e); return [b.x + b.width / 2, b.y + b.height / 2] as const; }, foot = mid(this.screen!.querySelector('.tronco')!), { learned } = this.host.journey.life;
+    const at = new Map(this.nodes.map((n, i) => [(this.rows[i] as Row & { talent: Talent }).talent, mid(n.querySelector('.flor')!)] as const));
+    let i = 0;
+    for (const [id, spot] of at) {
+      const { after } = TALENTS[id], n = learned[id], from = after ? at.get(after)! : foot, here = (this.rows[this.at] as Row & { talent?: Talent }).talent === id;
+      thread(fine, from, spot, mix(NIGHT, n ? PALE : look.accent, n ? 0.85 : 0.3), t * 4 - i * 0.12);
+      star(fine, ...spot, here ? 1.5 : n ? 0.8 + 0.22 * n : 0.45, n ? PALE : look.accent, time + i++);
+    }
+    star(fine, ...foot, 1.3, look.accent, time);
   }
   /** Por trás da pausa: a noite fecha a cena e deixa uma clareira em volta do herói. Nas telas de dentro, ela aperta. */
   /** Numa conversa só o lado da lista escurece: quem fala com ele continua na luz da praça. */
@@ -311,7 +332,7 @@ export class Menu {
 
   // -------------------------------------------------------------------------------------------------------- as linhas
   private list(name: ScreenName): Row[] {
-    const { host, settings } = this, desk: Desk = { journey: host.journey, done: (quiet) => { if (quiet) host.sound('passaItem'); else { host.changed(); this.mark('feito'); } this.refresh(); }, deny: () => this.mark('nega') }, haven = (about: string): Row => ({ name: 'Refúgio', about, go: () => host.start('refugio') }), options: Row[] = [{ name: 'Opções', about: 'imagem, efeitos e tamanho das letras', go: () => this.push('opcoes') }, { name: 'Controles', about: 'teclado, mouse e controle', go: () => this.push('controles') }];
+    const { host, settings } = this, desk: Works = { told: (tale, again) => { this.tale = tale; host.sound(tale.how === 'mau' ? 'quebra' : 'nivel'); if (again) { const at = this.at; this.draw(); this.select(Math.min(at, this.rows.length - 1)); } else this.refresh(); }, sure: (key) => { if (this.doubt === key) { this.doubt = ''; return true; } this.doubt = key; this.mark('nega'); this.refresh(); return false; }, asked: (key) => this.doubt === key, journey: host.journey, done: (quiet) => { if (quiet) host.sound('passaItem'); else { host.changed(); this.mark('feito'); } this.refresh(); }, deny: () => this.mark('nega') }, haven = (about: string): Row => ({ name: 'Refúgio', about, go: () => host.start('refugio') }), options: Row[] = [{ name: 'Opções', about: 'imagem, efeitos e tamanho das letras', go: () => this.push('opcoes') }, { name: 'Controles', about: 'teclado, mouse e controle', go: () => this.push('controles') }];
     const asked = name === 'loja' || name === 'igreja' || name === 'torre' ? askedRows(desk, this.who, () => { this.host.sound('nivel'); const q = this.screen?.querySelector('.onde q'); if (q) q.textContent = 'Era isso mesmo.'; }) : [];
     switch (name) {
       case 'titulo': return [
@@ -339,6 +360,10 @@ export class Menu {
       case 'skills': return churchRows(desk, { key: (k) => this.keyOf(k), more: () => this.push('combos') }, () => this.rearm());
       case 'torre': return [...asked, ...towerRows(desk, (n) => host.start(FLOORS[n - 1]?.id ?? 'farol'))];
       case 'diario': return diaryRows(desk);
+      case 'cozinha': return kitchenRows(desk);
+      case 'bancada': return benchRows(desk);
+      case 'maestria': return sproutRows(desk);
+      case 'plantio': return plantRows(desk, this.plot, () => host.resume());
       case 'opcoes': return this.options();
       case 'controles': return [
         ...ACTIONS.flatMap(([a, label, pad]): Row[] => [...(a === 'ataque' ? [{ name: 'Mirar', about: 'Golpes e skills vão para onde o cursor aponta. Quem ataca pelo teclado mira para onde anda.\nNo controle: Alavanca direita.', value: () => '<span class="tecla">Mouse</span>' }] : []), ({ name: label, about: `${ABOUT[a] ?? ''}${ABOUT[a] ? '\n' : ''}No controle: ${pad}${pad.endsWith('.') ? '' : '.'}`, value: () => settings.keys[a].map((k) => `<span class="tecla">${keyName(k)}</span>`).join(''), go: () => { void this.listen(a); } })]),
@@ -346,6 +371,10 @@ export class Menu {
     }
   }
 
+  /** O canteiro em que ele está mexendo; o que acabou de acontecer no trabalho; e o que ele já pediu uma vez e não tem volta. */
+  plot = 0;
+  private tale: Tale | null = null;
+  private doubt = '';
   /** O que a lanterna faz sozinha. O risco anda na chama enquanto se ajusta. */
   private lantern(): Row[] {
     const { settings, host } = this, { lantern } = settings, done = () => { save(settings); this.refresh(); }, flip = () => { lantern.on = !lantern.on; done(); };
@@ -410,25 +439,29 @@ export class Menu {
 
   // -------------------------------------------------------------------------------------------------------- o desenho
   private tips(): string {
-    const key = (k: string, what: string) => `<kbd>${k}</kbd>${what}`, ok1 = this.now === 'diario' ? 'marca no mapa' : 'confirma', turns = this.now === 'opcoes' || this.now === 'lanterna' || (this.now === 'loja' && !!FOLK[this.who].pantry), reads = this.now === 'combos', ok = this.pad ? 'A' : 'Enter', no = this.pad ? 'B' : 'Esc';
+    const key = (k: string, what: string) => `<kbd>${k}</kbd>${what}`, ok1 = this.now === 'diario' ? 'marca no mapa' : 'confirma', turns = this.now === 'opcoes' || this.now === 'lanterna' || (this.now === 'loja' && !!FOLK[this.who].pantry) || this.now === 'cozinha' || this.now === 'plantio', reads = this.now === 'combos', ok = this.pad ? 'A' : 'Enter', no = this.pad ? 'B' : 'Esc';
     if (this.now === 'igreja') return [key('↑ ↓ ← →', 'escolhe'), key(ok, 'acende'), key(this.pad ? 'LB' : 'Q', 'apaga e devolve a vela'), `<button class="volta">${key(no, 'volta')}</button>`].join('     ');
+    if (this.now === 'maestria') return [key('↑ ↓ ← →', 'escolhe'), key(ok, 'abre um botão'), key(this.pad ? 'LB' : 'Q', 'fecha e devolve o broto'), `<button class="volta">${key(no, 'volta')}</button>`].join('     ');
     if (this.now === 'skills') return [key('↑ ↓ ← →', 'escolhe'), `<button class="volta">${key(no, 'volta')}</button>`].join('     ');
     if (this.now === 'equipamento') return [key('↑ ↓ ← →', 'escolhe'), key(this.pad ? 'LB</kbd> <kbd>RB' : 'Q</kbd> <kbd>E', 'troca de parte'), `<button class="volta">${key(no, 'volta')}</button>`].join('     ');
     return [key('↑ ↓', 'escolhe'), ...(this.now === 'diario' ? [key('← →', 'vira a folha')] : []), ...(turns ? [key('← →', 'ajusta')] : reads ? [] : [key(ok, this.now === 'controles' ? 'troca a tecla' : ok1)]), ...(this.stack.length > 1 || this.hung ? [`<button class="volta">${key(no, 'volta')}</button>`] : [])].join('     ');
   }
 
   private draw(): void {
+    const same = this.screen?.classList.contains(this.now!);
     this.leaveScreen();
+    this.doubt = '';
+    if (!same) this.tale = null;
     const name = this.now!, s = el('div', `tela ${name}`);
     this.rows = this.list(name);
     this.at = Math.min(this.remembered.get(name) ?? (name === 'torre' ? (this.fresh ? 0 : this.rows.length - this.host.journey.floor) : 0), this.rows.length - 1);
     this.screen = s;
     this.born = performance.now();
-    const head = { novo: 'Novo jogo', carregar: 'Carregar', opcoes: 'Opções', controles: 'Controles', combos: 'Golpes', pausa: 'Pausa', vender: 'Vender', equipamento: 'Bolsa', lanterna: 'Lanterna', loja: FOLK[this.who].name, igreja: FOLK.celeste.name, skills: 'Skills', torre: 'Torre de Babel' }[name as string];
+    const head = { novo: 'Novo jogo', carregar: 'Carregar', opcoes: 'Opções', controles: 'Controles', combos: 'Golpes', pausa: 'Pausa', vender: 'Vender', equipamento: 'Bolsa', lanterna: 'Lanterna', loja: FOLK[this.who].name, igreja: FOLK.celeste.name, skills: 'Skills', cozinha: 'Fogão', bancada: 'Bancada', maestria: 'Árvore de maestria', plantio: 'Canteiro', torre: 'Torre de Babel' }[name as string];
     if (head) s.append(el('h1', 'gotica', head));
     if (name === 'pausa') s.append(el('p', 'onde', this.host.where()));
-    if (TRADE.has(name)) { s.classList.add('troca'); if (this.stack.length === 1 && name !== 'equipamento' && name !== 'skills') { const { trade, says } = FOLK[this.who]; s.append(el('p', 'onde', `${trade}<q>${this.fresh ?? says[this.visits.get(this.who)! % says.length]}</q>`)); } s.append(el('div', 'bolsa'), el('div', 'soma')); }
-    if (name === 'equipamento') this.drawBag(s); else if (name === 'igreja' || name === 'skills') { s.classList.add('igreja'); this.drawAltar(s); } else if (name === 'diario') this.drawDiary(s); else if (TABLES.has(name)) this.drawTable(s); else this.drawList(s, name);
+    if (TRADE.has(name)) { s.classList.add('troca'); if (CRAFT.has(name)) s.append(el('p', 'onde obra')); else if (this.stack.length === 1 && name !== 'equipamento' && name !== 'skills') { const { trade, says } = FOLK[this.who]; s.append(el('p', 'onde', `${trade}<q>${this.fresh ?? says[this.visits.get(this.who)! % says.length]}</q>`)); } s.append(el('div', 'bolsa'), el('div', 'soma')); }
+    if (name === 'equipamento') this.drawBag(s); else if (name === 'igreja' || name === 'skills') { s.classList.add('igreja'); this.drawAltar(s); } else if (name === 'diario') this.drawDiary(s); else if (name === 'maestria') this.drawTree(s); else if (TABLES.has(name)) this.drawTable(s); else this.drawList(s, name);
     if (SHOWN.has(name)) { s.classList.add('vitrine'); s.append((this.card = el('div', 'ficha'))); }
     s.append((this.about = el('p', 'sobre')));
     const tips = el('div', 'dica', this.tips());
@@ -542,19 +575,55 @@ export class Menu {
   private drawBag(s: HTMLElement): void {
     const shelves = el('nav', 'guarda');
     this.nodes = this.rows.map((r) => { const b = el('button', 'vao', '<span class="conta"></span><span class="marca"></span>'); b.setAttribute('aria-label', r.name); return b; });
-    for (const zone of Object.keys(ZONES) as (keyof typeof ZONES)[]) {
-      const grid = el('div', 'vaos');
-      this.rows.forEach((r, i) => { if (r.zone === zone) grid.append(this.nodes[i]!); });
-      shelves.append(el('p', 'parte', ZONES[zone]), grid);
-    }
+    const tabs = el('nav', 'abas');
+    this.sheets = TABS.map(([name, zones]) => {
+      const sheet = el('div', 'aba fora'), b = el('button', '', name);
+      for (const zone of zones) {
+        const grid = el('div', zone === 'amuleto' ? 'vaos quatro' : 'vaos');
+        this.rows.forEach((r, i) => { if (r.zone === zone) grid.append(this.nodes[i]!); });
+        sheet.append(el('p', 'parte', ZONES[zone]), grid);
+      }
+      b.addEventListener('click', () => { const to = this.rows.findIndex((r) => r.zone === zones[0] && !r.off?.()); this.select(to >= 0 ? to : this.rows.findIndex((r) => r.zone === zones[0])); });
+      tabs.append(b);
+      shelves.append(sheet);
+      return { sheet, b, zones };
+    });
+    this.sheet = -1;
     const from = this.rows.findIndex((r) => r.zone === 'corpo'), body = el('div', 'corpo');
     PINNED.forEach(([right, y, name], i) => { const pin = el('div', right ? 'lugar direita' : 'lugar'); pin.style.top = `${y}rem`; pin.append(this.nodes[from + i]!, el('span', '', name)); body.append(pin); });
-    s.append(shelves, body);
+    s.append(tabs, shelves, body);
+  }
+  /** As abas da bolsa: só a da vez está à vista, e é a de quem está escolhido. */
+  private sheets: { sheet: HTMLElement; b: HTMLElement; zones: readonly Zone[] }[] = [];
+  private sheet = -1;
+  private turnSheet(): void {
+    const zone = this.rows[this.at]?.zone, to = zone === 'corpo' ? Math.max(0, this.sheet) : this.sheets.findIndex((t) => t.zones.includes(zone!));
+    if (to < 0 || to === this.sheet) return;
+    this.sheet = to;
+    this.sheets.forEach((t, i) => { t.sheet.classList.toggle('fora', i !== to); t.b.classList.toggle('on', i === to); });
+    this.stock();
+  }
+  /** A árvore: cada botão no galho dele, com quantos já se abriram. Os fios e as estrelas são de `paintTree`. */
+  private drawTree(s: HTMLElement): void {
+    const box = el('nav', 'ramos');
+    this.nodes = (this.rows as (Row & { talent: Talent })[]).map((r) => {
+      const { branch, top, after } = TALENTS[r.talent], rung = !after ? 0 : !TALENTS[after].after ? 1 : 2, [x, lean] = LIMBS[branch], b = el('button', 'broto', `<span class="flor"></span><b class="gotica">${r.name}</b><span class="botoes">${'<i></i>'.repeat(top)}</span>`);
+      b.style.left = `${x + lean * rung}rem`;
+      b.style.top = `${RUNGS[rung]}rem`;
+      return b;
+    });
+    const trunk = el('span', 'tronco');
+    Object.assign(trunk.style, { left: `${TRUNK[0]}rem`, top: `${TRUNK[1]}rem` });
+    box.append(trunk, ...(Object.keys(BRANCHES) as Branch[]).map((b) => { const n = el('span', 'galho', BRANCHES[b]); n.style.left = `${LIMBS[b][0]}rem`; return n; }), ...this.nodes, el('p', 'pontos'));
+    s.append(box);
   }
   /** O que mudou na bolsa desde a última vez: o desenho de cada espaço, a conta, a marca da tecla e os números dele. */
   private stock(): void {
     const rem = REM(), ratio = devicePixelRatio || 1;
+    const { zones } = this.sheets[Math.max(0, this.sheet)]!;
     this.rows.forEach((r, i) => {
+      // O que está noutra aba só se desenha quando ela abre: são mais de cem amuletos.
+      if (r.zone !== 'corpo' && !zones.includes(r.zone!)) return;
       const n = this.nodes[i]!, id = r.item?.() ?? null, old = n.querySelector('canvas'), want = id ? this.icons.of(id, BAG.side - 0.3, rem, ratio) : null, count = r.count?.() ?? 0, tag = r.badge?.() ?? '';
       if (old !== want) { old?.remove(); if (want) n.prepend(want); }
       const conta = n.querySelector('.conta')!, marca = n.querySelector('.marca')!, text = count > 1 ? String(count) : '';
@@ -579,7 +648,19 @@ export class Menu {
       this.rows.forEach((r, i) => { if (r.power) this.nodes[i]!.querySelectorAll('.vela').forEach((v, k) => v.classList.toggle('acesa', k < craftOf(j, r.power!))); });
     }
     if (this.now === 'diario') { const { pages } = this.open2, now = current(j); this.nodes.forEach((n, i) => { write(n, entry(j, pages[i]!)); n.classList.toggle('seguindo', pages[i] === now); }); this.jot(); return; }
-    if (this.now === 'equipamento') this.stock(); else write(this.screen?.querySelector('.soma'), sums(j));
+    if (this.now === 'maestria') {
+      const free = sprouts(j.life);
+      write(this.screen?.querySelector('.pontos'), free ? `<b class="gotica">${free}</b> ${free > 1 ? 'brotos para abrir' : 'broto para abrir'}` : 'Cada nível do ofício dá um broto.');
+      this.screen?.querySelector('.pontos')?.classList.toggle('tem', free > 0);
+      (this.rows as (Row & { talent: Talent })[]).forEach((r, i) => this.nodes[i]!.querySelectorAll('.botoes i').forEach((v, k) => v.classList.toggle('aberto', k < j.life.learned[r.talent])));
+    }
+    if (this.now && CRAFT.has(this.now)) {
+      const line = this.screen?.querySelector('.obra');
+      write(line, this.tale?.text ?? { cozinha: 'O que se cozinha em casa é mais forte do que o que se compra.', bancada: 'Ferramenta sobe de nível e não quebra. Amuleto pode quebrar.', maestria: 'O ofício melhora com o que você colhe, planta, cozinha e faz.', plantio: 'O que se planta cresce com o tempo de jogo, com você perto ou longe.' }[this.now as string]!);
+      line?.classList.toggle('bom', this.tale?.how === 'bom');
+      line?.classList.toggle('mau', this.tale?.how === 'mau');
+      write(this.screen?.querySelector('.soma'), `<span>${craftLine(j.life)}</span>`);
+    } else if (this.now === 'equipamento') this.stock(); else write(this.screen?.querySelector('.soma'), sums(j));
     this.tell();
   }
   /** Onde fica a vitrine desta tela. */
@@ -616,17 +697,19 @@ export class Menu {
     if (box.innerHTML !== html) box.innerHTML = html;
   }
   /** Um clarão na linha escolhida, ou um tranco quando não dá. */
-  private mark(how: 'feito' | 'nega'): void { this.host.sound(how === 'nega' ? 'nega' : this.now === 'igreja' ? 'nivel' : this.now === 'loja' || this.now === 'vender' ? 'compra' : 'confirma'); const n = this.nodes[this.at]; if (!n) return; n.classList.remove('feito', 'nega'); void n.offsetWidth; n.classList.add(how); }
+  private mark(how: 'feito' | 'nega'): void { this.host.sound(how === 'nega' ? 'nega' : this.now === 'igreja' || this.now === 'maestria' ? 'nivel' : this.now === 'loja' || this.now === 'vender' ? 'compra' : 'confirma'); const n = this.nodes[this.at]; if (!n) return; n.classList.remove('feito', 'nega'); void n.offsetWidth; n.classList.add(how); }
 
   private select(i: number): void {
     if (i === this.at) return;
     this.sure = -1;
+    if (this.doubt) { this.doubt = ''; this.refresh(); }
     if (this.at >= 0) this.host.sound('passaItem');
     this.nodes[this.at]?.classList.remove('on');
     this.at = i;
     const node = this.nodes[i]!;
     node.classList.add('on');
     this.chosen = performance.now();
+    if (this.now === 'equipamento') this.turnSheet();
     this.tell();
     this.reveal();
     this.host.look(this.now!);
@@ -637,6 +720,8 @@ export class Menu {
     const mid = (n: HTMLElement) => { const b = n.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2] as const; }, [x, y] = mid(this.nodes[this.at]!), flat = way === 'esquerda' || way === 'direita', sign = way === 'direita' || way === 'baixo' ? 1 : -1;
     let best = -1, least = Infinity;
     this.nodes.forEach((n, i) => {
+      // O que está noutra aba não tem lugar na tela.
+      if (!n.offsetParent) return;
       const [a, b] = mid(n), along = (flat ? a - x : b - y) * sign, off = Math.abs(flat ? b - y : a - x);
       if (i === this.at || along < 4) return;
       const cost = along + off * 2.6;
@@ -646,7 +731,7 @@ export class Menu {
   }
   private step(s: Step): void {
     if (!this.now) return;
-    if ((this.now === 'equipamento' || this.now === 'igreja' || this.now === 'skills') && /^(cima|baixo|esquerda|direita)$/.test(s)) return this.reach(s as 'cima');
+    if ((this.now === 'equipamento' || this.now === 'igreja' || this.now === 'skills' || this.now === 'maestria') && /^(cima|baixo|esquerda|direita)$/.test(s)) return this.reach(s as 'cima');
     const row = this.rows[this.at]!, n = this.rows.length, move = (d: number) => this.select((this.at + d + n) % n);
     if (s === 'cima' || s === 'baixo') move(s === 'cima' ? -1 : 1);
     else if (this.now === 'diario' && (s === 'esquerda' || s === 'direita')) { const { spreads: all, at } = this.open2, to = all[at + (s === 'direita' ? 1 : -1)]; if (to) this.select(to.from); }

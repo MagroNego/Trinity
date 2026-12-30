@@ -37,11 +37,15 @@ import { Delved } from '../world/burrow';
 import { cisterna } from '../world/cisterna';
 import { Isles, ORCHARD, pomar } from '../world/pomar';
 import { mina } from '../world/mina';
-import { Land } from '../world/land';
+import { Land, type Mark } from '../world/land';
 import { density } from '../models/density';
 import { bounty, CHASE, Deeds, tally as proved, TRIALS } from './deeds';
 import { deedOf } from '../world/deeds';
 import { goodText } from './ui/trade';
+import { bedOf, begin, FIELD, harvest, offer, stop, toil, wants } from './foraging';
+import { CHARMS } from './charms';
+import { bedsOf, gain, type Haul, levelOf, RAW, ripe } from './life';
+import { HOME, spotOf } from '../world/gather';
 import { progress } from './diary';
 import { calm, FOES, isBeast, type Orders, PARRY, tallOf } from './rules';
 import { Cinema } from './ui/cinema';
@@ -160,18 +164,22 @@ async function start(): Promise<Game> {
   /** Ele vai sozinho pela rota do mapa, até chegar, até alguém mandar nele ou até aparecer um inimigo. */
   let walking = false;
   const busy = () => fight.fighting || (!!fight.boss && fight.boss.state !== 'vencida') || fight.stage === 'onda' || fight.stage === 'pausa' || fight.stage === 'derrota';
+  /** Vai-se para casa pela fogueira dela. */
+  const fireOf = (m: Mark): Mark => (m.kind === 'lar' ? bosqueLand.marks.find((o) => o.id === HOME.hearth)! : m);
   const map = new MapView(engine.layers.detail.atlas, {
     journey, known: (m) => explorer.known(m), sound: (name) => sound.play(name), changed: () => saves.save(journey), close: () => shutMap(), task: () => explorer.task(), asked: (m) => explorer.asked(m), gifts: () => explorer.gifts(),
     sharp: () => settings.graphics.keen, lit: (m) => explorer.rested(m), path: (a, b) => explorer.path(bosqueLand, a, b),
     // De onde quer que ele esteja, menos no meio de uma luta: até uma fogueira acesa ou o Refúgio.
-    passage(m) {
+    passage(place) {
+      const m = fireOf(place);
       if (m.kind !== 'pouso' && m.kind !== 'torre') return null;
-      if (m.kind === 'pouso' && !explorer.rested(m)) return { ok: false, why: 'apagada: passe perto dela para acendê-la' };
+      if (m.kind === 'pouso' && !explorer.rested(m)) return { ok: false, why: place.kind === 'lar' ? 'chegue lá a pé uma vez: fica entre o trigal e o riacho' : 'apagada: passe perto dela para acendê-la' };
       if (busy()) return { ok: false, why: 'não dá para se teleportar no meio de uma luta' };
       if (fight.place.land === bosqueLand && Math.hypot(m.x - fight.hero.x, m.z - fight.hero.z) < (m.kind === 'torre' ? 10 : 5)) return { ok: false, why: 'você já está aqui' };
       return { ok: true, why: '' };
     },
-    travel(m) {
+    travel(place) {
+      const m = fireOf(place);
       shutMap();
       sound.play('passagem');
       const at = m.kind === 'torre' ? arrival('refugio') : { x: m.x, z: m.z + 1.2, heading: Math.PI / 4 }, there = regionAt(at.x, at.z);
@@ -256,7 +264,65 @@ async function start(): Promise<Game> {
     const met = seen(journey, `${o.id}:chega`) || seen(journey, `${o.id}:cobra`);
     return fight.heir!.mode === 'rendido' || !met ? `falar com ${o.name}` : !TASKS.done(o.id) ? `começar: ${o.task.toLowerCase()}` : seen(journey, `${o.id}:desafio`) ? `lutar com ${o.name}` : `falar com ${o.name}`;
   };
-  hud.trial = (id) => { const heir = heirPrompt(id); if (heir !== null) return heir; const d = deedOf(id); return !d ? null : deeds.now || journey.found.includes(id) ? '' : d.kind === 'seara' ? 'ceifar a seara' : 'acender o poste'; };
+  hud.trial = (id) => { const heir = heirPrompt(id); if (heir !== null) return heir; const craft = offer(journey, id); if (craft !== null) return craft; const d = deedOf(id); return !d ? null : deeds.now || journey.found.includes(id) ? '' : d.kind === 'seara' ? 'ceifar a seara' : 'acender o poste'; };
+  // ----------------------------------------------------------------------------------------------------------- o ofício
+  FIELD.journey = journey;
+  /** O que o trabalho rendeu: na coluna do que ele ganha, no diário e na jornada. */
+  const reaped = (hauls: readonly Haul[]) => {
+    for (const { raw, n } of hauls) { hud.found(n > 1 ? `${n} ${RAW[raw].many}` : RAW[raw].name); explorer.gathered(raw); }
+    if (hauls.some((h) => h.up)) grew();
+    saves.save(journey);
+  };
+  /** O ofício subiu de nível. */
+  const grew = () => { sound.play('nivel', 0.8); hud.tell(`Ofício, nível ${levelOf(journey.life)}: um broto para abrir na árvore de maestria`, 4); };
+  /** Uma tela do terreiro, com a câmera no que ele está usando. */
+  const workshop = (screen: 'cozinha' | 'bancada' | 'maestria' | 'plantio', at: { x: number; z: number }) => { walking = false; facing = at; alone = huge = false; input.menu = true; input.release(); sound.play('confirma', 0.7); menu.open(screen); };
+  /** Mexe no que está ao lado dele: um pé, um canteiro, o fogão, a bancada ou a árvore. Falso, não é nada disso. */
+  const tinker = (id: string): boolean => {
+    const h = fight.hero, at = fight.place.folk!.find((p) => p.id === id)!, i = bedOf(id), { effects } = game;
+    if (spotOf(id)) {
+      const no = begin(journey, id);
+      if (no) { if (no.why === 'ferramenta') { sound.play('nega', 0.7); hud.tell(wants(journey, no.tool, no.level), 3); } return true; }
+      h.heading = Math.atan2(at.x - h.x, at.z - h.z);
+      h.act = { kind: 'coleta', t: 0, done: true };
+      return true;
+    }
+    if (i !== null) {
+      if (i >= bedsOf(journey.life)) return true;
+      if (!journey.life.tools.enxada) { sound.play('nega', 0.7); hud.tell(wants(journey, 'enxada', 1), 3); return true; }
+      if (journey.life.beds[i] && ripe(journey, i) >= 1) {
+        const { hauls, beds } = harvest(journey, i, Math.random);
+        h.heading = Math.atan2(at.x - h.x, at.z - h.z);
+        h.act = { kind: 'coleta', t: 0, done: true };
+        for (const b of beds) { const p = bosqueLand.at(...HOME.beds[b]!); effects.burst('viceja', p.x, 0.3, p.z, 0, 0.9); }
+        sound.play('colhe', 0.8);
+        reaped(hauls);
+        return true;
+      }
+      menu.plot = i;
+      workshop('plantio', at);
+      return true;
+    }
+    if (id === 'lar:fogao' || id === 'lar:bancada' || id === 'lar:arvore') { workshop(id === 'lar:fogao' ? 'cozinha' : id === 'lar:bancada' ? 'bancada' : 'maestria', at); return true; }
+    return false;
+  };
+  /** O trabalho anda: a ferramenta bate, e no fim vem o que ele colheu. Sair do lugar, apanhar ou fazer outra coisa o interrompe. */
+  const labour = (dt: number, orders: Orders) => {
+    const w = FIELD.toil, h = fight.hero, { effects } = game;
+    if (!w) return;
+    if (orders.x || orders.z || orders.dash || h.life <= 0 || fight.fighting || (h.act && h.act.kind !== 'coleta') || fight.events.some((e) => e.type === 'ferido')) { stop(); if (h.act?.kind === 'coleta') h.act = null; return; }
+    const spot = spotOf(w.id)!, at = bosqueLand.at(...spot.at), { stuff } = RAW[w.raw], hard = stuff === 'pedra' || stuff === 'minerio', done = toil(journey, dt, Math.random)!;
+    if (h.act) h.act.t += dt * (0.56 / w.each - 1);
+    if (done.hit) {
+      const up = stuff === 'arvore' ? 0.9 : 0.35;
+      if (stuff === 'arvore') effects.burst('desfolha', at.x, 0.4, at.z, 0, 0.5);
+      effects.burst(hard ? 'estilhaco' : stuff === 'arvore' ? 'poeira' : 'viceja', at.x, up, at.z, 0, hard ? 0.8 : 0.7);
+      if (hard || stuff === 'arvore') effects.shake = Math.max(effects.shake, 0.035);
+      sound.play(hard ? 'quebra' : stuff === 'arvore' ? 'baque' : 'folha', hard ? 0.5 : 0.8);
+    }
+    if (done.again) h.act = { kind: 'coleta', t: 0, done: true };
+    if (done.haul) { sound.play('colhe', 0.7); effects.burst('viceja', at.x, 0.5, at.z, 0, 1); effects.ring('lua', at.x, at.z, 1.1, 0.35); reaped([done.haul]); }
+  };
   /** Uma prova de herdeiro correndo: o que acontece nela, e o que se lê no alto da tela. */
   const errand = (dt: number) => {
     fight.quiet = !!tasks.now;
@@ -390,6 +456,7 @@ async function start(): Promise<Game> {
       hud.tell([`${inside.coins} moedas e ${inside.sparks} centelhas`, ...(inside.loot ?? []).map(([l, n]) => `${n} ${(n > 1 ? LOOT[l].many : LOOT[l].name).toLowerCase()}`), ...(inside.item ? [itemOf(inside.item).name] : [])].join('\n'), 4.5);
       return;
     }
+    if (tinker(id)) return;
     if (deedOf(id)) {
       if (deeds.now || journey.found.includes(id)) return;
       if (fight.fighting) { hud.tell('não com eles por perto'); return; }
@@ -506,7 +573,7 @@ async function start(): Promise<Game> {
   /** Toma uma poção ou comida. Devolve por que não deu, ou nulo. */
   const take = (id: Good): string | null => {
     const { name, heal } = PANTRY[id];
-    if (journey.pantry[id] < 1) return `sem ${name.toLowerCase()}: ${PANTRY[id].city ? 'Benta faz em Montferraz' : 'Firmina faz no Refúgio'}`;
+    if (journey.pantry[id] < 1) return `sem ${name.toLowerCase()}: ${PANTRY[id].home ? 'cozinhe mais, no fogão de casa' : PANTRY[id].city ? 'Benta faz em Montferraz' : 'Firmina faz no Refúgio'}`;
     if (heal) { const why = fight.noHeal(); if (why) return why === 'cheia' ? 'a vida está inteira' : why === 'tempo' ? `a próxima só em ${Math.ceil(fight.sip)} s` : 'tarde demais'; fight.heal(heal, LARDER.sip); }
     consume(journey, id);
     saves.save(journey);
@@ -684,6 +751,7 @@ async function start(): Promise<Game> {
       sound.ringed = fight.weapon === 'anel';
       sound.react(fight.events, side, fight.boss);
       prove(part);
+      labour(part, first);
       for (const e of fight.events) if (e.type === 'colhe') spoils.gather(e.drops, game.spot, hud.cell);
       for (const e of fight.events) {
         if (e.type === 'chefe') cinema.letterbox(true);
@@ -751,7 +819,8 @@ async function start(): Promise<Game> {
         else if (e.type === 'marulhou') explorer.say('mare');
         else if (e.type === 'abafou') explorer.say(e.foe.kind === 'pomareiro' ? 'casca' : e.foe.kind === 'apagador' ? 'escuro' : 'abafou');
         else if (e.type === 'bebeu') { journey.flasks = fight.flasks; saves.save(journey); }
-        else if (e.type === 'coleta') { for (const d of e.drops) { journey.coins += d.coins; journey.sparks += d.sparks; if (d.loot) journey.bag[d.loot] += d.count; } for (const l of new Set(e.drops.flatMap((d) => d.loot ?? []))) explorer.gathered(l); saves.save(journey); }
+        else if (e.type === 'caiu') { if (e.drop.charm) { sound.play('nivel', 0.7); hud.tell(`caiu um amuleto: ${CHARMS[e.drop.charm].name}`, 4); } }
+        else if (e.type === 'coleta') { for (const d of e.drops) { journey.coins += d.coins; journey.sparks += d.sparks; if (d.loot) journey.bag[d.loot] += d.count; if (d.charm) gain(journey, d.charm); } for (const l of new Set(e.drops.flatMap((d) => d.loot ?? []))) explorer.gathered(l); saves.save(journey); }
       }
       // O que ele comeu e bebeu passa com o tempo de jogo, e não com o dos menus.
       const spent = digest(journey, part);

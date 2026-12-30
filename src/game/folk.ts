@@ -15,12 +15,15 @@ export interface Neighbor {
   sells?: readonly Kind[];
   /** Também vende frascos de luar, poções e comidas. */
   pantry?: boolean;
+  /** As primeiras ferramentas de coleta, e as mudas do que só dá em roça. */
+  tools?: boolean;
+  sprigs?: boolean;
 }
 export const FOLK: Readonly<Record<NeighborId, Neighbor>> = {
   mirela: { name: 'Mirela', trade: 'Ourives', ask: 'ver amuletos e anéis', sells: ['amuleto', 'anel'], says: ['Escolhe com calma. Só não aceito devolução.', 'Me traz retalho de bandeira. O cobre da borda ainda serve.', 'Anel não para um golpe, mas ajuda a aguentar.'] },
-  bastiao: { name: 'Bastião', trade: 'Armeiro', ask: 'ver armaduras', sells: ['armadura'], says: ['Armadura boa é a que deixa o braço livre.', 'Placa rachada eu derreto e faço de novo.', 'Se voltar amassado, eu conserto.'] },
+  bastiao: { name: 'Bastião', trade: 'Armeiro', ask: 'ver armaduras e ferramentas', sells: ['armadura'], tools: true, says: ['Armadura boa é a que deixa o braço livre.', 'Placa rachada eu derreto e faço de novo.', 'Se voltar amassado, eu conserto.'] },
   noa: { name: 'Noa', trade: 'Encaixes da foice', ask: 'ver encaixes da foice', sells: ['encaixe'], says: ['Cabem duas pedras no cabo. Só duas. Eu já tentei três.', 'Frasco agora é com a Firmina. O meu explodia.', 'Cada pedra faz um barulhinho diferente.', 'Os selos da torre brilham igual à lanterna.'] },
-  firmina: { name: 'Firmina', trade: 'Boticária e cozinheira', ask: 'ver poções, comidas e frascos', sells: [], pantry: true, says: ['Come antes de sair. Lá fora você não vai ter mão livre.', 'Uma comida e uma poção de cada vez.', 'Tem sopa. Sempre tem sopa.'] },
+  firmina: { name: 'Firmina', trade: 'Boticária e cozinheira', ask: 'ver poções, comidas, frascos e mudas', sells: [], pantry: true, sprigs: true, says: ['Come antes de sair. Lá fora você não vai ter mão livre.', 'Uma comida e uma poção de cada vez.', 'Tem sopa. Sempre tem sopa.'] },
   celeste: { name: 'Irmã Celeste', trade: 'Igreja da Vigília', ask: 'subir de nível e escolher poderes', says: ['Traz as centelhas, e você sobe de nível.', 'Escolhe sem medo. Aqui dá para desfazer.', 'A porta não tem tranca. Volta sempre.'] },
   tobias: { name: 'Tobias', trade: 'Porteiro da Torre de Babel', ask: 'subir a Torre de Babel', says: ['São dez andares, e cada um tem um guardião.', 'Lá em cima ninguém fala a nossa língua.', 'Se cair, sobe de novo. Eu não conto para ninguém.'] },
   // Montferraz. Quem vende, vende o que só há ali.

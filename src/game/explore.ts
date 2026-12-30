@@ -1,4 +1,5 @@
 /** O que acontece por andar numa terra aberta: o que se descobre, o que a Lua comenta e para onde o mapa aponta. Sem tela. */
+import type { Raw } from './life';
 import { CHUNK, Land, type Mark } from '../world/land';
 import { bosqueLand, FALLEN_LAMP } from '../world/bosque';
 import { FENCE } from '../world/leste';
@@ -70,7 +71,7 @@ export class Explorer {
   }
   /** Alguém caiu, ou um despojo foi colhido: diz em que página isso andou. */
   slew(kind: FoeKind, round?: string): void { for (const p of felled(this.journey, kind, round)) if (!ready(this.journey, p)) this.onPage(p, 'anda'); this.leaf(); }
-  gathered(loot: Loot): void { for (const p of openPages(this.journey)) if ('bring' in p.goal && p.goal.bring === loot && !ready(this.journey, p)) this.onPage(p, 'anda'); this.leaf(); }
+  gathered(loot: Loot | Raw): void { for (const p of openPages(this.journey)) if ('bring' in p.goal && p.goal.bring === loot && !ready(this.journey, p)) this.onPage(p, 'anda'); this.leaf(); }
   arrived(place: string): void { reached(this.journey, place); this.leaf(); }
   /** Fala com alguém do Refúgio: o que ele pede entra no diário. */
   meet(who: NeighborId): Page[] { const fresh = meet(this.journey, who); for (const p of fresh) this.onPage(p, 'abre'); if (fresh.length) { this.keep(); this.leaf(); } return fresh; }

@@ -34,33 +34,33 @@ export const RAW: Readonly<Record<Raw, RawDef>> = {
   betula: { name: 'Lenha de bétula', many: 'Lenhas de bétula', stuff: 'arvore', biome: 'bosque', rank: 'comum', price: 2, about: 'Branca por fora, com as marcas pretas de sempre. Pega fogo até molhada.' },
   salvia: { name: 'Sálvia', many: 'Sálvias', stuff: 'erva', biome: 'bosque', rank: 'comum', price: 2, grow: 420, about: 'Folha de veludo, meio prateada. Cheira a cozinha de avó.' },
   amora: { name: 'Amora', many: 'Amoras', stuff: 'arbusto', biome: 'bosque', rank: 'comum', price: 2, grow: 540, about: 'Madura há vinte anos, e ainda não passou do ponto.' },
-  castanha: { name: 'Castanha', many: 'Castanhas', stuff: 'fruta', biome: 'bosque', rank: 'comum', price: 3, about: 'Cai do pé dentro de uma casca de espinho. Pise primeiro, pegue depois.' },
-  pederneira: { name: 'Pederneira', many: 'Pederneiras', stuff: 'pedra', biome: 'bosque', rank: 'comum', price: 3, about: 'Bate uma na outra e sai faísca.' },
+  castanha: { name: 'Castanha', many: 'Castanhas', stuff: 'fruta', biome: 'bosque', rank: 'comum', price: 2, about: 'Cai do pé dentro de uma casca de espinho. Pise primeiro, pegue depois.' },
+  pederneira: { name: 'Pederneira', many: 'Pederneiras', stuff: 'pedra', biome: 'bosque', rank: 'comum', price: 2, about: 'Bate uma na outra e sai faísca.' },
   // Vila da Chuva: o que gosta de água.
-  salgueiro: { name: 'Vara de salgueiro', many: 'Varas de salgueiro', stuff: 'arvore', biome: 'vila', rank: 'comum', price: 4, about: 'Verga e não quebra. Na vila se faz cesto com ela.' },
-  hortela: { name: 'Hortelã da chuva', many: 'Hortelãs da chuva', stuff: 'erva', biome: 'vila', rank: 'comum', price: 4, grow: 480, about: 'Nasce embaixo das goteiras. Cada casa da vila tem um pé.' },
-  cogumelo: { name: 'Cogumelo de telhado', many: 'Cogumelos de telhado', stuff: 'arbusto', biome: 'vila', rank: 'comum', price: 5, grow: 540, about: 'Nove anos de telha molhada dão nisso. O chapéu é azul, e se come.' },
-  ardosia: { name: 'Ardósia', many: 'Ardósias', stuff: 'pedra', biome: 'vila', rank: 'comum', price: 5, about: 'Abre em folhas, como um livro. É com ela que cobrem as casas.' },
+  salgueiro: { name: 'Vara de salgueiro', many: 'Varas de salgueiro', stuff: 'arvore', biome: 'vila', rank: 'comum', price: 3, about: 'Verga e não quebra. Na vila se faz cesto com ela.' },
+  hortela: { name: 'Hortelã da chuva', many: 'Hortelãs da chuva', stuff: 'erva', biome: 'vila', rank: 'comum', price: 3, grow: 480, about: 'Nasce embaixo das goteiras. Cada casa da vila tem um pé.' },
+  cogumelo: { name: 'Cogumelo de telhado', many: 'Cogumelos de telhado', stuff: 'arbusto', biome: 'vila', rank: 'comum', price: 3, grow: 540, about: 'Nove anos de telha molhada dão nisso. O chapéu é azul, e se come.' },
+  ardosia: { name: 'Ardósia', many: 'Ardósias', stuff: 'pedra', biome: 'vila', rank: 'comum', price: 4, about: 'Abre em folhas, como um livro. É com ela que cobrem as casas.' },
   // Passo da Nevasca: pouca coisa, e teimosa.
-  pinho: { name: 'Pinho do Passo', many: 'Pinhos do Passo', stuff: 'arvore', biome: 'passo', rank: 'incomum', price: 7, about: 'Madeira cheia de resina. Estala no fogo e esquenta o dobro.' },
-  mirtilo: { name: 'Mirtilo da neve', many: 'Mirtilos da neve', stuff: 'arbusto', biome: 'passo', rank: 'incomum', price: 7, grow: 780, about: 'Azul-escuro, coberto de geada. Guarda o doce para quem aguenta o frio.' },
-  liquen: { name: 'Líquen branco', many: 'Líquens brancos', stuff: 'erva', biome: 'passo', rank: 'incomum', price: 7, grow: 720, about: 'Cresce um dedo por ano, agarrado na pedra. Seco, vira chá contra o frio.' },
-  ferrofrio: { name: 'Ferro frio', many: 'Ferros frios', stuff: 'minerio', biome: 'passo', rank: 'incomum', price: 9, about: 'Um ferro que nunca esquenta na mão. Os cobradores do pedágio gostavam dele.' },
+  pinho: { name: 'Pinho do Passo', many: 'Pinhos do Passo', stuff: 'arvore', biome: 'passo', rank: 'incomum', price: 5, about: 'Madeira cheia de resina. Estala no fogo e esquenta o dobro.' },
+  mirtilo: { name: 'Mirtilo da neve', many: 'Mirtilos da neve', stuff: 'arbusto', biome: 'passo', rank: 'incomum', price: 5, grow: 780, about: 'Azul-escuro, coberto de geada. Guarda o doce para quem aguenta o frio.' },
+  liquen: { name: 'Líquen branco', many: 'Líquens brancos', stuff: 'erva', biome: 'passo', rank: 'incomum', price: 5, grow: 720, about: 'Cresce um dedo por ano, agarrado na pedra. Seco, vira chá contra o frio.' },
+  ferrofrio: { name: 'Ferro frio', many: 'Ferros frios', stuff: 'minerio', biome: 'passo', rank: 'incomum', price: 6, about: 'Um ferro que nunca esquenta na mão. Os cobradores do pedágio gostavam dele.' },
   // Montferraz: o que cresce perto de cano quente, e o cobre de tudo.
-  platano: { name: 'Plátano de rua', many: 'Plátanos de rua', stuff: 'arvore', biome: 'cidade', rank: 'incomum', price: 8, about: 'A casca solta em placas, de tanta fuligem. É a árvore de calçada de Montferraz.' },
-  cevada: { name: 'Cevada brava', many: 'Cevadas bravas', stuff: 'erva', biome: 'cidade', rank: 'incomum', price: 8, grow: 660, about: 'Torrada, é o café deles.' },
-  lupulo: { name: 'Lúpulo de muro', many: 'Lúpulos de muro', stuff: 'arbusto', biome: 'cidade', rank: 'incomum', price: 9, grow: 840, about: 'Sobe pelos canos, porque é quente. A flor parece uma pinha verde.' },
-  malaquita: { name: 'Cobre verde', many: 'Cobres verdes', stuff: 'minerio', biome: 'cidade', rank: 'incomum', price: 11, about: 'Pedra verde, com cobre dentro. Os canos da cidade saíram daqui.' },
+  platano: { name: 'Plátano de rua', many: 'Plátanos de rua', stuff: 'arvore', biome: 'cidade', rank: 'incomum', price: 5, about: 'A casca solta em placas, de tanta fuligem. É a árvore de calçada de Montferraz.' },
+  cevada: { name: 'Cevada brava', many: 'Cevadas bravas', stuff: 'erva', biome: 'cidade', rank: 'incomum', price: 5, grow: 660, about: 'Torrada, é o café deles.' },
+  lupulo: { name: 'Lúpulo de muro', many: 'Lúpulos de muro', stuff: 'arbusto', biome: 'cidade', rank: 'incomum', price: 6, grow: 840, about: 'Sobe pelos canos, porque é quente. A flor parece uma pinha verde.' },
+  malaquita: { name: 'Cobre verde', many: 'Cobres verdes', stuff: 'minerio', biome: 'cidade', rank: 'incomum', price: 7, about: 'Pedra verde, com cobre dentro. Os canos da cidade saíram daqui.' },
   // Crowford: neve, estrela e carta.
-  teixo: { name: 'Teixo', many: 'Teixos', stuff: 'arvore', biome: 'crowford', rank: 'rara', price: 14, about: 'Madeira vermelha e muito velha. As varas do Instituto são todas de teixo.' },
-  anis: { name: 'Anis-estrela', many: 'Anises-estrela', stuff: 'fruta', biome: 'crowford', rank: 'rara', price: 15, grow: 1080, about: 'Oito pontas, uma semente em cada. A Odete conta antes de pôr na massa.' },
-  azevinho: { name: 'Azevinho', many: 'Azevinhos', stuff: 'arbusto', biome: 'crowford', rank: 'rara', price: 13, about: 'Folha de espinho e fruta vermelha. É de enfeitar porta: não se come.' },
-  quartzo: { name: 'Quartzo de estrela', many: 'Quartzos de estrela', stuff: 'minerio', biome: 'crowford', rank: 'rara', price: 18, about: 'No escuro, tem uma luz pequena dentro. Conte até nove, e ela pisca.' },
+  teixo: { name: 'Teixo', many: 'Teixos', stuff: 'arvore', biome: 'crowford', rank: 'rara', price: 9, about: 'Madeira vermelha e muito velha. As varas do Instituto são todas de teixo.' },
+  anis: { name: 'Anis-estrela', many: 'Anises-estrela', stuff: 'fruta', biome: 'crowford', rank: 'rara', price: 10, grow: 1080, about: 'Oito pontas, uma semente em cada. A Odete conta antes de pôr na massa.' },
+  azevinho: { name: 'Azevinho', many: 'Azevinhos', stuff: 'arbusto', biome: 'crowford', rank: 'rara', price: 9, about: 'Folha de espinho e fruta vermelha. É de enfeitar porta: não se come.' },
+  quartzo: { name: 'Quartzo de estrela', many: 'Quartzos de estrela', stuff: 'minerio', biome: 'crowford', rank: 'rara', price: 12, about: 'No escuro, tem uma luz pequena dentro. Conte até nove, e ela pisca.' },
   // O que só dá em casa.
   trigo: { name: 'Trigo', many: 'Trigos', stuff: 'erva', biome: 'roca', rank: 'comum', price: 2, grow: 240, sprig: 6, about: 'Este não murcha: a foicinha não tem lua nenhuma dentro.' },
-  camomila: { name: 'Camomila', many: 'Camomilas', stuff: 'erva', biome: 'roca', rank: 'comum', price: 3, grow: 300, sprig: 9, about: 'Para dormir. Ou para lutar mais calmo.' },
-  alho: { name: 'Alho', many: 'Alhos', stuff: 'erva', biome: 'roca', rank: 'comum', price: 3, grow: 420, sprig: 10, about: 'Vai em tudo. Diz a Firmina que até em torta.' },
-  abobora: { name: 'Abóbora', many: 'Abóboras', stuff: 'fruta', biome: 'roca', rank: 'comum', price: 5, grow: 720, sprig: 16, about: 'Demora, mas uma enche a panela.' },
+  camomila: { name: 'Camomila', many: 'Camomilas', stuff: 'erva', biome: 'roca', rank: 'comum', price: 2, grow: 300, sprig: 9, about: 'Para dormir. Ou para lutar mais calmo.' },
+  alho: { name: 'Alho', many: 'Alhos', stuff: 'erva', biome: 'roca', rank: 'comum', price: 2, grow: 420, sprig: 10, about: 'Vai em tudo. Diz a Firmina que até em torta.' },
+  abobora: { name: 'Abóbora', many: 'Abóboras', stuff: 'fruta', biome: 'roca', rank: 'comum', price: 4, grow: 720, sprig: 16, about: 'Demora, mas uma enche a panela.' },
 };
 export const RAWS = Object.keys(RAW) as readonly Raw[];
 export const isRaw = (id: unknown): id is Raw => typeof id === 'string' && id in RAW;
@@ -103,7 +103,7 @@ export type Talent = 'mao' | 'jeito' | 'olho' | 'canteiros' | 'adubo' | 'fartura
 export interface TalentDef { readonly name: string; readonly branch: Branch; readonly top: number; /** O que precisa ter ao menos um ponto antes. */ readonly after?: Talent; /** O que cada ponto dá. */ readonly each: number; readonly about: (n: number) => string }
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 export const TALENTS: Readonly<Record<Talent, TalentDef>> = {
-  mao: { name: 'Mão cheia', branch: 'coleta', top: 3, each: 0.18, about: (n) => `${pct(n)} de chance de colher um a mais.` },
+  mao: { name: 'Mão cheia', branch: 'coleta', top: 3, each: 0.12, about: (n) => `${pct(n)} de chance de colher um a mais.` },
   jeito: { name: 'Jeito', branch: 'coleta', top: 3, after: 'mao', each: 0.12, about: (n) => `A coleta leva ${pct(n)} menos tempo.` },
   olho: { name: 'Olho de mateiro', branch: 'coleta', top: 3, after: 'jeito', each: 0.1, about: (n) => `O que se colhe volta a nascer ${pct(n)} mais cedo.` },
   canteiros: { name: 'Mais terra', branch: 'terra', top: 3, each: 2, about: (n) => `${n} canteiros a mais na sua terra.` },
@@ -113,14 +113,14 @@ export const TALENTS: Readonly<Record<Talent, TalentDef>> = {
   panela: { name: 'Panela funda', branch: 'cozinha', top: 3, after: 'fogo', each: 0.12, about: (n) => `${pct(n)} de chance de sair uma porção a mais.` },
   caderno: { name: 'Caderno de receitas', branch: 'cozinha', top: 2, after: 'panela', each: 1, about: (n) => (n > 1 ? 'Ensina o Banquete da colheita e o Licor do ceifeiro.' : 'Ensina o Banquete da colheita.') },
   medida: { name: 'Boa medida', branch: 'bancada', top: 3, each: 0.1, about: (n) => `Ferramentas e amuletos pedem ${pct(n)} menos material. A chance de subir de nível não muda.` },
-  freguesia: { name: 'Freguesia', branch: 'bancada', top: 3, after: 'medida', each: 0.12, about: (n) => `O que você colhe e os amuletos se vendem por ${pct(n)} mais.` },
+  freguesia: { name: 'Freguesia', branch: 'bancada', top: 3, after: 'medida', each: 0.1, about: (n) => `O que você colhe e os amuletos se vendem por ${pct(n)} mais.` },
 };
 export const TALENT_IDS = Object.keys(TALENTS) as readonly Talent[];
 export const BRANCHES: Readonly<Record<Branch, string>> = { coleta: 'Coleta', terra: 'Terra', cozinha: 'Cozinha', bancada: 'Bancada' };
 /** O ofício vai até aqui. Cada nível depois do primeiro dá um broto para a árvore; ela pede mais do que há, e por isso se escolhe. */
 export const TOP_CRAFT = 25;
 /** Quanto falta para sair do nível `level`. */
-export const toNextCraft = (level: number): number => Math.round(14 * level ** 1.5);
+export const toNextCraft = (level: number): number => Math.round(20 * level ** 1.5);
 /** O que cada coisa ensina. */
 export const LESSON = { gather: 2, bed: 4, cook: 4, tool: 20, charm: 14, rise: [0, 10, 25, 80], crack: 6 } as const;
 
@@ -138,13 +138,11 @@ export interface Life {
   beds: (Bed | null)[];
   /** O que já foi colhido e ainda não voltou: quando volta, e quantas vezes já foi colhido. */
   picked: Record<string, readonly [back: number, turns: number]>;
-  /** Já entrou no terreiro de casa: daí em diante o mapa o leva até lá. */
-  home: boolean;
   /** As receitas que só se aprendem com alguém, e que alguém já ensinou. */
   taught: HomeGood[];
 }
 const each = <K extends string, V>(keys: readonly K[], v: V) => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, V>;
-export const freshLife = (): Life => ({ raw: each(RAWS, 0), tools: each(TOOLS, 0 as ToolLevel), xp: 0, learned: each(TALENT_IDS, 0), beds: Array.from({ length: BEDS.most }, () => null), picked: {}, home: false, taught: [] });
+export const freshLife = (): Life => ({ raw: each(RAWS, 0), tools: each(TOOLS, 0 as ToolLevel), xp: 0, learned: each(TALENT_IDS, 0), beds: Array.from({ length: BEDS.most }, () => null), picked: {}, taught: [] });
 /** Quantos de cada coisa cabem. */
 export const CRATE = 999;
 /**
@@ -158,7 +156,6 @@ export function restoreLife(j: Journey, old: Partial<Life> | undefined): Life {
   for (const r of RAWS) l.raw[r] = whole(old.raw?.[r], CRATE);
   for (const t of TOOLS) l.tools[t] = whole(old.tools?.[t], 3) as ToolLevel;
   l.xp = whole(old.xp, 1e7);
-  l.home = old.home === true;
   if (Array.isArray(old.taught)) l.taught = HOME_GOODS.filter((g) => old.taught!.includes(g));
   for (const t of TALENT_IDS) l.learned[t] = whole(old.learned?.[t], TALENTS[t].top);
   // Pontos que não se ganharam, ou um galho sem o que o segura: a árvore volta a ser broto, e os pontos voltam para a mão.
@@ -193,7 +190,7 @@ export function graft(l: Life, t: Talent, by: 1 | -1): boolean { if (stuck(l, t,
 /** Um pé, uma árvore ou uma pedra num lugar de coleta. O que nasce nele muda a cada volta. */
 export interface Node { readonly id: string; readonly grows: readonly Raw[] }
 /** Quanto leva cada coisa, em batidas da ferramenta; quanto dura uma batida; e em quantos segundos volta a nascer. */
-export const WORK = { beats: { arvore: 4, erva: 2, arbusto: 2, fruta: 2, pedra: 4, minerio: 4 } as Readonly<Record<Stuff, number>>, beat: 0.56, back: 45, swift: 0.15, sharp: 0.2 } as const;
+export const WORK = { beats: { arvore: 4, erva: 2, arbusto: 2, fruta: 2, pedra: 4, minerio: 4 } as Readonly<Record<Stuff, number>>, beat: 0.56, back: 20, swift: 0.15, sharp: 0.15 } as const;
 export const nowGrows = (l: Life, n: Node): Raw => n.grows[(l.picked[n.id]?.[1] ?? 0) % n.grows.length]!;
 export const standing = (j: Journey, n: Node): boolean => (j.life.picked[n.id]?.[0] ?? 0) <= clockOf(j);
 /** Quantos segundos ele trabalha ali: cai com a ferramenta melhor do que o preciso, e com o jeito. */
@@ -212,7 +209,7 @@ export interface Haul { readonly raw: Raw; readonly n: number; readonly up: bool
 export function gather(j: Journey, node: Node, roll: () => number): Haul | null {
   const l = j.life, r = nowGrows(l, node);
   if (!standing(j, node) || unfit(l, r)) return null;
-  const spare = Math.max(0, l.tools[toolFor(r)] - HARD[RAW[r].biome]), n = 1 + (roll() < 0.5 ? 1 : 0) + (roll() < has(l, 'mao') + WORK.sharp * spare ? 1 : 0);
+  const spare = Math.max(0, l.tools[toolFor(r)] - HARD[RAW[r].biome]), n = 1 + (roll() < has(l, 'mao') + WORK.sharp * spare ? 1 : 0);
   add(l, r, n);
   l.picked[node.id] = [clockOf(j) + WORK.back * (1 - has(l, 'olho')), (l.picked[node.id]?.[1] ?? 0) + 1];
   return { raw: r, n, up: learnt(l, LESSON.gather * HARD[RAW[r].biome]) };
@@ -355,7 +352,7 @@ export function raise(j: Journey, id: CharmItemId, roll: () => number): Trial | 
 
 /** Quanto mais vale um amuleto que subiu. */
 const MARKUP = [1, 3, 14, 200] as const;
-export const rawPrice = (l: Life, r: Raw): number => Math.floor(RAW[r].price * (1 + has(l, 'freguesia')) + 1e-6);
+export const rawPrice = (l: Life, r: Raw): number => Math.round(RAW[r].price * (1 + has(l, 'freguesia')));
 export const charmPrice = (l: Life, id: CharmItemId): number => { const { id: base, tier } = charmOf(id); return Math.floor(CHARMS[base as CharmId].price * MARKUP[tier] * (1 + has(l, 'freguesia'))); };
 /** Vende até `n` e devolve as moedas ganhas. */
 export function sellRaw(j: Journey, r: Raw, n = 1): number { const k = Math.min(Math.max(0, Math.floor(n)), j.life.raw[r]), won = k * rawPrice(j.life, r); j.life.raw[r] -= k; j.coins += won; return won; }

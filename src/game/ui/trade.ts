@@ -6,12 +6,15 @@ import { FLASK, type Move, MOVES } from '../skills';
 import { FOLK, type NeighborId } from '../folk';
 import { leaves, STORY } from './notebook';
 import { aimOf, closePage, homeOf, locked, openPages, type Page, progress, ready, taskOf, teacher } from '../diary';
-import { type Good, GOODS, LARDER, PANTRY } from '../pantry';
+import { type Good, GOODS, LARDER, PANTRY, SHOP_GOODS } from '../pantry';
 import {
   assign, BODY, buy, buyFlasks, buyGood, choices, type Craft, craftOf, crafts, equip, isAsh, spare, tuneAsh, PER_ASH, type Gift, type Item, type ItemId, itemOf, ITEMS, type Journey, type Kind, lacks, levelUp, type Loot, LOOT, LOOTS, type Might, might, PER_LEVEL, PER_SKILL, sell, type Skill, SLOTS, TOP_LEVEL, TOP_SKILL, toNext, tune, wear, wornOf, RANK_NAMES,
 } from '../journey';
 import { FLOORS } from '../tower';
 import type { Thing } from '../../models/gear';
+import { isCharm } from '../charms';
+import { isRaw, type Raw, RAW, rawPrice, RAWS, type Tool, TOOL, toolArt, TOOLS } from '../life';
+import { BIOMES, charmBagRows, charmName, harvestSaleRows, rawBagRows, sprigRows, STUFFS, toolBagRows, toolName, toolShopRows } from './craft';
 
 export interface Row { /** Na igreja, o poder deste nicho. */ power?: Craft;
   name: string;
@@ -34,7 +37,7 @@ export interface Row { /** Na igreja, o poder deste nicho. */ power?: Craft;
   act?: () => string;
   trial?: () => Might | null;
 }
-export type Zone = 'corpo' | 'despensa' | 'guardado' | 'despojo';
+export type Zone = 'corpo' | 'despensa' | 'guardado' | 'despojo' | 'ferramenta' | 'coleta' | 'amuleto';
 /** Tudo o que tem um modelo para se ver grande. */
 export type Art = Thing;
 /** O que as linhas pedem à tela: avisar que algo mudou, ou que não deu. */
@@ -44,7 +47,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`, num = (v: number) => v.toF
 export const coins = (n: number) => `<span class="moedas">${n}</span>`;
 export const sparks = (n: number | string) => `<span class="centelhas">${n}</span>`;
 export const many = (l: Loot, n: number) => `${n} ${(n === 1 ? LOOT[l].name : LOOT[l].many).toLowerCase()}`;
-const list = (all: readonly string[]) => (all.length > 1 ? `${all.slice(0, -1).join(', ')} e ${all.at(-1)}` : all[0] ?? '');
+export const list = (all: readonly string[]) => (all.length > 1 ? `${all.slice(0, -1).join(', ')} e ${all.at(-1)}` : all[0] ?? '');
 const pieces = (bag: Partial<Record<Loot, number>>) => LOOTS.flatMap((l) => (bag[l] ? [many(l, bag[l])] : []));
 
 /** O efeito de um item, curto: "dano +22%". */
@@ -73,10 +76,13 @@ export function goodText(id: Good): string {
 export function cardOf(id: Art): { type: string; name: string; effect: string } {
   if (id === 'luar') return { type: 'Frasco', name: 'Frasco de luar', effect: `devolve ${FLASK.moon} de lua` };
   if (id in PANTRY) { const p = PANTRY[id as Good]; return { type: p.dish === 'pocao' ? 'Poção' : 'Comida', name: p.name, effect: goodText(id as Good) }; }
+  if (isRaw(id)) { const { name, stuff, biome } = RAW[id], price = RAW[id].price; return { type: `${STUFFS[stuff]} ${BIOMES[biome]}`, name, effect: `vale ${price} ${price > 1 ? 'moedas' : 'moeda'}` }; }
+  if (id in HARVEST_TOOLS) { const [tool, level] = HARVEST_TOOLS[id]!; return { type: 'Ferramenta', name: toolName(tool, level), effect: TOOL[tool].does }; }
   if (id in LOOT) { const l = LOOT[id as Loot]; return { type: 'Despojo', name: l.name, effect: `vale ${l.price} ${l.price > 1 ? 'moedas' : 'moeda'}` }; }
   const it = itemOf(id as ItemId);
-  return { type: KIND_NAMES[it.kind], name: it.name, effect: giftText(it) };
+  return { type: KIND_NAMES[it.kind], name: isCharm(id) ? charmName(id) : it.name, effect: giftText(it) };
 }
+const HARVEST_TOOLS: Readonly<Record<string, readonly [Tool, 1 | 2 | 3]>> = Object.fromEntries(TOOLS.flatMap((t) => ([1, 2, 3] as const).map((n) => [toolArt(t, n), [t, n] as const])));
 export const KIND_NAMES: Readonly<Record<Kind, string>> = { amuleto: 'Amuleto', anel: 'Anel', armadura: 'Armadura', encaixe: 'Encaixe da foice' };
 /** O herói numa linha: nível, vida, dano e quanto do dano chega. */
 export function sums(j: Journey): string {
@@ -101,7 +107,7 @@ function itemRow({ journey: j, done, deny }: Desk, item: Item & { id: ItemId }):
   };
 }
 /** O que se vende por unidade, numa linha só: os lados escolhem quantos, e o preço acompanha. A última escolha é tudo o que a bolsa paga e carrega. */
-function bulkRow({ journey: j, done, deny }: Desk, o: { name: string; art: Art; price: number; steps: readonly number[]; have: () => number; most: number; about: string; buy: (n: number) => boolean }): Row {
+export function bulkRow({ journey: j, done, deny }: Desk, o: { name: string; art: Art; price: number; steps: readonly number[]; have: () => number; most: number; about: string; buy: (n: number) => boolean }): Row {
   let at = 0;
   const most = () => Math.min(o.most - o.have(), Math.floor(j.coins / o.price)), all = () => at === o.steps.length, n = () => (all() ? Math.max(1, most()) : o.steps[at]!);
   return {
@@ -139,20 +145,24 @@ export function diaryRows({ journey: j, done, deny }: Desk): Row[] {
 export function shopRows(desk: Desk, who: NeighborId, toSell: () => void): Row[] {
   const kinds = FOLK[who].sells ?? [], home = homeOf(who), city = home === 'cidade' || home === 'crowford', from = home === 'crowford' ? 'crowford' : home === 'cidade' ? true : undefined;
   return [
-    ...(FOLK[who].pantry ? [flaskRow(desk), ...GOODS.filter((g) => !PANTRY[g].city === !city || g === 'seiva').map((g) => goodRow(desk, g))] : []),
+    ...(FOLK[who].tools ? toolShopRows(desk) : []),
+    ...(FOLK[who].pantry ? [flaskRow(desk), ...SHOP_GOODS.filter((g) => !PANTRY[g].city === !city || g === 'seiva').map((g) => goodRow(desk, g))] : []),
+    ...(FOLK[who].sprigs ? sprigRows(desk) : []),
     ...ITEMS.filter((i: Item) => (kinds as readonly string[]).includes(i.kind) && i.city === from && (!i.found || desk.journey.owned.includes(i.id as ItemId))).map((i) => itemRow(desk, i)),
-    { name: 'Vender despojos', about: 'O que os caídos deixaram vira moeda aqui.', value: () => { const n = worth(desk.journey); return n ? `vale ${coins(n)}` : 'bolsa vazia'; }, go: toSell },
+    { name: 'Vender', about: 'O que os caídos deixaram, o que você colheu e os amuletos viram moeda aqui.', value: () => { const n = worth(desk.journey) + harvestWorth(desk.journey); return n ? `vale ${coins(n)}` : 'bolsa vazia'; }, go: toSell },
   ];
 }
+const harvestWorth = (j: Journey) => RAWS.reduce((n, r) => n + j.life.raw[r] * rawPrice(j.life, r), 0);
 const worth = (j: Journey) => LOOTS.reduce((n, l) => n + j.bag[l] * LOOT[l].price, 0);
 export function sellRows({ journey: j, done, deny }: Desk): Row[] {
   return [
     ...LOOTS.map((l): Row => ({
       name: LOOT[l].name, off: () => !j.bag[l], mid: () => `${LOOT[l].price} cada`, value: () => (j.bag[l] ? `tem ${j.bag[l]}` : 'nenhum'),
-      about: () => { const w = wanted(j, l); return `${LOOT[l].about}\n${awaited(j, l)}${w.length ? `Ainda serve para fazer ${list(w)}.` : 'Nenhum artesão pede mais isto.'}`; },
+      about: () => { const w = wanted(j, l); return `${LOOT[l].about}\n${wantedBy(j, l)}${w.length ? `Ainda serve para fazer ${list(w)}.` : 'Nenhum artesão pede mais isto.'}`; },
       go() { if (sell(j, l, 1)) done(); else deny(); },
     })),
-    { name: 'Vender tudo', about: 'Esvazia a bolsa. Os artesãos pedem alguns despojos em troca do trabalho: confira antes.', off: () => !worth(j), value: () => coins(worth(j)), go() { if (!worth(j)) return deny(); for (const l of LOOTS) sell(j, l, j.bag[l]); done(); } },
+    ...harvestSaleRows({ journey: j, done, deny }),
+    { name: 'Vender todos os despojos', about: 'Só o que os caídos deixaram: o que você colheu e os amuletos ficam. Os artesãos pedem alguns despojos em troca do trabalho: confira antes.', off: () => !worth(j), value: () => coins(worth(j)), go() { if (!worth(j)) return deny(); for (const l of LOOTS) sell(j, l, j.bag[l]); done(); } },
   ];
 }
 const PLACES: Readonly<Record<Kind, readonly [names: readonly string[], maker: string]>> = {
@@ -197,7 +207,7 @@ export function bodyRows({ journey: j, done, deny }: Desk): Row[] {
 /** As teclas rápidas, na ordem: como se chamam na tela é com quem chama. */
 const KEYS = [0, 1] as const;
 /** Quem faz mais, quando acaba. */
-export const refill = (id: Good): string => (PANTRY[id].city ? 'Acabou. Benta faz em Montferraz.' : 'Acabou. Firmina faz no Refúgio.');
+export const refill = (id: Good): string => (PANTRY[id].home ? 'Acabou. Cozinhe mais no fogão de casa.' : PANTRY[id].city ? 'Acabou. Benta faz em Montferraz.' : 'Acabou. Firmina faz no Refúgio.');
 /** A bolsa: cada poção e comida, o que faz, quantas restam e em que tecla está. `use` a toma na hora; `mark` diz o nome de uma tecla. */
 export function pantryRows({ journey: j, done, deny }: Desk, use: (id: Good) => string | null, mark: (key: 0 | 1) => string): Row[] {
   return GOODS.map((id): Row => {
@@ -216,7 +226,7 @@ export function pantryRows({ journey: j, done, deny }: Desk, use: (id: Good) => 
 export function lootRows({ journey: j }: Desk): Row[] {
   return LOOTS.map((l): Row => ({
     name: LOOT[l].name, item: () => l, off: () => !j.bag[l], value: () => (j.bag[l] ? String(j.bag[l]) : 'nenhum'),
-    about: () => { const w = wanted(j, l); const from = sources(l); return `${RANK_NAMES[LOOT[l].rank]}. ${LOOT[l].about}\n${from.length ? `Cai em: ${list(from.slice(0, 3))}.\n` : ''}${awaited(j, l)}${w.length ? `Serve para fazer ${list(w)}.` : 'Nenhum artesão pede mais isto.'}`; },
+    about: () => { const w = wanted(j, l); const from = sources(l); return `${RANK_NAMES[LOOT[l].rank]}. ${LOOT[l].about}\n${from.length ? `Cai em: ${list(from.slice(0, 3))}.\n` : ''}${wantedBy(j, l)}${w.length ? `Serve para fazer ${list(w)}.` : 'Nenhum artesão pede mais isto.'}`; },
   }));
 }
 /** Quantos espaços há para o que está guardado: cabe tudo o que se pode ter. */
@@ -226,7 +236,7 @@ export const STORED = 60;
  * mesmo: gastar, vestir ou tirar muda o que há nele, e nunca onde ele fica.
  */
 export function bagRows(desk: Desk, use: (id: Good) => string | null, mark: (key: 0 | 1) => string): Row[] {
-  const { journey: j, done, deny } = desk, stored = () => j.owned.filter((id) => !j.worn.includes(id)), trial = (change: (t: Journey) => void) => { const t: Journey = { ...j, worn: [...j.worn] }; change(t); return might(t); };
+  const { journey: j, done, deny } = desk, stored = () => j.owned.filter((id) => !j.worn.includes(id) && !isCharm(id)), trial = (change: (t: Journey) => void) => { const t: Journey = { ...j, worn: [...j.worn] }; change(t); return might(t); };
   const food = pantryRows(desk, use, mark).map((r, i): Row => {
     const id = GOODS[i]!, { dish } = PANTRY[id], k = () => j.quick.indexOf(id) as 0 | 1 | -1, left = () => (j.taken[dish]?.id === id ? j.taken[dish]!.left : 0);
     return { ...r, turn: undefined, zone: 'despensa', count: () => j.pantry[id], badge: () => (k() >= 0 ? mark(k() as 0 | 1) : ''), about: () => `${PANTRY[id].about}${left() ? `\nFaz efeito por mais ${clock(left())}.` : j.pantry[id] ? '' : `\n${refill(id)}`}`, act: () => (j.pantry[id] ? (dish === 'pocao' ? 'beber' : 'comer') : '') };
@@ -252,7 +262,7 @@ export function bagRows(desk: Desk, use: (id: Good) => string | null, mark: (key
       go() { if (now()) equip(j, kind, slot, null); else if (first()) equip(j, kind, slot, first()); else return deny(); done(); },
     };
   });
-  return [...food, ...kept, ...spoils, ...body];
+  return [...food, ...kept, ...spoils, ...toolBagRows(desk), ...rawBagRows(desk), ...charmBagRows(desk), ...body];
 }
 /** As contas do herói, uma a uma: como se chamam, como se escrevem, e se subir é bom. */
 export const FIGURES: readonly { name: string; of: (m: Might) => number; show: (v: number) => string }[] = [
@@ -261,7 +271,7 @@ export const FIGURES: readonly { name: string; of: (m: Might) => number; show: (
 ];
 const wanted = (j: Journey, l: Loot) => ITEMS.filter((i: Item) => i.needs?.[l] && !j.owned.includes(i.id as ItemId) && !locked(j, i.id as ItemId)).map((i) => i.name);
 /** Quem ainda espera por este despojo. */
-const awaited = (j: Journey, l: Loot): string => { const p = openPages(j).find((o) => 'bring' in o.goal && o.goal.bring === l); return p && 'bring' in p.goal ? `${FOLK[p.by].name} pediu ${p.goal.n}. ` : ''; };
+export const wantedBy = (j: Journey, l: Loot | Raw): string => { const p = openPages(j).find((o) => 'bring' in o.goal && o.goal.bring === l); return p && 'bring' in p.goal ? `${FOLK[p.by].name} pediu ${p.goal.n}. ` : ''; };
 
 const SKILL_WORDS: Readonly<Record<Skill, readonly [name: string, about: string]>> = {
   foice: ['Ceifa', 'O fio da lâmina: vale para os cortes e para todas as skills.'], aparo: ['Aparar e guardar', 'A janela para desviar e a força do contra-ataque.'],
