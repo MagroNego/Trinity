@@ -3,6 +3,11 @@
  * mouse e as ações de cada lugar. O que ele ainda não viu fica sob uma névoa que se mexe: dá para saber que há algo ali, e não o quê.
  */
 import { deedAt } from '../../world/deeds';
+import { gatherOf, HOME } from '../../world/gather';
+import { charmGift, CHARMS } from '../charms';
+import { RAW, unfit } from '../life';
+import { toolName } from './craft';
+import { giftText } from './trade';
 import { REWARD } from '../deeds';
 import type { Vector3 } from 'three';
 import type { GlyphAtlas } from '../../engine/atlas/glyph-atlas';
@@ -95,7 +100,7 @@ export class MapView {
   get open(): boolean { return this.root.isConnected; }
   /** Primeiro para onde se pode ir num instante; depois o resto, dos grandes para os pequenos. */
   private get marks(): readonly Mark[] {
-    const all = this.land?.marks.filter((m) => this.host.known(m)) ?? [], order: MarkKind[] = ['pouso', 'torre', 'vila', 'lar', 'saida', 'masmorra', 'ronda', 'coleta', 'arvore', 'dom', 'moinho', 'templo', 'lago', 'seara', 'poste'], rank = (m: Mark) => (m.kind === 'pouso' && !this.host.lit(m) ? 40 : 0) + (m.kind === 'torre' ? -1 : order.indexOf(m.kind));
+    const all = this.land?.marks.filter((m) => this.host.known(m) && m.id !== HOME.hearth) ?? [], order: MarkKind[] = ['pouso', 'torre', 'lar', 'vila', 'saida', 'masmorra', 'ronda', 'coleta', 'arvore', 'dom', 'moinho', 'templo', 'lago', 'seara', 'poste'], rank = (m: Mark) => (m.kind === 'pouso' && !this.host.lit(m) ? 40 : 0) + (m.kind === 'torre' ? -1 : order.indexOf(m.kind));
     return [...all].sort((a, b) => rank(a) - rank(b));
   }
   private get chosen(): Mark | undefined { return this.marks[this.at]; }
@@ -313,6 +318,13 @@ export class MapView {
     this.trace();
     this.settle();
   }
+  /** Num lugar de coleta: o que nasce ali, e se a ferramenta dele dá conta. */
+  private grows(m: Mark): string {
+    const g = gatherOf(m.id), { life } = this.host.journey;
+    if (!g) return '';
+    const all = [...new Set(g.nodes.flatMap((n) => n.grows))], less = all.map((r) => unfit(life, r)).filter((l) => l !== null), low = [...new Map(less.map((l) => [l.tool, l])).values()];
+    return `<span class="tipo">${all.map((r) => RAW[r].name).join(', ')}</span>${low.length ? `<span class="porque">Falta: ${low.map((l) => toolName(l.tool, l.level).toLowerCase()).join(', ')}</span>` : ''}`;
+  }
   private posts: Vector3[] = [];
   /** Para que nível um lugar foi medido, na cor de quem está cedo, na hora ou já passou dele. Não tranca nada: é aviso. */
   private grade({ level }: Haunt): string { return `<i class="${fits(this.host.level(), level)}">nv ${span(level)}</i>`; }
@@ -322,13 +334,13 @@ export class MapView {
     const open = this.looting && all.length > 0, pct = (k: number) => (k >= 1 ? 'sempre' : k >= 0.1 ? `${Math.round(k * 100)}%` : `${(k * 100).toFixed(1).replace('.', ',')}%`);
     this.loot.classList.toggle('on', open);
     if (!open) return;
-    this.loot.innerHTML = `<h2>O que cai aqui</h2>${all.map((h) => `${all.length > 1 ? `<h3>${h.name}${this.grade(h)}</h3>` : ''}${h.drops.map((d) => `<div class="despojo ${LOOT[d.loot].rank}"><b>${LOOT[d.loot].name}${d.count > 1 ? ` x${d.count}` : ''}</b><em>${d.upto ? 'até ' : ''}${pct(d.chance)}</em><small>${RANK_NAMES[LOOT[d.loot].rank]}, vale ${LOOT[d.loot].price}. ${d.from.length > 3 ? `${d.from.length} inimigos diferentes` : d.from.join(', ')}</small></div>`).join('')}`).join('')}<p>Moedas e centelhas caem de todos.</p>`;
+    this.loot.innerHTML = `<h2>O que cai aqui</h2>${all.map((h) => `${all.length > 1 ? `<h3>${h.name}${this.grade(h)}</h3>` : ''}${h.drops.map((d) => `<div class="despojo ${LOOT[d.loot].rank}"><b>${LOOT[d.loot].name}${d.count > 1 ? ` x${d.count}` : ''}</b><em>${d.upto ? 'até ' : ''}${pct(d.chance)}</em><small>${RANK_NAMES[LOOT[d.loot].rank]}, vale ${LOOT[d.loot].price}. ${d.from.length > 3 ? `${d.from.length} inimigos diferentes` : d.from.join(', ')}</small></div>`).join('')}${h.charm ? `<div class="despojo amuleto"><b>${CHARMS[h.charm.id].name}</b><em>${pct(h.charm.chance)}</em><small>Amuleto: ${giftText(charmGift(h.charm.id, 0))}. Cai de qualquer um dali.</small></div>` : ''}`).join('')}<p>Moedas e centelhas caem de todos.</p>`;
   }
   /** O cartão do lugar escolhido, com o que dá para fazer ali. */
   private tell(): void {
     const m = this.chosen, all = m ? haunts(m) : [], { host } = this, { journey } = host, deed = m && deedAt(m.id), told = deed ? (journey.found.includes(deed.id) ? (deed.kind === 'seara' ? 'já ceifada' : 'aceso') : deed.kind === 'seara' ? `por ceifar: +${REWARD.seara} de vida, para sempre` : `apagado: +${REWARD.poste} de lua, para sempre`) : '', pass = m ? host.passage(m) : null, far = this.long > 0 ? `rota de ${Math.round(this.long)} m, ${Math.max(1, Math.round(this.long / 10))} s correndo` : '';
     const main = !m ? '' : pass ? `<button data-faz="age" class="${pass.ok ? 'forte' : 'morto'}"><kbd>Enter</kbd>Teleportar</button>` : '', gifts = host.gifts();
-    const html = `${m ? `<span class="gotica nome">${m.name}</span><span class="tipo">${m.kind === 'pouso' ? (host.lit(m) ? 'fogueira acesa' : 'fogueira apagada') : m.id === 'cidade' ? 'cidade' : deed ? told : WHAT[m.kind]}</span>` : ''}${all.length ? `<span class="caca">${all.length > 1 ? all.map((h) => `${h.name} ${this.grade(h)}`).join('<br>') : `Nível recomendado: ${this.grade(all[0]!)}`}</span><span class="tipo">${{ cedo: 'ainda é cedo para você', justo: 'está na sua medida', facil: 'já ficou fácil para você' }[fits(host.level(), all[0]!.level)]}${all.length > 1 ? ', no primeiro' : ''}</span>${all.length === 1 ? `<span class="tipo">Quem: ${all[0]!.foes.join(', ')}</span>` : ''}` : ''}${m && host.asked(m) ? `<span class="pedido">${host.asked(m)}</span>` : ''}${pass && !pass.ok ? `<span class="porque">${pass.why}</span>` : ''}${this.note.text && this.note.text !== pass?.why ? `<span class="porque">${this.note.text}</span>` : ''}
+    const html = `${m ? `<span class="gotica nome">${m.name}</span><span class="tipo">${m.kind === 'pouso' ? (host.lit(m) ? 'fogueira acesa' : 'fogueira apagada') : m.id === 'cidade' ? 'cidade' : deed ? told : WHAT[m.kind]}</span>${this.grows(m)}` : ''}${all.length ? `<span class="caca">${all.length > 1 ? all.map((h) => `${h.name} ${this.grade(h)}`).join('<br>') : `Nível recomendado: ${this.grade(all[0]!)}`}</span><span class="tipo">${{ cedo: 'ainda é cedo para você', justo: 'está na sua medida', facil: 'já ficou fácil para você' }[fits(host.level(), all[0]!.level)]}${all.length > 1 ? ', no primeiro' : ''}</span>${all.length === 1 ? `<span class="tipo">Quem: ${all[0]!.foes.join(', ')}</span>` : ''}` : ''}${m && host.asked(m) ? `<span class="pedido">${host.asked(m)}</span>` : ''}${pass && !pass.ok ? `<span class="porque">${pass.why}</span>` : ''}${this.note.text && this.note.text !== pass?.why ? `<span class="porque">${this.note.text}</span>` : ''}
       <div class="acoes">${main}${m ? `<button data-faz="segue"><kbd>${pass?.ok ? 'Espaço' : pass ? 'Espaço' : 'Enter'}</kbd>${journey.goal === m.id ? 'Desmarcar' : 'Marcar caminho'}</button>` : ''}<button data-faz="anda"><kbd>F</kbd>Ir andando</button>${all.length ? `<button data-faz="cai"><kbd>V</kbd>${this.looting ? 'Esconder' : 'Ver'} o que cai aqui</button>` : ''}</div>${far ? `<span class="longe">${far}</span>` : ''}${gifts ? `<span class="dons">${gifts}</span>` : ''}`;
     this.spread(all);
     if (html === this.said) return;

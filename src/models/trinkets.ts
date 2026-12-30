@@ -2,7 +2,7 @@
  * Os amuletos que caem na caça e os que se fazem em casa. O pingente é o mesmo em todos os níveis, e o que muda é o que vem em volta dele: com I, um aro de
  * prata; com II, o aro ganha pedras de lua; com III, vira ouro e acende. Cabem na bola de meio metro da vitrine, como em `gear.ts`.
  */
-import { BoxGeometry, type BufferGeometry, CapsuleGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry, type Mesh, OctahedronGeometry, SphereGeometry, TorusGeometry } from 'three';
+import { BoxGeometry, type BufferGeometry, CapsuleGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry, type Mesh, OctahedronGeometry, SphereGeometry, TorusGeometry, Group } from 'three';
 import type { CharmId, Tier } from '../game/charms';
 import { ball, leaf } from './harvest';
 import { part } from './lamps';
@@ -61,3 +61,9 @@ function rim(tier: Tier): Mesh[] {
   return [part(join(band(0.35, 0.026, 0.03).translate(0, Y, -0.05), ...around(16, (a, i) => new ConeGeometry(0.02, i % 2 ? 0.07 : 0.12, 4).translate(0, i % 2 ? 0.41 : 0.435, -0.05).rotateZ(a).translate(0, Y, 0))), 'arte-ouro'), part(join(...gems(8, 0.05, 0.35)), 'arte-lua')];
 }
 export const trinket = (id: CharmId, tier: Tier): Mesh[] => [...PENDANT[id](), ...rim(tier)];
+/** O amuleto no chão, logo que cai: o de sempre, pairando, com um anel de ouro embaixo que se vê de longe. O primeiro filho é o que gira no ar. */
+export function keepsake(id: CharmId): Group {
+  const top = new Group().add(...trinket(id, 0)), low = new Group().add(part(new TorusGeometry(0.34, 0.022, 5, 26).rotateX(Math.PI / 2).translate(0, 0.05, 0), 'espolio-selo'));
+  top.scale.setScalar(0.5);
+  return new Group().add(top, low);
+}

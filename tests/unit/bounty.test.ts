@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FACES, fits, haunts, sources, span } from '../../src/game/bounty';
+import { charmAt, CHARMS } from '../../src/game/charms';
 import { PAGES } from '../../src/game/diary';
 import { FOES } from '../../src/game/foes';
 import { LOOT, LOOTS, SPOILS, TOP_LEVEL } from '../../src/game/journey';
@@ -23,6 +24,12 @@ describe('o que se caça em cada lugar', () => {
     expect(couro.chance).toBeCloseTo(chance * (1 - rare![1]));
     const veio = haunts(mark('mina')).find((o) => o.id === 'veio')!.drops[0]!;
     expect(veio).toMatchObject({ loot: 'adamantita', upto: true, chance: SPOILS['urso-veio'].rare![1] });
+  });
+  it('todo lugar de caça mostra o amuleto que só cai ali, com a chance das regras; chefe sozinho não deixa nenhum', () => {
+    const all = land.marks.flatMap((m) => haunts(m)), shown = all.filter((h) => h.charm);
+    expect(new Set(shown.map((h) => h.charm!.id)).size).toBe(22);
+    for (const h of shown) expect(h.charm, h.id).toEqual({ id: charmAt(h.id), chance: CHARMS[h.charm!.id].from!.chance });
+    expect(all.filter((h) => !h.charm).map((h) => h.id).sort()).toEqual(['cobrador', 'copa', 'espantalho', 'heitor', 'lavadeira', 'nascente', 'ninho', 'praca', 'toco', 'torre', 'valquiria']);
   });
   it('masmorra mostra as partes dela, com nome; o que não é caça não mostra nada', () => {
     for (const id of ['mina', 'cisterna', 'pomar']) { const all = haunts(mark(id)); expect(all.length).toBeGreaterThan(1); for (const h of all) expect(h.name).not.toBe(h.id); }

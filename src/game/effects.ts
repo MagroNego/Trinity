@@ -13,6 +13,7 @@ import { type Element, ELEMENTS } from './guardians';
 import { ASH_MATERIALS, AshShow, GRAINS } from './ashfx';
 import { Ink, INK_MATERIALS } from './ink';
 import { spoil, SPOIL_MATERIALS } from '../models/spoils';
+import { keepsake } from '../models/trinkets';
 import { BOSS, type Crescent, type Drop, type Hazard, isFoe, type Moon, RIFT, SPELLS, type Stars, type Thrown, type Well } from './rules';
 
 /** Perigo é vermelho, magia dele é azul-lua, gelo dela é ciano claro. Nenhuma das três se confunde com as outras. */
@@ -459,7 +460,7 @@ export class Effects {
 
   /** Uma peça salta do corpo e pousa. Cada forma tem as suas cópias guardadas, para nada ser montado no meio da luta. */
   private drop(d: Drop): void {
-    const o = this.take(`espolio-${d.loot ?? 'moeda'}`, () => spoil(d.loot, d.coins));
+    const o = this.take(`espolio-${d.charm ?? d.loot ?? 'moeda'}`, () => (d.charm ? keepsake(d.charm) : spoil(d.loot, d.coins)));
     o.visible = true;
     this.laid.set(d, { o, beat: 0.2 });
   }
@@ -470,13 +471,13 @@ export class Effects {
     for (const d of drops) if (!this.laid.has(d)) this.drop(d);
     for (const [d, l] of this.laid) {
       if (!drops.includes(d)) { this.lift(d); continue; }
-      const k = Math.min(1, d.t / LAND), [top, low] = l.o.children, big = d.sparks > 100 ? 1.7 : 1;
+      const k = Math.min(1, d.t / LAND), [top, low] = l.o.children, big = d.charm ? 1.5 : d.sparks > 100 ? 1.7 : 1;
       l.o.position.set(d.x, this.floor(d.x, d.z) + 1.3 * Math.sin(Math.PI * k) * (1 - k * 0.4), d.z);
       l.o.scale.setScalar(big * (0.5 + 0.5 * k));
       top!.position.y = HOVER + 0.06 * Math.sin(this.engine.weather.time * 2.2 + d.id);
       top!.rotation.y = this.engine.weather.time * 1.5 + d.id;
       low!.rotation.y = d.id;
-      if ((l.beat -= dt) <= 0) { l.beat = 0.55; this.burst('brilho', d.x, 0.45 * big, d.z); }
+      if ((l.beat -= dt) <= 0) { l.beat = d.charm ? 0.4 : 0.55; this.burst(d.charm ? 'verte-ouro' : 'brilho', d.x, 0.45 * big, d.z, 0, d.charm ? 0.35 : 1); }
     }
   }
 

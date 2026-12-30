@@ -69,6 +69,23 @@ describe('o que cada um dá', () => {
   });
 });
 
+/**
+ * Inimigos caídos por minuto em cada lugar, no nível do meio dele: o jogador simulado (`src/game/bot.ts`), duas sementes de 7 minutos de jogo por lugar
+ * (uma só no Coração da Mata e na Derrubada), com a caminhada entre os grupos e 12 s por queda. Medido em 30/12/2026.
+ */
+const FELLED = { clareira: 21.5, covil: 24.2, pasto: 16.1, barranca: 14.1, eira: 22.1, varzea: 20.1, coro: 12.5, brejo: 6.3, eclusas: 15.8, branco: 27.4, ferro: 12.3, veio: 15.1, toca: 15.6, terracos: 9.3, vigilia: 21.5, portas: 12.9, fornos: 12.7, coracao: 7, treze: 7.6, derrubada: 11.5, cerco: 12.4, linha: 7.3 } as const;
+describe('a chance de cair', () => {
+  it('a chance por inimigo muda de lugar para lugar, para que em todos um amuleto custe perto de seis minutos de caça', () => {
+    const hunted = CHARM_IDS.filter((id) => CHARMS[id].from);
+    expect(hunted.map((id) => CHARMS[id].from!.round).sort()).toEqual(Object.keys(FELLED).sort());
+    for (const id of hunted) { const { round, chance } = CHARMS[id].from!, minutes = 1 / (chance * FELLED[round as keyof typeof FELLED]); expect(minutes, round).toBeGreaterThan(5.4); expect(minutes, round).toBeLessThan(6.6); }
+  });
+  it('contando os que quebram: 2 sem nível para cada I, 10 para cada II e 200 para cada III', () => {
+    const cost = [1 / RISE[1], 1 / RISE[1] / RISE[2], 1 / RISE[1] / RISE[2] / RISE[3]];
+    expect(cost.map(Math.round)).toEqual([2, 10, 200]);
+  });
+});
+
 describe('ter vários', () => {
   it('vende os que sobram, e o que está no pescoço só sai se ele tirar', () => {
     const j = freshJourney();

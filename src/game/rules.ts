@@ -2,6 +2,7 @@
  * As regras do combate, sem cena, sem relógio e sem sorte escondida: a mesma semente e as mesmas teclas dão a mesma luta.
  * Quem desenha lê o estado e a lista `events` do último passo. Medidas em metros, segundos e radianos.
  */
+import { charmAt, CHARMS, type CharmId } from './charms';
 import { type Sign, STARS } from '../world/crowford';
 import { type Element, type Guardian, hard, type Pattern } from './guardians';
 import { freshJourney, type Loot, type Might, might, SPOILS } from './journey';
@@ -339,7 +340,7 @@ export const PLUNGE = { time: 0.75, hurt: 12, /** Na luta com um chefe, a parte 
 export const REST = { near: 2, settle: 0.7, heal: 0.3, moon: 16 } as const;
 
 /** O que um caído deixou no chão. Fica lá até a lanterna o colher. */
-export interface Drop extends Spot { id: number; coins: number; sparks: number; loot: Loot | null; count: number; t: number; /** Caiu num lugar de caça. */ round?: boolean }
+export interface Drop extends Spot { id: number; coins: number; sparks: number; loot: Loot | null; count: number; t: number; /** Caiu num lugar de caça. */ round?: boolean; /** Um amuleto, sozinho: não some com o tempo. */ charm?: CharmId }
 /** Colher: a lanterna puxa tudo que estiver a menos de `reach` metros. O puxão sai em `cast`; até lá, um golpe levado o desfaz. */
 export const GATHER = { reach: 6, cast: 0.34, end: 0.56 } as const;
 
@@ -486,11 +487,14 @@ export class Fight {
   private readonly luck: () => number;
   /** Os dados do crítico, à parte: um golpe a mais não muda o que os inimigos fariam. */
   private readonly fate: () => number;
+  /** E os dos amuletos: o resto do que cai não muda por causa deles. */
+  private readonly charmed: () => number;
 
   constructor(start: Spot & { heading: number } = MOON.start, seed = 7, public place: Place = MOON) {
     this.roll = dice(seed);
     this.luck = dice(seed ^ 0x5bd1e995);
     this.fate = dice(seed ^ 0x2545f491);
+    this.charmed = dice(seed ^ 0x3c6ef372);
     this.hero = { x: start.x, z: start.z, heading: start.heading, speed: 0, life: HERO.life, moon: 40, act: null, chill: 0, burn: 0, snare: 0, keen: 0, flask: 0, safe: 0, dash: 0, rest: rested(), arts: idle(), moves: restedMoves(), lit: 0, look: null, opening: null };
     if (place.safe) this.stage = 'refugio';
   }
@@ -1357,10 +1361,10 @@ export class Fight {
     this.drops = this.drops.filter((d) => !list.includes(d));
     this.events.push({ type: 'coleta', drops: list });
   }
-  private leaveLoot(at: Spot, what: Pick<Drop, 'coins' | 'sparks' | 'loot' | 'count'>, round = false): void {
+  private leaveLoot(at: Spot, what: Pick<Drop, 'coins' | 'sparks' | 'loot' | 'count' | 'charm'>, round = false): void {
     const drop: Drop = { id: ++this.ids, x: at.x, z: at.z, t: 0, ...what };
     // Onde os inimigos não acabam, o chão também não pode encher: os mais velhos somem.
-    if (round) { drop.round = true; const old = this.drops.filter((d) => d.round); if (old.length >= ROUND.drops) this.drops = this.drops.filter((d) => d !== old[0]); }
+    if (round) { drop.round = true; const old = this.drops.filter((d) => d.round && !d.charm); if (old.length >= ROUND.drops) this.drops = this.drops.filter((d) => d !== old[0]); }
     this.drops.push(drop);
     this.events.push({ type: 'caiu', drop });
   }
@@ -1532,6 +1536,8 @@ export class Fight {
         this.events.push({ type: 'morte', foe: t });
         const { coins, sparks, loot, chance, rare, count = 1 } = SPOILS[t.kind], gain = this.tier.gain * (t.post?.round.gain ?? 1);
         this.leaveLoot(t, { coins: Math.round(coins * gain * this.might.gain * (0.8 + 0.4 * this.luck())), sparks: Math.round(sparks * gain * this.might.gain), loot: rare && this.luck() < rare[1] ? rare[0] : this.luck() < chance ? loot : null, count }, !!t.post);
+        const charm = t.post && charmAt(t.post.round.id);
+        if (charm && this.charmed() < CHARMS[charm].from!.chance) this.leaveLoot({ x: t.x + 0.7, z: t.z - 0.4 }, { coins: 0, sparks: 0, loot: null, count: 1, charm }, true);
         if (t.post) this.fell(t.post);
       } else if (t.state === 'ar') {
         // No ar, o leve segura e o pesado crava.

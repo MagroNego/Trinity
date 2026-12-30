@@ -3,6 +3,7 @@ import { layPlace } from '../../src/game/realms/common';
 import { LAYOUT } from '../../src/game/realms/bosque';
 import { calm, Fight, FOES, type GameEvent, HERO, ROUND } from '../../src/game/rules';
 import { PRIZES } from '../../src/game/journey';
+import { charmAt, CHARMS } from '../../src/game/charms';
 import { bosqueLand as land } from '../../src/world/bosque';
 
 const STEP = 1 / 60, STILL = { x: 0, z: 0 }, place = layPlace(LAYOUT), round = land.rounds[0]!, [first, , third] = round.packs as [typeof round.packs[0], typeof round.packs[0], typeof round.packs[0]];
@@ -143,5 +144,39 @@ describe('lugar de caça', () => {
     expect(f.stage).toBe('caminho');
     for (const c of land.camps) expect(Math.hypot(c.x - haven!.x, c.z - haven!.z), c.id).toBeGreaterThan(haven!.r + c.wake + 8);
     for (const r of land.rounds) for (const p of r.packs) expect(Math.hypot(p.x - haven!.x, p.z - haven!.z), p.id).toBeGreaterThan(haven!.r + ROUND.leash);
+  });
+  it('de dentro do terreiro de casa ninguém o nota', () => {
+    const home = place.havens!.find((h) => Math.hypot(h.x - land.mark('lar').x, h.z - land.mark('lar').z) < 6)!;
+    for (const c of land.camps) expect(Math.hypot(c.x - home.x, c.z - home.z), c.id).toBeGreaterThan(home.r + c.wake);
+    for (const r of land.rounds) for (const p of r.packs) expect(Math.hypot(p.x - home.x, p.z - home.z), p.id).toBeGreaterThan(home.r + ROUND.leash);
+  });
+});
+
+describe('os amuletos que caem', () => {
+  const sure = (f: Fight, n: number) => { (f as unknown as { charmed: () => number }).charmed = () => n; return f; }, charm = charmAt(round.id)!, fallen = (f: Fight) => f.drops.filter((d) => d.charm).map((d) => d.charm);
+  it('num lugar de caça, quem cai pode deixar o de lá, e só o de lá; acima da chance, nada', () => {
+    const f = sure(near(), CHARMS[charm].from!.chance - 1e-6), many = of(f, first.id).length;
+    slay(f, first.id);
+    expect(fallen(f)).toEqual(Array(many).fill(charm));
+    const g = sure(near(), CHARMS[charm].from!.chance);
+    slay(g, first.id);
+    expect([fallen(g), g.drops.length > 0]).toEqual([[], true]);
+  });
+  it('a lanterna o recolhe como o resto, e o chão cheio nunca some com ele', () => {
+    const f = sure(near(), 0);
+    slay(f, first.id);
+    const loot = (f as unknown as { leaveLoot(at: object, what: object, round: boolean): void }).leaveLoot.bind(f);
+    for (let k = 0; k < ROUND.drops + 20; k++) loot(first, { coins: 1, sparks: 0, loot: null, count: 1 }, true);
+    expect(fallen(f).length).toBeGreaterThan(0);
+    expect(f.drops.filter((d) => !d.charm).length).toBeLessThanOrEqual(ROUND.drops + 1);
+  });
+  it('o resto do que cai não muda por causa deles', () => {
+    const plain = (n: number) => { const f = sure(near(), n); slay(f, first.id); return f.drops.filter((d) => !d.charm).map((d) => [d.coins, d.sparks, d.loot]); };
+    expect(plain(0)).toEqual(plain(0.99));
+  });
+  it('na estrada não cai nenhum', () => {
+    const f = sure(near(), 0);
+    for (const o of of(f, first.id)) { delete (o as { post?: unknown }).post; o.life = 1; o.state = 'anda'; (f as unknown as { wound(...a: unknown[]): void }).wound(o, 50, 0, false, false); }
+    expect(fallen(f)).toEqual([]);
   });
 });

@@ -1,4 +1,5 @@
 /** O que se caça em cada lugar do mapa: quem está lá, para que nível foi medido e o que deixa cair. Só lê as tabelas das regras: aqui não há número novo. */
+import { charmAt, CHARMS, type HuntCharm } from './charms';
 import { bosqueLand } from '../world/bosque';
 import { cisterna } from '../world/cisterna';
 import type { FoeKind, Mark, Round } from '../world/land';
@@ -10,7 +11,7 @@ import { type Loot, LOOT, RANKS, SPOILS, TOP_LEVEL } from './journey';
 
 /** Uma coisa que cai ali: a chance da melhor fonte, quantas vêm de uma vez e quem a deixa. */
 export interface Drop { readonly loot: Loot; readonly chance: number; /** Quem o deixa tem chances diferentes: `chance` é a maior. */ readonly upto: boolean; readonly count: number; readonly from: readonly string[] }
-export interface Haunt { readonly id: string; readonly name: string; readonly level: readonly [from: number, to: number]; readonly foes: readonly string[]; readonly drops: readonly Drop[] }
+export interface Haunt { readonly id: string; readonly name: string; readonly level: readonly [from: number, to: number]; readonly foes: readonly string[]; readonly drops: readonly Drop[]; /** O amuleto dali, e a chance por inimigo caído. */ readonly charm?: { readonly id: HuntCharm; readonly chance: number } }
 
 /** De quem é a miniatura que fica de pé em cada lugar de caça: o mais difícil dali, ou o que só há ali. */
 export const FACES: Readonly<Record<string, FoeKind>> = { portas: 'golem', fornos: 'malho', treze: 'escorpiao', clareira: 'guerreiro', covil: 'lobo', pasto: 'cervo', barranca: 'urso', eira: 'bruto', varzea: 'cervo-chuva', cerco: 'mancha', brejo: 'javali-velho', ferro: 'mula', linha: 'vulto', praca: 'apagador', coro: 'druida', branco: 'glacial', toca: 'urso-neve', vigilia: 'guerreiro', coracao: 'anciao', derrubada: 'lenhador' };
@@ -43,7 +44,7 @@ function dropsOf(kinds: readonly FoeKind[]): Drop[] {
   const dear = (l: Loot) => RANKS.indexOf(LOOT[l].rank) * 1000 + LOOT[l].price;
   return [...all].map(([loot, d]) => ({ loot, ...d })).sort((a, b) => dear(b.loot) - dear(a.loot));
 }
-const hunt = (r: Round, name: string): Haunt => { const kinds = [...new Set(r.packs.flatMap((p) => p.foes.map(([k]) => k)))]; return { id: r.id, name, level: r.level, foes: kinds.map((k) => FOES[k].name), drops: dropsOf(kinds) }; };
+const hunt = (r: Round, name: string): Haunt => { const kinds = [...new Set(r.packs.flatMap((p) => p.foes.map(([k]) => k)))]; const charm = charmAt(r.id); return { id: r.id, name, level: r.level, foes: kinds.map((k) => FOES[k].name), drops: dropsOf(kinds), ...(charm && { charm: { id: charm, chance: CHARMS[charm].from!.chance } }) }; };
 const duel = (g: Guardian, level: readonly [number, number]): Haunt => ({ id: g.id, name: g.name, level, foes: [g.name], drops: [{ loot: g.spoils.loot, chance: 1, upto: false, count: g.spoils.count, from: [g.name] }] });
 
 /** O que há para caçar num lugar do mapa. Vazio, se ali não se caça nada. */
@@ -58,6 +59,11 @@ export function haunts(m: Pick<Mark, 'id' | 'name' | 'kind'>): readonly Haunt[] 
 export const span = ([from, to]: readonly [number, number]): string => (from >= TOP_LEVEL ? `${from}+` : `${from} a ${to}`);
 /** Como um nível se compara com o de um lugar: é aviso, e não tranca nada. */
 export function fits(level: number, [from, to]: readonly [number, number]): 'cedo' | 'justo' | 'facil' { return level < from ? 'cedo' : level > to ? 'facil' : 'justo'; }
+/** O nome de um lugar de caça, com a masmorra em que fica, se fica numa. */
+export function groundOf(round: string): string {
+  for (const m of bosqueLand.marks) { const h = haunts(m).find((o) => o.id === round); if (h) return h.name === m.name ? m.name : `${h.name} (${m.name})`; }
+  return round;
+}
 /** Em que lugares do mapa cai cada despojo, do mais certo ao mais raro. */
 export function sources(loot: Loot): readonly string[] {
   const all = bosqueLand.marks.flatMap((m) => haunts(m).flatMap((h) => h.drops.filter((d) => d.loot === loot).map((d) => ({ name: h.name === m.name || m.kind === 'torre' ? m.name : `${h.name} (${m.name})`, chance: d.chance }))));

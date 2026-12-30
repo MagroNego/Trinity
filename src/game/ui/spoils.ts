@@ -2,6 +2,7 @@
  * O nome do que está no chão, em cima de cada peça, e a colheita: as letras do nome se soltam e são sugadas para dentro da lanterna,
  * uma atrás da outra, em espiral.
  */
+import { CHARMS } from '../charms';
 import { LOOT } from '../journey';
 import type { Drop, Fight } from '../rules';
 import type { Cells, Rgb } from './cells';
@@ -17,7 +18,7 @@ interface Letter { ch: string; from: readonly [number, number]; wait: number; t:
 type Spot = (who: { x: number; z: number }, up?: number) => readonly [x: number, y: number];
 
 /** O que uma peça diz de si. */
-export const nameOf = (d: Pick<Drop, 'loot' | 'count' | 'coins'>): string => (d.loot ? (d.count > 1 ? `${d.count} ${LOOT[d.loot].many}` : LOOT[d.loot].name) : `${d.coins} moedas`);
+export const nameOf = (d: Pick<Drop, 'loot' | 'count' | 'coins' | 'charm'>): string => (d.charm ? CHARMS[d.charm].name : d.loot ? (d.count > 1 ? `${d.count} ${LOOT[d.loot].many}` : LOOT[d.loot].name) : `${d.coins} moedas`);
 /** A folha só tem as letras do teclado: nela o nome voa sem acento. */
 const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
@@ -51,7 +52,7 @@ export class Spoils {
       const d = near[i];
       e.classList.toggle('on', !!d && d.t > 0.35);
       if (!d) return;
-      const text = `${i === 0 && reach ? `<b>${key}</b>` : ''}<span class="${d.loot ?? 'moeda'}">${nameOf(d)}</span>${d.loot ? `<i>${d.coins}</i>` : ''}`;
+      const text = `${i === 0 && reach ? `<b>${key}</b>` : ''}<span class="${d.charm ? 'amuleto' : d.loot ?? 'moeda'}">${nameOf(d)}</span>${d.loot ? `<i>${d.coins}</i>` : ''}`;
       if (this.said.get(e) !== text) { this.said.set(e, text); e.innerHTML = text; this.size.set(e, [e.offsetWidth, e.offsetHeight]); }
     });
     // O que caiu primeiro escolhe primeiro: os nomes não trocam de lugar enquanto ele anda. Dois juntos: o segundo sobe.
@@ -69,7 +70,7 @@ export class Spoils {
     drops.forEach((d, n) => {
       const text = plain(nameOf(d)).toUpperCase(), [x, y] = spot(d, 1.15);
       [...text].forEach((ch, i) => {
-        if (ch !== ' ') this.letters.push({ ch, from: [x + (i - text.length / 2) * cell[0] * 1.35, y - cell[1]], wait: 0.05 * n + 0.018 * i, t: 0, side: wild(i, n) < 0.5 ? -1 : 1, color: d.loot ? GOLD : MOONLIGHT });
+        if (ch !== ' ') this.letters.push({ ch, from: [x + (i - text.length / 2) * cell[0] * 1.35, y - cell[1]], wait: 0.05 * n + 0.018 * i, t: 0, side: wild(i, n) < 0.5 ? -1 : 1, color: d.loot || d.charm ? GOLD : MOONLIGHT });
       });
     });
   }
