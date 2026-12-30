@@ -76,7 +76,7 @@ export type ToolLevel = 0 | 1 | 2 | 3;
 /** Uma ferramenta num nível, para a vitrine e o desenho. */
 export type ToolArt = `${Tool}-${1 | 2 | 3}`;
 export const TOOL: Readonly<Record<Tool, { readonly name: string; readonly about: string; readonly does: string }>> = {
-  machado: { name: 'Machado', about: 'De um lado corta, do outro racha.', does: 'derruba árvores' },
+  machado: { name: 'Machado', about: 'De um lado corta, do outro racha.', does: 'corta madeira' },
   foicinha: { name: 'Foicinha', about: 'De cabo curto, sem lua nenhuma. Com ela a planta não murcha.', does: 'colhe ervas, arbustos e frutas' },
   alviao: { name: 'Picareta', about: 'Pesada na ida e leve na volta.', does: 'quebra pedras e minérios' },
   enxada: { name: 'Enxada', about: 'Quem cortava trigo dos outros agora tem o seu.', does: 'planta e colhe na sua terra' },

@@ -496,7 +496,7 @@ Nenhuma vence em tudo uma do Refúgio que custe o mesmo ou mais, e `tests/unit/g
 
 ## A bolsa
 
-Uma tela só (**I** ou Tab). À esquerda, três grades de espaços: poções e comidas, o que está guardado, e os despojos com os frascos. No meio, o escolhido,
+Uma tela com três abas (**I** ou Tab): Bolsa, Ferramentas e coleta, e Amuletos. Na primeira, à esquerda, três grades de espaços: poções e comidas, o que está guardado, e os despojos com os frascos. No meio, o escolhido,
 grande e girando. À direita ele, de frente, com os seis lugares do corpo em volta.
 
 - **Os espaços não mudam de lugar.** Vestir, tirar ou gastar troca o que há neles (`bagRows`, em `src/game/ui/trade.ts`). Cabem na grade todos os itens que existem.
@@ -508,23 +508,108 @@ grande e girando. À direita ele, de frente, com os seis lugares do corpo em vol
 
 ## Poções e comidas
 
-Firmina, no Refúgio, faz todas:
+As das lojas são o básico. Na 0.21 elas eram mais fortes: perderam perto de um terço da força, e o preço caiu junto. Quem quer das boas cozinha em casa.
 
-| O quê | Faz | Dura | Preço |
+| Nas lojas | Faz | Dura | Preço |
 |---|---|---|---|
-| Seiva de bétula | devolve 40% da vida; a próxima, 14 s depois | na hora | 32 |
-| Chá de cinza | o frio não prende o passo; dano recebido -4% | 60 s | 42 |
-| Café de corvo | recarga das skills -12% | 75 s | 68 |
-| Pão do moinho | vida +30 | 10 min | 50 |
-| Caldo de raiz | dano +10% | 10 min | 78 |
-| Torta do pomar | luar +30% | 10 min | 88 |
-| Guisado de caça | crítico +8%, +2 de vida por caído | 10 min | 105 |
-| Peixe defumado | dano recebido -10% | 10 min | 105 |
-| Javali com trufa, só em Montferraz | dano +7%, vida +20 | 10 min | 118 |
-| Tônico de vapor, só em Montferraz | mais uma investida seguida | 75 s | 72 |
+| Seiva de bétula | devolve 30% da vida (eram 40%); a próxima, 14 s depois | na hora | 22 (eram 32) |
+| Chá de cinza | o frio não prende o passo; dano recebido -2% (eram -4%) | 45 s (eram 60) | 28 (eram 42) |
+| Café de corvo | recarga das skills -8% (eram -12%) | 75 s | 46 (eram 68) |
+| Pão do moinho | vida +20 (eram +30) | 10 min | 34 (eram 50) |
+| Caldo de raiz | dano +7% (eram +10%) | 10 min | 52 (eram 78) |
+| Torta do pomar | luar +20% (eram +30%) | 10 min | 60 (eram 88) |
+| Guisado de caça | crítico +5% (eram +8%), +1 de vida por caído (eram +2) | 10 min | 70 (eram 105) |
+| Peixe defumado | dano recebido -7% (eram -10%) | 10 min | 70 (eram 105) |
+| Javali com trufa, só em Montferraz | dano +5% (eram +7%), vida +12 (eram +20) | 10 min | 80 (eram 118) |
+| Tônico de vapor, só em Montferraz | mais uma investida seguida | 50 s (eram 75) | 48 (eram 72) |
+
+| No fogão de casa | Faz | Dura | Leva | Saem | Nível do ofício |
+|---|---|---|---|---|---|
+| Elixir de amora | devolve 55% da vida | na hora | 4 amoras, 3 sálvias | 2 | 1 |
+| Broa de castanha | vida +45 | 15 min | 4 castanhas, 3 trigos | 1 | 1 |
+| Ensopado de abóbora | dano +12%, vida +15 | 15 min | 2 abóboras, 2 alhos, 2 sálvias | 1 | 3 |
+| Sopa de telhado | luar +40%, dano recebido -4% | 15 min | 4 cogumelos, 3 hortelãs, 2 alhos | 1 | 5 |
+| Xarope do Passo | o frio não prende o passo; dano recebido -8% | 90 s | 2 pinhos, 3 líquens, 2 camomilas | 2 | 7 |
+| Geleia de mirtilo | dano recebido -12%, vida +15 | 15 min | 5 mirtilos, 3 trigos | 1 | 8 |
+| Gasosa de lúpulo | recarga das skills -15%, mais uma investida seguida | 90 s | 3 lúpulos, 4 cevadas, 2 hortelãs | 2 | 10 |
+| Chá de anis-estrela | dano +10%, crítico +5% | 90 s | 3 anises, 3 camomilas | 2 | 13 |
+| Pão de estrela | crítico +10%, dano +7% | 15 min | 4 anises, 4 trigos, 2 cevadas | 1 | 14 |
+| Banquete da colheita | dano +13%, vida +35, dano recebido -5%, luar +15% | 15 min | 2 abóboras, 3 trigos, 3 mirtilos, 3 cogumelos, 2 anises | 1 | 16, com o Caderno de receitas |
+| Licor do ceifeiro | dano +12%, luar +40% | 90 s | 5 amoras, 3 lúpulos, 3 anises | 2 | 18, com dois pontos no Caderno |
 
 Tomando ou comendo ele não para: só o braço da lanterna e a cabeça fazem o gesto (`src/game/sip.ts`). Os frascos de luar são da lanterna, e viram em cima da chama.
-Uma poção e uma comida ao mesmo tempo; outra do mesmo tipo toma o lugar. O tempo só corre jogando. Regras em `src/game/pantry.ts` e `journey.ts`.
+Uma poção e uma comida ao mesmo tempo; outra do mesmo tipo toma o lugar. O tempo só corre jogando. Regras em `src/game/pantry.ts` e `journey.ts`; as receitas, em `life.ts`.
+
+## Life skill
+
+A casa dele fica perto do Moinho Parado, entre o trigal e o riacho: um fogão, uma bancada, uma árvore de maestria e canteiros. Quem chega uma vez volta pelo mapa. As contas
+estão em `src/game/life.ts`, sem tela; o trabalho batida a batida, em `foraging.ts`; onde fica cada coisa, em `src/world/gather.ts`; provas em `tests/unit/life.test.ts` e
+`foraging.test.ts`.
+
+**Colher.** São onze lugares, marcados no mapa, de oito ou nove pés cada. Um pé colhido volta em 20 s, e volta sendo outra planta: a volta inteira leva perto disso, então quem
+chega ao último já acha o primeiro. Uma erva pede duas batidas; árvore e pedra, quatro. Andar, apanhar ou usar uma skill larga o trabalho, sem perder nada.
+
+| Terra | Lugares | O que dá | Ferramenta |
+|---|---|---|---|
+| Bosque | Bétulas da Estrada, Castanhal do Oeste, Amoral da Mina | bétula, sálvia, amora, castanha, pederneira | de ferro |
+| Vila da Chuva | Salgueiral da Chuva, Telheiro Caído | salgueiro, hortelã, cogumelo de telhado, ardósia | de ferro |
+| Passo da Nevasca | Pinhal do Vento, Pedras Brancas | pinho, mirtilo, líquen, ferro frio | temperada |
+| Montferraz | Horta dos Canos, Barranco do Cobre | plátano de rua, cevada, lúpulo de muro, cobre verde | temperada |
+| Crowford | Jardim do Instituto, Encosta das Estrelas | teixo, anis-estrela, azevinho, quartzo de estrela | de adamantita |
+
+**Ferramentas.** O Bastião vende as quatro primeiras no Refúgio: machado (90), foicinha (60), picareta (110) e enxada (70). As outras duas de cada tipo se fazem na bancada, com
+material, despojo e moedas. Elas sempre dão certo e nunca quebram. Uma melhor que o preciso vai 15% mais depressa e tem 15% de chance de trazer um a mais, por nível de folga.
+
+**A roça.** Seis canteiros, até doze com a maestria. Uma muda dá três ou quatro, e mais com a enxada boa. O que cresce conta só tempo de jogo: de 4 minutos (trigo) a 18 (anis).
+O relógio é um só, `clockOf`. A Firmina vende mudas de trigo, camomila, alho e abóbora; as outras saem do que se colheu.
+
+**Maestria.** O ofício vai até o nível 25, e cada nível dá um broto para a árvore de casa. São quatro galhos (coleta, terra, cozinha, bancada) e onze talentos, que pedem 32 brotos:
+não dá para ter tudo, e **Q** devolve um broto quando ele quiser. Colhendo sem parar no lugar certo para a ferramenta, o nível 5 leva perto de 8 minutos.
+
+**Amuletos.** Os 27 novos não se compram: 22 caem, cada um num campo de caça, e cinco se fazem na bancada. Todos podem subir a I, II e III, com **50%, 20% e 5%** de chance. Se falhar, o
+amuleto quebra. Nada no jogo muda essa sorte, nem a maestria. Sem nível, um deles fica atrás do melhor de loja daquele ponto do jogo; com I, empata; com II, dá 40% a mais, e com III, o
+dobro. Contando os que quebram, um I custa 2 sem nível, um II custa 10, e um III, 200.
+
+| Lugar | Nível | O que cai ali | Caídos por minuto | Chance por inimigo | Tempo por amuleto |
+|---|---|---|---|---|---|
+| Clareira dos Soldados | 1 a 4 | Medalha riscada | 21,5 | 0,8% | 5,8 min |
+| Covil dos Lobos | 3 a 6 | Osso que uiva | 24,2 | 0,7% | 5,9 min |
+| Pasto dos Cervos | 4 a 7 | Guizo de galhada | 16,1 | 1,0% | 6,2 min |
+| Barranco dos Ursos | 7 a 10 | Favo dormido | 14,1 | 1,2% | 5,9 min |
+| Campo da Colheita | 8 a 12 | Espiga de ferro | 22,1 | 0,8% | 5,7 min |
+| Várzea Alagada | 10 a 14 | Boia de cortiça | 20,1 | 0,8% | 6,2 min |
+| Mata dos Druidas | 14 a 18 | Diapasão do coro | 12,5 | 1,3% | 6,2 min |
+| Brejo Morno | 14 a 18 | Bolha do brejo | 6,3 | 2,6% | 6,1 min |
+| Eclusas | 14 a 18 | Pérola turva | 15,8 | 1,0% | 6,3 min |
+| Campo Branco | 16 a 20 | Floco teimoso | 27,4 | 0,6% | 6,1 min |
+| Ferro-Velho | 17 a 21 | Manômetro | 12,3 | 1,3% | 6,3 min |
+| Veio Fundo | 18 a 22 | Canário de latão | 15,1 | 1,1% | 6,0 min |
+| Toca do Urso Branco | 20 a 24 | Luva sem par | 15,6 | 1,1% | 5,8 min |
+| Terraços | 21 a 25 | Cabinho de maçã | 9,3 | 1,8% | 6,0 min |
+| Cemitério da Vigília | 24 a 28 | Chapa do juramento | 21,5 | 0,8% | 5,8 min |
+| Portas Velhas | 24 a 28 | Maçaneta de porcelana | 12,9 | 1,3% | 6,0 min |
+| Boca da Montanha | 26 a 30 | Fole de bolso | 12,7 | 1,3% | 6,1 min |
+| Coração da Mata | 26 a 30 | Rodela de tronco | 7,0 | 2,4% | 6,0 min |
+| Estrada Apagada | 30+ | Chave de casa | 12,4 | 1,4% | 5,8 min |
+| Bairro Velho | 30+ | Campainha de porta | 7,3 | 2,4% | 5,7 min |
+| Derrubada | 30+ | Cunha de lenhador | 11,5 | 1,5% | 5,8 min |
+| Casa Treze | 30+ | Ampola do Instituto | 7,6 | 2,2% | 6,0 min |
+
+A chance muda de lugar para lugar para que o tempo seja o mesmo em todos, perto de 6 minutos de caça: um I sai em 12 minutos, um II em 1 hora, e um III em 20 horas, em média.
+Quem mediu foi o jogador simulado (`src/game/bot.ts`), no nível do meio de cada lugar, duas partidas de 7 minutos de jogo (uma só no Coração da Mata e na Derrubada), contando
+a caminhada entre os grupos e 12 s por queda. É uma régua para comparar lugares: quem joga de verdade pode levar mais ou menos. Chefes sozinhos não deixam amuleto.
+
+**Quanto rende.** Uma volta de 20 minutos em cada lugar, vendendo tudo o que colheu, contra a caça na mesma terra (moedas e despojos, 3 minutos por lugar, o mesmo jogador simulado):
+
+| Terra | Colhendo, com a primeira ferramenta que serve | Com tudo no máximo | Caçando |
+|---|---|---|---|
+| Bosque | 42 a 46 por minuto | 156 a 170 | 102 a 332 |
+| Vila da Chuva | 67 a 70 | 219 a 233 | 242 a 249 |
+| Passo | 109 | 312 | 414 a 453 |
+| Montferraz | 120 a 125 | 337 a 356 | 389 |
+| Crowford | 211 a 212 | 487 a 494 | 757 |
+
+Colher nunca paga mais que caçar no mesmo lugar para quem está começando ali: o ganho dela é o fogão e a bancada.
 
 ## Ordem
 

@@ -2,6 +2,18 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## Próxima versão
+- **Uma casa para o fazendeiro.** Fica perto do Moinho Parado, com fogão, bancada, canteiros e uma árvore de maestria. Depois da primeira visita, dá para voltar pelo mapa.
+- **Colher.** Onze lugares de coleta, dois ou três em cada terra, com 25 plantas, frutas, madeiras, pedras e minérios. Cada pé volta em 20 segundos, e volta sendo outra planta.
+- **Ferramentas.** Machado, foicinha, picareta e enxada. As primeiras se compram com o Bastião; as melhores se fazem em casa.
+- **Plantar.** Seis canteiros, até doze. Crescem com o tempo de jogo. A Firmina vende mudas.
+- **Cozinhar.** Onze poções e comidas que só saem do seu fogão, mais fortes que as das lojas.
+- **As lojas perderam força.** Poções e comidas dão perto de um terço a menos, e custam perto de um terço a menos.
+- **Maestria.** O ofício vai até o nível 25, e cada nível dá um ponto para uma árvore de onze talentos. O ponto se devolve quando quiser.
+- **Amuletos que caem.** Cada um dos 22 campos de caça tem o seu, com desenho próprio, e o mapa mostra qual é e a chance. Outros cinco se fazem na bancada.
+- **Subir um amuleto é aposta.** 50% para I, 20% para II, 5% para III. Se falhar, ele quebra.
+- A bolsa ganhou duas abas: Ferramentas e coleta, e Amuletos.
+
 ## 0.21.0
 - **O Ashband, a segunda arma.** Um anel que domina cinzas: uma sombra de areia com brasa viva por dentro. São oito skills novas, nas mesmas teclas das da foice, com gestos, efeitos e sons próprios.
 - **O golpe principal são três teclas.** Shift + esquerdo joga cinza no chão, F ergue as brasas, e Shift + F estala os dedos e explode tudo. O estalo sai sozinho: a música se cala até a explosão.

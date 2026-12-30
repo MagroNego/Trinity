@@ -28,8 +28,8 @@ se segue para o próximo). Na torre, sobe-se pela escada de fora até o andar se
 | Quem | O que faz |
 |---|---|
 | Mirela, ourives | Amuletos (dano) e anéis (dano recebido a menos) |
-| Bastião, armeiro | Armaduras (vida e proteção) |
-| Firmina | Poções, comidas e frascos de luar |
+| Bastião, armeiro | Armaduras (vida e proteção) e as quatro primeiras ferramentas |
+| Firmina | Poções, comidas, frascos de luar e mudas |
 | Noa | Encaixes para a foice: contra-ataque, vida por inimigo caído, lua, investida, golpe pesado, magia |
 | Irmã Celeste, dentro da Igreja da Vigília | Troca centelhas por nível (até 30) e pontos por poder (sete poderes, até 5). Ponto gasto se devolve quando quiser |
 | Tobias, porteiro | Escolhe o andar da torre, entre os que já se abriram |

@@ -72,7 +72,7 @@ As teclas se trocam em Opções, Controles. Os principais: **WASD** anda, o **mo
 | Investida | Espaço | A |
 | Corrida Lúmen, fora de luta | Shift segurado enquanto anda; depois de acesa, pode soltar | RB ou A segurado |
 | Beber um frasco de luar | 1 ou C | Direcional ↑ |
-| Bolsa: equipamento, poções e comidas, despojos | I ou Tab | Exibir |
+| Bolsa: equipamento, poções e comidas, despojos, ferramentas e coleta, amuletos | I ou Tab | Exibir |
 | Teclas rápidas da bolsa | 2 e 3 | RB + direcional |
 | Pôr e tirar o capuz | H | RB + ↓ |
 | Painel da lanterna: com quanto de lua ela bebe sozinha | L | Alavanca dir. |
