@@ -248,6 +248,7 @@ export function buySprig(j: Journey, r: Raw, n = 1): boolean { const price = (RA
 export interface Recipe { readonly raw: Partial<Record<Raw, number>>; /** Quantas porções saem. */ readonly makes: number; /** De que nível do ofício em diante. */ readonly level: number; /** Quantos pontos no caderno de receitas. */ readonly page?: number; /** Só se aprende com alguém: quem. Uma página do diário a ensina, com `pay.teaches`. */ readonly from?: string }
 export const RECIPES: Readonly<Record<HomeGood, Recipe>> = {
   elixir: { raw: { amora: 4, salvia: 3 }, makes: 2, level: 1 },
+  balsamo: { raw: { salvia: 4, salgueiro: 2, betula: 2 }, makes: 2, level: 1, from: 'a Vera' },
   broa: { raw: { castanha: 4, trigo: 3 }, makes: 1, level: 1 },
   ensopado: { raw: { abobora: 2, alho: 2, salvia: 2 }, makes: 1, level: 3 },
   sopa: { raw: { cogumelo: 4, hortela: 3, alho: 2 }, makes: 1, level: 5 },

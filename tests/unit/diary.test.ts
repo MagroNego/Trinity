@@ -3,7 +3,7 @@ import { aimOf, brief, closePage, current, early, felled, freshDiary, isMain, lo
 import { haunts } from '../../src/game/bounty';
 import { FOLK } from '../../src/game/folk';
 import { buy, freshJourney, ITEMS, itemOf, type Journey, LOOTS, restoreJourney, SPOILS, TOP_LEVEL } from '../../src/game/journey';
-import { stash } from '../../src/game/life';
+import { isRaw, stash } from '../../src/game/life';
 import { MOON_SAYS } from '../../src/game/moon';
 import { bosqueLand } from '../../src/world/bosque';
 
@@ -23,7 +23,7 @@ describe('o diário', () => {
       const { goal: g } = p;
       if ('fell' in g && g.at) expect(bosqueLand.rounds.some((r) => r.id === g.at), p.id).toBe(true);
       // O que se pede cai de alguém.
-      if ('bring' in g) expect(Object.values(SPOILS).some((s) => s.loot === g.bring || s.rare?.[0] === g.bring), p.id).toBe(true);
+      if ('bring' in g && !isRaw(g.bring)) expect(Object.values(SPOILS).some((s) => s.loot === g.bring || s.rare?.[0] === g.bring), p.id).toBe(true);
     }
   });
   it('jogando do começo ao fim, todas as páginas abrem e fecham', () => {

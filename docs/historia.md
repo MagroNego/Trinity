@@ -132,39 +132,51 @@ Lia, do número três do cais, e a cidade inteira finge que não sabe. Depois di
 
 ## Amparo: a segunda parte da história de Montferraz
 
-**Em uma frase.** Um vilarejo para onde a cidade manda quem está virando árvore, e onde essa gente aprendeu a escolher o lugar em que vai ficar.
+**Em uma frase.** Um vilarejo para onde a cidade manda quem está virando planta, e que para comer vende remédio feito da própria gente.
 
-**De onde vem.** Dos obscuros. Quando o cerco fechou a estrada do carvão, Montferraz mandou uma turma derrubar a maior árvore da mata. Na nona noite a lanterna deles
+**De onde vem.** Dos obscuros. Quando o cerco fechou a estrada do carvão, Montferraz mandou uma turma derrubar a maior árvore da mata. Uma noite a lanterna deles
 apagou, e o escuro entrou na árvore pelo corte. Quem pegou uma farpa dela tem o escuro crescendo por dentro, feito madeira; e quem é tocado por um obscuro e escapa traz a mesma farpa. Leva anos: um lugar duro na mão, uma folha no meio do cabelo, o pé que não desgruda do
 chão. A madeira está na cidade inteira, em porta, mesa e lenha.
 
-**O que a cidade faz.** Tem medo de pegar. Quem mostra a primeira folha vai embora de noite, de barco, com uma ordem assinada pelo Caetano. O barco leva
-uma lanterna acesa na proa, e os obscuros o deixam passar. "Foi para o Amparo", dizem, como quem diz que mudou de rua. Ninguém nunca pegou de ninguém, e há uma carta dizendo
-isso na gaveta do Caetano. Há onze.
+**O que a cidade faz.** Tem medo de pegar. Quem mostra a primeira folha vai embora de noite, de barco, com uma ordem assinada pelo Caetano. Foram vinte e seis pessoas; onze já são árvore. Não pega, e há uma carta dizendo
+isso na gaveta do Caetano. Há sete.
 
-**O que eles fizeram disso.** Cada um escolhe o seu lugar: com sol de tarde, perto de alguém, com vista. Quando chega a hora, pendura as botas num galho e alguém
-põe uma cadeira embaixo, para as visitas. À tardinha é a hora da cadeira: cada um senta debaixo de alguém e conta o dia. O cumprimento é "boa sombra", e a resposta,
-"e boa companhia". A quem chega, dizem que não dói.
+**De que eles vivem.** Do bálsamo. A folha, a casca e a seiva de quem está virando planta fecham queimadura em uma noite, e numa cidade a vapor todo mundo se queima. O barco leva os potes e deixa farinha. No
+primeiro inverno, um pote valia um saco; hoje o saco custa sete potes. Tira-se primeiro de quem já virou árvore; quando não dá, cada um vende um pouco de si. O bálsamo não funciona em quem é de lá.
 
-**Dói.** Combinaram de dizer que não por causa da Dita, que tem nove anos. Ela sabe.
+**O que isso custa.** Quando se corta, a madeira volta em dobro. Quem mais vende é quem cria raiz primeiro. Todos sabem, e ninguém diz, porque amanhã tem que ter sopa. A prova anda no meio deles: o Anselmo está ali há trinta
+anos e continua de pé, porque é ele que segura a faca, e ninguém corta quem segura a faca.
+
+**O que eles fizeram disso.** Regras, para continuar sendo gente. As botas de quem virou árvore ficam penduradas no galho, para ninguém esquecer quem é. Quem vai tirar folha senta na cadeira, conta como foi o dia e pede licença. No fundo de cada pote vai um nome
+riscado, de quem deu. De criança não se tira: há um pano amarrado no poste, e só vende quem passar da altura dele. O cumprimento é "inteiro?", e a resposta, "hoje, sim".
+
+**Ninguém pede pena.** Falam disso como de um serviço, com conta e com graça. Quem ouve é que não aguenta. A faca, o corte e a dor nunca são descritos: o que se mostra é o que falta depois.
 
 | Quem | Como fala | O que quer | O que esconde |
 |---|---|---|---|
-| Anselmo, zelador, era lenhador | Devagar, faz enquanto fala | Que ninguém chegue sozinho | A primeira machadada foi dele, e o óleo da lanterna que apagou também era com ele |
-| Inês, vidreira, mulher do Quim | Faz graça | Saber se ele ainda acende os postes | Que de noite dói muito |
-| Vera, médica, veio porque quis | Curta, irritada com quem não está ali | Uma resposta da cidade | Já achou uma folha no próprio braço |
-| Dita, nove anos | Pergunta tudo, mede tudo | Ficar mais alta que o pai | Sabe que o pai não responde, e lê para ele mesmo assim |
-| Horácio, professor de dança | Elegante, treina ficar parado | O lugar perfeito | Tem pavor de escolher |
+| Anselmo, zelador, era lenhador | Devagar, faz enquanto fala | Que ninguém chegue sozinho | A primeira machadada foi dele, e o nome dele não está no caderno. De noite, sobe o pano do poste um dedo, para a Dita nunca passar |
+| Inês, vidreira, mulher do Quim | Faz graça | Que alguém na cidade vire um pote | Quanto cada pote custa a ela: um dedo |
+| Vera, médica, veio porque quis | Curta, irritada com quem não está ali | Parar de fazer remédio com os doentes | Tem folha no próprio braço, e também a pôs no pote |
+| Dita, nove anos | Pergunta tudo, mede tudo | Passar do pano, para ajudar | Desconfia do pano |
+| Horácio, professor de dança | Elegante, canta quando é a vez dele | Terminar a valsa enquanto tem joelho | Troca de vez com os mais fracos, e o caderno está cheio do nome dele |
 
-As árvores que andam na mata são outra coisa. Nunca foram gente, e a Vera diz isso logo.
+Na cidade, quem ganha com os potes: Quim passa o bálsamo no dedo e acha que no Amparo vivem bem. Zulmira publica o anúncio, que paga o papel do jornal, e nunca perguntou o que havia no pote. Caetano sabe, porque a segunda carta
+dizia: compra para a mão da Ofélia, que abre em ferida há dois anos. Ela não sabe. Se soubesse, não deixava ninguém passar.
 
-**O fio.** Quim pede que ele leve uma fita nova para a mulher. Vera pede lascas vivas da Derrubada, onde o escuro ficou no lugar dos lenhadores e continua cortando uma árvore que já caiu, e
-descobre que todas batem juntas, como um coração só: enquanto o toco viver, a farpa cresce. Anselmo conta do machado. Terminar o que não termina é o serviço do
-ceifador. Derrubado o toco, a madeira de dentro das pessoas para, e começa a soltar. Falta a cidade: ele leva a Caetano as onze cartas, e Caetano, que sabe de cor os
-quarenta e um nomes que assinou, vai pessoalmente abrir o portão.
+As árvores que andam na mata são outra coisa. Nunca foram gente.
 
-**O que não se conserta.** Quem já tinha virado árvore não volta. Mas naquele outono elas nunca tinham dado flor, e agora dão. Dita continua lendo para o pai. Inês
-volta com o Quim, devagar. Horácio dança mal, e muito. Vera e Anselmo ficam: sempre vai haver alguém precisando de uma cadeira.
+**O fio.** Quim manda uma fita nova para a mulher, e descobre o nome dela no fundo do pote dele. A Dita lê para o pai até o anúncio, porque o anúncio é feito dele; Zulmira recorta o anúncio de todos os jornais, e a menina acha uma pena. Vera pede lascas vivas da Derrubada, onde o escuro ficou no lugar dos lenhadores e continua cortando uma árvore que já caiu, e
+descobre que todas batem juntas: é uma árvore só, que se remenda a cada corte. É isso que cura a queimadura, e é isso que mata quem vende. Enquanto o toco viver, a farpa cresce. Anselmo conta do machado e do caderno. Terminar o que não termina é o serviço do
+ceifador. Derrubado o toco, a madeira começa a soltar, e no mesmo dia o bálsamo vira água. Falta a cidade: ele leva a Caetano as sete cartas e um pote feito de planta, que demora três noites em vez de uma e não tem ninguém dentro. Caetano, que sabe de cor os
+vinte e seis nomes que assinou, vai a pé dar a resposta.
+
+**O que eles ensinam.** Antes das lascas, três coletas. Lá, quem ainda anda não fecha a mão, e quem fecha a mão não anda: ele é a perna e a mão que faltavam. Vera pede sálvia e ensina o bálsamo de planta, e deixa em branco o fundo do pote. Anselmo ensina a tirar casca
+sem matar a árvore, do jeito que a dona Aurora ensinou a ele. Dita planta hortelã, para que ninguém mais precise vender folha; as mais lentas ela põe do lado do pai. Cada pote de planta é um que ninguém precisa dar. Só depois se vai atrás do toco.
+
+**O que não se conserta.** Quem já tinha virado árvore não volta. Mas agora elas dão flor, e ninguém tira. A manchete do jornal é "Vire o pote", e a cidade passa uma tarde na janela, lendo nome em voz alta para o vizinho. Dita passa do pano. Inês
+volta com o Quim, devagar. Horácio dança mal, e muito. Vera e Anselmo ficam, e fazem pote de planta: um saco de farinha cada um, o preço do primeiro inverno.
+
+**Quem já tinha terminado** esta parte antes da mudança não ouve as cenas de antes do toco. Quem estava no meio ouve as novas na primeira conversa.
 
 ## Crowford: contar até treze
 

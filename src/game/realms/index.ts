@@ -45,7 +45,7 @@ export const HAVEN = { id: 'refugio', name: 'Refúgio da Vigília', line: 'Aqui 
 export const STEAM_CITY = { id: 'cidade', name: 'Montferraz', line: 'Uma família ferve a água da cidade inteira com a mão.' } as const;
 /** O que vem escrito no cartão de entrada de um lugar. */
 /** O nome vem de fora (endereço da página, linha de comando): só passa se o lugar existir. */
-export const VALE = { id: 'amparo', name: 'Amparo', line: 'Aqui cada um escolhe a sua sombra.' } as const;
+export const VALE = { id: 'amparo', name: 'Amparo', line: 'Aqui se vende o que nasce em cada um.' } as const;
 /** Na neve, a nascente do Passo: a cidade em volta do Instituto. */
 export const STAR_CITY = { id: 'crowford', name: 'Crowford', line: 'Aqui se estuda como trazer alguém de volta.' } as const;
 /** Do outro lado do topo da torre. */

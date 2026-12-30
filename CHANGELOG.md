@@ -13,6 +13,11 @@ Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/
 - **Amuletos que caem.** Cada um dos 22 campos de caça tem o seu, com desenho próprio, e o mapa mostra qual é e a chance. Outros cinco se fazem na bancada.
 - **Subir um amuleto é aposta.** 50% para I, 20% para II, 5% para III. Se falhar, ele quebra.
 - A bolsa ganhou duas abas: Ferramentas e coleta, e Amuletos.
+- **Amparo, com outra história.** O vilarejo de quem está virando planta agora vive de um bálsamo feito da própria gente: folha, casca e seiva, trocadas por farinha. Todas as conversas de lá foram reescritas, com um cumprimento, regras e segredos novos.
+- **A cidade está dentro da história.** O Quim usa o bálsamo, a Zulmira publica o anúncio, e o Caetano compra. No fundo de cada pote há um nome.
+- **O Amparo ensina.** Três missões de coleta, do nível 15: a Vera ensina o Bálsamo do Vale, a melhor cura que se faz em casa, e o Anselmo e a Dita fazem o ofício subir. Elas vêm antes de acabar com a praga.
+- **As mesmas cinco missões,** com motivos novos. A Vera só pede as lascas depois do jornal da Dita e das três coletas. O que se ganha não mudou, nem as lutas.
+- Quem está no meio da história ouve as conversas novas. Quem já terminou não perde nada, e para ouvir tudo precisa de uma jornada nova.
 
 ## 0.21.0
 - **O Ashband, a segunda arma.** Um anel que domina cinzas: uma sombra de areia com brasa viva por dentro. São oito skills novas, nas mesmas teclas das da foice, com gestos, efeitos e sons próprios.

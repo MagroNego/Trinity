@@ -412,6 +412,12 @@ export const CITY_CHAT: Readonly<Partial<Record<NeighborId, Chat>>> = {
     chat(`
       Benta: Na Semana do Papel eu embrulho bolinho em jornal velho. Cada um vem com uma notícia boa.
       Benta: Demora para achar notícia boa. Por isso eu começo em março.`),
+    chat(`
+      Benta: Queimou a mão? Passa bálsamo do Amparo. Fecha em uma noite.
+      Benta: Eu não sei o que eles põem ali. Mas é bom demais.`, (j) => !closed('toco')(j)),
+    chat(`
+      Benta: Eu virei o meu pote. Estava escrito Nair.
+      Benta: Eu conheci uma Nair. Ela vinha aqui aos sábados.`, closed('portao')),
     chat(`Benta: Agora a dona Ofélia janta quente todo dia. Hoje ela pediu mais couve.`, closed('jantar')),
   ],
   caetano: [
