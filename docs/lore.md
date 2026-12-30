@@ -52,7 +52,7 @@ encaixam direito, e no meio delas aparece uma falha vermelha. Eles se movem aos 
 
 - **Odeiam luz**, e vão atrás dela. Onde há poste aceso não entram. O que está aceso e sozinho, eles apagam.
 - **Não quebram nada.** Onde passam, tudo fica no lugar, sem luz e sem ninguém.
-- **Quem eles tocam e escapa volta doente.** É daí que vem a praga do Amparo: a pessoa vai parando, aos poucos, e vira árvore. A maior árvore da mata foi a primeira coisa em que eles entraram.
+- **Quem eles tocam e escapa volta doente.** É daí que vem a praga do Amparo: a pessoa vai parando, aos poucos, e vira árvore. A maior árvore da mata foi a primeira coisa em que eles entraram. O que nasce nessa gente fecha queimadura em uma noite, e é disso que o Amparo vive: vende.
 - **A Lua os conhece**, e não gosta de dizer de onde: "é o que fica no lugar, quando alguém leva a luz embora".
 
 | Quem | O que é | O que faz |
@@ -119,6 +119,7 @@ O enredo está em `docs/historia.md`.
 - **A hora da mão.** Quando o relógio bate seis, cada um encosta a mão no cano da própria casa. Dizem que é para sentir se está quente.
 - **O que se come.** Sopa, peixe do rio e bolinho no vapor. O café é cevada torrada. Na festa, o bolinho vem embrulhado numa notícia boa.
 - **Crescer.** Com sete anos, a criança ganha uma chave de apertar cano.
+- **O bálsamo.** Todo mundo ali se queima, e todo mundo tem em casa um pote do Amparo. Ninguém pergunta do que é feito. Depois que a praga acaba, a cidade vira os potes e lê os nomes.
 - **O que não se diz.** Que Ofélia está cansada. A cidade inteira deseja mão leve a ela três vezes por dia, e ninguém nunca perguntou.
 
 ### O molde de uma cidade grande
@@ -127,15 +128,15 @@ Toda cidade grande do jogo responde a estas perguntas antes de ganhar a primeira
 
 | Pergunta | Montferraz | Amparo | Crowford |
 |---|---|---|---|
-| O que quase a acabou? | Um cerco de trinta anos | Uma farpa de escuro que não para de crescer | Uma noite em que um terço da cidade virou obscuro |
-| O que ela fez disso? | Festa: no dia em que o medo acabou, choveu papel | Costume: cada um escolhe o lugar em que vai criar raiz | Uma promessa: ninguém foi embora, porque a reitora jurou trazer todos de volta |
-| Como um cumprimenta o outro? | "Água quente." "Mão leve." | "Boa sombra." "E boa companhia." | "O que saiu hoje?" "Nada que eu não aguente." |
-| O que se faz junto, todo dia? | A hora da mão, às seis | A hora da cadeira, à tardinha | A contagem das nove: cada casa conta em voz alta as estrelas do signo dela |
-| Como se lembra de quem falta? | Uma fita no poste | As botas penduradas no galho, e uma cadeira embaixo | Um papel dobrado no bolso, com o que se diria em um minuto |
-| O que se come na rua? | Bolinho de vapor, embrulhado em jornal | Sopa, porque nem todo mundo ainda mastiga | Pão de anis em forma de estrela |
-| O que marca que alguém cresceu? | A chave de apertar cano | Um risco no poste, que a Dita confere todo dia | O primeiro papel escrito sozinho |
-| O que todos sabem e ninguém diz? | Que Ofélia está cansada | Que dói | Que são treze casas, e não doze |
-| O que se vê disso andando na rua? | Confete, serpentina, bandeirinha, fita e canos em toda fachada | Árvores com botas, cadeiras vazias viradas para elas, e jornal lido até rasgar | O signo em cada fachada, o céu desenhado no chão da praça com um pedaço riscado, um boneco de neve guardando cada porta |
+| O que quase a acabou? | Um cerco de trinta anos | Uma farpa de escuro que não para de crescer, e a fome | Uma noite em que um terço da cidade virou obscuro |
+| O que ela fez disso? | Festa: no dia em que o medo acabou, choveu papel | Remédio: vende a folha, a casca e a seiva da própria gente, e troca o pote por farinha | Uma promessa: ninguém foi embora, porque a reitora jurou trazer todos de volta |
+| Como um cumprimenta o outro? | "Água quente." "Mão leve." | "Inteiro?" "Hoje, sim." | "O que saiu hoje?" "Nada que eu não aguente." |
+| O que se faz junto, todo dia? | A hora da mão, às seis | O caderno, à noite: quem deu, o que deu, e quantos potes rendeu | A contagem das nove: cada casa conta em voz alta as estrelas do signo dela |
+| Como se lembra de quem falta? | Uma fita no poste | As botas penduradas no galho, e o nome riscado no fundo do pote | Um papel dobrado no bolso, com o que se diria em um minuto |
+| O que se come na rua? | Bolinho de vapor, embrulhado em jornal | Sopa rala, porque o saco de farinha encolhe todo ano | Pão de anis em forma de estrela |
+| O que marca que alguém cresceu? | A chave de apertar cano | Passar do pano amarrado no poste: daí em diante pode vender folha. O Anselmo sobe o pano de noite | O primeiro papel escrito sozinho |
+| O que todos sabem e ninguém diz? | Que Ofélia está cansada | Que quem mais vende cria raiz primeiro | Que são treze casas, e não doze |
+| O que se vê disso andando na rua? | Confete, serpentina, bandeirinha, fita e canos em toda fachada | Árvores com botas, uma cadeira diante de cada uma para quem vem pedir licença, um pano num poste, e jornal lido até rasgar | O signo em cada fachada, o céu desenhado no chão da praça com um pedaço riscado, um boneco de neve guardando cada porta |
 
 ## Crowford
 
