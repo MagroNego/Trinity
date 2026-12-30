@@ -11,6 +11,7 @@ import {
   assign, BODY, buy, buyFlasks, buyGood, choices, type Craft, craftOf, crafts, equip, isAsh, spare, tuneAsh, PER_ASH, type Gift, type Item, type ItemId, itemOf, ITEMS, type Journey, type Kind, lacks, levelUp, type Loot, LOOT, LOOTS, type Might, might, PER_LEVEL, PER_SKILL, sell, type Skill, SLOTS, TOP_LEVEL, TOP_SKILL, toNext, tune, wear, wornOf, RANK_NAMES,
 } from '../journey';
 import { FLOORS } from '../tower';
+import type { Thing } from '../../models/gear';
 
 export interface Row { /** Na igreja, o poder deste nicho. */ power?: Craft;
   name: string;
@@ -35,7 +36,7 @@ export interface Row { /** Na igreja, o poder deste nicho. */ power?: Craft;
 }
 export type Zone = 'corpo' | 'despensa' | 'guardado' | 'despojo';
 /** Tudo o que tem um modelo para se ver grande. */
-export type Art = ItemId | Good | Loot | 'luar';
+export type Art = Thing;
 /** O que as linhas pedem à tela: avisar que algo mudou, ou que não deu. */
 export interface Desk { journey: Journey; /** `quiet`: só mudou uma escolha, sem compra nem conta nova. */ done(quiet?: boolean): void; deny(): void }
 

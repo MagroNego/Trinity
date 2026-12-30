@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { closePage, PAGES, pageOf } from '../../src/game/diary';
 import { freshJourney, restoreJourney } from '../../src/game/journey';
+import { held, stash } from '../../src/game/life';
 import { CHAT, chatter, everything, SCENES } from '../../src/game/stories';
 import { MOON_SCENES, OPENING, SEALED, sealed } from '../../src/game/stories/lua';
 import { TAKES } from '../../src/game/film';
@@ -86,7 +87,7 @@ describe('as cenas do jogo', () => {
   it('numa jornada inteira toda cena acontece uma vez, e nenhuma entrega vem antes do pedido', () => {
     const j = Object.assign(freshJourney(), { level: 30 }), heard: string[] = [], people = [...new Set(SCENES.map((s) => s.who))];
     j.diary.done.push('sino');
-    const round = () => { for (let moved = true; moved;) { moved = false; for (const who of people) for (let s = cue(j, who, SCENES); s; s = cue(j, who, SCENES)) { heard.push(s.id); settle(j, s); moved = true; expect(heard.length).toBeLessThan(SCENES.length * 2); } for (const id of [...j.diary.open]) { const { goal: g } = pageOf(id)!; if ('bring' in g) j.bag[g.bring] = Math.max(j.bag[g.bring], g.n); else if ('fell' in g && j.diary.tally[id] !== g.n) { j.diary.tally[id] = g.n; moved = true; } else if ('quiet' in g && !j.found.includes(`arena:${g.quiet}`)) { j.found.push(`arena:${g.quiet}`); moved = true; } } } };
+    const round = () => { for (let moved = true; moved;) { moved = false; for (const who of people) for (let s = cue(j, who, SCENES); s; s = cue(j, who, SCENES)) { heard.push(s.id); settle(j, s); moved = true; expect(heard.length).toBeLessThan(SCENES.length * 2); } for (const id of [...j.diary.open]) { const { goal: g } = pageOf(id)!; if ('bring' in g) stash(j, g.bring, Math.max(0, g.n - held(j, g.bring))); else if ('fell' in g && j.diary.tally[id] !== g.n) { j.diary.tally[id] = g.n; moved = true; } else if ('quiet' in g && !j.found.includes(`arena:${g.quiet}`)) { j.found.push(`arena:${g.quiet}`); moved = true; } } } };
     round();
     for (const [gift, page] of [['bosque', 'outono'], ['chuva', 'chuva'], ['neve', 'calor']] as const) { j.gifts.push(gift); j.diary.done.push(page); round(); }
     // A verdade da lanterna é cena do fio principal: quem já a ouviu tem mais uma conversa na cidade.

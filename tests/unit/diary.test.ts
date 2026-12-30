@@ -3,6 +3,7 @@ import { aimOf, brief, closePage, current, early, felled, freshDiary, isMain, lo
 import { haunts } from '../../src/game/bounty';
 import { FOLK } from '../../src/game/folk';
 import { buy, freshJourney, ITEMS, itemOf, type Journey, LOOTS, restoreJourney, SPOILS, TOP_LEVEL } from '../../src/game/journey';
+import { stash } from '../../src/game/life';
 import { MOON_SAYS } from '../../src/game/moon';
 import { bosqueLand } from '../../src/world/bosque';
 
@@ -33,7 +34,7 @@ describe('o diário', () => {
       for (const p of openPages(j)) {
         const { goal: g } = p;
         if ('fell' in g) for (let i = 0; i < g.n; i++) felled(j, g.fell === 'gente' ? 'guerreiro' : g.fell === 'maquina' ? 'mula' : g.fell === 'obscuro' ? 'mancha' : g.fell === 'toco' ? 'toco' : g.fell === 'forja' ? 'malho' : g.fell === 'estrela' ? 'gemeos' : g.fell as 'urso', g.at);
-        else if ('bring' in g) j.bag[g.bring] += g.n;
+        else if ('bring' in g) stash(j, g.bring, g.n);
         else if ('gift' in g) j.gifts.push(g.gift);
         else if ('reach' in g) reached(j, g.reach);
         else if ('quiet' in g) j.found.push(`arena:${g.quiet}`);

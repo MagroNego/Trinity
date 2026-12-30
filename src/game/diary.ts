@@ -5,18 +5,19 @@
 import { type Clan, FOES } from './foes';
 import type { NeighborId } from './folk';
 import type { ItemId, Journey, Loot } from './journey';
-import type { Good } from './pantry';
+import { held, learnt, type Raw, stash, teach } from './life';
+import type { Good, HomeGood } from './pantry';
 import type { FoeKind } from './place';
 
-/** O que fecha uma página: derrubar, trazer, colher um dom, chegar a um lugar, ou vencer a torre. */
+/** O que fecha uma página: derrubar, trazer um despojo ou algo que se colhe, colher um dom, chegar a um lugar, ou vencer a torre. */
 export type Goal =
   | { readonly fell: Clan; readonly n: number; /** Só os de um lugar de caça. */ readonly at?: string }
-  | { readonly bring: Loot; readonly n: number }
+  | { readonly bring: Loot | Raw; readonly n: number }
   | { readonly gift: string } | { readonly reach: string } | { readonly crown: true } | { /** Calar uma arena. */ readonly quiet: string } | { /** Uma cena que ele tem de ouvir. */ readonly learned: string };
 export interface Page {
   readonly id: string;
   /** O que ele rabisca no canto. */
-  readonly art: Loot | ItemId;
+  readonly art: Loot | ItemId | Raw;
   readonly title: string;
   readonly by: NeighborId;
   /** Só para quem está começando: numa jornada que já andou, ela não abre. */
@@ -39,7 +40,7 @@ export interface Page {
   readonly goal: Goal;
   /** O marco do mapa para onde ela aponta. */
   readonly where: string | ((j: Journey) => string);
-  readonly pay: { readonly coins?: number; readonly sparks?: number; readonly goods?: readonly (readonly [Good, number])[]; /** O que alguém passa a saber fazer. */ readonly opens?: readonly ItemId[]; /** O Ashband. */ readonly ring?: true };
+  readonly pay: { readonly coins?: number; readonly sparks?: number; readonly goods?: readonly (readonly [Good, number])[]; /** O que alguém passa a saber fazer. */ readonly opens?: readonly ItemId[]; /** O Ashband. */ readonly ring?: true; /** Receitas que ele passa a saber cozinhar em casa, e quanto isso ensina do ofício. */ readonly teaches?: readonly HomeGood[]; readonly craft?: number };
 }
 /** O que se guarda: o que está aberto, o que fechou, quantos caíram para cada página, e qual ele segue. */
 export interface Diary { open: string[]; done: string[]; tally: Record<string, number>; follow: string | null }
@@ -525,7 +526,7 @@ export const isMain = (p: Page): boolean => p.by === 'lua';
 /** Quanto se tem e quanto falta. */
 export function progress(j: Journey, { id, goal: g }: Page): readonly [have: number, need: number] {
   if ('fell' in g) return [Math.min(g.n, j.diary.tally[id] ?? 0), g.n];
-  if ('bring' in g) return [Math.min(g.n, j.bag[g.bring]), g.n];
+  if ('bring' in g) return [Math.min(g.n, held(j, g.bring)), g.n];
   return ['gift' in g ? +j.gifts.includes(g.gift) : 'crown' in g ? +j.crowned : 'quiet' in g ? +j.found.includes(`arena:${g.quiet}`) : 'learned' in g ? +j.heard.includes(`cena:${g.learned}`) : j.diary.tally[id] ?? 0, 1];
 }
 export const ready = (j: Journey, p: Page): boolean => { const [have, need] = progress(j, p); return have >= need; };
@@ -574,13 +575,15 @@ export const locked = (j: Journey, id: ItemId): boolean => { const p = teacher(i
 export function closePage(j: Journey, id: string): Page | null {
   const p = pageOf(id), { diary: d } = j;
   if (!p || !d.open.includes(id) || !ready(j, p)) return null;
-  if ('bring' in p.goal) j.bag[p.goal.bring] -= p.goal.n;
-  const { coins = 0, sparks = 0, goods = [], ring } = p.pay;
+  if ('bring' in p.goal) stash(j, p.goal.bring, -p.goal.n);
+  const { coins = 0, sparks = 0, goods = [], ring, teaches = [], craft = 0 } = p.pay;
   // O anel já vem na mão: é para usar.
   if (ring) { j.ring = true; j.weapon = 'anel'; }
   j.coins += coins;
   j.sparks += sparks;
   for (const [g, n] of goods) j.pantry[g] += n;
+  for (const g of teaches) teach(j, g);
+  if (craft) learnt(j.life, craft);
   d.open = d.open.filter((o) => o !== id);
   d.done.push(id);
   delete d.tally[id];
