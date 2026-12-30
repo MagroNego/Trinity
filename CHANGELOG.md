@@ -2,6 +2,10 @@
 
 Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/releases), com o programa para Windows.
 
+## 0.21.1
+- **Com o anel, ele anda um pouco mais devagar enquanto ataca.** A velocidade durante as skills e os golpes de mão caiu 20%. Ainda se ataca andando, só com um pouco mais de peso.
+- O salto, a esquiva, o passo próprio de cada golpe, as recargas e o dano não mudaram. A foice também não.
+
 ## 0.21.0
 - **O Ashband, a segunda arma.** Um anel que domina cinzas: uma sombra de areia com brasa viva por dentro. São oito skills novas, nas mesmas teclas das da foice, com gestos, efeitos e sons próprios.
 - **O golpe principal são três teclas.** Shift + esquerdo joga cinza no chão, F ergue as brasas, e Shift + F estala os dedos e explode tudo. O estalo sai sozinho: a música se cala até a explosão.

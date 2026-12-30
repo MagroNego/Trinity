@@ -85,8 +85,8 @@ A luta fala com ele por uma porta só (`Ground`), e a foice não sabe que ele ex
 | R | Salto: até 9 m, explode em 3,2 m e volta para onde estava | 7 | 22 |
 | Espaço | Passo de cinzas: 5,5 m, contra 3,9 da foice, mas um só | 2 | 0 |
 
-- **Ninguém luta plantado.** `GAIT` diz, de cada skill, que parte do passo normal ele anda enquanto ela sai, para onde o jogador apontar: 45% mirando a flecha, 50% na rajada e no estalo, 60% a 70% no resto,
-  85% na esfera, e 45% nos golpes de mão. No salto, nada. Sem direção apertada, o golpe tem passo próprio: 0,8 m para a frente no punhado, 1,3 no giro do estalo, e 1,1 para trás na rajada. As pernas ficam na
+- **Ninguém luta plantado.** `GAIT` diz, de cada skill, que parte do passo normal ele anda enquanto ela sai, para onde o jogador apontar: 36% mirando a flecha, 40% na rajada e no estalo, 48% a 56% no resto,
+  68% na esfera, e 36% nos golpes de mão. No salto, nada. Sem direção apertada, o golpe tem passo próprio: 0,8 m para a frente no punhado, 1,3 no giro do estalo, e 1,1 para trás na rajada. As pernas ficam na
   caminhada e o tronco, no gesto (`loose` e `drift`, em `src/engine/animation/walk-animator.ts`).
 - **A troca** é por **X**, fora de luta. O anel vem de uma missão da Brita, em Crowford (`anel`, em `diary.ts`): doze carvões acesos.
 - **A lua.** Com o anel, um frasco desce a cada 1,6 s, e não a cada 2,5: ele gasta muito mais, e o que o limita são os frascos que se leva.
@@ -95,6 +95,8 @@ A luta fala com ele por uma porta só (`Ground`), e a foice não sabe que ele ex
   No Cerco ele caiu 4 vezes, e a foice, 1.
 - **A recarga da esquiva.** Em 24 lutas com guardiões da Torre, o anel venceu 10 com 1,2 s, 10 com 1,6, 10 com 2 e 8 com 2,5, e a foice, 14. Ficou em 2 s. O que igualou a conta foi o recuo da
   Flecha cortar as outras skills: depois disso, em 21 lutas, 12 vitórias do anel e 11 da foice. Atacando enquanto anda, em 27 lutas com cada arma, 19 do anel e 14 da foice.
+- **O andar mais lento.** Na 0.21.1 ele caiu 20% em toda skill e nos golpes de mão. Contra os dez guardiões da Torre, cada um no nível do andar, com o jogador simulado que perde metade das esquivas e
+  não bebe poção, em 1.000 lutas com cada arma: o anel foi de 713 vitórias para 658, e a foice, que não mudou, 845.
 - **As velas.** `ASH_SKILLS` e `PER_ASH`, em `journey.ts`: 3,5% em tudo no Toque; no resto, de 9% no Estalo a 32% na Flecha, na mesma régua da foice. Os pontos são os do nível, e cada arma os reparte à parte.
 
 ## O mapa

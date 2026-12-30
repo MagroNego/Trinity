@@ -41,11 +41,11 @@ export const STEP = { time: 0.3, distance: 5.5, safe: 0.28, rest: 2, haste: 0.15
  * nenhuma, o golpe tem o passo dele: `step` metros para a frente, entre `start` e `stop`; negativo, é o tranco que o empurra para trás.
  */
 export const GAIT: Readonly<Record<Ash, { readonly walk: number; readonly step: number; readonly start: number; readonly stop: number }>> = {
-  punhado: { walk: 0.7, step: 0.8, start: 0.04, stop: 0.2 }, brasas: { walk: 0.65, step: 0.45, start: 0.02, stop: 0.2 }, estalo: { walk: 0.5, step: 1.3, start: 0.05, stop: 0.34 },
-  rajada: { walk: 0.5, step: -1.1, start: 0.14, stop: 0.95 }, roda: { walk: 0.6, step: 0.7, start: 0.05, stop: 0.22 }, flecha: { walk: 0.45, step: 0, start: 0, stop: 1 }, esfera: { walk: 0.85, step: 0.5, start: 0.1, stop: 0.34 }, salto: { walk: 0, step: 0, start: 0, stop: 1 },
+  punhado: { walk: 0.56, step: 0.8, start: 0.04, stop: 0.2 }, brasas: { walk: 0.52, step: 0.45, start: 0.02, stop: 0.2 }, estalo: { walk: 0.4, step: 1.3, start: 0.05, stop: 0.34 },
+  rajada: { walk: 0.4, step: -1.1, start: 0.14, stop: 0.95 }, roda: { walk: 0.48, step: 0.7, start: 0.05, stop: 0.22 }, flecha: { walk: 0.36, step: 0, start: 0, stop: 1 }, esfera: { walk: 0.68, step: 0.5, start: 0.1, stop: 0.34 }, salto: { walk: 0, step: 0, start: 0, stop: 1 },
 };
 /** O mesmo, nos golpes de mão. */
-export const JAB = 0.45;
+export const JAB = 0.36;
 /** Com o anel, outro frasco desce mais cedo: ele bebe muito mais, e o que o limita são os frascos que leva. */
 export const SIP = 1.6;
 /** Quem se afasta mais do que isto da cinza no chão a perde. */
