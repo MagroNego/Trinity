@@ -9,6 +9,7 @@ import { Meter } from './ui/meter';
 import { crisp, prepareLetters, PROFILES, type Quality } from './graphics';
 import { createGame, type Game } from './game';
 import { Drill } from './drill';
+import { hourAt, NOON } from './hours';
 import { Lessons } from './lessons';
 import { saves } from './saves';
 import { chestAt, CHESTS, consume, digest, GIFTS, itemOf, KEEPERS, LOOT, might, openChest, PRIZES, silence, silenced } from './journey';
@@ -650,6 +651,10 @@ async function start(): Promise<Game> {
   /** O que fazer depois de recarregar por ter trocado de jornada: entrar nela, sem passar pelo título. */
   const next = (() => { try { const n = sessionStorage.getItem(NEXT); sessionStorage.removeItem(NEXT); return n; } catch { return null; } })();
   const query = new URLSearchParams(location.search), wave = query.get('onda'), chapter = (query.get('capitulo') ?? (wave === null ? '' : 'lua')) as RealmId;
+  /** Que horas são. `?hora=21` no endereço começa a jogar nessa hora, sem mexer no que está guardado: serve para ver a luz sem esperar por ela. */
+  const wish = Number(query.get('hora') ?? NaN), shift = Number.isFinite(wish) ? wish - hourAt(journey.time) + 48 : 0, clock = () => (hourAt(journey.time) + shift) % 24;
+  // Antes de montar o primeiro lugar: um corte do dia para a noite na frente de todos deixaria letras do dia no escuro.
+  game.worlds.hour = clock();
   if (chapter in LOOKS) { game.travel(chapter); wear(chapter); playing = true; if (isRegion(chapter)) { met.add(chapter); cross(chapter, true); } else explorer.arrived(chapter); closeMenu(); if (wave !== null) game.skipTo(Number(wave)); } else toTitle();
   if (next && !(chapter in LOOKS)) { if (next === 'nova') prologue(); else start('bosque'); }
 
@@ -822,6 +827,8 @@ async function start(): Promise<Game> {
     const dt = Math.min(0.1, Math.max(0, ahead));
     stride = dt;
     last = now;
+    // As tomadas da abertura e do fim têm a luz delas, seja que horas forem.
+    game.worlds.hour = film.on ? NOON : clock();
     sound.update(dt, tension(), !!menu.now && playing, { wild: wild(), life: playing ? Math.max(0, fight.hero.life / fight.might.life) : 1 });
     input.poll(dt);
     // Com a cortina fechada, a luta espera.

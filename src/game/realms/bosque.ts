@@ -52,9 +52,16 @@ export const LAYOUT: Layout = {
 /** A laje do lago, a partir da queda. */
 const PERCH = [-0.55, 4.35] as const;
 
+/** O ar do Bosque, e de toda estrada que não é de um vizinho: o sol de outono, baixo e dourado. */
+export const BOSQUE_AIR: Air = {
+  sun: { color: '#ffd3a0', intensity: 3.3, from: [-5, 3.7, 1.6] }, sky: { color: '#7d92cc', ground: '#5d5648', intensity: 0.76 }, fill: { color: '#8f8fc4', intensity: 0.4 },
+  wet: 0, rain: 0, wind: [0.5, -0.15], fog: { density: 0.05, height: 0.6, patches: 0.4, color: '#8d92b4' },
+  grade: { saturation: 0.95, contrast: 1.08, light: [1.02, 1, 0.97], shadow: [0.008, 0.012, 0.045] }, shafts: 0.1, halos: 0.3, lamp: 0.2, open: 1,
+};
+
 /** A queda e a água em volta dela, só em forma: servem à cena e a quem confere que ninguém anda sobre ela. */
 /** O ar da vila, mais aberto que o da rua estreita da Praça do Portal: aqui o céu alcança o chão. */
-const RAINY: Air = { ...VILA_AIR, sun: { ...VILA_AIR.sun, intensity: 2.3 }, sky: { ...VILA_AIR.sky, color: '#6480c4', intensity: 0.72 }, lamp: 0.5 };
+export const RAINY: Air = { ...VILA_AIR, /* A nuvem tapa metade do céu: a noite chega mais fraca, sobre um dia que já era escuro. */ open: 0.5, sun: { ...VILA_AIR.sun, intensity: 2.3 }, sky: { ...VILA_AIR.sky, color: '#6480c4', intensity: 0.72 }, lamp: 0.5 };
 
 export function lake() {
   const at = frame(LAYOUT.origin), foot = at(...FALL), fall = createFall([foot.x, foot.z]), bed: Bed = BOSQUE.streams[0]!.bed.slice(0, 9).map(([u, v, half, speed]) => { const { x, z } = at(u, v); return [x, z, half, speed]; });
@@ -179,11 +186,7 @@ export function bosque(engine: AsciiEngine, model: Model): Realm {
   drop.share = gust.share = (at) => (1 - cold.near(at)) * (1 - 0.85 * free) * Math.min(1, Math.max(0.06, (Math.hypot(at.x - town.x, at.z - town.z) - 46) / 22)) * Math.min(1, Math.max(0, (Math.hypot(at.x - vale0.x, at.z - vale0.z) - 24) / 14));
   site.swarm(drop);
   site.swarm(gust);
-  const realm = site.finish({
-    sun: { color: '#ffd3a0', intensity: 3.3, from: [-5, 3.7, 1.6] }, sky: { color: '#7d92cc', ground: '#5d5648', intensity: 0.76 }, fill: { color: '#8f8fc4', intensity: 0.4 },
-    wet: 0, rain: 0, wind: [0.5, -0.15], fog: { density: 0.05, height: 0.6, patches: 0.4, color: '#8d92b4' },
-    grade: { saturation: 0.95, contrast: 1.08, light: [1.02, 1, 0.97], shadow: [0.008, 0.012, 0.045] }, shafts: 0.1, halos: 0.3, lamp: 0.2,
-  }, [{ at: site.at(fu + PERCH[0], fv + PERCH[1]), up: 1.4, zoom: 120 }, { at: site.at(au, -1), up: 1.2, zoom: 96 }]);
+  const realm = site.finish(BOSQUE_AIR, [{ at: site.at(fu + PERCH[0], fv + PERCH[1]), up: 1.4, zoom: 120 }, { at: site.at(au, -1), up: 1.2, zoom: 96 }]);
   const heard: 'corvo'[] = [];
   let spin = 0.42, calm = 0, clearing: Air = RAINY;
   const { shelter } = engine.weather.rain, dry = site.at(...DRY.at);
@@ -203,10 +206,10 @@ export function bosque(engine: AsciiEngine, model: Model): Realm {
       { at: site.at(AMPARO.at[0], AMPARO.at[1] + 1), r: 11, zoom: 92, up: 1.4, lift: 0.6 }, { at: site.at(...LOOKOUT), r: 4.6, zoom: 92, up: 0.8, lift: 0.4 }, { at: site.at(FELLING.stump[0], FELLING.stump[1] + 2), r: 12, zoom: 90, up: 1.4, lift: 0.8 },
       { at: site.at(20.2, 3), r: 4.6, zoom: 84, up: 3.6, lift: 1.4 }, { at: site.at(mu, mv + 5), r: 6, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(OLD_MILL[0], OLD_MILL[1] + 5.4), r: 5, zoom: 92, up: 2.4, lift: 0.8 }, { at: site.at(...VILLAGE.at), r: 9, zoom: 100, up: 0.8, lift: 0.2 }, { at: site.at(REFUGE.at[0] + 3, REFUGE.at[1] - 5.4), r: 4.6, zoom: 78, up: 3.4, lift: 1.2 }, { at: site.at(...REFUGE.at), r: 9.4, zoom: 112, up: 0.6, lift: 0.2 }, { at: site.at(...SOUTH.at), r: 7, zoom: 104, up: 0.8, lift: 0.3 }, { at: site.at(PASS.stairs[0], PASS.stairs[1] + 2.4), r: 5, zoom: 84, up: 3, lift: 1.6 }, { at: site.at(...PASS.lake), r: 8, zoom: 98, up: 0.8, lift: 0.2 }, { at: site.at(99, 64), r: 4.2, zoom: 112, up: 1.6, lift: 0.4 }, { at: site.at(-116, 112.6), r: 5, zoom: 88, up: 3.4, lift: 1.2 }, { at: site.at(12, 188.4), r: 4.4, zoom: 112, up: 1.2, lift: 0.3 }, { at: site.at(tu, tv + 0.6), r: 6.4, zoom: 88, up: 2.6, lift: 0.8 }],
     lamps: east.lamps,
-    update(time, dt, hero) {
-      realm.update(time, dt, hero);
+    update(time, dt, hero, hour) {
+      realm.update(time, dt, hero, hour);
       square(time, dt, hero);
-      city(time, dt, hero);
+      city(time, dt, hero, hour);
       cold.update(time, dt, hero);
       east.update(time, dt, hero);
       deeds.update(time, dt);
@@ -225,7 +228,7 @@ export function bosque(engine: AsciiEngine, model: Model): Realm {
       // Colhido o dom da vila, a chuva para aos poucos, e o chão seca depois dela.
       const over = realm.place.freed?.('chuva') ? 1 : 0;
       if (dt === 0) calm = over; else calm += Math.min(Math.abs(over - calm), dt / 10) * Math.sign(over - calm);
-      if (clearing === RAINY ? calm > 0 : clearing.rain !== RAINY.rain * (1 - calm)) clearing = calm > 0 ? { ...RAINY, rain: RAINY.rain * (1 - calm), wet: RAINY.wet * (1 - 0.55 * calm), fog: { ...RAINY.fog, density: RAINY.fog.density * (1 - 0.6 * calm) }, sky: { ...RAINY.sky, intensity: RAINY.sky.intensity * (1 + 0.5 * calm) } } : RAINY;
+      if (clearing === RAINY ? calm > 0 : clearing.rain !== RAINY.rain * (1 - calm)) clearing = calm > 0 ? { ...RAINY, open: RAINY.open! + (1 - RAINY.open!) * calm, rain: RAINY.rain * (1 - calm), wet: RAINY.wet * (1 - 0.55 * calm), fog: { ...RAINY.fog, density: RAINY.fog.density * (1 - 0.6 * calm) }, sky: { ...RAINY.sky, intensity: RAINY.sky.intensity * (1 + 0.5 * calm) } } : RAINY;
       shelter.set(dry.x, dry.z, DRY.r);
       mill.turn((spin += dt * (0.55 * free + 0.012 * Math.sin(time * 0.7))));
     },

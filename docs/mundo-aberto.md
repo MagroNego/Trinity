@@ -52,6 +52,11 @@ O Trinity passa a ser um jogo de mundo aberto. Este documento separa o que já e
 - **Fogueiras**: sentado numa, o mapa leva a qualquer outra em que ele já sentou. O mapa também diz, em uma frase, o que há para fazer agora.
 - **Vida**: doze bandos de corvos que levantam voo, espantalhos, feno, carroças, nichos com vela, barcos e um segundo moinho, que já estava parado antes.
 - **O tempo muda andando**: a chuva começa na mata e aperta até a vila, sem cortina.
+- **Dia e noite.** Um dia são 24 minutos de jogo, uma hora por minuto, e a jornada nova começa às oito da manhã. O relógio (`src/game/hours.ts`) é o tempo de jornada, que para nos menus, no mapa e
+  nas conversas e vai no que se guarda. A luz de cada hora está em `src/game/realms/daylight.ts`: das 7h36 às 16h36 cada lugar tem a luz com que foi desenhado; o poente vai até as 19h42, a noite, até as 5h12, e o dia volta às 7h36. Só mudam a
+  cor e a força da luz. O sol não gira, porque a beira de uma sombra que anda trocaria de letra o dia inteiro. De noite chega ao chão entre 0,60 e 0,69 de luz, contra 0,69 da vila na chuva e 0,54 da estrada dos obscuros; `tests/unit/daylight.test.ts` cobra que nenhum lugar fique mais escuro que ela.
+- **Onde a hora não muda nada:** Crowford e o que há em volta dela, os lugares dos obscuros, o Pomar Suspenso, as salas, a mina, a cisterna, a torre, a Arena da Lua e a cidade do alto. É o campo `open` do ar de cada lugar: sem ele, a hora não chega.
+- **Os lampiões de Montferraz** acendem às 18h04, um a um, e apagam de manhã (`lampLit`, em `src/world/cidade.ts`). Os nove da estrada do oeste, depois de livres, são os últimos da ronda. O relógio da torre dá a hora do mundo.
 - **Tudo no mesmo chão**: o Refúgio com a torre, a mata, a vila, o Portão do Sul e o Passo. Anda-se de um ao outro sem cortina, e o tempo muda no caminho: outono, chuva, neve.
 - **Inimigos com sangue frio** (`tier.nerve`): no Bosque, nas masmorras e torre acima, revidam depois de menos cortes e descansam menos. Às vezes
   seguram a arma no alto e, solto o golpe, saltam até 2,6 m a mais atrás de quem fugiu cedo. O sinal de aparar só acende na hora certa.

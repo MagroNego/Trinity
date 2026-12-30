@@ -10,8 +10,9 @@ import { Kit } from '../../models/kit';
 import { part } from '../../models/lamps';
 import { bush, tree } from '../../models/nature';
 import { bunting, CONFETTI, confettiPath, litter, PAPER_MATERIALS, ribbon, streamers } from '../../models/paper';
-import { BANDSTAND, BENCHES, BOILERS, CANAL, CITY, CITY_FOLK, MARKET, PAIR, ROAD_LAMPS, SPRING, STREET, STREET_TREES, STREETLAMPS, STROLLS, tallOfTerrace, TERRACES, WORKS } from '../../world/cidade';
+import { BANDSTAND, BENCHES, BOILERS, CANAL, CITY, CITY_FOLK, lampLit, MARKET, PAIR, ROAD_LAMPS, SPRING, STREET, STREET_TREES, STREETLAMPS, STROLLS, tallOfTerrace, TERRACES, WORKS } from '../../world/cidade';
 import { bosqueLand } from '../../world/bosque';
+import { NOON } from '../hours';
 import { bare } from '../arena';
 import type { Spot } from '../place';
 import { type Air, annulus, byName, FACING, type Site, Tiles } from './common';
@@ -22,17 +23,17 @@ const [CU, CV] = CITY.at;
 /** Com quem se fala na cidade, nas medidas da terra. */
 export const CITIZENS = (Object.entries(CITY_FOLK) as [FolkId, readonly [number, number, number]][]).map(([id, [u, v]]) => [id, CU + u, CV + v] as const);
 
-/** Fim de tarde com o ar cheio de vapor: o céu verde-acinzentado, o sol baixo cor de cobre, e a luz de gás já acesa. */
+/** Ar cheio de vapor: o céu verde-acinzentado e o sol baixo, cor de cobre. A luz de gás só se acende ao anoitecer. */
 export const CIDADE_AIR: Air = {
   sun: { color: '#ffc48e', intensity: 2.2, from: [-4.4, 3, 4] }, sky: { color: '#86a9b2', ground: '#54484c', intensity: 0.86 }, fill: { color: '#7489b8', intensity: 0.3 },
   wet: 0.55, rain: 0, wind: [0.6, -0.25], fog: { density: 0.13, height: 1, patches: 0.75, color: '#b0a497' },
-  grade: { saturation: 1.03, contrast: 1.07, light: [1.03, 1, 0.95], shadow: [0.006, 0.014, 0.03] }, shafts: 0.22, halos: 1, lamp: 0.6,
+  grade: { saturation: 1.03, contrast: 1.07, light: [1.03, 1, 0.95], shadow: [0.006, 0.014, 0.03] }, shafts: 0.22, halos: 1, lamp: 0.6, open: 1,
 };
 /** O que brilha não faz sombra. */
 const LIT = /^(vidraca|vidro-quente|vidro-gas|mostrador|canal|latao)$/;
 
 /** Monta a cidade. `cleared` diz se a estrada do oeste já está livre: aí os lampiões dela acendem. Devolve o que nela se mexe. */
-export function steamCity(site: Site, model: Model, cleared: () => boolean): (time: number, dt: number, hero: Spot & { speed: number }) => void {
+export function steamCity(site: Site, model: Model, cleared: () => boolean): (time: number, dt: number, hero: Spot & { speed: number }, hour?: number) => void {
   const { engine } = site, put = <T extends Parameters<Site['build']>[0]>(o: T, u: number, v: number, turn = 0, y = 0): T => { const m = site.mount(o, CU + u, CV + v, FACING + turn, y, /./, LIT); return m; };
   // O chão: retângulos, que é o que diz que aquilo foi feito por gente. A rua é escura e molhada; a calçada, clara.
   const floor = (material: string, u0: number, u1: number, v0: number, v1: number, y: number) => site.lay(part(bare(new PlaneGeometry(u1 - u0, v1 - v0).rotateX(-Math.PI / 2)), material), CU + (u0 + u1) / 2, CV + (v0 + v1) / 2, FACING, 'scenery', y);
@@ -107,7 +108,7 @@ export function steamCity(site: Site, model: Model, cleared: () => boolean): (ti
   site.light(bandstand(BANDSTAND.r), CU + BANDSTAND.at[0], CV + BANDSTAND.at[1], FACING);
   for (const [u, v, i] of [[-26.4, 51.6, 0], [-8, 53, 1], [-30, 44.6, 2], [6.6, 46.4, 3], [14.6, 43.6, 4]] as const) site.plant(i % 2 ? tree(60 + i * 7, 3.6, 3) : bush(12 + i * 5, 1.3), CU + u, CV + v);
 
-  const lamps = STREETLAMPS.map(([u, v]) => { const l = site.light(gasLamp(), CU + u, CV + v, FACING); site.screen(l.object, CU + u, CV + v, 0.5, 0.1, 3.4); l.light.visible = false; return l.light; });
+  const lamps = STREETLAMPS.map(([u, v]) => { const l = site.light(gasLamp(), CU + u, CV + v, FACING); site.screen(l.object, CU + u, CV + v, 0.5, 0.1, 3.4); l.set(false); return l; });
 
   // Vapor: das chaminés, dos ralos da rua, dos registros dos canos, do chafariz e do carro.
   const at = (u: number, v: number, y: number, power: number) => { const p = site.at(CU + u, CV + v); return [p.x, y, p.z, power] as const; };
@@ -128,22 +129,27 @@ export function steamCity(site: Site, model: Model, cleared: () => boolean): (ti
   const stay = (Object.entries(CITY_FOLK) as [FolkId, readonly [number, number, number]][]).map(([id, [u, v, turn]]) => { const { x, z } = site.at(CU + u, CV + v), p = person(model, id, x, z, FACING + turn); engine.add(p.root, { layer: 'character', material: byName }); engine.contact(p.root, 0.36, 0.45); site.roots.push(p.root); return { p, x, z }; });
   const passers = passersBy(site, PASSERS.map((kind) => strollers(model, kind, outfitOf)), STROLLS, CU, CV);
 
-  const center = site.at(CU, CV + 14), spots = lamps.map((l, i) => ({ l, ...site.at(CU + STREETLAMPS[i]![0], CV + STREETLAMPS[i]![1]), d: 0 }));
-  /** Há quantos segundos a estrada está livre. */
-  let lit = 0;
-  return (time, dt, hero) => {
+  const center = site.at(CU, CV + 14), spots = lamps.map((l, i) => ({ l, ...site.at(CU + STREETLAMPS[i]![0], CV + STREETLAMPS[i]![1]), i, on: false, d: 0 }));
+  /** Há quantos segundos a estrada está livre; e se é a primeira noite dela, em que ninguém apaga nada até anoitecer de novo. */
+  let lit = 0, first = false;
+  return (time, dt, hero, hour = NOON) => {
     const { target } = engine.camera, close = (x: number, z: number, r: number) => (x - target.x) ** 2 + (z - target.z) ** 2 < r * r;
     // Livre a estrada, eles acendem um a um, da cidade para fora, como quem vai andando com a vara.
-    lit = cleared() ? (dt === 0 ? 99 : lit + dt) : 0;
-    road.forEach((s, i) => { const on = lit > (road.length - i) * 0.7; if (on !== s.on) { s.on = on; s.l.set(on); } if (on) s.l.light.visible = close(s.x, s.z, 19); });
+    const free = cleared();
+    if (free && lit === 0 && dt > 0) first = true;
+    lit = free ? (dt === 0 ? 99 : lit + dt) : 0;
+    // Daí em diante eles são os últimos da ronda do Quim. Na hora em que a estrada se abre, porém, acendem mesmo de dia.
+    if (first && lit > road.length && lampLit(STREETLAMPS.length + road.length, hour)) first = false;
+    road.forEach((s, i) => { const out = road.length - i, on = lit > out * 0.7 && (first || lampLit(STREETLAMPS.length + out - 1, hour)); if (on !== s.on) { s.on = on; s.l.set(on); } if (on) s.l.light.visible = close(s.x, s.z, 19); });
     if (Math.hypot(hero.x - center.x, hero.z - center.z) > 90) return;
-    // Um dia da cidade passa em vinte e quatro minutos, e começa às cinco e pouco.
-    house.clock(17.4 + time / 60);
-    // Na tela cabem dez luzes: iluminam os lampiões mais perto de onde se olha, e os outros só têm o vidro aceso.
+    // O relógio da torre dá a hora do mundo.
+    house.clock(hour);
+    // Na tela cabem dez luzes: dos lampiões acesos, iluminam os mais perto de onde se olha, e os outros só têm o vidro aceso.
     for (const p of stay) { const here = close(p.x, p.z, 24); p.p.root.visible = here; if (here) p.p.update(dt, hero); }
     passers(dt, hero, (x, z) => close(x, z, 22));
-    for (const s of spots) s.d = (s.x - target.x) ** 2 + (s.z - target.z) ** 2;
-    spots.sort((a, b) => a.d - b.d).forEach((s, i) => { s.l.visible = i < 6; });
+    for (const s of spots) { s.d = (s.x - target.x) ** 2 + (s.z - target.z) ** 2; const on = lampLit(s.i, hour); if (on !== s.on) { s.on = on; s.l.set(on); } }
+    let near = 0;
+    for (const s of spots.sort((a, b) => a.d - b.d)) s.l.light.visible = s.on && near++ < 6;
     house.light.intensity = 12 * (1 + 0.12 * Math.sin(time * 2.1) * Math.sin(time * 0.73));
   };
 }

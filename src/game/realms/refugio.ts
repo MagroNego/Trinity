@@ -23,7 +23,7 @@ export const REFUGIO_AIR: Air = {
   // Sol baixo, vindo da esquerda: tudo na praça tem uma sombra comprida.
   sun: { color: '#ffbe86', intensity: 2.7, from: [-3.1, 2.7, 4.4] }, sky: { color: '#7f86c8', ground: '#5a4744', intensity: 0.7 }, fill: { color: '#6d78c4', intensity: 0.2 },
   wet: 0.25, rain: 0, wind: [0.5, -0.2], fog: { density: 0.07, height: 0.8, patches: 0.6, color: '#c79a86' },
-  grade: { saturation: 1.03, contrast: 1.05, light: [1.04, 1, 0.95], shadow: [0.012, 0.004, 0.03] }, shafts: 0.32, halos: 0.9, lamp: 0.35,
+  grade: { saturation: 1.03, contrast: 1.05, light: [1.04, 1, 0.95], shadow: [0.012, 0.004, 0.03] }, shafts: 0.32, halos: 0.9, lamp: 0.35, open: 1,
 };
 
 /** Monta a praça. `disc` é a mancha redonda de chão que o Bosque já sabe fazer. Devolve o que nela se mexe. */

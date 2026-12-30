@@ -13,7 +13,7 @@ import type { Spot } from '../place';
 import { type Air, annulus, FACING, byName, type Site, Tiles, wild } from './common';
 
 const [CU, CV] = CROW.at;
-/** Aqui é noite quase o ano inteiro. O céu é limpo, a luz é fria e vem do alto, e o que há de quente está atrás das janelas. */
+/** Aqui é noite quase o ano inteiro, e a hora não muda nada. O céu é limpo, a luz é fria e vem do alto, e o que há de quente está atrás das janelas. */
 export const CROWFORD_AIR: Air = {
   sun: { color: '#c6d0ff', intensity: 2.5, from: [-5, 3.7, 1.6] }, sky: { color: '#8b98dc', ground: '#5a5c88', intensity: 1.02 }, fill: { color: '#aeb2ee', intensity: 1.5 },
   wet: 0.3, rain: 0, wind: [0.2, -0.08], fog: { density: 0.06, height: 0.7, patches: 0.7, color: '#6f7bb4' },
@@ -86,6 +86,7 @@ export function starCity(site: Site, model: Model, done: (page: string) => boole
     (q, t) => { const sway = Math.sin(t * 9 + q(1) * 6) * 0.02; return [q(2) - 0.5 + sway, 0.3 + 4.4 * (1 - t), q(3) - 0.5 - sway, Math.min(1, t * 6, (1 - t) * 6) * (0.4 + 0.6 * Math.abs(Math.sin(t * 13 + q(4) * 6)))]; });
   const mid = site.at(CU, CV);
   dust.share = (at) => Math.min(1, Math.max(0, (46 - Math.hypot(at.x - mid.x, at.z - mid.z)) / 16));
+  dust.bright = true;
   site.swarm(dust);
   const beyond = outskirts(site);
   return (time, dt, hero) => {

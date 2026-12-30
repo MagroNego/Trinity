@@ -1,6 +1,6 @@
 /** O que os lugares novos têm em comum: medidas na direção da tela, chão, ar, passagem e enxames que acompanham a câmera. */
 import { drape, level, type Slope } from './drape';
-import { Group, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry, PointLight, RingGeometry, ExtrudeGeometry, Shape, ShapeGeometry, Vector2, Vector3, Path } from 'three';
+import { Color, Group, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry, PointLight, RingGeometry, ExtrudeGeometry, Shape, ShapeGeometry, Vector2, Vector3, Path } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type AddOptions, type AsciiEngine, type AsciiMaterialDef, type LayerName, LooseGlyphs, type LooseGlyphsOptions } from '../../engine';
 import { trail } from '../../demo/props';
@@ -12,7 +12,9 @@ import { fallingLeaves } from '../../models/leaves';
 import { natureLayer } from '../../models/nature';
 import { MOONLIGHT } from '../../models/scythe';
 import { bare, constellation, moon } from '../arena';
+import { NOON } from '../hours';
 import { type Door, type FoeKind, fromCenter, offPath, type Place, type Spot } from '../place';
+import { gleam } from './daylight';
 
 const HALF = Math.SQRT1_2;
 /** Medidas na direção da tela: `u` para a direita, `v` para quem olha. Os lugares são pensados assim, e o mundo fica na diagonal. */
@@ -87,6 +89,8 @@ export interface Air {
   halos: number;
   /** Quanto a lanterna do herói clareia o chão. Onde já há luz ela quase some: senão apaga a sombra que ele faz. */
   lamp: number;
+  /** Quanto a hora do dia muda este ar (`daylight.ts`): 1 a céu aberto, menos debaixo de nuvem. Sem isto, nada: dentro de casa e da mina, na torre, e onde é sempre a mesma hora. */
+  open?: number;
 }
 
 /** Um lugar montado. */
@@ -100,7 +104,8 @@ export interface Realm {
   place: Place;
   air: Air;
   roots: readonly Object3D[];
-  update(time: number, dt: number, hero: Spot & { speed: number }): void;
+  /** `hour` é que horas são no mundo, de 0 a 24. Quem não olha para o céu a ignora. */
+  update(time: number, dt: number, hero: Spot & { speed: number }, hour?: number): void;
   gate: Gate;
   /** Antes de o lugar aparecer: a hora de vestir os materiais que ele divide com outros. */
   enter?(): void;
@@ -196,14 +201,14 @@ export class Site {
     this.engine.add(leaves.object, { layer: 'detail', material: byName, castShadow: false });
     this.loops.push(leaves);
   }
-  update(time: number, dt: number, hero: Spot & { speed: number }): void {
+  update(time: number, dt: number, hero: Spot & { speed: number }, hour = NOON): void {
     for (const f of this.fires) f.burn(time);
     for (const h of this.houses) h.smoke(time);
     for (const l of this.loops) l.update(dt, hero.x, hero.z, hero.speed);
-    { const { target } = this.engine.camera, y = this.rise(target.x, target.z); for (const t of this.tiles) t.follow(target, y); }
+    { const { target } = this.engine.camera, y = this.rise(target.x, target.z), left = gleam(hour); for (const t of this.tiles) { t.follow(target, y); t.dim(left); } }
     this.unveil(hero, dt);
   }
-  finish(air: Air, shots: Realm['shots']): Realm { return { zoom: [172, 146], place: this.place, air, roots: this.roots, gate: this.gate, shots, update: (t, dt, hero) => this.update(t, dt, hero) }; }
+  finish(air: Air, shots: Realm['shots']): Realm { return { zoom: [172, 146], place: this.place, air, roots: this.roots, gate: this.gate, shots, update: (t, dt, hero, hour) => this.update(t, dt, hero, air.open ? hour : NOON) }; }
 
   private put<T extends Object3D>(o: T, u: number, v: number, turn: number, y = 0): T {
     const { x, z } = this.at(u, v);
@@ -344,6 +349,17 @@ export class Tiles {
   readonly tiles: LooseGlyphs[];
   /** Quanto dela aparece em cada ponto da terra, de 0 a 1. */
   share: (at: Spot) => number = () => 1;
+  /** É luz, e não coisa: de noite continua do mesmo brilho. */
+  bright = false;
+  private left = 1;
+  /** Quanto do brilho do dia resta nela, de 0 a 1. */
+  dim(left: number): void {
+    if (this.bright || left === this.left) return;
+    this.left = left;
+    const colors = this.colors.map((c) => new Color(c).multiplyScalar(left));
+    for (const t of this.tiles) t.paint(colors);
+  }
+  private readonly colors: LooseGlyphsOptions['colors'];
   constructor(readonly side: number, options: Omit<LooseGlyphsOptions, 'paths'> & { paths?: never }, at: (q: (k: number) => number, t: number) => readonly [x: number, y: number, z: number, light: number], count = 260) {
     const { steps } = options, wild = (n: number) => { const s = Math.sin(n * 57.31 + 11.7) * 43758.5453; return s - Math.floor(s); }, paths = new Float32Array(count * steps * 4);
     for (let i = 0; i < count; i++) for (let k = 0; k < steps; k++) {
@@ -351,6 +367,7 @@ export class Tiles {
       paths.set([x * side, y, z * side, light], (i * steps + k) * 4);
     }
     this.tiles = [0, 1, 2, 3].map(() => new LooseGlyphs({ ...options, paths }));
+    this.colors = options.colors;
   }
   follow({ x, z }: Spot, y = 0): void {
     const s = this.side;

@@ -19,10 +19,10 @@ export const LAKE: FieldDef = {
   waves: [['cervo-neve', 'glacial', 'lanceiro', 'glacial', 'cervo-neve'], ['urso-neve', 'lanceiro', 'guerreiro', 'cervo-neve', 'guerreiro']],
 };
 
-const COLD: Air = {
+export const COLD: Air = {
   sun: { color: '#b9ccf5', intensity: 2.2, from: [-4.4, 4, 2.8] }, sky: { color: '#7c97d2', ground: '#5a6488', intensity: 0.58 }, fill: { color: '#7a7fd0', intensity: 0.22 },
   wet: 0, rain: 0, wind: [1.8, -1.2], fog: { density: 0.13, height: 1.4, patches: 0.4, color: '#c6d6f0' },
-  grade: { saturation: 0.98, contrast: 1.05, light: [0.98, 1, 1.05], shadow: [0.008, 0.012, 0.045] }, shafts: 0.3, halos: 0.9, lamp: 0.25,
+  grade: { saturation: 0.98, contrast: 1.05, light: [0.98, 1, 1.05], shadow: [0.008, 0.012, 0.045] }, shafts: 0.3, halos: 0.9, lamp: 0.25, open: 1,
 };
 
 /** Feixe de pontas de gelo saindo do chão. */

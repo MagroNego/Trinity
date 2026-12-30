@@ -33,11 +33,21 @@ export const BANDSTAND = { at: [-17, 47], r: 2.7 } as const;
 /** O meio do rio, que ali corre reto entre dois muros, e o cais. */
 export const CANAL = { v: 32.4, half: 2.65, from: -42, to: 42, /** A escadinha por onde se entra na água. */ steps: [-31, -25] } as const;
 
-/** Lampiões de rua: os da avenida, os da praça, os do cais e os do parque. */
+/** Lampiões de rua, na ordem em que o Quim os acende: os da avenida, os da praça, os do cais e os do parque. */
 export const STREETLAMPS: readonly Uv[] = [
   [-37.6, -3.9], [-28.6, -3.9], [-16.2, -3.9], [12.2, -3.9], [28, -3.9], [36.8, -3.9], [-33, 5.6], [-23, 5.6], [-12.6, 5.6], [12.6, 5.6], [23, 5.6], [33, 5.6],
   [-6.6, -5.2], [6.6, -5.2], [-6.8, 7.4], [6.8, 7.4], [-36, 28.6], [-20, 28.6], [-11, 28.6], [11, 28.6], [20, 28.6], [29, 28.6], [38, 28.6], [-2.7, 28.4], [2.7, 28.4], [-3, 37.4], [3, 37.4], [-11, 43], [-24, 43], [-5.2, 14.4], [5.2, 14.4], [-3, 42.6],
 ];
+/**
+ * A ronda do Quim, em horas. Ele acende o primeiro lampião às seis e quatro da tarde e nunca erra, vai de um em um, e demora no catorze, que é o da fita da Inês. De manhã apaga
+ * todos, na mesma ordem.
+ */
+export const LAMPLIGHTER = { on: 18 + 4 / 60, off: 6.2, each: 0.03, fourteenth: 0.12 } as const;
+/** O lampião `i`, a partir de zero na ordem da ronda, está aceso a esta hora? */
+export function lampLit(i: number, hour: number): boolean {
+  const { on, off, each, fourteenth } = LAMPLIGHTER;
+  return hour >= on + i * each + (i >= 13 ? fourteenth : 0) || hour < off + i * each;
+}
 /** Bancos: lugar e para que lado olham. */
 export const BENCHES: readonly (readonly [u: number, v: number, turn: number])[] = [[-5.6, 5.4, 2.4], [5.6, 5.4, -2.4], [-15.4, 28.4, Math.PI], [15.4, 28.4, Math.PI], [24.6, 28.4, Math.PI], [-10.6, 48.4, -1.2], [-23.6, 48.4, 1.2], [8, 41, 0], [-5.2, 11.6, 1.57], [5.2, 11.6, -1.57]];
 /** Árvores de rua, em dois renques entre a praça e o cais, e na avenida. */
