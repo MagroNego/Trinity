@@ -33,9 +33,9 @@ import { createWorlds, isRegion, type RealmId, type Worlds } from './realms';
 import { FACING } from './realms/common';
 import { floorOf, FLOORS } from './tower';
 import { camp, CAMP_MATERIALS, EMBER, HEARTH, KEPT } from '../models/camp';
-import type { ItemId, Loot } from './journey';
 import type { Good } from './pantry';
-import { backdrop, gear, GEAR_MATERIALS } from '../models/gear';
+import { backdrop, gear, GEAR_MATERIALS, type Thing } from '../models/gear';
+import { HARVEST_MATERIALS } from '../models/harvest';
 import { ARTS } from './arts';
 import { MOVES } from './skills';
 import { ASH, STEP } from './ashes';
@@ -130,7 +130,7 @@ export interface Game {
   /** Onde o herói, ou outro ponto do chão, está na tela, de 0 a 1 a partir do alto, à esquerda. */
   spot(who?: { x: number; z: number }, up?: number): readonly [x: number, y: number];
   /** Mostra um item girando num ponto da tela, com `size` metros de raio; `null` o guarda. Só num menu: quem o anima é `idle`. */
-  showcase(item: ItemId | Good | Loot | 'luar' | null, x: number, y: number, size?: number): void;
+  showcase(item: Thing | null, x: number, y: number, size?: number): void;
   /** Onde ficam na tela o pescoço, o peito, as duas mãos, a lâmina e o cabo dele: os lugares do equipamento. */
   body(): readonly (readonly [x: number, y: number])[];
   /** Onde a chama da lanterna está na tela, de 0 a 1. */
@@ -1058,8 +1058,8 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     glide(ascent.a > CLIMB.to - 0.75 ? LEDGE.door : LEDGE.zoom, dt);
   };
   // A vitrine: o item da vez, virado para a câmera, à frente de tudo e com luz própria.
-  for (const [name, def] of Object.entries({ ...GEAR_MATERIALS, ...EASTERN_MATERIALS, ...CRAG_MATERIALS, ...OBSCURE_MATERIALS, ...DEED_MATERIALS, ...AMPARO_MATERIALS, ...HEIR_MATERIALS, ...CROW_MATERIALS, ...CROWFOE_MATERIALS, ...CROW_CLOTHS, ...WILD_MATERIALS, ...HOMUNCULO_MATERIALS })) engine.materials.define(name, def);
-  const gears = new Map<ItemId | Good | Loot | 'luar', Object3D>(), vitrine = { item: null as ItemId | Good | Loot | 'luar' | null, o: null as Object3D | null, x: 0.5, y: 0.4, size: 1, t: 0, night: backdrop(), light: new PointLight('#e8eeff', 16, 9, 1.2) };
+  for (const [name, def] of Object.entries({ ...GEAR_MATERIALS, ...EASTERN_MATERIALS, ...CRAG_MATERIALS, ...OBSCURE_MATERIALS, ...DEED_MATERIALS, ...AMPARO_MATERIALS, ...HEIR_MATERIALS, ...CROW_MATERIALS, ...CROWFOE_MATERIALS, ...CROW_CLOTHS, ...WILD_MATERIALS, ...HOMUNCULO_MATERIALS, ...HARVEST_MATERIALS })) engine.materials.define(name, def);
+  const gears = new Map<Thing, Object3D>(), vitrine = { item: null as Thing | null, o: null as Object3D | null, x: 0.5, y: 0.4, size: 1, t: 0, night: backdrop(), light: new PointLight('#e8eeff', 16, 9, 1.2) };
   vitrine.light.visible = false;
   vitrine.night.forEach((m, i) => { m.visible = false; engine.add(m, { layer: 'character', material: byName, castShadow: false }); engine.look(m, { vanish: i / 6 }); });
   engine.scene.add(vitrine.light);

@@ -5,6 +5,7 @@
 import { Box3, type BufferAttribute, type Mesh, type Object3D, Quaternion, Vector3 } from 'three';
 import { GlyphAtlas } from '../../engine/atlas/glyph-atlas';
 import { gear, GEAR_MATERIALS } from '../../models/gear';
+import { HARVEST_MATERIALS } from '../../models/harvest';
 import { Cells, clamp, glyph, mix, type Rgb, rgb } from './cells';
 import type { Art } from './trade';
 
@@ -45,7 +46,7 @@ export function sketch(o: Object3D, atlas: Pick<GlyphAtlas, 'samplesX' | 'sample
       }
     }
   });
-  const looks = meshes.map((m) => { const def = GEAR_MATERIALS[(m.material as { name: string }).name]; return { color: rgb(String(def?.color ?? '#b8c6e4')), core: rgb(String(def?.core ?? def?.color ?? '#ffffff')), glow: def?.glow ?? 0 }; });
+  const looks = meshes.map((m) => { const { name } = m.material as { name: string }, def = GEAR_MATERIALS[name] ?? HARVEST_MATERIALS[name]; return { color: rgb(String(def?.color ?? '#b8c6e4')), core: rgb(String(def?.core ?? def?.color ?? '#ffffff')), glow: def?.glow ?? 0 }; });
   const out: Drawing = { cols, rows, glyphs: new Uint8Array(cols * rows), ink: [], tone: [] }, edge = new Float32Array(sampleCount), none: Rgb = [0, 0, 0];
   const other = (x: number, y: number, at: number) => x < 0 || y < 0 || x >= W || y >= H || owner[y * W + x]! < 0 || owner[y * W + x] !== owner[at] || deep[at]! - deep[y * W + x]! > 0.09;
   // A linha 0 da folha é a de cima, e a das amostras, a de baixo.

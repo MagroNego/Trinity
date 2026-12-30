@@ -17,6 +17,7 @@ const SMALL = { luar: 0.72, dele: 0.78 } as const;
 /** A cor em que o corpo acende, o que sobe em volta dele, e o fio que cai do frasco. */
 const LOOK: Readonly<Record<Good, readonly [color: string, burst: Burst, pour?: Burst]>> = {
   seiva: ['#ffc46a', 'sara', 'verte-ouro'], cinza: ['#dfe6f2', 'cinzas', 'verte-cinza'], corvo: ['#9a86ff', 'penas', 'verte-corvo'], pao: ['#ffd9a0', 'sacia'], caldo: ['#ff9a7a', 'sacia'], torta: ['#ffb3a0', 'sacia'], guisado: ['#ffb070', 'sacia'], peixe: ['#ffcf9a', 'sacia'], tonico: ['#bff4ea', 'cinzas', 'verte-lua'], assado: ['#ffb070', 'sacia'],
+  elixir: ['#c88aff', 'sara', 'verte-corvo'], xarope: ['#ffb84a', 'cinzas', 'verte-ouro'], gasosa: ['#a8f0c0', 'brio', 'verte-lua'], cha: ['#ffd9a0', 'cinzas', 'verte-ouro'], licor: ['#ff8a9a', 'brio', 'verte-ouro'], broa: ['#ffd9a0', 'sacia'], ensopado: ['#ffa860', 'sacia'], sopa: ['#9ab4ff', 'sacia'], geleia: ['#a8baff', 'sacia'], paoestrela: ['#ffe6b0', 'sacia'], banquete: ['#ffd08a', 'sacia'],
 };
 const ease = (k: number) => { const v = Math.min(1, Math.max(0, k)); return v * v * (3 - 2 * v); };
 

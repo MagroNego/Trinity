@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { felled, meet, openPages, pageOf, ready } from '../../src/game/diary';
 import { freshJourney } from '../../src/game/journey';
+import { held, stash } from '../../src/game/life';
 import { LAYOUT } from '../../src/game/realms/bosque';
 import { layPlace } from '../../src/game/realms/common';
 import { Fight, FOES, HERO, lineAway, starsOf } from '../../src/game/rules';
@@ -22,7 +23,7 @@ describe('a história de Crowford', () => {
     const all: Who[] = ['vicente', 'odete', 'ciro', 'iolanda', 'martim', 'augusta', 'brita'], want = ['bonecos', 'lente', 'fornos', 'anel', 'fornada', 'teo', 'treze'];
     for (let day = 0; day < 30 && !want.every((id) => done().includes(id)); day++) {
       for (const who of all) for (let i = 0; i < 6; i++) if (!talk(who)) break;
-      for (const p of openPages(j)) { const { goal: g } = p; if (!want.includes(p.id)) continue; if ('bring' in g) j.bag[g.bring] = Math.max(j.bag[g.bring], g.n); else if ('fell' in g) for (let i = 0; i < g.n; i++) felled(j, g.fell === 'forja' ? 'malho' : g.fell === 'estrela' ? 'gemeos' : 'serpentario', g.at); }
+      for (const p of openPages(j)) { const { goal: g } = p; if (!want.includes(p.id)) continue; if ('bring' in g) stash(j, g.bring, Math.max(0, g.n - held(j, g.bring))); else if ('fell' in g) for (let i = 0; i < g.n; i++) felled(j, g.fell === 'forja' ? 'malho' : g.fell === 'estrela' ? 'gemeos' : 'serpentario', g.at); }
     }
     expect(want.filter((id) => !done().includes(id))).toEqual([]);
     expect(done().indexOf('teo')).toBeLessThan(done().indexOf('treze'));

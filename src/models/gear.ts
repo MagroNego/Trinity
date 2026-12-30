@@ -2,16 +2,17 @@
  * A arte de cada equipamento: um modelo por item, feito para girar grande na tela. Cada um cabe numa bola de meio metro de raio, com o
  * meio na origem.
  */
-import { BoxGeometry, BufferGeometry, CapsuleGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, ExtrudeGeometry, Group, IcosahedronGeometry, LatheGeometry, type Mesh, OctahedronGeometry, Path, RingGeometry, Shape, SphereGeometry, TorusGeometry, TorusKnotGeometry, TubeGeometry, CatmullRomCurve3, Vector2, Vector3 } from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { BoxGeometry, BufferGeometry, CapsuleGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, LatheGeometry, type Mesh, OctahedronGeometry, Path, RingGeometry, SphereGeometry, TorusGeometry, TorusKnotGeometry, Vector2 } from 'three';
 import type { AsciiMaterialDef } from '../engine';
-import type { ItemId, Loot } from '../game/journey';
-import type { Good } from '../game/pantry';
+import { charmOf, isCharm } from '../game/charms';
+import type { GearId, ItemId, Loot } from '../game/journey';
+import type { Raw, ToolArt } from '../game/life';
+import type { Good, ShopGood } from '../game/pantry';
+import { HARVEST_ART } from './harvest';
 import { part } from './lamps';
+import { trinket } from './trinkets';
+import { around, band, bare, bowl, claw, cloth, cord, disc, fang, flask, join, metal, moon, plate, stone, tube, turned, v, wheel } from './parts';
 
-const metal = (color: string, core: string, glow = 0.25): AsciiMaterialDef => ({ glyphs: '=o8', color, core, ink: [0.42, 1], gamma: 1.2, variety: 0, contour: 1, crease: 0.55, glow });
-const stone = (color: string, core: string, glow: number): AsciiMaterialDef => ({ glyphs: '+x8', color, core, ink: [0.5, 1], gamma: 1.1, variety: 0, contour: 0.7, crease: 0.5, glow });
-const cloth = (color: string): AsciiMaterialDef => ({ glyphs: '+xX', color, ink: [0.4, 0.95], gamma: 1.2, variety: 0, contour: 0.9, crease: 0.4 });
 export const GEAR_MATERIALS: Record<string, AsciiMaterialDef> = {
   // O fundo da vitrine: noite lisa, sem letra nenhuma.
   'vitrine-fundo': { glyphs: ' .', color: '#0a0f22', ink: [0, 0.1], variety: 0, contour: 0, crease: 0, fill: 0.2, shade: 0 },
@@ -21,26 +22,6 @@ export const GEAR_MATERIALS: Record<string, AsciiMaterialDef> = {
   'arte-adamante': stone('#46dcbc', '#effffa', 1.7), 'arte-musgo': cloth('#7f9a4a'), 'arte-pelo': { glyphs: '~=o', color: '#dfe8f4', core: '#ffffff', ink: [0.45, 1], gamma: 1.1, variety: 0, contour: 1, crease: 0.4 },
   'arte-couro': cloth('#8a5f42'), 'arte-fita': cloth('#6a78b8'), 'arte-pano': cloth('#3f4f8e'),
 };
-
-const bare = (g: BufferGeometry) => { const f = g.index ? g.toNonIndexed() : g; for (const n of Object.keys(f.attributes)) if (n !== 'position' && n !== 'normal') f.deleteAttribute(n); return f; };
-const join = (...all: BufferGeometry[]) => mergeGeometries(all.map(bare));
-const v = (x: number, y: number, z = 0) => new Vector3(x, y, z);
-const tube = (pts: readonly Vector3[], r: number, closed = false, n = 48) => new TubeGeometry(new CatmullRomCurve3([...pts], closed), n, r, 6, closed);
-const around = (n: number, make: (a: number, i: number) => BufferGeometry) => Array.from({ length: n }, (_, i) => make((i / n) * Math.PI * 2, i));
-/** Uma placa recortada, com um pouco de grossura. */
-const plate = (pts: readonly (readonly [number, number])[], depth = 0.05, holes: readonly Path[] = []) => { const s = new Shape(pts.map(([x, y]) => new Vector2(x, y))); s.holes.push(...holes); return new ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 1, curveSegments: 18 }).translate(0, 0, -depth / 2); };
-/** O cordão de um amuleto: sobe das duas pontas do pingente e some atrás do pescoço que não está ali. */
-const cord = (x: number, y: number, wide = 0.34) => tube([v(-x, y), v(-wide, y + 0.24, 0.02), v(-wide * 0.8, 0.5, -0.06), v(0, 0.58, -0.14), v(wide * 0.8, 0.5, -0.06), v(wide, y + 0.24, 0.02), v(x, y)], 0.014);
-/** Uma crescente em pé: dois arcos. */
-const moon = (r: number, thin: number, depth: number) => { const s = new Shape(); s.absarc(0, 0, r, 0.5, Math.PI * 2 - 0.5, false); s.absarc(r * thin, 0, r * 0.82, Math.PI * 2 - 0.75, 0.75, true); return new ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.01, bevelSegments: 1, curveSegments: 28 }).translate(0, 0, -depth / 2); };
-/** Um engaste de foice: o aro onde a pedra entra, com quatro garras. */
-const claw = (r: number) => [new TorusGeometry(r, 0.032, 6, 26), ...around(4, (a) => new CapsuleGeometry(0.022, 0.13, 2, 6).rotateX(0.5).translate(0, r - 0.02, 0.07).rotateZ(a + Math.PI / 4))];
-const band = (r: number, thick: number, wide: number) => { const p: Vector2[] = []; for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI * 2; p.push(new Vector2(r + thick * Math.cos(a), wide * Math.sin(a))); } return new LatheGeometry(p, 40).rotateX(Math.PI / 2); };
-
-/** Uma roda dentada, recortada numa chapa só. */
-const wheel = (r: number, teeth: number, hole: number, deep: number) => plate(Array.from({ length: teeth * 4 }, (_, i) => { const a = ((i + 0.5) / (teeth * 4)) * Math.PI * 2, q = i % 4 < 2 ? r : r * 0.8; return [Math.sin(a) * q, Math.cos(a) * q] as const; }), deep, hole ? [new Path().absarc(0, 0, hole, 0, Math.PI * 2, true)] : []);
-/** Um dente de javali: meia-lua que engrossa na raiz. */
-const fang = (size: number) => join(...Array.from({ length: 12 }, (_, i) => { const a = -0.5 + i * 0.19, r = 0.36 * size; return new SphereGeometry((0.082 - 0.0058 * i) * size, 9, 7).translate(Math.cos(a) * r - r * 0.6, Math.sin(a) * r - r * 0.25, 0); }));
 
 /** Peças de uma couraça: peito, ombreiras e cinto. `bulk` engrossa; `plates` diz quantas fileiras de lamelas cobrem o peito. */
 function cuirass(o: { chest: string; trim: string; under: string; bulk: number; rows: number; pads: number }): Mesh[] {
@@ -60,14 +41,9 @@ function cuirass(o: { chest: string; trim: string; under: string; bulk: number; 
   return [part(join(body(0, -0.26, 0.31), ...skirt), o.under), part(join(...out, ...(o.rows ? [] : [body(0.03, -0.1, 0.3)])), o.chest), part(join(...trim), o.trim)];
 }
 
-/** Um corpo torneado: raio e altura, de baixo para cima. */
-const turned = (pts: readonly (readonly [number, number])[], n = 22) => new LatheGeometry(pts.map(([r, y]) => new Vector2(r, y)), n);
-/** Um frasco de barriga redonda, com o que tem dentro e a rolha. */
-const flask = (liquid: string, glass = 'arte-prata') => [part(join(turned([[0.001, -0.36], [0.2, -0.36], [0.27, -0.2], [0.24, -0.02], [0.12, 0.1]])), liquid), part(join(turned([[0.12, 0.1], [0.085, 0.16], [0.08, 0.3], [0.11, 0.33], [0.11, 0.36]]), new TorusGeometry(0.275, 0.014, 5, 30).rotateX(Math.PI / 2).translate(0, -0.2, 0)), glass), part(join(new CylinderGeometry(0.07, 0.06, 0.13, 10).translate(0, 0.41, 0)), 'arte-couro')];
-const bowl = (r: number, deep: number) => turned([[0.001, -deep], [r * 0.5, -deep], [r * 0.86, -deep * 0.5], [r, 0.02], [r * 0.93, 0.02], [r * 0.8, -deep * 0.42]], 26);
-const disc = (r: number, y: number) => new CylinderGeometry(r, r, 0.02, 26).translate(0, y, 0);
-
-const ART: Readonly<Record<ItemId | Good | Loot | 'luar', () => Mesh[]>> = {
+/** Tudo o que tem desenho na vitrine e na bolsa. */
+export type Thing = ItemId | Good | Loot | Raw | ToolArt | 'luar';
+const ART: Readonly<Record<GearId | ShopGood | Loot | 'luar', () => Mesh[]>> = {
   // Um frasco comprido, com a lua dentro.
   luar: () => [part(join(turned([[0.001, -0.4], [0.12, -0.4], [0.17, -0.3], [0.17, 0.08], [0.1, 0.2]])), 'arte-lua'), part(join(turned([[0.1, 0.2], [0.07, 0.25], [0.07, 0.36], [0.1, 0.39]]), ...[-0.3, 0.08].map((y) => new TorusGeometry(0.175, 0.016, 5, 28).rotateX(Math.PI / 2).translate(0, y, 0))), 'arte-prata'), part(join(new CylinderGeometry(0.065, 0.055, 0.12, 10).translate(0, 0.43, 0)), 'arte-couro'), part(join(moon(0.075, 0.42, 0.02).translate(0, -0.11, 0.165)), 'arte-noite')],
   // ---- o que se bebe
@@ -228,4 +204,4 @@ const ART: Readonly<Record<ItemId | Good | Loot | 'luar', () => Mesh[]>> = {
  */
 export const backdrop = (): Mesh[] => [0, 0.62, 0.72, 0.82, 0.92, 1.02].map((r, i) => part(bare(i ? new RingGeometry(r, r + 0.1, 48, 1) : new CircleGeometry(0.62, 48)).scale(0.92, 1.08, 1), 'vitrine-fundo'));
 /** O modelo de um item. Monta na hora: quem mostra guarda. */
-export function gear(id: ItemId | Good | Loot | 'luar'): Group { return new Group().add(...ART[id]()); }
+export function gear(id: Thing): Group { if (isCharm(id)) { const { id: base, tier } = charmOf(id); return new Group().add(...trinket(base, tier)); } return new Group().add(...(id in HARVEST_ART ? HARVEST_ART[id as keyof typeof HARVEST_ART] : ART[id as keyof typeof ART])()); }

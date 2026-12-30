@@ -1,7 +1,7 @@
 /** Poções e comidas: comprar, tomar, quanto dura e o que muda na luta. */
 import { describe, expect, it } from 'vitest';
 import { assign, buyGood, consume, digest, freshJourney, ITEMS, might, MOST_QUICK, restoreJourney } from '../../src/game/journey';
-import { type Good, GOODS, LARDER, PANTRY } from '../../src/game/pantry';
+import { type Good, GOODS, HOME_GOODS, LARDER, PANTRY, SHOP_GOODS } from '../../src/game/pantry';
 import { Fight } from '../../src/game/rules';
 import { bagRows, goodText, lootRows, pantryRows, STORED } from '../../src/game/ui/trade';
 
@@ -9,7 +9,7 @@ const rich = () => Object.assign(freshJourney(), { coins: 5000 });
 
 describe('a despensa', () => {
   it('toda poção e comida diz o que faz; a que cura não dura, e a que dura não cura', () => {
-    for (const g of GOODS) { const p = PANTRY[g]; expect(!!p.heal, g).toBe(!p.time); expect(!!p.boon, g).toBe(!!p.time); expect(goodText(g).length, g).toBeGreaterThan(8); expect(p.price).toBeGreaterThan(0); }
+    for (const g of GOODS) { const p = PANTRY[g]; expect(!!p.heal, g).toBe(!p.time); expect(!!p.boon, g).toBe(!!p.time); expect(goodText(g).length, g).toBeGreaterThan(8); expect(p.price > 0, g).toBe(!p.home); }
   });
   it('comprar cobra, respeita o que cabe, e põe a primeira de cada tipo numa tecla livre', () => {
     const j = rich();
@@ -22,15 +22,25 @@ describe('a despensa', () => {
     j.coins = 1;
     expect(buyGood(j, 'pao')).toBe(false);
   });
+  it('as das lojas são o básico: dão perto de um terço a menos do que davam, e o preço caiu junto', () => {
+    // Como eram até a 0.21.0: o preço, e a parte que mais pesa.
+    const was: Partial<Record<Good, readonly [price: number, key: string, much: number]>> = { seiva: [32, 'heal', 0.4], cinza: [42, 'guard', 0.04], corvo: [68, 'quick', 0.12], pao: [50, 'life', 30], caldo: [78, 'power', 0.1], torta: [88, 'moon', 0.3], guisado: [105, 'crit', 0.08], assado: [118, 'power', 0.07], peixe: [105, 'guard', 0.1], tonico: [72, 'time', 75] };
+    for (const g of SHOP_GOODS) {
+      const [price, key, much] = was[g]!, p = PANTRY[g], now = key === 'heal' ? p.heal! : key === 'time' ? p.time! : (p.boon as Record<string, number>)[key]!;
+      expect(now / much, g).toBeGreaterThan(0.45); expect(now / much, g).toBeLessThan(0.76);
+      expect(p.price / price, g).toBeGreaterThan(0.6); expect(p.price / price, g).toBeLessThan(0.72);
+    }
+  });
+  it('o que é de casa não se compra', () => { const j = rich(); for (const g of HOME_GOODS) expect(buyGood(j, g), g).toBe(false); expect(j.coins).toBe(5000); });
   it('uma comida e uma poção ao mesmo tempo; outra do mesmo tipo toma o lugar', () => {
     const j = rich(), plain = might(j);
     for (const g of ['caldo', 'torta', 'corvo'] as const) buyGood(j, g);
     expect(consume(j, 'caldo')).toBe(true);
-    expect(might(j).power).toBeCloseTo(plain.power * 1.1);
+    expect(might(j).power).toBeCloseTo(plain.power * (1 + PANTRY.caldo.boon!.power!));
     consume(j, 'corvo');
-    expect(might(j).quick.preamar).toBeCloseTo(0.12);
+    expect(might(j).quick.preamar).toBeCloseTo(PANTRY.corvo.boon!.quick!);
     consume(j, 'torta');
-    expect([might(j).power, might(j).moon]).toEqual([plain.power, plain.moon + 0.3]);
+    expect([might(j).power, might(j).moon]).toEqual([plain.power, plain.moon + PANTRY.torta.boon!.moon!]);
     expect(j.taken.pocao?.id).toBe('corvo');
     expect(consume(j, 'torta')).toBe(false); // só havia uma
   });
@@ -38,7 +48,7 @@ describe('a despensa', () => {
     const j = rich(), plain = might(j);
     j.pantry.pao = 1;
     consume(j, 'pao');
-    expect(might(j).life).toBe(plain.life + 30);
+    expect(might(j).life).toBe(plain.life + PANTRY.pao.boon!.life!);
     expect(digest(j, PANTRY.pao.time! - 1)).toEqual([]);
     expect(digest(j, 2)).toEqual(['pao']);
     expect(digest(j, 2)).toEqual([]);

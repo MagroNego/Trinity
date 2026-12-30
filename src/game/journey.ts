@@ -6,6 +6,8 @@ import { bounty } from './deeds';
 import { type Ash, ASH_NAMES, type AshSkill } from './ashes';
 import { CRIT, FLASK, type Move, MOVE_NAMES } from './skills';
 import { type Diary, freshDiary, locked, restoreDiary } from './diary';
+import { CHARM_ITEMS, CHARMS, charmGift, type CharmItemId, charmOf, isCharm, TIERS } from './charms';
+import { CRATE, freshLife, lasts, type Life, restoreLife } from './life';
 import { type Boon, type Dish, type Good, GOODS, isGood, LARDER, PANTRY } from './pantry';
 import type { FoeKind } from './place';
 import type { Spell } from './rules';
@@ -176,8 +178,14 @@ export const ITEMS = [
   { id: 'luneta', kind: 'encaixe', city: 'crowford', name: 'Lente da Iolanda', about: 'A quarta lente. Está boa, como as outras três.', price: 5200, needs: { cartinha: 8, carvao: 4 }, crit: 0.18, power: 0.08 },
   { id: 'estrelado', kind: 'armadura', city: 'crowford', name: 'Casaco de professor', about: 'Pano grosso, com um cisco de estrela em cada botão. Dizem que quem veste não se perde.', price: 11200, needs: { cisco: 16, carvao: 10 }, life: 134, guard: 0.13, magic: 0.15 },
 ] as const satisfies readonly Item[];
-export type ItemId = (typeof ITEMS)[number]['id'];
-export const itemOf = (id: ItemId): Item => ITEMS.find((i) => i.id === id)!;
+/** O que tem lugar certo: loja ou arca. Os outros amuletos caem na caça ou saem da bancada, e estão em `charms.ts`. */
+export type GearId = (typeof ITEMS)[number]['id'];
+export type ItemId = GearId | CharmItemId;
+const asItem = (id: CharmItemId): Item => { const c = charmOf(id), { name, about, price } = CHARMS[c.id]; return { id, kind: 'amuleto', name: c.tier ? `${name} ${TIERS[c.tier]}` : name, about, price, found: true, ...charmGift(c.id, c.tier) }; };
+const EVERY: ReadonlyMap<ItemId, Item> = new Map<ItemId, Item>([...ITEMS.map((i) => [i.id, i] as const), ...CHARM_ITEMS.map((id) => [id, asItem(id)] as const)]);
+/** Tudo o que se veste, na ordem em que as listas mostram. */
+export const WEARABLE: readonly ItemId[] = [...EVERY.keys()];
+export const itemOf = (id: ItemId): Item => EVERY.get(id)!;
 
 // ------------------------------------------------------------------------------------------------------ nível e poderes
 
@@ -233,6 +241,10 @@ export interface Journey {
   bag: Record<Loot, number>;
   owned: ItemId[];
   worn: ItemId[];
+  /** Quantos tem de cada amuleto que cai ou que se faz: destes, pode haver mais de um. Quem tem um, tem o nome dele em `owned`. */
+  charms: Partial<Record<CharmItemId, number>>;
+  /** O ofício: o que colheu, as ferramentas, a roça e a maestria. As regras estão em `life.ts`. */
+  life: Life;
   /** Frascos de luar que leva com ele. */
   flasks: number;
   /** Poções e comidas que leva, o que está nas duas teclas rápidas, e o que ainda faz efeito: uma de cada tipo, com os segundos que restam. */
@@ -265,7 +277,7 @@ export interface Journey {
   spot: { id: string; x: number; z: number; heading: number } | null;
 }
 const each = <K extends string, V>(keys: readonly K[], v: V) => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, V>;
-export const freshJourney = (): Journey => ({ time: 0, when: 0, coins: 0, sparks: 0, level: 1, skills: each(ALL_SKILLS, 1), ash: each(ASH_SKILLS, 1), ring: false, weapon: 'foice', bag: each(LOOTS, 0), owned: [], worn: [], flasks: FLASK.start, pantry: { ...each(GOODS, 0), seiva: 3 }, quick: ['seiva', null], taken: { pocao: null, comida: null }, floor: 1, crowned: false, chests: [], gifts: [], heard: [], seen: [], found: [], pins: [], goal: null, diary: freshDiary(), spot: null });
+export const freshJourney = (): Journey => ({ time: 0, when: 0, coins: 0, sparks: 0, level: 1, skills: each(ALL_SKILLS, 1), ash: each(ASH_SKILLS, 1), ring: false, weapon: 'foice', bag: each(LOOTS, 0), owned: [], worn: [], charms: {}, life: freshLife(), flasks: FLASK.start, pantry: { ...each(GOODS, 0), seiva: 3 }, quick: ['seiva', null], taken: { pocao: null, comida: null }, floor: 1, crowned: false, chests: [], gifts: [], heard: [], seen: [], found: [], pins: [], goal: null, diary: freshDiary(), spot: null });
 /** O que cada dom dá a quem o carrega, além de fazer os caídos renderem mais. */
 export const GIFTS: Readonly<Record<string, { readonly name: string; readonly about: string; readonly life?: number; readonly moon?: number; readonly power?: number }>> = {
   bosque: { name: 'Outono', about: 'vida +20', life: 20 }, chuva: { name: 'Chuva', about: 'a lua enche 20% mais depressa', moon: 0.2 }, neve: { name: 'Calor', about: 'golpes 10% mais fortes', power: 0.1 },
@@ -363,7 +375,7 @@ export function lacks(j: Journey, id: ItemId): { coins: number; loot: Partial<Re
   return coins || Object.keys(loot).length ? { coins, loot } : null;
 }
 export function buy(j: Journey, id: ItemId): boolean {
-  if (j.owned.includes(id) || locked(j, id) || lacks(j, id)) return false;
+  if (j.owned.includes(id) || isCharm(id) || locked(j, id) || lacks(j, id)) return false;
   const { price, needs = {}, kind } = itemOf(id);
   j.coins -= price;
   for (const k of LOOTS) j.bag[k] -= needs[k] ?? 0;
@@ -383,7 +395,7 @@ export function buyFlasks(j: Journey, n: number): boolean {
 /** Compra uma poção ou comida. A primeira de um tipo já vai para uma tecla rápida, se houver uma livre. */
 export function buyGood(j: Journey, id: Good, n = 1): boolean {
   const price = n * PANTRY[id].price;
-  if (j.coins < price || j.pantry[id] + n > LARDER.most) return false;
+  if (PANTRY[id].home || j.coins < price || j.pantry[id] + n > LARDER.most) return false;
   j.coins -= price;
   j.pantry[id] += n;
   const free = j.quick.indexOf(null);
@@ -395,7 +407,7 @@ export function consume(j: Journey, id: Good): boolean {
   if (j.pantry[id] < 1) return false;
   const { dish, time } = PANTRY[id];
   j.pantry[id]--;
-  if (time) j.taken[dish] = { id, left: time };
+  if (time) j.taken[dish] = { id, left: lasts(j.life, id) };
   return true;
 }
 /** Passa o tempo do que faz efeito. Diz o que acabou agora. */
@@ -503,7 +515,7 @@ export const BODY: readonly { kind: Kind; slot: number }[] = [{ kind: 'amuleto',
 /** O que cabe num lugar: nada, ou o que é dele e não está no outro lugar do mesmo tipo. */
 export function choices(j: Journey, kind: Kind, slot: number): (ItemId | null)[] {
   const worn = wornOf(j, kind);
-  return [null, ...ITEMS.filter((i) => i.kind === kind && j.owned.includes(i.id) && !worn.some((w, k) => w === i.id && k !== slot)).map((i) => i.id)];
+  return [null, ...WEARABLE.filter((id) => j.owned.includes(id) && itemOf(id).kind === kind && !worn.some((w, k) => w === id && k !== slot))];
 }
 /** Põe um item num lugar, ou o esvazia. Vazio o primeiro de dois, o segundo passa para ele. */
 export function equip(j: Journey, kind: Kind, slot: number, id: ItemId | null): void {
@@ -526,11 +538,13 @@ export function restoreJourney(text: string | null): Journey {
     j.sparks = whole(old.sparks, 0, 1e7, 0);
     j.time = whole(old.time, 0, 1e9, 0);
     j.when = whole(old.when, 0, 9e15, 0);
+    j.life = restoreLife(j, old.life);
+    for (const id of CHARM_ITEMS) { const n = whole(old.charms?.[id], 0, CRATE, 0); if (n) j.charms[id] = n; }
     j.flasks = whole(old.flasks, 0, FLASK.most, FLASK.start);
     for (const g of GOODS) j.pantry[g] = whole(old.pantry?.[g], 0, LARDER.most, old.pantry ? 0 : j.pantry[g]);
     if (Array.isArray(old.quick)) j.quick = [0, 1].map((k) => (isGood(old.quick![k]) ? old.quick![k] : null)) as Journey['quick'];
     if (j.quick[0] === j.quick[1]) j.quick[1] = null;
-    for (const dish of ['pocao', 'comida'] as const) { const t = old.taken?.[dish]; if (t && isGood(t.id) && PANTRY[t.id].dish === dish && PANTRY[t.id].time) j.taken[dish] = { id: t.id, left: Math.min(PANTRY[t.id].time!, Math.max(0, Number(t.left) || 0)) }; }
+    for (const dish of ['pocao', 'comida'] as const) { const t = old.taken?.[dish]; if (t && isGood(t.id) && PANTRY[t.id].dish === dish && PANTRY[t.id].time) j.taken[dish] = { id: t.id, left: Math.min(lasts(j.life, t.id), Math.max(0, Number(t.left) || 0)) }; }
     j.level = whole(old.level, 1, TOP_LEVEL, 1);
     j.floor = whole(old.floor, 1, 10, 1);
     j.crowned = old.crowned === true;
@@ -551,8 +565,9 @@ export function restoreJourney(text: string | null): Journey {
     if (freeAsh(j) < 0) j.ash = each(ASH_SKILLS, 1);
     j.ring = old.ring === true;
     j.weapon = j.ring && old.weapon === 'anel' ? 'anel' : 'foice';
-    const known = (v: unknown): ItemId[] => (Array.isArray(v) ? ITEMS.map((i) => i.id).filter((id) => v.includes(id)) : []);
-    j.owned = known(old.owned);
+    const known = (v: unknown): ItemId[] => (Array.isArray(v) ? WEARABLE.filter((id) => v.includes(id)) : []);
+    // De um amuleto que cai ou que se faz, quem sabe é a conta dele: ter o nome na lista não basta.
+    j.owned = [...known(old.owned).filter((id) => !isCharm(id)), ...CHARM_ITEMS.filter((id) => j.charms[id])];
     for (const id of known(old.worn)) if (j.owned.includes(id) && wornOf(j, itemOf(id).kind).length < SLOTS[itemOf(id).kind]) j.worn.push(id);
     j.diary = restoreDiary(j, old.diary);
     unhear(j);
