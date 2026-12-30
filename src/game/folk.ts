@@ -30,7 +30,7 @@ export const FOLK: Readonly<Record<NeighborId, Neighbor>> = {
   caetano: { name: 'Caetano', trade: 'Casa das Caldeiras', ask: '', says: [''] },
   isaura: { name: 'Isaura', trade: 'Relojoeira', ask: 'ver anéis e amuletos', sells: ['amuleto', 'anel'], says: ['Pode olhar. Só não encosta no que estiver andando.', 'Peça pequena dá mais trabalho que peça grande.', 'Você chegou na hora certa. Eu sei porque a hora é minha.'] },
   benta: { name: 'Benta', trade: 'Café do Mercado', ask: 'ver comidas, poções e frascos', sells: [], pantry: true, says: ['Senta que já sai. Não tem cadeira, mas já sai.', 'Tudo cozido no vapor do cano. Gasto zero.', 'Leva dois. Um para agora e um para quando você se arrepender.'] },
-  // Amparo. Ninguém ali vende nada.
+  // Amparo. O que eles vendem vai no barco, e não numa banca.
   anselmo: { name: 'Anselmo', trade: 'Zelador do Amparo', ask: '', says: [''] },
   vera: { name: 'Vera', trade: 'Médica', ask: '', says: [''] },
   dita: { name: 'Dita', trade: 'Nove anos', ask: '', says: [''] },

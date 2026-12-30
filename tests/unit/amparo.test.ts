@@ -7,8 +7,9 @@ import { freshJourney, type ItemId, might, type Skill } from '../../src/game/jou
 import { LAYOUT } from '../../src/game/realms/bosque';
 import { layPlace } from '../../src/game/realms/common';
 import { Fight, FOES, HERO, type Orders } from '../../src/game/rules';
-import { SCENES } from '../../src/game/stories';
-import { cue, settle } from '../../src/game/talk';
+import { chatter, SCENES } from '../../src/game/stories';
+import { AMPARO_SCENES } from '../../src/game/stories/amparo';
+import { cue, settle, spoken } from '../../src/game/talk';
 import { FELLING } from '../../src/world/amparo';
 import { bosqueLand as land } from '../../src/world/bosque';
 
@@ -24,8 +25,13 @@ describe('a história do Amparo', () => {
     expect(until('quim', 'fita:pede')).toBe(true);
     expect(until('ines', 'ines:fita')).toBe(true);
     expect(until('quim', 'fita:recebe')).toBe(true);
+    // Antes de mandar atrás da árvore, a Vera espera a Dita ter o que ler: a cidade já sabe de quem é o pote.
+    expect(until('vera', 'lascas:pede')).toBe(false);
+    expect(until('dita', 'leitura:pede')).toBe(true);
+    expect(until('zulmira', 'zulmira:jornais')).toBe(true);
+    expect(until('dita', 'leitura:recebe')).toBe(true);
     expect(until('vera', 'lascas:pede')).toBe(true);
-    expect(cue(j, 'anselmo', SCENES)?.id).toBe('anselmo');
+    expect(cue(j, 'anselmo', SCENES)?.id).toBe('anselmo:caderno');
     j.bag.farpa = 6;
     expect(until('vera', 'lascas:recebe')).toBe(true);
     expect(until('anselmo', 'toco:pede')).toBe(true);
@@ -37,6 +43,19 @@ describe('a história do Amparo', () => {
     expect(until('vera', 'portao:recebe')).toBe(true);
     for (const [who, id] of [['dita', 'dita:flor'], ['horacio', 'horacio:danca'], ['ines', 'ines:quim'], ['vera', 'vera:folha'], ['zulmira', 'zulmira:nomes']] as const) expect(until(who, id), id).toBe(true);
     expect(meet(j, 'anselmo')).toEqual([]);
+  });
+  it('quem já tinha terminado não ouve ninguém vendendo folha: as cenas de antes só valem enquanto o toco vive', () => {
+    const j = Object.assign(freshJourney(), { level: 30 }), heard: string[] = [];
+    j.diary.done.push('sino', 'lampioes', 'caldeira', 'fita', 'leitura', 'lascas', 'toco', 'portao');
+    for (const who of ['anselmo', 'vera', 'dita', 'horacio', 'ines'] as const) for (let s = cue(j, who, SCENES); s; s = cue(j, who, SCENES)) { heard.push(s.id); settle(j, s); }
+    expect(heard.sort()).toEqual(['dita:flor', 'horacio:danca', 'ines:dedo', 'ines:quim', 'vera:folha']);
+    for (const who of ['anselmo', 'vera', 'dita', 'horacio', 'ines'] as const) for (let n = 0; n < 9; n++) for (const { text } of spoken(chatter(j, who, n))) expect(text, who).not.toMatch(/farinha|a vez dele|sobe um dedo/);
+  });
+  it('a conta das pessoas e das cartas é a mesma em toda conversa', () => {
+    const said = SCENES.filter((s) => s.beats.length && AMPARO_SCENES.includes(s)).flatMap((s) => [...spoken(s.beats)].map((b) => b.text)).join(' ');
+    expect(said).not.toMatch(/quarenta e um|onze cartas/i);
+    expect([/vinte e seis doentes/, /vinte e seis pessoas/, /Vinte e seis\. Aurora Leme/, /publiquei os vinte e seis/].map((r) => r.test(said))).toEqual([true, true, true, true]);
+    expect(said.match(/sete cartas/g)?.length).toBeGreaterThan(3);
   });
   it('quem corta na Derrubada é o escuro, e não gente', () => { for (const p of land.rounds.find((r) => r.id === 'derrubada')!.packs) for (const [kind] of p.foes) expect(FOES[kind].clan, kind).toBe('obscuro'); });
 });
