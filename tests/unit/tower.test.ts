@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { createBot } from '../../src/game/bot';
 import { homeOf } from '../../src/game/diary';
 import { FOLK, type NeighborId } from '../../src/game/folk';
-import { GOODS, PANTRY } from '../../src/game/pantry';
+import { RAW, SPRIGS } from '../../src/game/life';
+import { SHOP_GOODS as GOODS, PANTRY } from '../../src/game/pantry';
 import { FLASK } from '../../src/game/skills';
 import { BODY, choices, equip, freshJourney, type Item, type ItemId, itemOf, ITEMS, might, SKILLS, TOP_SKILL } from '../../src/game/journey';
 import { fromCenter, offPath } from '../../src/game/place';
@@ -159,7 +160,9 @@ describe('telas de troca', () => {
       // Só Firmina tem o que se bebe e se come, e os frascos vêm primeiro, numa linha só.
       const flasks = FOLK[who].pantry ? ['Frascos de luar', ...GOODS.filter((g) => !!PANTRY[g].city === city || g === 'seiva').map((g) => PANTRY[g].name)] : [];
       expect(flasks.length > 0).toBe(['firmina', 'benta', 'odete'].includes(who));
-      expect(names).toEqual([...flasks, ...ITEMS.filter((i: Item) => (FOLK[who].sells as readonly string[]).includes(i.kind) && !i.found && i.city === from).map((i) => i.name)]);
+      // No Refúgio, o Bastião vende também as primeiras ferramentas, antes das armaduras, e a Firmina, as mudas, depois do resto.
+      const tools = who === 'bastiao' ? ['Machado de ferro', 'Foicinha de ferro', 'Picareta de ferro', 'Enxada de ferro'] : [], sprigs = who === 'firmina' ? SPRIGS.map((r) => `Muda de ${RAW[r].name.toLowerCase()}`) : [];
+      expect(names).toEqual([...tools, ...flasks, ...sprigs, ...ITEMS.filter((i: Item) => (FOLK[who].sells as readonly string[]).includes(i.kind) && !i.found && i.city === from).map((i) => i.name)]);
       expect(names.length).toBeGreaterThan(2);
     }
   });
