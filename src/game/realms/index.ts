@@ -82,6 +82,8 @@ export interface Worlds {
   /** A escada por fora da torre, com as cores do andar `n`, para onde ela leva. `id` não muda: ainda não se chegou lá. */
   stairs(n: number): Realm;
   update(time: number, dt: number, hero: Spot & { speed: number }): void;
+  /** O ar que vale agora, com as divisas. O de `now` é só o do lugar. */
+  readonly air: Air;
   /** Empresta à cena o ar de outra coisa, como a maquete do mapa; `null` devolve o do lugar. */
   lend(air: Air | null): void;
   /** Quem quiser saber que o ar mudou. */
@@ -121,7 +123,7 @@ export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 
     grade: { saturation: line(a.grade.saturation, b.grade.saturation, k), contrast: line(a.grade.contrast, b.grade.contrast, k), light: a.grade.light.map((v, i) => line(v, b.grade.light[i]!, k)) as [number, number, number], shadow: a.grade.shadow.map((v, i) => line(v, b.grade.shadow[i]!, k)) as [number, number, number] },
     shafts: a.shafts, halos: a.halos, lamp: a.lamp,
   });
-  let far = '', seen: (Air | null)[] = [];
+  let air = now.air, far = '', seen: (Air | null)[] = [];
   /** Cada vizinho muda o ar pelo tanto que está perto, um depois do outro: entre a chuva e a neve, chove e já faz frio. */
   const border = (hero: Spot) => {
     const all = (now.near ?? []).map((n) => { const t = n.near ? n.near(hero) : Math.min(1, Math.max(0, (n.r - Math.hypot(n.at.x - hero.x, n.at.z - hero.z)) / (n.r - (n.core ?? 0)))); return { n, k: n.most * (n.near ? t : t * t * (3 - 2 * t)) }; }).filter((o) => o.k > 0.005);
@@ -130,7 +132,7 @@ export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 
     if (key === far && airs.length === seen.length && airs.every((a, i) => a === seen[i])) return;
     far = key;
     seen = airs;
-    breathe(all.reduce((air, { k }, i) => between(air, airs[i]!, k), now.air));
+    breathe((air = all.reduce((mixed, { k }, i) => between(mixed, airs[i]!, k), now.air)));
     const best = all.reduce<(typeof all)[number] | null>((a, b) => (!a || b.k >= a.k ? b : a), null);
     worlds.onBorder(best?.n.place ?? null, best?.k ?? 0, best ? best.n.air.rain : 1);
   };
@@ -141,13 +143,13 @@ export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 
     realm.enter?.();
     for (const o of realm.roots) if (hidden.has(o)) { o.visible = hidden.get(o)!; hidden.delete(o); }
     now = realm;
-    breathe(realm.air);
+    breathe((air = realm.air));
     far = '';
     worlds.onAir(realm.air);
     return realm;
   };
   const worlds: Worlds = {
-    get now() { return now; }, get id() { return id; },
+    get now() { return now; }, get id() { return id; }, get air() { return air; },
     onAir: () => {},
     enter(wish) {
       const next = isRegion(wish) ? 'bosque' : wish;
@@ -168,7 +170,7 @@ export function createWorlds(engine: AsciiEngine, demo: Pick<DemoScene, 'sun' | 
       stairs.toward(n);
       return show(stairs);
     },
-    lend(air) { breathe(air ?? now.air); far = ''; worlds.onAir(air ?? now.air); },
+    lend(other) { const o = other ?? now.air; breathe(o); far = ''; worlds.onAir(o); },
     onBorder: () => {},
     update(time, dt, hero) { now.update(time, dt, hero); if (now.near) border(hero); },
   };

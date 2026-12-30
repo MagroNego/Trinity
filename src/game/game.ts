@@ -928,11 +928,12 @@ export async function createGame(canvas: HTMLCanvasElement, width: number, heigh
     if (fight.boss && (painted || queen.guard.id !== fight.boss.guard.id)) crown(fight.boss.guard);
     gate.grow(closing);
     crossing = MathUtils.clamp(crossing + (fight.passage !== 'fechada' || fight.stage === 'travessia' || fight.stage === 'refugio' ? pace : -pace) / 0.8, 0, 1);
-    const { grade } = worlds.now.air;
-    engine.grade.saturation = grade.saturation * (1 - 0.62 * effects.hush);
-    engine.grade.contrast = grade.contrast + 0.12 * effects.hush;
     worlds.now.gate.open(MathUtils.smoothstep(crossing, 0, 1));
     worlds.update(engine.weather.time, pace, fight.hero);
+    // Depois do ar, que também mexe na cor: na ordem contrária ela piscava por um quadro a cada passo de uma divisa.
+    const { grade } = worlds.air;
+    engine.grade.saturation = grade.saturation * (1 - 0.62 * effects.hush);
+    engine.grade.contrast = grade.contrast + 0.12 * effects.hush;
     wade(pace);
     for (const o of stones) {
       // O desenho fica aceso para sempre; a luz em volta, só enquanto ele está por perto.
