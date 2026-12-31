@@ -81,7 +81,7 @@ export const AMPARO_ROUNDS: readonly Round[] = [
   round('machado', espera, `
     Inês: Anselmo! Você ouviu o machado, de noite?
     Anselmo: Ouvi.
-    Inês: Ele nunca para para descansar?
+    Inês: E ele nunca descansa?
     Anselmo: Em trinta anos, nunca parou.`),
   // ------------------------------------------------------------------------------------------------------------------------------ a cura
   round('cadeira', cura, `
@@ -145,7 +145,7 @@ export const AMPARO_ROUNDS: readonly Round[] = [
     Dita: Nove, com o Anselmo.
     Horácio: Então são oito e meio.`),
   round('bom-dia', registro, `
-    Inês: Bom dia, Rosália! Bom dia, Aurora! Bom dia, Jonas!
+    Inês: Bom dia, Aurora! Bom dia, Jonas! Bom dia, Rosália!
     Anselmo: Bom dia, Inês!
     Inês: Você espera a sua vez. Eu estou indo por ordem de chegada.`),
 ];
