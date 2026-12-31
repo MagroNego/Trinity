@@ -17,6 +17,12 @@ Cada versão publicada está em [Releases](https://github.com/MagroNego/Trinity/
 - **A cidade está dentro da história.** O Quim usa o bálsamo, a Zulmira publica o anúncio, e o Caetano compra. No fundo de cada pote há um nome.
 - **O Amparo ensina.** Três missões de coleta, do nível 15: a Vera ensina o Bálsamo do Vale, a melhor cura que se faz em casa, e o Anselmo e a Dita fazem o ofício subir. Elas vêm antes de acabar com a praga.
 - **As mesmas cinco missões,** com motivos novos. A Vera só pede as lascas depois do jornal da Dita e das três coletas. O que se ganha não mudou, nem as lutas.
+- **Onze páginas, uma missão nova.** Depois do portão, o Anselmo quer registrar quem foi cada pessoa que virou árvore. Falta uma, e ninguém de lá sabe quem ela era.
+- **O destino da Vera.** Depois da cura ela recebe um convite, e decide.
+- **Anselmo com Vera, Dita com Horácio.** Cenas novas em que eles conversam entre si, antes e depois da praga.
+- **O Quim além da Inês.** O que ele faz quando os trinta postes acabam, e quem fica com a vara.
+- **Conversas de passagem.** No Amparo e em Montferraz, os moradores falam uns com os outros quando você passa perto, e o assunto muda conforme a história anda. Cada conversa sai uma vez.
+- A Lua fala um pouco mais com o pessoal do Amparo.
 - Quem está no meio da história ouve as conversas novas. Quem já terminou não perde nada, e para ouvir tudo precisa de uma jornada nova.
 
 ## 0.21.0
