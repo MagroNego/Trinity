@@ -45,7 +45,7 @@ import { deedOf } from '../world/deeds';
 import { goodText } from './ui/trade';
 import { bedOf, begin, FIELD, harvest, offer, stop, toil, wants } from './foraging';
 import { CHARMS } from './charms';
-import { bedsOf, gain, type Haul, levelOf, RAW, ripe } from './life';
+import { bedsOf, gain, type Haul, levelOf, low, RAW, ripe } from './life';
 import { HOME, spotOf } from '../world/gather';
 import { progress } from './diary';
 import { calm, FOES, isBeast, type Orders, PARRY, tallOf } from './rules';
@@ -574,7 +574,7 @@ async function start(): Promise<Game> {
   /** Toma uma poção ou comida. Devolve por que não deu, ou nulo. */
   const take = (id: Good): string | null => {
     const { name, heal } = PANTRY[id];
-    if (journey.pantry[id] < 1) return `sem ${name.toLowerCase()}: ${PANTRY[id].home ? 'cozinhe mais, no fogão de casa' : PANTRY[id].city ? 'Benta faz em Montferraz' : 'Firmina faz no Refúgio'}`;
+    if (journey.pantry[id] < 1) return `sem ${low(name)}: ${PANTRY[id].home ? 'cozinhe mais, no fogão de casa' : PANTRY[id].city ? 'Benta faz em Montferraz' : 'Firmina faz no Refúgio'}`;
     if (heal) { const why = fight.noHeal(); if (why) return why === 'cheia' ? 'a vida está inteira' : why === 'tempo' ? `a próxima só em ${Math.ceil(fight.sip)} s` : 'tarde demais'; fight.heal(heal, LARDER.sip); }
     consume(journey, id);
     saves.save(journey);
@@ -829,7 +829,7 @@ async function start(): Promise<Game> {
       }
       // O que ele comeu e bebeu passa com o tempo de jogo, e não com o dos menus.
       const spent = digest(journey, part);
-      if (spent.length) { remake(); saves.save(journey); hud.tell(`acabou: ${spent.map((g) => PANTRY[g].name.toLowerCase()).join(' e ')}`, 2.4); }
+      if (spent.length) { remake(); saves.save(journey); hud.tell(`acabou: ${spent.map((g) => low(PANTRY[g].name)).join(' e ')}`, 2.4); }
       for (const l of later) l.t -= part;
       const due = later.filter((l) => l.t <= 0);
       later = later.filter((l) => l.t > 0);

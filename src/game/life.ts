@@ -63,6 +63,8 @@ export const RAW: Readonly<Record<Raw, RawDef>> = {
   abobora: { name: 'Abóbora', many: 'Abóboras', stuff: 'fruta', biome: 'roca', rank: 'comum', price: 4, grow: 720, sprig: 16, about: 'Demora, mas uma enche a panela.' },
 };
 export const RAWS = Object.keys(RAW) as readonly Raw[];
+/** Um nome no meio de uma frase: só a primeira letra desce, porque o Passo é nome de lugar. */
+export const low = (name: string): string => name.charAt(0).toLowerCase() + name.slice(1);
 export const isRaw = (id: unknown): id is Raw => typeof id === 'string' && id in RAW;
 /** O que dá para plantar, do mais rápido ao mais demorado. */
 export const CROPS: readonly Raw[] = RAWS.filter((r) => RAW[r].grow).sort((a, b) => RAW[a].grow! - RAW[b].grow!);
