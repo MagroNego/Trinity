@@ -5,7 +5,7 @@ import { CHARMS, CHARM_ITEMS, charmId, type CharmItemId, charmOf, HOME_CHARMS, R
 import { emptyBed, waits } from '../foraging';
 import { type Journey, LOOT, type Loot, type Might, might, itemOf, wear } from '../journey';
 import {
-  bedsOf, type Bill, type Biome, buySprig, carve, charmBill, CHARM_BILLS, charmPrice, copies, cook, craftLevel, CROPS, forge, graft, growth, HARD, has, lacking, levelOf, type Life, MAKES, plant, raise, type Raw, RAW, rawPrice, RAWS, RECIPES, ripe, sellCharm, sellRaw, SPRIGS, type Stuff,
+  bedsOf, type Bill, type Biome, buySprig, carve, charmBill, CHARM_BILLS, charmPrice, copies, cook, craftLevel, CROPS, forge, graft, growth, HARD, has, lacking, levelOf, low, type Life, MAKES, plant, raise, type Raw, RAW, rawPrice, RAWS, RECIPES, ripe, sellCharm, sellRaw, SPRIGS, type Stuff,
   stuck, type Talent, TALENT_IDS, TALENTS, type Tool, TOOL, TOOLS, toolArt, toolBill, toolFor, unread, uproot,
 } from '../life';
 import { type HomeGood, HOME_GOODS, LARDER, PANTRY } from '../pantry';
@@ -58,7 +58,7 @@ export function kitchenRows({ journey: j, done, deny, told }: Works, roll: () =>
         if (!made) return deny();
         pots[0] = 1;
         done();
-        told({ text: `${made} ${(made > 1 ? PANTRY[id].many : name).toLowerCase()} na bolsa.${up(j.life, grew)}`, how: 'bom' });
+        told({ text: `${made} ${low(made > 1 ? PANTRY[id].many : name)} na bolsa.${up(j.life, grew)}`, how: 'bom' });
       },
     };
   });
@@ -107,7 +107,7 @@ export function benchRows(works: Works, roll: () => number = Math.random): Row[]
 }
 
 // ------------------------------------------------------------------------------------------------------ a árvore de maestria
-const WHY: Readonly<Record<NonNullable<ReturnType<typeof stuck>>, string>> = { cheio: 'Todos os botões abertos: não há mais o que aprender aqui.', vazio: '', 'sem broto': 'Sem broto para abrir. Cada nível do ofício dá um.', 'falta o de baixo': 'O galho começa embaixo: abra antes um botão do anterior.', 'segura outro': 'Este segura o que vem depois dele.' };
+const WHY: Readonly<Record<NonNullable<ReturnType<typeof stuck>>, string>> = { cheio: 'Todos os brotos abertos: não há mais o que aprender aqui.', vazio: '', 'sem broto': 'Sem broto para abrir. Cada nível do ofício dá um.', 'falta o de baixo': 'O galho começa embaixo: abra antes um botão do anterior.', 'segura outro': 'Este segura o que vem depois dele.' };
 export function sproutRows({ journey: j, done, deny }: Desk): (Row & { talent: Talent })[] {
   const l = j.life;
   return TALENT_IDS.map((t) => {
@@ -125,7 +125,7 @@ const minutes = (s: number) => (s % 60 ? `${Math.floor(s / 60)} min ${Math.round
 export function plantRows({ journey: j, done, deny }: Desk, at: number, close: () => void): Row[] {
   const l = j.life, bed = l.beds[at], empties = () => l.beds.filter((b, i) => !b && i < bedsOf(l)).length, own = CROPS.filter((r) => l.raw[r] > 0);
   if (bed) return [{
-    name: `Arrancar ${RAW[bed.crop].name.toLowerCase()}`, item: () => bed.crop, value: () => (ripe(j, at) < 1 ? `pronto em ${waits(j, at)}` : 'pronto'), about: () => `${RAW[bed.crop].about}\nCresce com o tempo de jogo, mesmo com você longe daqui.\nConfirme para arrancar: a muda volta para a bolsa, e o canteiro fica livre.`,
+    name: `Arrancar ${low(RAW[bed.crop].name)}`, item: () => bed.crop, value: () => (ripe(j, at) < 1 ? `pronto em ${waits(j, at)}` : 'pronto'), about: () => `${RAW[bed.crop].about}\nCresce com o tempo de jogo, mesmo com você longe daqui.\nConfirme para arrancar: a muda volta para a bolsa, e o canteiro fica livre.`,
     go() { if (!uproot(j, at)) return deny(); done(); close(); },
   }];
   if (!own.length) return [{ name: 'Nenhuma muda', about: 'Uma muda é um pé do que você já colheu: sálvia, amora, hortelã e outros.\nTrigo, camomila, alho e abóbora se compram com a Firmina, no Refúgio.', value: () => '' }];
@@ -161,7 +161,7 @@ export function toolShopRows({ journey: j, done, deny }: Desk): Row[] {
   });
 }
 /** As mudas do que só dá em roça. */
-export const sprigRows = (desk: Desk): Row[] => SPRIGS.map((r) => bulkRow(desk, { name: `Muda de ${RAW[r].name.toLowerCase()}`, art: r, price: RAW[r].sprig!, steps: [1, 3, 6], have: () => desk.journey.life.raw[r], most: 999, buy: (n) => buySprig(desk.journey, r, n), about: `${RAW[r].about} Pronto em ${minutes(growth(desk.journey.life, r))}, na terra perto do Moinho Parado.` }));
+export const sprigRows = (desk: Desk): Row[] => SPRIGS.map((r) => bulkRow(desk, { name: `Muda de ${low(RAW[r].name)}`, art: r, price: RAW[r].sprig!, steps: [1, 3, 6], have: () => desk.journey.life.raw[r], most: 999, buy: (n) => buySprig(desk.journey, r, n), about: `${RAW[r].about} Pronto em ${minutes(growth(desk.journey.life, r))}, na terra perto do Moinho Parado.` }));
 /** O que ele colheu e os amuletos que leva, à venda. */
 export function harvestSaleRows({ journey: j, done, deny }: Desk): Row[] {
   const l = j.life;

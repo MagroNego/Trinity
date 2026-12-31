@@ -3,7 +3,7 @@
  * colhido e o que cresce em cada canteiro. Quem enche isto é o jogo; quem lê é `realms/lar.ts`. Sem tela.
  */
 import { HOME, spotOf } from '../world/gather';
-import { bedsOf, clockOf, gather, growth, type Haul, MAKES, nowGrows, type Raw, RAW, reap, ripe, sprouts, standing, type Stuff, type Tool, TOOL, toolFor, unfit, WORK, workTime } from './life';
+import { bedsOf, clockOf, gather, growth, type Haul, low, MAKES, nowGrows, type Raw, RAW, reap, ripe, sprouts, standing, type Stuff, type Tool, TOOL, toolFor, unfit, WORK, workTime } from './life';
 import type { Journey } from './journey';
 
 /** Uma coleta em curso. `t` corre dentro da batida, e `each` é quanto ela dura para ele, com a ferramenta e o jeito que tem. */
@@ -57,13 +57,13 @@ export function offer(j: Journey, id: string): string | { readonly note: string 
   if (spot) {
     if (FIELD.toil || !standing(j, spot)) return '';
     const raw = nowGrows(l, spot), less = unfit(l, raw);
-    return less ? { note: `${RAW[raw].name}\n${wants(j, less.tool, less.level)}` } : `${VERBS[RAW[raw].stuff]} ${RAW[raw].name.toLowerCase()}`;
+    return less ? { note: `${RAW[raw].name}\n${wants(j, less.tool, less.level)}` } : `${VERBS[RAW[raw].stuff]} ${low(RAW[raw].name)}`;
   }
   if (i !== null) {
     if (i >= bedsOf(l)) return '';
     if (!l.tools.enxada) return { note: `terra boa, sem ninguém para mexer nela\n${wants(j, 'enxada', 1)}` };
     const b = l.beds[i];
-    return !b ? 'plantar' : ripe(j, i) >= 1 ? `colher ${RAW[b.crop].name.toLowerCase()}` : `${RAW[b.crop].name}: pronto em ${waits(j, i)}`;
+    return !b ? 'plantar' : ripe(j, i) >= 1 ? `colher ${low(RAW[b.crop].name)}` : `${RAW[b.crop].name}: pronto em ${waits(j, i)}`;
   }
   if (id === 'lar:fogao') return 'cozinhar';
   if (id === 'lar:bancada') return 'trabalhar na bancada';

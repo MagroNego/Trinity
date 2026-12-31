@@ -439,12 +439,12 @@ export class Menu {
 
   // -------------------------------------------------------------------------------------------------------- o desenho
   private tips(): string {
-    const key = (k: string, what: string) => `<kbd>${k}</kbd>${what}`, ok1 = this.now === 'diario' ? 'marca no mapa' : 'confirma', turns = this.now === 'opcoes' || this.now === 'lanterna' || (this.now === 'loja' && !!FOLK[this.who].pantry) || this.now === 'cozinha' || this.now === 'plantio', reads = this.now === 'combos', ok = this.pad ? 'A' : 'Enter', no = this.pad ? 'B' : 'Esc';
+    const key = (k: string, what: string) => `<kbd>${k}</kbd>${what}`, craft = CRAFT.has(this.now!), ok1 = this.now === 'diario' ? 'marca no mapa' : this.now === 'cozinha' ? 'cozinha' : this.now === 'bancada' ? 'faz' : this.now === 'plantio' ? 'planta ou arranca' : 'confirma', turns = this.now === 'opcoes' || this.now === 'lanterna' || (this.now === 'loja' && !!FOLK[this.who].pantry) || this.now === 'cozinha' || this.now === 'plantio', reads = this.now === 'combos', ok = this.pad ? 'A' : 'Enter', no = this.pad ? 'B' : 'Esc';
     if (this.now === 'igreja') return [key('↑ ↓ ← →', 'escolhe'), key(ok, 'acende'), key(this.pad ? 'LB' : 'Q', 'apaga e devolve a vela'), `<button class="volta">${key(no, 'volta')}</button>`].join('     ');
-    if (this.now === 'maestria') return [key('↑ ↓ ← →', 'escolhe'), key(ok, 'abre um botão'), key(this.pad ? 'LB' : 'Q', 'fecha e devolve o broto'), `<button class="volta">${key(no, 'volta')}</button>`].join('     ');
+    if (this.now === 'maestria') return [key('↑ ↓ ← →', 'escolhe'), key(ok, 'abre um broto'), key(this.pad ? 'LB' : 'Q', 'fecha e devolve o broto'), `<button class="volta">${key(no, 'volta')}</button>`].join('     ');
     if (this.now === 'skills') return [key('↑ ↓ ← →', 'escolhe'), `<button class="volta">${key(no, 'volta')}</button>`].join('     ');
     if (this.now === 'equipamento') return [key('↑ ↓ ← →', 'escolhe'), key(this.pad ? 'LB</kbd> <kbd>RB' : 'Q</kbd> <kbd>E', 'troca de parte'), `<button class="volta">${key(no, 'volta')}</button>`].join('     ');
-    return [key('↑ ↓', 'escolhe'), ...(this.now === 'diario' ? [key('← →', 'vira a folha')] : []), ...(turns ? [key('← →', 'ajusta')] : reads ? [] : [key(ok, this.now === 'controles' ? 'troca a tecla' : ok1)]), ...(this.stack.length > 1 || this.hung ? [`<button class="volta">${key(no, 'volta')}</button>`] : [])].join('     ');
+    return [key('↑ ↓', 'escolhe'), ...(this.now === 'diario' ? [key('← →', 'vira a folha')] : []), ...(turns ? [key('← →', craft ? 'quantos' : 'ajusta')] : []), ...(turns && !craft || reads ? [] : [key(ok, this.now === 'controles' ? 'troca a tecla' : ok1)]), ...(this.stack.length > 1 || this.hung ? [`<button class="volta">${key(no, 'volta')}</button>`] : [])].join('     ');
   }
 
   private draw(): void {
