@@ -24,6 +24,8 @@ import { MapView } from './ui/map';
 import { TalkBox } from './ui/talk';
 import { wages } from './ui/trade';
 import { Lantern } from './lantern';
+import { Overheard } from './overheard';
+import { ROUNDS } from './stories/roda';
 import { Voice } from './ui/voice';
 import { brief, pageOf, ready } from './diary';
 import { chatter, SCENES } from './stories';
@@ -154,7 +156,10 @@ async function start(): Promise<Game> {
       }
     }
   };
-  const lantern = new Lantern(journey, { speak: (beats) => voice.say(beats), hush: () => voice.hush(), silent: () => !voice.busy });
+  const mouth = { speak: (beats: Parameters<Voice['say']>[0]) => voice.say(beats), hush: () => voice.hush(), silent: () => !voice.busy };
+  const lantern = new Lantern(journey, mouth);
+  /** O que os outros dizem entre si enquanto ele passa. */
+  const passing = new Overheard(journey, ROUNDS, mouth);
   const explorer = new Explorer(journey, (id, again) => lantern.ask(id, again, fight.hero), () => saves.save(journey));
   /** Se ele anda faz um tempo, e onde estava no último quadro. */
   const strode = { x: 0, z: 0, k: 0 };
@@ -511,6 +516,7 @@ async function start(): Promise<Game> {
     cinema.hush();
     walking = false;
     lantern.clear();
+    passing.clear();
     voice.hush();
     facing = who ?? { x: fight.hero.x, z: fight.hero.z };
     alone = !who;
@@ -937,6 +943,8 @@ async function start(): Promise<Game> {
     for (let n = dt < 1 / 90 ? 1 : strokes.length; n > 0 && strokes.length; n--) strokes.shift()!();
     hud.root.classList.toggle('fora', !playing || (!!menu.now && menu.now !== 'lanterna') || map.open || cinema.wide || cinema.named);
     const covered = !playing || !!menu.now || map.open || box.open;
+    // Quem vai falar com alguém, ou entra numa cena, larga o que estava ouvindo.
+    if (box.open || cinema.wide) passing.clear();
     if (covered) voice.wait();
     voice.root.classList.toggle('fora', covered);
     if (playing && !menu.now && !map.open && !box.open && !cinema.busy) {
@@ -945,7 +953,9 @@ async function start(): Promise<Game> {
       const h = fight.hero, away = Math.hypot(h.x - strode.x, h.z - strode.z);
       strode.k += ((away > 0.5 * dt ? 1 : 0) - strode.k) * Math.min(1, dt * 2);
       Object.assign(strode, { x: h.x, z: h.z });
-      lantern.update(dt, { fighting: fight.fighting, busy: !!meeting || drill.on || cinema.wide || cinema.titled || h.life <= 0 || h.act?.kind === 'despenca', at: h, walking: strode.k > 0.5 });
+      const busy = !!meeting || drill.on || cinema.wide || cinema.titled || h.life <= 0 || h.act?.kind === 'despenca';
+      passing.update(dt, { at: h, folk: fight.place.folk ?? [], fighting: fight.fighting, busy: busy || lantern.busy });
+      lantern.update(dt, { fighting: fight.fighting, busy: busy || passing.on, at: h, walking: strode.k > 0.5 });
     }
     const way = playing && !map.open ? explorer.heading(fight) : null;
     if (!map.open) guide.update(dt, engine.weather.time, playing && !menu.now && !fight.fighting ? explorer.route(fight) : null, (x, z) => (bosqueLand.wading(x, z) ? bosqueLand.surface ?? 0 : 0));

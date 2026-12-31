@@ -481,6 +481,14 @@ export const PAGES: readonly Page[] = [
     short: (j) => (j.heard.includes('cena:caetano:cartas') ? 'Dê a resposta para a Vera' : 'Leve as cartas ao Caetano'),
     goal: { learned: 'caetano:cartas' }, where: (j) => (j.heard.includes('cena:caetano:cartas') ? 'amparo' : 'cidade'), pay: { coins: 1500, sparks: 6500, goods: [['tonico', 3]] },
   },
+  {
+    id: 'registro', art: 'retalho', title: 'Onze páginas', by: 'anselmo', level: 30, after: ['portao'], via: ['zulmira:registro'],
+    tale: 'Onze pessoas do Amparo não voltam. O caderno sabe quanto cada uma deu, e não diz quem nenhuma delas era. O Anselmo quer uma página para cada. Falta a da moça do rio, a Rosália Pinho, que chegou sem voz e só trazia um dedal.',
+    close: 'A Rosália costurava com a luz do poste, fazia as fitas da cidade inteira e sabia a cor do casaco do Quim. São onze páginas. Na primeira folha o Anselmo escreveu o nome dele.',
+    task: (j) => (j.heard.includes('cena:quim:janela') ? 'Volte ao Amparo e conte para o Anselmo quem era a Rosália.' : j.heard.includes('cena:zulmira:registro') ? 'Pergunte ao Quim, em Montferraz, se ele conheceu a Rosália Pinho.' : 'Mostre o dedal da Rosália Pinho para a Zulmira, na praça de Montferraz.'),
+    short: (j) => (j.heard.includes('cena:quim:janela') ? 'Conte para o Anselmo' : j.heard.includes('cena:zulmira:registro') ? 'Pergunte ao Quim' : 'Pergunte à Zulmira'),
+    goal: { learned: 'quim:janela' }, where: (j) => (j.heard.includes('cena:quim:janela') ? 'amparo' : 'cidade'), pay: { coins: 900, sparks: 5200, goods: [['balsamo', 3]] },
+  },
   // ---- Crowford
   {
     id: 'bonecos', art: 'cartinha', title: 'As portas sem casa', by: 'vicente', level: 24,

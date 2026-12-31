@@ -6,6 +6,7 @@
 import type { NeighborId } from '../folk';
 import type { Journey } from '../journey';
 import { type Scene, script } from '../talk';
+import { told } from './lua';
 
 type When = (j: Journey) => boolean;
 const closed = (...pages: string[]): When => (j) => pages.every((p) => j.diary.done.includes(p)), before = (page: string): When => (j) => !closed(page)(j), open = (page: string): When => (j) => j.diary.open.includes(page), knows = (scene: string): When => (j) => j.heard.includes(`cena:${scene}`), both = (...all: When[]): When => (j) => all.every((w) => w(j));
@@ -75,6 +76,27 @@ export const AMPARO_SCENES: readonly Scene[] = [
     > Por que vocês não vão embora?
       Anselmo: A cidade não deixa entrar, e em volta é escuro. E metade de nós já não tem pé para ir.
     Anselmo: Hoje ainda falta um pote. Se ouvir alguém cantando, é o seu Horácio. Ele canta quando é a vez dele.`),
+  tale('anselmo:sono', 'anselmo', both(closed('balsamo'), before('toco')), `
+    Anselmo: Fala baixo. Ela dormiu.
+    ...
+    Ele: Em cima da mesa?
+    Anselmo: Com a colher na mão. Faz dois anos que a gente é vizinho, e é a primeira vez que a luz dela apaga antes da minha.
+    Ele: E a panela?
+    Anselmo: Eu mexo. Ela deixou escrito de quanto em quanto tempo.
+    ? Vocês são amigos?
+      Anselmo: Eu guardo o pão dela, e ela finge que sobrou. Deve ser isso.
+    ? Como era antes de ela chegar?
+      Anselmo: Eu fervia folha e torcia para dar certo. Ela desceu do barco, provou, e jogou tudo no rio.
+      Anselmo: Depois perguntou onde podia dormir. Eu dei a minha cama. Ela ainda não devolveu.
+    > Ela confia em você.
+      ...
+      Anselmo: Confia. É por isso que eu durmo mal.
+    > Então deixa ela dormir.
+      Anselmo: Vou deixar. Amanhã quem leva a bronca sou eu.
+    Vera: Eu não estou dormindo.
+    Anselmo: Não, senhora.
+    ...
+    Anselmo: Dormiu de novo.`),
   ...asked('toco', 'anselmo', `
     Ele: A Vera disse que você conhece o toco.
     ...
@@ -106,6 +128,22 @@ export const AMPARO_SCENES: readonly Scene[] = [
     > O que você vai fazer com a faca?
       Anselmo: Cortar pão.
     Anselmo: Eu fechei o caderno. Agora fala com a Vera. O bálsamo virou água, e a cidade ainda não sabe por quê.`),
+  tale('anselmo:conta', 'anselmo', closed('toco'), `
+    Anselmo: Contei tudo para a doutora. A machadada, o óleo, e o caderno sem o meu nome.
+    Vera: E eu disse que ia ficar uma semana sem falar com ele.
+    Anselmo: Durou até o jantar.
+    Vera: Faltava sal, e só ele sabe onde fica.
+    ? E os outros, já sabem?
+      Anselmo: Contei na hora da sopa. Ninguém se levantou. O seu Horácio perguntou se eu ia querer mais.
+      Vera: A dona Lia não perguntou nada. Ela perdeu dois irmãos ali. Isso não se resolve com sopa.
+    ? Por que só agora?
+      Anselmo: Porque o meu pé soltou. Se eu quisesse correr de novo, agora eu podia. Eu queria ver se eu ficava.
+    > E ficou tudo bem?
+      Anselmo: Não. Mas me deixaram lavar os pratos.
+    > Você também ficou brava, Vera?
+      Vera: Fiquei. Mas faz dois anos que eu ponho essa gente numa panela. Não sou eu que vou jogar pedra.
+    Vera: Ele agora busca a água de todo mundo. Trinta anos de água.
+    Anselmo: Já fui duas vezes hoje.`),
   // --------------------------------------------------------------------------------------------------------------------------------- Vera
   tale('vera:bacia', 'vera', before('toco'), `
     Vera: Se você é da cidade, pode voltar. Se não é, segura esta bacia.
@@ -129,6 +167,28 @@ export const AMPARO_SCENES: readonly Scene[] = [
       Vera: Eu parei uma vez. No sexto dia sem farinha, a Dita veio me perguntar se a folha dela servia.
       Vera: Ela tem nove anos. Eu acendi o fogo de novo.
     Vera: Volta quando puder. Aqui quase ninguém consegue segurar uma bacia.`),
+  tale('vera:conta', 'vera', both(knows('anselmo:caderno'), before('toco')), `
+    Anselmo: Hoje dá dois potes, doutora.
+    Vera: Hoje dá um. Eu medi a perna do Horácio.
+    Anselmo: E eu medi o saco de farinha.
+    ...
+    Ele: Eu posso voltar depois.
+    Vera: Pode ficar. A gente briga baixo.
+    Anselmo: O barco vem amanhã. Com um pote só, falta sopa na quinta.
+    Vera: Então na quinta eu não janto.
+    Anselmo: A senhora já não jantou na terça.
+    Vera: Quem te contou?
+    Anselmo: Eu lavo os pratos.
+    ? Vocês discutem isso sempre?
+      Vera: Todo dia, antes do almoço. Depois do almoço alguém já sentou na cadeira.
+    ? E quem costuma ganhar?
+      Anselmo: A farinha.
+    > Na próxima vez eu trago comida.
+      Anselmo: Traz para quinze. Se vier menos, ninguém aceita ser o primeiro.
+    > Eu acho que é um pote só.
+      Vera: Está vendo? E ele nem é daqui.
+    Vera: Um e meio. E a casca de hoje sai da árvore da beira do rio, e não do Horácio.
+    Anselmo: Um e meio. Então eu vou avisar que hoje ele pode cantar por gosto.`),
   ...asked('lascas', 'vera', `
     Vera: Faz dois anos que eu uso esse bálsamo, e eu não sei por que ele funciona. Isso não me deixa dormir.
     Vera: Preciso de um pedaço do miolo daquela árvore. Aqui eu não posso tirar, porque aqui o miolo é alguém.
@@ -192,8 +252,35 @@ export const AMPARO_SCENES: readonly Scene[] = [
     > Você riscou o seu nome no fundo?
       Vera: Risquei. Um deles foi para o hospital onde eu trabalhava.
     > Vai voltar para a cidade agora?
-      Vera: Não. Metade das portas de lá ainda tem farpa. Alguém vai precisar de uma pinça e de uma cadeira.
+      Vera: Não sei. Eu passei dois anos pensando em amanhã. Nunca sobrou tempo para depois.
     Vera: Agora lava a mão. Tem bétula no fogo, e chegou gente.`),
+  tale('vera:cadeira', 'vera', both(closed('registro'), knows('vera:folha')), `
+    Anselmo: Senta, doutora.
+    Vera: Nessa cadeira eu não sento. Ela é de quem vai tirar folha.
+    Anselmo: Eu sei para que ela serve. Fui eu que fiz.
+    ...
+    Anselmo: Eu viro todo pote antes de pôr no barco. Em abril apareceu um com o seu nome.
+    Vera: E você não disse nada?
+    Anselmo: Estava esperando a senhora dizer.
+    ...
+    Vera: Segura esta bacia. Desta vez é para mim.
+    ? O que você tem na mão?
+      Vera: A última farpa, e dois dedos que não voltaram. Dá para mexer uma panela. Costurar gente, não dá mais.
+    ? E a Dita?
+      Vera: Achei a mala dela pronta, atrás da porta. Dois jornais e o pauzinho de medir. Ela não me perguntou nada.
+    > O hospital não te chamou de volta?
+      Vera: Chamou. Querem que eu mande lá. É a oitava carta, e a primeira que vem de lá para cá.
+      Vera: Respondi hoje cedo. Escrevi "não", e embaixo escrevi uma página de condições.
+    > O que você quer fazer agora?
+      Vera: Dormir. Depois disso, ficar. O hospital me chamou para mandar lá, e eu respondi que não.
+    Vera: Eles que venham. Dois aprendizes por ano, e quem tiver farpa. De dia, pelo portão, com alguém da família do lado.
+    Anselmo: E quem segura a bacia?
+    Vera: Os aprendizes. Eu ensino sentada.
+    Anselmo: Dá licença?
+    ...
+    Vera: À vontade.
+    ...
+    Anselmo: Pronto. Era a última.`),
   // --------------------------------------------------------------------------------------------------------------------------------- Dita
   tale('dita:pano', 'dita', before('toco'), `
     Dita: Espera. Eu estou na parte do anúncio.
@@ -212,6 +299,21 @@ export const AMPARO_SCENES: readonly Scene[] = [
       Dita: É de dois anos atrás. Eu já sei de cor. Mas ele não reclama.
     Dita: Está vendo o pano no poste? Quando eu passar dele, já posso vender folha. É a regra do Anselmo.
     Dita: Eu cresço todo dia, e nunca passo. Eu acho que ele sobe o pano de noite.`),
+  tale('dita:giz', 'dita', both(knows('horacio:par'), before('toco')), `
+    Dita: Posso te contar um segredo? É sobre o seu Horácio.
+    Ele: Ele sabe que você vai contar?
+    Dita: Não. Por isso é segredo.
+    Dita: De noite, quando ele dorme, eu apago o giz e faço o círculo um dedo maior.
+    Ele: Para quê?
+    Dita: Para ele achar que melhorou. De manhã ele estica o pé, diz "ora, vejam só" e fica contente.
+    ? E se ele descobrir?
+      Dita: Vou dizer que foi o vento. Vento apaga, mas não desenha. Eu ainda estou pensando nessa parte.
+    ? Ele alcança o risco?
+      Dita: Ontem, não. Eu fiquei com medo de ter errado a mão.
+    > Ele ia gostar de saber.
+      Dita: Não ia. Ele ia ter que me agradecer, e aí ninguém dança.
+    > Eu não conto.
+      Dita: Nem para o Anselmo! Ele não gosta que mexam nas medidas dos outros.`),
   ...asked('leitura', 'dita', `
     Dita: Você vai na cidade? Lá tem jornal novo.
     Dita: O meu rasgou bem na parte boa. Só o anúncio ficou inteiro. Eu invento o que falta, mas acho que o meu pai percebe.
@@ -250,6 +352,40 @@ export const AMPARO_SCENES: readonly Scene[] = [
     Dita: Mas olha lá em cima. Ele deu flor! O Anselmo olhou, olhou, e guardou a faca.
     ...
     Dita: Eu vou morar com a Vera. Falei que sim, se a minha janela for virada para cá.`),
+  tale('dita:valsa', 'dita', both(knows('dita:flor'), knows('horacio:danca')), `
+    Dita: Hoje a aula é aqui, do lado do meu pai. Fui eu que pedi.
+    Horácio: E eu vim. São trinta passos da minha sala até esta árvore. Contei todos.
+    Dita: Eu não caibo mais em cima do pé dele.
+    Horácio: Agora ela pisa no chão. E em mim.
+    Horácio: A propósito, senhorita. Toda noite alguém aumentava o meu círculo um dedo. Havia giz na sua manga.
+    Dita: E o senhor não disse nada?
+    Horácio: Eu acordava melhor todo dia. Quem é que ia reclamar?
+    ...
+    Horácio: O seu pai foi meu aluno. Três quintas-feiras. Queria aprender antes de você andar, para te ensinar.
+    Dita: E ele aprendeu?
+    Horácio: Até o dois. Você andou primeiro, e ele largou a aula para correr atrás.
+    ...
+    Dita: Então o três é meu.
+    > Dançar com os dois.
+      Horácio: Cavalheiro à esquerda. Não, à outra esquerda.
+      Dita: Balançou! Ele está contando com a gente!
+    > Eu conto. Um, dois.
+      Dita: Três!
+      ...
+      Dita: Balançou! Você viu? Bem no três!
+    Horácio: De novo, desde o começo. E queixo para cima, que hoje temos plateia.`),
+  tale('dita:janela', 'dita', knows('vera:cadeira'), `
+    Dita: Vem ver a minha janela! Dá bem no meu pai.
+    Ele: E a porta é de vime.
+    Dita: De madeira ninguém quis.
+    Dita: A Vera dormiu dez horas. Eu medi antes e depois. Ela não cresceu nada.
+    Ele: Gente grande não cresce.
+    Dita: Eu sei. Mas ela acordou mais comprida. Acho que antes ela andava dobrada.
+    > Você desfez a mala?
+      Dita: Desfiz. Só deixei os jornais dentro, porque eu ainda não tenho prateleira.
+    > O que você vai aprender com ela?
+      Dita: A segurar a bacia. Ela disse que eu preciso de mais quatro centímetros. Eu disse que chego lá em março.
+    Dita: De manhã eu abro a janela, e ela diz "inteiro?" para o meu pai. Ela nunca dizia. Ficava com vergonha dele.`),
   // ------------------------------------------------------------------------------------------------------------------------------- Horácio
   tale('horacio:vez', 'horacio', before('toco'), `
     Horácio: Um momento, por favor. Estou no refrão.
@@ -266,6 +402,25 @@ export const AMPARO_SCENES: readonly Scene[] = [
     > Eu não vou atrapalhar.
       Horácio: Não atrapalha. Plateia ajuda muito.
     Horácio: Se me der licença, eu tenho uma valsa para terminar enquanto ainda tenho joelho.`),
+  tale('horacio:par', 'horacio', both(knows('dita:pano'), before('toco')), `
+    Horácio: Chegou em boa hora. A minha aluna está em cima do meu pé.
+    Dita: Do esquerdo. É o que ainda sabe dançar.
+    Horácio: Um, dois, três. Um, dois, três. Queixo para cima, senhorita.
+    Dita: Por que não tem quatro?
+    Horácio: Porque quatro é marcha. E marcha é para quem tem pressa.
+    ? Faz tempo que ela tem aula?
+      Dita: Desde que o círculo dele ia até a sopa.
+    ? O senhor aguenta o peso dela?
+      Horácio: Pesa menos do que a minha primeira aluna. E pisa muito melhor.
+    > Posso tentar?
+      Horácio: Com essas botas? O senhor me custaria dois potes.
+    > Eu fico só olhando.
+      Dita: Então conta alto. A gente erra quando ninguém está vendo.
+    ...
+    Dita: O senhor ficou branco.
+    Horácio: É elegância.
+    Dita: Amanhã eu venho antes da sua vez.
+    Horácio: Venha. Antes da minha vez eu danço muito melhor.`),
   tale('horacio:troca', 'horacio', both(knows('ines:noite'), before('toco')), `
     Horácio: Não repare. Hoje a aula é parada.
     Ele: O Anselmo me mostrou o caderno. O seu nome está em quase toda página.
@@ -348,6 +503,20 @@ export const AMPARO_SCENES: readonly Scene[] = [
       Inês: Limpar o vidro do nove. O Quim passou um pano, e piorou.
     > E o passarinho?
       Inês: Eu espero ele terminar com o ninho. Ele chegou antes.`),
+  tale('ines:vidro', 'ines', closed('toco'), `
+    Inês: Para. Não sai daí. Essa lanterna está suja.
+    Lua: Tem uma marca de dedo no meu vidro desde terça-feira. | There's been a thumbprint on my glass since Tuesday.
+    Inês: Desde terça? Me dá ela aqui. Eu tenho três dedos novos, e eles estão sem serviço.
+    ...
+    Inês: Vidro bom. Soprado de uma vez só, sem emenda. Quem fez isto não errou nenhuma vez.
+    Lua: Você ouviu? Entendia do serviço. | [pleased] Did you hear that? They knew their trade.
+    ? Por que tem uma bolha aqui embaixo?
+      Inês: É do sopro. A pessoa ficou sem ar bem no fim. Todo vidro guarda o fôlego de alguém.
+    > A marca de dedo era minha.
+      Lua: Eu sei de quem é. | [icy] I know whose it is.
+    > Ficou nova.
+      Inês: Nova, não. Limpa. Nova ela nunca mais vai ser, e ainda bem.
+    Inês: Traz de volta na terça. Eu separo um pano só para ela.`),
   tale('ines:quim', 'ines', closed('portao'), `
     Inês: O Quim veio.
     ...
@@ -435,6 +604,79 @@ export const AMPARO_SCENES: readonly Scene[] = [
     > Posso plantar assim na minha casa?
       Dita: Pode! Aí a gente vê quem ganha.
     Dita: Risca todo dia, está bem? Se você não riscar, eles acham que ninguém está olhando.`),
+  // ------------------------------------------------------- o registro dos falecidos: o caderno sabia quanto cada um deu, e não quem cada um era
+  ...asked('registro', 'anselmo', `
+    Anselmo: Eu abri o caderno de novo. Não faz essa cara. É para outra coisa.
+    Anselmo: São onze que não voltam. Fui procurar o que a gente tem deles, e só tem número. Tantas folhas, tantos potes.
+    Vera: As contas estão certas. É isso que me dá vergonha.
+    Anselmo: Quero fazer um registro direito. Uma página para cada um, dizendo quem a pessoa era antes de dar folha.
+    ? Quem está escrevendo?
+      Anselmo: Quem conheceu. A Dita já fez a do pai. São quatro páginas, e três são sobre um cachorro.
+    > Eu ajudo.
+      Anselmo: Que bom. Quem ainda não anda direito não chega na cidade.
+    > Você não pode deixar isso para lá?
+      Anselmo: Eu deixei uma coisa para lá, uma vez. Demorou trinta anos.
+    Anselmo: Dez já estão prontas. Falta a moça do rio, que é a última árvore antes da água.
+    Anselmo: Ela chegou de noite, já sem voz, e em uma semana criou raiz. Ninguém daqui soube nada dela.
+    Vera: O nome é o que sobrou na lista: Rosália Pinho. No bolso, ela só trazia este dedal. Leva.
+    Ele: Alguém na cidade deve lembrar.
+    Anselmo: Começa pela Zulmira. E não me traz número. Número a gente já tem.`, `
+    Ele: Ela era costureira. Trabalhava encostada na janela, com a luz do poste, para poupar a dela.
+    Vera: Devagar, que eu estou escrevendo.
+    Ele: Fazia as fitas da Semana do Papel, e nunca contou para ninguém. E sabia a cor do casaco do Quim.
+    ...
+    Vera: "Rosália Pinho, costureira." Olha só. Encheu a página.
+    Anselmo: São onze. Pode escolher uma, que eu leio.
+    ? A da dona Aurora.
+      Anselmo: "Aurora Leme, padeira. Ria de boca cheia." E embaixo tem um recado dela: mais raso, Anselmo.
+    ? A do seu Olavo e da dona Nair.
+      Vera: Os dois quiseram a mesma página. Começa com uma briga por causa de sal, e não diz quem tinha razão.
+    ? A do pai da Dita.
+      Dita: "Jonas Vieira, um metro e setenta e oito." E ele lia notícia de bicho com voz de bicho. Isso eu pus duas vezes.
+    > Ainda falta uma.
+      Anselmo: Não falta. Eu contei. São onze.
+      Vera: Falta a de quem segurava a faca.
+    Vera: O seu nome nunca esteve nesse caderno, Anselmo.
+    Anselmo: Eu não morri, doutora.
+    Vera: Então escreve agora, enquanto você ainda pode corrigir.
+    ...
+    Anselmo: "Anselmo Rocha, lenhador. A primeira machadada foi minha." Pus na primeira página, para ninguém precisar procurar.
+    Anselmo: Toma. É do pote de planta. É o primeiro dinheiro daqui que não tem nome embaixo.`),
+  tale('zulmira:registro', 'zulmira', open('registro'), `
+    Ele: Rosália Pinho. O que você tem sobre ela?
+    Zulmira: O nome, na lista dos vinte e seis. Depois que publiquei, fui procurar o resto.
+    Zulmira: Trinta anos de jornal, e ela não saiu nenhuma vez. Nem em aniversário, nem em reclamação.
+    ...
+    Zulmira: Eu só escrevo sobre quem faz barulho.
+    Ele: Ela trazia este dedal no bolso.
+    Zulmira: Costureira. Espera. As fitas da Semana do Papel!
+    Zulmira: Todo ano aparecia uma caixa na praça, com as fitas cortadas e sem bilhete. Faz dois anos que ela não vem.
+    ? Ninguém quis saber de quem era a caixa?
+      Zulmira: Eu quis. Fiz uma nota, "Quem faz as fitas?". Ninguém respondeu, e no outro dia eu já tinha outra notícia.
+    > Quem pode ter conhecido ela?
+      Zulmira: Quem anda na rua na hora em que as costureiras trabalham. Fala com o Quim.
+    > Você vai publicar isso?
+      Zulmira: Vou. Mas desta vez alguém que conheceu ela lê antes.
+    Zulmira: Eu deixei um espaço na página de amanhã. Ele fica em branco até você voltar.`),
+  tale('quim:janela', 'quim', both(open('registro'), knows('zulmira:registro')), `
+    Ele: Você conheceu a Rosália Pinho?
+    Quim: Rosália. Não. Quem é?
+    Ele: Uma costureira. Este dedal era dela.
+    ...
+    Quim: Ah. É a janela do vinte e dois.
+    Quim: Eu não sei o nome de quase ninguém. Eu sei a janela. Aquela ficava acesa até tarde.
+    Quim: Ela costurava encostada no vidro, para usar a luz do meu poste e poupar a dela. Então eu limpava aquele duas vezes.
+    ? Vocês conversavam?
+      Quim: Nunca. Eu levantava a vara, e ela levantava a agulha. Foi assim por onze anos.
+    ? Como ela era?
+      Quim: Cantava de boca fechada e cortava a linha no dente. Quando ela ria sozinha, eu ficava curioso o resto da rua.
+    > As fitas dos postes eram dela.
+      ...
+      Quim: Eu amarrei o serviço dela na cidade inteira, e nunca disse obrigado.
+    > Ela foi para o Amparo.
+      Quim: Uma noite a janela não acendeu. Eu pensei: comprou um lampião melhor. Fiquei até contente.
+    Quim: Uma vez o meu casaco rasgou na manga. No dia seguinte tinha uma agulha espetada no poste, já com a linha.
+    Quim: Era da cor certa. Põe isso na página dela: ela sabia a cor do meu casaco.`),
   // ------------------------------------------------------------------------------------------------------- na cidade: quem ganhava com os potes
   tale('zulmira:jornais', 'zulmira', open('leitura'), `
     Ele: Eu preciso de jornal. Velho ou novo, tanto faz. É para uma menina do Amparo.
@@ -503,15 +745,39 @@ export const AMPARO_CHAT: Readonly<Partial<Record<NeighborId, Chat>>> = {
     chat(`
       Anselmo: O Jonas vendia a parte dele e a da Dita, para ninguém pedir nada para ela.
       Anselmo: Em um ano, já estava de pé ali.`, before('toco')),
+    chat(`
+      Anselmo: A doutora diz que eu mexo a panela ao contrário.
+      Anselmo: Eu mexo para o lado que ela não está olhando.`, both(closed('balsamo'), before('toco'))),
+    chat(`
+      Anselmo: Esta bota é a da dona Aurora. Trinta e quatro. Ela arrastava o pé esquerdo.
+      Lua: Eu contava os passos de cada um. Eu conhecia todo mundo pelo barulho do sapato. | I used to count their footsteps. I knew everyone by the sound of their shoes.
+      Anselmo: Então a senhora sabe para que serve uma bota no galho.`, told),
     chat(`Anselmo: Hoje eu andei até o rio e voltei, só porque dava.`, closed('toco')),
+    chat(`
+      Anselmo: O Caetano veio de novo. Perguntou o que podia fazer.
+      Anselmo: Eu disse que a lenha daqui é gente, e que o fogão gasta turfa. Ele foi buscar turfa.`, closed('portao')),
+    chat(`
+      Anselmo: De noite eu leio uma página em voz alta, na frente da árvore certa.
+      Anselmo: A do seu Olavo eu leio baixo, para a dona Nair não corrigir.`, closed('registro')),
   ],
   vera: [
     chat(`Vera: Se você só veio conversar, conversa segurando isto.`),
     chat(`
       Vera: A sopa é rala porque o saco de farinha diminuiu. O tamanho do pote, não.
       Vera: Eu reclamei com o barqueiro. Ele disse que só rema.`, before('toco')),
+    chat(`
+      Vera: Se a lanterna também veio reclamar de dor, entra na fila.
+      Lua: Você tem um pano limpo? | Have you got a clean cloth?
+      Vera: Tenho doze. Estão todos em cima de alguém.
+      Lua: Está bem. Eu espero. É o que eu faço de melhor. | [gently] All right. I'll wait. It's what I'm best at.`, before('toco')),
+    chat(`
+      Vera: O Anselmo mexe a panela ao contrário, e acha que eu não vejo.
+      Vera: O bálsamo sai igual. Não conta para ele.`, both(closed('balsamo'), before('toco'))),
     chat(`Vera: Ontem eu dormi seis horas. Acordei assustada, achando que tinha acontecido alguma coisa.`, closed('toco')),
     chat(`Vera: Pote de planta dá mais trabalho. Ainda bem que sobrou gente para ajudar.`, closed('portao')),
+    chat(`
+      Vera: Um aprendiz me perguntou qual é a parte mais difícil.
+      Vera: Eu disse que é o nome. Se você não pergunta o nome, o resto fica fácil demais.`, knows('vera:cadeira')),
   ],
   dita: [
     chat(`
@@ -521,24 +787,52 @@ export const AMPARO_CHAT: Readonly<Partial<Record<NeighborId, Chat>>> = {
     chat(`
       Dita: O seu Horácio desafina muito quando é a vez dele.
       Dita: Eu canto junto, para ele não ficar sozinho.`, before('toco')),
+    chat(`
+      Dita: A lanterna também cresce?
+      Lua: Não. | [flatly] No.
+      Dita: Eu vou riscar assim mesmo. Às vezes a gente cresce e ninguém avisa.`),
+    chat(`
+      Dita: O meu pé já passa do pé do seu Horácio, dos dois lados.
+      Dita: Ele diz que não sente. Ele fala isso de tudo.`, both(knows('horacio:par'), before('toco'))),
     chat(`Dita: Estou lendo o de junho. Tem uma galinha que mora no coreto.`, closed('leitura')),
     chat(`
       Dita: Agora, no fundo do pote, eu risco "bétula".
       Dita: Tem acento. Eu gosto de acento.`, closed('portao')),
+    chat(`
+      Dita: Eu fiz uma página para mim também, no registro. Está em branco.
+      Dita: O Anselmo disse que é para demorar.`, closed('registro')),
   ],
   horacio: [
     chat(`Horácio: Este passo se chama meia-volta. É tudo o que cabe no círculo.`, before('toco')),
     chat(`
       Horácio: O truque é começar a cantar antes da faca.
       Horácio: Quando ela chega, a gente já está no meio da música, e seria falta de educação parar.`, before('toco')),
+    chat(`
+      Horácio: Repare. Hoje o meu pé quase chegou ao risco.
+      Horácio: E o risco, curiosamente, também se mexeu.`, both(knows('dita:giz'), before('toco'))),
     chat(`Horácio: Um, dois, três, e vira. O Anselmo leva jeito. Não conte a ele.`, closed('toco')),
+    chat(`
+      Horácio: A doutora dançou ontem. Meia música, com a colher na mão.
+      Horácio: Quando percebeu que a gente estava olhando, disse que era cãibra.`, closed('portao')),
+    chat(`
+      Horácio: Na minha página eu quero que ponham: "sobrava sempre alguém no banco, e ele via".
+      Horácio: Mas sem pressa. Eu tenho turma até novembro.`, closed('registro')),
   ],
   ines: [
     chat(`Inês: O passarinho trouxe um pedaço de serpentina para o ninho. Deve ser a Semana do Papel.`, before('toco')),
     chat(`
       Inês: Quando venta do leste, dá para sentir o cheiro do vapor.
       Inês: Eu reclamava tanto daquele cheiro.`, before('toco')),
+    chat(`
+      Inês: A Dita me disse que a sua lanterna fala.
+      Lua: Quantas luzes dá para ver daqui, de noite? | How many lights can you see from here, at night?
+      Inês: Trinta. Eu sei de cor, mas conto assim mesmo.
+      Lua: No lugar de onde eu vim eram mais de mil. | [softly] Where I come from, there were more than a thousand.
+      Inês: Mil? E quem é que limpava o vidro disso tudo?`, both((j) => j.gifts.length > 1, before('toco'))),
     chat(`Inês: Dois dedos! E o de ontem não conta, porque foi cãibra.`, closed('toco')),
     chat(`Inês: O Quim vem toda noite, depois do trigésimo. Ele traz bolinho, e a gente reclama do vidro.`, closed('portao')),
+    chat(`
+      Inês: O Quim me contou da janela do vinte e dois. Dois anos aqui, e eu nunca soube que a vizinha de baixo era ela.
+      Inês: Agora de manhã eu grito bom dia para o rio.`, closed('registro')),
   ],
 };

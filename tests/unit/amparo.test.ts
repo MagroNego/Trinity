@@ -51,13 +51,30 @@ describe('a história do Amparo', () => {
     expect(until('caetano', 'caetano:cartas')).toBe(true);
     expect(until('vera', 'portao:recebe')).toBe(true);
     for (const [who, id] of [['dita', 'dita:flor'], ['horacio', 'horacio:danca'], ['ines', 'ines:quim'], ['vera', 'vera:folha'], ['zulmira', 'zulmira:nomes']] as const) expect(until(who, id), id).toBe(true);
+    // Quem não volta ganha uma página, e só depois disso a Vera decide a vida dela.
+    expect(j.heard).not.toContain('cena:vera:cadeira');
+    expect(until('anselmo', 'registro:pede')).toBe(true);
+    expect(until('quim', 'quim:janela')).toBe(false);
+    expect(until('zulmira', 'zulmira:registro')).toBe(true);
+    expect(until('quim', 'quim:janela')).toBe(true);
+    expect(until('anselmo', 'registro:recebe')).toBe(true);
+    expect(until('vera', 'vera:cadeira')).toBe(true);
+    expect(until('dita', 'dita:janela')).toBe(true);
     expect(meet(j, 'anselmo')).toEqual([]);
+  });
+  it('o Quim conta o que faz depois do último poste antes de pedir pela Inês, e só empresta a vara depois do Apagador', () => {
+    const j = Object.assign(freshJourney(), { level: 30 }), next = () => { const s = cue(j, 'quim', SCENES); if (s) settle(j, s); return s?.id; };
+    j.diary.done.push('sino', 'caldeira', 'lampioes');
+    expect([next(), next(), next()]).toEqual(['quim', 'quim:trigesimo', 'fita:pede']);
+    expect(j.heard).not.toContain('cena:quim:aprendiz');
+    j.diary.done.push('apagador');
+    expect(next()).toBe('quim:aprendiz');
   });
   it('quem já tinha terminado não ouve ninguém vendendo folha: as cenas de antes só valem enquanto o toco vive', () => {
     const j = Object.assign(freshJourney(), { level: 30 }), heard: string[] = [];
     j.diary.done.push('sino', 'lampioes', 'caldeira', 'fita', 'leitura', 'balsamo', 'licenca', 'canteiro', 'lascas', 'toco', 'portao');
-    for (const who of ['anselmo', 'vera', 'dita', 'horacio', 'ines'] as const) for (let s = cue(j, who, SCENES); s; s = cue(j, who, SCENES)) { heard.push(s.id); settle(j, s); }
-    expect(heard.sort()).toEqual(['dita:flor', 'horacio:danca', 'ines:dedo', 'ines:quim', 'vera:folha']);
+    for (const who of ['anselmo', 'vera', 'horacio', 'dita', 'ines'] as const) for (let s = cue(j, who, SCENES); s; s = cue(j, who, SCENES)) { heard.push(s.id); settle(j, s); }
+    expect(heard.sort()).toEqual(['anselmo:conta', 'dita:flor', 'dita:valsa', 'horacio:danca', 'ines:dedo', 'ines:quim', 'ines:vidro', 'registro:pede', 'vera:folha']);
     for (const who of ['anselmo', 'vera', 'dita', 'horacio', 'ines'] as const) for (let n = 0; n < 9; n++) for (const { text } of spoken(chatter(j, who, n))) expect(text, who).not.toMatch(/farinha|a vez dele|sobe um dedo/);
   });
   it('um save que já ia atrás do toco conta como aprendido, sem prêmio; um que só tinha as lascas ainda aprende', () => {

@@ -115,7 +115,7 @@ O enredo está em `docs/historia.md`.
 
 - **A saudação.** Um diz "água quente", e o outro responde "mão leve". É o bom dia deles, e é para Ofélia: que o dia dela não pese. Todo mundo fala, e quase ninguém pensa no que está dizendo.
 - **A Semana do Papel.** No primeiro ano do cerco ninguém saía de casa, de medo. Zulmira subiu na torre do relógio e jogou pela janela todo o papel que havia no jornal: as crianças saíram para ver, e os pais, para buscar as crianças. Desde então, todo ano o jornal velho vira confete e serpentina, e o vapor dos canos segura o papel no ar por dias. Não se varre a porta antes de domingo.
-- **As fitas.** Cada fita num poste é por alguém que está do lado de fora. Nem todas são por causa do cerco, e disso não se fala. Quim troca as que desbotam. A amarela da ponte é de Zulmira, por Mirela.
+- **As fitas.** Cada fita num poste é por alguém que está do lado de fora. Nem todas são por causa do cerco, e disso não se fala. Quim troca as que desbotam. A amarela da ponte é de Zulmira, por Mirela. Todo ano uma caixa de fitas cortadas aparecia na praça, sem bilhete: quem as fazia era a Rosália Pinho, costureira da janela do poste vinte e dois, que está entre as onze árvores do Amparo.
 - **A hora da mão.** Quando o relógio bate seis, cada um encosta a mão no cano da própria casa. Dizem que é para sentir se está quente.
 - **O que se come.** Sopa, peixe do rio e bolinho no vapor. O café é cevada torrada. Na festa, o bolinho vem embrulhado numa notícia boa.
 - **Crescer.** Com sete anos, a criança ganha uma chave de apertar cano.
@@ -132,7 +132,7 @@ Toda cidade grande do jogo responde a estas perguntas antes de ganhar a primeira
 | O que ela fez disso? | Festa: no dia em que o medo acabou, choveu papel | Remédio: vende a folha, a casca e a seiva da própria gente, e troca o pote por farinha | Uma promessa: ninguém foi embora, porque a reitora jurou trazer todos de volta |
 | Como um cumprimenta o outro? | "Água quente." "Mão leve." | "Inteiro?" "Hoje, sim." | "O que saiu hoje?" "Nada que eu não aguente." |
 | O que se faz junto, todo dia? | A hora da mão, às seis | O caderno, à noite: quem deu, o que deu, e quantos potes rendeu | A contagem das nove: cada casa conta em voz alta as estrelas do signo dela |
-| Como se lembra de quem falta? | Uma fita no poste | As botas penduradas no galho, e o nome riscado no fundo do pote | Um papel dobrado no bolso, com o que se diria em um minuto |
+| Como se lembra de quem falta? | Uma fita no poste | As botas penduradas no galho, e o nome riscado no fundo do pote. Depois da praga, uma página para cada um, que diz quem a pessoa era | Um papel dobrado no bolso, com o que se diria em um minuto |
 | O que se come na rua? | Bolinho de vapor, embrulhado em jornal | Sopa rala, porque o saco de farinha encolhe todo ano | Pão de anis em forma de estrela |
 | O que marca que alguém cresceu? | A chave de apertar cano | Passar do pano amarrado no poste: daí em diante pode vender folha. O Anselmo sobe o pano de noite | O primeiro papel escrito sozinho |
 | O que todos sabem e ninguém diz? | Que Ofélia está cansada | Que quem mais vende cria raiz primeiro | Que são treze casas, e não doze |

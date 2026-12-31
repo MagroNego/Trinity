@@ -7,6 +7,7 @@ import { CROW_CHAT, CROW_SCENES } from './crowford';
 import { CITY_CHAT, CITY_SCENES } from './cidade';
 import { MOON_SCENES, OPENING, SEALED } from './lua';
 import { REFUGE_CHAT, REFUGE_SCENES } from './refugio';
+import { ROUNDS } from './roda';
 import { RESUME_LINES } from '../lantern';
 import { MOON_SAYS } from '../moon';
 
@@ -19,5 +20,5 @@ export const chatter = (j: Journey, who: NeighborId, n: number): readonly Beat[]
 export const everything = (): (readonly [where: string, beats: readonly Beat[]])[] => [
   ...OPENING.map((s, i) => [`abertura ${i}`, s.beats] as const), ...Object.entries(MOON_SCENES).map(([id, s]) => [id, s.beats] as const), ...SEALED.map((s, i) => [`selada ${i}`, s.beats] as const),
   ...SCENES.map((s) => [s.id, s.beats] as const), ...Object.entries(CHAT).flatMap(([who, all]) => all!.map((c, i) => [`${who} à toa ${i}`, c.beats] as const)),
-  ...Object.entries(MOON_SAYS).map(([id, s]) => [id, s.beats] as const), ...RESUME_LINES.map((b, i) => [`retoma ${i}`, b] as const),
+  ...Object.entries(MOON_SAYS).map(([id, s]) => [id, s.beats] as const), ...RESUME_LINES.map((b, i) => [`retoma ${i}`, b] as const), ...ROUNDS.map((r) => [`roda ${r.id}`, r.beats] as const),
 ];

@@ -130,6 +130,9 @@ Lia, do número três do cais, e a cidade inteira finge que não sabe. Depois di
 
 **O que fica para depois.** Dalva tem uma lança de abrir pedra, com um foguete atrás, que já quebrou o braço dela duas vezes. É por aí que entra a arma nova.
 
+**O Quim depois do último poste.** *(Está no jogo.)* Ele acende poste há quarenta anos, desde que o acendedor da rua lhe deu a vara para segurar um minuto. O último dos trinta fica na frente de uma parede lisa, e ali ele faz bicho de sombra com a mão: começou por causa de um menino que não dormia, o menino cresceu e ele não parou.
+Volta de meia, para não acordar a rua. O cavalo ele nunca acertou. Vencido o Apagador, ele empresta a vara pela primeira vez, para a Bia, da rua de baixo, que acende o trinta. Um poste por ano, e um dia são todos dela. Isso ele conta antes de falar da Inês.
+
 ## Amparo: a segunda parte da história de Montferraz
 
 **Em uma frase.** Um vilarejo para onde a cidade manda quem está virando planta, e que para comer vende remédio feito da própria gente.
@@ -174,7 +177,20 @@ vinte e seis nomes que assinou, vai a pé dar a resposta.
 sem matar a árvore, do jeito que a dona Aurora ensinou a ele. Dita planta hortelã, para que ninguém mais precise vender folha; as mais lentas ela põe do lado do pai. Cada pote de planta é um que ninguém precisa dar. Só depois se vai atrás do toco.
 
 **O que não se conserta.** Quem já tinha virado árvore não volta. Mas agora elas dão flor, e ninguém tira. A manchete do jornal é "Vire o pote", e a cidade passa uma tarde na janela, lendo nome em voz alta para o vizinho. Dita passa do pano. Inês
-volta com o Quim, devagar. Horácio dança mal, e muito. Vera e Anselmo ficam, e fazem pote de planta: um saco de farinha cada um, o preço do primeiro inverno.
+volta com o Quim, devagar. Horácio dança mal, e muito. O pote agora é de planta, e custa um saco de farinha, o preço do primeiro inverno.
+
+**O registro dos falecidos.** Depois do portão, o Anselmo reabre o caderno e vê que ele só tem número: quanto cada um deu, e não quem cada um era. São onze páginas, uma para cada árvore, escritas por quem conheceu a pessoa. Falta a da moça do rio, **Rosália Pinho**,
+que chegou sem voz e só trazia um dedal. O jornal nunca escreveu sobre ela. Quem a conhecia era o Quim, sem saber o nome: era a janela do poste vinte e dois, onde ela costurava com a luz dele para poupar a dela. Era ela quem fazia as fitas da Semana do Papel. Com as onze prontas, a Vera
+diz que falta uma, a de quem segurava a faca, e o Anselmo escreve o próprio nome na primeira folha.
+
+**O destino da Vera.** Ela fica, e desta vez por escolha. O hospital manda a primeira carta que alguém lhe responde: querem que ela volte e mande lá. Ela diz que não. Perdeu a força de dois dedos, e não costura mais gente. Em troca, o Amparo deixa de ser o lugar para onde a cidade manda quem adoece e vira o lugar aonde
+se vai tirar farpa e aprender: dois aprendizes por ano, e todo doente chega de dia, pelo portão, com alguém da família. Quem tira a última farpa dela é o Anselmo, na cadeira em que ela sentava os outros. Ela, que nunca dormia, dorme dez horas. A Dita mora com ela, numa casa com a janela virada para o pai.
+
+**Quem conversa com quem.** Vera e Anselmo discutem todo dia quantos potes saem: ela mede a perna, ele mede o saco. Um guarda o jantar do outro e nenhum admite. Dita e Horácio trocam cuidado do mesmo jeito: ele a ensina a dançar em cima do pé, e ela, de noite, aumenta o círculo de giz um dedo, para ele achar que
+melhorou. É o mesmo que o Anselmo faz com o pano dela. Ele sempre soube.
+
+**O que se ouve de passagem.** Quem passa perto ouve os moradores falando entre si, no Amparo e em Montferraz. O assunto muda em seis pedaços da história: a chegada, o pote de planta, a espera pelo toco, a cura, o portão aberto e o registro. Os textos estão em `src/game/stories/roda.ts`, e a hora, em
+`src/game/overheard.ts`. Nada do que é preciso saber fica só ali.
 
 **Quem já tinha terminado** esta parte antes da mudança não ouve as cenas de antes do toco. Quem estava no meio ouve as novas na primeira conversa.
 
@@ -216,4 +232,5 @@ O papel dela estava em branco. Pergunta se ele está com frio.
 - Frase de efeito, no máximo uma por cena. Se a cena acaba bem sem ela, sai.
 - As respostas dele mudam o tom da resposta do outro, e nunca trancam nada. Só a do alto da torre fica guardada, e o corte de cena para nela.
 - Nenhuma fala passa de 140 letras.
+- Conversa de passagem é entre eles, cabe em cinco falas e nunca traz o que é preciso saber.
 - A Lua fala em inglês britânico; a legenda é a fala escrita aqui.

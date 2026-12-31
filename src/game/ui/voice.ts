@@ -1,4 +1,5 @@
-/** A voz da lanterna enquanto se anda: uma fala de cada vez no alto da tela, letra a letra, na cor do luar. Quando é ele quem responde, na cor da terra. */
+/** A voz da lanterna enquanto se anda: uma fala de cada vez no alto da tela, letra a letra, na cor do luar. Quando é ele quem responde, na cor da terra. Quem conversa por perto entra aqui também, com o nome na frente. */
+import { FOLK, type NeighborId } from '../folk';
 import { type Beat, HUSH, type Speaker } from '../talk';
 import { el } from './dom';
 
@@ -26,6 +27,8 @@ export class Voice {
   /** Ela foi calada no meio. */
   onHush: () => void = () => {};
   private recorded = false;
+  /** O nome de quem fala, quando não é nem ela nem ele. */
+  private name: HTMLElement[] = [];
   constructor() { this.root.append(this.line); }
   /** Há uma legenda na tela. */
   get speaking(): boolean { return !!this.now; }
@@ -58,6 +61,9 @@ export class Voice {
       this.pace = spoken > 0 ? Math.max(PACE * 0.55, b.text.length / (spoken * 0.86)) : PACE;
       this.stay = spoken > 0 ? Math.max(spoken + AFTER, READ + b.text.length * READ_LETTER) : b.text.length / this.pace + STAY + b.text.length * PER_LETTER;
       this.line.classList.toggle('dele', b.who === 'ele');
+      const near = b.who !== 'ele' && b.who !== 'lua' && b.who in FOLK ? FOLK[b.who as NeighborId].name : '';
+      this.line.classList.toggle('outro', !!near);
+      this.name = near ? [Object.assign(document.createElement('b'), { textContent: near })] : [];
       this.line.classList.add('on');
     }
     this.t += dt;
@@ -66,7 +72,7 @@ export class Voice {
       if (n > this.shown && n < text.length && n % 3 === 0 && !this.recorded) this.onLetter();
       this.shown = n;
       // A frase inteira ocupa o lugar desde o começo: escrevendo, ela não anda na tela.
-      this.line.replaceChildren(document.createTextNode(text.slice(0, n)), Object.assign(document.createElement('i'), { textContent: text.slice(n) }));
+      this.line.replaceChildren(...this.name, document.createTextNode(text.slice(0, n)), Object.assign(document.createElement('i'), { textContent: text.slice(n) }));
     }
     if (this.t <= this.stay) return;
     const next = this.queue[0], turns = next && 'who' in next && next.who !== this.now.who;

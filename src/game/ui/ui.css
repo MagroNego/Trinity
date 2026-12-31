@@ -270,6 +270,6 @@ h1.gotica { position: absolute; left: 7.4rem; top: 3.6rem; margin: 0; font-size:
 .fita::before, .fita::after { content: ""; position: absolute; left: 0; right: 0; height: 9.4rem; background: #04060f; } .fita::before { top: 0; height: 6rem; } .fita::after { bottom: 0; }
 .fita .dica { z-index: 1; left: auto; right: 3.4rem; top: 2.3rem; bottom: auto; opacity: .75; }
 .voz.narra { z-index: 1; top: auto; bottom: 0; height: 9.4rem; display: grid; place-items: center; } .voz.narra .fala { font-size: 1.72rem; line-height: 1.6; max-width: 76rem; padding: 0; background: none; color: #eef2ff; text-wrap: balance; } .voz.narra .fala::before { content: none; }
-.voz .fala.dele { color: #d9cdb8; } .voz .fala.dele::before { content: "-"; color: var(--apagado); }
+.voz .fala.dele { color: #d9cdb8; } .voz .fala.dele::before { content: "-"; color: var(--apagado); } .voz .fala.outro { color: #e4d9c6; } .voz .fala.outro::before { content: none; } .voz .fala.outro b { color: #d8a657; font-weight: normal; margin-right: .8rem; }
 /* O contador de quadros fica por cima de tudo, e nunca recebe o mouse. */
 .fps { position: fixed; left: 1.2rem; top: 1rem; z-index: 60; white-space: pre; font-size: .8rem; line-height: 1.35; color: var(--claro, #dfe6ff); opacity: .85; text-shadow: 0 0 3px #000, 0 0 6px #000; pointer-events: none; }
