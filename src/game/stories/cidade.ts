@@ -8,6 +8,7 @@ import type { Journey } from '../journey';
 import { type Scene, script } from '../talk';
 
 const closed = (...pages: string[]) => (j: Journey): boolean => pages.every((p) => j.diary.done.includes(p)), open = (page: string) => (j: Journey): boolean => j.diary.open.includes(page), knows = (scene: string) => (j: Journey): boolean => j.heard.includes(`cena:${scene}`);
+const both = (...all: ((j: Journey) => boolean)[]) => (j: Journey): boolean => all.every((w) => w(j)), before = (page: string) => (j: Journey): boolean => !closed(page)(j);
 const tale = (id: string, who: NeighborId, when: ((j: Journey) => boolean) | null, text: string): Scene => ({ id, who, ...(when && { when }), beats: script(text) });
 const asked = (page: string, who: NeighborId, ask: string, give: string): Scene[] => [{ id: `${page}:pede`, who, opens: page, beats: script(ask) }, { id: `${page}:recebe`, who, closes: page, beats: script(give) }];
 
@@ -244,6 +245,29 @@ export const CITY_SCENES: readonly Scene[] = [
     > O senhor devia dormir mais.
       Caetano: Nesta casa, todo mundo devia.
     Caetano: A Dalva achou uma casaca de gala numa das malas que o senhor trouxe. Se lhe servir, está com ela.`),
+  // O que ele faz quando os trinta acabam. Não é sobre a Inês, e nem sobre o cerco: é o que sobra de uma pessoa depois do serviço.
+  tale('quim:trigesimo', 'quim', closed('caldeira'), `
+    Quim: Trinta. Por hoje acabou.
+    Ele: E o que você faz quando acaba?
+    ...
+    Quim: Em quarenta anos, ninguém me perguntou isso.
+    Quim: O último poste fica na frente de uma parede lisa. Aí eu ponho a mão na luz. Olha. Cachorro.
+    Ele: Parece um ganso.
+    Quim: É um ganso. Cachorro é com as duas mãos.
+    ? Você faz isso toda noite?
+      Quim: Toda. Tinha um menino ali em cima que não dormia. Eu fazia bicho na parede até a luz do quarto dele apagar.
+      Quim: Ele cresceu. Trabalha nas caldeiras, e dorme que nem pedra. Eu é que não parei.
+    ? Quem te ensinou a acender poste?
+      Quim: O acendedor da nossa rua. Eu tinha doze anos e não parava quieto. A minha mãe me mandou atrás dele.
+      Quim: Ele me deu a vara para segurar um minuto, e nunca pediu de volta.
+    > E depois da parede?
+      Quim: Eu tiro a bota e volto de meia, para não acordar a rua. A Benta deixa uma tigela na janela.
+      Quim: Está sempre fria. Eu sempre digo que estava quente.
+    > Faz o cachorro.
+      ...
+      Ele: Agora parece um cachorro.
+      Quim: Agora era o ganso.
+    Quim: O cavalo eu nunca acertei. Fica para amanhã. Isso é bom, ter uma coisa para amanhã.`),
   // O que apaga os postes. Só o Quim o viu de perto, e só ele sabe que aquilo tem jeito de gente do ofício.
   ...asked('apagador', 'quim', `
     Quim: Eu preciso te contar uma coisa. Eu nunca contei para ninguém.
@@ -269,6 +293,23 @@ export const CITY_SCENES: readonly Scene[] = [
     > Quer ir até lá comigo?
       Quim: Quero. Deixa só eu pegar a minha vara.
     Quim: A Isaura faz um anel com pavio, e a Dalva sabe usar a fuligem deles. Fala com elas.`),
+  tale('quim:aprendiz', 'quim', both(knows('quim:trigesimo'), closed('apagador')), `
+    Quim: Ontem eu não acendi os trinta. Acendi vinte e nove.
+    Ele: Faltou gás?
+    Quim: Não. Quem acendeu o último foi a Bia, da rua de baixo. Ela vinha ver os bichos na parede.
+    Quim: Faz um mês que ela pede a vara. Ontem eu emprestei, e fiquei sem saber onde pôr a mão.
+    ? E ela acendeu direito?
+      Quim: Errou duas vezes, xingou o pavio e acertou. Eu também xingava. É assim que se aprende.
+    ? Por que só agora?
+      Quim: Eu larguei essa vara uma vez, na praça, e corri. Depois passei trinta anos sem soltar.
+      Quim: Agora eu fui lá e busquei. Dá para emprestar uma coisa que já voltou.
+    > Você vai parar?
+      Quim: Não. Mas ontem eu atravessei a rua e olhei uma luz que não fui eu que acendi. É bonita, sabia?
+    > Daqui a pouco ela vai querer os trinta.
+      Quim: Já quer. Combinamos um poste por ano. Eu não fiz a conta de quantos anos eu vou ter no fim.
+    Quim: E ela fez um bicho na parede. Disse que era um cavalo.
+    Ele: E parecia?
+    Quim: Parecia. Fiquei com uma raiva.`),
   // --------------------------------------------------------------------------------------------------------------------------------- Isaura
   tale('isaura', 'isaura', null, `
     Isaura: Um segundo.
@@ -369,6 +410,12 @@ export const CITY_CHAT: Readonly<Partial<Record<NeighborId, Chat>>> = {
     chat(`
       Zulmira: Você sabe andar no riacho? Ao lado da ponte tem uma escada, e ali a água bate na canela.
       Zulmira: A gente ia muito lá quando era criança. Eu e a minha irmã.`),
+    chat(`
+      Zulmira: No lugar do anúncio, esta semana saiu uma receita de sopa.
+      Zulmira: Três pessoas reclamaram. Eu guardei as três cartas.`, both(closed('leitura'), before('toco'))),
+    chat(`
+      Zulmira: Desde a página da Rosália, vem gente aqui me mostrar barra de calça.
+      Zulmira: "Esta foi ela que fez." Eu anoto todas.`, closed('registro')),
   ],
   quim: [
     chat(`
@@ -381,6 +428,17 @@ export const CITY_CHAT: Readonly<Partial<Record<NeighborId, Chat>>> = {
     chat(`
       Quim: Os obscuros voltaram para a Estrada Apagada. Mas os nove lampiões continuam acesos.
       Quim: Eles ficam olhando de longe.`, closed('lampioes')),
+    chat(`
+      Quim: O meu ganso está quase pronto. Falta o pescoço.
+      Quim: Ontem um gato parou para ver. Foi embora antes do fim.`, knows('quim:trigesimo')),
+    chat(`
+      Quim: Parei de passar bálsamo. O dedo demora três dias, e eu espero os três.`, both(closed('fita'), before('toco'))),
+    chat(`
+      Quim: A Bia já xinga menos o pavio.
+      Quim: Eu disse para ela não ter pressa. Ela perguntou se isso era do serviço ou da idade.`, knows('quim:aprendiz')),
+    chat(`
+      Quim: Hoje eu li a página da Rosália em voz alta, embaixo do vinte e dois.
+      Quim: Depois limpei o vidro duas vezes. A gente se acostuma.`, closed('registro')),
   ],
   dalva: [
     chat(`
@@ -404,6 +462,9 @@ export const CITY_CHAT: Readonly<Partial<Record<NeighborId, Chat>>> = {
       Isaura: O Quim acende o primeiro lampião sempre às seis e quatro. Nunca erra.
       Isaura: Eu acerto o meu relógio por ele. Só não conta.`),
     chat(`Isaura: O relógio da torre está há uma semana sem atrasar. Eu acordo de madrugada do mesmo jeito.`, closed('relogio')),
+    chat(`
+      Isaura: Agora o último lampião acende doze segundos antes.
+      Isaura: É a menina. Eu não acerto o relógio por ela. Ainda.`, knows('quim:aprendiz')),
   ],
   benta: [
     chat(`
@@ -414,7 +475,7 @@ export const CITY_CHAT: Readonly<Partial<Record<NeighborId, Chat>>> = {
       Benta: Demora para achar notícia boa. Por isso eu começo em março.`),
     chat(`
       Benta: Queimou a mão? Passa bálsamo do Amparo. Fecha em uma noite.
-      Benta: Eu não sei o que eles põem ali. Mas é bom demais.`, (j) => !closed('toco')(j)),
+      Benta: Eu não sei o que eles põem ali. Mas é bom demais.`, before('toco')),
     chat(`
       Benta: Eu virei o meu pote. Estava escrito Nair.
       Benta: Eu conheci uma Nair. Ela vinha aqui aos sábados.`, closed('portao')),
